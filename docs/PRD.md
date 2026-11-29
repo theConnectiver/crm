@@ -1,6 +1,6 @@
 # PRD: Internal CRM (fork of Atomic CRM)
 
-Status: owner decisions applied, ready for validation. Date: 2026-11-29. Upstream: marmelab/atomic-crm, MIT, pinned at commit `bfcb138bd549b03fa7c4a8c03c8212b6fd08b8bf`.
+Status: owner decisions applied, ready for validation. Date: 2026-11-29. Upstream: marmelab/atomic-crm, MIT, pinned at commit `bfcb138bd549b03fa7c4a8c03c8212b6fd08b8bf`. **Amended 2026-11-29: see section 12; where section 12 and sections 1 to 11 disagree, section 12 wins.**
 Companion document: `docs/MISSION.md` (parcels, batches, sizes).
 
 ## 1. Context and problem
@@ -149,3 +149,107 @@ Critical path: 7 batches (L0 to L6), about 22 agent-days if each batch is limite
 - JMAP Contacts is verified on Stalwart 1.2.1; no spike and no CardDAV fallback.
 - Credentials: a service token for sync and a separate Sluice API token (scoped read/write), both distinct from the OIDC login.
 No open question remains.
+
+## 12. Amendment 2026-11-29
+
+Status: final owner decisions, proposed for validation. Parcels are in `docs/MISSION.md`, section "Amendment 2026-11-29". Roles used: product director (scope, objectives, decisions) and solutions architect (views, ADRs, risks). Atomail documents read for the reuse: `docs/PRD.md` and `docs/MISSION.md` of theConnectiver/Atomail at commit `daaffef12b44e051f9f586d469d08f7f6ebcc590` (branch `claude/a-login-stalwart`; `main` holds only the initial commit).
+
+### 12.1 What changes
+
+Sections 1 to 11 describe a single-user CRM with public OIDC login. This amendment turns the CRM into the one application of the owner's platform: five modules, several Stalwart accounts, an own login page, and a Stalwart that is no longer reachable on the web. Superseded items:
+
+| Item | State |
+|---|---|
+| ADR-006 (public OIDC login) | Superseded by ADR-010 (file `adr/ADR-010-internal-auth-admin-key.md`) |
+| Objective O9 (login only through Stalwart OIDC, admin account only) | Replaced by O14 and O15 |
+| Objective O8 (only the Stalwart host appears in egress) | Narrowed: only the internal Stalwart address from configuration; no public `mail.cosmohpi.com` call |
+| Out of scope "Atomail integration", "Multi-user, roles, invitations", "CardDAV", "email sending" | Moved into scope (12.3) |
+| Forbidden "Reusing one credential for two purposes" | Kept and extended: admin key, user session, Sluice token, app passwords are four distinct credentials |
+| Parcels A1 (OIDC login), the login part of U1, the OIDC client part of OP2, OP1 (contacts-only service token) | Obsolete, see MISSION |
+
+### 12.2 Final owner decisions
+
+| # | Decision | Detail |
+|---|---|---|
+| D1 | Atomail is merged into the CRM | One application, five modules: CRM, Mail, Calendar, Contacts, Administration (Stalwart: domains, accounts, DKIM, queues, logs, reports; super-admin only). The Atomail repository is frozen. Its bricks (typed `stalwart-client`, screens) are ported by rewrite with cited provenance. |
+| D2 | Several users | Stalwart accounts: admin@cosmohpi.com (super-admin, "god mode": sees every mailbox, calendar and the Administration module); e.v@mail.theconnective.fr (CRO); e.m@mail.freshstartnettoyage.com. The last two already exist in Stalwart (created 2026-11-29, no password); parcel AD3 adopts them (CRM `users` rows and roles, address book sharing) and the super-admin sets their passwords in Administration; OP8 tests their login. No account creation from the login page; the super-admin creates accounts in Administration. |
+| D3 | Own login, internal check | CRM login page (email, password, TOTP if enabled). The CRM server verifies credentials with Stalwart on the server's internal network, never through a public Stalwart URL. The Stalwart web interface (`/login`, `/admin`, `/account`) and the public OIDC flow are closed on the Internet in Traefik. The CRM uses an administration key (outside the repository) and enforces rights itself. Replaces ADR-006 (ADR-010). |
+| D4 | Ownership | Every prospect, contact, company and deal has an owner (user) and/or an organization. Contacts are common to everyone, each attached to an organization. Default visibility: everyone sees everything, owner shown and filterable. This default can be changed later. |
+| D5 | Contacts in a shared address book | Contacts live in a Stalwart address book shared with the accounts. The Contacts module and the CRM read the same data; no duplication. |
+| D6 | Appointments | Created in the CRM, written through JMAP Calendars into the organizer's calendar with invited participants (internal and external). Stalwart distributes the invitations (iTIP). |
+| D7 | Phones | Calendar and contacts through CalDAV/CardDAV; the DAV paths and `/.well-known/caldav|carddav` are served under `crm.cosmohpi.com` (Traefik routes only these paths to Stalwart). Mail through IMAP/SMTP (non-HTTP, host `mail.cosmohpi.com`). Per-device app passwords, revocable from the CRM. Google Calendar: read-only subscription only (a Google limit). |
+
+### 12.3 Scope after the amendment
+
+In scope, added: the four new modules (Mail, Calendar, Contacts views, Administration), users and roles, ownership, the Stalwart administration client, app passwords, DAV exposure, read-only ICS feed for Google, multi-user e2e.
+Still out of scope: Stalwart Enterprise features, S/MIME and PGP, native mobile apps, ActiveSync (only if Stalwart serves it and the owner asks later), mail filters and vacation editor (Sieve) in this amendment, real-time mail push (polling at open and on refresh first), Apple `.mobileconfig` profile (a guide is delivered instead), antispam and system settings screens (deferred parcel AD7).
+Forbidden, added: any public URL of Stalwart used by the CRM; the administration key in the browser, the SQLite file or logs; the CRM storing a user password; copying Atomail or any other repository without pinned commit, line-by-line review, licence check and cited provenance.
+
+### 12.4 Objectives (new)
+
+| ID | Objective | Acceptance criterion |
+|---|---|---|
+| O13 | One application, five modules | A user sees CRM, Mail, Calendar, Contacts; only the super-admin also sees Administration. A non-super-admin call to any `/api/admin/*` route returns 403 (test). |
+| O14 | Own login, Stalwart closed | Login works on the CRM page for each of the three accounts (TOTP included when enabled). From the Internet, `https://mail.cosmohpi.com/login`, `/admin`, `/account` and the OIDC authorization endpoints are not served (checked by the operator, OP8). No CRM request goes to a public Stalwart URL (egress test). |
+| O15 | CRM-side authorization | Test matrix: user A cannot read, list or send as user B on any mail, calendar or contact route (403); the super-admin can reach every mailbox and calendar; any request without a session returns 401. |
+| O16 | Ownership | Every prospect, contact, company and deal has `owner_id` and/or `organization_id`; the list filters on owner and organization; the owner is displayed; the default view shows all records. Existing rows are assigned to the super-admin by migration. |
+| O17 | One contact store | Contacts live in the shared address book; the Contacts module and the CRM contact screens show the same card; an edit in one appears in the other within 60 s (extends O2). After the C2 mirror migration the count equals the shared book total and no card exists twice. |
+| O18 | Appointments with invitations | An appointment created in the CRM exists in the organizer's Stalwart calendar with its participants; an internal participant receives an invitation in their mailbox; an external participant receives an iTIP mail (live recette on test accounts, OP8). |
+| O19 | Phones | An iPhone and an Android client sync calendar and contacts with an app password over `crm.cosmohpi.com`, and send and receive mail over IMAP/SMTP on `mail.cosmohpi.com`. Revoking the app password in the CRM stops the next sync. |
+| O20 | AI parity for the new modules | Every action of Mail, Calendar, Contacts and Administration has an OpenAPI route (extends O6; the contract test also fails when a screen action has no route). |
+
+### 12.5 Architecture
+
+```
+Browser --HTTPS--> Traefik --> CRM (UI + API + SQLite)
+                                  |  internal network only (admin key, internal URL)
+                                  v
+Phones --HTTPS crm.cosmohpi.com/dav, /.well-known/caldav|carddav--> Traefik --> Stalwart
+Phones --IMAP/SMTP mail.cosmohpi.com (non-HTTP) -----------------------------> Stalwart
+Internet: Stalwart /login, /admin, /account, OIDC: closed
+```
+
+| ADR | Decision | Alternatives | Negative consequence |
+|---|---|---|---|
+| 010 | Internal credential check, administration key, CRM enforces authorization (file `adr/ADR-010-...md`) | Public OIDC (ADR-006), proxy authentication, local passwords | CRM is the single enforcement point; powerful admin key; login still depends on Stalwart |
+| 011 | One application and one repository; Atomail frozen; bricks ported by rewrite with provenance (table only) | Two applications linked by API; keep Atomail alive | CRM codebase grows (modules); the port costs more than a copy but respects the provenance rule |
+| 012 | Contacts stored in a Stalwart address book shared with the accounts; the C2 mirror stays as cache and CRM-data index, with `stalwart_id` plus address book id (table only; amends ADR-004, whose write-through and audited delete stay) | Per-user books copied by the CRM; contacts in the CRM database | Sharing rights must be granted at account creation; per-card rights are only as fine as Stalwart sharing allows (ownership is a CRM field, not a Stalwart right) |
+| 013 | Appointments written through JMAP Calendars into the organizer's calendar; invitations left to Stalwart (iTIP); the CRM keeps only a link (event uid, contact, deal) (table only) | CRM sends its own invitation mails; CalDAV writes | JMAP Calendars rests on an IETF draft (risk R10); fallback CalDAV |
+| 014 | Phone sync through Stalwart CalDAV/CardDAV, exposed under the CRM host by a Traefik route limited to DAV paths; app passwords created through the administration API, never stored by the CRM (table only) | DAV proxy inside the CRM; separate DAV host | Stalwart may emit absolute links with its own host name (risk R11); the route is a public surface to watch |
+
+Roles: `super-admin` (all data, Administration, all mailboxes and calendars), `user` (own mailbox, own calendar, shared contacts and companies and deals with default visibility "everyone"). A `users` table keyed by the Stalwart account id holds the role and display data. More roles can be added later; none is added now (no guard-rail beyond what the owner decided).
+
+### 12.6 Risks (added; R6 changes)
+
+| ID | Risk | Likelihood | Impact | Action |
+|---|---|---|---|---|
+| R6 (changed) | Login depends on Stalwart and now also on the internal credential check method | Low | Medium | Stated in ADR-010; spike V1 section A decides the method; fallback TOTP in the CRM |
+| R8 | The admin key reaches every mailbox: an authorization bug in the CRM exposes everything | Medium | High | One global deny-by-default guard (A3) with an explicit allowlist (login, healthz) and a route-registry test that fails if a route escapes it; A3 lands before any module that reads Stalwart data per account; the Stalwart client (K1) never exports the raw key, only `stalwartAs(actor)` for an already authorized actor; test matrix O15, key outside the repository, never in logs, responses or SQLite (tests), security review on every mail, calendar and admin parcel |
+| R9 | Stalwart may not verify a TOTP account through Basic auth, and a server-side call for another account may need sharing rights (no `impersonate` with an API key) | Medium | High | One spike V1 (two sections: login, then access, calendars and DAV) before any module; fallbacks named in ADR-010 |
+| R10 | JMAP Calendars rests on an IETF draft; the iTIP behavior with external guests is unproven | Medium | Medium | Spike V1 section B checks create-with-participants and delivery; fallback CalDAV with a typed wrapper |
+| R11 | DAV under `crm.cosmohpi.com`: Stalwart may emit links with its own host name or refuse a foreign Host header | Medium | Medium | Spike V1 section B checks it; fallback: DAV on a dedicated host name |
+| R12 | Scope growth: 24 counted parcels in the amended plan (21 agent, 3 operator) plus 4 unscheduled, mail composer and calendar views are large | High | Medium | Merged parcels are larger (6 L); four parcels (R3, AD4, AD7, CT2) are deferred or conditional; modules ship in order so the CRM stays usable at every step |
+
+### 12.7 Security review (provenance)
+
+- Read: `docs/PRD.md`, `docs/MISSION.md`, `adr/ADR-006-oidc-login.md`, `docs/OPERATIONS.md` (OIDC variables), and for Atomail, `docs/PRD.md`, `docs/MISSION.md` and the file list of `packages/stalwart-client` and `apps/web` at the commit above. The source of Atomail was not read line by line.
+- Taken from Atomail as idea or as design: module list, screen list, parcel structure, the typed Stalwart client approach (types generated from the JSON schema the server publishes), the order mail > calendar > contacts. Code will be taken only by rewrite or, when copied, under a pinned commit with line-by-line review and the licence checked (same owner; the licence must be recorded in `docs/provenance.md` by parcel F3, which creates the file, and K1, which adds its entry, before any copy).
+- Injection scan: no instruction aimed at an agent found in the files read; the Atomail documents are treated as data.
+- Network egress after the amendment: the CRM calls only the internal Stalwart address (configuration); the DAV and `.well-known` paths are inbound routes, not egress. Removed: the public OIDC calls to `mail.cosmohpi.com`.
+- Secrets: the administration key and the session secret live only in Dokploy; app password secrets are shown once and held by Stalwart only; a test greps logs and responses for each.
+- Credential separation: four credentials (user session, administration key, Sluice token, app passwords); a test proves none is accepted in place of another.
+- Auth threats covered: brute force on login (rate limit per account and per address), session theft (HttpOnly, SameSite, idle timeout), CSRF on mutations, privilege escalation between users (A3 matrix and route-registry test), super-admin takeover (Administration routes guarded server-side, not by hidden menus), SSRF (no user-supplied URL is fetched), HTML mail attacks (sanitizing, no remote images by default, parcel ML3), exposed public DAV path (Traefik route limited to the listed paths, tested).
+
+### 12.8 Default decisions (modifiable by the owner)
+
+- Visibility: everyone sees everything; owner displayed and filterable. A per-owner restriction can be added later without a schema change.
+- Contacts without an organization are allowed only as drafts; the contact form asks for one.
+- Deleting a Stalwart account from Administration is audited like a contact deletion (entry with snapshot first); no extra confirmation screen.
+
+### 12.9 Effort (honest estimate)
+
+Review of 2026-11-29 merged parcels: 24 counted parcels, 21 agent parcels (2 S, 13 M, 6 L) and 3 operator parcels (1 S, 2 M), plus 4 outside the count and not scheduled: R3 (conditional, TOTP in the CRM), AD4 (advanced administration: aliases, queues, logs, reports, dashboard), AD7 (antispam and system settings) and CT2 (books and vCard). Agent effort at 0.5 / 1.5 / 3.5 days: about 41.5 agent-days for the counted parcels, 49.5 if the four extras are built. Range 32 to 63 for the counted parcels; the widest uncertainty is the single spike V1, then JMAP Calendars and the mail composer. Operator time about 5 to 6 hours. Batches: L7 OP4, V1; L8 K1, F3; L9 R1, C4; L10 A3, R2, P1; L11 AD1, CT1, ML1, CA1, AP1; L12 AD3, ML2, CA2, CA4, OP5; L13 ML3, ML5, CA6; L14 U8; L15 OP8. Critical path (V1, K1, R1, A3, ML1, ML2, ML5, U8): about 20 agent-days, longer than the earlier 15 to 16 because the merged parcels are bigger; with three parallel sessions, CI, review and owner waits: 7 to 10 weeks calendar. This comes on top of the original 49 days (already partly delivered: S1-S5, A1-A2, C1-C2, D1-D2, U1).
+
+### 12.10 Definition of done (added)
+
+The amendment is done when O13 to O20 are verified on the deployed instance; the three accounts have logged in on the CRM page; the Stalwart web paths are closed on the Internet (checked from outside); one appointment with an internal and an external guest was delivered; one phone synced calendar and contacts; the old OIDC code, variables and client are removed; `docs/provenance.md` lists every Atomail brick ported.

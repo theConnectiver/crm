@@ -1,7 +1,7 @@
 # ADR-006: Login delegated to Stalwart through OIDC
 
 - **Date**: 2026-11-29
-- **Status**: proposed (until the owner accepts it)
+- **Status**: superseded on 2026-11-29 by ADR-010 (internal credential check and admin API key). Kept for history.
 - **Source**: `docs/PRD.md` section 6
 
 ## Context
