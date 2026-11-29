@@ -69,10 +69,21 @@ const foreignHosts = (urls: string[]) =>
     .map((url) => url.host);
 
 describe("CRM egress", () => {
+  let recorder: ReturnType<typeof recordRequests> | undefined;
+
+  afterEach(() => {
+    recorder?.restore();
+    recorder = undefined;
+    vi.unstubAllEnvs();
+  });
+
+  // StoryWrapper mounts the real <CRM> (and so <Admin>) with a FakeRest data
+  // provider and a local auth provider, so anything CRM or Admin fire at mount
+  // time is recorded, not only what the avatar components do.
   it("issues no request to a host other than the origin when rendering the CRM", async () => {
     // Arrange
     vi.stubEnv("NODE_ENV", "production");
-    const recorder = recordRequests();
+    recorder = recordRequests();
     const contact = buildContact({
       avatar: { src: "https://www.gravatar.com/avatar/abc?d=404" },
     });
@@ -92,8 +103,6 @@ describe("CRM egress", () => {
     );
     await expect.element(screen.getByText("AL")).toBeVisible();
     await new Promise((resolve) => setTimeout(resolve, 500));
-    recorder.restore();
-    vi.unstubAllEnvs();
 
     // Assert
     expect(foreignHosts(recorder.urls)).toEqual([]);
