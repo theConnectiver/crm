@@ -37,6 +37,8 @@ const envSchema = z
       .enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"])
       .default("info"),
     DATABASE_PATH: z.string().min(1),
+    // Built front (Vite `dist`) to serve; unset means API only.
+    STATIC_DIR: z.string().min(1).optional(),
     SESSION_SECRET: z.string().min(32, "must be at least 32 characters"),
     STALWART_SERVICE_TOKEN: z.string().min(1).optional(),
     // Base URL of Stalwart (JMAP session and API). Its host must be in
@@ -88,6 +90,7 @@ export type Config = {
   port: number;
   logLevel: string;
   databasePath: string;
+  staticDir?: string;
   sessionSecret: string;
   stalwartServiceToken?: string;
   stalwartUrl: string;
@@ -128,6 +131,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     port: e.PORT,
     logLevel: e.LOG_LEVEL,
     databasePath: e.DATABASE_PATH,
+    staticDir: e.STATIC_DIR,
     sessionSecret: e.SESSION_SECRET,
     stalwartServiceToken: e.STALWART_SERVICE_TOKEN,
     stalwartUrl: e.STALWART_URL.replace(/\/+$/, ""),

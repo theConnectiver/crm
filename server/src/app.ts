@@ -19,6 +19,7 @@ import { setupAuth } from "./auth/routes.ts";
 import { createEgressFetch } from "./net/egress.ts";
 import { registerOpenApi, trackRoutes, type RouteRecord } from "./openapi.ts";
 import { recordsRoutes } from "./records/routes.ts";
+import { staticRoutes } from "./static.ts";
 import { viewsRoutes } from "./records/views-routes.ts";
 
 /** Largest accepted request body; bigger ones get 413. */
@@ -95,6 +96,8 @@ export async function buildApp({
   await app.register(recordsRoutes, { db });
   await app.register(viewsRoutes, { db });
   registerOpenApi(app);
+  if (config.staticDir)
+    await app.register(staticRoutes, { root: config.staticDir });
 
   return app;
 }
@@ -104,5 +107,9 @@ declare module "fastify" {
     egressFetch: typeof fetch;
     /** Every registered route, for the OpenAPI contract test. */
     routeTable: RouteRecord[];
+    /** Present only when STATIC_DIR is set: sends the front's index.html. */
+    serveSpa: (
+      reply: import("fastify").FastifyReply,
+    ) => import("fastify").FastifyReply;
   }
 }
