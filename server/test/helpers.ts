@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { afterEach } from "vitest";
 import { loadConfig, type Config } from "../src/config.ts";
 
+export const ADMIN_SUB = "admin-sub-1";
 export const SESSION_SECRET = "s3cret-session-value-0123456789abcdef";
 
 const dirs: string[] = [];
@@ -17,11 +18,15 @@ export function tempDir(): string {
   return dir;
 }
 
+/** An override of "" removes that variable. */
 export function testConfig(overrides: Record<string, string> = {}): Config {
-  return loadConfig({
+  const env: Record<string, string | undefined> = {
     NODE_ENV: "test",
     DATABASE_PATH: join(tempDir(), "crm.db"),
     SESSION_SECRET,
+    OIDC_ADMIN_SUB: ADMIN_SUB,
     ...overrides,
-  });
+  };
+  for (const key of Object.keys(env)) if (env[key] === "") delete env[key];
+  return loadConfig(env);
 }

@@ -14,6 +14,7 @@ import {
   createMaskingStream,
   type LogDestination,
 } from "./logging.ts";
+import { setupAuth } from "./auth/routes.ts";
 import { createEgressFetch } from "./net/egress.ts";
 
 export type AppDeps = {
@@ -21,9 +22,16 @@ export type AppDeps = {
   db: Db;
   /** Log sink; defaults to stdout. Tests pass a capturing sink. */
   logSink?: (line: string) => void;
+  /** Clock in ms, replaceable in tests (session idle timeout). */
+  now?: () => number;
 };
 
-export async function buildApp({ config, db, logSink }: AppDeps) {
+export async function buildApp({
+  config,
+  db,
+  logSink,
+  now = Date.now,
+}: AppDeps) {
   const stream: LogDestination = createMaskingStream(
     config.secretValues,
     logSink,
@@ -33,6 +41,14 @@ export async function buildApp({ config, db, logSink }: AppDeps) {
       level: config.logLevel,
       redact: { paths: REDACT_PATHS, censor: "[REDACTED]" },
       stream,
+      serializers: {
+        // The callback URL carries the one-time code and state: log the path only.
+        req: (req) => ({
+          method: req.method,
+          url: req.url?.split("?")[0],
+          host: req.headers?.host,
+        }),
+      },
     },
   }).withTypeProvider<ZodTypeProvider>();
 
@@ -48,6 +64,8 @@ export async function buildApp({ config, db, logSink }: AppDeps) {
     "egressFetch",
     createEgressFetch({ allowedHosts: config.egressAllowedHosts }),
   );
+
+  await setupAuth(app, { config, db, now });
 
   app.get(
     "/healthz",
