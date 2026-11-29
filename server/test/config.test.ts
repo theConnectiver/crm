@@ -51,3 +51,20 @@ describe("config", () => {
     expect(run.stderr).toContain("DATABASE_PATH");
   });
 });
+
+describe("config: login", () => {
+  const base = { DATABASE_PATH: "/tmp/x.db", SESSION_SECRET };
+
+  it("defaults to the Stalwart issuer and the admin account", () => {
+    const { oidc, sessionIdleMs } = loadConfig(base);
+    expect(oidc.issuer).toBe("https://mail.cosmohpi.com");
+    expect(oidc.adminEmail).toBe("admin@cosmohpi.com");
+    expect(sessionIdleMs).toBe(30 * 60_000);
+  });
+
+  it("refuses a plain http issuer outside tests", () => {
+    expect(() =>
+      loadConfig({ ...base, OIDC_ISSUER: "http://mail.example" }),
+    ).toThrow(/OIDC_ISSUER: must use https/);
+  });
+});

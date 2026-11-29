@@ -17,11 +17,14 @@ export function tempDir(): string {
   return dir;
 }
 
+/** An override of "" removes that variable. */
 export function testConfig(overrides: Record<string, string> = {}): Config {
-  return loadConfig({
+  const env: Record<string, string | undefined> = {
     NODE_ENV: "test",
     DATABASE_PATH: join(tempDir(), "crm.db"),
     SESSION_SECRET,
     ...overrides,
-  });
+  };
+  for (const key of Object.keys(env)) if (env[key] === "") delete env[key];
+  return loadConfig(env);
 }

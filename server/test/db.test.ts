@@ -24,12 +24,12 @@ describe("database", () => {
     freshDb();
     const first = migrate(db);
     const second = migrate(db);
-    expect(first).toEqual(["0001_core.sql"]);
+    expect(first).toEqual(["0001_core.sql", "0005_sessions.sql"]);
     expect(second).toEqual([]);
     const count = db
       .prepare("select count(*) as n from schema_migrations")
       .get();
-    expect(count).toEqual({ n: 1 });
+    expect(count).toEqual({ n: 2 });
   });
 
   it("creates the core tables and no auth tables", () => {
