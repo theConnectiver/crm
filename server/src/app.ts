@@ -26,6 +26,7 @@ import {
 import { createEgressFetch } from "./net/egress.ts";
 import { registerOpenApi, trackRoutes, type RouteRecord } from "./openapi.ts";
 import { attachmentsRoutes } from "./attachments/routes.ts";
+import { removePartialUploads } from "./attachments/files.ts";
 import { recordsRoutes } from "./records/routes.ts";
 import { metaRoutes } from "./meta/routes.ts";
 import { staticRoutes } from "./static.ts";
@@ -67,6 +68,8 @@ export async function buildApp({
   rateLimits,
   mirror: mirrorOptions = {},
 }: AppDeps) {
+  // Startup only: this process is the single writer, so no upload is live yet.
+  removePartialUploads(config.attachments.dir);
   const stream: LogDestination = createMaskingStream(
     config.secretValues,
     logSink,

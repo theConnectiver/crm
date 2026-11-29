@@ -1,5 +1,12 @@
 import { randomBytes } from "node:crypto";
-import { createWriteStream, existsSync, mkdirSync, chmodSync } from "node:fs";
+import {
+  createWriteStream,
+  existsSync,
+  mkdirSync,
+  chmodSync,
+  readdirSync,
+  rmSync,
+} from "node:fs";
 import { rename, rm } from "node:fs/promises";
 import { join } from "node:path";
 import type { Readable } from "node:stream";
@@ -45,6 +52,22 @@ export function ensureDir(dir: string): void {
   mkdirSync(dir, { recursive: true, mode: 0o700 });
   // `mode` only applies on creation; tighten an existing folder too.
   chmodSync(dir, 0o700);
+}
+
+/**
+ * Delete the `<id>.part` leftovers of uploads a previous process never
+ * finished. Only call it at startup: a live upload in this process still
+ * owns its `.part` file. Returns how many were removed.
+ */
+export function removePartialUploads(dir: string): number {
+  if (!existsSync(dir)) return 0;
+  let removed = 0;
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    if (!entry.isFile() || !entry.name.endsWith(".part")) continue;
+    rmSync(join(dir, entry.name), { force: true });
+    removed += 1;
+  }
+  return removed;
 }
 
 /**

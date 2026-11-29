@@ -1,5 +1,12 @@
 import { randomBytes } from "node:crypto";
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 import { Readable } from "node:stream";
 import type { FastifyInstance } from "fastify";
@@ -8,7 +15,7 @@ import type { Config } from "../src/config.ts";
 import type { Db } from "../src/db/open.ts";
 import { ENTITIES } from "../src/records/entities.ts";
 import { REFERENCING_COLUMNS } from "../src/attachments/service.ts";
-import { makeApp, makeBareApp } from "./helpers.ts";
+import { makeApp, makeBareApp, tempDir } from "./helpers.ts";
 
 let app: FastifyInstance;
 let db: Db;
@@ -320,4 +327,25 @@ it("reads back what was written on disk", async () => {
   const bytes = randomBytes(64);
   const meta = await uploaded(bytes);
   expect(readFileSync(join(dir(), meta.id)).equals(bytes)).toBe(true);
+});
+
+describe("startup sweep of unfinished uploads", () => {
+  it("removes leftover .part files before the app serves, keeps other files", async () => {
+    const attachments = join(tempDir(), "attachments");
+    mkdirSync(attachments);
+    writeFileSync(join(attachments, "x.part"), "half a file");
+    writeFileSync(join(attachments, "keep.bin"), "finished");
+    const { app: started, db: startedDb } = await makeBareApp({
+      ATTACHMENTS_DIR: attachments,
+    });
+    try {
+      expect(existsSync(join(attachments, "x.part"))).toBe(false);
+      expect(readFileSync(join(attachments, "keep.bin"), "utf8")).toBe(
+        "finished",
+      );
+    } finally {
+      await started.close();
+      startedDb.close();
+    }
+  });
 });
