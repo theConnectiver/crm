@@ -19,6 +19,7 @@ import { setupAuth } from "./auth/routes.ts";
 import { createEgressFetch } from "./net/egress.ts";
 import { registerOpenApi, trackRoutes, type RouteRecord } from "./openapi.ts";
 import { recordsRoutes } from "./records/routes.ts";
+import { viewsRoutes } from "./records/views-routes.ts";
 
 /** Largest accepted request body; bigger ones get 413. */
 export const BODY_LIMIT_BYTES = 1024 * 1024;
@@ -92,6 +93,7 @@ export async function buildApp({
   );
 
   await app.register(recordsRoutes, { db });
+  await app.register(viewsRoutes, { db });
   registerOpenApi(app);
 
   return app;
