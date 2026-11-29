@@ -14,7 +14,7 @@ import {
 
 export type RecordsOptions = {
   db: Db;
-  /** Who is acting, for the audit log. Auth (A1) supplies this later. */
+  /** Who is acting, for the audit log (see `actorOf` in security/). */
   actorOf?: (request: FastifyRequest) => string | null;
 };
 
@@ -33,6 +33,9 @@ const body = z
 
 const errors = {
   400: errorBodySchema,
+  401: errorBodySchema,
+  403: errorBodySchema,
+  429: errorBodySchema,
   404: errorBodySchema,
   405: errorBodySchema,
   409: errorBodySchema,

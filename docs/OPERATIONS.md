@@ -56,7 +56,20 @@ http:
           - url: http://127.0.0.1:3000
 ```
 
-The security headers middleware is added to this route in a later parcel.
+### Client address and `TRUST_PROXY`
+
+`TRUST_PROXY` is the number of trusted proxy hops in front of the server (an
+integer, never `true`). The client address, used by every rate limit, is the
+entry that many hops from the right of `X-Forwarded-For`: a forged left part
+is ignored. Default: 1 when `NODE_ENV=production`, otherwise 0 (header
+ignored). `compose.yml` sets `TRUST_PROXY=1` for Traefik. Keep the port bound
+to loopback: a client that reaches the server directly could forge the header.
+
+### Security headers
+
+The server sets them itself (HSTS without `preload` or `includeSubDomains`, a
+CSP with a nonce per HTML response, `no-store` except for `/assets/*`), so
+Traefik needs no header middleware.
 
 ## Data
 

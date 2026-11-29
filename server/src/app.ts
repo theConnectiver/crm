@@ -1,4 +1,4 @@
-import Fastify, { type FastifyReply } from "fastify";
+import Fastify, { type FastifyReply, type FastifyRequest } from "fastify";
 import swagger from "@fastify/swagger";
 import {
   jsonSchemaTransform,
@@ -7,6 +7,7 @@ import {
   type ZodTypeProvider,
 } from "fastify-type-provider-zod";
 import { z } from "zod";
+import { SESSION_COOKIE } from "./auth/session.ts";
 import type { Config } from "./config.ts";
 import type { Db } from "./db/open.ts";
 import {
@@ -16,6 +17,12 @@ import {
 } from "./logging.ts";
 import { registerErrorHandler } from "./errors.ts";
 import { setupAuth } from "./auth/routes.ts";
+import { tokenRoutes } from "./auth/token-routes.ts";
+import {
+  actorOf,
+  registerSecurity,
+  type RateLimitSettings,
+} from "./security/index.ts";
 import { createEgressFetch } from "./net/egress.ts";
 import { registerOpenApi, trackRoutes, type RouteRecord } from "./openapi.ts";
 import { recordsRoutes } from "./records/routes.ts";
@@ -32,6 +39,8 @@ export type AppDeps = {
   logSink?: (line: string) => void;
   /** Clock in ms, replaceable in tests (session idle timeout). */
   now?: () => number;
+  /** Rate limit overrides; tests lower them. */
+  rateLimits?: Partial<RateLimitSettings>;
 };
 
 export async function buildApp({
@@ -39,12 +48,18 @@ export async function buildApp({
   db,
   logSink,
   now = Date.now,
+  rateLimits,
 }: AppDeps) {
   const stream: LogDestination = createMaskingStream(
     config.secretValues,
     logSink,
   );
   const app = Fastify({
+    // Trust `config.trustProxy` hops: the socket peer, then that many minus one
+    // X-Forwarded-For entries from the right. Never `true`, so a forged left
+    // part is ignored. A plain number would fail closed in this Fastify
+    // (it trusts nothing), hence the function.
+    trustProxy: (_address: string, hop: number) => hop < config.trustProxy,
     bodyLimit: BODY_LIMIT_BYTES,
     logger: {
       level: config.logLevel,
@@ -69,7 +84,28 @@ export async function buildApp({
   app.setSerializerCompiler(serializerCompiler);
 
   await app.register(swagger, {
-    openapi: { openapi: "3.1.0", info: { title: "CRM API", version: "0.1.0" } },
+    openapi: {
+      openapi: "3.1.0",
+      info: { title: "CRM API", version: "0.1.0" },
+      components: {
+        securitySchemes: {
+          bearerAuth: {
+            type: "http",
+            scheme: "bearer",
+            description:
+              "Sluice API token (crm_...). A read token may call GET routes only.",
+          },
+          cookieAuth: {
+            type: "apiKey",
+            in: "cookie",
+            name: SESSION_COOKIE,
+            description: "OIDC login session; mutations must be same-origin.",
+          },
+        },
+      },
+      // Default for every route; public ones override with `security: []`.
+      security: [{ bearerAuth: [] }, { cookieAuth: [] }],
+    },
     transform: jsonSchemaTransform,
   });
 
@@ -78,12 +114,15 @@ export async function buildApp({
     createEgressFetch({ allowedHosts: config.egressAllowedHosts }),
   );
 
+  registerSecurity(app, { config, db, now, rateLimits });
   await setupAuth(app, { config, db, now });
+  await app.register(tokenRoutes);
 
   app.get(
     "/healthz",
     {
       schema: {
+        security: [],
         response: { 200: z.object({ status: z.literal("ok") }) },
       },
     },
@@ -93,7 +132,7 @@ export async function buildApp({
     },
   );
 
-  await app.register(recordsRoutes, { db });
+  await app.register(recordsRoutes, { db, actorOf });
   await app.register(viewsRoutes, { db });
   registerOpenApi(app);
   if (config.staticDir)
@@ -108,6 +147,6 @@ declare module "fastify" {
     /** Every registered route, for the OpenAPI contract test. */
     routeTable: RouteRecord[];
     /** Present only when STATIC_DIR is set: sends the front's index.html. */
-    serveSpa: (reply: FastifyReply) => FastifyReply;
+    serveSpa: (request: FastifyRequest, reply: FastifyReply) => FastifyReply;
   }
 }

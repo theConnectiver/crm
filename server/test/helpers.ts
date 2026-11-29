@@ -6,6 +6,7 @@ import { buildApp } from "../src/app.ts";
 import { loadConfig, type Config } from "../src/config.ts";
 import { migrate } from "../src/db/migrate.ts";
 import { openDatabase } from "../src/db/open.ts";
+import type { RateLimitSettings } from "../src/security/index.ts";
 
 export const ADMIN_SUB = "admin-sub-1";
 export const SESSION_SECRET = "s3cret-session-value-0123456789abcdef";
@@ -34,10 +35,30 @@ export function testConfig(overrides: Record<string, string> = {}): Config {
   return loadConfig(env);
 }
 
-export async function makeApp() {
-  const config = testConfig();
+/** The real app with no credentials: for tests of the guard itself. */
+export async function makeBareApp(
+  overrides: Record<string, string> = {},
+  rateLimits?: Partial<RateLimitSettings>,
+) {
+  const config = testConfig(overrides);
   const db = openDatabase(config.databasePath);
   migrate(db);
-  const app = await buildApp({ config, db, logSink: () => {} });
+  const app = await buildApp({ config, db, logSink: () => {}, rateLimits });
+  return { app, db, config };
+}
+
+/**
+ * The real app, with `inject` sending a write token by default so the data
+ * tests can stay about data. Explicit headers win over the default.
+ */
+export async function makeApp() {
+  const { app, db } = await makeBareApp();
+  const { token } = app.tokens.create("test", "write");
+  const inject = app.inject.bind(app) as (opts: object) => unknown;
+  app.inject = ((opts: { headers?: Record<string, string> }) =>
+    inject({
+      ...opts,
+      headers: { authorization: `Bearer ${token}`, ...opts.headers },
+    })) as typeof app.inject;
   return { app, db };
 }

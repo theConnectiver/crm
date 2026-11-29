@@ -353,7 +353,7 @@ describe("session lifetime", () => {
     const out = await app.inject({
       method: "POST",
       url: "/auth/logout",
-      headers: { cookie },
+      headers: { cookie, "sec-fetch-site": "same-origin" },
     });
     expect(out.statusCode).toBe(204);
     expect(cookieOf(out.headers["set-cookie"], "__Host-crm_session")).toMatch(

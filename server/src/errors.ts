@@ -12,6 +12,12 @@ export class HttpError extends Error {
   }
 }
 
+/** API and auth paths are never shell routes: they always get a JSON answer. */
+export function isServerPath(url: string): boolean {
+  const path = url.split("?")[0] ?? "";
+  return path.startsWith("/api/") || path.startsWith("/auth/");
+}
+
 export const errorBodySchema = z.object({
   statusCode: z.number().int(),
   error: z.string(),
@@ -27,6 +33,7 @@ const REASONS: Record<number, string> = {
   413: "Payload Too Large",
   415: "Unsupported Media Type",
   422: "Unprocessable Entity",
+  429: "Too Many Requests",
   500: "Internal Server Error",
 };
 
@@ -62,16 +69,13 @@ export function registerErrorHandler(app: FastifyInstance): void {
 
   app.setNotFoundHandler((request, reply) => {
     // Browser navigation to a client-side route: hand over the SPA shell.
-    // API and auth paths are never shell routes: they always get a JSON 404.
-    const path = request.url.split("?")[0] ?? "";
-    const isServerPath = path.startsWith("/api/") || path.startsWith("/auth/");
     if (
-      !isServerPath &&
+      !isServerPath(request.url) &&
       app.hasDecorator("serveSpa") &&
       request.method === "GET" &&
       request.headers.accept?.includes("text/html")
     ) {
-      return app.serveSpa(reply);
+      return app.serveSpa(request, reply);
     }
     void reply.status(404).send({
       statusCode: 404,

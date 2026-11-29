@@ -49,6 +49,8 @@ describe("OpenAPI document", () => {
       "/auth/login",
       "/auth/logout",
       "/auth/session",
+      "/auth/tokens",
+      "/auth/tokens/{id}",
       "/healthz",
       "/openapi.json",
     ]);
@@ -61,6 +63,63 @@ describe("OpenAPI document", () => {
       "get",
       "patch",
     ]);
+  });
+});
+
+describe("declared security", () => {
+  type Operation = { security?: Record<string, unknown>[] };
+  const PUBLIC = [
+    "/auth/callback",
+    "/auth/login",
+    "/auth/logout",
+    "/healthz",
+    "/openapi.json",
+  ];
+
+  async function operations() {
+    const app = await fresh();
+    const doc = (
+      await app.inject({ method: "GET", url: "/openapi.json" })
+    ).json();
+    const ops: { path: string; method: string; security: string[] }[] = [];
+    for (const [path, item] of Object.entries(doc.paths)) {
+      for (const [method, op] of Object.entries(item as object)) {
+        const security = (op as Operation).security ?? doc.security ?? [];
+        ops.push({ path, method, security: security.flatMap(Object.keys) });
+      }
+    }
+    return { doc, ops };
+  }
+
+  it("declares a bearer scheme and a session cookie scheme", async () => {
+    const { doc } = await operations();
+    expect(doc.components.securitySchemes.bearerAuth).toMatchObject({
+      type: "http",
+      scheme: "bearer",
+    });
+    expect(doc.components.securitySchemes.cookieAuth).toMatchObject({
+      type: "apiKey",
+      in: "cookie",
+    });
+  });
+
+  it("requires credentials on every operation except the public ones", async () => {
+    const { ops } = await operations();
+    const open = ops.filter((o) => o.security.length === 0).map((o) => o.path);
+    expect([...new Set(open)].sort()).toEqual(PUBLIC);
+  });
+
+  it("accepts a bearer token on /api and only the cookie on token management", async () => {
+    const { ops } = await operations();
+    for (const o of ops.filter((o) => o.path.startsWith("/api"))) {
+      expect(o.security.sort(), `${o.method} ${o.path}`).toEqual([
+        "bearerAuth",
+        "cookieAuth",
+      ]);
+    }
+    for (const o of ops.filter((o) => o.path.startsWith("/auth/tokens"))) {
+      expect(o.security, `${o.method} ${o.path}`).toEqual(["cookieAuth"]);
+    }
   });
 });
 

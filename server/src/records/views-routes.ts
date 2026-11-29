@@ -11,7 +11,13 @@ import {
   globalSearch,
 } from "./search.ts";
 
-const errors = { 400: errorBodySchema, 500: errorBodySchema };
+const errors = {
+  400: errorBodySchema,
+  401: errorBodySchema,
+  403: errorBodySchema,
+  429: errorBodySchema,
+  500: errorBodySchema,
+};
 const object = z.record(z.string(), z.unknown()).nullable();
 
 const activityItem = z.object({
