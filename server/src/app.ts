@@ -14,8 +14,14 @@ import {
   createMaskingStream,
   type LogDestination,
 } from "./logging.ts";
+import { registerErrorHandler } from "./errors.ts";
 import { setupAuth } from "./auth/routes.ts";
 import { createEgressFetch } from "./net/egress.ts";
+import { registerOpenApi, trackRoutes, type RouteRecord } from "./openapi.ts";
+import { recordsRoutes } from "./records/routes.ts";
+
+/** Largest accepted request body; bigger ones get 413. */
+export const BODY_LIMIT_BYTES = 1024 * 1024;
 
 export type AppDeps = {
   config: Config;
@@ -37,6 +43,7 @@ export async function buildApp({
     logSink,
   );
   const app = Fastify({
+    bodyLimit: BODY_LIMIT_BYTES,
     logger: {
       level: config.logLevel,
       redact: { paths: REDACT_PATHS, censor: "[REDACTED]" },
@@ -51,6 +58,10 @@ export async function buildApp({
       },
     },
   }).withTypeProvider<ZodTypeProvider>();
+
+  const routes = trackRoutes(app);
+  app.decorate("routeTable", routes);
+  registerErrorHandler(app);
 
   app.setValidatorCompiler(validatorCompiler);
   app.setSerializerCompiler(serializerCompiler);
@@ -80,11 +91,16 @@ export async function buildApp({
     },
   );
 
+  await app.register(recordsRoutes, { db });
+  registerOpenApi(app);
+
   return app;
 }
 
 declare module "fastify" {
   interface FastifyInstance {
     egressFetch: typeof fetch;
+    /** Every registered route, for the OpenAPI contract test. */
+    routeTable: RouteRecord[];
   }
 }

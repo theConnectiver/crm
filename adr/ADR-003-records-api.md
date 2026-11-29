@@ -12,6 +12,10 @@ The CRM must be configurable at runtime (custom fields, pipelines, views) and op
 
 Expose one generic API, `/api/{entity}`, whose entities and fields come from metadata tables. Custom fields live in a JSON `custom_data` column validated against the metadata on every write. OpenAPI is generated from the route schemas and the metadata.
 
+Filters `like` and `ilike` pass the client's wildcards (`%`, `_`) to SQL as a bound parameter, and `*` is an alias of `%`, as in PostgREST and `ra-data-postgrest`. This is intended: the API is single-user and the pattern is never interpolated, so a broad pattern only widens the caller's own result. A test pins this behavior.
+
+Deleting a company never deletes contacts (they are owned by Stalwart): contacts are detached (`company_id` set to NULL) with one audit row each, notes and tasks untouched. The `contact_refs` foreign key is `ON DELETE SET NULL` (migration 0003).
+
 ## Alternatives
 
 - One typed route set per entity: explicit, but every new field needs a code change and a deploy.

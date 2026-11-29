@@ -1,0 +1,185 @@
+import { HttpError } from "../errors.ts";
+import { columnOf, type Column, type Entity } from "./entities.ts";
+
+export type SqlValue = string | number | null;
+
+export type ListQuery = {
+  where: string;
+  params: SqlValue[];
+  orderBy: string;
+  limit: number;
+  offset: number;
+};
+
+export const DEFAULT_LIMIT = 25;
+export const MAX_LIMIT = 1000;
+const MAX_IN_VALUES = 100;
+const MAX_SORT_KEYS = 5;
+
+/** Operator name -> SQL comparison. The only operator text that reaches SQL. */
+const COMPARISONS: Record<string, string> = {
+  eq: "=",
+  neq: "<>",
+  gt: ">",
+  gte: ">=",
+  lt: "<",
+  lte: "<=",
+};
+const TEXT_ONLY_OPS = new Set(["like", "ilike"]);
+const OPERATORS = new Set([
+  ...Object.keys(COMPARISONS),
+  ...TEXT_ONLY_OPS,
+  "in",
+  "is",
+]);
+
+const RESERVED = new Set(["order", "limit", "offset"]);
+
+const show = (value: string): string => JSON.stringify(value.slice(0, 64));
+
+/** Quote an identifier that already passed the whitelist. */
+const quote = (name: string): string => `"${name}"`;
+
+function typedValue(column: Column, raw: string, field: string): SqlValue {
+  if (column.kind === "integer") {
+    const n = Number(raw);
+    if (!/^-?\d+$/.test(raw) || !Number.isSafeInteger(n)) {
+      throw new HttpError(400, `Filter on ${field} needs an integer value`);
+    }
+    return n;
+  }
+  return raw;
+}
+
+function parseKey(key: string): { field: string; op: string } {
+  const at = key.indexOf("@");
+  return at === -1
+    ? { field: key, op: "eq" }
+    : { field: key.slice(0, at), op: key.slice(at + 1) };
+}
+
+function buildFilter(
+  entity: Entity,
+  key: string,
+  raw: string,
+): { sql: string; params: SqlValue[] } {
+  const { field, op } = parseKey(key);
+  const column = columnOf(entity, field);
+  if (!column) throw new HttpError(400, `Unknown field ${show(field)}`);
+  if (column.kind === "json") {
+    throw new HttpError(400, `Field ${field} cannot be filtered`);
+  }
+  if (!OPERATORS.has(op))
+    throw new HttpError(400, `Unknown operator ${show(op)}`);
+  const col = quote(field);
+
+  if (op === "is") {
+    if (raw === "null") return { sql: `${col} is null`, params: [] };
+    if (raw === "notnull") return { sql: `${col} is not null`, params: [] };
+    throw new HttpError(400, `Operator is takes null or notnull`);
+  }
+  if (op === "in") {
+    const inner =
+      raw.startsWith("(") && raw.endsWith(")") ? raw.slice(1, -1) : raw;
+    const items = inner.split(",");
+    if (inner === "" || items.length > MAX_IN_VALUES) {
+      throw new HttpError(
+        400,
+        `Operator in takes 1 to ${MAX_IN_VALUES} values`,
+      );
+    }
+    return {
+      sql: `${col} in (${items.map(() => "?").join(", ")})`,
+      params: items.map((item) => typedValue(column, item, field)),
+    };
+  }
+  if (TEXT_ONLY_OPS.has(op)) {
+    if (column.kind !== "text") {
+      throw new HttpError(400, `Operator ${op} needs a text field`);
+    }
+    // PostgREST semantics: the client supplies the wildcards (% and _), and
+    // `*` is accepted as an alias of `%` (what ra-data-postgrest sends).
+    const pattern = raw.replaceAll("*", "%");
+    return op === "like"
+      ? { sql: `${col} like ?`, params: [pattern] }
+      : { sql: `lower(${col}) like lower(?)`, params: [pattern] };
+  }
+  return {
+    sql: `${col} ${COMPARISONS[op]!} ?`,
+    params: [typedValue(column, raw, field)],
+  };
+}
+
+function parseOrder(entity: Entity, raw: string | undefined): string {
+  const parts: string[] = [];
+  const used = new Set<string>();
+  const specs = raw === undefined || raw === "" ? [] : raw.split(",");
+  if (specs.length > MAX_SORT_KEYS) {
+    throw new HttpError(400, `At most ${MAX_SORT_KEYS} sort keys`);
+  }
+  for (const spec of specs) {
+    const [field = "", dir = "asc", ...rest] = spec.split(".");
+    const column = columnOf(entity, field);
+    if (!column || column.kind === "json" || rest.length > 0) {
+      throw new HttpError(400, `Cannot sort by ${show(spec)}`);
+    }
+    if (dir !== "asc" && dir !== "desc") {
+      throw new HttpError(400, `Sort direction must be asc or desc`);
+    }
+    if (used.has(field)) continue;
+    used.add(field);
+    parts.push(`${quote(field)} ${dir}`);
+  }
+  // A stable tie-breaker keeps pages consistent.
+  if (!used.has("id")) parts.push(`"id" asc`);
+  return parts.join(", ");
+}
+
+function parseInteger(
+  raw: string | undefined,
+  name: string,
+  fallback: number,
+  min: number,
+  max: number,
+): number {
+  if (raw === undefined) return fallback;
+  const n = Number(raw);
+  if (!/^\d+$/.test(raw) || !Number.isSafeInteger(n) || n < min || n > max) {
+    throw new HttpError(
+      400,
+      `${name} must be an integer from ${min} to ${max}`,
+    );
+  }
+  return n;
+}
+
+/**
+ * Turn the query string into SQL fragments. Fields and operators are looked up
+ * in whitelists; values are always returned as bound parameters.
+ */
+export function buildListQuery(
+  entity: Entity,
+  query: Readonly<Record<string, string>>,
+): ListQuery {
+  const clauses: string[] = [];
+  const params: SqlValue[] = [];
+  for (const [key, raw] of Object.entries(query)) {
+    if (RESERVED.has(key)) continue;
+    const filter = buildFilter(entity, key, raw);
+    clauses.push(filter.sql);
+    params.push(...filter.params);
+  }
+  return {
+    where: clauses.length > 0 ? `where ${clauses.join(" and ")}` : "",
+    params,
+    orderBy: parseOrder(entity, query["order"]),
+    limit: parseInteger(query["limit"], "limit", DEFAULT_LIMIT, 1, MAX_LIMIT),
+    offset: parseInteger(
+      query["offset"],
+      "offset",
+      0,
+      0,
+      Number.MAX_SAFE_INTEGER,
+    ),
+  };
+}

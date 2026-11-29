@@ -20,6 +20,7 @@ import type { Config } from "../config.ts";
 import type { Db } from "../db/open.ts";
 
 const errorBody = z.object({ error: z.string(), message: z.string() });
+const emptyBody = z.object({}).passthrough().nullish();
 
 export type AuthDeps = { config: Config; db: Db; now: () => number };
 
@@ -104,6 +105,7 @@ export async function setupAuth(app: FastifyInstance, deps: AuthDeps) {
     "/auth/callback",
     {
       schema: {
+        response: { 400: errorBody, 401: errorBody, 503: errorBody },
         querystring: z.object({
           code: z.string().min(1).max(2048).optional(),
           state: z.string().min(1).max(256).optional(),
@@ -151,7 +153,15 @@ export async function setupAuth(app: FastifyInstance, deps: AuthDeps) {
 
   app.get(
     "/auth/session",
-    { preHandler: app.authenticate },
+    {
+      preHandler: app.authenticate,
+      schema: {
+        response: {
+          200: z.object({ email: z.string() }),
+          401: errorBody,
+        },
+      },
+    },
     async (request, reply) => {
       // Re-issue the cookie so its Max-Age slides with the server-side idle window.
       const token = readCookie(request.headers.cookie, SESSION_COOKIE)!;
@@ -163,11 +173,20 @@ export async function setupAuth(app: FastifyInstance, deps: AuthDeps) {
     },
   );
 
-  app.post("/auth/logout", async (request, reply) => {
-    store.destroy(readCookie(request.headers.cookie, SESSION_COOKIE));
-    return noStore(reply)
-      .header("set-cookie", clearCookie(SESSION_COOKIE, "Strict"))
-      .code(204)
-      .send();
-  });
+  app.post(
+    "/auth/logout",
+    {
+      schema: {
+        body: emptyBody,
+        response: { 204: z.null() },
+      },
+    },
+    async (request, reply) => {
+      store.destroy(readCookie(request.headers.cookie, SESSION_COOKIE));
+      return noStore(reply)
+        .header("set-cookie", clearCookie(SESSION_COOKIE, "Strict"))
+        .code(204)
+        .send();
+    },
+  );
 }

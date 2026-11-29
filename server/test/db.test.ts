@@ -1,7 +1,7 @@
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { migrate } from "../src/db/migrate.ts";
+import { defaultMigrationsDir, migrate } from "../src/db/migrate.ts";
 import { openDatabase, type Db } from "../src/db/open.ts";
 import { tempDir } from "./helpers.ts";
 
@@ -24,12 +24,15 @@ describe("database", () => {
     freshDb();
     const first = migrate(db);
     const second = migrate(db);
-    expect(first).toEqual(["0001_core.sql", "0005_sessions.sql"]);
+    const files = readdirSync(defaultMigrationsDir)
+      .filter((name) => name.endsWith(".sql"))
+      .sort();
+    expect(first).toEqual(files);
     expect(second).toEqual([]);
     const count = db
       .prepare("select count(*) as n from schema_migrations")
       .get();
-    expect(count).toEqual({ n: 2 });
+    expect(count).toEqual({ n: files.length });
   });
 
   it("creates the core tables and no auth tables", () => {

@@ -1,0 +1,304 @@
+import { z } from "zod";
+import { writeAudit } from "../audit.ts";
+import type { Db } from "../db/open.ts";
+import { HttpError } from "../errors.ts";
+import { entityOf, type Column, type Entity } from "./entities.ts";
+import { buildListQuery, type SqlValue } from "./query.ts";
+
+export type RecordData = Record<string, unknown>;
+type NamedEntity = Entity & { name: string };
+
+const quote = (name: string): string => `"${name}"`;
+
+function selectList(entity: Entity): string {
+  return Object.keys(entity.columns).map(quote).join(", ");
+}
+
+function decode(entity: Entity, row: Record<string, unknown>): RecordData {
+  const out: RecordData = {};
+  for (const [name, column] of Object.entries(entity.columns)) {
+    const value = row[name];
+    out[name] =
+      column.kind === "json" && typeof value === "string"
+        ? (JSON.parse(value) as unknown)
+        : value;
+  }
+  return out;
+}
+
+function fieldSchema(column: Column): z.ZodType {
+  switch (column.kind) {
+    case "integer":
+      return z.number().int().safe();
+    case "text":
+      return z.string();
+    case "json":
+      return z.json();
+  }
+}
+
+/** Zod schema of a request body: writable columns only, unknown keys refused. */
+function bodySchema(entity: Entity, partial: boolean): z.ZodType<RecordData> {
+  const shape: Record<string, z.ZodType> = {};
+  for (const [name, column] of Object.entries(entity.columns)) {
+    if (column.readOnly) continue;
+    // custom_data is an object of user-defined fields; S2 validates its keys.
+    const base =
+      name === "custom_data"
+        ? z.record(z.string(), z.json())
+        : column.required
+          ? fieldSchema(column)
+          : fieldSchema(column).nullable();
+    shape[name] = partial || !column.required ? base.optional() : base;
+  }
+  return z.strictObject(shape) as unknown as z.ZodType<RecordData>;
+}
+
+function parseBody(
+  entity: Entity,
+  partial: boolean,
+  body: unknown,
+): RecordData {
+  const result = bodySchema(entity, partial).safeParse(body);
+  if (!result.success) {
+    // Paths and codes only: never echo submitted values.
+    const message = result.error.issues
+      .map((issue) => `${issue.path.join(".") || "body"}: ${issue.message}`)
+      .join("; ");
+    throw new HttpError(400, message);
+  }
+  return result.data;
+}
+
+function encode(entity: Entity, name: string, value: unknown): SqlValue {
+  const column = entity.columns[name] as Column;
+  if (value === null) return null;
+  return column.kind === "json" ? JSON.stringify(value) : (value as SqlValue);
+}
+
+/** Map a SQLite constraint failure to a client error without leaking SQL. */
+function translate(error: unknown): never {
+  const code = (error as { code?: unknown } | null)?.code;
+  if (typeof code === "string" && code.startsWith("SQLITE_CONSTRAINT")) {
+    if (
+      code === "SQLITE_CONSTRAINT_NOTNULL" ||
+      code === "SQLITE_CONSTRAINT_CHECK"
+    ) {
+      throw new HttpError(400, "A value violates a constraint");
+    }
+    throw new HttpError(409, "The change conflicts with existing data");
+  }
+  throw error;
+}
+
+function fetchRow(db: Db, entity: Entity, id: number): RecordData | undefined {
+  const row = db
+    .prepare(
+      `select ${selectList(entity)} from ${quote(entity.table)} where "id" = ?`,
+    )
+    .get(id) as Record<string, unknown> | undefined;
+  return row ? decode(entity, row) : undefined;
+}
+
+function requireWritable(entity: NamedEntity): void {
+  if (entity.readOnly) {
+    throw new HttpError(405, `${entity.name} is read-only in this API`);
+  }
+}
+
+export function listRecords(
+  db: Db,
+  entityName: string,
+  query: Readonly<Record<string, string>>,
+): { rows: RecordData[]; total: number; offset: number } {
+  const entity = entityOf(entityName);
+  const q = buildListQuery(entity, query);
+  const table = quote(entity.table);
+  const rows = db
+    .prepare(
+      `select ${selectList(entity)} from ${table} ${q.where} order by ${q.orderBy} limit ? offset ?`,
+    )
+    .all(...q.params, q.limit, q.offset) as Record<string, unknown>[];
+  const { total } = db
+    .prepare(`select count(*) as total from ${table} ${q.where}`)
+    .get(...q.params) as { total: number };
+  return {
+    rows: rows.map((row) => decode(entity, row)),
+    total,
+    offset: q.offset,
+  };
+}
+
+export function getRecord(db: Db, entityName: string, id: number): RecordData {
+  const record = fetchRow(db, entityOf(entityName), id);
+  if (!record) throw new HttpError(404, "Record not found");
+  return record;
+}
+
+export function createRecord(
+  db: Db,
+  entityName: string,
+  body: unknown,
+  actor: string | null,
+): RecordData {
+  const entity = entityOf(entityName);
+  requireWritable(entity);
+  const data = parseBody(entity, false, body);
+  const names = Object.keys(data);
+  const sql =
+    names.length === 0
+      ? `insert into ${quote(entity.table)} default values`
+      : `insert into ${quote(entity.table)} (${names.map(quote).join(", ")}) values (${names.map(() => "?").join(", ")})`;
+  try {
+    return db.transaction(() => {
+      const info = db
+        .prepare(sql)
+        .run(...names.map((n) => encode(entity, n, data[n])));
+      const id = Number(info.lastInsertRowid);
+      const record = fetchRow(db, entity, id) as RecordData;
+      writeAudit(db, {
+        actor,
+        action: "create",
+        entity: entity.name,
+        recordId: id,
+        after: record,
+      });
+      return record;
+    })();
+  } catch (error) {
+    return translate(error);
+  }
+}
+
+export function updateRecord(
+  db: Db,
+  entityName: string,
+  id: number,
+  body: unknown,
+  actor: string | null,
+): RecordData {
+  const entity = entityOf(entityName);
+  requireWritable(entity);
+  const data = parseBody(entity, true, body);
+  const names = Object.keys(data);
+  if (names.length === 0) throw new HttpError(400, "No field to update");
+  const assignments = names.map((n) => `${quote(n)} = ?`);
+  const values = names.map((n) => encode(entity, n, data[n]));
+  if (entity.touch) {
+    assignments.push(
+      `${quote(entity.touch)} = strftime('%Y-%m-%dT%H:%M:%fZ','now')`,
+    );
+  }
+  try {
+    return db.transaction(() => {
+      const before = fetchRow(db, entity, id);
+      if (!before) throw new HttpError(404, "Record not found");
+      db.prepare(
+        `update ${quote(entity.table)} set ${assignments.join(", ")} where "id" = ?`,
+      ).run(...values, id);
+      const after = fetchRow(db, entity, id) as RecordData;
+      writeAudit(db, {
+        actor,
+        action: "update",
+        entity: entity.name,
+        recordId: id,
+        before,
+        after,
+      });
+      return after;
+    })();
+  } catch (error) {
+    return translate(error);
+  }
+}
+
+/** Rows a foreign key cascade will remove along with this one, depth first. */
+function cascaded(
+  db: Db,
+  entity: NamedEntity,
+  id: number,
+): { entity: NamedEntity; id: number; record: RecordData }[] {
+  const out: { entity: NamedEntity; id: number; record: RecordData }[] = [];
+  for (const child of entity.children ?? []) {
+    if (child.onDelete === "detach") continue;
+    const childEntity = entityOf(child.entity);
+    const ids = db
+      .prepare(
+        `select "id" from ${quote(childEntity.table)} where ${quote(child.column)} = ?`,
+      )
+      .all(id) as { id: number }[];
+    for (const row of ids) {
+      out.push(...cascaded(db, childEntity, row.id));
+      out.push({
+        entity: childEntity,
+        id: row.id,
+        record: fetchRow(db, childEntity, row.id) as RecordData,
+      });
+    }
+  }
+  return out;
+}
+
+export function deleteRecord(
+  db: Db,
+  entityName: string,
+  id: number,
+  actor: string | null,
+): RecordData {
+  const entity = entityOf(entityName);
+  requireWritable(entity);
+  try {
+    return db.transaction(() => {
+      const before = fetchRow(db, entity, id);
+      if (!before) throw new HttpError(404, "Record not found");
+      // Detached children (contacts of a company) are kept: set the column to
+      // NULL and audit each one.
+      for (const child of entity.children ?? []) {
+        if (child.onDelete !== "detach") continue;
+        const childEntity = entityOf(child.entity);
+        const ids = db
+          .prepare(
+            `select "id" from ${quote(childEntity.table)} where ${quote(child.column)} = ?`,
+          )
+          .all(id) as { id: number }[];
+        for (const row of ids) {
+          const childBefore = fetchRow(db, childEntity, row.id) as RecordData;
+          db.prepare(
+            `update ${quote(childEntity.table)} set ${quote(child.column)} = NULL where "id" = ?`,
+          ).run(row.id);
+          writeAudit(db, {
+            actor,
+            action: "update",
+            entity: childEntity.name,
+            recordId: row.id,
+            cause: `detach:${entity.name}:${id}`,
+            before: childBefore,
+            after: fetchRow(db, childEntity, row.id),
+          });
+        }
+      }
+      // Audit rows first: if one cannot be written, nothing is deleted.
+      for (const child of cascaded(db, entity, id)) {
+        writeAudit(db, {
+          actor,
+          action: "delete",
+          entity: child.entity.name,
+          recordId: child.id,
+          cause: `cascade:${entity.name}:${id}`,
+          before: child.record,
+        });
+      }
+      writeAudit(db, {
+        actor,
+        action: "delete",
+        entity: entity.name,
+        recordId: id,
+        before,
+      });
+      db.prepare(`delete from ${quote(entity.table)} where "id" = ?`).run(id);
+      return before;
+    })();
+  } catch (error) {
+    return translate(error);
+  }
+}

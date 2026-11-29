@@ -1,0 +1,184 @@
+/**
+ * Static whitelist of entities and columns. Column and table names that reach
+ * SQL come only from here, never from a request. S2 will extend this from
+ * metadata; a test checks it against the real schema so it cannot drift.
+ */
+export type ColumnKind = "integer" | "text" | "json";
+
+export type Column = {
+  kind: ColumnKind;
+  /** Must be present on create (NOT NULL without a default). */
+  required?: boolean;
+  /** Set by the database or the server, never by the client. */
+  readOnly?: boolean;
+};
+
+/** A table whose rows are removed by a foreign key cascade from this entity. */
+export type Child = {
+  entity: string;
+  column: string;
+  /** "detach": the column is set to NULL instead of removing the row. */
+  onDelete?: "detach";
+};
+
+export type Entity = {
+  table: string;
+  columns: Record<string, Column>;
+  /** Contacts are owned by Stalwart; writes go through C3, not this API. */
+  readOnly?: boolean;
+  /** Column refreshed with the current time on every update. */
+  touch?: string;
+  children?: Child[];
+};
+
+const id: Column = { kind: "integer", readOnly: true };
+const int: Column = { kind: "integer" };
+const text: Column = { kind: "text" };
+const json: Column = { kind: "json" };
+const createdAt: Column = { kind: "text", readOnly: true };
+const req = (column: Column): Column => ({ ...column, required: true });
+
+export const ENTITIES = {
+  companies: {
+    table: "companies",
+    children: [
+      { entity: "contacts", column: "company_id", onDelete: "detach" },
+      { entity: "deals", column: "company_id" },
+    ],
+    columns: {
+      id,
+      created_at: createdAt,
+      name: req(text),
+      sector: text,
+      size: int,
+      linkedin_url: text,
+      website: text,
+      phone_number: text,
+      address: text,
+      zipcode: text,
+      city: text,
+      state_abbr: text,
+      sales_id: int,
+      context_links: json,
+      country: text,
+      description: text,
+      revenue: text,
+      tax_identifier: text,
+      logo: json,
+      custom_data: json,
+    },
+  },
+  contacts: {
+    table: "contact_refs",
+    readOnly: true,
+    children: [
+      { entity: "contact_notes", column: "contact_id" },
+      { entity: "tasks", column: "contact_id" },
+    ],
+    columns: {
+      id,
+      stalwart_id: req(text),
+      state: text,
+      first_name: text,
+      last_name: text,
+      gender: text,
+      title: text,
+      background: text,
+      avatar: json,
+      first_seen: text,
+      last_seen: text,
+      has_newsletter: int,
+      status: text,
+      tags: json,
+      company_id: int,
+      sales_id: int,
+      linkedin_url: text,
+      email_jsonb: json,
+      phone_jsonb: json,
+      synced_at: text,
+      custom_data: json,
+    },
+  },
+  contact_notes: {
+    table: "contact_notes",
+    columns: {
+      id,
+      contact_id: req(int),
+      text,
+      date: text,
+      sales_id: int,
+      status: text,
+      attachments: json,
+      custom_data: json,
+    },
+  },
+  deals: {
+    table: "deals",
+    touch: "updated_at",
+    children: [{ entity: "deal_notes", column: "deal_id" }],
+    columns: {
+      id,
+      name: req(text),
+      company_id: int,
+      contact_ids: json,
+      categories: json,
+      stage: req(text),
+      description: text,
+      amount: int,
+      created_at: createdAt,
+      updated_at: { kind: "text", readOnly: true },
+      archived_at: text,
+      expected_closing_date: text,
+      sales_id: int,
+      index: int,
+      custom_data: json,
+    },
+  },
+  deal_notes: {
+    table: "deal_notes",
+    columns: {
+      id,
+      deal_id: req(int),
+      type: text,
+      text,
+      date: text,
+      sales_id: int,
+      attachments: json,
+      custom_data: json,
+    },
+  },
+  tags: {
+    table: "tags",
+    columns: { id, name: req(text), color: req(text), custom_data: json },
+  },
+  tasks: {
+    table: "tasks",
+    columns: {
+      id,
+      contact_id: req(int),
+      type: text,
+      text,
+      due_date: text,
+      done_date: text,
+      sales_id: int,
+      created_at: createdAt,
+      custom_data: json,
+    },
+  },
+} satisfies Record<string, Entity>;
+
+export type EntityName = keyof typeof ENTITIES;
+
+export const ENTITY_NAMES = Object.keys(ENTITIES) as [
+  EntityName,
+  ...EntityName[],
+];
+
+export function entityOf(name: string): Entity & { name: string } {
+  if (!Object.hasOwn(ENTITIES, name)) throw new Error(`Unknown entity ${name}`);
+  return { name, ...(ENTITIES as Record<string, Entity>)[name]! };
+}
+
+export function columnOf(entity: Entity, name: string): Column | undefined {
+  return Object.hasOwn(entity.columns, name) ? entity.columns[name] : undefined;
+}
