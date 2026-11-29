@@ -13,6 +13,7 @@ type Env = Record<string, string | undefined>;
 
 // Written to config.js, which is public: never add a secret here.
 const ENV_KEYS = {
+  backend: "VITE_BACKEND",
   supabaseUrl: "VITE_SUPABASE_URL",
   supabasePublishableKey: "VITE_SB_PUBLISHABLE_KEY",
   isDemo: "VITE_IS_DEMO",

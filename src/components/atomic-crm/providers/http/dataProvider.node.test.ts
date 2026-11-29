@@ -1,0 +1,231 @@
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { createHttpDataProvider } from "./dataProvider";
+import { startTestServer } from "./testServer.node";
+
+let server: Awaited<ReturnType<typeof startTestServer>>;
+let provider: ReturnType<typeof createHttpDataProvider>;
+
+beforeAll(async () => {
+  server = await startTestServer();
+  server.logIn();
+  provider = createHttpDataProvider({
+    baseUrl: server.baseUrl,
+    fetchImpl: server.fetchImpl,
+  });
+});
+afterAll(() => server.close());
+
+const page = (perPage = 25, p = 1) => ({ page: p, perPage });
+
+describe("HTTP data provider against the records API", () => {
+  it("creates, reads, updates and deletes a record", async () => {
+    const { data: created } = await provider.create("companies", {
+      data: { name: "Acme", city: "Paris", id: 999 },
+    });
+    expect(created).toMatchObject({ name: "Acme", city: "Paris" });
+    expect(created.id).not.toBe(999);
+
+    const { data: one } = await provider.getOne("companies", {
+      id: created.id,
+    });
+    expect(one.name).toBe("Acme");
+
+    // Unchanged read-only columns are not resent, so a full-record update works.
+    const { data: updated } = await provider.update("companies", {
+      id: created.id,
+      data: { ...one, city: "Lyon" },
+      previousData: one,
+    });
+    expect(updated.city).toBe("Lyon");
+
+    const { data: removed } = await provider.delete("companies", {
+      id: created.id,
+    });
+    expect(removed.id).toBe(created.id);
+    await expect(
+      provider.getOne("companies", { id: created.id }),
+    ).rejects.toMatchObject({ status: 404 });
+  });
+
+  it("pages and sorts a list and reads the total from Content-Range", async () => {
+    for (const name of ["Delta", "Alpha", "Charlie", "Bravo", "Echo"]) {
+      await provider.create("tags", { data: { name, color: "red" } });
+    }
+    const first = await provider.getList("tags", {
+      pagination: page(2, 1),
+      sort: { field: "name", order: "ASC" },
+      filter: {},
+    });
+    expect(first.total).toBe(5);
+    expect(first.data.map((t: any) => t.name)).toEqual(["Alpha", "Bravo"]);
+
+    const last = await provider.getList("tags", {
+      pagination: page(2, 3),
+      sort: { field: "name", order: "DESC" },
+      filter: {},
+    });
+    expect(last.data.map((t: any) => t.name)).toEqual(["Alpha"]);
+  });
+
+  it("maps ra-core filters to field@op", async () => {
+    const all = await provider.getList("tags", {
+      pagination: page(),
+      sort: { field: "id", order: "ASC" },
+      filter: {},
+    });
+    const [a, b, c] = all.data as any[];
+
+    const byIds = await provider.getList("tags", {
+      pagination: page(),
+      sort: { field: "id", order: "ASC" },
+      filter: { id: [a.id, b.id] },
+    });
+    expect(byIds.data.map((t: any) => t.id)).toEqual([a.id, b.id]);
+
+    const notC = await provider.getList("tags", {
+      pagination: page(),
+      sort: { field: "id", order: "ASC" },
+      filter: { "id@neq": c.id, "name@ilike": "%a%" },
+    });
+    expect(notC.data.every((t: any) => t.id !== c.id)).toBe(true);
+    expect(notC.data.length).toBeGreaterThan(0);
+
+    const many = await provider.getMany("tags", { ids: [a.id, c.id] });
+    expect(many.data.map((t: any) => t.id).sort()).toEqual([a.id, c.id].sort());
+  });
+
+  it("searches q over several columns and merges the matches", async () => {
+    await provider.create("companies", {
+      data: { name: "Zebra Corp", city: "Nantes" },
+    });
+    await provider.create("companies", {
+      data: { name: "Other", city: "Zebraville" },
+    });
+    await provider.create("companies", {
+      data: { name: "Unrelated", city: "Lille" },
+    });
+    const { data, total } = await provider.getList("companies", {
+      pagination: page(),
+      sort: { field: "name", order: "ASC" },
+      filter: { q: "zebra" },
+    });
+    expect(data.map((c: any) => c.name)).toEqual(["Other", "Zebra Corp"]);
+    expect(total).toBe(2);
+  });
+
+  it("lists children of a parent with getManyReference", async () => {
+    const { data: company } = await provider.create("companies", {
+      data: { name: "Parent" },
+    });
+    await provider.create("deals", {
+      data: { name: "D1", stage: "new", company_id: company.id },
+    });
+    await provider.create("deals", { data: { name: "D2", stage: "new" } });
+    const { data, total } = await provider.getManyReference("deals", {
+      target: "company_id",
+      id: company.id,
+      pagination: page(),
+      sort: { field: "id", order: "ASC" },
+      filter: {},
+    });
+    expect(total).toBe(1);
+    expect(data[0].name).toBe("D1");
+  });
+
+  it("updates and deletes many records", async () => {
+    const ids: number[] = [];
+    for (const name of ["m1", "m2"]) {
+      const { data } = await provider.create("tags", {
+        data: { name, color: "red" },
+      });
+      ids.push(data.id as number);
+    }
+    await provider.updateMany("tags", { ids, data: { color: "blue" } });
+    const { data } = await provider.getMany("tags", { ids });
+    expect(data.map((t: any) => t.color)).toEqual(["blue", "blue"]);
+    await provider.deleteMany("tags", { ids });
+    expect((await provider.getMany("tags", { ids })).data).toEqual([]);
+  });
+
+  it("surfaces API errors with their status", async () => {
+    await expect(
+      provider.create("tags", { data: { name: "no color" } }),
+    ).rejects.toMatchObject({ status: 400 });
+  });
+
+  it("serves the activity log and global search", async () => {
+    const { data: company } = await provider.create("companies", {
+      data: { name: "Searchable Inc" },
+    });
+    const activity = await provider.getList("activity_log", {
+      pagination: page(10),
+      sort: { field: "date", order: "DESC" },
+      filter: { company_id: company.id },
+    });
+    expect(activity.data[0]).toMatchObject({ company_id: company.id });
+
+    const results = await provider.globalSearch(
+      "searchable",
+      ["companies"],
+      10,
+    );
+    expect(results.map((r) => r.title)).toContain("Searchable Inc");
+  });
+
+  it("re-indexes a stage when a deal is unarchived", async () => {
+    const make = async (name: string, index: number, archived?: string) =>
+      (
+        await provider.create("deals", {
+          data: {
+            name,
+            stage: "unarchive-stage",
+            index,
+            archived_at: archived ?? null,
+          },
+        })
+      ).data;
+    const first = await make("first", 0);
+    const archived = await make("archived", 1, "2026-01-01T00:00:00Z");
+    await provider.unarchiveDeal(archived as any);
+    const { data } = await provider.getList("deals", {
+      pagination: page(),
+      sort: { field: "index", order: "ASC" },
+      filter: { stage: "unarchive-stage" },
+    });
+    expect(data.map((d: any) => [d.name, d.index, d.archived_at])).toEqual([
+      ["archived", 0, null],
+      ["first", 1, null],
+    ]);
+    expect(first.id).toBeDefined();
+  });
+
+  it("reads an empty configuration until the settings entity exists", async () => {
+    expect(await provider.getConfiguration()).toEqual({});
+  });
+
+  it("refuses what depends on future parcels with a clear error", async () => {
+    await expect(
+      provider.getList("tags", {
+        pagination: page(),
+        sort: { field: "id", order: "ASC" },
+        filter: { "@or": { "name@ilike": "x" } },
+      }),
+    ).rejects.toThrow(/Not available yet/);
+    await expect(provider.mergeContacts(1, 2)).rejects.toThrow(
+      /Not available yet/,
+    );
+    await expect(provider.isInitialized()).rejects.toThrow(/Not available yet/);
+  });
+
+  it("rejects unauthenticated requests with 401", async () => {
+    const anonymous = createHttpDataProvider({ baseUrl: server.baseUrl });
+    await expect(
+      anonymous.getOne("companies", { id: 1 }),
+    ).rejects.toMatchObject({ status: 401 });
+    // Ported from the Supabase provider test: an expired session rejects with
+    // the HTTP status so the auth provider can log the user out.
+    await expect(
+      anonymous.globalSearch("acme", ["companies"], 10),
+    ).rejects.toMatchObject({ status: 401 });
+  });
+});

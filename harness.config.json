@@ -32,7 +32,7 @@
         "kind": "unit",
         "runner": "vitest",
         "config": "vitest.config.ts",
-        "projects": ["app", "claude", "scripts"],
+        "projects": ["app", "provider", "claude", "scripts"],
         "changedScoped": true
       },
       {
