@@ -1,0 +1,26 @@
+import { buildApp } from "./app.ts";
+import { ConfigError, loadConfig } from "./config.ts";
+import { migrate } from "./db/migrate.ts";
+import { openDatabase } from "./db/open.ts";
+
+async function main(): Promise<void> {
+  const config = loadConfig();
+  const db = openDatabase(config.databasePath);
+  migrate(db);
+  const app = await buildApp({ config, db });
+
+  const stop = async () => {
+    await app.close();
+    db.close();
+  };
+  process.once("SIGTERM", () => void stop());
+  process.once("SIGINT", () => void stop());
+
+  await app.listen({ host: config.host, port: config.port });
+}
+
+main().catch((error: unknown) => {
+  // Config errors list variable names only, never values.
+  console.error(error instanceof ConfigError ? error.message : error);
+  process.exit(1);
+});
