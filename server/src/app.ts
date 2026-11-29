@@ -26,6 +26,7 @@ import {
 import { createEgressFetch } from "./net/egress.ts";
 import { registerOpenApi, trackRoutes, type RouteRecord } from "./openapi.ts";
 import { recordsRoutes } from "./records/routes.ts";
+import { metaRoutes } from "./meta/routes.ts";
 import { staticRoutes } from "./static.ts";
 import { viewsRoutes } from "./records/views-routes.ts";
 
@@ -134,6 +135,7 @@ export async function buildApp({
 
   await app.register(recordsRoutes, { db, actorOf });
   await app.register(viewsRoutes, { db });
+  await app.register(metaRoutes, { db, actorOf });
   registerOpenApi(app);
   if (config.staticDir)
     await app.register(staticRoutes, { root: config.staticDir });
