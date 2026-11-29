@@ -1,0 +1,83 @@
+import { z } from "zod";
+
+// Names of the variables whose values must never reach a log line.
+export const SECRET_ENV_KEYS = [
+  "SESSION_SECRET",
+  "STALWART_SERVICE_TOKEN",
+  "OIDC_CLIENT_SECRET",
+] as const;
+
+const hostList = z
+  .string()
+  .transform((value) =>
+    value
+      .split(",")
+      .map((host) => host.trim().toLowerCase())
+      .filter((host) => host.length > 0),
+  )
+  .pipe(
+    z.array(
+      z
+        .string()
+        .regex(
+          /^[a-z0-9.-]+$/,
+          "must be a bare host name without scheme or port",
+        ),
+    ),
+  );
+
+const envSchema = z.object({
+  NODE_ENV: z.enum(["development", "test", "production"]).default("production"),
+  HOST: z.string().min(1).default("127.0.0.1"),
+  PORT: z.coerce.number().int().min(1).max(65535).default(3000),
+  LOG_LEVEL: z
+    .enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"])
+    .default("info"),
+  DATABASE_PATH: z.string().min(1),
+  SESSION_SECRET: z.string().min(32, "must be at least 32 characters"),
+  STALWART_SERVICE_TOKEN: z.string().min(1).optional(),
+  OIDC_CLIENT_SECRET: z.string().min(1).optional(),
+  EGRESS_ALLOWED_HOSTS: hostList.default(() => ["mail.cosmohpi.com"]),
+});
+
+export type Config = {
+  nodeEnv: "development" | "test" | "production";
+  host: string;
+  port: number;
+  logLevel: string;
+  databasePath: string;
+  sessionSecret: string;
+  stalwartServiceToken?: string;
+  oidcClientSecret?: string;
+  egressAllowedHosts: string[];
+  /** Every secret value currently configured, for log masking. */
+  secretValues: string[];
+};
+
+export class ConfigError extends Error {}
+
+/** Parse and validate the environment. Messages name variables, never values. */
+export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
+  const parsed = envSchema.safeParse(env);
+  if (!parsed.success) {
+    const problems = parsed.error.issues.map(
+      (issue) => `${issue.path.join(".") || "env"}: ${issue.message}`,
+    );
+    throw new ConfigError(`Invalid configuration:\n- ${problems.join("\n- ")}`);
+  }
+  const e = parsed.data;
+  return {
+    nodeEnv: e.NODE_ENV,
+    host: e.HOST,
+    port: e.PORT,
+    logLevel: e.LOG_LEVEL,
+    databasePath: e.DATABASE_PATH,
+    sessionSecret: e.SESSION_SECRET,
+    stalwartServiceToken: e.STALWART_SERVICE_TOKEN,
+    oidcClientSecret: e.OIDC_CLIENT_SECRET,
+    egressAllowedHosts: e.EGRESS_ALLOWED_HOSTS,
+    secretValues: SECRET_ENV_KEYS.map((key) => e[key]).filter(
+      (value): value is string => typeof value === "string",
+    ),
+  };
+}

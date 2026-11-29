@@ -1,0 +1,72 @@
+import Fastify from "fastify";
+import swagger from "@fastify/swagger";
+import {
+  jsonSchemaTransform,
+  serializerCompiler,
+  validatorCompiler,
+  type ZodTypeProvider,
+} from "fastify-type-provider-zod";
+import { z } from "zod";
+import type { Config } from "./config.ts";
+import type { Db } from "./db/open.ts";
+import {
+  REDACT_PATHS,
+  createMaskingStream,
+  type LogDestination,
+} from "./logging.ts";
+import { createEgressFetch } from "./net/egress.ts";
+
+export type AppDeps = {
+  config: Config;
+  db: Db;
+  /** Log sink; defaults to stdout. Tests pass a capturing sink. */
+  logSink?: (line: string) => void;
+};
+
+export async function buildApp({ config, db, logSink }: AppDeps) {
+  const stream: LogDestination = createMaskingStream(
+    config.secretValues,
+    logSink,
+  );
+  const app = Fastify({
+    logger: {
+      level: config.logLevel,
+      redact: { paths: REDACT_PATHS, censor: "[REDACTED]" },
+      stream,
+    },
+  }).withTypeProvider<ZodTypeProvider>();
+
+  app.setValidatorCompiler(validatorCompiler);
+  app.setSerializerCompiler(serializerCompiler);
+
+  await app.register(swagger, {
+    openapi: { openapi: "3.1.0", info: { title: "CRM API", version: "0.1.0" } },
+    transform: jsonSchemaTransform,
+  });
+
+  app.decorate(
+    "egressFetch",
+    createEgressFetch({ allowedHosts: config.egressAllowedHosts }),
+  );
+
+  app.get(
+    "/healthz",
+    {
+      schema: {
+        response: { 200: z.object({ status: z.literal("ok") }) },
+      },
+    },
+    async () => {
+      db.prepare("select 1").get();
+      return { status: "ok" as const };
+    },
+  );
+
+  return app;
+}
+
+declare module "fastify" {
+  interface FastifyInstance {
+    egressFetch: typeof fetch;
+  }
+}

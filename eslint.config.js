@@ -45,6 +45,13 @@ export default tseslint.config(
     },
   },
   {
+    // Node server workspace: Node globals instead of browser ones.
+    files: ["server/**/*.ts"],
+    languageOptions: {
+      globals: globals.node,
+    },
+  },
+  {
     // Node scripts and Claude Code hooks. TypeScript files rely on the
     // compiler for undefined identifiers; plain JS needs no-undef back on.
     files: ["**/*.mjs"],
