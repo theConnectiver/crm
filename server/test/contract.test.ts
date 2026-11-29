@@ -42,6 +42,17 @@ describe("OpenAPI document", () => {
     ).json();
     expect(Object.keys(doc.paths).sort()).toEqual([
       "/api/activity",
+      "/api/meta/entities",
+      "/api/meta/entities/{id}",
+      "/api/meta/fields",
+      "/api/meta/fields/{id}",
+      "/api/meta/pipelines",
+      "/api/meta/pipelines/{id}",
+      "/api/meta/schema/{entity}",
+      "/api/meta/stages",
+      "/api/meta/stages/{id}",
+      "/api/meta/views",
+      "/api/meta/views/{id}",
       "/api/search",
       "/api/{entity}",
       "/api/{entity}/{id}",

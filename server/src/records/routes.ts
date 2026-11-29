@@ -39,6 +39,7 @@ const errors = {
   404: errorBodySchema,
   405: errorBodySchema,
   409: errorBodySchema,
+  422: errorBodySchema,
   500: errorBodySchema,
 };
 

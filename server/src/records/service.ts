@@ -4,6 +4,7 @@ import type { Db } from "../db/open.ts";
 import { HttpError } from "../errors.ts";
 import { entityOf, type Column, type Entity } from "./entities.ts";
 import { buildListQuery, type SqlValue } from "./query.ts";
+import { validateCustom } from "./validateCustom.ts";
 
 export type RecordData = Record<string, unknown>;
 type NamedEntity = Entity & { name: string };
@@ -144,6 +145,9 @@ export function createRecord(
   const entity = entityOf(entityName);
   requireWritable(entity);
   const data = parseBody(entity, false, body);
+  if ("custom_data" in entity.columns) {
+    validateCustom(db, entity.name, (data["custom_data"] ?? {}) as RecordData);
+  }
   const names = Object.keys(data);
   const sql =
     names.length === 0
@@ -180,6 +184,9 @@ export function updateRecord(
   const entity = entityOf(entityName);
   requireWritable(entity);
   const data = parseBody(entity, true, body);
+  if (data["custom_data"] !== undefined) {
+    validateCustom(db, entity.name, data["custom_data"] as RecordData);
+  }
   const names = Object.keys(data);
   if (names.length === 0) throw new HttpError(400, "No field to update");
   const assignments = names.map((n) => `${quote(n)} = ?`);

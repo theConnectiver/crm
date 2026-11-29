@@ -172,7 +172,18 @@ describe("create, read, update, delete", () => {
   });
 
   it("passes custom_data and json columns through unchanged", async () => {
-    const custom = { vip: true, nested: { a: [1, "two", null] }, note: "é" };
+    for (const [key, type] of [
+      ["vip", "boolean"],
+      ["note", "text"],
+    ]) {
+      await post("/api/meta/fields", {
+        entity: "companies",
+        key,
+        label: key,
+        type,
+      });
+    }
+    const custom = { vip: true, note: "é" };
     const res = await post("/api/companies", {
       name: "Acme",
       custom_data: custom,
