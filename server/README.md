@@ -23,3 +23,13 @@ A login is accepted only if `sub === OIDC_ADMIN_SUB`, the email matches
    the operator's machine).
 4. Set that exact value as `OIDC_ADMIN_SUB` in the Dokploy environment variables
    of the real deployment. Never reuse it from an untrusted source.
+
+## Stalwart JMAP client
+
+| Variable | Required | Meaning |
+|---|---|---|
+| `STALWART_SERVICE_TOKEN` | for contact sync | Bearer token of the service account; never logged |
+| `STALWART_URL` | no (default `https://mail.cosmohpi.com`) | Base URL of Stalwart; its host must be in `EGRESS_ALLOWED_HOSTS` |
+
+The client lives in `src/stalwart/` and sends every request through the egress
+guard. The JSContact mapping is described in `docs/stalwart-jscontact-mapping.md`.

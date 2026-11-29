@@ -26,6 +26,21 @@ describe("config", () => {
     expect(config.egressAllowedHosts).toEqual(["mail.cosmohpi.com"]);
   });
 
+  it("defaults STALWART_URL to the Stalwart host and requires https outside tests", () => {
+    const env = {
+      DATABASE_PATH: "/tmp/x.db",
+      SESSION_SECRET,
+      OIDC_ADMIN_SUB: "admin-sub-1",
+    };
+    expect(loadConfig(env).stalwartUrl).toBe("https://mail.cosmohpi.com");
+    expect(
+      loadConfig({ ...env, STALWART_URL: "https://mail.example/" }).stalwartUrl,
+    ).toBe("https://mail.example");
+    expect(() =>
+      loadConfig({ ...env, STALWART_URL: "http://mail.example" }),
+    ).toThrow(/STALWART_URL/);
+  });
+
   it("rejects an allowlist entry that carries a scheme", () => {
     expect(() =>
       loadConfig({
