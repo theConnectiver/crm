@@ -119,3 +119,11 @@ Deleting a field (`DELETE /api/meta/fields/:id`) removes its key from every
 record of that entity in the same transaction, so the stored values are purged.
 Each record touched gets one audit row (`cause` `purge:fields:<id>`, the record's
 previous `custom_data` in `before`).
+
+## Attachments
+
+Uploads go to `ATTACHMENTS_DIR` (default `/data/attachments`). Each upload is streamed to `<id>.part` and renamed on completion; at startup `buildApp` deletes any leftover `.part` file, since this process is the only writer.
+
+- Releasing a file is automatic only for writes that pass through the records routes (`/api/<entity>`): a file dropped from a note or record is removed when no stored row still references it.
+- It is not automatic for the sync, nor for the planned S6 merges or metadata writes. Files referenced only through those paths are not released when the reference disappears.
+- A file that was uploaded and never referenced by any record stays on disk until a future cleanup job removes it.

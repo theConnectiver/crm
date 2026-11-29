@@ -1,6 +1,7 @@
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
+import { auditMark, releaseAfter } from "../attachments/service.ts";
 import type { Db } from "../db/open.ts";
 import { errorBodySchema } from "../errors.ts";
 import { ENTITY_NAMES } from "./entities.ts";
@@ -16,6 +17,8 @@ export type RecordsOptions = {
   db: Db;
   /** Who is acting, for the audit log (see `actorOf` in security/). */
   actorOf?: (request: FastifyRequest) => string | null;
+  /** Where attachment files live; files a change leaves unreferenced are deleted. */
+  attachmentsDir: string;
 };
 
 const entity = z
@@ -67,7 +70,7 @@ const listQuery = z
 /** Register the generic records routes. Protect them by registering this plugin inside an authenticated scope. */
 export async function recordsRoutes(
   app: FastifyInstance,
-  { db, actorOf = () => null }: RecordsOptions,
+  { db, actorOf = () => null, attachmentsDir }: RecordsOptions,
 ): Promise<void> {
   const r = app.withTypeProvider<ZodTypeProvider>();
   const tags = ["records"];
@@ -144,14 +147,18 @@ export async function recordsRoutes(
         response: { 200: record, ...errors },
       },
     },
-    async (request) =>
-      updateRecord(
+    async (request) => {
+      const mark = auditMark(db);
+      const updated = updateRecord(
         db,
         request.params.entity,
         request.params.id,
         request.body,
         actorOf(request),
-      ),
+      );
+      await releaseAfter(db, attachmentsDir, mark, actorOf(request));
+      return updated;
+    },
   );
 
   r.delete(
@@ -166,12 +173,16 @@ export async function recordsRoutes(
         response: { 200: record, ...errors },
       },
     },
-    async (request) =>
-      deleteRecord(
+    async (request) => {
+      const mark = auditMark(db);
+      const deleted = deleteRecord(
         db,
         request.params.entity,
         request.params.id,
         actorOf(request),
-      ),
+      );
+      await releaseAfter(db, attachmentsDir, mark, actorOf(request));
+      return deleted;
+    },
   );
 }

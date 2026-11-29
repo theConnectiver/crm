@@ -60,6 +60,13 @@ const envSchema = z
     // (decode the JWT payload), then sets it here at deployment time.
     OIDC_ADMIN_SUB: z.string().min(1).optional(),
     OIDC_ADMIN_EMAIL: z.string().min(3).default("admin@cosmohpi.com"),
+    // Folder of the uploaded files (kept 0700, files 0600).
+    ATTACHMENTS_DIR: z.string().min(1).default("/data/attachments"),
+    ATTACHMENTS_MAX_BYTES: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .default(25 * 1024 * 1024),
     ...backupEnvShape,
     SESSION_IDLE_MINUTES: z.coerce.number().int().min(1).default(30),
     // Absolute session lifetime, whatever the activity.
@@ -124,6 +131,7 @@ export type Config = {
   sessionIdleMs: number;
   sessionMaxMs: number;
   backup: BackupSettings;
+  attachments: { dir: string; maxBytes: number };
   /** Trusted reverse-proxy hops; 0 ignores X-Forwarded-For. */
   trustProxy: number;
   /** Every secret value currently configured, for log masking. */
@@ -163,6 +171,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
       adminEmail: e.OIDC_ADMIN_EMAIL.toLowerCase(),
     },
     backup: toBackupSettings(e, e.DATABASE_PATH),
+    attachments: { dir: e.ATTACHMENTS_DIR, maxBytes: e.ATTACHMENTS_MAX_BYTES },
     sessionIdleMs: e.SESSION_IDLE_MINUTES * 60_000,
     sessionMaxMs: e.SESSION_MAX_HOURS * 3_600_000,
     trustProxy: Number(e.TRUST_PROXY ?? (e.NODE_ENV === "production" ? 1 : 0)),
