@@ -1,4 +1,4 @@
-import Fastify from "fastify";
+import Fastify, { type FastifyReply } from "fastify";
 import swagger from "@fastify/swagger";
 import {
   jsonSchemaTransform,
@@ -108,8 +108,6 @@ declare module "fastify" {
     /** Every registered route, for the OpenAPI contract test. */
     routeTable: RouteRecord[];
     /** Present only when STATIC_DIR is set: sends the front's index.html. */
-    serveSpa: (
-      reply: import("fastify").FastifyReply,
-    ) => import("fastify").FastifyReply;
+    serveSpa: (reply: FastifyReply) => FastifyReply;
   }
 }
