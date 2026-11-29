@@ -188,7 +188,9 @@ export function createOidcClient(config: OidcConfig, fetchImpl: typeof fetch) {
       };
       assertAdminIdentity(
         {
+          sub: identity.subject,
           email: identity.email,
+          emailVerified: payload.email_verified,
           accountId: payload.accountId ?? payload.account_id,
         },
         config,
@@ -199,15 +201,26 @@ export function createOidcClient(config: OidcConfig, fetchImpl: typeof fetch) {
 }
 
 /**
- * Only the owner may log in: the email must be the admin account, and when the
- * provider exposes an account id it must be the admin's ("g").
+ * Only the owner may log in, fail closed: the `sub` must be exactly the
+ * configured admin sub, the email must be the admin's and not flagged
+ * unverified, and when the provider exposes an account id it must be "g".
  */
 function assertAdminIdentity(
-  claims: { email: string; accountId?: unknown },
+  claims: {
+    sub: string;
+    email: string;
+    emailVerified?: unknown;
+    accountId?: unknown;
+  },
   config: OidcConfig,
 ): void {
-  const idOk = claims.accountId === undefined || claims.accountId === "g";
-  if (claims.email !== config.adminEmail || !idOk) {
+  const ok =
+    config.adminSub !== undefined &&
+    safeEqual(claims.sub, config.adminSub) &&
+    claims.email === config.adminEmail &&
+    claims.emailVerified !== false &&
+    (claims.accountId === undefined || claims.accountId === "g");
+  if (!ok) {
     throw new LoginRejectedError("this account may not use the CRM", 403);
   }
 }

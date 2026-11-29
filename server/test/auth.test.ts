@@ -119,6 +119,15 @@ describe("login with the admin identity", () => {
     expect(me.json()).toEqual({ email: "admin@cosmohpi.com" });
   });
 
+  it("accepts the admin when the provider sends no accountId", async () => {
+    expect(await login()).toBeTruthy();
+  });
+
+  it("accepts a verified email", async () => {
+    provider.state.plan = { emailVerified: true };
+    expect(await login()).toBeTruthy();
+  });
+
   it("accepts the admin when the provider exposes accountId g", async () => {
     provider.state.plan = { accountId: "g" };
     expect(await login()).toBeTruthy();
@@ -164,12 +173,44 @@ describe("rejected logins create no session", () => {
     expect(sessionCount()).toBe(0);
   });
 
+  it("answers 403 when the sub is not the configured admin sub", async () => {
+    provider.state.plan = { sub: "another-sub" };
+    const flow = await startLogin();
+    expect((await callback(flow, flow.flowCookie)).statusCode).toBe(403);
+    expect(sessionCount()).toBe(0);
+  });
+
+  it("answers 403 when the email is flagged unverified", async () => {
+    provider.state.plan = { emailVerified: false };
+    const flow = await startLogin();
+    expect((await callback(flow, flow.flowCookie)).statusCode).toBe(403);
+    expect(sessionCount()).toBe(0);
+  });
+
+  it("answers 403 for everyone when no admin sub is configured (tests only)", async () => {
+    await app.close();
+    db.close();
+    await boot({ OIDC_ADMIN_SUB: "" });
+    const flow = await startLogin();
+    expect((await callback(flow, flow.flowCookie)).statusCode).toBe(403);
+  });
+
   it.each([
     ["issuer", { issuer: "http://evil.example" }],
     ["audience", { audience: "another-client" }],
     ["nonce", { nonce: "forged-nonce" }],
     ["expiry", { expiresIn: -3600 }],
     ["signature", { signWithOtherKey: true }],
+    ["algorithm (alg none)", { forge: "none" }],
+    [
+      "algorithm (HS256 keyed with the public key)",
+      { forge: "hs256-public-key" },
+    ],
+    ["audiences (several, no azp)", { audiences: [CLIENT_ID, "other"] }],
+    [
+      "authorized party (several audiences, azp elsewhere)",
+      { audiences: [CLIENT_ID, "other"], azp: "other" },
+    ],
   ] as const)("rejects an ID token with the wrong %s", async (_name, plan) => {
     provider.state.plan = plan;
     const flow = await startLogin();
@@ -272,6 +313,26 @@ describe("session lifetime", () => {
       headers: { cookie },
     });
     expect(res.statusCode).toBe(401);
+  });
+
+  it("ends the session after the absolute lifetime even when active", async () => {
+    await app.close();
+    db.close();
+    await boot({ SESSION_MAX_HOURS: "2" });
+    const cookie = await login();
+    let status = 200;
+    for (let i = 0; i < 5 && status === 200; i++) {
+      clock += 25 * 60_000;
+      status = (
+        await app.inject({
+          method: "GET",
+          url: "/auth/session",
+          headers: { cookie },
+        })
+      ).statusCode;
+    }
+    expect(status).toBe(401);
+    expect(sessionCount()).toBe(0);
   });
 
   it("slides the idle window while the session is used", async () => {

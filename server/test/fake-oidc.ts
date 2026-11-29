@@ -4,6 +4,7 @@ import type { AddressInfo } from "node:net";
 import { SignJWT, exportJWK, generateKeyPair, type JWK } from "jose";
 
 export const CLIENT_ID = "crm";
+export const ADMIN_SUB = "admin-sub-1";
 
 /** What the next ID token should look like; tests override single fields. */
 export type TokenPlan = {
@@ -14,7 +15,17 @@ export type TokenPlan = {
   nonce?: string;
   expiresIn?: number;
   signWithOtherKey?: boolean;
+  sub?: string;
+  emailVerified?: boolean;
+  /** Several audiences; `azp` is added only when given. */
+  audiences?: readonly string[];
+  azp?: string;
+  /** Forged tokens: unsigned, or HS256 keyed with the public JWK. */
+  forge?: "none" | "hs256-public-key";
 };
+
+const b64 = (value: unknown) =>
+  Buffer.from(JSON.stringify(value)).toString("base64url");
 
 export type FakeProvider = Awaited<ReturnType<typeof startFakeProvider>>;
 
@@ -70,20 +81,46 @@ export async function startFakeProvider() {
           return send(400, { error: "invalid_grant" });
         }
         const plan = state.plan;
-        const idToken = await new SignJWT({
+        const claims = {
           email: plan.email ?? "admin@cosmohpi.com",
           nonce: plan.nonce ?? entry.nonce,
+          ...(plan.emailVerified === undefined
+            ? {}
+            : { email_verified: plan.emailVerified }),
           ...(plan.accountId ? { accountId: plan.accountId } : {}),
-        })
-          .setProtectedHeader({ alg: "RS256", kid: "k1" })
-          .setIssuer(plan.issuer ?? issuer)
-          .setAudience(plan.audience ?? CLIENT_ID)
-          .setSubject("g")
-          .setIssuedAt()
-          .setExpirationTime(
-            Math.floor(Date.now() / 1000) + (plan.expiresIn ?? 300),
-          )
-          .sign(plan.signWithOtherKey ? other.privateKey : privateKey);
+          ...(plan.azp ? { azp: plan.azp } : {}),
+        };
+        const exp = Math.floor(Date.now() / 1000) + (plan.expiresIn ?? 300);
+        let idToken: string;
+        if (plan.forge === "none") {
+          idToken = `${b64({ alg: "none", typ: "JWT" })}.${b64({
+            ...claims,
+            iss: issuer,
+            aud: CLIENT_ID,
+            sub: plan.sub ?? ADMIN_SUB,
+            iat: exp - 300,
+            exp,
+          })}.`;
+        } else {
+          const signer = new SignJWT(claims)
+            .setIssuer(plan.issuer ?? issuer)
+            .setAudience(
+              plan.audiences
+                ? [...plan.audiences]
+                : (plan.audience ?? CLIENT_ID),
+            )
+            .setSubject(plan.sub ?? ADMIN_SUB)
+            .setIssuedAt()
+            .setExpirationTime(exp);
+          idToken =
+            plan.forge === "hs256-public-key"
+              ? await signer
+                  .setProtectedHeader({ alg: "HS256", kid: "k1" })
+                  .sign(Buffer.from(JSON.stringify(jwk)))
+              : await signer
+                  .setProtectedHeader({ alg: "RS256", kid: "k1" })
+                  .sign(plan.signWithOtherKey ? other.privateKey : privateKey);
+        }
         send(200, {
           id_token: idToken,
           token_type: "Bearer",

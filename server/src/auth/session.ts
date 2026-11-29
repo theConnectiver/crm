@@ -37,9 +37,10 @@ export function createSessionStore(opts: {
   db: Db;
   secret: string;
   idleMs: number;
+  maxMs: number;
   now: () => number;
 }) {
-  const { db, idleMs, now } = opts;
+  const { db, idleMs, maxMs, now } = opts;
   // Keyed digest: a database copy alone cannot forge a cookie.
   const digest = (value: string) =>
     createHmac("sha256", opts.secret).update(value).digest("hex");
@@ -71,9 +72,9 @@ export function createSessionStore(opts: {
     },
 
     create(identity: Session): string {
-      db.prepare("delete from sessions where last_seen_at < ?").run(
-        now() - idleMs,
-      );
+      db.prepare(
+        "delete from sessions where last_seen_at < ? or created_at < ?",
+      ).run(now() - idleMs, now() - maxMs);
       const token = randomToken();
       db.prepare(
         "insert into sessions (id_hash, subject, email, created_at, last_seen_at) values (?, ?, ?, ?, ?)",
@@ -87,12 +88,18 @@ export function createSessionStore(opts: {
       const id = digest(token);
       const row = db
         .prepare(
-          "select subject, email, last_seen_at from sessions where id_hash = ?",
+          "select subject, email, created_at, last_seen_at from sessions where id_hash = ?",
         )
         .get(id) as
-        { subject: string; email: string; last_seen_at: number } | undefined;
+        | {
+            subject: string;
+            email: string;
+            created_at: number;
+            last_seen_at: number;
+          }
+        | undefined;
       if (!row) return undefined;
-      if (row.last_seen_at < now() - idleMs) {
+      if (row.last_seen_at < now() - idleMs || row.created_at < now() - maxMs) {
         db.prepare("delete from sessions where id_hash = ?").run(id);
         return undefined;
       }

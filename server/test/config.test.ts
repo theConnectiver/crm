@@ -18,7 +18,11 @@ describe("config", () => {
   });
 
   it("defaults the egress allowlist to the Stalwart host only", () => {
-    const config = loadConfig({ DATABASE_PATH: "/tmp/x.db", SESSION_SECRET });
+    const config = loadConfig({
+      DATABASE_PATH: "/tmp/x.db",
+      SESSION_SECRET,
+      OIDC_ADMIN_SUB: "admin-sub-1",
+    });
     expect(config.egressAllowedHosts).toEqual(["mail.cosmohpi.com"]);
   });
 
@@ -27,6 +31,7 @@ describe("config", () => {
       loadConfig({
         DATABASE_PATH: "/tmp/x.db",
         SESSION_SECRET,
+        OIDC_ADMIN_SUB: "admin-sub-1",
         EGRESS_ALLOWED_HOSTS: "https://mail.cosmohpi.com",
       }),
     ).toThrow(/EGRESS_ALLOWED_HOSTS/);
@@ -36,6 +41,7 @@ describe("config", () => {
     const config = loadConfig({
       DATABASE_PATH: "/tmp/x.db",
       SESSION_SECRET,
+      OIDC_ADMIN_SUB: "admin-sub-1",
       STALWART_SERVICE_TOKEN: "tok-123",
     });
     expect(config.secretValues).toEqual([SESSION_SECRET, "tok-123"]);
@@ -53,13 +59,29 @@ describe("config", () => {
 });
 
 describe("config: login", () => {
-  const base = { DATABASE_PATH: "/tmp/x.db", SESSION_SECRET };
+  const base = {
+    DATABASE_PATH: "/tmp/x.db",
+    SESSION_SECRET,
+    OIDC_ADMIN_SUB: "admin-sub-1",
+  };
 
   it("defaults to the Stalwart issuer and the admin account", () => {
     const { oidc, sessionIdleMs } = loadConfig(base);
     expect(oidc.issuer).toBe("https://mail.cosmohpi.com");
     expect(oidc.adminEmail).toBe("admin@cosmohpi.com");
     expect(sessionIdleMs).toBe(30 * 60_000);
+  });
+
+  it("refuses to start in production without OIDC_ADMIN_SUB", () => {
+    const { OIDC_ADMIN_SUB: _omit, ...without } = base;
+    expect(() => loadConfig(without)).toThrow(/OIDC_ADMIN_SUB/);
+    expect(
+      loadConfig({ ...without, NODE_ENV: "test" }).oidc.adminSub,
+    ).toBeUndefined();
+  });
+
+  it("defaults the absolute session lifetime to 12 hours", () => {
+    expect(loadConfig(base).sessionMaxMs).toBe(12 * 3_600_000);
   });
 
   it("refuses a plain http issuer outside tests", () => {

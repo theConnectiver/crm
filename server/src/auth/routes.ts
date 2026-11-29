@@ -42,6 +42,7 @@ export async function setupAuth(app: FastifyInstance, deps: AuthDeps) {
     db: deps.db,
     secret: config.sessionSecret,
     idleMs: config.sessionIdleMs,
+    maxMs: config.sessionMaxMs,
     now: deps.now,
   });
   const typed = app.withTypeProvider<ZodTypeProvider>();

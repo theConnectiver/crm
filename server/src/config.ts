@@ -44,10 +44,24 @@ const envSchema = z
     OIDC_ISSUER: z.url().default("https://mail.cosmohpi.com"),
     OIDC_CLIENT_ID: z.string().min(1).default("crm"),
     OIDC_REDIRECT_URI: z.url().optional(),
+    // Exact `sub` claim of the admin account at Stalwart. Required (fail
+    // closed) outside tests. To get it: the operator signs in once on a test
+    // deployment and reads the `sub` field of the ID token Stalwart issues
+    // (decode the JWT payload), then sets it here at deployment time.
+    OIDC_ADMIN_SUB: z.string().min(1).optional(),
     OIDC_ADMIN_EMAIL: z.string().min(3).default("admin@cosmohpi.com"),
     SESSION_IDLE_MINUTES: z.coerce.number().int().min(1).default(30),
+    // Absolute session lifetime, whatever the activity.
+    SESSION_MAX_HOURS: z.coerce.number().int().min(1).default(12),
   })
   .superRefine((env, ctx) => {
+    if (!env.OIDC_ADMIN_SUB && env.NODE_ENV !== "test") {
+      ctx.addIssue({
+        code: "custom",
+        path: ["OIDC_ADMIN_SUB"],
+        message: "is required (the admin account's exact `sub` at Stalwart)",
+      });
+    }
     // Tokens and codes travel over this URL: plain http only in tests.
     for (const key of ["OIDC_ISSUER", "OIDC_REDIRECT_URI"] as const) {
       const value = env[key];
@@ -78,9 +92,12 @@ export type Config = {
     clientSecret?: string;
     /** Unset means login is not configured and answers 503. */
     redirectUri?: string;
+    /** Unset only in tests: then no identity is ever accepted. */
+    adminSub?: string;
     adminEmail: string;
   };
   sessionIdleMs: number;
+  sessionMaxMs: number;
   /** Every secret value currently configured, for log masking. */
   secretValues: string[];
 };
@@ -112,9 +129,11 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
       clientId: e.OIDC_CLIENT_ID,
       clientSecret: e.OIDC_CLIENT_SECRET,
       redirectUri: e.OIDC_REDIRECT_URI,
+      adminSub: e.OIDC_ADMIN_SUB,
       adminEmail: e.OIDC_ADMIN_EMAIL.toLowerCase(),
     },
     sessionIdleMs: e.SESSION_IDLE_MINUTES * 60_000,
+    sessionMaxMs: e.SESSION_MAX_HOURS * 3_600_000,
     secretValues: SECRET_ENV_KEYS.map((key) => e[key]).filter(
       (value): value is string => typeof value === "string",
     ),
