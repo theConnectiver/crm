@@ -27,6 +27,8 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      # The generated registry.json must match the code: fail if regenerating changes it.
+      - run: make registry-gen && git diff --exit-code -- registry.json
       # The provider tests start the server app from server/.
       - run: npm ci --prefix server
       - run: npm run lint
