@@ -80,6 +80,8 @@ export default defineConfig({
             ".claude/**",
             // Node scripts (they import node:fs); they run under "scripts" below.
             "scripts/**",
+            // The server workspace has its own vitest config (Node, not browser).
+            "server/**",
           ],
           server: {
             deps: {

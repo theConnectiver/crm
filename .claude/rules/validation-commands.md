@@ -17,11 +17,13 @@ guard, so they can never drift:
   chain's `cwd:"repo"` steps run in the base-branch checkout, so a per-stop e2e run
   only ever tested code the ticket had not touched.
 - `e2e-on-feature-review.mjs` (SubagentStop, `quality-reviewer`) is the ONLY place
-  the e2e suite is launched. It fires on the `MODE: feature-review` stop, and only
+  the e2e suite is launched. The Playwright specs in `e2e/` still need a backend
+  that no longer exists in CI (see "Backend" below), so the suite is not part of the
+  `check` workflow. It fires on the `MODE: feature-review` stop, and only
   when that review APPROVED (it keys off the reviewer's own
   `FEATURE-quality-reviewer` flag, not a transcript read), then runs
   `.claude/scripts/e2e-smoke.sh` on the integrated `_session` worktree with an
-  isolated slot-leased Supabase. The outcome lands in
+  isolated slot-leased local backend. The outcome lands in
   `<session_dir>/e2e-result.json` for the orchestrator to read. **No agent launches
   the suite, the orchestrator included**, and `bash-guard` enforces that for every
   caller. A stale result from an earlier round is dropped as soon as a feature review
@@ -55,3 +57,17 @@ command string in a hook or in this file.
 - **Reviewers**: focus on what hooks can't check (semantic review, integration
   wiring, e2e spec presence). To verify TypeScript, `Read` the source, do not run
   the compiler.
+
+## Backend and CI
+
+The data layer is moving from Supabase to `server/` (Node, Fastify, SQLite in WAL
+mode). Validation reflects that:
+
+- `validation.steps` runs `server-typecheck` and `server-test` (`cd server && npm
+  run typecheck` / `npm test`) when `server/` exists. The former `unit-fn` step for
+  `supabase/functions` is gone, and `harness.config.json` has no `deploy` block, so
+  the deploy-time migration gate stays off.
+- `.github/workflows/check.yml` is the only workflow: root job (lint, typecheck,
+  vitest `app`, `claude` and `scripts` projects, build) and `server` job (typecheck,
+  test). It runs on pull requests and pushes to `dev` with read-only permissions.
+  The Playwright e2e specs are not run there until they target `server/`.

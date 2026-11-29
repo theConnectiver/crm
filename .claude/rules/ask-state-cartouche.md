@@ -10,7 +10,7 @@ Write("<session_dir>/ask-state.json",
   '{"kind":"satisfaction","header":"Preview ready","body":"Everything is visible in the demo but hasn'\''t been saved to your data yet. Happy with the result?","yes":"Yes, save the changes","no":"No, I want to adjust something"}')
 ```
 
-`header` ≤ 30 chars; `body` one plain sentence (no "database"/"migration"/"Supabase").
+`header` ≤ 30 chars; `body` one plain sentence (no "database"/"migration"/"SQLite").
 
 `kind` picks the question (not interchangeable):
 

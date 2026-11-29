@@ -150,7 +150,8 @@ describe("config loader", () => {
     clearConfigCache();
     const cfg = loadConfig(REPO_ROOT);
     expect(cfg.name).toBe("atomic-crm");
-    expect(isDeployEnabled(cfg)).toBe(true);
+    // No deploy block: the Supabase deploy gate is gone (server/ + SQLite).
+    expect(isDeployEnabled(cfg)).toBe(false);
     expect(roleModel(cfg, "quality-reviewer")).toBe("opus");
     expect(pipelineRoles(cfg)).toContain("test-writer");
   });
