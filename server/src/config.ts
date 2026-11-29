@@ -39,6 +39,9 @@ const envSchema = z
     DATABASE_PATH: z.string().min(1),
     SESSION_SECRET: z.string().min(32, "must be at least 32 characters"),
     STALWART_SERVICE_TOKEN: z.string().min(1).optional(),
+    // Base URL of Stalwart (JMAP session and API). Its host must be in
+    // EGRESS_ALLOWED_HOSTS.
+    STALWART_URL: z.url().default("https://mail.cosmohpi.com"),
     OIDC_CLIENT_SECRET: z.string().min(1).optional(),
     EGRESS_ALLOWED_HOSTS: hostList.default(() => ["mail.cosmohpi.com"]),
     OIDC_ISSUER: z.url().default("https://mail.cosmohpi.com"),
@@ -63,7 +66,11 @@ const envSchema = z
       });
     }
     // Tokens and codes travel over this URL: plain http only in tests.
-    for (const key of ["OIDC_ISSUER", "OIDC_REDIRECT_URI"] as const) {
+    for (const key of [
+      "OIDC_ISSUER",
+      "OIDC_REDIRECT_URI",
+      "STALWART_URL",
+    ] as const) {
       const value = env[key];
       if (value && env.NODE_ENV !== "test" && !value.startsWith("https://")) {
         ctx.addIssue({
@@ -83,6 +90,7 @@ export type Config = {
   databasePath: string;
   sessionSecret: string;
   stalwartServiceToken?: string;
+  stalwartUrl: string;
   oidcClientSecret?: string;
   egressAllowedHosts: string[];
   oidc: {
@@ -122,6 +130,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     databasePath: e.DATABASE_PATH,
     sessionSecret: e.SESSION_SECRET,
     stalwartServiceToken: e.STALWART_SERVICE_TOKEN,
+    stalwartUrl: e.STALWART_URL.replace(/\/+$/, ""),
     oidcClientSecret: e.OIDC_CLIENT_SECRET,
     egressAllowedHosts: e.EGRESS_ALLOWED_HOSTS,
     oidc: {
