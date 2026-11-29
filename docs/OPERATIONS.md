@@ -26,11 +26,15 @@ Names are read by `server/src/config.ts`. Secrets are set only in Dokploy.
 | Variable | Required | Secret | Meaning |
 |---|---|---|---|
 | `SESSION_SECRET` | yes | yes | At least 32 characters |
-| `OIDC_ADMIN_SUB` | yes | no | Exact `sub` of the admin account at Stalwart (see `server/README.md`) |
+| `OIDC_ADMIN_SUB` | yes | no | Exact `sub` of the admin account at Stalwart (procedure below) |
 | `OIDC_REDIRECT_URI` | yes | no | Public https callback URL of the CRM |
 | `OIDC_CLIENT_SECRET` | no | yes | Public PKCE flow when unset |
 | `STALWART_SERVICE_TOKEN` | no | yes | JMAP service token |
-| `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_ADMIN_EMAIL` | no | no | Defaults in `server/src/config.ts` |
+| `OIDC_ISSUER` | no | no | `https://mail.cosmohpi.com` (default) |
+| `OIDC_CLIENT_ID` | no | no | `crm` (default), a public client at Stalwart |
+| `OIDC_REDIRECT_URI` | yes | no | `https://crm.cosmohpi.com/auth/callback` |
+| `OIDC_SCOPE` | no | no | `openid` (default). Must include `openid`; Stalwart does not advertise `email` |
+| `OIDC_ADMIN_EMAIL` | no | no | Default `admin@cosmohpi.com`, compared case-insensitively when the provider sends an email |
 | `STALWART_URL`, `EGRESS_ALLOWED_HOSTS` | no | no | Stalwart base URL and the only hosts the server may call |
 | `SESSION_IDLE_MINUTES`, `SESSION_MAX_HOURS` | no | no | Session limits (30 and 12) |
 | `BACKUP_INTERVAL_HOURS`, `BACKUP_KEEP`, `BACKUP_DIR` | no | no | Backup schedule in hours (24; `0` disables), backups kept (7), folder (`backups` next to the database, `/data/backups`) |
@@ -164,3 +168,25 @@ a backup under concurrent writes, a restore into a new file, equal row counts,
 `integrity_check` returning `ok`, and retention removing the oldest files. Run
 a real restore into a scratch path after each deployment change that touches
 the database.
+
+## Setting OIDC_ADMIN_SUB (first login)
+
+The admin's `sub` is only known once Stalwart has issued it, so it is learned
+from the first refused login:
+
+1. Set `OIDC_ADMIN_SUB` to any non-empty placeholder (for example `pending`) in
+   Dokploy and deploy. The server refuses to start with it unset.
+2. Sign in with the Stalwart admin account. The login is refused (403), which
+   is expected.
+3. Read the server log (level `info`) for the line `login refused: identity is
+   not the configured admin`. Its `sub` field is the admin's exact `sub`; its
+   `reason` is `sub-mismatch` for this first login. The log never holds the
+   code, the state or the token.
+4. Set that exact `sub` as `OIDC_ADMIN_SUB` in Dokploy and redeploy. Copy it
+   from the log, never from an untrusted source.
+
+Rules applied at login (`server/src/auth/oidc.ts`): the `sub` must equal
+`OIDC_ADMIN_SUB` exactly. If the provider sends an `email` claim it must equal
+`OIDC_ADMIN_EMAIL` (case-insensitive) and must not be flagged
+`email_verified: false`. If the provider sends no `email` claim, the exact `sub`
+alone decides. An `accountId` / `account_id` claim, when present, must be `g`.

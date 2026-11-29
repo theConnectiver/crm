@@ -53,11 +53,20 @@ const envSchema = z
     EGRESS_ALLOWED_HOSTS: hostList.default(() => ["mail.cosmohpi.com"]),
     OIDC_ISSUER: z.url().default("https://mail.cosmohpi.com"),
     OIDC_CLIENT_ID: z.string().min(1).default("crm"),
+    // Scopes requested at login. Stalwart does not advertise "email" in
+    // scopes_supported, and the email claim is not needed (sub is the anchor).
+    OIDC_SCOPE: z
+      .string()
+      .default("openid")
+      .refine(
+        (scope) => scope.trim().split(/\s+/).includes("openid"),
+        "must include the openid scope",
+      ),
     OIDC_REDIRECT_URI: z.url().optional(),
     // Exact `sub` claim of the admin account at Stalwart. Required (fail
-    // closed) outside tests. To get it: the operator signs in once on a test
-    // deployment and reads the `sub` field of the ID token Stalwart issues
-    // (decode the JWT payload), then sets it here at deployment time.
+    // closed) outside tests. To get it: set any placeholder, sign in once, and
+    // read the `sub` logged on the refused login (info level, "login refused").
+    // Then set that exact value here; see docs/OPERATIONS.md.
     OIDC_ADMIN_SUB: z.string().min(1).optional(),
     OIDC_ADMIN_EMAIL: z.string().min(3).default("admin@cosmohpi.com"),
     // Folder of the uploaded files (kept 0700, files 0600).
@@ -120,6 +129,8 @@ export type Config = {
   oidc: {
     issuer: string;
     clientId: string;
+    /** Space-separated scopes requested at login; always includes openid. */
+    scope: string;
     /** Optional: the flow is public (PKCE only) without it. */
     clientSecret?: string;
     /** Unset means login is not configured and answers 503. */
@@ -165,6 +176,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     oidc: {
       issuer: e.OIDC_ISSUER.replace(/\/+$/, ""),
       clientId: e.OIDC_CLIENT_ID,
+      scope: e.OIDC_SCOPE.trim(),
       clientSecret: e.OIDC_CLIENT_SECRET,
       redirectUri: e.OIDC_REDIRECT_URI,
       adminSub: e.OIDC_ADMIN_SUB,

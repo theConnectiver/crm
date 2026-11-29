@@ -14,6 +14,9 @@ WORKDIR /src
 COPY package.json package-lock.json .npmrc ./
 RUN npm ci --ignore-scripts
 COPY . .
+# The front talks to the CRM's own API and OIDC login, not to Supabase.
+# config.js is rendered from this at build time (scripts/renderRuntimeConfig.ts).
+ENV VITE_BACKEND=http
 RUN npm run build
 
 # ---- Server: production dependencies only -----------------------------------

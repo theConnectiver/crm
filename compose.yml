@@ -17,6 +17,7 @@ services:
       # Optional: unset means the server default (see server/src/config.ts).
       OIDC_ISSUER: ${OIDC_ISSUER:-https://mail.cosmohpi.com}
       OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:-crm}
+      OIDC_SCOPE: ${OIDC_SCOPE:-openid}
       # Passed through only when set (an empty value would fail validation).
       OIDC_CLIENT_SECRET:
       OIDC_ADMIN_EMAIL: ${OIDC_ADMIN_EMAIL:-admin@cosmohpi.com}
