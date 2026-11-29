@@ -348,18 +348,6 @@
           "type": "registry:component"
         },
         {
-          "path": "src/components/atomic-crm/providers/commons/getFaviconUrl.ts",
-          "type": "registry:component"
-        },
-        {
-          "path": "src/components/atomic-crm/providers/commons/getContactAvatar.ts",
-          "type": "registry:component"
-        },
-        {
-          "path": "src/components/atomic-crm/providers/commons/getCompanyAvatar.ts",
-          "type": "registry:component"
-        },
-        {
           "path": "src/components/atomic-crm/providers/commons/frenchCrmMessages.ts",
           "type": "registry:component"
         },
@@ -456,15 +444,11 @@
           "type": "registry:component"
         },
         {
-          "path": "src/components/atomic-crm/misc/unsupportedDomains.const.ts",
+          "path": "src/components/atomic-crm/misc/localImageSrc.ts",
           "type": "registry:component"
         },
         {
           "path": "src/components/atomic-crm/misc/isLinkedInUrl.ts",
-          "type": "registry:component"
-        },
-        {
-          "path": "src/components/atomic-crm/misc/fetchWithTimeout.ts",
           "type": "registry:component"
         },
         {

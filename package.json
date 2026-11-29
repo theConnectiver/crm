@@ -19,8 +19,6 @@
     "prettier": "prettier --config ./.prettierrc.json --check \"**/*.{mjs,js,json,ts,tsx,css,md,html}\"",
     "registry:build": "npx shadcn build",
     "registry:gen": "node ./scripts/generate-registry.mjs",
-    "ghpages:deploy": "node ./scripts/ghpages-deploy.mjs",
-    "supabase:remote:init": "node ./scripts/supabase-remote-init.mjs",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build",
     "prepare": "husky",
