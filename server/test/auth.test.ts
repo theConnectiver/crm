@@ -52,8 +52,7 @@ afterEach(async () => {
 
 const cookieOf = (setCookie: unknown, name: string) =>
   [setCookie].flat().find((c) => String(c).startsWith(`${name}=`)) as
-    | string
-    | undefined;
+    string | undefined;
 const pair = (cookie: string) => cookie.split(";")[0]!;
 
 /** Run /auth/login as a browser would; returns what the callback needs. */
