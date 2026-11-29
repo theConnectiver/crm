@@ -1,6 +1,7 @@
 import { writeAudit } from "../audit.ts";
 import type { Db } from "../db/open.ts";
 import type { ContactCard, JmapClient } from "./client.ts";
+import { JmapProtocolError } from "./errors.ts";
 import { toMirror } from "./mapping.ts";
 
 // Mirror rows <-> Stalwart cards: write a card into `contact_refs`, remove a
@@ -35,9 +36,40 @@ export type DriftReport = {
   orphansInMirror: { stalwartId: string; contactId: number }[];
   /** Present on both sides with different mapped values (names only, never values). */
   mismatched: { stalwartId: string; contactId: number; fields: string[] }[];
+  /** Removals the last repair kept back because they passed the safety threshold. */
+  deletionsHeld: number;
 };
 
-export type RepairResult = { upserted: number; removed: number };
+export type RepairResult = {
+  upserted: number;
+  removed: number;
+  deletionsHeld: number;
+};
+
+/** A pass may remove at most this share of the mirror (and fewer than DELETION_MIN rows) unless forced. */
+export const DELETION_MAX_RATIO = 0.2;
+export const DELETION_MIN = 10;
+
+/**
+ * True when removing `deletions` of `mirrorCount` rows looks like a partial
+ * read of Stalwart rather than real deletions: the list came back empty, or
+ * the removals exceed 20 % of the mirror and are at least 10 rows.
+ */
+export function deletionsExceedThreshold(
+  mirrorCount: number,
+  deletions: number,
+  stalwartListEmpty: boolean,
+): boolean {
+  if (deletions === 0) return false;
+  if (stalwartListEmpty && mirrorCount > 0) return true;
+  return (
+    deletions >= DELETION_MIN && deletions > mirrorCount * DELETION_MAX_RATIO
+  );
+}
+
+export const mirrorSize = (db: Db): number =>
+  (db.prepare("select count(*) as n from contact_refs").get() as { n: number })
+    .n;
 
 export const isClean = (r: DriftReport): boolean =>
   r.missingInMirror.length === 0 &&
@@ -155,6 +187,7 @@ export function compareMirror(
       .filter((r) => !onStalwart.has(r.stalwart_id))
       .map((r) => ({ stalwartId: r.stalwart_id, contactId: r.id })),
     mismatched: [],
+    deletionsHeld: 0,
   };
   for (const card of cards) {
     const row = byId.get(card.id);
@@ -184,11 +217,19 @@ export function repairMirror(
   report: DriftReport,
   state: string,
   syncedAt: string,
+  options: { force?: boolean } = {},
 ): RepairResult {
   const redo = new Set([
     ...report.missingInMirror,
     ...report.mismatched.map((m) => m.stalwartId),
   ]);
+  const held =
+    !options.force &&
+    deletionsExceedThreshold(
+      report.mirrorCount,
+      report.orphansInMirror.length,
+      report.stalwartCount === 0,
+    );
   return db.transaction(() => {
     let upserted = 0;
     for (const card of cards) {
@@ -197,26 +238,51 @@ export function repairMirror(
       upserted++;
     }
     let removed = 0;
-    for (const o of report.orphansInMirror) {
-      if (removeContact(db, o.stalwartId)) removed++;
+    if (!held) {
+      for (const o of report.orphansInMirror) {
+        if (removeContact(db, o.stalwartId)) removed++;
+      }
     }
-    return { upserted, removed };
+    return {
+      upserted,
+      removed,
+      deletionsHeld: held ? report.orphansInMirror.length : 0,
+    };
   })();
 }
 
 /**
  * Read every card. The state is read first, so a change made while the list is
  * being read is replayed by the next `/changes` instead of being missed.
+ * A partial read throws: the caller has changed nothing yet, so the pass fails
+ * and the mirror stays as it was. Cards that vanish between the id query and
+ * the read (`notFound`) are real deletions and are left out.
  */
 export async function fetchAllCards(
   client: JmapClient,
 ): Promise<{ state: string; cards: ContactCard[] }> {
+  // Throws when the contacts capability or the account is missing.
+  await client.getSession();
+  const books = await client.getAddressBooks();
+  if (books.list.length === 0) {
+    throw new JmapProtocolError("Stalwart returned no address book");
+  }
   const head = await client.invoke("ContactCard/get", {
     ids: [],
     properties: ["id"],
   });
   const state = typeof head.state === "string" ? head.state : "";
-  const { ids } = await client.queryAllContactIds();
-  const { list } = await client.getContacts(ids);
+  const { ids, total } = await client.queryAllContactIds();
+  if (total !== ids.length) {
+    throw new JmapProtocolError(
+      `Incomplete contact list: ${ids.length} ids read, ${total} expected`,
+    );
+  }
+  const { list, notFound } = await client.getContacts(ids);
+  if (list.length + notFound.length !== ids.length) {
+    throw new JmapProtocolError(
+      `Incomplete card read: ${list.length} cards and ${notFound.length} not found for ${ids.length} ids`,
+    );
+  }
   return { state, cards: list };
 }

@@ -117,11 +117,13 @@ export async function syncRoutes(
         tags,
         summary: "Repair the mirror so it equals Stalwart",
         description:
-          "Adds missing contacts, rewrites mismatched ones and removes contacts Stalwart no longer has (audited). Returns the drift found before the repair.",
+          "Adds missing contacts, rewrites mismatched ones and removes contacts Stalwart no longer has (audited). Removals above 20 % of the mirror (at least 10 rows), or against an empty Stalwart list, are held back and reported as `deletionsHeld`; `force=true` applies them. Write scope only.",
+        querystring: z.object({ force: z.enum(["true", "false"]).optional() }),
         body: z.object({}).nullish(),
         response: { 200: result, ...errors },
       },
     },
-    async (_request, reply) => run(reply, (m) => m.repair()),
+    async (request, reply) =>
+      run(reply, (m) => m.repair({ force: request.query.force === "true" })),
   );
 }

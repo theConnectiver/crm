@@ -13,6 +13,8 @@ create table sync_state (
     consecutive_failures integer not null default 0,
     -- Error class and message only: never card content, never the token.
     last_error text,
+    -- Deletions the safety threshold kept back and a forced repair has not yet applied.
+    deletions_held integer not null default 0,
     -- Last drift report (ids and field names only), as JSON.
     last_drift_json text check (last_drift_json is null or json_valid(last_drift_json))
 );

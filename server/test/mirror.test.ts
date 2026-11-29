@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { buildApp, type AppDeps } from "../src/app.ts";
+import { fetchAllCards } from "../src/stalwart/reconcile.ts";
+import type { JmapClient } from "../src/stalwart/client.ts";
 import { migrate } from "../src/db/migrate.ts";
 import { openDatabase } from "../src/db/open.ts";
 import {
@@ -269,7 +271,11 @@ describe("reconciliation", () => {
 
     const repaired = (await call("POST", "/api/sync/repair")).json();
 
-    expect(repaired.repaired).toEqual({ upserted: 2, removed: 1 });
+    expect(repaired.repaired).toEqual({
+      upserted: 2,
+      removed: 1,
+      deletionsHeld: 0,
+    });
     expect(count(db)).toBe(6);
     expect(
       db
@@ -492,3 +498,162 @@ const destroy = (server: FakeJmapServer, id: string) =>
   jmap(server, "ContactCard/set", { destroy: [id] });
 const patch = (server: FakeJmapServer, id: string, p: object) =>
   jmap(server, "ContactCard/set", { update: { [id]: p } });
+
+const mirrorIds = (db: ReturnType<typeof openDatabase>) =>
+  db
+    .prepare("select stalwart_id from contact_refs order by id")
+    .all()
+    .map((r) => (r as { stalwart_id: string }).stalwart_id);
+
+describe("deletion safety threshold", () => {
+  it("removes nothing when Stalwart answers an empty list for a filled mirror", async () => {
+    const server = await fixture(12);
+    const { app, db, call } = await setup(server);
+    await app.mirror!.tick();
+    for (const id of mirrorIds(db)) await destroy(server, id);
+
+    const res = await call("POST", "/api/sync/repair");
+
+    expect(res.statusCode).toBe(200);
+    expect(res.json().repaired.deletionsHeld).toBe(12);
+    expect(count(db)).toBe(12);
+    const status = (await call("GET", "/api/sync/status")).json();
+    expect(status.deletionsHeld).toBe(12);
+    expect(status.drift.deletionsHeld).toBe(12);
+  });
+
+  it("keeps the rows of an incremental pass that destroys half the cards, and says so", async () => {
+    const server = await fixture(20);
+    const { app, db, call } = await setup(server);
+    await app.mirror!.tick();
+    const ids = mirrorIds(db);
+    for (const id of ids.slice(0, 10)) await destroy(server, id);
+    server.seed(card(99)); // creations still go through
+
+    await app.mirror!.tick();
+
+    expect(count(db)).toBe(21);
+    const status = (await call("GET", "/api/sync/status")).json();
+    expect(status.deletionsHeld).toBe(10);
+    expect(status.stalwart).toBe("up");
+  });
+
+  it("still applies a small number of deletions", async () => {
+    const server = await fixture(20);
+    const { app, db } = await setup(server);
+    await app.mirror!.tick();
+    await destroy(server, mirrorIds(db)[0]!);
+
+    await app.mirror!.tick();
+
+    expect(count(db)).toBe(19);
+    expect(app.mirror!.status().deletionsHeld).toBe(0);
+  });
+
+  it("applies the held deletions with force, for a write token only", async () => {
+    const server = await fixture(20);
+    const { app, db, call, readAuth } = await setup(server);
+    await app.mirror!.tick();
+    for (const id of mirrorIds(db).slice(0, 10)) await destroy(server, id);
+    await app.mirror!.tick();
+    expect(count(db)).toBe(20);
+
+    const denied = await app.inject({
+      method: "POST",
+      url: "/api/sync/repair?force=true",
+      headers: readAuth,
+    });
+    expect(denied.statusCode).toBe(403);
+    expect(count(db)).toBe(20);
+
+    const res = await call("POST", "/api/sync/repair?force=true");
+
+    expect(res.statusCode).toBe(200);
+    expect(count(db)).toBe(10);
+    expect(res.json().repaired).toMatchObject({
+      removed: 10,
+      deletionsHeld: 0,
+    });
+    expect(app.mirror!.status().deletionsHeld).toBe(0);
+  });
+});
+
+describe("partial read of Stalwart", () => {
+  const stub = (over: {
+    ids: string[];
+    total?: number;
+    list: { id: string }[];
+    notFound?: string[];
+    books?: unknown[];
+  }) =>
+    ({
+      getSession: async () => ({}),
+      getAddressBooks: async () => ({
+        list: over.books ?? [{ id: "ab1" }],
+        notFound: [],
+        state: "s",
+      }),
+      invoke: async () => ({ state: "s1" }),
+      queryAllContactIds: async () => ({
+        ids: over.ids,
+        queryState: "q",
+        total: over.total ?? over.ids.length,
+      }),
+      getContacts: async () => ({
+        list: over.list,
+        notFound: over.notFound ?? [],
+        state: "s1",
+      }),
+    }) as unknown as JmapClient;
+
+  it("throws when fewer cards than ids come back", async () => {
+    const client = stub({ ids: ["a", "b", "c"], list: [{ id: "a" }] });
+    await expect(fetchAllCards(client)).rejects.toThrow(/Incomplete card read/);
+  });
+
+  it("throws when the id list is shorter than the total", async () => {
+    const client = stub({ ids: ["a"], total: 3, list: [{ id: "a" }] });
+    await expect(fetchAllCards(client)).rejects.toThrow(
+      /Incomplete contact list/,
+    );
+  });
+
+  it("throws when no address book exists", async () => {
+    const client = stub({ ids: [], list: [], books: [] });
+    await expect(fetchAllCards(client)).rejects.toThrow(/no address book/);
+  });
+
+  it("counts notFound ids as read", async () => {
+    const client = stub({
+      ids: ["a", "b"],
+      list: [{ id: "a" }],
+      notFound: ["b"],
+    });
+    await expect(fetchAllCards(client)).resolves.toMatchObject({
+      cards: [{ id: "a" }],
+    });
+  });
+
+  it("fails the pass and leaves the mirror untouched on an incomplete read", async () => {
+    const server = await fixture(5);
+    const { app, db, call } = await setup(server);
+    await app.mirror!.tick();
+    db.prepare("update sync_state set state_token = null").run();
+    // Fault: the card read drops cards without saying so.
+    server.expireChanges();
+    const before = db.prepare("select * from contact_refs order by id").all();
+    const original = JSON.stringify(before);
+    server.setDropGet(2);
+
+    await expect(app.mirror!.tick()).rejects.toThrow();
+
+    expect(
+      JSON.stringify(
+        db.prepare("select * from contact_refs order by id").all(),
+      ),
+    ).toBe(original);
+    const status = (await call("GET", "/api/sync/status")).json();
+    expect(status.consecutiveFailures).toBe(1);
+    expect(status.lastError).toMatch(/Incomplete card read/);
+  });
+});

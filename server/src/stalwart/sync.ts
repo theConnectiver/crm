@@ -6,6 +6,8 @@ import {
   compareMirror,
   fetchAllCards,
   isClean,
+  deletionsExceedThreshold,
+  mirrorSize,
   removeContact,
   repairMirror,
   type DriftReport,
@@ -45,6 +47,7 @@ type StateRow = {
   last_reconcile_at: string | null;
   consecutive_failures: number;
   last_error: string | null;
+  deletions_held: number;
   last_drift_json: string | null;
 };
 
@@ -58,6 +61,8 @@ export type SyncStatus = {
   lastReconcileAt: string | null;
   consecutiveFailures: number;
   lastError: string | null;
+  /** Removals kept back by the safety threshold until a forced repair. */
+  deletionsHeld: number;
   hasStateToken: boolean;
   mirrorCount: number;
   drift: DriftReport | null;
@@ -114,16 +119,27 @@ export function createMirror(options: MirrorOptions) {
   };
 
   /** Compare with a fresh full read; optionally repair. */
-  async function compareAll(repair: boolean) {
+  async function compareAll(repair: boolean, force = false) {
     const at = iso();
     const { state, cards } = await fetchAllCards(client);
     const before = compareMirror(db, cards, at);
     let repaired: RepairResult | undefined;
     if (repair) {
-      repaired = repairMirror(db, cards, before, state, at);
-      patch({ state_token: state, last_full_sync_at: at });
+      repaired = repairMirror(db, cards, before, state, at, { force });
+      patch({
+        state_token: state,
+        last_full_sync_at: at,
+        deletions_held: repaired.deletionsHeld,
+      });
+      if (repaired.deletionsHeld > 0) {
+        log?.warn(
+          { held: repaired.deletionsHeld, mirror: before.mirrorCount },
+          "contact deletions held back by the safety threshold; run repair with force to apply",
+        );
+      }
     }
     const report = repair ? compareMirror(db, cards, at) : before;
+    report.deletionsHeld = repaired?.deletionsHeld ?? 0;
     if (!isClean(report)) {
       log?.warn(
         {
@@ -149,13 +165,32 @@ export function createMirror(options: MirrorOptions) {
         ? await client.getContacts(wanted)
         : { list: [], notFound: [] };
     const at = iso();
+    const mirrorCount = mirrorSize(db);
+    const doomed = [...new Set([...changes.destroyed, ...notFound])].filter(
+      (id) =>
+        db.prepare("select 1 from contact_refs where stalwart_id = ?").get(id),
+    );
+    const held = deletionsExceedThreshold(
+      mirrorCount,
+      doomed.length,
+      doomed.length >= mirrorCount,
+    );
     db.transaction(() => {
       for (const card of list) applyCard(db, card, changes.newState, at);
-      for (const id of [...changes.destroyed, ...notFound]) {
-        removeContact(db, id);
-      }
-      patch({ state_token: changes.newState });
+      if (!held) for (const id of doomed) removeContact(db, id);
+      patch({
+        state_token: changes.newState,
+        ...(held
+          ? { deletions_held: read().deletions_held + doomed.length }
+          : {}),
+      });
     })();
+    if (held) {
+      log?.warn(
+        { held: doomed.length, mirror: mirrorCount },
+        "contact deletions held back by the safety threshold; run repair with force to apply",
+      );
+    }
   }
 
   async function pass(): Promise<void> {
@@ -203,10 +238,10 @@ export function createMirror(options: MirrorOptions) {
       }),
 
     /** Compare, then bring the mirror to Stalwart's content. */
-    repair: () =>
+    repair: (options: { force?: boolean } = {}) =>
       exclusive(async () => {
         try {
-          const { before, repaired } = await compareAll(true);
+          const { before, repaired } = await compareAll(true, options.force);
           succeed();
           return { before, repaired: repaired as RepairResult };
         } catch (error) {
@@ -254,6 +289,7 @@ export function createMirror(options: MirrorOptions) {
         lastReconcileAt: s.last_reconcile_at,
         consecutiveFailures: s.consecutive_failures,
         lastError: s.last_error,
+        deletionsHeld: s.deletions_held,
         hasStateToken: s.state_token !== null,
         mirrorCount: n,
         drift: s.last_drift_json ? JSON.parse(s.last_drift_json) : null,

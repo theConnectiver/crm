@@ -48,8 +48,27 @@ comparison runs and its drift report is stored; it changes nothing.
 | ---------------------------------------------- | ----------------------------------------------------------------------------------- |
 | `GET /api/sync/status`                         | Stalwart up/down/unknown, last attempt and success, failures, mirror count, last drift |
 | `POST /api/sync/reconcile`                     | Compare the whole mirror now and return the drift report (write token or session)    |
-| `POST /api/sync/repair`                        | Compare, then add, rewrite and remove so the mirror equals Stalwart                  |
-| `npm run sync:report` / `npm run sync:repair`  | The same two commands from the shell (report exits 2 when there is drift)            |
+| `POST /api/sync/repair[?force=true]`            | Compare, then add, rewrite and remove so the mirror equals Stalwart (threshold below) |
+| `npm run sync:report` / `npm run sync:repair`  | The same two commands from the shell (report exits 2 when there is drift; repair takes `-- --force`) |
+
+Partial reads never reach the mirror. A full read fails the whole pass (counted
+in `consecutive_failures` and `last_error`, nothing modified) when the number
+of cards read differs from the number of ids, when the id list is shorter than
+the reported total, or when the contacts capability or every address book is
+missing.
+
+Deletion safety threshold: a pass (full import, incremental, or repair) that
+would remove more than 20 % of the mirror (and at least 10 rows), or any
+removal when Stalwart returns an empty list for a non-empty mirror, applies
+its creations and updates but no deletion. A warning is logged and the held
+count is shown as `deletionsHeld` in `GET /api/sync/status` and in the drift
+report. `POST /api/sync/repair?force=true` (write scope only) or
+`npm run sync:repair -- --force` applies the removals, with the usual audit
+entries.
+
+The CLI runs in its own process without the server's pass lock. SQLite
+serializes the writes, and a state token that the CLI moves is caught up at the
+next polling cycle (a change replayed twice is harmless).
 
 Reports hold ids and field names only. While Stalwart is unreachable the CRM
 keeps working: reads and CRM-only data are served from SQLite, and a write to
