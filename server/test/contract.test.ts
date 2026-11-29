@@ -43,6 +43,10 @@ describe("OpenAPI document", () => {
     expect(Object.keys(doc.paths).sort()).toEqual([
       "/api/{entity}",
       "/api/{entity}/{id}",
+      "/auth/callback",
+      "/auth/login",
+      "/auth/logout",
+      "/auth/session",
       "/healthz",
       "/openapi.json",
     ]);
