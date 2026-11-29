@@ -41,6 +41,8 @@ describe("OpenAPI document", () => {
       await app.inject({ method: "GET", url: "/openapi.json" })
     ).json();
     expect(Object.keys(doc.paths).sort()).toEqual([
+      "/api/activity",
+      "/api/search",
       "/api/{entity}",
       "/api/{entity}/{id}",
       "/auth/callback",
