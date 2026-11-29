@@ -1,8 +1,17 @@
 import Database from "better-sqlite3";
 import { spawnSync } from "node:child_process";
-import { existsSync, readdirSync, utimesSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  statSync,
+  utimesSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { fileURLToPath } from "node:url";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { loadConfig } from "../src/config.ts";
 import { migrate } from "../src/db/migrate.ts";
 import { openDatabase, type Db } from "../src/db/open.ts";
@@ -17,10 +26,15 @@ import {
 } from "../src/ops/backup.ts";
 import { SESSION_SECRET, tempDir } from "./helpers.ts";
 
+const BACKUP_CLI = fileURLToPath(
+  new URL("../src/ops/backup.ts", import.meta.url),
+);
+
 let db: Db | undefined;
 afterEach(() => {
   db?.close();
   db = undefined;
+  vi.useRealTimers();
 });
 
 function freshDb(): { db: Db; path: string; dir: string } {
@@ -54,28 +68,66 @@ function rowCounts(file: string): Record<string, number> {
   }
 }
 
+function mode(path: string): number {
+  return statSync(path).mode & 0o777;
+}
+
+/**
+ * Log sink for the scheduler: `untilWritten(n)` resolves once n backups have
+ * been reported, so tests wait on the outcome itself, never on a delay.
+ */
+function scheduleLog() {
+  const errors: unknown[] = [];
+  let written = 0;
+  let waiters: { n: number; resolve: () => void }[] = [];
+  return {
+    errors,
+    log: {
+      info: (msg: string) => {
+        if (!msg.startsWith("backup written")) return;
+        written++;
+        const ready = waiters.filter((w) => written >= w.n);
+        waiters = waiters.filter((w) => written < w.n);
+        for (const w of ready) w.resolve();
+      },
+      error: (error: unknown) => {
+        errors.push(error);
+      },
+    },
+    untilWritten: (n: number) =>
+      new Promise<void>((resolve) => {
+        if (written >= n) resolve();
+        else waiters.push({ n, resolve });
+      }),
+  };
+}
+
 describe("backup and restore", () => {
   it("backs up under concurrent writes, then restores into a new file with equal counts", async () => {
     const { db: live, dir } = freshDb();
     live.exec("create table load (id integer primary key, v text not null)");
-    const insert = live.prepare("insert into load (v) values (?)");
+    const seed = live.prepare("insert into load (v) values (?)");
     live.transaction(() => {
-      for (let i = 0; i < 20_000; i++) insert.run(`seed-${i}`);
+      for (let i = 0; i < 20_000; i++) seed.run(`seed-${i}`);
     })();
 
-    // Writer: keeps inserting between event-loop turns while the backup runs.
-    let writing = true;
+    // Writer: a second connection to the same database, inserting between
+    // event-loop turns while the backup runs on the first one. Its batches
+    // are capped: each foreign commit makes SQLite restart the backup, so an
+    // endless writer would starve it.
+    const second = openDatabase(join(dir, "crm.db"));
+    const insert = second.prepare("insert into load (v) values (?)");
     const writer = (async () => {
-      while (writing) {
-        live.transaction(() => {
+      for (let batch = 0; batch < 20; batch++) {
+        second.transaction(() => {
           for (let i = 0; i < 50; i++) insert.run("live");
         })();
         await new Promise((r) => setImmediate(r));
       }
     })();
     const file = await createBackup(live, join(dir, "backups"));
-    writing = false;
     await writer;
+    second.close();
 
     // The backup is a consistent snapshot: it passed integrity_check inside
     // createBackup, and holds at least the seed rows.
@@ -125,6 +177,44 @@ describe("backup and restore", () => {
     expect(existsSync(join(backups, "notes.txt"))).toBe(true);
   });
 
+  it("removes an orphan temp file left by a killed backup, keeping other files", async () => {
+    const { db: live, dir } = freshDb();
+    const backups = join(dir, "backups");
+    await createBackup(live, backups, new Date("2026-11-01T00:00:00Z"));
+    writeFileSync(join(backups, "crm-20261101T000001000Z.db.tmp"), "partial");
+    writeFileSync(join(backups, "notes.txt"), "keep me");
+
+    await createBackup(live, backups, new Date("2026-11-01T00:00:02Z"));
+
+    expect(readdirSync(backups).sort()).toEqual([
+      "crm-20261101T000000000Z.db",
+      "crm-20261101T000002000Z.db",
+      "notes.txt",
+    ]);
+  });
+
+  it("retention also removes orphan temp files", () => {
+    const dir = tempDir();
+    writeFileSync(join(dir, "crm-20261101T000001000Z.db.tmp"), "partial");
+    writeFileSync(join(dir, "notes.txt"), "keep me");
+
+    expect(pruneBackups(dir, 7)).toEqual([]);
+
+    expect(readdirSync(dir).sort()).toEqual(["notes.txt"]);
+  });
+
+  it("keeps backups private: 0600 files in a 0700 folder, even when the folder pre-exists", async () => {
+    const { db: live, dir } = freshDb();
+    const backups = join(dir, "backups");
+    mkdirSync(backups);
+    chmodSync(backups, 0o755);
+
+    const file = await createBackup(live, backups);
+
+    expect(mode(backups)).toBe(0o700);
+    expect(mode(file)).toBe(0o600);
+  });
+
   it("refuses to restore onto a database a server holds open", async () => {
     const { db: live, path, dir } = freshDb();
     const file = await createBackup(live, join(dir, "backups"));
@@ -159,42 +249,58 @@ describe("backup and restore", () => {
   });
 
   it("runs on a schedule and can be disabled", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+    vi.setSystemTime(Date.parse("2026-11-29T10:00:00Z"));
     const { db: live, dir } = freshDb();
-    const log = { info: () => {}, error: () => {} };
+    const sink = scheduleLog();
     const off = startBackupScheduler(
       live,
       { intervalMs: 0, dir: join(dir, "off"), keep: 2 },
-      log,
+      sink.log,
     );
     await off.stop();
     expect(existsSync(join(dir, "off"))).toBe(false);
 
     const on = startBackupScheduler(
       live,
-      { intervalMs: 40, dir: join(dir, "on"), keep: 2 },
-      log,
+      { intervalMs: 1000, dir: join(dir, "on"), keep: 2 },
+      sink.log,
     );
-    const deadline = Date.now() + 5000;
-    while (listBackups(join(dir, "on")).length < 2 && Date.now() < deadline) {
-      await new Promise((r) => setTimeout(r, 20));
-    }
+    // No backup exists yet, so the first run is due at once.
+    await vi.advanceTimersByTimeAsync(0);
+    await sink.untilWritten(1);
+    await vi.advanceTimersByTimeAsync(1000);
+    await sink.untilWritten(2);
+    await vi.advanceTimersByTimeAsync(1000);
+    await sink.untilWritten(3);
     await on.stop();
-    expect(listBackups(join(dir, "on")).length).toBeGreaterThanOrEqual(2);
+
+    expect(listBackups(join(dir, "on"))).toHaveLength(2);
+    expect(sink.errors).toEqual([]);
   });
 
   it("waits a full interval after a recent backup before the first run", async () => {
+    const instant = Date.parse("2026-11-29T10:00:00Z");
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+    vi.setSystemTime(instant);
     const { db: live, dir } = freshDb();
     const backups = join(dir, "backups");
-    const first = await createBackup(live, backups);
-    utimesSync(first, new Date(), new Date());
+    const first = await createBackup(live, backups, new Date(instant));
+    utimesSync(first, new Date(instant), new Date(instant));
+    const sink = scheduleLog();
     const sched = startBackupScheduler(
       live,
       { intervalMs: 3_600_000, dir: backups, keep: 7 },
-      { info: () => {}, error: () => {} },
+      sink.log,
     );
-    await new Promise((r) => setTimeout(r, 100));
-    await sched.stop();
+
+    await vi.advanceTimersByTimeAsync(3_599_999);
     expect(listBackups(backups)).toHaveLength(1);
+
+    await vi.advanceTimersByTimeAsync(1);
+    await sink.untilWritten(1);
+    await sched.stop();
+    expect(listBackups(backups)).toHaveLength(2);
   });
 
   it("reads backup settings from the environment with documented defaults", () => {
@@ -221,7 +327,7 @@ describe("backup and restore", () => {
     );
   });
 
-  it("CLI backs up then restores through node src/ops/backup.ts", () => {
+  it("CLI backs up then restores through the script, whatever the working directory", () => {
     const { db: live, path, dir } = freshDb();
     live.exec("create table t (x)");
     live.exec("insert into t values (1), (2)");
@@ -231,7 +337,8 @@ describe("backup and restore", () => {
       BACKUP_DIR: join(dir, "cli"),
     };
     const run = (...args: string[]) =>
-      spawnSync("node", ["src/ops/backup.ts", ...args], {
+      spawnSync(process.execPath, [BACKUP_CLI, ...args], {
+        cwd: dir,
         env,
         encoding: "utf8",
       });

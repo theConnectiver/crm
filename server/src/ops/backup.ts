@@ -1,5 +1,6 @@
 import Database from "better-sqlite3";
 import {
+  chmodSync,
   copyFileSync,
   existsSync,
   mkdirSync,
@@ -17,10 +18,26 @@ export type Db = Database.Database;
 export class BackupError extends Error {}
 
 const BACKUP_NAME = /^crm-\d{8}T\d{9}Z\.db$/;
+// Left behind when the process dies mid-backup (`<backup>.tmp` and sidecars).
+const ORPHAN_TEMP = /^crm-.+\.db\.tmp(-wal|-shm)?$/;
 
 /** `crm-20261129T101530123Z.db`: sorts lexically in chronological order. */
 export function backupFileName(now: Date = new Date()): string {
   return `crm-${now.toISOString().replace(/[-:.]/g, "")}.db`;
+}
+
+/**
+ * The copy inherits WAL mode from the source. Switching it back to a rollback
+ * journal on close leaves one self-contained file, with no `-wal`/`-shm`
+ * sidecars that would otherwise be left beside the renamed backup.
+ */
+function toRollbackJournal(file: string): void {
+  const conn = new Database(file, { fileMustExist: true });
+  try {
+    conn.pragma("journal_mode = DELETE");
+  } finally {
+    conn.close();
+  }
 }
 
 /** Throws unless `PRAGMA integrity_check` answers exactly `ok`. */
@@ -44,8 +61,17 @@ export function assertIntegrity(file: string): void {
   }
 }
 
+/** Delete temporary files a killed backup left in `dir`. Returns their names. */
+export function removeOrphanTemps(dir: string): string[] {
+  if (!existsSync(dir)) return [];
+  const names = readdirSync(dir).filter((name) => ORPHAN_TEMP.test(name));
+  for (const name of names) rmSync(join(dir, name), { force: true });
+  return names;
+}
+
 /** Keep the `keep` newest backups, delete the rest. Returns deleted names. */
 export function pruneBackups(dir: string, keep: number): string[] {
+  removeOrphanTemps(dir);
   const names = listBackups(dir);
   const doomed = names.slice(0, Math.max(0, names.length - keep));
   for (const name of doomed) rmSync(join(dir, name), { force: true });
@@ -72,16 +98,20 @@ export async function createBackup(
   now: Date = new Date(),
 ): Promise<string> {
   mkdirSync(dir, { recursive: true, mode: 0o700 });
+  // `mode` only applies when the folder is created; tighten an existing one too.
+  chmodSync(dir, 0o700);
+  removeOrphanTemps(dir);
   const final = join(dir, backupFileName(now));
   const temp = `${final}.tmp`;
-  rmSync(temp, { force: true });
   try {
     await db.backup(temp);
+    toRollbackJournal(temp);
     assertIntegrity(temp);
     if (existsSync(final)) {
       throw new BackupError(`${basename(final)} already exists`);
     }
     renameSync(temp, final);
+    chmodSync(final, 0o600);
   } catch (error) {
     rmSync(temp, { force: true });
     rmSync(`${temp}-wal`, { force: true });
@@ -136,17 +166,23 @@ export function startBackupScheduler(
   const schedule = (delay: number) => {
     if (stopped) return;
     timer = setTimeout(() => {
-      running = run().then(() => schedule(settings.intervalMs));
+      running = run();
     }, delay);
     timer.unref();
   };
   const run = async () => {
-    try {
-      const { file, pruned } = await backupAndPrune(db, settings);
-      log.info(`backup written: ${basename(file)}, pruned ${pruned.length}`);
-    } catch (error) {
-      log.error(error, "scheduled backup failed");
-    }
+    const report = await backupAndPrune(db, settings).then(
+      ({ file, pruned }) =>
+        () =>
+          log.info(
+            `backup written: ${basename(file)}, pruned ${pruned.length}`,
+          ),
+      (error: unknown) => () => log.error(error, "scheduled backup failed"),
+    );
+    // The next timer exists before the outcome is logged, so a log listener
+    // always sees the schedule already in place.
+    schedule(settings.intervalMs);
+    report();
   };
   schedule(firstDelay());
   return {
