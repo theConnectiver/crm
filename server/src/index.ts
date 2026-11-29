@@ -9,6 +9,13 @@ async function main(): Promise<void> {
   const db = openDatabase(config.databasePath);
   migrate(db);
   const app = await buildApp({ config, db });
+  if (config.sessionSecretSource === "generated") {
+    // Path only: the secret itself is never logged.
+    app.log.info(
+      { path: config.sessionSecretPath },
+      "session secret generated",
+    );
+  }
 
   const backups = startBackupScheduler(db, config.backup, {
     info: (msg) => app.log.info(msg),

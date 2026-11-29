@@ -19,13 +19,30 @@ all state in `/data` (SQLite file `/data/crm.db`) and answers `GET /healthz`.
 `compose.yml` publishes only `127.0.0.1:${CRM_PORT:-3000}:3000` and carries no
 Traefik labels: Traefik runs on the host network and routes by file.
 
+## Session secret
+
+`SESSION_SECRET` is optional. When it is unset or empty, the server uses the file
+`session-secret` in the folder of `DATABASE_PATH` (for example `/data/session-secret`):
+
+- If the file is absent, the server creates it on first start with 32 random bytes
+  (64 hex characters), mode `0600`, written to a temporary file then renamed into place.
+  The value is never logged; the log only states the path.
+- If the file exists, it is reused on every restart, so sessions survive a restart.
+- If the file exists but is empty, too short (under 32 characters) or holds several
+  lines, the server refuses to start and names the file. Fix it, or delete it to
+  generate a new secret (this ends all current sessions).
+- If `SESSION_SECRET` is set, it takes priority and the file is ignored.
+
+The file lives on the same volume as the database, so it is backed up with it. Keep
+that backup private: anyone with the secret can forge a session.
+
 ## Environment variables
 
 Names are read by `server/src/config.ts`. Secrets are set only in Dokploy.
 
 | Variable | Required | Secret | Meaning |
 |---|---|---|---|
-| `SESSION_SECRET` | yes | yes | At least 32 characters |
+| `SESSION_SECRET` | no | yes | At least 32 characters. Unset: read or created in `session-secret` next to the database (see below) |
 | `OIDC_ADMIN_SUB` | yes | no | Exact `sub` of the admin account at Stalwart (procedure below) |
 | `OIDC_REDIRECT_URI` | yes | no | Public https callback URL of the CRM |
 | `OIDC_CLIENT_SECRET` | no | yes | Public PKCE flow when unset |

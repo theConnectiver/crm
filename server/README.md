@@ -8,6 +8,7 @@ only the admin account, failing closed.
 | `OIDC_ADMIN_SUB`       | yes (server refuses to start without it, except `NODE_ENV=test`) | Exact `sub` claim of the admin account at Stalwart |
 | `OIDC_ADMIN_EMAIL`     | no (default `admin@cosmohpi.com`)                                | Admin email, compared case-insensitively when sent |
 | `OIDC_SCOPE`           | no (default `openid`)                                            | Scopes requested at login; must include `openid`   |
+| `SESSION_SECRET`       | no (default: `session-secret` file next to the database)         | Signing secret, at least 32 characters             |
 | `SESSION_IDLE_MINUTES` | no (default 30)                                                  | Idle timeout, slides on use                        |
 | `SESSION_MAX_HOURS`    | no (default 12)                                                  | Absolute session lifetime, whatever the activity   |
 
@@ -17,6 +18,14 @@ A login is accepted only if `sub === OIDC_ADMIN_SUB`. When the provider sends an
 `account_id`, when present, must equal `"g"`. Anything else answers 403 and logs
 the refused `sub` and the reason. The client is public (PKCE): `OIDC_CLIENT_SECRET`
 is optional.
+
+### Session secret
+
+When `SESSION_SECRET` is unset, the server reads `session-secret` in the database
+folder, or creates it on first start (32 random bytes, hex, mode `0600`). The file
+is reused on restart. A file that is too short or corrupt stops the server with a
+message naming the file; its content is never printed. See `docs/OPERATIONS.md`
+("Session secret").
 
 ## How to obtain `OIDC_ADMIN_SUB`
 

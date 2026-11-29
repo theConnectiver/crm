@@ -7,7 +7,6 @@ describe("config", () => {
   it("throws a ConfigError naming each missing required variable", () => {
     expect(() => loadConfig({})).toThrow(ConfigError);
     expect(() => loadConfig({})).toThrow(/DATABASE_PATH/);
-    expect(() => loadConfig({})).toThrow(/SESSION_SECRET/);
   });
 
   it("rejects a short session secret without echoing its value", () => {
