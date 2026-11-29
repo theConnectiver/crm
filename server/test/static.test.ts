@@ -36,6 +36,37 @@ describe("static front", () => {
     await app.close();
   });
 
+  it("answers JSON 404, never the shell, for unknown /api/ and /auth/ paths", async () => {
+    const app = await appWithFront();
+
+    const api = await app.inject({
+      url: "/api/contacts/1/extra/more",
+      headers: { accept: "text/html" },
+    });
+    const auth = await app.inject({
+      url: "/auth/nothing/here/deeper",
+      headers: { accept: "text/html" },
+    });
+
+    for (const res of [api, auth]) {
+      expect(res.statusCode).toBe(404);
+      expect(res.headers["content-type"]).toMatch(/application\/json/);
+      expect(res.body).not.toContain("shell");
+      expect(res.json().error).toBe("Not Found");
+    }
+    await app.close();
+  });
+
+  it("never serves a file outside the front directory through a traversal path", async () => {
+    const app = await appWithFront();
+
+    const res = await app.inject({ url: "/..%2fpackage.json" });
+
+    expect(res.statusCode).not.toBe(200);
+    expect(res.body).not.toContain('"name"');
+    await app.close();
+  });
+
   it("keeps JSON 404 for unknown non-browser requests and the API intact", async () => {
     const app = await appWithFront();
 

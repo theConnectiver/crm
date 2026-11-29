@@ -3,9 +3,10 @@
 # Image of the CRM: the Fastify + SQLite server (server/) serving the built
 # front (Vite `dist`). One process, one data volume (/data).
 #
-# Base image pinned by digest (index digest of node:22-bookworm-slim, read from
-# the Docker Hub registry on 2026-11-29). Refresh deliberately, never by tag.
-ARG NODE_IMAGE=node:22-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb
+# Base image pinned by digest (index digest of node:24-bookworm-slim, read from
+# the Docker Hub registry on 2026-11-29), aligned with .nvmrc (Node 24).
+# Refresh deliberately, never by tag.
+ARG NODE_IMAGE=node:24-bookworm-slim@sha256:873f586f3794f52281bd039bf02c048a0be08fde619338f9941bad1eb6b34530
 
 # ---- Front: build the static bundle -----------------------------------------
 FROM ${NODE_IMAGE} AS web

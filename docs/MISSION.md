@@ -68,7 +68,7 @@ Effort: 22 agent parcels (14 M, 8 L) about 49 agent-days, range 38 to 65; operat
 
 | ID | Objective | Files | Acceptance test | Deps | Batch | Size |
 |---|---|---|---|---|---|---|
-| D1 `[SEC]` | Multi-stage Dockerfile (build web and server, non-root, healthcheck, data volume path); `compose.yml` with Traefik labels (Host rule, TLS, headers), Dokploy-ready; runbook stub and first smoke script (healthz, `/openapi.json`) | `Dockerfile`, `.dockerignore`, `compose.yml`, `docs/OPERATIONS.md`, `scripts/smoke.ts` | `docker build` succeeds in CI; container runs as non-root (checked); `docker compose config` valid; CI starts the stack and the smoke script passes | S1 | L1 | M |
+| D1 `[SEC]` | Multi-stage Dockerfile (build web and server, non-root, healthcheck, data volume path); compose.yml publishing 127.0.0.1 only, Traefik route via file provider documented in docs/OPERATIONS.md, Dokploy-ready; runbook stub and first smoke script (healthz, `/openapi.json`) | `Dockerfile`, `.dockerignore`, `compose.yml`, `docs/OPERATIONS.md`, `scripts/smoke.ts` | `docker build` succeeds in CI; container runs as non-root (checked); `docker compose config` valid; CI starts the stack and the smoke script passes | S1 | L1 | M |
 | D2 `[SEC]` | Backup: online SQLite backup command (`VACUUM INTO` or backup API) on a schedule, retention, restore command and rehearsal test; runbook section | `server/src/ops/backup.ts`, `docs/OPERATIONS.md` | Test: back up under write load, restore into a new file, row counts equal and integrity check `ok` | S1, D1 | L2 | M |
 
 ## Domain 7. Operator parcels (owner action)
