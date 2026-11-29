@@ -51,6 +51,7 @@ export async function startFakeJmapServer(options: FakeJmapOptions = {}) {
   // Fault injection, consumed one request at a time.
   const faults: { status: number; headers?: Record<string, string> }[] = [];
   let delayMs = 0;
+  let dropGet = 0;
 
   const stateName = (n: number) => `s${n}`;
   const bump = (id: string, kind: LogEntry["kind"]) => {
@@ -119,6 +120,8 @@ export async function startFakeJmapServer(options: FakeJmapOptions = {}) {
         const list = ids.flatMap((id) =>
           cards.has(id) ? [cards.get(id)] : [],
         );
+        // Fault: silently leave cards out, without reporting them in notFound.
+        if (dropGet > 0 && list.length > 0) list.splice(0, dropGet);
         return [
           method,
           {
@@ -367,6 +370,10 @@ export async function startFakeJmapServer(options: FakeJmapOptions = {}) {
       ...statuses: { status: number; headers?: Record<string, string> }[]
     ) {
       faults.push(...statuses);
+    },
+    /** The next card reads silently omit this many cards (a partial read). */
+    setDropGet(n: number) {
+      dropGet = n;
     },
     setDelay(ms: number) {
       delayMs = ms;

@@ -12,7 +12,9 @@
     "backup": "node src/ops/backup.ts backup",
     "restore": "node src/ops/backup.ts restore",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "sync:report": "node src/stalwart/cli.ts report",
+    "sync:repair": "node src/stalwart/cli.ts repair"
   },
   "dependencies": {
     "@fastify/static": "10.1.11",
