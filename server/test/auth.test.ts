@@ -52,7 +52,8 @@ afterEach(async () => {
 
 const cookieOf = (setCookie: unknown, name: string) =>
   [setCookie].flat().find((c) => String(c).startsWith(`${name}=`)) as
-    string | undefined;
+    | string
+    | undefined;
 const pair = (cookie: string) => cookie.split(";")[0]!;
 
 /** Run /auth/login as a browser would; returns what the callback needs. */
@@ -353,7 +354,7 @@ describe("session lifetime", () => {
     const out = await app.inject({
       method: "POST",
       url: "/auth/logout",
-      headers: { cookie },
+      headers: { cookie, "sec-fetch-site": "same-origin" },
     });
     expect(out.statusCode).toBe(204);
     expect(cookieOf(out.headers["set-cookie"], "__Host-crm_session")).toMatch(

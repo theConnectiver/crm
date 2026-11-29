@@ -54,6 +54,7 @@ export function registerOpenApi(app: FastifyInstance): void {
     "/openapi.json",
     {
       schema: {
+        security: [],
         summary: "OpenAPI 3.1 description of this API",
         response: { 200: z.record(z.string(), z.unknown()) },
       },

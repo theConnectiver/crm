@@ -14,6 +14,7 @@ import {
   clearCookie,
   createSessionStore,
   readCookie,
+  type SessionStore,
   setCookie,
 } from "./session.ts";
 import type { Config } from "../config.ts";
@@ -32,6 +33,8 @@ declare module "fastify" {
   interface FastifyInstance {
     /** preHandler: 401 unless the request carries a live UI session. */
     authenticate(request: FastifyRequest, reply: FastifyReply): Promise<void>;
+    /** UI session store, also read by the route guard. */
+    sessions: SessionStore;
   }
 }
 
@@ -51,6 +54,7 @@ export async function setupAuth(app: FastifyInstance, deps: AuthDeps) {
   const noStore = (reply: FastifyReply) =>
     reply.header("cache-control", "no-store");
 
+  app.decorate("sessions", store);
   app.decorateRequest("session", undefined);
   app.decorate("authenticate", async (request, reply) => {
     const session = store.touch(
@@ -84,7 +88,7 @@ export async function setupAuth(app: FastifyInstance, deps: AuthDeps) {
 
   typed.get(
     "/auth/login",
-    { schema: { response: { 503: errorBody } } },
+    { schema: { security: [], response: { 503: errorBody } } },
     async (_req, reply) => {
       try {
         const flow = await oidc.begin();
@@ -105,6 +109,7 @@ export async function setupAuth(app: FastifyInstance, deps: AuthDeps) {
     "/auth/callback",
     {
       schema: {
+        security: [],
         response: { 400: errorBody, 401: errorBody, 503: errorBody },
         querystring: z.object({
           code: z.string().min(1).max(2048).optional(),
@@ -156,6 +161,7 @@ export async function setupAuth(app: FastifyInstance, deps: AuthDeps) {
     {
       preHandler: app.authenticate,
       schema: {
+        security: [{ cookieAuth: [] }],
         response: {
           200: z.object({ email: z.string() }),
           401: errorBody,
@@ -177,6 +183,7 @@ export async function setupAuth(app: FastifyInstance, deps: AuthDeps) {
     "/auth/logout",
     {
       schema: {
+        security: [],
         body: emptyBody,
         response: { 204: z.null() },
       },

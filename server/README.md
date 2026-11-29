@@ -33,3 +33,35 @@ A login is accepted only if `sub === OIDC_ADMIN_SUB`, the email matches
 
 The client lives in `src/stalwart/` and sends every request through the egress
 guard. The JSContact mapping is described in `docs/stalwart-jscontact-mapping.md`.
+
+## API access, tokens and hardening
+
+Every route except `/healthz`, `/openapi.json` and the login routes under
+`/auth/` needs credentials, and a route added later is protected by default
+(`PUBLIC_ROUTES` in `src/security/guard.ts` is the only allowlist). Two kinds
+of credential are accepted on `/api/*`, and they are not interchangeable:
+
+| Credential | Sent as | Notes |
+|---|---|---|
+| OIDC login session | `__Host-crm_session` cookie | Mutations must be same-origin (`Sec-Fetch-Site: same-origin`, or an `Origin` matching `Host`), otherwise 403 |
+| Sluice API token | `Authorization: Bearer crm_...` | `read` scope: GET and HEAD only (403 otherwise); `write` scope: everything |
+
+A session cookie value is not a valid bearer, an API token cannot open or
+manage a UI session, and `STALWART_SERVICE_TOKEN` is refused as a bearer.
+A presented bearer decides alone: a bad one is 401 even next to a good cookie.
+The audit log actor is `session:<email>` or `token:<id>`.
+
+Tokens are managed from the logged-in session only: `POST /auth/tokens`
+(`{name, scope}`; the token is in this response and never again),
+`GET /auth/tokens`, `DELETE /auth/tokens/:id` (revokes at once; the row stays
+for the audit trail). Only the SHA-256 digest is stored.
+
+Hardening: security headers and a CSP with a per-request nonce
+(`request.cspNonce`) on every response, including errors and redirects;
+in-memory rate limits per client address (300 requests per minute except
+`/healthz`, 20 rejected credentials per minute, 20 login starts per minute;
+429 with `Retry-After`). Limits are per process and reset on restart.
+
+| Variable | Required | Meaning |
+|---|---|---|
+| `TRUST_PROXY` | no (default `false`) | Set `true` behind a reverse proxy so rate limits key on `X-Forwarded-For`; leave `false` when the server is reachable directly, or the header can be forged |
