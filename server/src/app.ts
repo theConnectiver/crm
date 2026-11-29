@@ -29,6 +29,13 @@ import { recordsRoutes } from "./records/routes.ts";
 import { metaRoutes } from "./meta/routes.ts";
 import { staticRoutes } from "./static.ts";
 import { viewsRoutes } from "./records/views-routes.ts";
+import { createStalwartClient } from "./stalwart/client.ts";
+import { registerContactWriteGate, syncRoutes } from "./stalwart/routes.ts";
+import {
+  createMirror,
+  type Mirror,
+  type MirrorOptions,
+} from "./stalwart/sync.ts";
 
 /** Largest accepted request body; bigger ones get 413. */
 export const BODY_LIMIT_BYTES = 1024 * 1024;
@@ -42,6 +49,13 @@ export type AppDeps = {
   now?: () => number;
   /** Rate limit overrides; tests lower them. */
   rateLimits?: Partial<RateLimitSettings>;
+  /**
+   * Contact mirror settings. Polling starts when the server is ready, only if
+   * STALWART_SERVICE_TOKEN is set, and never in `test` unless `autoStart` says so.
+   */
+  mirror?: Partial<
+    Pick<MirrorOptions, "intervalMs" | "reconcileEveryMs" | "schedule">
+  > & { autoStart?: boolean };
 };
 
 export async function buildApp({
@@ -50,6 +64,7 @@ export async function buildApp({
   logSink,
   now = Date.now,
   rateLimits,
+  mirror: mirrorOptions = {},
 }: AppDeps) {
   const stream: LogDestination = createMaskingStream(
     config.secretValues,
@@ -119,6 +134,28 @@ export async function buildApp({
   await setupAuth(app, { config, db, now });
   await app.register(tokenRoutes);
 
+  const { autoStart = config.nodeEnv !== "test", ...mirrorRest } =
+    mirrorOptions;
+  const mirror = config.stalwartServiceToken
+    ? createMirror({
+        db,
+        now,
+        client: createStalwartClient({
+          config,
+          fetchImpl: app.egressFetch,
+          logger: { warn: (fields, message) => app.log.warn(fields, message) },
+        }),
+        log: app.log,
+        ...mirrorRest,
+      })
+    : null;
+  app.decorate("mirror", mirror);
+  if (mirror) {
+    if (autoStart) app.addHook("onReady", async () => mirror.start());
+    app.addHook("onClose", async () => mirror.stop());
+  }
+  registerContactWriteGate(app, mirror);
+
   app.get(
     "/healthz",
     {
@@ -136,6 +173,7 @@ export async function buildApp({
   await app.register(recordsRoutes, { db, actorOf });
   await app.register(viewsRoutes, { db });
   await app.register(metaRoutes, { db, actorOf });
+  await app.register(syncRoutes, { mirror });
   registerOpenApi(app);
   if (config.staticDir)
     await app.register(staticRoutes, { root: config.staticDir });
@@ -146,6 +184,8 @@ export async function buildApp({
 declare module "fastify" {
   interface FastifyInstance {
     egressFetch: typeof fetch;
+    /** The contact mirror; null when STALWART_SERVICE_TOKEN is not set. */
+    mirror: Mirror | null;
     /** Every registered route, for the OpenAPI contract test. */
     routeTable: RouteRecord[];
     /** Present only when STATIC_DIR is set: sends the front's index.html. */

@@ -41,6 +41,7 @@ const errors = {
   409: errorBodySchema,
   422: errorBodySchema,
   500: errorBodySchema,
+  503: errorBodySchema,
 };
 
 const listQuery = z

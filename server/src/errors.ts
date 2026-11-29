@@ -35,6 +35,7 @@ const REASONS: Record<number, string> = {
   422: "Unprocessable Entity",
   429: "Too Many Requests",
   500: "Internal Server Error",
+  503: "Service Unavailable",
 };
 
 /** Every error leaves as `{ statusCode, error, message }`; 5xx details stay in the log. */

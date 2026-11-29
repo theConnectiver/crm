@@ -34,6 +34,29 @@ A login is accepted only if `sub === OIDC_ADMIN_SUB`, the email matches
 The client lives in `src/stalwart/` and sends every request through the egress
 guard. The JSContact mapping is described in `docs/stalwart-jscontact-mapping.md`.
 
+## Contact mirror (C2)
+
+With `STALWART_SERVICE_TOKEN` set, the server keeps `contact_refs` equal to
+Stalwart: a full import on first start, then every 60 s an incremental pass
+over `ContactCard/changes` (state token in `sync_state`; a token Stalwart can
+no longer use triggers a new full import). A contact destroyed on Stalwart is
+removed from the mirror, with an audit entry holding a snapshot of the row and
+of its notes and tasks (the notes and tasks go with the row). Every 6 h a full
+comparison runs and its drift report is stored; it changes nothing.
+
+| Route / command                                | Meaning                                                                             |
+| ---------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `GET /api/sync/status`                         | Stalwart up/down/unknown, last attempt and success, failures, mirror count, last drift |
+| `POST /api/sync/reconcile`                     | Compare the whole mirror now and return the drift report (write token or session)    |
+| `POST /api/sync/repair`                        | Compare, then add, rewrite and remove so the mirror equals Stalwart                  |
+| `npm run sync:report` / `npm run sync:repair`  | The same two commands from the shell (report exits 2 when there is drift)            |
+
+Reports hold ids and field names only. While Stalwart is unreachable the CRM
+keeps working: reads and CRM-only data are served from SQLite, and a write to
+`/api/contacts` answers 503 with `Retry-After: 60`. Polling never starts in
+`NODE_ENV=test`. The company link is set when an organization name matches a
+company name (case-insensitive); otherwise it is left as it is.
+
 ## API access, tokens and hardening
 
 Every route except `/healthz`, `/openapi.json` and the login routes under
