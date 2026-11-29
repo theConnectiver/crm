@@ -103,12 +103,6 @@ build-demo: ## build the app in demo mode
 prod-start: build supabase-deploy
 	open http://127.0.0.1:3000 && npx serve -l tcp://127.0.0.1:3000 dist
 
-prod-deploy: build supabase-deploy
-	npm run ghpages:deploy
-
-supabase-remote-init:
-	npm run supabase:remote:init
-
 supabase-deploy:
 	npx supabase db push
 	npx supabase functions deploy

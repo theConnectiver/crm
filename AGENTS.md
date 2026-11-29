@@ -116,7 +116,6 @@ The `src/App.tsx` file renders the `<CRM>` component, which accepts props for do
 - `taskTypes`: Task type options
 - `logo`, `title`: Branding
 - `lightTheme`, `darkTheme`: Theme customization
-- `disableTelemetry`: Opt-out of anonymous usage tracking
 
 #### Runtime Configuration
 

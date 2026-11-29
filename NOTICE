@@ -1,0 +1,11 @@
+This project is a fork of Atomic CRM (https://github.com/marmelab/atomic-crm),
+pinned at commit bfcb138bd549b03fa7c4a8c03c8212b6fd08b8bf.
+
+Atomic CRM is licensed under the MIT License.
+Copyright (c) 2024-present, Francois Zaninotto, Marmelab
+
+The full licence text is in LICENSE.md and applies to the whole project.
+It must be kept, with the copyright notice above, in all copies or
+substantial portions of this software. See UPSTREAM.md for provenance.
+
+Third-party packages keep their own licences, listed in package-lock.json.
