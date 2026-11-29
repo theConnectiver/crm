@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createHttpDataProvider } from "./dataProvider";
-import { startTestServer } from "./testServer.node";
+import { MAX_ATTACHMENT_BYTES, startTestServer } from "./testServer.node";
 
 let server: Awaited<ReturnType<typeof startTestServer>>;
 let provider: ReturnType<typeof createHttpDataProvider>;
@@ -227,5 +227,40 @@ describe("HTTP data provider against the records API", () => {
     await expect(
       anonymous.globalSearch("acme", ["companies"], 10),
     ).rejects.toMatchObject({ status: 401 });
+  });
+});
+
+describe("HTTP data provider attachments", () => {
+  it("uploads a picked file with the note and serves the same bytes back", async () => {
+    const bytes = new Uint8Array([0, 1, 2, 253, 254, 255, 10, 13]);
+    const rawFile = new File([bytes], "../evidence.pdf", {
+      type: "application/pdf",
+    });
+    const contactId = server.seedContact();
+    const { data: note } = await provider.create("contact_notes", {
+      data: {
+        contact_id: contactId,
+        text: "with file",
+        attachments: [{ rawFile, src: "blob:x", title: "evidence.pdf" }],
+      },
+    });
+    const [stored] = note.attachments;
+    expect(stored.rawFile).toBeUndefined();
+    expect(stored.src).toMatch(/^\/api\/attachments\/[0-9a-f]{32}$/);
+    expect(stored.type).toBe("application/pdf");
+    const res = await server.fetchImpl(`${server.baseUrl}${stored.src}`);
+    expect(new Uint8Array(await res.arrayBuffer())).toEqual(bytes);
+  });
+
+  it("reports a file over the size limit as 413", async () => {
+    const rawFile = new File(
+      [new Uint8Array(MAX_ATTACHMENT_BYTES + 1)],
+      "big.bin",
+    );
+    await expect(
+      provider.create("companies", {
+        data: { name: "Big", logo: { rawFile } },
+      }),
+    ).rejects.toMatchObject({ status: 413 });
   });
 });

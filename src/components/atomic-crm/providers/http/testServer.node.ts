@@ -7,6 +7,7 @@ import { loadConfig } from "../../../../../server/src/config.ts";
 import { migrate } from "../../../../../server/src/db/migrate.ts";
 import { openDatabase } from "../../../../../server/src/db/open.ts";
 
+export const MAX_ATTACHMENT_BYTES = 4096;
 const SESSION_COOKIE = "__Host-crm_session";
 
 /**
@@ -22,6 +23,8 @@ export async function startTestServer() {
     DATABASE_PATH: join(dir, "crm.db"),
     SESSION_SECRET: "test-session-secret-0123456789abcdef",
     OIDC_ADMIN_SUB: "admin-sub-1",
+    ATTACHMENTS_DIR: join(dir, "attachments"),
+    ATTACHMENTS_MAX_BYTES: String(MAX_ATTACHMENT_BYTES),
   });
   const db = openDatabase(config.databasePath);
   migrate(db);
@@ -57,6 +60,13 @@ export async function startTestServer() {
       });
       cookie = `${SESSION_COOKIE}=${token}`;
     },
+    /** Contacts mirror Stalwart and are read-only in the API: tests seed one directly. */
+    seedContact: () =>
+      Number(
+        db
+          .prepare("insert into contact_refs (stalwart_id) values (?)")
+          .run(`seed-${Math.random()}`).lastInsertRowid,
+      ),
     hasCookie: () => cookie !== undefined,
     async close() {
       await app.close();

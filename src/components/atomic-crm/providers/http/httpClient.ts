@@ -6,7 +6,7 @@ export type HttpClient = {
   /** Sends the request and decodes the JSON body (null on 204). */
   request: <T = unknown>(
     path: string,
-    init?: Omit<RequestInit, "body"> & { json?: unknown },
+    init?: Omit<RequestInit, "body"> & { json?: unknown; file?: File },
   ) => Promise<{ data: T; headers: Headers }>;
 };
 
@@ -30,7 +30,7 @@ export const createHttpClient = ({
   baseUrl?: string;
   fetchImpl?: FetchLike;
 } = {}): HttpClient => ({
-  async request(path, { json, headers, ...init } = {}) {
+  async request(path, { json, file, headers, ...init } = {}) {
     const doFetch = fetchImpl ?? fetch;
     const response = await doFetch(`${baseUrl}${path}`, {
       ...init,
@@ -38,9 +38,16 @@ export const createHttpClient = ({
       headers: {
         accept: "application/json",
         ...(json === undefined ? {} : { "content-type": "application/json" }),
+        ...(file
+          ? { "content-type": file.type || "application/octet-stream" }
+          : {}),
         ...headers,
       },
-      ...(json === undefined ? {} : { body: JSON.stringify(json) }),
+      ...(json !== undefined
+        ? { body: JSON.stringify(json) }
+        : file
+          ? { body: file }
+          : {}),
     });
     const text = await response.text();
     let body: unknown = null;

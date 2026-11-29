@@ -46,25 +46,55 @@ const changedFields = (
     ),
   );
 
-/** File uploads are served by the attachments parcel (S5), not yet. */
-const rejectUploads = (data: Record<string, any>) => {
-  const hasFile = (value: any): boolean =>
-    Array.isArray(value)
-      ? value.some(hasFile)
-      : value != null &&
-        typeof value === "object" &&
-        typeof File !== "undefined" &&
-        value.rawFile instanceof File;
-  if (Object.values(data).some(hasFile)) {
-    throw new HttpError("Not available yet: file uploads", 501);
-  }
-};
-
 export const createHttpDataProvider = ({
   baseUrl = "",
   fetchImpl,
 }: { baseUrl?: string; fetchImpl?: FetchLike } = {}): CrmDataProvider => {
   const http = createHttpClient({ baseUrl, fetchImpl });
+
+  /** Sends one picked file to the attachments API and returns the stored reference. */
+  const uploadFile = async (fi: Record<string, any>) => {
+    const file = fi.rawFile as File;
+    const { data } = await http.request<{
+      id: string;
+      src: string;
+      name: string;
+      mime: string;
+    }>(`/api/attachments?name=${encodeURIComponent(file.name)}`, {
+      method: "POST",
+      file,
+    });
+    const { rawFile: _sent, ...rest } = fi;
+    return {
+      ...rest,
+      src: data.src,
+      path: data.id,
+      title: fi.title ?? data.name,
+      type: data.mime,
+    };
+  };
+
+  /** Uploads every picked file (attachments, logo, avatar) and swaps it for its reference. */
+  const withUploads = async (data: Record<string, any>) => {
+    const isPicked = (value: any) =>
+      value != null &&
+      typeof value === "object" &&
+      typeof File !== "undefined" &&
+      value.rawFile instanceof File;
+    const upload = async (value: any): Promise<any> =>
+      Array.isArray(value)
+        ? Promise.all(value.map(upload))
+        : isPicked(value)
+          ? uploadFile(value)
+          : value;
+    const entries = await Promise.all(
+      Object.entries(data).map(async ([key, value]) => [
+        key,
+        await upload(value),
+      ]),
+    );
+    return Object.fromEntries(entries);
+  };
 
   const list = async (
     resource: string,
@@ -162,10 +192,9 @@ export const createHttpDataProvider = ({
   };
 
   const create: DataProvider["create"] = async (resource, { data }) => {
-    rejectUploads(data);
     const { data: created } = await http.request<any>(`/api/${resource}`, {
       method: "POST",
-      json: changedFields(data),
+      json: changedFields(await withUploads(data)),
     });
     return { data: created };
   };
@@ -174,10 +203,12 @@ export const createHttpDataProvider = ({
     resource,
     { id, data, previousData },
   ) => {
-    rejectUploads(data);
     const { data: updated } = await http.request<any>(
       `/api/${resource}/${id}`,
-      { method: "PATCH", json: changedFields(data, previousData) },
+      {
+        method: "PATCH",
+        json: changedFields(await withUploads(data), previousData),
+      },
     );
     return { data: updated };
   };
@@ -198,12 +229,12 @@ export const createHttpDataProvider = ({
     update,
     delete: remove,
     updateMany: (async (resource, { ids, data }) => {
-      rejectUploads(data);
+      const uploaded = await withUploads(data);
       await Promise.all(
         ids.map((id) =>
           http.request(`/api/${resource}/${id}`, {
             method: "PATCH",
-            json: changedFields(data),
+            json: changedFields(uploaded),
           }),
         ),
       );

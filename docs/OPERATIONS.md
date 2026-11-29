@@ -34,6 +34,7 @@ Names are read by `server/src/config.ts`. Secrets are set only in Dokploy.
 | `STALWART_URL`, `EGRESS_ALLOWED_HOSTS` | no | no | Stalwart base URL and the only hosts the server may call |
 | `SESSION_IDLE_MINUTES`, `SESSION_MAX_HOURS` | no | no | Session limits (30 and 12) |
 | `BACKUP_INTERVAL_HOURS`, `BACKUP_KEEP`, `BACKUP_DIR` | no | no | Backup schedule in hours (24; `0` disables), backups kept (7), folder (`backups` next to the database, `/data/backups`) |
+| `ATTACHMENTS_DIR`, `ATTACHMENTS_MAX_BYTES` | no | no | Folder of uploaded files (`/data/attachments`, created 0700, files 0600) and the largest accepted upload in bytes (26214400, 25 MiB) |
 | `LOG_LEVEL` | no | no | `info` by default |
 | `CRM_PORT` | no | no | Host loopback port (3000) |
 
@@ -75,6 +76,23 @@ Traefik needs no header middleware.
 ## Data
 
 The named volume `crm-data` holds `/data`. Do not delete it: it is the database.
+
+## Attachments
+
+Uploaded files live in `ATTACHMENTS_DIR` (default `/data/attachments`, on the
+`crm-data` volume), one file per upload, named by a random 128-bit identifier;
+the original name, type and size are rows of the `attachments` table.
+`POST /api/attachments` takes the raw file as body (write token or session),
+`GET /api/attachments/<id>` serves it as a download with `nosniff`. A file is
+deleted when no note, logo or avatar mentions it any more; a file two notes
+share survives deleting one of them.
+
+**The database backup below does not contain these files.** The attachments
+folder must be backed up with the volume: copy `/data/attachments` together with
+the newest `crm-*.db` (for example `rsync -a /data/attachments/ <backup-host>:...`
+right after a backup). Files are never rewritten, so a plain copy is consistent;
+a file uploaded after the database backup is merely an unreferenced extra on
+restore, and a database row without its file answers 404 on download.
 
 ## Backup and restore
 

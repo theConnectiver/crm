@@ -29,6 +29,7 @@ export function testConfig(overrides: Record<string, string> = {}): Config {
     DATABASE_PATH: join(tempDir(), "crm.db"),
     SESSION_SECRET,
     OIDC_ADMIN_SUB: ADMIN_SUB,
+    ATTACHMENTS_DIR: join(tempDir(), "attachments"),
     ...overrides,
   };
   for (const key of Object.keys(env)) if (env[key] === "") delete env[key];
@@ -51,8 +52,12 @@ export async function makeBareApp(
  * The real app, with `inject` sending a write token by default so the data
  * tests can stay about data. Explicit headers win over the default.
  */
-export async function makeApp() {
-  const { app, db } = await makeBareApp();
+export async function makeApp(attachmentsMaxBytes?: number) {
+  const { app, db, config } = await makeBareApp(
+    attachmentsMaxBytes === undefined
+      ? {}
+      : { ATTACHMENTS_MAX_BYTES: String(attachmentsMaxBytes) },
+  );
   const { token } = app.tokens.create("test", "write");
   const inject = app.inject.bind(app) as (opts: object) => unknown;
   app.inject = ((opts: { headers?: Record<string, string> }) =>
@@ -60,5 +65,5 @@ export async function makeApp() {
       ...opts,
       headers: { authorization: `Bearer ${token}`, ...opts.headers },
     })) as typeof app.inject;
-  return { app, db };
+  return { app, db, config };
 }
