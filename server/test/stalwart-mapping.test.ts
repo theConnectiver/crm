@@ -231,8 +231,8 @@ describe("JSContact mapping", () => {
   it("builds a minimal patch with only the changed top-level properties", () => {
     const next = applyMirror(richCard, { title: "Countess", background: null });
     expect(diffCards(richCard, next)).toEqual({
-      titles: { t1: { ...richCard.titles.t1, name: "Countess" } },
-      notes: null,
+      "titles/t1/name": "Countess",
+      "notes/n1": null,
     });
     expect(diffCards(richCard, richCard)).toEqual({});
   });

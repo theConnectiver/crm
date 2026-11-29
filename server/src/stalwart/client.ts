@@ -8,6 +8,7 @@ import {
   JmapProtocolError,
   JmapSetError,
   JmapTimeoutError,
+  JmapUncertainWriteError,
   mapSetErrorType,
   type SetFailure,
 } from "./errors.ts";
@@ -196,7 +197,11 @@ export class JmapClient {
     return jittered;
   }
 
-  async #fetchJson(url: string, init: RequestInit): Promise<JsonObject> {
+  async #fetchJson(
+    url: string,
+    init: RequestInit,
+    retryServerErrors = true,
+  ): Promise<JsonObject> {
     for (let attempt = 0; ; attempt++) {
       let status: number;
       let retryAfter: string | null;
@@ -213,6 +218,10 @@ export class JmapClient {
         });
         status = response.status;
         retryAfter = response.headers.get("retry-after");
+        if (status >= 500 && !retryServerErrors) {
+          await response.body?.cancel();
+          throw new JmapUncertainWriteError(status);
+        }
         const retryable = status >= 500 || status === 429;
         if (status === 401 || status === 403) throw new JmapAuthError(status);
         if (!response.ok && retryable && attempt < this.#maxRetries) {
@@ -319,18 +328,26 @@ export class JmapClient {
   }
 
   /** Call one JMAP method and return its arguments, or throw its method error. */
-  async invoke(method: string, args: JsonObject): Promise<JsonObject> {
+  async invoke(
+    method: string,
+    args: JsonObject,
+    options: { retryServerErrors?: boolean } = {},
+  ): Promise<JsonObject> {
     const session = await this.getSession();
-    const answer = await this.#fetchJson(session.apiUrl, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        using: [JMAP_CORE, JMAP_CONTACTS],
-        methodCalls: [
-          [method, { accountId: session.accountId, ...args }, "c0"],
-        ],
-      }),
-    });
+    const answer = await this.#fetchJson(
+      session.apiUrl,
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          using: [JMAP_CORE, JMAP_CONTACTS],
+          methodCalls: [
+            [method, { accountId: session.accountId, ...args }, "c0"],
+          ],
+        }),
+      },
+      options.retryServerErrors,
+    );
     if (
       typeof answer.sessionState === "string" &&
       answer.sessionState !== session.state
@@ -467,7 +484,13 @@ export class JmapClient {
 
   /** Create, update or destroy cards. Per-object failures are returned, not thrown. */
   async setContacts(request: SetRequest): Promise<SetResult> {
-    const r = await this.invoke("ContactCard/set", { ...request });
+    // A create is never retried after a 5xx: it may already have been applied.
+    const creates = Object.keys(request.create ?? {}).length > 0;
+    const r = await this.invoke(
+      "ContactCard/set",
+      { ...request },
+      { retryServerErrors: !creates },
+    );
     const updated: Record<string, JsonObject | null> = {};
     if (isObject(r.updated)) {
       for (const [id, value] of Object.entries(r.updated)) {

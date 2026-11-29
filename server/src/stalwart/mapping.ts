@@ -344,19 +344,60 @@ export function applyMirror(
   return card;
 }
 
+const isMapOfObjects = (v: unknown): v is Record<string, JsonObject> =>
+  isObject(v) &&
+  Object.keys(v).length > 0 &&
+  Object.values(v).every((e) => isObject(e));
+
+const same = (a: unknown, b: unknown) =>
+  JSON.stringify(a) === JSON.stringify(b);
+
 /**
- * JMAP `update` patch for `ContactCard/set`: only the top-level properties
- * that differ between `before` and `after` (an absent one becomes `null`).
+ * JMAP `update` patch for `ContactCard/set`, by path (RFC 8620 PatchObject).
+ * Only what differs between `before` (the card as read) and `after` is sent:
+ *  - a changed field of an entry: `emails/e1/address`, `phones/p1/contexts`;
+ *  - an added entry: `emails/e2`;
+ *  - a removed entry: `emails/e1: null`, only if `before` held it and `after`
+ *    does not (an explicit removal relative to the card that was read).
+ * An entry added on the server after the read is in neither card, so it is
+ * never part of the patch and survives the write. Arrays (`name/components`)
+ * and scalars are replaced whole at their own path.
  */
 export function diffCards(before: JsonObject, after: JsonObject): JsonObject {
   const patch: JsonObject = {};
   for (const key of new Set([...Object.keys(before), ...Object.keys(after)])) {
     if (key === "id") continue;
-    if (JSON.stringify(before[key]) !== JSON.stringify(after[key])) {
-      patch[key] = after[key] === undefined ? null : after[key];
+    const b = before[key];
+    const a = after[key];
+    if (same(b, a)) continue;
+    if (isObject(b) && isObject(a)) {
+      diffMap(patch, key, b, a);
+    } else if (a === undefined && isMapOfObjects(b)) {
+      for (const id of Object.keys(b)) patch[`${key}/${id}`] = null;
+    } else {
+      patch[key] = a === undefined ? null : a;
     }
   }
   return patch;
+}
+
+function diffMap(patch: JsonObject, key: string, b: JsonObject, a: JsonObject) {
+  for (const id of new Set([...Object.keys(b), ...Object.keys(a)])) {
+    const bv = b[id];
+    const av = a[id];
+    if (same(bv, av)) continue;
+    const path = `${key}/${id}`;
+    if (isObject(bv) && isObject(av)) {
+      for (const field of new Set([...Object.keys(bv), ...Object.keys(av)])) {
+        if (!same(bv[field], av[field])) {
+          patch[`${path}/${field}`] =
+            av[field] === undefined ? null : av[field];
+        }
+      }
+    } else {
+      patch[path] = av === undefined ? null : av;
+    }
+  }
 }
 
 /** Convenience for `ContactCard/set` create: add the address book membership. */

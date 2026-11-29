@@ -42,6 +42,28 @@ export class JmapHttpError extends JmapError {
   }
 }
 
+/**
+ * A 5xx answered a request that creates objects. The create may or may not have
+ * been applied, so it is not retried (a retry could add a duplicate card).
+ */
+export class JmapUncertainWriteError extends JmapHttpError {
+  constructor(status: number) {
+    super(status);
+    this.message =
+      `Stalwart answered HTTP ${status} to a create; it was not retried ` +
+      "because the card may already exist. Check the address book before trying again.";
+  }
+}
+
+/** Two writes in a row lost against concurrent changes on the card. */
+export class JmapConflictError extends JmapError {
+  constructor(id: string) {
+    super(
+      `Contact ${id} kept changing on Stalwart; the update was not applied. Try again.`,
+    );
+  }
+}
+
 /** The answer is not valid JMAP, or the server lacks a required capability. */
 export class JmapProtocolError extends JmapError {}
 
