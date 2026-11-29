@@ -57,6 +57,8 @@ describe("list: filters, sort, pagination (HTTP)", () => {
     ["lte", "/api/companies?size@lte=50", ["Acme", "acorn"]],
     ["like", "/api/companies?name@like=Ac%25", ["Acme", "acorn"]],
     ["ilike", "/api/companies?name@ilike=%25Z%25", ["Zeta"]],
+    ["like with * alias", "/api/companies?name@like=Ac*", ["Acme", "acorn"]],
+    ["ilike with _ wildcard", "/api/companies?name@ilike=Z_ta", ["Zeta"]],
     ["in", "/api/companies?id@in=1,3", ["Acme", "Zeta"]],
     ["is null", "/api/companies?sector@is=null", ["acorn"]],
     [
@@ -326,15 +328,57 @@ describe("audit log", () => {
 
     const deletes = audit().filter((r) => r.action === "delete");
     expect(deletes.map((r) => [r.entity, r.cause])).toEqual([
-      ["tasks", "cascade:companies:1"],
-      ["contacts", "cascade:companies:1"],
       ["deal_notes", "cascade:companies:1"],
       ["deals", "cascade:companies:1"],
       ["companies", null],
     ]);
-    expect(JSON.parse(deletes[1]!.before_json!)).toMatchObject({
-      stalwart_id: "s1",
+  });
+
+  it("keeps contacts, notes and tasks when their company is deleted, and audits the detach", async () => {
+    await post("/api/companies", { name: "Acme" });
+    db.prepare(
+      "insert into contact_refs (stalwart_id, company_id) values ('s1', 1)",
+    ).run();
+    db.prepare("insert into tasks (contact_id, text) values (1, 'call')").run();
+    db.prepare(
+      "insert into contact_notes (contact_id, text) values (1, 'n')",
+    ).run();
+
+    const res = await app.inject({ method: "DELETE", url: "/api/companies/1" });
+
+    expect(res.statusCode).toBe(200);
+    expect(db.prepare("select id, company_id from contact_refs").all()).toEqual(
+      [{ id: 1, company_id: null }],
+    );
+    expect(db.prepare("select count(*) as n from tasks").get()).toEqual({
+      n: 1,
     });
+    expect(db.prepare("select count(*) as n from contact_notes").get()).toEqual(
+      {
+        n: 1,
+      },
+    );
+    const detach = audit().filter((r) => r.entity === "contacts");
+    expect(detach).toHaveLength(1);
+    expect(detach[0]).toMatchObject({
+      action: "update",
+      record_id: 1,
+      cause: "detach:companies:1",
+    });
+    expect(JSON.parse(detach[0]!.before_json!)).toMatchObject({
+      company_id: 1,
+    });
+    expect(JSON.parse(detach[0]!.after_json!)).toMatchObject({
+      company_id: null,
+    });
+  });
+
+  it("answers 413 when the body exceeds the 1 MiB limit", async () => {
+    const res = await post("/api/companies", {
+      name: "Big",
+      custom_data: { blob: "x".repeat(1024 * 1024 + 1) },
+    });
+    expect(res.statusCode).toBe(413);
   });
 
   it("is append-only", () => {
@@ -387,6 +431,7 @@ describe("registry matches the schema", () => {
       );
     }
     const fks = new Set<string>();
+    const detached = new Set<string>();
     for (const [other, e] of Object.entries(ENTITIES)) {
       for (const fk of db
         .prepare(`pragma foreign_key_list("${e.table}")`)
@@ -397,13 +442,32 @@ describe("registry matches the schema", () => {
       }[]) {
         if (fk.table === entity.table && fk.on_delete === "CASCADE")
           fks.add(`${other}.${fk.from}`);
+        if (fk.table === entity.table && fk.on_delete === "SET NULL")
+          detached.add(`${other}.${fk.from}`);
       }
     }
+    const declaredDetach = new Set(
+      (
+        (
+          entity as {
+            children?: { entity: string; column: string; onDelete?: string }[];
+          }
+        ).children ?? []
+      )
+        .filter((c) => c.onDelete === "detach")
+        .map((c) => `${c.entity}.${c.column}`),
+    );
+    expect(declaredDetach).toEqual(detached);
     const declared = new Set(
       (
-        (entity as { children?: { entity: string; column: string }[] })
-          .children ?? []
-      ).map((c) => `${c.entity}.${c.column}`),
+        (
+          entity as {
+            children?: { entity: string; column: string; onDelete?: string }[];
+          }
+        ).children ?? []
+      )
+        .filter((c) => c.onDelete !== "detach")
+        .map((c) => `${c.entity}.${c.column}`),
     );
     expect(declared).toEqual(fks);
   });

@@ -97,9 +97,12 @@ function buildFilter(
     if (column.kind !== "text") {
       throw new HttpError(400, `Operator ${op} needs a text field`);
     }
+    // PostgREST semantics: the client supplies the wildcards (% and _), and
+    // `*` is accepted as an alias of `%` (what ra-data-postgrest sends).
+    const pattern = raw.replaceAll("*", "%");
     return op === "like"
-      ? { sql: `${col} like ?`, params: [raw] }
-      : { sql: `lower(${col}) like lower(?)`, params: [raw] };
+      ? { sql: `${col} like ?`, params: [pattern] }
+      : { sql: `lower(${col}) like lower(?)`, params: [pattern] };
   }
   return {
     sql: `${col} ${COMPARISONS[op]!} ?`,

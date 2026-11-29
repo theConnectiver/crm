@@ -19,6 +19,9 @@ import { createEgressFetch } from "./net/egress.ts";
 import { registerOpenApi, trackRoutes, type RouteRecord } from "./openapi.ts";
 import { recordsRoutes } from "./records/routes.ts";
 
+/** Largest accepted request body; bigger ones get 413. */
+export const BODY_LIMIT_BYTES = 1024 * 1024;
+
 export type AppDeps = {
   config: Config;
   db: Db;
@@ -32,6 +35,7 @@ export async function buildApp({ config, db, logSink }: AppDeps) {
     logSink,
   );
   const app = Fastify({
+    bodyLimit: BODY_LIMIT_BYTES,
     logger: {
       level: config.logLevel,
       redact: { paths: REDACT_PATHS, censor: "[REDACTED]" },

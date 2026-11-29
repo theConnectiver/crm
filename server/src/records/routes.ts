@@ -149,6 +149,8 @@ export async function recordsRoutes(
       schema: {
         tags,
         summary: "Delete a record and return its last state",
+        description:
+          "Child rows owned by the record (notes, tasks, deals, deal notes) are deleted with it and audited with a cascade cause. Deleting a company never deletes contacts: they are detached (company_id set to NULL), one audit row each, and their notes and tasks are untouched.",
         params: z.object({ entity, id: recordId }),
         response: { 200: record, ...errors },
       },

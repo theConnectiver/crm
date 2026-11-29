@@ -220,6 +220,7 @@ function cascaded(
 ): { entity: NamedEntity; id: number; record: RecordData }[] {
   const out: { entity: NamedEntity; id: number; record: RecordData }[] = [];
   for (const child of entity.children ?? []) {
+    if (child.onDelete === "detach") continue;
     const childEntity = entityOf(child.entity);
     const ids = db
       .prepare(
@@ -250,6 +251,32 @@ export function deleteRecord(
     return db.transaction(() => {
       const before = fetchRow(db, entity, id);
       if (!before) throw new HttpError(404, "Record not found");
+      // Detached children (contacts of a company) are kept: set the column to
+      // NULL and audit each one.
+      for (const child of entity.children ?? []) {
+        if (child.onDelete !== "detach") continue;
+        const childEntity = entityOf(child.entity);
+        const ids = db
+          .prepare(
+            `select "id" from ${quote(childEntity.table)} where ${quote(child.column)} = ?`,
+          )
+          .all(id) as { id: number }[];
+        for (const row of ids) {
+          const childBefore = fetchRow(db, childEntity, row.id) as RecordData;
+          db.prepare(
+            `update ${quote(childEntity.table)} set ${quote(child.column)} = NULL where "id" = ?`,
+          ).run(row.id);
+          writeAudit(db, {
+            actor,
+            action: "update",
+            entity: childEntity.name,
+            recordId: row.id,
+            cause: `detach:${entity.name}:${id}`,
+            before: childBefore,
+            after: fetchRow(db, childEntity, row.id),
+          });
+        }
+      }
       // Audit rows first: if one cannot be written, nothing is deleted.
       for (const child of cascaded(db, entity, id)) {
         writeAudit(db, {

@@ -48,12 +48,23 @@ export function migrate(db: Db, dir: string = defaultMigrationsDir): string[] {
       continue;
     }
 
-    db.transaction(() => {
-      db.exec(sql);
-      db.prepare(
-        "insert into schema_migrations (version, name, checksum) values (?, ?, ?)",
-      ).run(version, name, checksum);
-    })();
+    // Foreign keys cannot be toggled inside a transaction. Off lets a file
+    // recreate a table without cascading into its children (SQLite's documented
+    // procedure); the check below proves nothing is left dangling.
+    db.pragma("foreign_keys = OFF");
+    try {
+      db.transaction(() => {
+        db.exec(sql);
+        if ((db.pragma("foreign_key_check") as unknown[]).length > 0) {
+          throw new Error(`Migration ${name} left dangling foreign keys`);
+        }
+        db.prepare(
+          "insert into schema_migrations (version, name, checksum) values (?, ?, ?)",
+        ).run(version, name, checksum);
+      })();
+    } finally {
+      db.pragma("foreign_keys = ON");
+    }
     applied.push(name);
   }
   return applied;

@@ -14,7 +14,12 @@ export type Column = {
 };
 
 /** A table whose rows are removed by a foreign key cascade from this entity. */
-export type Child = { entity: string; column: string };
+export type Child = {
+  entity: string;
+  column: string;
+  /** "detach": the column is set to NULL instead of removing the row. */
+  onDelete?: "detach";
+};
 
 export type Entity = {
   table: string;
@@ -37,7 +42,7 @@ export const ENTITIES = {
   companies: {
     table: "companies",
     children: [
-      { entity: "contacts", column: "company_id" },
+      { entity: "contacts", column: "company_id", onDelete: "detach" },
       { entity: "deals", column: "company_id" },
     ],
     columns: {
