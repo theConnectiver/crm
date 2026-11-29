@@ -1,0 +1,164 @@
+import type { FastifyInstance, FastifyRequest } from "fastify";
+import type { ZodTypeProvider } from "fastify-type-provider-zod";
+import { z } from "zod";
+import type { Db } from "../db/open.ts";
+import { errorBodySchema } from "../errors.ts";
+import { ENTITY_NAMES } from "./entities.ts";
+import {
+  createRecord,
+  deleteRecord,
+  getRecord,
+  listRecords,
+  updateRecord,
+} from "./service.ts";
+
+export type RecordsOptions = {
+  db: Db;
+  /** Who is acting, for the audit log. Auth (A1) supplies this later. */
+  actorOf?: (request: FastifyRequest) => string | null;
+};
+
+const entity = z
+  .enum(ENTITY_NAMES)
+  .describe("Entity name: " + ENTITY_NAMES.join(", "));
+const recordId = z.coerce.number().int().min(1).describe("Record id");
+const record = z
+  .record(z.string(), z.unknown())
+  .describe("A record: its columns plus custom_data (object)");
+const body = z
+  .record(z.string(), z.unknown())
+  .describe(
+    "Writable columns of the entity; unknown or read-only keys are refused",
+  );
+
+const errors = {
+  400: errorBodySchema,
+  404: errorBodySchema,
+  405: errorBodySchema,
+  409: errorBodySchema,
+  500: errorBodySchema,
+};
+
+const listQuery = z
+  .object({
+    order: z
+      .string()
+      .optional()
+      .describe("Sort keys, comma separated, as column.asc or column.desc"),
+    limit: z.string().optional().describe("Page size, 1 to 1000, default 25"),
+    offset: z.string().optional().describe("Rows to skip, default 0"),
+  })
+  .catchall(z.string())
+  .describe(
+    "Filters are column=value or column@op=value with op one of eq, neq, gt, gte, lt, lte, like, ilike, in, is. Example: name@ilike=%25acme%25&id@in=1,2,3. in takes comma separated values, is takes null or notnull. Several filters combine with AND.",
+  );
+
+/** Register the generic records routes. Protect them by registering this plugin inside an authenticated scope. */
+export async function recordsRoutes(
+  app: FastifyInstance,
+  { db, actorOf = () => null }: RecordsOptions,
+): Promise<void> {
+  const r = app.withTypeProvider<ZodTypeProvider>();
+  const tags = ["records"];
+
+  r.get(
+    "/api/:entity",
+    {
+      schema: {
+        tags,
+        summary: "List records with filters, sort and pagination",
+        description:
+          "The Content-Range response header reads `first-last/total`, or `*/total` for an empty page.",
+        params: z.object({ entity }),
+        querystring: listQuery,
+        response: { 200: z.array(record), ...errors },
+      },
+    },
+    async (request, reply) => {
+      const { rows, total, offset } = listRecords(
+        db,
+        request.params.entity,
+        request.query as Record<string, string>,
+      );
+      const range =
+        rows.length === 0 ? "*" : `${offset}-${offset + rows.length - 1}`;
+      void reply.header("Content-Range", `${range}/${total}`);
+      return rows;
+    },
+  );
+
+  r.post(
+    "/api/:entity",
+    {
+      schema: {
+        tags,
+        summary: "Create a record",
+        params: z.object({ entity }),
+        body,
+        response: { 201: record, ...errors },
+      },
+    },
+    async (request, reply) => {
+      const created = createRecord(
+        db,
+        request.params.entity,
+        request.body,
+        actorOf(request),
+      );
+      return reply.status(201).send(created);
+    },
+  );
+
+  r.get(
+    "/api/:entity/:id",
+    {
+      schema: {
+        tags,
+        summary: "Read one record",
+        params: z.object({ entity, id: recordId }),
+        response: { 200: record, ...errors },
+      },
+    },
+    async (request) => getRecord(db, request.params.entity, request.params.id),
+  );
+
+  r.patch(
+    "/api/:entity/:id",
+    {
+      schema: {
+        tags,
+        summary: "Update some fields of a record",
+        params: z.object({ entity, id: recordId }),
+        body,
+        response: { 200: record, ...errors },
+      },
+    },
+    async (request) =>
+      updateRecord(
+        db,
+        request.params.entity,
+        request.params.id,
+        request.body,
+        actorOf(request),
+      ),
+  );
+
+  r.delete(
+    "/api/:entity/:id",
+    {
+      schema: {
+        tags,
+        summary: "Delete a record and return its last state",
+        params: z.object({ entity, id: recordId }),
+        response: { 200: record, ...errors },
+      },
+    },
+    async (request) =>
+      deleteRecord(
+        db,
+        request.params.entity,
+        request.params.id,
+        actorOf(request),
+      ),
+  );
+}

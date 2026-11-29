@@ -1,0 +1,91 @@
+import { Validator } from "@seriousme/openapi-schema-validator";
+import { afterEach, describe, expect, it } from "vitest";
+import type { FastifyInstance } from "fastify";
+import { z } from "zod";
+import { findSchemaViolations } from "../src/openapi.ts";
+import { makeApp } from "./helpers.ts";
+
+const apps: FastifyInstance[] = [];
+afterEach(async () => {
+  while (apps.length) await apps.pop()!.close();
+});
+async function fresh() {
+  const { app, db } = await makeApp();
+  apps.push(app, { close: async () => void db.close() } as FastifyInstance);
+  return app;
+}
+
+describe("OpenAPI document", () => {
+  it("is served at /openapi.json as OpenAPI 3.1", async () => {
+    const app = await fresh();
+    const res = await app.inject({ method: "GET", url: "/openapi.json" });
+    expect(res.statusCode).toBe(200);
+    expect(res.json().openapi).toBe("3.1.0");
+  });
+
+  it("passes the OpenAPI 3.1 validator", async () => {
+    const app = await fresh();
+    const doc = (
+      await app.inject({ method: "GET", url: "/openapi.json" })
+    ).json();
+    const validator = new Validator();
+    const result = await validator.validate(doc);
+    expect(result.errors).toBeUndefined();
+    expect(validator.version).toBe("3.1");
+    expect(result.valid).toBe(true);
+  });
+
+  it("describes every records operation and /healthz", async () => {
+    const app = await fresh();
+    const doc = (
+      await app.inject({ method: "GET", url: "/openapi.json" })
+    ).json();
+    expect(Object.keys(doc.paths).sort()).toEqual([
+      "/api/{entity}",
+      "/api/{entity}/{id}",
+      "/healthz",
+      "/openapi.json",
+    ]);
+    expect(Object.keys(doc.paths["/api/{entity}"]).sort()).toEqual([
+      "get",
+      "post",
+    ]);
+    expect(Object.keys(doc.paths["/api/{entity}/{id}"]).sort()).toEqual([
+      "delete",
+      "get",
+      "patch",
+    ]);
+  });
+});
+
+describe("schema contract", () => {
+  it("every route of the real app declares its schemas", async () => {
+    const app = await fresh();
+    await app.ready();
+    expect(app.routeTable.length).toBeGreaterThan(5);
+    expect(findSchemaViolations(app.routeTable)).toEqual([]);
+  });
+
+  it("fails when a route is registered without a schema (fixture route)", async () => {
+    const app = await fresh();
+    app.get("/fixture-no-schema", async () => ({ ok: true }));
+    await app.ready();
+    expect(findSchemaViolations(app.routeTable)).toEqual([
+      "GET /fixture-no-schema: no response schema",
+    ]);
+  });
+
+  it("fails when a route with a path parameter or a body lacks those schemas", async () => {
+    const app = await fresh();
+    app.post(
+      "/fixture/:id",
+      { schema: { response: { 200: z.object({}) } } },
+      async () => ({}),
+    );
+    await app.ready();
+    expect(findSchemaViolations(app.routeTable)).toEqual([
+      "POST /fixture/:id: path parameter without params schema",
+      "POST /fixture/:id: no body schema",
+    ]);
+  });
+});
