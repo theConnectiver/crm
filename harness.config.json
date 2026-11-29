@@ -32,17 +32,24 @@
         "kind": "unit",
         "runner": "vitest",
         "config": "vitest.config.ts",
-        "projects": ["app", "claude"],
+        "projects": ["app", "claude", "scripts"],
         "changedScoped": true
       },
       {
-        "id": "unit-fn",
+        "id": "server-typecheck",
+        "kind": "typecheck",
+        "command": "cd server && npm run typecheck",
+        "condition": {
+          "pathExists": "server"
+        }
+      },
+      {
+        "id": "server-test",
         "kind": "unit",
-        "runner": "vitest",
-        "config": "vitest.config.ts",
-        "projects": ["functions"],
-        "changedScoped": true,
-        "condition": { "pathExists": "supabase/functions" }
+        "command": "cd server && npm test",
+        "condition": {
+          "pathExists": "server"
+        }
       }
     ],
     "extraForbidden": ["build", "e2e"]
@@ -58,12 +65,6 @@
     "hashRouting": true,
     "demoMode": true
   },
-  "deploy": {
-    "adapter": "supabase",
-    "relevantGlobs": ["supabase/**"],
-    "schemaDir": "supabase/schemas",
-    "migrationsDir": "supabase/migrations"
-  },
   "skills": {
     "developerMenu": [
       "frontend-dev",
@@ -75,21 +76,52 @@
     ]
   },
   "roles": {
-    "orchestrator": { "model": "sonnet", "pipeline": false, "debounce": false },
-    "planner": { "model": "opus", "pipeline": true, "debounce": false },
-    "developer": { "model": "sonnet", "pipeline": true, "debounce": true },
+    "orchestrator": {
+      "model": "sonnet",
+      "pipeline": false,
+      "debounce": false
+    },
+    "planner": {
+      "model": "opus",
+      "pipeline": true,
+      "debounce": false
+    },
+    "developer": {
+      "model": "sonnet",
+      "pipeline": true,
+      "debounce": true
+    },
     "simple-developer": {
       "model": "sonnet",
       "pipeline": true,
       "debounce": false
     },
-    "test-writer": { "model": "sonnet", "pipeline": true, "debounce": false },
-    "quality-reviewer": { "model": "opus", "pipeline": true, "debounce": true },
-    "merger": { "model": "haiku", "pipeline": true, "debounce": true },
-    "documentator": { "model": "sonnet", "pipeline": false, "debounce": false }
+    "test-writer": {
+      "model": "sonnet",
+      "pipeline": true,
+      "debounce": false
+    },
+    "quality-reviewer": {
+      "model": "opus",
+      "pipeline": true,
+      "debounce": true
+    },
+    "merger": {
+      "model": "haiku",
+      "pipeline": true,
+      "debounce": true
+    },
+    "documentator": {
+      "model": "sonnet",
+      "pipeline": false,
+      "debounce": false
+    }
   },
   "documentator": {
-    "author": { "name": "Documentator", "email": "documentator@harness.local" }
+    "author": {
+      "name": "Documentator",
+      "email": "documentator@harness.local"
+    }
   },
   "launcher": {
     "sessionDirEnv": "CHAT_SESSION_DIR",
