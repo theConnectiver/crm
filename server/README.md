@@ -65,3 +65,15 @@ in-memory rate limits per client address (300 requests per minute except
 | Variable      | Required             | Meaning                                                                                                                                                     |
 | ------------- | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `TRUST_PROXY` | no (default `1` in production, else `0`) | Number of trusted reverse-proxy hops; the client address is that many entries from the right of `X-Forwarded-For`. `0` ignores the header. Never `true` |
+
+## Custom fields (metadata)
+
+A field (`POST /api/meta/fields`) is identified by its `entity`, `key`, and
+`type`. These three are immutable: a `PATCH` that changes one of them answers
+422. To change a field's type, or to rename its key, delete the field and
+create it again.
+
+Deleting a field (`DELETE /api/meta/fields/:id`) removes its key from every
+record of that entity in the same transaction, so the stored values are purged.
+Each record touched gets one audit row (`cause` `purge:fields:<id>`, the record's
+previous `custom_data` in `before`).
