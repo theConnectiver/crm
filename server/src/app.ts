@@ -1,4 +1,4 @@
-import Fastify, { type FastifyReply } from "fastify";
+import Fastify, { type FastifyReply, type FastifyRequest } from "fastify";
 import swagger from "@fastify/swagger";
 import {
   jsonSchemaTransform,
@@ -55,8 +55,11 @@ export async function buildApp({
     logSink,
   );
   const app = Fastify({
-    // Behind a reverse proxy the client address is in X-Forwarded-For.
-    trustProxy: config.trustProxy,
+    // Trust `config.trustProxy` hops: the socket peer, then that many minus one
+    // X-Forwarded-For entries from the right. Never `true`, so a forged left
+    // part is ignored. A plain number would fail closed in this Fastify
+    // (it trusts nothing), hence the function.
+    trustProxy: (_address: string, hop: number) => hop < config.trustProxy,
     bodyLimit: BODY_LIMIT_BYTES,
     logger: {
       level: config.logLevel,
@@ -144,6 +147,6 @@ declare module "fastify" {
     /** Every registered route, for the OpenAPI contract test. */
     routeTable: RouteRecord[];
     /** Present only when STATIC_DIR is set: sends the front's index.html. */
-    serveSpa: (reply: FastifyReply) => FastifyReply;
+    serveSpa: (request: FastifyRequest, reply: FastifyReply) => FastifyReply;
   }
 }

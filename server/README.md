@@ -64,4 +64,4 @@ in-memory rate limits per client address (300 requests per minute except
 
 | Variable      | Required             | Meaning                                                                                                                                                     |
 | ------------- | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `TRUST_PROXY` | no (default `false`) | Set `true` behind a reverse proxy so rate limits key on `X-Forwarded-For`; leave `false` when the server is reachable directly, or the header can be forged |
+| `TRUST_PROXY` | no (default `1` in production, else `0`) | Number of trusted reverse-proxy hops; the client address is that many entries from the right of `X-Forwarded-For`. `0` ignores the header. Never `true` |

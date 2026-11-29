@@ -26,6 +26,8 @@ services:
       SESSION_IDLE_MINUTES: ${SESSION_IDLE_MINUTES:-30}
       SESSION_MAX_HOURS: ${SESSION_MAX_HOURS:-12}
       LOG_LEVEL: ${LOG_LEVEL:-info}
+      # Trusted reverse-proxy hops: 1 = Traefik only. Never raise it without a proxy.
+      TRUST_PROXY: ${TRUST_PROXY:-1}
     volumes:
       - crm-data:/data
     read_only: true

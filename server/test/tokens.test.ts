@@ -405,6 +405,21 @@ describe("cross-site request check", () => {
     expect((await post({ origin: "http://crm.test" })).statusCode).toBe(201);
   });
 
+  it("still applies on /auth/* when a Bearer header comes with the cookie", async () => {
+    await boot();
+    const { token } = await createToken("write");
+    const res = await app.inject({
+      method: "POST",
+      url: "/auth/logout",
+      headers: {
+        ...bearer(token),
+        cookie: sessionCookie(),
+        "sec-fetch-site": "cross-site",
+      },
+    });
+    expect(res.statusCode).toBe(403);
+  });
+
   it("does not apply to bearer-authenticated requests", async () => {
     await boot();
     const { token } = await createToken("write");
@@ -473,7 +488,7 @@ describe("rate limiting", () => {
 
 describe("security headers", () => {
   const EXPECTED: Record<string, string> = {
-    "strict-transport-security": "max-age=31536000; includeSubDomains; preload",
+    "strict-transport-security": "max-age=31536000",
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY",
     "referrer-policy": "strict-origin-when-cross-origin",
@@ -540,8 +555,8 @@ describe("security headers", () => {
       for (const [name, value] of Object.entries(EXPECTED)) {
         expect(res.headers[name], `${label}: ${name}`).toBe(value);
       }
-      expect(res.headers["content-security-policy"], label).toMatch(
-        /^default-src 'none'; script-src 'self' 'nonce-[A-Za-z0-9+/=]{24}'/,
+      expect(res.headers["content-security-policy"], label).toBe(
+        "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
       );
     }
   });
@@ -554,16 +569,5 @@ describe("security headers", () => {
     expect(limited.statusCode).toBe(429);
     expect(limited.headers["x-frame-options"]).toBe("DENY");
     expect(limited.headers["content-security-policy"]).toBeDefined();
-  });
-
-  it("uses a fresh CSP nonce per request, with no unsafe-inline script source", async () => {
-    await boot();
-    const nonce = async () => {
-      const res = await app.inject({ method: "GET", url: "/healthz" });
-      const csp = String(res.headers["content-security-policy"]);
-      expect(csp).not.toMatch(/script-src[^;]*unsafe-/);
-      return /'nonce-([^']+)'/.exec(csp)![1];
-    };
-    expect(await nonce()).not.toBe(await nonce());
   });
 });

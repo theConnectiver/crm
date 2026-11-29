@@ -13,6 +13,8 @@ export default defineConfig({
     port: 5173,
     host: true,
   },
+  // The server swaps this placeholder for a per-response CSP nonce.
+  html: { cspNonce: "__CSP_NONCE__" },
   plugins: [
     react(),
     tailwindcss(),

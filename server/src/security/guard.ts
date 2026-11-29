@@ -4,6 +4,7 @@ import { safeEqual } from "../auth/oidc.ts";
 import { SESSION_COOKIE, readCookie } from "../auth/session.ts";
 import type { TokenScope } from "../auth/tokens.ts";
 import type { Config } from "../config.ts";
+import { isServerPath } from "../errors.ts";
 import { isMutation, isSameSiteMutation } from "./csrf.ts";
 import type { RateLimiter } from "./rate-limit.ts";
 
@@ -12,6 +13,10 @@ export type Principal =
   | { kind: "token"; id: number; scope: TokenScope };
 
 declare module "fastify" {
+  interface FastifyContextConfig {
+    /** Reachable without credentials: the front's own files. */
+    public?: boolean;
+  }
   interface FastifyRequest {
     /** Who the guard let in. Unset on public routes. */
     principal?: Principal;
@@ -34,6 +39,19 @@ export const PUBLIC_ROUTES: ReadonlySet<string> = new Set([
   "/auth/tokens",
   "/auth/tokens/:id",
 ]);
+
+/**
+ * Public by declaration (`config: { public: true }`, set on the front's
+ * routes) or by being the front's own fallback: with the front served, an
+ * unknown path outside /api and /auth gets the shell or a plain 404.
+ */
+function isPublic(app: FastifyInstance, request: FastifyRequest): boolean {
+  if (PUBLIC_ROUTES.has(request.routeOptions.url ?? "")) return true;
+  if (request.routeOptions.config?.public === true) return true;
+  return (
+    request.is404 && app.hasDecorator("serveSpa") && !isServerPath(request.url)
+  );
+}
 
 /** Name recorded in the audit log for who made a change. */
 export function actorOf(request: FastifyRequest): string | null {
@@ -68,11 +86,13 @@ export function registerGuard(
 
   // CSRF: a cookie is ambient authority, so a mutation that rides on one must
   // come from this site. A Bearer header cannot be added cross-site without a
-  // CORS preflight, which this server never allows.
+  // CORS preflight, which this server never allows, so a Bearer request is
+  // exempt, except on /auth/* where the cookie itself is what acts (logout,
+  // token management): there a cookie present is always checked.
   app.addHook("onRequest", async (request) => {
     if (
       isMutation(request) &&
-      !request.headers.authorization &&
+      (!request.headers.authorization || request.url.startsWith("/auth/")) &&
       readCookie(request.headers.cookie, SESSION_COOKIE) !== undefined &&
       !isSameSiteMutation(request)
     ) {
@@ -81,7 +101,7 @@ export function registerGuard(
   });
 
   app.addHook("onRequest", async (request, reply) => {
-    if (PUBLIC_ROUTES.has(request.routeOptions.url ?? "")) return;
+    if (isPublic(app, request)) return;
 
     const blocked = failures.blocked(request.ip);
     if (blocked) tooMany(reply, blocked.retryAfterSeconds);

@@ -58,9 +58,14 @@ const envSchema = z
     SESSION_IDLE_MINUTES: z.coerce.number().int().min(1).default(30),
     // Absolute session lifetime, whatever the activity.
     SESSION_MAX_HOURS: z.coerce.number().int().min(1).default(12),
-    // "true" when a reverse proxy fronts the server: the client address then
-    // comes from X-Forwarded-For (rate limiting keys on it).
-    TRUST_PROXY: z.enum(["true", "false"]).default("false"),
+    // Number of trusted proxy hops in front of the server (0 = none). The
+    // client address is then read that many entries from the right of
+    // X-Forwarded-For. Never a boolean: "true" would trust a forged header.
+    // Default: 1 in production (one reverse proxy), 0 otherwise.
+    TRUST_PROXY: z
+      .string()
+      .regex(/^\d{1,2}$/, "must be a number of trusted proxy hops (0, 1, 2...)")
+      .optional(),
   })
   .superRefine((env, ctx) => {
     if (!env.OIDC_ADMIN_SUB && env.NODE_ENV !== "test") {
@@ -112,7 +117,8 @@ export type Config = {
   };
   sessionIdleMs: number;
   sessionMaxMs: number;
-  trustProxy: boolean;
+  /** Trusted reverse-proxy hops; 0 ignores X-Forwarded-For. */
+  trustProxy: number;
   /** Every secret value currently configured, for log masking. */
   secretValues: string[];
 };
@@ -151,7 +157,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     },
     sessionIdleMs: e.SESSION_IDLE_MINUTES * 60_000,
     sessionMaxMs: e.SESSION_MAX_HOURS * 3_600_000,
-    trustProxy: e.TRUST_PROXY === "true",
+    trustProxy: Number(e.TRUST_PROXY ?? (e.NODE_ENV === "production" ? 1 : 0)),
     secretValues: SECRET_ENV_KEYS.map((key) => e[key]).filter(
       (value): value is string => typeof value === "string",
     ),
