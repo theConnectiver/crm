@@ -17,6 +17,8 @@ export type TokenPlan = {
   signWithOtherKey?: boolean;
   sub?: string;
   emailVerified?: boolean;
+  /** Omit the email claim entirely (some providers send none). */
+  omitEmail?: boolean;
   /** Several audiences; `azp` is added only when given. */
   audiences?: readonly string[];
   azp?: string;
@@ -45,6 +47,7 @@ export async function startFakeProvider() {
     plan: {} as TokenPlan,
     tokenRequests: 0,
     lastTokenRequest: undefined as URLSearchParams | undefined,
+    lastTokenAuthorization: undefined as string | undefined,
   };
   let issuer = "";
 
@@ -71,6 +74,7 @@ export async function startFakeProvider() {
         state.tokenRequests++;
         const form = new URLSearchParams(raw);
         state.lastTokenRequest = form;
+        state.lastTokenAuthorization = req.headers.authorization;
         const entry = codes.get(form.get("code") ?? "");
         codes.delete(form.get("code") ?? "");
         const verifier = form.get("code_verifier") ?? "";
@@ -82,7 +86,9 @@ export async function startFakeProvider() {
         }
         const plan = state.plan;
         const claims = {
-          email: plan.email ?? "admin@cosmohpi.com",
+          ...(plan.omitEmail
+            ? {}
+            : { email: plan.email ?? "admin@cosmohpi.com" }),
           nonce: plan.nonce ?? entry.nonce,
           ...(plan.emailVerified === undefined
             ? {}

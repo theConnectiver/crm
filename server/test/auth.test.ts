@@ -376,3 +376,77 @@ describe("session lifetime", () => {
     expect(res.statusCode).toBe(401);
   });
 });
+
+describe("admin identity without an email claim", () => {
+  it("accepts the exact admin sub alone when the provider sends no email", async () => {
+    provider.state.plan = { omitEmail: true };
+    const flow = await startLogin();
+    const res = await callback(flow, flow.flowCookie);
+    expect(res.statusCode).toBe(302);
+    const cookie = pair(
+      cookieOf(res.headers["set-cookie"], "__Host-crm_session")!,
+    );
+    const me = await app.inject({
+      method: "GET",
+      url: "/auth/session",
+      headers: { cookie },
+    });
+    expect(me.json()).toEqual({ email: "admin@cosmohpi.com" });
+  });
+
+  it("still refuses a sub that is not the admin when no email is sent", async () => {
+    provider.state.plan = { omitEmail: true, sub: "another-sub" };
+    const flow = await startLogin();
+    expect((await callback(flow, flow.flowCookie)).statusCode).toBe(403);
+    expect(sessionCount()).toBe(0);
+  });
+});
+
+describe("admin email comparison", () => {
+  it("accepts the admin email whatever its letter case", async () => {
+    provider.state.plan = { email: "ADMIN@Cosmohpi.COM" };
+    expect(await login()).toBeTruthy();
+  });
+});
+
+describe("refused identities are logged for the operator", () => {
+  it("logs the sub and the reason of a refused login, never the code or the token", async () => {
+    provider.state.plan = { sub: "unknown-sub-42" };
+    const flow = await startLogin();
+    expect((await callback(flow, flow.flowCookie)).statusCode).toBe(403);
+    const all = logs.join("\n");
+    expect(all).toContain("unknown-sub-42");
+    expect(all).toContain("sub-mismatch");
+    expect(all).not.toContain(flow.code);
+    expect(all).not.toMatch(/eyJ[A-Za-z0-9_-]{10,}/);
+  });
+
+  it("logs the sub when the email is not the admin's, without logging the email", async () => {
+    provider.state.plan = { email: "someone@else.com" };
+    const flow = await startLogin();
+    expect((await callback(flow, flow.flowCookie)).statusCode).toBe(403);
+    const all = logs.join("\n");
+    expect(all).toContain("email-mismatch");
+    expect(all).not.toContain("someone@else.com");
+  });
+});
+
+describe("public client and scope", () => {
+  it("sends no Authorization header on the token request when no secret is configured", async () => {
+    await login();
+    expect(provider.state.lastTokenAuthorization).toBeUndefined();
+  });
+
+  it("requests openid by default", async () => {
+    const { location } = await startLogin();
+    expect(new URL(location).searchParams.get("scope")).toBe("openid");
+  });
+
+  it("requests the scope set in OIDC_SCOPE", async () => {
+    await app.close();
+    db.close();
+    await boot({ OIDC_SCOPE: "openid profile" });
+    const { location } = await startLogin();
+    expect(new URL(location).searchParams.get("scope")).toBe("openid profile");
+  });
+});

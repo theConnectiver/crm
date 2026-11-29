@@ -1,5 +1,11 @@
 import { z } from "zod";
 import {
+  SESSION_SECRET_MIN_LENGTH,
+  SessionSecretError,
+  resolveSessionSecret,
+  type SessionSecretSource,
+} from "./session-secret.ts";
+import {
   backupEnvShape,
   toBackupSettings,
   type BackupSettings,
@@ -44,7 +50,17 @@ const envSchema = z
     DATABASE_PATH: z.string().min(1),
     // Built front (Vite `dist`) to serve; unset means API only.
     STATIC_DIR: z.string().min(1).optional(),
-    SESSION_SECRET: z.string().min(32, "must be at least 32 characters"),
+    // Optional: unset (or empty) means the secret file next to the database.
+    SESSION_SECRET: z.preprocess(
+      (value) => (value === "" ? undefined : value),
+      z
+        .string()
+        .min(
+          SESSION_SECRET_MIN_LENGTH,
+          `must be at least ${SESSION_SECRET_MIN_LENGTH} characters`,
+        )
+        .optional(),
+    ),
     STALWART_SERVICE_TOKEN: z.string().min(1).optional(),
     // Base URL of Stalwart (JMAP session and API). Its host must be in
     // EGRESS_ALLOWED_HOSTS.
@@ -53,11 +69,20 @@ const envSchema = z
     EGRESS_ALLOWED_HOSTS: hostList.default(() => ["mail.cosmohpi.com"]),
     OIDC_ISSUER: z.url().default("https://mail.cosmohpi.com"),
     OIDC_CLIENT_ID: z.string().min(1).default("crm"),
+    // Scopes requested at login. Stalwart does not advertise "email" in
+    // scopes_supported, and the email claim is not needed (sub is the anchor).
+    OIDC_SCOPE: z
+      .string()
+      .default("openid")
+      .refine(
+        (scope) => scope.trim().split(/\s+/).includes("openid"),
+        "must include the openid scope",
+      ),
     OIDC_REDIRECT_URI: z.url().optional(),
     // Exact `sub` claim of the admin account at Stalwart. Required (fail
-    // closed) outside tests. To get it: the operator signs in once on a test
-    // deployment and reads the `sub` field of the ID token Stalwart issues
-    // (decode the JWT payload), then sets it here at deployment time.
+    // closed) outside tests. To get it: set any placeholder, sign in once, and
+    // read the `sub` logged on the refused login (info level, "login refused").
+    // Then set that exact value here; see docs/OPERATIONS.md.
     OIDC_ADMIN_SUB: z.string().min(1).optional(),
     OIDC_ADMIN_EMAIL: z.string().min(3).default("admin@cosmohpi.com"),
     // Folder of the uploaded files (kept 0700, files 0600).
@@ -113,6 +138,10 @@ export type Config = {
   databasePath: string;
   staticDir?: string;
   sessionSecret: string;
+  /** Where sessionSecret came from (for an operator log line, never the value). */
+  sessionSecretSource: SessionSecretSource;
+  /** Secret file path when the secret is read from or created in a file. */
+  sessionSecretPath?: string;
   stalwartServiceToken?: string;
   stalwartUrl: string;
   oidcClientSecret?: string;
@@ -120,6 +149,8 @@ export type Config = {
   oidc: {
     issuer: string;
     clientId: string;
+    /** Space-separated scopes requested at login; always includes openid. */
+    scope: string;
     /** Optional: the flow is public (PKCE only) without it. */
     clientSecret?: string;
     /** Unset means login is not configured and answers 503. */
@@ -150,6 +181,22 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     throw new ConfigError(`Invalid configuration:\n- ${problems.join("\n- ")}`);
   }
   const e = parsed.data;
+  let secret;
+  try {
+    secret = resolveSessionSecret(e.SESSION_SECRET, e.DATABASE_PATH);
+  } catch (error) {
+    if (error instanceof SessionSecretError)
+      throw new ConfigError(error.message);
+    throw error;
+  }
+  const secretByKey: Record<
+    (typeof SECRET_ENV_KEYS)[number],
+    string | undefined
+  > = {
+    SESSION_SECRET: secret.value,
+    STALWART_SERVICE_TOKEN: e.STALWART_SERVICE_TOKEN,
+    OIDC_CLIENT_SECRET: e.OIDC_CLIENT_SECRET,
+  };
   return {
     nodeEnv: e.NODE_ENV,
     host: e.HOST,
@@ -157,7 +204,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     logLevel: e.LOG_LEVEL,
     databasePath: e.DATABASE_PATH,
     staticDir: e.STATIC_DIR,
-    sessionSecret: e.SESSION_SECRET,
+    sessionSecret: secret.value,
+    sessionSecretSource: secret.source,
+    sessionSecretPath: secret.path,
     stalwartServiceToken: e.STALWART_SERVICE_TOKEN,
     stalwartUrl: e.STALWART_URL.replace(/\/+$/, ""),
     oidcClientSecret: e.OIDC_CLIENT_SECRET,
@@ -165,6 +214,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     oidc: {
       issuer: e.OIDC_ISSUER.replace(/\/+$/, ""),
       clientId: e.OIDC_CLIENT_ID,
+      scope: e.OIDC_SCOPE.trim(),
       clientSecret: e.OIDC_CLIENT_SECRET,
       redirectUri: e.OIDC_REDIRECT_URI,
       adminSub: e.OIDC_ADMIN_SUB,
@@ -175,7 +225,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     sessionIdleMs: e.SESSION_IDLE_MINUTES * 60_000,
     sessionMaxMs: e.SESSION_MAX_HOURS * 3_600_000,
     trustProxy: Number(e.TRUST_PROXY ?? (e.NODE_ENV === "production" ? 1 : 0)),
-    secretValues: SECRET_ENV_KEYS.map((key) => e[key]).filter(
+    secretValues: SECRET_ENV_KEYS.map((key) => secretByKey[key]).filter(
       (value): value is string => typeof value === "string",
     ),
   };

@@ -75,6 +75,15 @@ jobs:
         with:
           node-version-file: .nvmrc
       - run: docker build --tag crm:ci .
+      - name: Front is built for the CRM API, not Supabase
+        run: |
+          docker run --rm --entrypoint cat crm:ci /app/dist/config.js > config.js
+          cat config.js
+          grep -q '"backend": "http"' config.js
+          if grep -qi 'supabase' config.js; then
+            echo "config.js must not mention Supabase"
+            exit 1
+          fi
       - name: Container runs as non-root
         run: |
           uid="$(docker run --rm --entrypoint id crm:ci -u)"

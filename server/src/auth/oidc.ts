@@ -8,14 +8,38 @@ export class ProviderUnavailableError extends Error {}
 /** The login attempt is invalid (bad code, token or claims): map to 4xx. */
 export class LoginRejectedError extends Error {
   readonly status: number;
-  constructor(message: string, status = 401) {
+  /**
+   * Set when a genuine, signed ID token names an identity that is refused:
+   * the operator reads `subject` in the log to configure OIDC_ADMIN_SUB.
+   */
+  readonly refused?: { subject: string; reason: RefusalReason };
+  constructor(
+    message: string,
+    status = 401,
+    refused?: { subject: string; reason: RefusalReason },
+  ) {
     super(message);
     this.status = status;
+    this.refused = refused;
   }
 }
 
+/** Why an authenticated identity was refused. Logged, never the email. */
+export type RefusalReason =
+  | "no-admin-sub-configured"
+  | "sub-mismatch"
+  | "email-mismatch"
+  | "email-unverified"
+  | "account-id-mismatch";
+
 export type OidcConfig = Config["oidc"];
 export type Identity = { subject: string; email: string };
+type AdminClaims = {
+  sub: string;
+  email?: unknown;
+  emailVerified?: unknown;
+  accountId?: unknown;
+};
 
 const REQUEST_TIMEOUT_MS = 5000;
 const ALLOWED_ALGS = ["RS256", "RS384", "RS512", "PS256", "ES256", "EdDSA"];
@@ -104,7 +128,7 @@ export function createOidcClient(config: OidcConfig, fetchImpl: typeof fetch) {
         response_type: "code",
         client_id: config.clientId,
         redirect_uri: config.redirectUri,
-        scope: "openid email",
+        scope: config.scope,
         state,
         nonce,
         code_challenge: sha256Base64Url(codeVerifier),
@@ -181,46 +205,57 @@ export function createOidcClient(config: OidcConfig, fetchImpl: typeof fetch) {
       ) {
         throw new LoginRejectedError("identity token rejected");
       }
-      const email = typeof payload.email === "string" ? payload.email : "";
-      const identity = {
-        subject: String(payload.sub),
-        email: email.toLowerCase(),
+      const subject = String(payload.sub);
+      const claims: AdminClaims = {
+        sub: subject,
+        email: payload.email,
+        emailVerified: payload.email_verified,
+        accountId: payload.accountId ?? payload.account_id,
       };
-      assertAdminIdentity(
-        {
-          sub: identity.subject,
-          email: identity.email,
-          emailVerified: payload.email_verified,
-          accountId: payload.accountId ?? payload.account_id,
-        },
-        config,
-      );
-      return identity;
+      const reason = admitReason(claims, config);
+      if (reason) {
+        throw new LoginRejectedError("this account may not use the CRM", 403, {
+          subject,
+          reason,
+        });
+      }
+      // Without an email claim the admin is identified by `sub` alone; the
+      // configured admin email is then the one shown for the session.
+      return {
+        subject,
+        email:
+          typeof claims.email === "string"
+            ? claims.email.toLowerCase()
+            : config.adminEmail,
+      };
     },
   };
 }
 
 /**
- * Only the owner may log in, fail closed: the `sub` must be exactly the
- * configured admin sub, the email must be the admin's and not flagged
- * unverified, and when the provider exposes an account id it must be "g".
+ * Only the owner may log in, fail closed. The `sub` must be exactly the
+ * configured admin sub. When the provider sends an email claim it must be the
+ * admin's (case-insensitive) and not flagged unverified; when it sends no email
+ * claim, the exact sub alone decides. When the provider exposes an account id
+ * it must be "g". Returns the refusal reason, or undefined to admit.
  */
-function assertAdminIdentity(
-  claims: {
-    sub: string;
-    email: string;
-    emailVerified?: unknown;
-    accountId?: unknown;
-  },
+function admitReason(
+  claims: AdminClaims,
   config: OidcConfig,
-): void {
-  const ok =
-    config.adminSub !== undefined &&
-    safeEqual(claims.sub, config.adminSub) &&
-    claims.email === config.adminEmail &&
-    claims.emailVerified !== false &&
-    (claims.accountId === undefined || claims.accountId === "g");
-  if (!ok) {
-    throw new LoginRejectedError("this account may not use the CRM", 403);
+): RefusalReason | undefined {
+  if (config.adminSub === undefined) return "no-admin-sub-configured";
+  if (!safeEqual(claims.sub, config.adminSub)) return "sub-mismatch";
+  if (claims.email !== undefined) {
+    if (
+      typeof claims.email !== "string" ||
+      claims.email.toLowerCase() !== config.adminEmail
+    ) {
+      return "email-mismatch";
+    }
+    if (claims.emailVerified === false) return "email-unverified";
   }
+  if (claims.accountId !== undefined && claims.accountId !== "g") {
+    return "account-id-mismatch";
+  }
+  return undefined;
 }

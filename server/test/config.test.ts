@@ -7,7 +7,6 @@ describe("config", () => {
   it("throws a ConfigError naming each missing required variable", () => {
     expect(() => loadConfig({})).toThrow(ConfigError);
     expect(() => loadConfig({})).toThrow(/DATABASE_PATH/);
-    expect(() => loadConfig({})).toThrow(/SESSION_SECRET/);
   });
 
   it("rejects a short session secret without echoing its value", () => {
@@ -103,5 +102,24 @@ describe("config: login", () => {
     expect(() =>
       loadConfig({ ...base, OIDC_ISSUER: "http://mail.example" }),
     ).toThrow(/OIDC_ISSUER: must use https/);
+  });
+});
+
+describe("config: OIDC scope", () => {
+  const base = {
+    DATABASE_PATH: "/tmp/x.db",
+    SESSION_SECRET: "s3cret-session-value-0123456789abcdef",
+    OIDC_ADMIN_SUB: "admin-sub-1",
+    NODE_ENV: "test",
+  };
+
+  it("defaults the requested scope to openid", () => {
+    expect(loadConfig(base).oidc.scope).toBe("openid");
+  });
+
+  it("refuses a scope that does not include openid", () => {
+    expect(() => loadConfig({ ...base, OIDC_SCOPE: "email profile" })).toThrow(
+      /OIDC_SCOPE: must include the openid scope/,
+    );
   });
 });

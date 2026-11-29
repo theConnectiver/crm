@@ -151,6 +151,13 @@ export async function setupAuth(app: FastifyInstance, deps: AuthDeps) {
           ])
           .redirect("/", 302);
       } catch (failure) {
+        if (failure instanceof LoginRejectedError && failure.refused) {
+          // Operator procedure: the sub of the first refused login sets OIDC_ADMIN_SUB.
+          app.log.info(
+            { sub: failure.refused.subject, reason: failure.refused.reason },
+            "login refused: identity is not the configured admin",
+          );
+        }
         return fail(reply, failure);
       }
     },
