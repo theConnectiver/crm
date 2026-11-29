@@ -94,7 +94,7 @@ describe("HTTP data provider against the records API", () => {
     expect(many.data.map((t: any) => t.id).sort()).toEqual([a.id, c.id].sort());
   });
 
-  it("searches q over several columns and merges the matches", async () => {
+  it("passes q to the server, which searches several columns", async () => {
     await provider.create("companies", {
       data: { name: "Zebra Corp", city: "Nantes" },
     });

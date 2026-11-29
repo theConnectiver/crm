@@ -1,10 +1,4 @@
-import {
-  HttpError,
-  type DataProvider,
-  type GetListParams,
-  type Identifier,
-  type SortPayload,
-} from "ra-core";
+import { HttpError, type DataProvider, type SortPayload } from "ra-core";
 import type { ConfigurationContextValue } from "../../root/ConfigurationContext";
 import type { CrmDataProvider } from "../types";
 import type { Deal, SearchResourceName, SearchResult } from "../../types";
@@ -15,29 +9,6 @@ import { createHttpClient, type FetchLike } from "./httpClient";
 const SUMMARY_VIEWS: Record<string, string> = {
   companies: "companies_summary",
   contacts: "contacts_summary",
-};
-
-/** Columns the `q` filter searches, as the Supabase provider did. */
-const SEARCH_COLUMNS: Record<string, string[]> = {
-  contacts: [
-    "first_name",
-    "last_name",
-    "company_name",
-    "title",
-    "email_fts",
-    "phone_fts",
-    "background",
-  ],
-  companies: [
-    "name",
-    "phone_number",
-    "website",
-    "zipcode",
-    "city",
-    "state_abbr",
-  ],
-  contacts_summary: ["first_name", "last_name"],
-  deals: ["name", "description"],
 };
 
 const MAX_PAGE = 1000;
@@ -89,14 +60,6 @@ const rejectUploads = (data: Record<string, any>) => {
   }
 };
 
-const compare = (field: string, order: "ASC" | "DESC") => (a: any, b: any) => {
-  const x = a[field];
-  const y = b[field];
-  const sign = order === "DESC" ? -1 : 1;
-  if (x == null || y == null) return x == null ? (y == null ? 0 : 1) : -1;
-  return (x < y ? -1 : x > y ? 1 : 0) * sign;
-};
-
 export const createHttpDataProvider = ({
   baseUrl = "",
   fetchImpl,
@@ -121,44 +84,6 @@ export const createHttpDataProvider = ({
     return {
       data,
       total: totalOf(headers.get("Content-Range")) ?? offset + data.length,
-    };
-  };
-
-  /**
-   * `q` is a text search over several columns (an OR). The records API only
-   * ANDs filters, so each column is queried on its own and the results are
-   * merged, sorted and paged here.
-   */
-  const searchList = async (
-    resource: string,
-    {
-      filter: { q, ...filter },
-      sort,
-      pagination = DEFAULT_PAGINATION,
-    }: GetListParams,
-    columns: string[],
-  ) => {
-    const results = await Promise.all(
-      columns.map((column) =>
-        list(
-          resource,
-          { ...filter, [`${column}@ilike`]: `%${q}%` },
-          undefined,
-          MAX_PAGE,
-          0,
-        ),
-      ),
-    );
-    const byId = new Map<Identifier, any>();
-    for (const { data } of results)
-      for (const row of data) byId.set(row.id, row);
-    const rows = [...byId.values()].sort(
-      compare(sort?.field ?? "id", sort?.order ?? "ASC"),
-    );
-    const start = (pagination.page - 1) * pagination.perPage;
-    return {
-      data: rows.slice(start, start + pagination.perPage),
-      total: rows.length,
     };
   };
 
@@ -190,13 +115,14 @@ export const createHttpDataProvider = ({
       };
     }
     const target = SUMMARY_VIEWS[resource] ?? resource;
-    const columns = SEARCH_COLUMNS[resource];
-    if (params.filter?.q && columns) {
-      return searchList(target, params, columns);
-    }
-    const { q: _q, ...filter } = params.filter ?? {};
     const { page, perPage } = params.pagination ?? DEFAULT_PAGINATION;
-    return list(target, filter, params.sort, perPage, (page - 1) * perPage);
+    return list(
+      target,
+      params.filter ?? {},
+      params.sort,
+      perPage,
+      (page - 1) * perPage,
+    );
   };
 
   const getOne: DataProvider["getOne"] = async (resource, { id }) => {

@@ -33,7 +33,8 @@ const OPERATORS = new Set([
   "is",
 ]);
 
-const RESERVED = new Set(["order", "limit", "offset"]);
+const RESERVED = new Set(["order", "limit", "offset", "q"]);
+const MAX_SEARCH_WORDS = 8;
 
 const show = (value: string): string => JSON.stringify(value.slice(0, 64));
 
@@ -110,6 +111,27 @@ function buildFilter(
   };
 }
 
+/** `q`: every word must appear in at least one of the entity's search columns. */
+function buildSearch(
+  entity: Entity,
+  raw: string,
+): { sql: string; params: SqlValue[] } | undefined {
+  const words = raw.split(/\s+/).filter((word) => word !== "");
+  if (words.length === 0) return undefined;
+  if (!entity.search)
+    throw new HttpError(400, "This entity cannot be searched");
+  if (words.length > MAX_SEARCH_WORDS) {
+    throw new HttpError(400, `q takes at most ${MAX_SEARCH_WORDS} words`);
+  }
+  const params: SqlValue[] = [];
+  const groups = words.map((word) => {
+    const pattern = `%${word.replace(/[\\%_]/g, "\\$&")}%`;
+    params.push(...entity.search!.map(() => pattern));
+    return `(${entity.search!.map((c) => `${quote(c)} like ? escape '\\'`).join(" or ")})`;
+  });
+  return { sql: groups.join(" and "), params };
+}
+
 function parseOrder(entity: Entity, raw: string | undefined): string {
   const parts: string[] = [];
   const used = new Set<string>();
@@ -168,6 +190,11 @@ export function buildListQuery(
     const filter = buildFilter(entity, key, raw);
     clauses.push(filter.sql);
     params.push(...filter.params);
+  }
+  const search = buildSearch(entity, query["q"] ?? "");
+  if (search) {
+    clauses.push(search.sql);
+    params.push(...search.params);
   }
   return {
     where: clauses.length > 0 ? `where ${clauses.join(" and ")}` : "",

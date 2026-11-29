@@ -472,3 +472,71 @@ describe("registry matches the schema", () => {
     expect(declared).toEqual(fks);
   });
 });
+
+describe("list: q text search (HTTP)", () => {
+  const names = async (url: string) => {
+    const res = await app.inject({ method: "GET", url });
+    expect(res.statusCode).toBe(200);
+    return (res.json() as { name: string }[]).map((r) => r.name);
+  };
+  const insert = (name: string, city: string | null, sector: string | null) =>
+    db
+      .prepare("insert into companies (name, city, sector) values (?, ?, ?)")
+      .run(name, city, sector);
+
+  it("matches each word in any search column", async () => {
+    insert("Zebra Corp", "Nantes", null);
+    insert("Other", "Zebraville", null);
+    insert("Unrelated", "Lille", null);
+    expect(await names("/api/companies?q=zebra&order=name.asc")).toEqual([
+      "Other",
+      "Zebra Corp",
+    ]);
+    expect(await names("/api/companies?q=zebra%20nantes")).toEqual([
+      "Zebra Corp",
+    ]);
+  });
+
+  it("does not search columns outside the declared list", async () => {
+    insert("Plain", "Lille", "mining");
+    expect(await names("/api/companies?q=mining")).toEqual([]);
+  });
+
+  it("reports the exact total beyond 1000 rows", async () => {
+    const add = db.prepare("insert into companies (name) values (?)");
+    db.transaction(() => {
+      for (let i = 0; i < 1200; i++) add.run(`Bulk ${i}`);
+      add.run("Other");
+    })();
+    const res = await app.inject({
+      method: "GET",
+      url: "/api/companies?q=bulk&limit=10&offset=1100",
+    });
+    expect(res.statusCode).toBe(200);
+    expect(res.headers["content-range"]).toBe("1100-1109/1200");
+  });
+
+  it("treats % _ and backslash as plain characters", async () => {
+    insert("100% Pure", null, null);
+    insert("1000 Pure", null, null);
+    insert("a_b", null, null);
+    insert("axb", null, null);
+    insert("c\\d", null, null);
+    expect(await names("/api/companies?q=100%25")).toEqual(["100% Pure"]);
+    expect(await names("/api/companies?q=a_b")).toEqual(["a_b"]);
+    expect(await names("/api/companies?q=c%5Cd")).toEqual(["c\\d"]);
+  });
+
+  it("combines with other filters by AND", async () => {
+    insert("Zebra One", "Nantes", "tech");
+    insert("Zebra Two", "Nantes", "retail");
+    expect(await names("/api/companies?q=zebra&sector=tech")).toEqual([
+      "Zebra One",
+    ]);
+  });
+
+  it("answers 400 for an entity without search columns", async () => {
+    const res = await app.inject({ method: "GET", url: "/api/tags?q=x" });
+    expect(res.statusCode).toBe(400);
+  });
+});

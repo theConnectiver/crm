@@ -113,4 +113,39 @@ describe("HTTP backend login", () => {
     });
     expect(storedText()).not.toMatch(/token|session|cookie|password|secret/i);
   });
+
+  it("shows the failure in an alert and re-enables the button", async () => {
+    const authProvider = {
+      ...setup(() => json(401)).authProvider,
+      login: async () => {
+        throw new Error("Server unreachable");
+      },
+    };
+    const screen = await renderApp(authProvider);
+    const button = screen.getByRole("button", {
+      name: "Sign in with Stalwart",
+    });
+    await button.click();
+
+    await expect
+      .element(screen.getByRole("alert"))
+      .toHaveTextContent("Server unreachable");
+    await expect.element(button).toBeEnabled();
+  });
+
+  it("re-enables the button when the page is shown again after the redirect", async () => {
+    const { authProvider } = setup(() => json(401));
+    const screen = await renderApp(authProvider);
+    const button = screen.getByRole("button", {
+      name: "Sign in with Stalwart",
+    });
+    await button.click();
+    await expect.element(button).toBeDisabled();
+
+    window.dispatchEvent(
+      new PageTransitionEvent("pageshow", { persisted: true }),
+    );
+
+    await expect.element(button).toBeEnabled();
+  });
 });

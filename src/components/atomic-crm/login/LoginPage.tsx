@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { useLogin, useNotify, useTranslate } from "ra-core";
+import { useEffect, useState } from "react";
+import { useLogin, useTranslate } from "ra-core";
 import { Button } from "@/components/ui/button";
 import { Notification } from "@/components/admin/notification";
 import { useConfigurationContext } from "@/components/atomic-crm/root/ConfigurationContext.tsx";
@@ -12,17 +12,26 @@ export const LoginPage = (props: { redirectTo?: string }) => {
   const { title } = useConfigurationContext();
   const [loading, setLoading] = useState(false);
   const login = useLogin();
-  const notify = useNotify();
+  const [error, setError] = useState<string>();
   const translate = useTranslate();
+
+  // Coming back to the page (back button, bfcache) after the redirect: the
+  // button must work again.
+  useEffect(() => {
+    const onPageShow = () => setLoading(false);
+    window.addEventListener("pageshow", onPageShow);
+    return () => window.removeEventListener("pageshow", onPageShow);
+  }, []);
 
   const handleClick = () => {
     setLoading(true);
-    login({}, props.redirectTo).catch((error) => {
+    setError(undefined);
+    login({}, props.redirectTo).catch((e) => {
       setLoading(false);
-      notify(error?.message || "crm.auth.sign_in_failed", {
-        type: "error",
-        messageArgs: { _: "Failed to log in." },
-      });
+      setError(
+        e?.message ||
+          translate("crm.auth.sign_in_failed", { _: "Failed to log in." }),
+      );
     });
   };
 
@@ -39,6 +48,11 @@ export const LoginPage = (props: { redirectTo?: string }) => {
             _: "Sign in with Stalwart",
           })}
         </Button>
+        {error && (
+          <p role="alert" className="text-sm text-destructive">
+            {error}
+          </p>
+        )}
       </div>
       <Notification />
     </div>
