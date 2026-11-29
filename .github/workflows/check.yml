@@ -53,3 +53,38 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
+
+  docker:
+    name: docker (build, non-root, compose, smoke)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      # Throwaway values for this job only; no real secret exists here.
+      SESSION_SECRET: ci-only-session-secret-0123456789abcdef
+      OIDC_ADMIN_SUB: ci-admin-sub
+      OIDC_REDIRECT_URI: https://crm.example.test/auth/callback
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - run: docker build --tag crm:ci .
+      - name: Container runs as non-root
+        run: |
+          uid="$(docker run --rm --entrypoint id crm:ci -u)"
+          echo "uid=$uid"
+          test "$uid" != "0"
+          test "$(docker image inspect --format '{{.Config.User}}' crm:ci)" = "node"
+      - run: docker compose config --quiet
+      - name: Start the stack
+        run: docker compose up --detach --wait --wait-timeout 90
+      - name: Smoke test
+        run: node scripts/smoke.ts http://127.0.0.1:3000
+      - name: Container logs
+        if: failure()
+        run: docker compose logs --no-color
+      - name: Stop the stack
+        if: always()
+        run: docker compose down --volumes

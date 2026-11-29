@@ -60,7 +60,19 @@ export function registerErrorHandler(app: FastifyInstance): void {
     });
   });
 
-  app.setNotFoundHandler((_request, reply) => {
+  app.setNotFoundHandler((request, reply) => {
+    // Browser navigation to a client-side route: hand over the SPA shell.
+    // API and auth paths are never shell routes: they always get a JSON 404.
+    const path = request.url.split("?")[0] ?? "";
+    const isServerPath = path.startsWith("/api/") || path.startsWith("/auth/");
+    if (
+      !isServerPath &&
+      app.hasDecorator("serveSpa") &&
+      request.method === "GET" &&
+      request.headers.accept?.includes("text/html")
+    ) {
+      return app.serveSpa(reply);
+    }
     void reply.status(404).send({
       statusCode: 404,
       error: "Not Found",
