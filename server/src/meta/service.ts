@@ -1,7 +1,7 @@
 import { writeAudit } from "../audit.ts";
 import type { Db } from "../db/open.ts";
 import { HttpError } from "../errors.ts";
-import { ENTITIES } from "../records/entities.ts";
+import { ENTITIES, entityOf } from "../records/entities.ts";
 import { RESOURCES, type Resource } from "./defs.ts";
 
 type Row = Record<string, unknown>;
@@ -154,6 +154,33 @@ export function updateDef(
   }
 }
 
+/**
+ * Remove a deleted field's key from every record of its entity. Runs in the
+ * delete transaction; one audit row per record touched.
+ */
+function purgeFieldValues(db: Db, field: Row, actor: string | null): void {
+  const entity = entityOf(String(field["entity"]));
+  const path = `$."${String(field["key"])}"`;
+  const rows = db
+    .prepare(
+      `select * from ${entity.table} where json_type(custom_data, ?) is not null`,
+    )
+    .all(path) as Row[];
+  for (const row of rows) {
+    writeAudit(db, {
+      actor,
+      action: "update",
+      entity: entity.name,
+      recordId: row["id"] as number,
+      cause: `purge:fields:${String(field["id"])}`,
+      before: row,
+    });
+  }
+  db.prepare(
+    `update ${entity.table} set custom_data = json_remove(custom_data, ?) where json_type(custom_data, ?) is not null`,
+  ).run(path, path);
+}
+
 export function deleteDef(
   db: Db,
   res: Resource,
@@ -162,6 +189,7 @@ export function deleteDef(
 ): Row {
   return db.transaction(() => {
     const before = getDef(db, res, id);
+    if (res.path === "fields") purgeFieldValues(db, before, actor);
     if (res.path === "pipelines") {
       // Stages go with their pipeline through the foreign key; audit each one.
       const stages = resourceOf("stages");

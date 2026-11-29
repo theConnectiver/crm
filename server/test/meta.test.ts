@@ -265,3 +265,34 @@ describe("audit and access", () => {
     bareDb.close();
   });
 });
+
+describe("deleting a field purges its values", () => {
+  it("removes the key from records, keeps them writable, and audits each record", async () => {
+    const f = await field("tier", "text");
+    const created = await send("POST", "/api/companies", {
+      name: "A",
+      custom_data: { tier: "gold" },
+    });
+    const recordId = created.json().id;
+    const deleted = await send("DELETE", `/api/meta/fields/${f.json().id}`);
+    expect(deleted.statusCode).toBe(200);
+    const after = await send("GET", `/api/companies/${recordId}`);
+    expect(after.json().custom_data).not.toHaveProperty("tier");
+    const patched = await send("PATCH", `/api/companies/${recordId}`, {
+      name: "B",
+    });
+    expect(patched.statusCode).toBe(200);
+    const rows = db
+      .prepare(
+        "select entity, record_id, cause from audit_log where cause like 'purge:%'",
+      )
+      .all();
+    expect(rows).toEqual([
+      {
+        entity: "companies",
+        record_id: recordId,
+        cause: `purge:fields:${f.json().id}`,
+      },
+    ]);
+  });
+});
