@@ -1,0 +1,67 @@
+import { mkdtempSync, rmSync } from "node:fs";
+import type { AddressInfo } from "node:net";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { buildApp } from "../../../../../server/src/app.ts";
+import { loadConfig } from "../../../../../server/src/config.ts";
+import { migrate } from "../../../../../server/src/db/migrate.ts";
+import { openDatabase } from "../../../../../server/src/db/open.ts";
+
+const SESSION_COOKIE = "__Host-crm_session";
+
+/**
+ * The real Fastify app on a throwaway SQLite file, listening on a local port, and
+ * a fetch that behaves like a browser on the same origin: it keeps the
+ * session cookie the server sets and sends Sec-Fetch-Site: same-origin.
+ */
+export async function startTestServer() {
+  // The server refuses WAL mode on :memory:, so the database is a temp file.
+  const dir = mkdtempSync(join(tmpdir(), "crm-http-provider-"));
+  const config = loadConfig({
+    NODE_ENV: "test",
+    DATABASE_PATH: join(dir, "crm.db"),
+    SESSION_SECRET: "test-session-secret-0123456789abcdef",
+    OIDC_ADMIN_SUB: "admin-sub-1",
+  });
+  const db = openDatabase(config.databasePath);
+  migrate(db);
+  const app = await buildApp({ config, db, logSink: () => {} });
+  await app.listen({ port: 0, host: "127.0.0.1" });
+  const baseUrl = `http://127.0.0.1:${(app.server.address() as AddressInfo).port}`;
+
+  let cookie: string | undefined;
+  const browserFetch: typeof fetch = async (input, init) => {
+    const headers = new Headers(init?.headers);
+    headers.set("sec-fetch-site", "same-origin");
+    if (cookie) headers.set("cookie", cookie);
+    const response = await fetch(input, {
+      ...init,
+      headers,
+      redirect: "manual",
+    });
+    for (const set of response.headers.getSetCookie()) {
+      if (!set.startsWith(`${SESSION_COOKIE}=`)) continue;
+      cookie = /Max-Age=0/i.test(set) ? undefined : set.split(";")[0];
+    }
+    return response;
+  };
+
+  return {
+    baseUrl,
+    fetchImpl: browserFetch,
+    /** Gives the "browser" a valid session, as a finished OIDC login would. */
+    logIn() {
+      const token = app.sessions.create({
+        subject: "admin-sub-1",
+        email: "admin@cosmohpi.com",
+      });
+      cookie = `${SESSION_COOKIE}=${token}`;
+    },
+    hasCookie: () => cookie !== undefined,
+    async close() {
+      await app.close();
+      db.close();
+      rmSync(dir, { recursive: true, force: true });
+    },
+  };
+}

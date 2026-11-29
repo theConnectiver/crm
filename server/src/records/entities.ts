@@ -28,6 +28,8 @@ export type Entity = {
   readOnly?: boolean;
   /** Column refreshed with the current time on every update. */
   touch?: string;
+  /** Text columns the `q` search parameter looks in. No list: `q` is refused. */
+  search?: string[];
   children?: Child[];
 };
 
@@ -41,6 +43,14 @@ const req = (column: Column): Column => ({ ...column, required: true });
 export const ENTITIES = {
   companies: {
     table: "companies",
+    search: [
+      "name",
+      "phone_number",
+      "website",
+      "zipcode",
+      "city",
+      "state_abbr",
+    ],
     children: [
       { entity: "contacts", column: "company_id", onDelete: "detach" },
       { entity: "deals", column: "company_id" },
@@ -114,6 +124,7 @@ export const ENTITIES = {
   },
   deals: {
     table: "deals",
+    search: ["name", "description"],
     touch: "updated_at",
     children: [{ entity: "deal_notes", column: "deal_id" }],
     columns: {
@@ -167,6 +178,14 @@ export const ENTITIES = {
   },
   companies_summary: {
     table: "companies_summary",
+    search: [
+      "name",
+      "phone_number",
+      "website",
+      "zipcode",
+      "city",
+      "state_abbr",
+    ],
     readOnly: true,
     columns: {
       id,
@@ -194,6 +213,15 @@ export const ENTITIES = {
   },
   contacts_summary: {
     table: "contacts_summary",
+    search: [
+      "first_name",
+      "last_name",
+      "company_name",
+      "title",
+      "email_fts",
+      "phone_fts",
+      "background",
+    ],
     readOnly: true,
     columns: {
       id,

@@ -4,8 +4,9 @@ import { playwright } from "@vitest/browser-playwright";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 
-// Four test projects (https://vitest.dev/guide/projects.html):
+// Five test projects (https://vitest.dev/guide/projects.html):
 //   - "app":       React/DOM unit tests, run in a real browser (Playwright/Chromium).
+//   - "provider":  HTTP data/auth provider tests against the real server app (Node).
 //   - "claude":    agent-harness hook tests, plain Node integration tests that spawn
 //                  the .claude/hooks/*.mjs hooks as subprocesses. No DOM, no browser.
 //   - "functions": Supabase Edge Function tests. Written for Deno with JSR imports;
@@ -82,12 +83,24 @@ export default defineConfig({
             "scripts/**",
             // The server workspace has its own vitest config (Node, not browser).
             "server/**",
+            // Node tests of the HTTP provider; they run under "provider".
+            "**/*.node.test.ts",
           ],
           server: {
             deps: {
               external: [/playwright/],
             },
           },
+        },
+      },
+      {
+        // The HTTP data and auth providers against the real Fastify app on an
+        // in-memory SQLite (server/ dependencies must be installed).
+        test: {
+          name: "provider",
+          environment: "node",
+          include: ["src/**/*.node.test.ts"],
+          testTimeout: 30000,
         },
       },
       {

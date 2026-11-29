@@ -51,6 +51,12 @@ const listQuery = z
       .describe("Sort keys, comma separated, as column.asc or column.desc"),
     limit: z.string().optional().describe("Page size, 1 to 1000, default 25"),
     offset: z.string().optional().describe("Rows to skip, default 0"),
+    q: z
+      .string()
+      .optional()
+      .describe(
+        "Text search: every word must appear in at least one of the entity's search columns (companies, companies_summary, contacts_summary, deals); other entities answer 400. Combines with the filters by AND.",
+      ),
   })
   .catchall(z.string())
   .describe(

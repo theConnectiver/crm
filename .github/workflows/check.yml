@@ -27,11 +27,13 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      # The provider tests start the server app from server/.
+      - run: npm ci --prefix server
       - run: npm run lint
       - run: npm run typecheck
       # The app unit tests run in a real browser (vitest browser mode).
       - run: npx playwright install chromium-headless-shell
-      - run: CI=1 npx vitest run --config vitest.config.ts --project app --project claude --project scripts
+      - run: CI=1 npx vitest run --config vitest.config.ts --project app --project provider --project claude --project scripts
       - run: npm run build
 
   server:
