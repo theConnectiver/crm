@@ -26,6 +26,9 @@ services:
       SESSION_IDLE_MINUTES: ${SESSION_IDLE_MINUTES:-30}
       SESSION_MAX_HOURS: ${SESSION_MAX_HOURS:-12}
       LOG_LEVEL: ${LOG_LEVEL:-info}
+      # Online SQLite backups into /data/backups (BACKUP_INTERVAL_HOURS=0 disables).
+      BACKUP_INTERVAL_HOURS: ${BACKUP_INTERVAL_HOURS:-24}
+      BACKUP_KEEP: ${BACKUP_KEEP:-7}
       # Trusted reverse-proxy hops: 1 = Traefik only. Never raise it without a proxy.
       TRUST_PROXY: ${TRUST_PROXY:-1}
     volumes:

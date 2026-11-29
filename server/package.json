@@ -9,6 +9,8 @@
   "scripts": {
     "start": "node src/index.ts",
     "dev": "node --watch src/index.ts",
+    "backup": "node src/ops/backup.ts backup",
+    "restore": "node src/ops/backup.ts restore",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },

@@ -1,6 +1,6 @@
 # Operations runbook (stub)
 
-Scope: deploy and run the CRM image. Backup and restore arrive with D2.
+Scope: deploy and run the CRM image, back up and restore its database.
 
 ## What runs
 
@@ -33,6 +33,7 @@ Names are read by `server/src/config.ts`. Secrets are set only in Dokploy.
 | `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_ADMIN_EMAIL` | no | no | Defaults in `server/src/config.ts` |
 | `STALWART_URL`, `EGRESS_ALLOWED_HOSTS` | no | no | Stalwart base URL and the only hosts the server may call |
 | `SESSION_IDLE_MINUTES`, `SESSION_MAX_HOURS` | no | no | Session limits (30 and 12) |
+| `BACKUP_INTERVAL_HOURS`, `BACKUP_KEEP`, `BACKUP_DIR` | no | no | Backup schedule in hours (24; `0` disables), backups kept (7), folder (`backups` next to the database, `/data/backups`) |
 | `LOG_LEVEL` | no | no | `info` by default |
 | `CRM_PORT` | no | no | Host loopback port (3000) |
 
@@ -75,6 +76,73 @@ Traefik needs no header middleware.
 
 The named volume `crm-data` holds `/data`. Do not delete it: it is the database.
 
-## Backup (D2)
+## Backup and restore
 
-To be written with D2: online SQLite backup, schedule, retention, restore command.
+### What the server does
+
+Unless `BACKUP_INTERVAL_HOURS=0`, the server takes an online backup of the
+database every `BACKUP_INTERVAL_HOURS` hours (default 24) while it keeps serving.
+It uses SQLite's backup API, so readers and writers are never blocked for the
+whole copy. The first run happens at startup when there is no backup yet or the
+newest one is older than the interval; otherwise one interval after the newest.
+
+Each backup is written to `BACKUP_DIR` (default `/data/backups`) as
+`crm-<UTC timestamp>.db`, for example `crm-20261129T101530123Z.db`. The file is
+built under a `.tmp` name, checked with `PRAGMA integrity_check` (it must answer
+`ok`), and only then renamed, so a backup file is never partial or unchecked.
+A failed backup is logged (`scheduled backup failed`), leaves no file and does
+not stop the schedule.
+
+### Retention
+
+After each backup the server deletes the oldest `crm-*.db` files beyond
+`BACKUP_KEEP` (default 7). Other files in the folder are never touched. With
+the defaults that is one week of daily backups.
+
+The backups live on the same volume as the database (`crm-data`): they protect
+against a bad write or a corrupt file, not against losing the volume or the
+host. An off-server copy (target chosen in OP2) is added later; until then copy
+the newest file by hand after important changes:
+
+```sh
+docker compose cp crm:/data/backups/<file> .
+```
+
+### Backup on demand
+
+```sh
+docker compose exec crm node src/ops/backup.ts backup
+```
+
+It prints the path of the new file and applies the same retention. It is safe
+while the server runs.
+
+### Restore
+
+A restore replaces the database file, so the server must be stopped first. The
+command refuses to run while a `-wal` or `-shm` file sits next to the database
+(a clean stop removes them), and refuses a backup that fails `integrity_check`.
+
+1. Stop the application: `docker compose stop crm`.
+2. Restore (the variables are those of the deployment, `docker compose run`
+   needs them too):
+   `docker compose run --rm --no-deps crm node src/ops/backup.ts restore /data/backups/<file>`
+3. Start it: `docker compose start crm`, then check `GET /healthz`.
+
+The restored file is checked again before it replaces the database. The old
+database is kept next to it as `crm.db.before-restore-<UTC timestamp>`; delete
+it once the restore is confirmed. Restoring to a new file for inspection:
+set `DATABASE_PATH` to a path that does not exist yet, then run the same
+`restore` command.
+
+If `restore` reports that the database is in use after a crash, start the
+server once and stop it cleanly (it replays and removes the `-wal` file), then
+retry.
+
+### Rehearsal
+
+`server/test/backup.test.ts` rehearses the whole cycle on every test run:
+a backup under concurrent writes, a restore into a new file, equal row counts,
+`integrity_check` returning `ok`, and retention removing the oldest files. Run
+a real restore into a scratch path after each deployment change that touches
+the database.

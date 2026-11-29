@@ -2,6 +2,7 @@ import { buildApp } from "./app.ts";
 import { ConfigError, loadConfig } from "./config.ts";
 import { migrate } from "./db/migrate.ts";
 import { openDatabase } from "./db/open.ts";
+import { startBackupScheduler } from "./ops/backup.ts";
 
 async function main(): Promise<void> {
   const config = loadConfig();
@@ -9,7 +10,13 @@ async function main(): Promise<void> {
   migrate(db);
   const app = await buildApp({ config, db });
 
+  const backups = startBackupScheduler(db, config.backup, {
+    info: (msg) => app.log.info(msg),
+    error: (err, msg) => app.log.error({ err }, msg),
+  });
+
   const stop = async () => {
+    await backups.stop();
     await app.close();
     db.close();
   };

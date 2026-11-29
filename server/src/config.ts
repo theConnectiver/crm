@@ -1,4 +1,9 @@
 import { z } from "zod";
+import {
+  backupEnvShape,
+  toBackupSettings,
+  type BackupSettings,
+} from "./ops/settings.ts";
 
 // Names of the variables whose values must never reach a log line.
 export const SECRET_ENV_KEYS = [
@@ -55,6 +60,7 @@ const envSchema = z
     // (decode the JWT payload), then sets it here at deployment time.
     OIDC_ADMIN_SUB: z.string().min(1).optional(),
     OIDC_ADMIN_EMAIL: z.string().min(3).default("admin@cosmohpi.com"),
+    ...backupEnvShape,
     SESSION_IDLE_MINUTES: z.coerce.number().int().min(1).default(30),
     // Absolute session lifetime, whatever the activity.
     SESSION_MAX_HOURS: z.coerce.number().int().min(1).default(12),
@@ -117,6 +123,7 @@ export type Config = {
   };
   sessionIdleMs: number;
   sessionMaxMs: number;
+  backup: BackupSettings;
   /** Trusted reverse-proxy hops; 0 ignores X-Forwarded-For. */
   trustProxy: number;
   /** Every secret value currently configured, for log masking. */
@@ -155,6 +162,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
       adminSub: e.OIDC_ADMIN_SUB,
       adminEmail: e.OIDC_ADMIN_EMAIL.toLowerCase(),
     },
+    backup: toBackupSettings(e, e.DATABASE_PATH),
     sessionIdleMs: e.SESSION_IDLE_MINUTES * 60_000,
     sessionMaxMs: e.SESSION_MAX_HOURS * 3_600_000,
     trustProxy: Number(e.TRUST_PROXY ?? (e.NODE_ENV === "production" ? 1 : 0)),
