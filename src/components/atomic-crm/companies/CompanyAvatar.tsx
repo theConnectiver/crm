@@ -2,6 +2,7 @@ import { useRecordContext } from "ra-core";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
 import type { Company } from "../types";
+import { localImageSrc } from "../misc/localImageSrc";
 
 export const CompanyAvatar = (props: {
   record?: Company;
@@ -17,7 +18,7 @@ export const CompanyAvatar = (props: {
   return (
     <Avatar className={sizeClass}>
       <AvatarImage
-        src={record.logo?.src}
+        src={localImageSrc(record.logo?.src)}
         alt={record.name}
         className="object-contain"
       />

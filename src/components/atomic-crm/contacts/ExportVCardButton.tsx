@@ -2,6 +2,7 @@ import { Download } from "lucide-react";
 import { useGetOne, useRecordContext, useTranslate } from "ra-core";
 import { Button } from "@/components/ui/button";
 import type { Contact, Company } from "../types";
+import { localImageSrc } from "../misc/localImageSrc";
 import { exportToVCard } from "./contactModel";
 
 export const ExportVCardButton = () => {
@@ -21,9 +22,10 @@ export const ExportVCardButton = () => {
     // Fetch and convert avatar to base64 if it exists
     let photoData: { base64: string; mimeType: string } | undefined = undefined;
 
-    if (contact.avatar?.src) {
+    const avatarSrc = localImageSrc(contact.avatar?.src);
+    if (avatarSrc) {
       try {
-        const response = await fetch(contact.avatar.src);
+        const response = await fetch(avatarSrc);
         const blob = await response.blob();
         const mimeType = blob.type || "image/png";
 
