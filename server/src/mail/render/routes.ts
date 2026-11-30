@@ -11,6 +11,7 @@ import {
   errors,
   viaStalwart,
 } from "../routes/mailboxes.ts";
+import { responseContentSecurityPolicy } from "./document.ts";
 import { getMessageContent, getThreadEmailIds } from "./content.ts";
 
 const idSchema = z.string().regex(/^[A-Za-z0-9_-]{1,64}$/, "Invalid id");
@@ -32,7 +33,7 @@ const contentSchema = z.object({
   document: z
     .string()
     .describe(
-      "Sanitized HTML document with its own CSP, for an iframe `srcdoc` with `sandbox` and no `allow-scripts`, no `allow-same-origin`",
+      "Sanitized HTML document with its own CSP (same bytes as the `render` route); the reader frames the `render` route with `sandbox` and no `allow-scripts`, no `allow-same-origin`",
     ),
   text: z.string().describe("Plain-text body"),
   remoteImages: z.number().describe("Remote images found in the body"),
@@ -82,6 +83,49 @@ export async function readerRoutes(app: FastifyInstance): Promise<void> {
       );
       if (!content) throw new HttpError(404, "Not found.");
       return reply.header("cache-control", "private, no-store").send(content);
+    },
+  );
+
+  r.get(
+    "/api/mail/accounts/:accountId/messages/:messageId/render",
+    {
+      schema: {
+        tags,
+        summary:
+          "The sanitized body of one message as an HTML document with its own strict CSP, to frame in a sandboxed iframe (`src`). No script; remote images only with `images=true`",
+        params: z.object({ accountId: accountIdSchema, messageId: idSchema }),
+        querystring: z.object({
+          images: z
+            .enum(["true", "false"])
+            .default("false")
+            .describe("Load the remote images of this message only"),
+        }),
+        response: { ...errors },
+      },
+    },
+    async (request, reply) => {
+      const { accountId, messageId } = request.params;
+      const showImages = request.query.images === "true";
+      const content = await viaStalwart(() =>
+        getMessageContent(stalwartAs(actorOf(request)), accountId, messageId, {
+          showImages,
+        }),
+      );
+      if (!content) throw new HttpError(404, "Not found.");
+      return (
+        reply
+          .header("content-type", "text/html; charset=utf-8")
+          .header(
+            "content-security-policy",
+            responseContentSecurityPolicy(showImages && content.imagesShown),
+          )
+          .header("x-content-type-options", "nosniff")
+          // The only route the app frames: the app's own pages may, nobody else.
+          .header("x-frame-options", "SAMEORIGIN")
+          .header("referrer-policy", "no-referrer")
+          .header("cache-control", "private, no-store")
+          .send(content.document as never)
+      );
     },
   );
 

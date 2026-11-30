@@ -5,7 +5,7 @@ import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
 
 import { testI18nProvider } from "../../providers/commons/i18nProvider";
-import { MessageReader } from "./MessageReader";
+import { FRAME_SANDBOX, MessageReader } from "./MessageReader";
 import { ThreadView } from "./ThreadView";
 import type { MessageContent, ReaderApi } from "./readerApi";
 
@@ -89,21 +89,32 @@ describe("message reader", () => {
     const tokens = el.sandbox.value.split(" ");
     expect(tokens).not.toContain("allow-scripts");
     expect(tokens).not.toContain("allow-same-origin");
-    expect(el.srcdoc).toContain("blocked");
   });
 
-  it("runs no script of a hostile document placed in the frame", async () => {
+  it("loads the body from the render route of this message, with its own CSP, not from srcdoc", async () => {
+    const { api } = fakeApi();
+    const screen = await render(
+      wrap(<MessageReader accountId="acc/a" messageId="m1" api={api} />),
+    );
+    const frame = screen.getByTitle("Message content");
+    await expect.element(frame).toBeVisible();
+    const el = (await frame.element()) as HTMLIFrameElement;
+    expect(el.getAttribute("src")).toBe(
+      "/api/mail/accounts/acc%2Fa/messages/m1/render?images=false",
+    );
+    expect(el.hasAttribute("srcdoc")).toBe(false);
+  });
+
+  it("runs no script of a hostile document placed in a frame with the reader's sandbox", async () => {
     const received: unknown[] = [];
     const listen = (e: MessageEvent) => received.push(e.data);
     window.addEventListener("message", listen);
-    const { api } = fakeApi({
-      document:
-        "<!doctype html><body><script>parent.postMessage('executed','*')</script><img src=x onerror=\"parent.postMessage('onerror','*')\"><svg onload=\"parent.postMessage('svg','*')\"></svg></body>",
-    });
+    const hostile =
+      "<!doctype html><body><script>parent.postMessage('executed','*')</script><img src=x onerror=\"parent.postMessage('onerror','*')\"><svg onload=\"parent.postMessage('svg','*')\"></svg></body>";
     await render(
-      wrap(<MessageReader accountId="acc-a" messageId="m1" api={api} />),
+      <iframe title="hostile" sandbox={FRAME_SANDBOX} srcDoc={hostile} />,
     );
-    await expect.element(page.getByTitle("Message content")).toBeVisible();
+    await expect.element(page.getByTitle("hostile")).toBeVisible();
     // Give a script the chance it should never have.
     await new Promise((r) => setTimeout(r, 300));
     window.removeEventListener("message", listen);
@@ -130,15 +141,14 @@ describe("message reader", () => {
 
     await page.getByRole("button", { name: "Show images" }).click();
     await expect
-      .poll(
-        async () =>
-          (
-            (await screen
-              .getByTitle("Message content")
-              .element()) as HTMLIFrameElement
-          ).srcdoc,
+      .poll(async () =>
+        (
+          (await screen
+            .getByTitle("Message content")
+            .element()) as HTMLIFrameElement
+        ).getAttribute("src"),
       )
-      .toContain("shown");
+      .toBe("/api/mail/accounts/acc-a/messages/m1/render?images=true");
     expect(calls.at(-1)).toEqual({ id: "m1", showImages: true });
     await expect
       .element(page.getByRole("button", { name: "Show images" }))

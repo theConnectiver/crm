@@ -1,4 +1,4 @@
-// The page the reader shows in a sandboxed frame (`srcdoc`). The CSP lives in
+// The page the reader shows in a sandboxed frame (`src`, served by the `render` route). The CSP lives in
 // the document itself, so it applies whatever the host page does: nothing runs,
 // nothing is fetched, a form cannot be submitted, a base URL cannot be set.
 // Images load from `data:` only, plus `https:` once the reader asked for them.
@@ -14,6 +14,29 @@ export function contentSecurityPolicy(allowRemoteImages: boolean): string {
     "form-action 'none'",
     "frame-src 'none'",
     "script-src 'none'",
+  ].join("; ");
+}
+
+/**
+ * CSP of the HTTP response that serves the document to the reader's frame
+ * (`/render` route). A frame loaded from a URL gets its own policy, not the
+ * app's, so the inline styles of a message run here without loosening the app:
+ * styles only inline, images as in the document, nothing else, and only this
+ * app may frame it.
+ */
+export function responseContentSecurityPolicy(
+  allowRemoteImages: boolean,
+): string {
+  return [
+    "default-src 'none'",
+    "style-src 'unsafe-inline'",
+    `img-src data:${allowRemoteImages ? " https:" : ""}`,
+    "script-src 'none'",
+    "base-uri 'none'",
+    "form-action 'none'",
+    "frame-src 'none'",
+    "object-src 'none'",
+    "frame-ancestors 'self'",
   ].join("; ");
 }
 

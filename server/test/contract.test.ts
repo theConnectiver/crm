@@ -75,6 +75,7 @@ describe("OpenAPI document", () => {
       "/api/mail/accounts/{accountId}/messages/actions",
       "/api/mail/accounts/{accountId}/messages/{emailId}/reply",
       "/api/mail/accounts/{accountId}/messages/{messageId}/content",
+      "/api/mail/accounts/{accountId}/messages/{messageId}/render",
       "/api/mail/accounts/{accountId}/recipients",
       "/api/mail/accounts/{accountId}/send",
       "/api/mail/accounts/{accountId}/threads/{threadId}",
