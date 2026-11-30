@@ -1,70 +1,36 @@
-name: check
+name: heavy
 
+# Heavy lane, on demand only: no push, no pull request, no schedule.
+# CircleCI carries lint, typecheck, unit tests and build (.circleci/config.yml).
+# Run it by hand: Actions tab, "heavy", choose a zone.
 on:
-  push:
-    branches: [dev]
-  pull_request:
-    branches: [dev]
+  workflow_dispatch:
+    inputs:
+      zone:
+        description: Heavy zone to run (docker, e2e or all)
+        type: choice
+        required: true
+        default: docker
+        options:
+          - docker
+          - e2e
+          - all
 
+# One run per ref; a newer dispatch on the same ref replaces the older one.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: false
+  group: tests-lourds-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
 
 jobs:
-  root:
-    name: root (lint, typecheck, unit, build)
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci
-      # The generated registry.json must match the code: fail if regenerating changes it.
-      - run: make registry-gen && git diff --exit-code -- registry.json
-      # The provider tests start the server app from server/.
-      - run: npm ci --prefix server
-      - run: npm run lint
-      - run: npm run typecheck
-      # The app unit tests run in a real browser (vitest browser mode).
-      - run: npx playwright install chromium-headless-shell
-      - run: CI=1 npx vitest run --config vitest.config.ts --project app --project provider --project claude --project scripts
-      - run: npm run build
-
-  server:
-    name: server (typecheck, test)
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    defaults:
-      run:
-        working-directory: server
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-          cache-dependency-path: server/package-lock.json
-      - run: npm ci
-      - run: npm run typecheck
-      - run: npm test
-
   docker:
     name: docker (build, non-root, compose, smoke)
+    if: inputs.zone == 'docker' || inputs.zone == 'all'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
-      # Throwaway values for this job only; no real secret exists here.
-      SESSION_SECRET: ci-only-session-secret-0123456789abcdef
       OIDC_ADMIN_SUB: ci-admin-sub
       OIDC_REDIRECT_URI: https://crm.example.test/auth/callback
       # Same default as the external network name in compose.yml.
@@ -73,6 +39,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # Throwaway values drawn for this run only, masked in the log; no real secret exists here.
+      - name: Draw throwaway credentials
+        run: |
+          for name in SESSION_SECRET; do
+            value="$(openssl rand -hex 32)"
+            echo "::add-mask::$value"
+            echo "$name=$value" >> "$GITHUB_ENV"
+          done
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
@@ -109,13 +83,10 @@ jobs:
 
   e2e:
     name: e2e (multi-user on the image, Stalwart fixture)
+    if: inputs.zone == 'e2e' || inputs.zone == 'all'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
-      # Throwaway values for this job only; no real secret exists here.
-      SESSION_SECRET: ci-only-session-secret-0123456789abcdef
-      E2E_ADMIN_KEY: ci-only-admin-key-0123456789abcdef
-      E2E_PASSWORD: ci-only-account-password-0123456789
       # The image builds from the repository; the fixture joins it on the
       # Stalwart network, as the real Stalwart does in production.
       STALWART_NETWORK: compose-program-online-driver-noyjjt_stal-net
@@ -124,6 +95,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # Throwaway values drawn for this run only, masked in the log; no real secret exists here.
+      - name: Draw throwaway credentials
+        run: |
+          for name in SESSION_SECRET E2E_ADMIN_KEY E2E_PASSWORD; do
+            value="$(openssl rand -hex 32)"
+            echo "::add-mask::$value"
+            echo "$name=$value" >> "$GITHUB_ENV"
+          done
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc

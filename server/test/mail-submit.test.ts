@@ -11,8 +11,7 @@ import {
 } from "./fixtures/jmap-mail-server.ts";
 
 let current:
-  | { app: FastifyInstance; db: Db; server: FakeMailServer }
-  | undefined;
+  { app: FastifyInstance; db: Db; server: FakeMailServer } | undefined;
 afterEach(async () => {
   await current?.app.close();
   current?.db.close();

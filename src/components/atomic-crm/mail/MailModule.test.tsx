@@ -58,6 +58,7 @@ function fakeApi(initial: MailMessage[]) {
     folder("inbox", "Inbox", "inbox", 1),
     folder("clients", "Clients", null, 5),
     folder("trash", "Trash", "trash", 4),
+    folder("junk", "Junk", "junk", 3),
   ];
   let messages = [...initial];
   let next = 1;
@@ -89,6 +90,11 @@ function fakeApi(initial: MailMessage[]) {
         if (action === "markRead")
           return [{ ...m, keywords: { ...m.keywords, $seen: true } }];
         if (action === "markUnread") return [{ ...m, keywords: {} }];
+        if (action === "flag")
+          return [{ ...m, keywords: { ...m.keywords, $flagged: true } }];
+        if (action === "unflag") return [{ ...m, keywords: {} }];
+        if (action === "archive")
+          return [{ ...m, mailboxIds: { archive: true } }];
         if (action === "move")
           return [{ ...m, mailboxIds: { [mailboxId!]: true } }];
         if (action === "trash") return [{ ...m, mailboxIds: { trash: true } }];
@@ -164,6 +170,19 @@ function visibleRingTokens(pane: Element): string[] {
       (token) =>
         /^focus-visible:ring(-\d+)?$/.test(token) &&
         token !== "focus-visible:ring-0",
+    ),
+  );
+}
+
+// Outline widths drawn by a control inside a pane. The pane carries the one
+// focus outline, so a control may only zero its outline (`outline-0`).
+function nestedOutlines(pane: Element): string[] {
+  return [...pane.querySelectorAll("*")].flatMap((el) =>
+    [...el.classList].filter(
+      (token) =>
+        /^(focus-visible|focus-within|focus):outline(-\d+)?$/.test(token) &&
+        !token.endsWith("outline-0") &&
+        !token.endsWith(":outline"),
     ),
   );
 }
@@ -357,23 +376,47 @@ describe("Mail module", () => {
       .toBeDisabled();
   });
 
-  it("creates, renames and unsubscribes a folder, each shown at once", async () => {
+  it("shows no standing folder form: no New folder field, Rename or Delete folder control until a menu is opened", async () => {
+    const screen = await render(
+      <Module api={fakeApi([message("m1", "Quote", "inbox")])} />,
+    );
+    await expect.element(screen.getByText("Preview of Quote")).toBeVisible();
+
+    await expect
+      .element(page.getByRole("textbox", { name: "Folder name" }))
+      .not.toBeInTheDocument();
+    await expect
+      .element(page.getByRole("button", { name: "Rename", exact: true }))
+      .not.toBeInTheDocument();
+    await expect
+      .element(page.getByText(/Delete folder/))
+      .not.toBeInTheDocument();
+  });
+
+  it("creates, renames and unsubscribes a folder from the menus, each shown at once", async () => {
     const screen = await render(<Module api={fakeApi([])} />);
 
-    await page.getByLabelText("New folder").fill("Projects");
+    await page.getByRole("button", { name: "New folder" }).click();
+    await page.getByRole("textbox", { name: "Folder name" }).fill("Projects");
     await page.getByRole("button", { name: "Create" }).click();
     await expect
       .element(screen.getByRole("button", { name: /^Projects/ }))
       .toBeVisible();
 
-    await page.getByRole("button", { name: /^Projects/ }).click();
-    await page.getByLabelText('Rename "Projects"').fill("Deals");
+    await page
+      .getByRole("button", { name: 'Folder actions "Projects"' })
+      .click();
+    await page.getByRole("menuitem", { name: "Rename" }).click();
+    await page.getByRole("textbox", { name: "Folder name" }).fill("Deals");
     await page.getByRole("button", { name: "Rename", exact: true }).click();
     await expect
       .element(screen.getByRole("button", { name: /^Deals/ }))
       .toBeVisible();
 
-    await page.getByRole("checkbox", { name: "Subscribed folder" }).click();
+    await page.getByRole("button", { name: 'Folder actions "Deals"' }).click();
+    await page
+      .getByRole("menuitemcheckbox", { name: "Subscribed folder" })
+      .click();
     await expect
       .element(screen.getByText("(not subscribed)"))
       .toBeInTheDocument();
@@ -384,7 +427,8 @@ describe("Mail module", () => {
       <Module api={fakeApi([message("m1", "Quote", "inbox")])} />,
     );
 
-    await page.getByRole("button", { name: 'Delete folder "Inbox"' }).click();
+    await page.getByRole("button", { name: 'Folder actions "Inbox"' }).click();
+    await page.getByRole("menuitem", { name: 'Delete folder "Inbox"' }).click();
 
     await expect
       .element(screen.getByRole("alert"))
@@ -392,6 +436,96 @@ describe("Mail module", () => {
     await expect
       .element(screen.getByRole("button", { name: /^Inbox/ }))
       .toBeVisible();
+  });
+
+  it("acts on three selected messages at once and each one changes", async () => {
+    const screen = await render(
+      <Module
+        api={fakeApi([
+          message("m1", "One", "inbox"),
+          message("m2", "Two", "inbox"),
+          message("m3", "Three", "inbox"),
+          message("m4", "Four", "inbox"),
+        ])}
+      />,
+    );
+    await page.getByRole("checkbox", { name: "Select message One" }).click();
+    await page.getByRole("checkbox", { name: "Select message Two" }).click();
+    await page.getByRole("checkbox", { name: "Select message Three" }).click();
+    await expect.element(screen.getByText("3 selected")).toBeVisible();
+
+    await page.getByRole("button", { name: "Junk", exact: true }).click();
+
+    await expect
+      .element(screen.getByRole("button", { name: /Junk.*3 unread of 3/ }))
+      .toBeVisible();
+    await expect
+      .element(screen.getByRole("button", { name: /Inbox.*1 unread of 1/ }))
+      .toBeVisible();
+    await expect.element(screen.getByText("Preview of Four")).toBeVisible();
+    await expect
+      .element(screen.getByText("Preview of One"))
+      .not.toBeInTheDocument();
+  });
+
+  it("flags a message with its star and the flag stays after the list reloads", async () => {
+    const screen = await render(
+      <Module api={fakeApi([message("m1", "Quote", "inbox")])} />,
+    );
+    const star = screen.getByRole("button", { name: "Flag this message" });
+    await expect.element(star).toHaveAttribute("aria-pressed", "false");
+
+    await star.click();
+
+    await expect.element(star).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("filters the messages shown by sender, subject and attachment from the advanced search", async () => {
+    const screen = await render(
+      <Module
+        api={fakeApi([
+          message("m1", "Quote", "inbox"),
+          message("m2", "Invoice", "inbox", {
+            hasAttachment: true,
+            from: [{ name: "Grace Hopper", email: "grace@navy.example" }],
+          }),
+        ])}
+      />,
+    );
+    await expect.element(screen.getByText("Preview of Quote")).toBeVisible();
+    await page.getByRole("button", { name: "Advanced search" }).click();
+
+    await page.getByRole("textbox", { name: "From" }).fill("hopper");
+    await expect.element(screen.getByText("Preview of Invoice")).toBeVisible();
+    await expect
+      .element(screen.getByText("Preview of Quote"))
+      .not.toBeInTheDocument();
+
+    await page.getByRole("button", { name: "Reset" }).click();
+    await page.getByRole("checkbox", { name: "With an attachment" }).click();
+    await expect.element(screen.getByText("Preview of Invoice")).toBeVisible();
+    await expect
+      .element(screen.getByText("Preview of Quote"))
+      .not.toBeInTheDocument();
+  });
+
+  it("keeps one focus outline per pane: each pane container carries it and nothing inside does", async () => {
+    const screen = await render(
+      <Module api={fakeApi([message("m1", "Quote", "inbox")])} />,
+    );
+    await expect.element(screen.getByText("Preview of Quote")).toBeVisible();
+    const panes = [
+      await screen
+        .getByRole("navigation", { name: "Mailboxes and folders" })
+        .element(),
+      await screen.getByRole("region", { name: "Messages" }).element(),
+    ];
+
+    for (const pane of panes) {
+      const holder = pane.closest('[class*="focus-within:outline-2"]');
+      expect(holder).not.toBeNull();
+      expect(nestedOutlines(holder as Element)).toEqual([]);
+    }
   });
 
   describe("reader and composer", () => {
@@ -683,6 +817,8 @@ describe("Mail module", () => {
       expect(pane.querySelectorAll(nestedRing)).toHaveLength(0);
       expect(visibleRingTokens(pane)).toEqual([]);
 
+      expect(nestedOutlines(pane)).toEqual([]);
+
       await page.getByRole("button", { name: "Reply", exact: true }).click();
       await expect
         .element(screen.getByRole("textbox", { name: "Subject" }))
@@ -690,8 +826,54 @@ describe("Mail module", () => {
       await expect
         .element(page.getByRole("combobox", { name: "From" }))
         .toBeVisible();
+      // The composer is its own window: it carries its one outline, nothing in it does.
+      const window = await screen
+        .getByRole("dialog", { name: "Writing a message" })
+        .element();
+      expect(window.className).toContain("focus-within:outline-2");
+      expect(window.querySelectorAll(nestedRing)).toHaveLength(0);
+      expect(visibleRingTokens(window)).toEqual([]);
+      expect(nestedOutlines(window)).toEqual([]);
       expect(pane.querySelectorAll(nestedRing)).toHaveLength(0);
-      expect(visibleRingTokens(pane)).toEqual([]);
+    });
+
+    it("shows the composer as a window over the panes, with the open message still visible", async () => {
+      const screen = await render(
+        <Module api={inbox()} composeApi={fakeCompose().api} />,
+      );
+      await page.getByRole("button", { name: "Quote", exact: true }).click();
+
+      await page.getByRole("button", { name: "Reply", exact: true }).click();
+
+      await expect
+        .element(screen.getByRole("dialog", { name: "Writing a message" }))
+        .toBeVisible();
+      await expect
+        .element(screen.getByRole("heading", { name: "Quote" }))
+        .toBeVisible();
+    });
+
+    it("acts on the open message from the reading pane and closes it once it has left the folder", async () => {
+      const screen = await render(<Module api={inbox()} />);
+      await page.getByRole("button", { name: "Quote", exact: true }).click();
+      await expect
+        .element(screen.getByRole("heading", { name: "Quote" }))
+        .toBeVisible();
+
+      await page
+        .getByRole("group", { name: "Message actions" })
+        .getByRole("button", { name: "Delete", exact: true })
+        .click();
+
+      await expect
+        .element(screen.getByText("This folder is empty."))
+        .toBeVisible();
+      await expect
+        .element(screen.getByRole("region", { name: "Message detail" }))
+        .not.toBeInTheDocument();
+      await expect
+        .element(screen.getByRole("button", { name: /Trash.*1 unread of 1/ }))
+        .toBeVisible();
     });
   });
 });

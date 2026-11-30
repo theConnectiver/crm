@@ -1,5 +1,67 @@
 {
  "enums": {
+  "AcmeChallengeType": [
+   {
+    "label": "TLS-ALPN-01",
+    "name": "TlsAlpn01"
+   },
+   {
+    "label": "DNS-PERSIST-01",
+    "name": "DnsPersist01"
+   },
+   {
+    "label": "DNS-01",
+    "name": "Dns01"
+   },
+   {
+    "label": "HTTP-01",
+    "name": "Http01"
+   }
+  ],
+  "AcmeRenewBefore": [
+   {
+    "label": "1/2 of the remaining time until expiration",
+    "name": "R12"
+   },
+   {
+    "label": "2/3 of the remaining time until expiration",
+    "name": "R23"
+   },
+   {
+    "label": "3/4 of the remaining time until expiration",
+    "name": "R34"
+   },
+   {
+    "label": "4/5 of the remaining time until expiration",
+    "name": "R45"
+   }
+  ],
+  "BlockReason": [
+   {
+    "label": "Excessive failed RCPT TO commands",
+    "name": "rcptToFailure"
+   },
+   {
+    "label": "Excessive failed authentication attempts",
+    "name": "authFailure"
+   },
+   {
+    "label": "Excessive loitering connections",
+    "name": "loitering"
+   },
+   {
+    "label": "Excessive port scanning attempts",
+    "name": "portScanning"
+   },
+   {
+    "label": "Manually blocked IP address",
+    "name": "manual"
+   },
+   {
+    "label": "Other reason",
+    "name": "other"
+   }
+  ],
   "DeliveryErrorType": [
    {
     "label": "DNS resolution failed",
@@ -56,6 +118,36 @@
    {
     "label": "SHA-512",
     "name": "sha512"
+   }
+  ],
+  "DkimAuthResult": [
+   {
+    "label": "No DKIM signature present",
+    "name": "none"
+   },
+   {
+    "label": "DKIM signature verified successfully",
+    "name": "pass"
+   },
+   {
+    "label": "DKIM signature verification failed",
+    "name": "fail"
+   },
+   {
+    "label": "DKIM signature not accepted due to policy",
+    "name": "policy"
+   },
+   {
+    "label": "DKIM verification returned neutral",
+    "name": "neutral"
+   },
+   {
+    "label": "Temporary error during verification",
+    "name": "tempError"
+   },
+   {
+    "label": "Permanent error in DKIM record or signature",
+    "name": "permError"
    }
   ],
   "DkimCanonicalization": [
@@ -126,6 +218,118 @@
     "name": "Dkim2MlDsa44"
    }
   ],
+  "DmarcActionDisposition": [
+   {
+    "label": "No action taken",
+    "name": "none"
+   },
+   {
+    "label": "Message passed evaluation",
+    "name": "pass"
+   },
+   {
+    "label": "Message was quarantined",
+    "name": "quarantine"
+   },
+   {
+    "label": "Message was rejected",
+    "name": "reject"
+   },
+   {
+    "label": "Disposition not specified",
+    "name": "unspecified"
+   }
+  ],
+  "DmarcAlignment": [
+   {
+    "label": "Organizational domain match is sufficient",
+    "name": "relaxed"
+   },
+   {
+    "label": "Exact domain match is required",
+    "name": "strict"
+   },
+   {
+    "label": "Alignment mode not specified",
+    "name": "unspecified"
+   }
+  ],
+  "DmarcDiscovery": [
+   {
+    "label": "Public Suffix List method (RFC 7489)",
+    "name": "psl"
+   },
+   {
+    "label": "DNS Tree Walk method (RFC 9989)",
+    "name": "treewalk"
+   },
+   {
+    "label": "Discovery method not specified",
+    "name": "unspecified"
+   }
+  ],
+  "DmarcDisposition": [
+   {
+    "label": "No specific action requested",
+    "name": "none"
+   },
+   {
+    "label": "Treat failing messages as suspicious",
+    "name": "quarantine"
+   },
+   {
+    "label": "Reject failing messages",
+    "name": "reject"
+   },
+   {
+    "label": "Disposition not specified",
+    "name": "unspecified"
+   }
+  ],
+  "DmarcPolicyOverride": [
+   {
+    "label": "Message was forwarded",
+    "name": "Forwarded"
+   },
+   {
+    "label": "Message was excluded by policy sampling (pct)",
+    "name": "SampledOut"
+   },
+   {
+    "label": "Message came from a trusted forwarder",
+    "name": "TrustedForwarder"
+   },
+   {
+    "label": "Message came from a mailing list",
+    "name": "MailingList"
+   },
+   {
+    "label": "Local policy override was applied",
+    "name": "LocalPolicy"
+   },
+   {
+    "label": "Other reason for override",
+    "name": "Other"
+   },
+   {
+    "label": "Message exempted because the DMARC policy is in test mode",
+    "name": "PolicyTestMode"
+   }
+  ],
+  "DmarcResult": [
+   {
+    "label": "Authentication passed",
+    "name": "pass"
+   },
+   {
+    "label": "Authentication failed",
+    "name": "fail"
+   },
+   {
+    "label": "Result not specified",
+    "name": "unspecified"
+   }
+  ],
   "DnsRecordType": [
    {
     "label": "DKIM public keys",
@@ -178,6 +382,2718 @@
    {
     "label": "DKIM2 domain policy record",
     "name": "dkim2Policy"
+   }
+  ],
+  "EventType": [
+   {
+    "label": "ACME authentication started",
+    "name": "acme.auth-start"
+   },
+   {
+    "label": "ACME authentication pending",
+    "name": "acme.auth-pending"
+   },
+   {
+    "label": "ACME authentication valid",
+    "name": "acme.auth-valid"
+   },
+   {
+    "label": "ACME authentication completed",
+    "name": "acme.auth-completed"
+   },
+   {
+    "label": "ACME authentication error",
+    "name": "acme.auth-error"
+   },
+   {
+    "label": "Too many ACME authentication attempts",
+    "name": "acme.auth-too-many-attempts"
+   },
+   {
+    "label": "Processing ACME certificate",
+    "name": "acme.process-cert"
+   },
+   {
+    "label": "ACME order started",
+    "name": "acme.order-start"
+   },
+   {
+    "label": "ACME order processing",
+    "name": "acme.order-processing"
+   },
+   {
+    "label": "ACME order completed",
+    "name": "acme.order-completed"
+   },
+   {
+    "label": "ACME order ready",
+    "name": "acme.order-ready"
+   },
+   {
+    "label": "ACME order valid",
+    "name": "acme.order-valid"
+   },
+   {
+    "label": "ACME order invalid",
+    "name": "acme.order-invalid"
+   },
+   {
+    "label": "ACME renew backoff",
+    "name": "acme.renew-backoff"
+   },
+   {
+    "label": "ACME client supplied SNI",
+    "name": "acme.client-supplied-sni"
+   },
+   {
+    "label": "ACME client missing SNI",
+    "name": "acme.client-missing-sni"
+   },
+   {
+    "label": "ACME TLS ALPN received",
+    "name": "acme.tls-alpn-received"
+   },
+   {
+    "label": "ACME TLS ALPN error",
+    "name": "acme.tls-alpn-error"
+   },
+   {
+    "label": "ACME token not found",
+    "name": "acme.token-not-found"
+   },
+   {
+    "label": "ACME error",
+    "name": "acme.error"
+   },
+   {
+    "label": "LLM response",
+    "name": "ai.llm-response"
+   },
+   {
+    "label": "AI API error",
+    "name": "ai.api-error"
+   },
+   {
+    "label": "AI request completed",
+    "name": "ai.request"
+   },
+   {
+    "label": "AI spam verdict",
+    "name": "ai.spam-verdict"
+   },
+   {
+    "label": "AI spam classifier skipped",
+    "name": "ai.spam-skipped"
+   },
+   {
+    "label": "AI model circuit breaker open",
+    "name": "ai.breaker-open"
+   },
+   {
+    "label": "ARC chain invalid",
+    "name": "arc.chain-invalid"
+   },
+   {
+    "label": "ARC signature invalid",
+    "name": "arc.signature-invalid"
+   },
+   {
+    "label": "ARC body hash mismatch",
+    "name": "arc.hash-mismatch"
+   },
+   {
+    "label": "Authentication successful",
+    "name": "auth.success"
+   },
+   {
+    "label": "Authentication failed",
+    "name": "auth.failed"
+   },
+   {
+    "label": "OAuth token expired",
+    "name": "auth.token-expired"
+   },
+   {
+    "label": "Missing MFA token for authentication",
+    "name": "auth.mfa-required"
+   },
+   {
+    "label": "Too many authentication attempts",
+    "name": "auth.too-many-attempts"
+   },
+   {
+    "label": "OAuth Client registration",
+    "name": "auth.client-registration"
+   },
+   {
+    "label": "Authentication error",
+    "name": "auth.error"
+   },
+   {
+    "label": "Authentication warning",
+    "name": "auth.warning"
+   },
+   {
+    "label": "Credential expired",
+    "name": "auth.credential-expired"
+   },
+   {
+    "label": "Cache miss",
+    "name": "cache.miss"
+   },
+   {
+    "label": "Cache hit",
+    "name": "cache.hit"
+   },
+   {
+    "label": "Cache is stale",
+    "name": "cache.stale"
+   },
+   {
+    "label": "Cache update",
+    "name": "cache.update"
+   },
+   {
+    "label": "Cache entry too large",
+    "name": "cache.entry-too-large"
+   },
+   {
+    "label": "Cache invalidation",
+    "name": "cache.invalidate"
+   },
+   {
+    "label": "Cache snapshot loaded",
+    "name": "cache.swap-hit"
+   },
+   {
+    "label": "Cache snapshot unavailable",
+    "name": "cache.swap-miss"
+   },
+   {
+    "label": "Cache snapshot written",
+    "name": "cache.swap-write"
+   },
+   {
+    "label": "Cache swap tier error",
+    "name": "cache.swap-error"
+   },
+   {
+    "label": "Cache snapshot skipped",
+    "name": "cache.swap-skip"
+   },
+   {
+    "label": "Cache swap metrics",
+    "name": "cache.swap-metrics"
+   },
+   {
+    "label": "Cache swap flushed",
+    "name": "cache.swap-flush"
+   },
+   {
+    "label": "Calendar rule expansion error",
+    "name": "calendar.rule-expansion-error"
+   },
+   {
+    "label": "Calendar alarm sent",
+    "name": "calendar.alarm-sent"
+   },
+   {
+    "label": "Calendar alarm skipped",
+    "name": "calendar.alarm-skipped"
+   },
+   {
+    "label": "Calendar alarm recipient overriden",
+    "name": "calendar.alarm-recipient-override"
+   },
+   {
+    "label": "Calendar alarm could not be sent",
+    "name": "calendar.alarm-failed"
+   },
+   {
+    "label": "Calendar iTIP message sent",
+    "name": "calendar.itip-message-sent"
+   },
+   {
+    "label": "Calendar iTIP message received",
+    "name": "calendar.itip-message-received"
+   },
+   {
+    "label": "iTIP message error",
+    "name": "calendar.itip-message-error"
+   },
+   {
+    "label": "Clustering enabled",
+    "name": "cluster.startup"
+   },
+   {
+    "label": "PubSub subscriber started",
+    "name": "cluster.subscriber-start"
+   },
+   {
+    "label": "PubSub subscriber stopped",
+    "name": "cluster.subscriber-stop"
+   },
+   {
+    "label": "PubSub subscriber error",
+    "name": "cluster.subscriber-error"
+   },
+   {
+    "label": "PubSub subscriber disconnected",
+    "name": "cluster.subscriber-disconnected"
+   },
+   {
+    "label": "PubSub publisher started",
+    "name": "cluster.publisher-start"
+   },
+   {
+    "label": "PubSub publisher stopped",
+    "name": "cluster.publisher-stop"
+   },
+   {
+    "label": "PubSub publisher error",
+    "name": "cluster.publisher-error"
+   },
+   {
+    "label": "PubSub message received",
+    "name": "cluster.message-received"
+   },
+   {
+    "label": "PubSub message skipped",
+    "name": "cluster.message-skipped"
+   },
+   {
+    "label": "Invalid PubSub message",
+    "name": "cluster.message-invalid"
+   },
+   {
+    "label": "Node ID renewed",
+    "name": "cluster.node-id-renewed"
+   },
+   {
+    "label": "DANE authentication successful",
+    "name": "dane.authentication-success"
+   },
+   {
+    "label": "DANE authentication failed",
+    "name": "dane.authentication-failure"
+   },
+   {
+    "label": "No certificates found for DANE",
+    "name": "dane.no-certificates-found"
+   },
+   {
+    "label": "Error parsing certificate for DANE",
+    "name": "dane.certificate-parse-error"
+   },
+   {
+    "label": "TLSA record match found",
+    "name": "dane.tlsa-record-match"
+   },
+   {
+    "label": "Fetching TLSA record",
+    "name": "dane.tlsa-record-fetch"
+   },
+   {
+    "label": "Error fetching TLSA record",
+    "name": "dane.tlsa-record-fetch-error"
+   },
+   {
+    "label": "TLSA record not found",
+    "name": "dane.tlsa-record-not-found"
+   },
+   {
+    "label": "TLSA record not DNSSEC signed",
+    "name": "dane.tlsa-record-not-dnssec-signed"
+   },
+   {
+    "label": "Invalid TLSA record",
+    "name": "dane.tlsa-record-invalid"
+   },
+   {
+    "label": "Bogus DNSSEC record",
+    "name": "dane.bogus-dnssec-record"
+   },
+   {
+    "label": "Delivery attempt started",
+    "name": "delivery.attempt-start"
+   },
+   {
+    "label": "Delivery attempt ended",
+    "name": "delivery.attempt-end"
+   },
+   {
+    "label": "Delivery completed",
+    "name": "delivery.completed"
+   },
+   {
+    "label": "Delivery failed",
+    "name": "delivery.failed"
+   },
+   {
+    "label": "New delivery attempt for domain",
+    "name": "delivery.domain-delivery-start"
+   },
+   {
+    "label": "MX record lookup",
+    "name": "delivery.mx-lookup"
+   },
+   {
+    "label": "MX record lookup failed",
+    "name": "delivery.mx-lookup-failed"
+   },
+   {
+    "label": "IP address lookup",
+    "name": "delivery.ip-lookup"
+   },
+   {
+    "label": "IP address lookup failed",
+    "name": "delivery.ip-lookup-failed"
+   },
+   {
+    "label": "Null MX record found",
+    "name": "delivery.null-mx"
+   },
+   {
+    "label": "Connecting to remote server",
+    "name": "delivery.connect"
+   },
+   {
+    "label": "Connection error",
+    "name": "delivery.connect-error"
+   },
+   {
+    "label": "Missing outbound hostname in configuration",
+    "name": "delivery.missing-outbound-hostname"
+   },
+   {
+    "label": "SMTP greeting failed",
+    "name": "delivery.greeting-failed"
+   },
+   {
+    "label": "SMTP EHLO command",
+    "name": "delivery.ehlo"
+   },
+   {
+    "label": "SMTP EHLO rejected",
+    "name": "delivery.ehlo-rejected"
+   },
+   {
+    "label": "SMTP authentication",
+    "name": "delivery.auth"
+   },
+   {
+    "label": "SMTP authentication failed",
+    "name": "delivery.auth-failed"
+   },
+   {
+    "label": "SMTP MAIL FROM command",
+    "name": "delivery.mail-from"
+   },
+   {
+    "label": "SMTP MAIL FROM rejected",
+    "name": "delivery.mail-from-rejected"
+   },
+   {
+    "label": "Message delivered",
+    "name": "delivery.delivered"
+   },
+   {
+    "label": "SMTP RCPT TO command",
+    "name": "delivery.rcpt-to"
+   },
+   {
+    "label": "SMTP RCPT TO rejected",
+    "name": "delivery.rcpt-to-rejected"
+   },
+   {
+    "label": "SMTP RCPT TO failed",
+    "name": "delivery.rcpt-to-failed"
+   },
+   {
+    "label": "Message rejected by remote server",
+    "name": "delivery.message-rejected"
+   },
+   {
+    "label": "SMTP STARTTLS command",
+    "name": "delivery.start-tls"
+   },
+   {
+    "label": "STARTTLS unavailable",
+    "name": "delivery.start-tls-unavailable"
+   },
+   {
+    "label": "STARTTLS error",
+    "name": "delivery.start-tls-error"
+   },
+   {
+    "label": "STARTTLS disabled",
+    "name": "delivery.start-tls-disabled"
+   },
+   {
+    "label": "Implicit TLS error",
+    "name": "delivery.implicit-tls-error"
+   },
+   {
+    "label": "Concurrency limit exceeded",
+    "name": "delivery.concurrency-limit-exceeded"
+   },
+   {
+    "label": "Rate limit exceeded",
+    "name": "delivery.rate-limit-exceeded"
+   },
+   {
+    "label": "Discarding message after double bounce",
+    "name": "delivery.double-bounce"
+   },
+   {
+    "label": "DSN success notification",
+    "name": "delivery.dsn-success"
+   },
+   {
+    "label": "DSN temporary failure notification",
+    "name": "delivery.dsn-temp-fail"
+   },
+   {
+    "label": "DSN permanent failure notification",
+    "name": "delivery.dsn-perm-fail"
+   },
+   {
+    "label": "Raw SMTP input received",
+    "name": "delivery.raw-input"
+   },
+   {
+    "label": "Raw SMTP output sent",
+    "name": "delivery.raw-output"
+   },
+   {
+    "label": "DKIM verification passed",
+    "name": "dkim.pass"
+   },
+   {
+    "label": "DKIM verification neutral",
+    "name": "dkim.neutral"
+   },
+   {
+    "label": "DKIM verification failed",
+    "name": "dkim.fail"
+   },
+   {
+    "label": "DKIM permanent error",
+    "name": "dkim.perm-error"
+   },
+   {
+    "label": "DKIM temporary error",
+    "name": "dkim.temp-error"
+   },
+   {
+    "label": "No DKIM signature",
+    "name": "dkim.none"
+   },
+   {
+    "label": "DKIM signature invalid",
+    "name": "dkim.signature-invalid"
+   },
+   {
+    "label": "DKIM public key error",
+    "name": "dkim.public-key-error"
+   },
+   {
+    "label": "DKIM signature verification failed",
+    "name": "dkim.verification-failed"
+   },
+   {
+    "label": "DKIM body hash mismatch",
+    "name": "dkim.hash-mismatch"
+   },
+   {
+    "label": "DKIM signer not found",
+    "name": "dkim.signer-not-found"
+   },
+   {
+    "label": "DKIM build error",
+    "name": "dkim.build-error"
+   },
+   {
+    "label": "DKIM signature created",
+    "name": "dkim.signature-created"
+   },
+   {
+    "label": "DKIM signature published",
+    "name": "dkim.signature-published"
+   },
+   {
+    "label": "DKIM signature retiring",
+    "name": "dkim.signature-retiring"
+   },
+   {
+    "label": "DKIM signature retired",
+    "name": "dkim.signature-retired"
+   },
+   {
+    "label": "DKIM signature deleted",
+    "name": "dkim.signature-deleted"
+   },
+   {
+    "label": "DKIM2 Message-Instance invalid",
+    "name": "dkim2.instance-invalid"
+   },
+   {
+    "label": "DKIM2 signature invalid",
+    "name": "dkim2.signature-invalid"
+   },
+   {
+    "label": "DKIM2 chain invalid",
+    "name": "dkim2.chain-invalid"
+   },
+   {
+    "label": "DKIM2 timestamp invalid",
+    "name": "dkim2.timestamp-invalid"
+   },
+   {
+    "label": "DKIM2 envelope mismatch",
+    "name": "dkim2.envelope-mismatch"
+   },
+   {
+    "label": "DKIM2 chain of custody broken",
+    "name": "dkim2.custody-broken"
+   },
+   {
+    "label": "DKIM2 public key error",
+    "name": "dkim2.public-key-error"
+   },
+   {
+    "label": "DKIM2 signature verification failed",
+    "name": "dkim2.verification-failed"
+   },
+   {
+    "label": "DKIM2 hash mismatch",
+    "name": "dkim2.hash-mismatch"
+   },
+   {
+    "label": "DKIM2 recipe error",
+    "name": "dkim2.recipe-error"
+   },
+   {
+    "label": "DKIM2 signing failed",
+    "name": "dkim2.signing-failed"
+   },
+   {
+    "label": "DKIM2 DSN signer not aligned",
+    "name": "dkim2.dsn-not-aligned"
+   },
+   {
+    "label": "DKIM2 DSN propagated",
+    "name": "dkim2.dsn-propagated"
+   },
+   {
+    "label": "DMARC check passed",
+    "name": "dmarc.pass"
+   },
+   {
+    "label": "DMARC check failed",
+    "name": "dmarc.fail"
+   },
+   {
+    "label": "DMARC permanent error",
+    "name": "dmarc.perm-error"
+   },
+   {
+    "label": "DMARC temporary error",
+    "name": "dmarc.temp-error"
+   },
+   {
+    "label": "No DMARC record",
+    "name": "dmarc.none"
+   },
+   {
+    "label": "DNS record created",
+    "name": "dns.record-created"
+   },
+   {
+    "label": "DNS record creation failed",
+    "name": "dns.record-creation-failed"
+   },
+   {
+    "label": "DNS record deletion failed",
+    "name": "dns.record-deletion-failed"
+   },
+   {
+    "label": "DNS record not propagated",
+    "name": "dns.record-not-propagated"
+   },
+   {
+    "label": "DNS record lookup failed",
+    "name": "dns.record-lookup-failed"
+   },
+   {
+    "label": "DNS record propagated",
+    "name": "dns.record-propagated"
+   },
+   {
+    "label": "DNS record propagation timeout",
+    "name": "dns.record-propagation-timeout"
+   },
+   {
+    "label": "Encryption skipped",
+    "name": "encryption.encryption-skipped"
+   },
+   {
+    "label": "Message encrypted at rest",
+    "name": "encryption.at-rest-encrypted"
+   },
+   {
+    "label": "Gateway encrypted message",
+    "name": "encryption.gateway-encrypted"
+   },
+   {
+    "label": "Gateway sent plaintext",
+    "name": "encryption.gateway-plaintext"
+   },
+   {
+    "label": "Gateway bounced message",
+    "name": "encryption.gateway-bounced"
+   },
+   {
+    "label": "Key lookup",
+    "name": "encryption.key-lookup"
+   },
+   {
+    "label": "Key harvested",
+    "name": "encryption.key-harvested"
+   },
+   {
+    "label": "Key change pending approval",
+    "name": "encryption.key-change"
+   },
+   {
+    "label": "CRL download failed",
+    "name": "encryption.crl-fetch-failed"
+   },
+   {
+    "label": "DNSSEC validation failed",
+    "name": "encryption.dnssec-bogus"
+   },
+   {
+    "label": "Encryption key unusable",
+    "name": "encryption.key-unusable"
+   },
+   {
+    "label": "Expression evaluation result",
+    "name": "eval.result"
+   },
+   {
+    "label": "Expression evaluation error",
+    "name": "eval.error"
+   },
+   {
+    "label": "Directory not found while evaluating expression",
+    "name": "eval.directory-not-found"
+   },
+   {
+    "label": "Store not found while evaluating expression",
+    "name": "eval.store-not-found"
+   },
+   {
+    "label": "HTTP connection started",
+    "name": "http.connection-start"
+   },
+   {
+    "label": "HTTP connection ended",
+    "name": "http.connection-end"
+   },
+   {
+    "label": "HTTP error occurred",
+    "name": "http.error"
+   },
+   {
+    "label": "HTTP request URL",
+    "name": "http.request-url"
+   },
+   {
+    "label": "HTTP request body",
+    "name": "http.request-body"
+   },
+   {
+    "label": "HTTP response body",
+    "name": "http.response-body"
+   },
+   {
+    "label": "X-Forwarded-For header is missing",
+    "name": "http.x-forwarded-missing"
+   },
+   {
+    "label": "Invalid forwarding header",
+    "name": "http.x-forwarded-invalid"
+   },
+   {
+    "label": "IMAP connection started",
+    "name": "imap.connection-start"
+   },
+   {
+    "label": "IMAP connection ended",
+    "name": "imap.connection-end"
+   },
+   {
+    "label": "IMAP GET ACL command",
+    "name": "imap.get-acl"
+   },
+   {
+    "label": "IMAP SET ACL command",
+    "name": "imap.set-acl"
+   },
+   {
+    "label": "IMAP MYRIGHTS command",
+    "name": "imap.my-rights"
+   },
+   {
+    "label": "IMAP LISTRIGHTS command",
+    "name": "imap.list-rights"
+   },
+   {
+    "label": "IMAP APPEND command",
+    "name": "imap.append"
+   },
+   {
+    "label": "IMAP CAPABILITIES command",
+    "name": "imap.capabilities"
+   },
+   {
+    "label": "IMAP ID command",
+    "name": "imap.id"
+   },
+   {
+    "label": "IMAP CLOSE command",
+    "name": "imap.close"
+   },
+   {
+    "label": "IMAP COPY command",
+    "name": "imap.copy"
+   },
+   {
+    "label": "IMAP MOVE command",
+    "name": "imap.move"
+   },
+   {
+    "label": "IMAP CREATE mailbox command",
+    "name": "imap.create-mailbox"
+   },
+   {
+    "label": "IMAP DELETE mailbox command",
+    "name": "imap.delete-mailbox"
+   },
+   {
+    "label": "IMAP RENAME mailbox command",
+    "name": "imap.rename-mailbox"
+   },
+   {
+    "label": "IMAP ENABLE command",
+    "name": "imap.enable"
+   },
+   {
+    "label": "IMAP EXPUNGE command",
+    "name": "imap.expunge"
+   },
+   {
+    "label": "IMAP FETCH command",
+    "name": "imap.fetch"
+   },
+   {
+    "label": "IMAP IDLE start",
+    "name": "imap.idle-start"
+   },
+   {
+    "label": "IMAP IDLE stop",
+    "name": "imap.idle-stop"
+   },
+   {
+    "label": "IMAP LIST command",
+    "name": "imap.list"
+   },
+   {
+    "label": "IMAP LSUB command",
+    "name": "imap.lsub"
+   },
+   {
+    "label": "IMAP LOGOUT command",
+    "name": "imap.logout"
+   },
+   {
+    "label": "IMAP NAMESPACE command",
+    "name": "imap.namespace"
+   },
+   {
+    "label": "IMAP NOOP command",
+    "name": "imap.noop"
+   },
+   {
+    "label": "IMAP SEARCH command",
+    "name": "imap.search"
+   },
+   {
+    "label": "IMAP SORT command",
+    "name": "imap.sort"
+   },
+   {
+    "label": "IMAP SELECT command",
+    "name": "imap.select"
+   },
+   {
+    "label": "IMAP STATUS command",
+    "name": "imap.status"
+   },
+   {
+    "label": "IMAP STORE command",
+    "name": "imap.store"
+   },
+   {
+    "label": "IMAP SUBSCRIBE command",
+    "name": "imap.subscribe"
+   },
+   {
+    "label": "IMAP UNSUBSCRIBE command",
+    "name": "imap.unsubscribe"
+   },
+   {
+    "label": "IMAP THREAD command",
+    "name": "imap.thread"
+   },
+   {
+    "label": "IMAP UIDBATCHES command",
+    "name": "imap.uid-batches"
+   },
+   {
+    "label": "IMAP GETQUOTA command",
+    "name": "imap.get-quota"
+   },
+   {
+    "label": "IMAP GETMETADATA command",
+    "name": "imap.get-metadata"
+   },
+   {
+    "label": "IMAP SETMETADATA command",
+    "name": "imap.set-metadata"
+   },
+   {
+    "label": "IMAP error occurred",
+    "name": "imap.error"
+   },
+   {
+    "label": "Raw IMAP input received",
+    "name": "imap.raw-input"
+   },
+   {
+    "label": "Raw IMAP output sent",
+    "name": "imap.raw-output"
+   },
+   {
+    "label": "DMARC report received",
+    "name": "incoming-report.dmarc-report"
+   },
+   {
+    "label": "DMARC report received with warnings",
+    "name": "incoming-report.dmarc-report-with-warnings"
+   },
+   {
+    "label": "TLS report received",
+    "name": "incoming-report.tls-report"
+   },
+   {
+    "label": "TLS report received with warnings",
+    "name": "incoming-report.tls-report-with-warnings"
+   },
+   {
+    "label": "Abuse report received",
+    "name": "incoming-report.abuse-report"
+   },
+   {
+    "label": "Authentication failure report received",
+    "name": "incoming-report.auth-failure-report"
+   },
+   {
+    "label": "Fraud report received",
+    "name": "incoming-report.fraud-report"
+   },
+   {
+    "label": "Not spam report received",
+    "name": "incoming-report.not-spam-report"
+   },
+   {
+    "label": "Virus report received",
+    "name": "incoming-report.virus-report"
+   },
+   {
+    "label": "Other type of report received",
+    "name": "incoming-report.other-report"
+   },
+   {
+    "label": "Failed to parse incoming report message",
+    "name": "incoming-report.message-parse-failed"
+   },
+   {
+    "label": "Failed to parse DMARC report",
+    "name": "incoming-report.dmarc-parse-failed"
+   },
+   {
+    "label": "Failed to parse TLS RPC report",
+    "name": "incoming-report.tls-rpc-parse-failed"
+   },
+   {
+    "label": "Failed to parse ARF report",
+    "name": "incoming-report.arf-parse-failed"
+   },
+   {
+    "label": "Error decompressing report",
+    "name": "incoming-report.decompress-error"
+   },
+   {
+    "label": "IPREV check passed",
+    "name": "iprev.pass"
+   },
+   {
+    "label": "IPREV check failed",
+    "name": "iprev.fail"
+   },
+   {
+    "label": "IPREV permanent error",
+    "name": "iprev.perm-error"
+   },
+   {
+    "label": "IPREV temporary error",
+    "name": "iprev.temp-error"
+   },
+   {
+    "label": "No IPREV record",
+    "name": "iprev.none"
+   },
+   {
+    "label": "JMAP method call",
+    "name": "jmap.method-call"
+   },
+   {
+    "label": "Invalid JMAP arguments",
+    "name": "jmap.invalid-arguments"
+   },
+   {
+    "label": "JMAP request too large",
+    "name": "jmap.request-too-large"
+   },
+   {
+    "label": "JMAP state mismatch",
+    "name": "jmap.state-mismatch"
+   },
+   {
+    "label": "JMAP anchor not found",
+    "name": "jmap.anchor-not-found"
+   },
+   {
+    "label": "Unsupported JMAP filter",
+    "name": "jmap.unsupported-filter"
+   },
+   {
+    "label": "Unsupported JMAP sort",
+    "name": "jmap.unsupported-sort"
+   },
+   {
+    "label": "Unknown JMAP method",
+    "name": "jmap.unknown-method"
+   },
+   {
+    "label": "Invalid JMAP result reference",
+    "name": "jmap.invalid-result-reference"
+   },
+   {
+    "label": "JMAP operation forbidden",
+    "name": "jmap.forbidden"
+   },
+   {
+    "label": "JMAP account not found",
+    "name": "jmap.account-not-found"
+   },
+   {
+    "label": "JMAP account not supported by method",
+    "name": "jmap.account-not-supported-by-method"
+   },
+   {
+    "label": "JMAP account is read-only",
+    "name": "jmap.account-read-only"
+   },
+   {
+    "label": "JMAP source account not found",
+    "name": "jmap.from-account-not-found"
+   },
+   {
+    "label": "JMAP source account not supported by method",
+    "name": "jmap.from-account-not-supported-by-method"
+   },
+   {
+    "label": "JMAP resource not found",
+    "name": "jmap.not-found"
+   },
+   {
+    "label": "Cannot calculate JMAP changes",
+    "name": "jmap.cannot-calculate-changes"
+   },
+   {
+    "label": "Unknown JMAP data type",
+    "name": "jmap.unknown-data-type"
+   },
+   {
+    "label": "Unknown JMAP capability",
+    "name": "jmap.unknown-capability"
+   },
+   {
+    "label": "JMAP request is not JSON",
+    "name": "jmap.not-json"
+   },
+   {
+    "label": "JMAP input is not a request",
+    "name": "jmap.not-request"
+   },
+   {
+    "label": "JMAP WebSocket connection started",
+    "name": "jmap.websocket-start"
+   },
+   {
+    "label": "JMAP WebSocket connection stopped",
+    "name": "jmap.websocket-stop"
+   },
+   {
+    "label": "JMAP WebSocket error",
+    "name": "jmap.websocket-error"
+   },
+   {
+    "label": "JMAP expansion duration too large",
+    "name": "jmap.expand-duration-too-large"
+   },
+   {
+    "label": "Cannot calculate JMAP occurrences",
+    "name": "jmap.cannot-calculate-occurrences"
+   },
+   {
+    "label": "JMAP time span too large",
+    "name": "jmap.too-large"
+   },
+   {
+    "label": "JMAP rate limit exceeded",
+    "name": "jmap.rate-limit"
+   },
+   {
+    "label": "JMAP object not found",
+    "name": "jmap.object-not-found"
+   },
+   {
+    "label": "Request size limit reached",
+    "name": "limit.size-request"
+   },
+   {
+    "label": "Upload size limit reached",
+    "name": "limit.size-upload"
+   },
+   {
+    "label": "Incoming calls limit reached",
+    "name": "limit.calls-in"
+   },
+   {
+    "label": "Concurrent request limit reached",
+    "name": "limit.concurrent-request"
+   },
+   {
+    "label": "Concurrent upload limit reached",
+    "name": "limit.concurrent-upload"
+   },
+   {
+    "label": "Concurrent connection limit reached",
+    "name": "limit.concurrent-connection"
+   },
+   {
+    "label": "Quota limit reached",
+    "name": "limit.quota"
+   },
+   {
+    "label": "Blob quota limit reached",
+    "name": "limit.blob-quota"
+   },
+   {
+    "label": "Tenant quota limit reached",
+    "name": "limit.tenant-quota"
+   },
+   {
+    "label": "Too many requests",
+    "name": "limit.too-many-requests"
+   },
+   {
+    "label": "Memory budget exceeded",
+    "name": "limit.memory-budget"
+   },
+   {
+    "label": "Mail authentication parse error",
+    "name": "mail-auth.parse-error"
+   },
+   {
+    "label": "Missing mail authentication parameters",
+    "name": "mail-auth.missing-parameters"
+   },
+   {
+    "label": "No headers found in message",
+    "name": "mail-auth.no-headers-found"
+   },
+   {
+    "label": "Crypto error during mail authentication",
+    "name": "mail-auth.crypto"
+   },
+   {
+    "label": "I/O error during mail authentication",
+    "name": "mail-auth.io"
+   },
+   {
+    "label": "Base64 error during mail authentication",
+    "name": "mail-auth.base64"
+   },
+   {
+    "label": "DNS error",
+    "name": "mail-auth.dns-error"
+   },
+   {
+    "label": "DNS record not found",
+    "name": "mail-auth.dns-record-not-found"
+   },
+   {
+    "label": "Invalid DNS record type",
+    "name": "mail-auth.dns-invalid-record-type"
+   },
+   {
+    "label": "Policy not aligned",
+    "name": "mail-auth.policy-not-aligned"
+   },
+   {
+    "label": "ManageSieve connection started",
+    "name": "manage-sieve.connection-start"
+   },
+   {
+    "label": "ManageSieve connection ended",
+    "name": "manage-sieve.connection-end"
+   },
+   {
+    "label": "ManageSieve CREATE script command",
+    "name": "manage-sieve.create-script"
+   },
+   {
+    "label": "ManageSieve UPDATE script command",
+    "name": "manage-sieve.update-script"
+   },
+   {
+    "label": "ManageSieve GET script command",
+    "name": "manage-sieve.get-script"
+   },
+   {
+    "label": "ManageSieve DELETE script command",
+    "name": "manage-sieve.delete-script"
+   },
+   {
+    "label": "ManageSieve RENAME script command",
+    "name": "manage-sieve.rename-script"
+   },
+   {
+    "label": "ManageSieve CHECK script command",
+    "name": "manage-sieve.check-script"
+   },
+   {
+    "label": "ManageSieve HAVESPACE command",
+    "name": "manage-sieve.have-space"
+   },
+   {
+    "label": "ManageSieve LIST scripts command",
+    "name": "manage-sieve.list-scripts"
+   },
+   {
+    "label": "ManageSieve SET ACTIVE command",
+    "name": "manage-sieve.set-active"
+   },
+   {
+    "label": "ManageSieve CAPABILITIES command",
+    "name": "manage-sieve.capabilities"
+   },
+   {
+    "label": "ManageSieve STARTTLS command",
+    "name": "manage-sieve.start-tls"
+   },
+   {
+    "label": "ManageSieve UNAUTHENTICATE command",
+    "name": "manage-sieve.unauthenticate"
+   },
+   {
+    "label": "ManageSieve LOGOUT command",
+    "name": "manage-sieve.logout"
+   },
+   {
+    "label": "ManageSieve NOOP command",
+    "name": "manage-sieve.noop"
+   },
+   {
+    "label": "ManageSieve error occurred",
+    "name": "manage-sieve.error"
+   },
+   {
+    "label": "Raw ManageSieve input received",
+    "name": "manage-sieve.raw-input"
+   },
+   {
+    "label": "Raw ManageSieve output sent",
+    "name": "manage-sieve.raw-output"
+   },
+   {
+    "label": "Message ingested",
+    "name": "message-ingest.ham"
+   },
+   {
+    "label": "Possible spam message ingested",
+    "name": "message-ingest.spam"
+   },
+   {
+    "label": "Message appended via IMAP",
+    "name": "message-ingest.imap-append"
+   },
+   {
+    "label": "Message appended via JMAP",
+    "name": "message-ingest.jmap-append"
+   },
+   {
+    "label": "Skipping duplicate message",
+    "name": "message-ingest.duplicate"
+   },
+   {
+    "label": "Message ingestion error",
+    "name": "message-ingest.error"
+   },
+   {
+    "label": "Reading from Milter",
+    "name": "milter.read"
+   },
+   {
+    "label": "Writing to Milter",
+    "name": "milter.write"
+   },
+   {
+    "label": "Milter action: Accept",
+    "name": "milter.action-accept"
+   },
+   {
+    "label": "Milter action: Discard",
+    "name": "milter.action-discard"
+   },
+   {
+    "label": "Milter action: Reject",
+    "name": "milter.action-reject"
+   },
+   {
+    "label": "Milter action: Temporary failure",
+    "name": "milter.action-temp-fail"
+   },
+   {
+    "label": "Milter action: Reply code",
+    "name": "milter.action-reply-code"
+   },
+   {
+    "label": "Milter action: Connection failure",
+    "name": "milter.action-connection-failure"
+   },
+   {
+    "label": "Milter action: Shutdown",
+    "name": "milter.action-shutdown"
+   },
+   {
+    "label": "Milter I/O error",
+    "name": "milter.io-error"
+   },
+   {
+    "label": "Milter frame too large",
+    "name": "milter.frame-too-large"
+   },
+   {
+    "label": "Invalid Milter frame",
+    "name": "milter.frame-invalid"
+   },
+   {
+    "label": "Unexpected Milter response",
+    "name": "milter.unexpected-response"
+   },
+   {
+    "label": "Milter timeout",
+    "name": "milter.timeout"
+   },
+   {
+    "label": "Invalid TLS name for Milter",
+    "name": "milter.tls-invalid-name"
+   },
+   {
+    "label": "Milter disconnected",
+    "name": "milter.disconnected"
+   },
+   {
+    "label": "Milter parse error",
+    "name": "milter.parse-error"
+   },
+   {
+    "label": "MTA hook action: Accept",
+    "name": "mta-hook.action-accept"
+   },
+   {
+    "label": "MTA hook action: Discard",
+    "name": "mta-hook.action-discard"
+   },
+   {
+    "label": "MTA hook action: Reject",
+    "name": "mta-hook.action-reject"
+   },
+   {
+    "label": "MTA hook action: Quarantine",
+    "name": "mta-hook.action-quarantine"
+   },
+   {
+    "label": "MTA hook error",
+    "name": "mta-hook.error"
+   },
+   {
+    "label": "Host authorized by MTA-STS policy",
+    "name": "mta-sts.authorized"
+   },
+   {
+    "label": "Host not authorized by MTA-STS policy",
+    "name": "mta-sts.not-authorized"
+   },
+   {
+    "label": "Fetched MTA-STS policy",
+    "name": "mta-sts.policy-fetch"
+   },
+   {
+    "label": "MTA-STS policy not found",
+    "name": "mta-sts.policy-not-found"
+   },
+   {
+    "label": "Error fetching MTA-STS policy",
+    "name": "mta-sts.policy-fetch-error"
+   },
+   {
+    "label": "Invalid MTA-STS policy",
+    "name": "mta-sts.invalid-policy"
+   },
+   {
+    "label": "Network listener started",
+    "name": "network.listen-start"
+   },
+   {
+    "label": "Network listener stopped",
+    "name": "network.listen-stop"
+   },
+   {
+    "label": "Network listener error",
+    "name": "network.listen-error"
+   },
+   {
+    "label": "Network bind error",
+    "name": "network.bind-error"
+   },
+   {
+    "label": "Network read error",
+    "name": "network.read-error"
+   },
+   {
+    "label": "Network write error",
+    "name": "network.write-error"
+   },
+   {
+    "label": "Network flush error",
+    "name": "network.flush-error"
+   },
+   {
+    "label": "Network accept error",
+    "name": "network.accept-error"
+   },
+   {
+    "label": "Network split error",
+    "name": "network.split-error"
+   },
+   {
+    "label": "Network timeout",
+    "name": "network.timeout"
+   },
+   {
+    "label": "Network connection closed",
+    "name": "network.closed"
+   },
+   {
+    "label": "Proxy protocol error",
+    "name": "network.proxy-error"
+   },
+   {
+    "label": "Network set option error",
+    "name": "network.set-opt-error"
+   },
+   {
+    "label": "SPF report sent",
+    "name": "outgoing-report.spf-report"
+   },
+   {
+    "label": "SPF report rate limited",
+    "name": "outgoing-report.spf-rate-limited"
+   },
+   {
+    "label": "DKIM report sent",
+    "name": "outgoing-report.dkim-report"
+   },
+   {
+    "label": "DKIM report rate limited",
+    "name": "outgoing-report.dkim-rate-limited"
+   },
+   {
+    "label": "DMARC report sent",
+    "name": "outgoing-report.dmarc-report"
+   },
+   {
+    "label": "DMARC report rate limited",
+    "name": "outgoing-report.dmarc-rate-limited"
+   },
+   {
+    "label": "DMARC aggregate is being prepared",
+    "name": "outgoing-report.dmarc-aggregate-report"
+   },
+   {
+    "label": "TLS aggregate report is being prepared",
+    "name": "outgoing-report.tls-aggregate"
+   },
+   {
+    "label": "Report submitted via HTTP",
+    "name": "outgoing-report.http-submission"
+   },
+   {
+    "label": "Unauthorized reporting address",
+    "name": "outgoing-report.unauthorized-reporting-address"
+   },
+   {
+    "label": "Error validating reporting address",
+    "name": "outgoing-report.reporting-address-validation-error"
+   },
+   {
+    "label": "Report not found",
+    "name": "outgoing-report.not-found"
+   },
+   {
+    "label": "Error submitting report",
+    "name": "outgoing-report.submission-error"
+   },
+   {
+    "label": "No recipients found for report",
+    "name": "outgoing-report.no-recipients-found"
+   },
+   {
+    "label": "Report is locked by another process",
+    "name": "outgoing-report.locked"
+   },
+   {
+    "label": "Report size exceeds maximum",
+    "name": "outgoing-report.max-size-exceeded"
+   },
+   {
+    "label": "POP3 connection started",
+    "name": "pop3.connection-start"
+   },
+   {
+    "label": "POP3 connection ended",
+    "name": "pop3.connection-end"
+   },
+   {
+    "label": "POP3 DELETE command",
+    "name": "pop3.delete"
+   },
+   {
+    "label": "POP3 RESET command",
+    "name": "pop3.reset"
+   },
+   {
+    "label": "POP3 QUIT command",
+    "name": "pop3.quit"
+   },
+   {
+    "label": "POP3 FETCH command",
+    "name": "pop3.fetch"
+   },
+   {
+    "label": "POP3 LIST command",
+    "name": "pop3.list"
+   },
+   {
+    "label": "POP3 LIST specific message command",
+    "name": "pop3.list-message"
+   },
+   {
+    "label": "POP3 UIDL command",
+    "name": "pop3.uidl"
+   },
+   {
+    "label": "POP3 UIDL specific message command",
+    "name": "pop3.uidl-message"
+   },
+   {
+    "label": "POP3 STAT command",
+    "name": "pop3.stat"
+   },
+   {
+    "label": "POP3 NOOP command",
+    "name": "pop3.noop"
+   },
+   {
+    "label": "POP3 CAPABILITIES command",
+    "name": "pop3.capabilities"
+   },
+   {
+    "label": "POP3 STARTTLS command",
+    "name": "pop3.start-tls"
+   },
+   {
+    "label": "POP3 UTF8 command",
+    "name": "pop3.utf8"
+   },
+   {
+    "label": "POP3 error occurred",
+    "name": "pop3.error"
+   },
+   {
+    "label": "Raw POP3 input received",
+    "name": "pop3.raw-input"
+   },
+   {
+    "label": "Raw POP3 output sent",
+    "name": "pop3.raw-output"
+   },
+   {
+    "label": "Push subscription successful",
+    "name": "push-subscription.success"
+   },
+   {
+    "label": "Push subscription error",
+    "name": "push-subscription.error"
+   },
+   {
+    "label": "Push subscription not found",
+    "name": "push-subscription.not-found"
+   },
+   {
+    "label": "MTA queue started",
+    "name": "queue.started"
+   },
+   {
+    "label": "Queued message for delivery",
+    "name": "queue.message-queued"
+   },
+   {
+    "label": "Queued message submission for delivery",
+    "name": "queue.authenticated-message-queued"
+   },
+   {
+    "label": "Queued report for delivery",
+    "name": "queue.report-queued"
+   },
+   {
+    "label": "Queued DSN for delivery",
+    "name": "queue.dsn-queued"
+   },
+   {
+    "label": "Queued autogenerated message for delivery",
+    "name": "queue.autogenerated-queued"
+   },
+   {
+    "label": "Message rescheduled for delivery",
+    "name": "queue.rescheduled"
+   },
+   {
+    "label": "Queue event is locked by another process",
+    "name": "queue.locked"
+   },
+   {
+    "label": "Message blob not found",
+    "name": "queue.blob-not-found"
+   },
+   {
+    "label": "Rate limit exceeded",
+    "name": "queue.rate-limit-exceeded"
+   },
+   {
+    "label": "Concurrency limit exceeded",
+    "name": "queue.concurrency-limit-exceeded"
+   },
+   {
+    "label": "Quota exceeded",
+    "name": "queue.quota-exceeded"
+   },
+   {
+    "label": "Queue backpressure detected",
+    "name": "queue.back-pressure"
+   },
+   {
+    "label": "Local registry read error",
+    "name": "registry.local-read-error"
+   },
+   {
+    "label": "Local registry write error",
+    "name": "registry.local-write-error"
+   },
+   {
+    "label": "Local registry parse error",
+    "name": "registry.local-parse-error"
+   },
+   {
+    "label": "Registry read error",
+    "name": "registry.read-error"
+   },
+   {
+    "label": "Registry write error",
+    "name": "registry.write-error"
+   },
+   {
+    "label": "Registry deserialization error",
+    "name": "registry.deserialization-error"
+   },
+   {
+    "label": "Configuration build error",
+    "name": "registry.build-error"
+   },
+   {
+    "label": "Configuration build warning",
+    "name": "registry.build-warning"
+   },
+   {
+    "label": "Operation not supported by local registry",
+    "name": "registry.not-supported"
+   },
+   {
+    "label": "Object validation error",
+    "name": "registry.validation-error"
+   },
+   {
+    "label": "Resource not found",
+    "name": "resource.not-found"
+   },
+   {
+    "label": "Bad resource parameters",
+    "name": "resource.bad-parameters"
+   },
+   {
+    "label": "Resource error",
+    "name": "resource.error"
+   },
+   {
+    "label": "Downloading external resource",
+    "name": "resource.download-external"
+   },
+   {
+    "label": "Application resource updated",
+    "name": "resource.application-updated"
+   },
+   {
+    "label": "Application resource unpacked",
+    "name": "resource.application-unpacked"
+   },
+   {
+    "label": "SCIM request handled",
+    "name": "scim.request"
+   },
+   {
+    "label": "SCIM operation forbidden",
+    "name": "scim.forbidden"
+   },
+   {
+    "label": "SCIM resource conflict",
+    "name": "scim.conflict"
+   },
+   {
+    "label": "SCIM request failed",
+    "name": "scim.error"
+   },
+   {
+    "label": "SCIM resource created",
+    "name": "scim.resource-created"
+   },
+   {
+    "label": "SCIM resource updated",
+    "name": "scim.resource-updated"
+   },
+   {
+    "label": "SCIM resource deleted",
+    "name": "scim.resource-deleted"
+   },
+   {
+    "label": "SCIM query executed",
+    "name": "scim.query"
+   },
+   {
+    "label": "SCIM bulk request processed",
+    "name": "scim.bulk-processed"
+   },
+   {
+    "label": "SCIM bulk request aborted",
+    "name": "scim.bulk-aborted"
+   },
+   {
+    "label": "SCIM rollback failed",
+    "name": "scim.rollback-failed"
+   },
+   {
+    "label": "SCIM attribute ignored",
+    "name": "scim.attribute-ignored"
+   },
+   {
+    "label": "Search index manager started",
+    "name": "search-index.manager-started"
+   },
+   {
+    "label": "Index partitions acquired from queue",
+    "name": "search-index.partitions-acquired"
+   },
+   {
+    "label": "Index partition is locked by another process",
+    "name": "search-index.partition-locked"
+   },
+   {
+    "label": "Index partition will be retried",
+    "name": "search-index.partition-retry"
+   },
+   {
+    "label": "Search index batch written",
+    "name": "search-index.batch-indexed"
+   },
+   {
+    "label": "Document ignored by the indexer",
+    "name": "search-index.document-ignored"
+   },
+   {
+    "label": "Search document truncated",
+    "name": "search-index.document-truncated"
+   },
+   {
+    "label": "Metadata not found for indexed document",
+    "name": "search-index.metadata-not-found"
+   },
+   {
+    "label": "Banned due to authentication errors",
+    "name": "security.authentication-ban"
+   },
+   {
+    "label": "Banned due to abuse",
+    "name": "security.abuse-ban"
+   },
+   {
+    "label": "Banned due to scan",
+    "name": "security.scan-ban"
+   },
+   {
+    "label": "Banned due to loitering",
+    "name": "security.loiter-ban"
+   },
+   {
+    "label": "Blocked IP address",
+    "name": "security.ip-blocked"
+   },
+   {
+    "label": "IP block expired",
+    "name": "security.ip-block-expired"
+   },
+   {
+    "label": "IP allow expired",
+    "name": "security.ip-allow-expired"
+   },
+   {
+    "label": "Unauthorized IP address",
+    "name": "security.ip-unauthorized"
+   },
+   {
+    "label": "Unauthorized access",
+    "name": "security.unauthorized"
+   },
+   {
+    "label": "Starting Stalwart Server",
+    "name": "server.startup"
+   },
+   {
+    "label": "Shutting down Stalwart Server",
+    "name": "server.shutdown"
+   },
+   {
+    "label": "Server startup error",
+    "name": "server.startup-error"
+   },
+   {
+    "label": "Server thread error",
+    "name": "server.thread-error"
+   },
+   {
+    "label": "Server licensing event",
+    "name": "server.licensing"
+   },
+   {
+    "label": "Server started in recovery mode",
+    "name": "server.recovery-mode"
+   },
+   {
+    "label": "Server started in bootstrap mode",
+    "name": "server.bootstrap-mode"
+   },
+   {
+    "label": "Sieve action: Accept",
+    "name": "sieve.action-accept"
+   },
+   {
+    "label": "Sieve action: Accept and replace",
+    "name": "sieve.action-accept-replace"
+   },
+   {
+    "label": "Sieve action: Discard",
+    "name": "sieve.action-discard"
+   },
+   {
+    "label": "Sieve action: Reject",
+    "name": "sieve.action-reject"
+   },
+   {
+    "label": "Sieve sending message",
+    "name": "sieve.send-message"
+   },
+   {
+    "label": "Sieve message too large",
+    "name": "sieve.message-too-large"
+   },
+   {
+    "label": "Sieve script not found",
+    "name": "sieve.script-not-found"
+   },
+   {
+    "label": "Sieve list not found",
+    "name": "sieve.list-not-found"
+   },
+   {
+    "label": "Sieve runtime error",
+    "name": "sieve.runtime-error"
+   },
+   {
+    "label": "Unexpected Sieve error",
+    "name": "sieve.unexpected-error"
+   },
+   {
+    "label": "Sieve action not supported",
+    "name": "sieve.not-supported"
+   },
+   {
+    "label": "Sieve quota exceeded",
+    "name": "sieve.quota-exceeded"
+   },
+   {
+    "label": "SMTP connection started",
+    "name": "smtp.connection-start"
+   },
+   {
+    "label": "SMTP connection ended",
+    "name": "smtp.connection-end"
+   },
+   {
+    "label": "SMTP error occurred",
+    "name": "smtp.error"
+   },
+   {
+    "label": "Strategy not found",
+    "name": "smtp.id-not-found"
+   },
+   {
+    "label": "Concurrency limit exceeded",
+    "name": "smtp.concurrency-limit-exceeded"
+   },
+   {
+    "label": "Transfer limit exceeded",
+    "name": "smtp.transfer-limit-exceeded"
+   },
+   {
+    "label": "Rate limit exceeded",
+    "name": "smtp.rate-limit-exceeded"
+   },
+   {
+    "label": "Time limit exceeded",
+    "name": "smtp.time-limit-exceeded"
+   },
+   {
+    "label": "Message parsing failed",
+    "name": "smtp.message-parse-failed"
+   },
+   {
+    "label": "Message too large",
+    "name": "smtp.message-too-large"
+   },
+   {
+    "label": "Mail loop detected",
+    "name": "smtp.loop-detected"
+   },
+   {
+    "label": "Multiple From domains",
+    "name": "smtp.multiple-from-domains"
+   },
+   {
+    "label": "DKIM verification passed",
+    "name": "smtp.dkim-pass"
+   },
+   {
+    "label": "DKIM verification failed",
+    "name": "smtp.dkim-fail"
+   },
+   {
+    "label": "DKIM2 verification passed",
+    "name": "smtp.dkim2-pass"
+   },
+   {
+    "label": "DKIM2 verification failed",
+    "name": "smtp.dkim2-fail"
+   },
+   {
+    "label": "DKIM2 DSN rejected",
+    "name": "smtp.dkim2-dsn-rejected"
+   },
+   {
+    "label": "ARC verification passed",
+    "name": "smtp.arc-pass"
+   },
+   {
+    "label": "ARC verification failed",
+    "name": "smtp.arc-fail"
+   },
+   {
+    "label": "SPF EHLO check passed",
+    "name": "smtp.spf-ehlo-pass"
+   },
+   {
+    "label": "SPF EHLO check failed",
+    "name": "smtp.spf-ehlo-fail"
+   },
+   {
+    "label": "SPF From check passed",
+    "name": "smtp.spf-from-pass"
+   },
+   {
+    "label": "SPF From check failed",
+    "name": "smtp.spf-from-fail"
+   },
+   {
+    "label": "DMARC check passed",
+    "name": "smtp.dmarc-pass"
+   },
+   {
+    "label": "DMARC check failed",
+    "name": "smtp.dmarc-fail"
+   },
+   {
+    "label": "IPREV check passed",
+    "name": "smtp.iprev-pass"
+   },
+   {
+    "label": "IPREV check failed",
+    "name": "smtp.iprev-fail"
+   },
+   {
+    "label": "Too many messages",
+    "name": "smtp.too-many-messages"
+   },
+   {
+    "label": "SMTP EHLO command",
+    "name": "smtp.ehlo"
+   },
+   {
+    "label": "Invalid EHLO command",
+    "name": "smtp.invalid-ehlo"
+   },
+   {
+    "label": "Client did not say EHLO",
+    "name": "smtp.did-not-say-ehlo"
+   },
+   {
+    "label": "EHLO command expected",
+    "name": "smtp.ehlo-expected"
+   },
+   {
+    "label": "LHLO command expected",
+    "name": "smtp.lhlo-expected"
+   },
+   {
+    "label": "MAIL FROM without authentication",
+    "name": "smtp.mail-from-unauthenticated"
+   },
+   {
+    "label": "MAIL FROM unauthorized",
+    "name": "smtp.mail-from-unauthorized"
+   },
+   {
+    "label": "MAIL FROM not allowed",
+    "name": "smtp.mail-from-not-allowed"
+   },
+   {
+    "label": "MAIL FROM address rewritten",
+    "name": "smtp.mail-from-rewritten"
+   },
+   {
+    "label": "MAIL FROM address missing",
+    "name": "smtp.mail-from-missing"
+   },
+   {
+    "label": "SMTP MAIL FROM command",
+    "name": "smtp.mail-from"
+   },
+   {
+    "label": "Multiple MAIL FROM commands",
+    "name": "smtp.multiple-mail-from"
+   },
+   {
+    "label": "Mailbox does not exist",
+    "name": "smtp.mailbox-does-not-exist"
+   },
+   {
+    "label": "Relay not allowed",
+    "name": "smtp.relay-not-allowed"
+   },
+   {
+    "label": "SMTP RCPT TO command",
+    "name": "smtp.rcpt-to"
+   },
+   {
+    "label": "Duplicate RCPT TO",
+    "name": "smtp.rcpt-to-duplicate"
+   },
+   {
+    "label": "RCPT TO address rewritten",
+    "name": "smtp.rcpt-to-rewritten"
+   },
+   {
+    "label": "RCPT TO address missing",
+    "name": "smtp.rcpt-to-missing"
+   },
+   {
+    "label": "RCPT TO greylisted",
+    "name": "smtp.rcpt-to-greylisted"
+   },
+   {
+    "label": "Too many recipients",
+    "name": "smtp.too-many-recipients"
+   },
+   {
+    "label": "Too many invalid recipients",
+    "name": "smtp.too-many-invalid-rcpt"
+   },
+   {
+    "label": "Raw SMTP input received",
+    "name": "smtp.raw-input"
+   },
+   {
+    "label": "Raw SMTP output sent",
+    "name": "smtp.raw-output"
+   },
+   {
+    "label": "Missing local hostname",
+    "name": "smtp.missing-local-hostname"
+   },
+   {
+    "label": "SMTP VRFY command",
+    "name": "smtp.vrfy"
+   },
+   {
+    "label": "VRFY address not found",
+    "name": "smtp.vrfy-not-found"
+   },
+   {
+    "label": "VRFY command disabled",
+    "name": "smtp.vrfy-disabled"
+   },
+   {
+    "label": "SMTP EXPN command",
+    "name": "smtp.expn"
+   },
+   {
+    "label": "EXPN address not found",
+    "name": "smtp.expn-not-found"
+   },
+   {
+    "label": "EXPN command disabled",
+    "name": "smtp.expn-disabled"
+   },
+   {
+    "label": "REQUIRETLS extension disabled",
+    "name": "smtp.require-tls-disabled"
+   },
+   {
+    "label": "DELIVERBY extension disabled",
+    "name": "smtp.deliver-by-disabled"
+   },
+   {
+    "label": "Invalid DELIVERBY parameter",
+    "name": "smtp.deliver-by-invalid"
+   },
+   {
+    "label": "FUTURE RELEASE extension disabled",
+    "name": "smtp.future-release-disabled"
+   },
+   {
+    "label": "Invalid FUTURE RELEASE parameter",
+    "name": "smtp.future-release-invalid"
+   },
+   {
+    "label": "MT-PRIORITY extension disabled",
+    "name": "smtp.mt-priority-disabled"
+   },
+   {
+    "label": "Invalid MT-PRIORITY parameter",
+    "name": "smtp.mt-priority-invalid"
+   },
+   {
+    "label": "DSN extension disabled",
+    "name": "smtp.dsn-disabled"
+   },
+   {
+    "label": "Authentication not allowed",
+    "name": "smtp.auth-not-allowed"
+   },
+   {
+    "label": "Auth mechanism not supported",
+    "name": "smtp.auth-mechanism-not-supported"
+   },
+   {
+    "label": "Auth exchange too long",
+    "name": "smtp.auth-exchange-too-long"
+   },
+   {
+    "label": "Already authenticated",
+    "name": "smtp.already-authenticated"
+   },
+   {
+    "label": "SMTP NOOP command",
+    "name": "smtp.noop"
+   },
+   {
+    "label": "SMTP STARTTLS command",
+    "name": "smtp.start-tls"
+   },
+   {
+    "label": "STARTTLS unavailable",
+    "name": "smtp.start-tls-unavailable"
+   },
+   {
+    "label": "TLS already active",
+    "name": "smtp.start-tls-already"
+   },
+   {
+    "label": "SMTP RSET command",
+    "name": "smtp.rset"
+   },
+   {
+    "label": "SMTP QUIT command",
+    "name": "smtp.quit"
+   },
+   {
+    "label": "SMTP HELP command",
+    "name": "smtp.help"
+   },
+   {
+    "label": "Command not implemented",
+    "name": "smtp.command-not-implemented"
+   },
+   {
+    "label": "Invalid command",
+    "name": "smtp.invalid-command"
+   },
+   {
+    "label": "Invalid sender address",
+    "name": "smtp.invalid-sender-address"
+   },
+   {
+    "label": "Invalid recipient address",
+    "name": "smtp.invalid-recipient-address"
+   },
+   {
+    "label": "Invalid parameter",
+    "name": "smtp.invalid-parameter"
+   },
+   {
+    "label": "Unsupported parameter",
+    "name": "smtp.unsupported-parameter"
+   },
+   {
+    "label": "Syntax error",
+    "name": "smtp.syntax-error"
+   },
+   {
+    "label": "Request too large",
+    "name": "smtp.request-too-large"
+   },
+   {
+    "label": "Pyzor success",
+    "name": "spam.pyzor"
+   },
+   {
+    "label": "Pyzor error",
+    "name": "spam.pyzor-error"
+   },
+   {
+    "label": "DNSBL query",
+    "name": "spam.dnsbl"
+   },
+   {
+    "label": "Error querying DNSBL",
+    "name": "spam.dnsbl-error"
+   },
+   {
+    "label": "Spam classifier training started",
+    "name": "spam.train-started"
+   },
+   {
+    "label": "Spam classifier training completed",
+    "name": "spam.train-completed"
+   },
+   {
+    "label": "New training sample added",
+    "name": "spam.train-sample-added"
+   },
+   {
+    "label": "Training sample not found",
+    "name": "spam.train-sample-not-found"
+   },
+   {
+    "label": "Classifying message for spam",
+    "name": "spam.classify"
+   },
+   {
+    "label": "Spam classifier model loaded",
+    "name": "spam.model-loaded"
+   },
+   {
+    "label": "Spam classifier model not ready",
+    "name": "spam.model-not-ready"
+   },
+   {
+    "label": "Spam classifier model not found",
+    "name": "spam.model-not-found"
+   },
+   {
+    "label": "Spam filter rules updated",
+    "name": "spam.rules-updated"
+   },
+   {
+    "label": "SPF check passed",
+    "name": "spf.pass"
+   },
+   {
+    "label": "SPF check failed",
+    "name": "spf.fail"
+   },
+   {
+    "label": "SPF soft fail",
+    "name": "spf.soft-fail"
+   },
+   {
+    "label": "SPF neutral result",
+    "name": "spf.neutral"
+   },
+   {
+    "label": "SPF temporary error",
+    "name": "spf.temp-error"
+   },
+   {
+    "label": "SPF permanent error",
+    "name": "spf.perm-error"
+   },
+   {
+    "label": "No SPF record",
+    "name": "spf.none"
+   },
+   {
+    "label": "Another process modified the record",
+    "name": "store.assert-value-failed"
+   },
+   {
+    "label": "FoundationDB error",
+    "name": "store.foundationdb-error"
+   },
+   {
+    "label": "FoundationDB cluster opened",
+    "name": "store.foundationdb-cluster-opened"
+   },
+   {
+    "label": "MySQL error",
+    "name": "store.mysql-error"
+   },
+   {
+    "label": "PostgreSQL error",
+    "name": "store.postgresql-error"
+   },
+   {
+    "label": "RocksDB error",
+    "name": "store.rocksdb-error"
+   },
+   {
+    "label": "SQLite error",
+    "name": "store.sqlite-error"
+   },
+   {
+    "label": "LDAP error",
+    "name": "store.ldap-error"
+   },
+   {
+    "label": "ElasticSearch error",
+    "name": "store.elasticsearch-error"
+   },
+   {
+    "label": "Meilisearch error",
+    "name": "store.meilisearch-error"
+   },
+   {
+    "label": "Redis error",
+    "name": "store.redis-error"
+   },
+   {
+    "label": "Stalwart Keep error",
+    "name": "store.keep-error"
+   },
+   {
+    "label": "S3 error",
+    "name": "store.s3-error"
+   },
+   {
+    "label": "Azure error",
+    "name": "store.azure-error"
+   },
+   {
+    "label": "Filesystem error",
+    "name": "store.filesystem-error"
+   },
+   {
+    "label": "Connection pool error",
+    "name": "store.pool-error"
+   },
+   {
+    "label": "Data corruption detected",
+    "name": "store.data-corruption"
+   },
+   {
+    "label": "Decompression error",
+    "name": "store.decompress-error"
+   },
+   {
+    "label": "Decryption error",
+    "name": "store.decrypt-error"
+   },
+   {
+    "label": "Deserialization error",
+    "name": "store.deserialize-error"
+   },
+   {
+    "label": "Record not found in database",
+    "name": "store.not-found"
+   },
+   {
+    "label": "Store not configured",
+    "name": "store.not-configured"
+   },
+   {
+    "label": "Operation not supported by store",
+    "name": "store.not-supported"
+   },
+   {
+    "label": "Unexpected store error",
+    "name": "store.unexpected-error"
+   },
+   {
+    "label": "Store crypto error",
+    "name": "store.crypto-error"
+   },
+   {
+    "label": "Error updating HTTP store",
+    "name": "store.http-store-error"
+   },
+   {
+    "label": "Blob missing marker",
+    "name": "store.blob-missing-marker"
+   },
+   {
+    "label": "Write batch operation",
+    "name": "store.data-write"
+   },
+   {
+    "label": "Data store iteration operation",
+    "name": "store.data-iterate"
+   },
+   {
+    "label": "Blob read operation",
+    "name": "store.blob-read"
+   },
+   {
+    "label": "Blob write operation",
+    "name": "store.blob-write"
+   },
+   {
+    "label": "Blob delete operation",
+    "name": "store.blob-delete"
+   },
+   {
+    "label": "SQL query executed",
+    "name": "store.sql-query"
+   },
+   {
+    "label": "LDAP query executed",
+    "name": "store.ldap-query"
+   },
+   {
+    "label": "LDAP authentication warning",
+    "name": "store.ldap-warning"
+   },
+   {
+    "label": "HTTP store updated",
+    "name": "store.http-store-fetch"
+   },
+   {
+    "label": "Auto-expunge executed",
+    "name": "store.auto-expunge"
+   },
+   {
+    "label": "Blob store purge completed",
+    "name": "store.blob-store-purged"
+   },
+   {
+    "label": "Blob store shard recoded",
+    "name": "store.blob-store-recoded"
+   },
+   {
+    "label": "Data store purge completed",
+    "name": "store.data-store-purged"
+   },
+   {
+    "label": "Task acquired from queue",
+    "name": "task-manager.task-acquired"
+   },
+   {
+    "label": "Task queued for processing",
+    "name": "task-manager.task-queued"
+   },
+   {
+    "label": "Task scheduled for future execution",
+    "name": "task-manager.task-scheduled"
+   },
+   {
+    "label": "Task is locked by another process",
+    "name": "task-manager.task-locked"
+   },
+   {
+    "label": "Task ignored",
+    "name": "task-manager.task-ignored"
+   },
+   {
+    "label": "Task failed permanently",
+    "name": "task-manager.task-failed"
+   },
+   {
+    "label": "Task will be retried",
+    "name": "task-manager.task-retry"
+   },
+   {
+    "label": "Task stalled",
+    "name": "task-manager.task-stalled"
+   },
+   {
+    "label": "Task expired",
+    "name": "task-manager.task-expired"
+   },
+   {
+    "label": "Blob not found for task",
+    "name": "task-manager.blob-not-found"
+   },
+   {
+    "label": "Metadata not found for task",
+    "name": "task-manager.metadata-not-found"
+   },
+   {
+    "label": "Task scheduler started",
+    "name": "task-manager.scheduler-started"
+   },
+   {
+    "label": "Task manager started",
+    "name": "task-manager.manager-started"
+   },
+   {
+    "label": "Alert event triggered",
+    "name": "telemetry.alert-event"
+   },
+   {
+    "label": "Alert message sent",
+    "name": "telemetry.alert-message"
+   },
+   {
+    "label": "Log collector error",
+    "name": "telemetry.log-error"
+   },
+   {
+    "label": "Webhook collector error",
+    "name": "telemetry.webhook-error"
+   },
+   {
+    "label": "OpenTelemetry exporter error",
+    "name": "telemetry.otel-exporter-error"
+   },
+   {
+    "label": "OpenTelemetry metrics exporter error",
+    "name": "telemetry.otel-metrics-exporter-error"
+   },
+   {
+    "label": "Prometheus exporter error",
+    "name": "telemetry.prometheus-exporter-error"
+   },
+   {
+    "label": "Journal collector error",
+    "name": "telemetry.journal-error"
+   },
+   {
+    "label": "Telemetry events dropped",
+    "name": "telemetry.events-dropped"
+   },
+   {
+    "label": "Metrics collected",
+    "name": "telemetry.metrics-collected"
+   },
+   {
+    "label": "Metric store",
+    "name": "telemetry.metrics-stored"
+   },
+   {
+    "label": "Metrics pushed",
+    "name": "telemetry.metrics-pushed"
+   },
+   {
+    "label": "TLS handshake",
+    "name": "tls.handshake"
+   },
+   {
+    "label": "TLS handshake error",
+    "name": "tls.handshake-error"
+   },
+   {
+    "label": "TLS not configured",
+    "name": "tls.not-configured"
+   },
+   {
+    "label": "TLS certificate not found",
+    "name": "tls.certificate-not-found"
+   },
+   {
+    "label": "No TLS certificates available",
+    "name": "tls.no-certificates-available"
+   },
+   {
+    "label": "Multiple TLS certificates available",
+    "name": "tls.multiple-certificates-available"
+   },
+   {
+    "label": "Certificate expired and removed",
+    "name": "tls.expired-certificate-removed"
+   },
+   {
+    "label": "Fetched TLS-RPT record",
+    "name": "tls-rpt.record-fetch"
+   },
+   {
+    "label": "Error fetching TLS-RPT record",
+    "name": "tls-rpt.record-fetch-error"
+   },
+   {
+    "label": "TLS-RPT record not found",
+    "name": "tls-rpt.record-not-found"
+   },
+   {
+    "label": "WebDAV PROPFIND request",
+    "name": "web-dav.propfind"
+   },
+   {
+    "label": "WebDAV PROPPATCH request",
+    "name": "web-dav.proppatch"
+   },
+   {
+    "label": "WebDAV GET request",
+    "name": "web-dav.get"
+   },
+   {
+    "label": "WebDAV HEAD request",
+    "name": "web-dav.head"
+   },
+   {
+    "label": "WebDAV REPORT request",
+    "name": "web-dav.report"
+   },
+   {
+    "label": "WebDAV MKCOL request",
+    "name": "web-dav.mkcol"
+   },
+   {
+    "label": "WebDAV MKCALENDAR request",
+    "name": "web-dav.mkcalendar"
+   },
+   {
+    "label": "WebDAV DELETE request",
+    "name": "web-dav.delete"
+   },
+   {
+    "label": "WebDAV PUT request",
+    "name": "web-dav.put"
+   },
+   {
+    "label": "WebDAV POST request",
+    "name": "web-dav.post"
+   },
+   {
+    "label": "WebDAV PATCH request",
+    "name": "web-dav.patch"
+   },
+   {
+    "label": "WebDAV COPY request",
+    "name": "web-dav.copy"
+   },
+   {
+    "label": "WebDAV MOVE request",
+    "name": "web-dav.move"
+   },
+   {
+    "label": "WebDAV LOCK request",
+    "name": "web-dav.lock"
+   },
+   {
+    "label": "WebDAV UNLOCK request",
+    "name": "web-dav.unlock"
+   },
+   {
+    "label": "WebDAV ACL request",
+    "name": "web-dav.acl"
+   },
+   {
+    "label": "WebDAV OPTIONS request",
+    "name": "web-dav.options"
+   },
+   {
+    "label": "WebDAV error",
+    "name": "web-dav.error"
+   }
+  ],
+  "FailureReportingOption": [
+   {
+    "label": "Generate report if all authentication mechanisms fail",
+    "name": "all"
+   },
+   {
+    "label": "Generate report if any authentication mechanism fails",
+    "name": "any"
+   },
+   {
+    "label": "Generate report if DKIM authentication fails",
+    "name": "dkimFailure"
+   },
+   {
+    "label": "Generate report if SPF authentication fails",
+    "name": "spfFailure"
    }
   ],
   "HeaderProtection": [
@@ -1508,6 +4424,60 @@
    {
     "label": "Message was automatically generated by the server",
     "name": "autogenerated"
+   }
+  ],
+  "ModelSize": [
+   {
+    "label": "65k",
+    "name": "16"
+   },
+   {
+    "label": "131k",
+    "name": "17"
+   },
+   {
+    "label": "262k",
+    "name": "18"
+   },
+   {
+    "label": "524k",
+    "name": "19"
+   },
+   {
+    "label": "1M",
+    "name": "20"
+   },
+   {
+    "label": "2M",
+    "name": "21"
+   },
+   {
+    "label": "4M",
+    "name": "22"
+   },
+   {
+    "label": "8M",
+    "name": "23"
+   },
+   {
+    "label": "16M",
+    "name": "24"
+   },
+   {
+    "label": "33M",
+    "name": "25"
+   },
+   {
+    "label": "67M",
+    "name": "26"
+   },
+   {
+    "label": "134M",
+    "name": "27"
+   },
+   {
+    "label": "268M",
+    "name": "28"
    }
   ],
   "PasskeyAlgorithm": [
@@ -4282,6 +7252,50 @@
     "name": "equipment"
    }
   ],
+  "SpfAuthResult": [
+   {
+    "label": "No SPF record found",
+    "name": "none"
+   },
+   {
+    "label": "SPF record returned neutral",
+    "name": "neutral"
+   },
+   {
+    "label": "SPF check passed",
+    "name": "pass"
+   },
+   {
+    "label": "SPF check failed (hard fail)",
+    "name": "fail"
+   },
+   {
+    "label": "SPF check returned soft fail",
+    "name": "softFail"
+   },
+   {
+    "label": "Temporary error during SPF check",
+    "name": "tempError"
+   },
+   {
+    "label": "Permanent error in SPF record",
+    "name": "permError"
+   }
+  ],
+  "SpfDomainScope": [
+   {
+    "label": "SPF check performed on HELO/EHLO identity",
+    "name": "helo"
+   },
+   {
+    "label": "SPF check performed on MAIL FROM identity",
+    "name": "mailFrom"
+   },
+   {
+    "label": "Scope not specified",
+    "name": "unspecified"
+   }
+  ],
   "StorageQuota": [
    {
     "label": "Maximum number of emails",
@@ -6757,9 +9771,274 @@
     "label": "Zulu",
     "name": "Zulu"
    }
+  ],
+  "TlsPolicyType": [
+   {
+    "label": "DANE TLSA policy",
+    "name": "tlsa"
+   },
+   {
+    "label": "MTA-STS policy",
+    "name": "sts"
+   },
+   {
+    "label": "No TLS policy was found for the domain",
+    "name": "noPolicyFound"
+   },
+   {
+    "label": "Other or unrecognized policy type",
+    "name": "other"
+   }
+  ],
+  "TlsResultType": [
+   {
+    "label": "Remote server does not support STARTTLS",
+    "name": "startTlsNotSupported"
+   },
+   {
+    "label": "Certificate hostname does not match server",
+    "name": "certificateHostMismatch"
+   },
+   {
+    "label": "Certificate has expired",
+    "name": "certificateExpired"
+   },
+   {
+    "label": "Certificate is not trusted",
+    "name": "certificateNotTrusted"
+   },
+   {
+    "label": "General certificate validation failure",
+    "name": "validationFailure"
+   },
+   {
+    "label": "DANE TLSA record is invalid",
+    "name": "tlsaInvalid"
+   },
+   {
+    "label": "DNSSEC validation failed",
+    "name": "dnssecInvalid"
+   },
+   {
+    "label": "DANE is required but not available",
+    "name": "daneRequired"
+   },
+   {
+    "label": "Failed to fetch MTA-STS policy",
+    "name": "stsPolicyFetchError"
+   },
+   {
+    "label": "MTA-STS policy is invalid",
+    "name": "stsPolicyInvalid"
+   },
+   {
+    "label": "MTA-STS WebPKI validation failed",
+    "name": "stsWebpkiInvalid"
+   },
+   {
+    "label": "Other or unrecognized failure type",
+    "name": "other"
+   }
+  ],
+  "TracingLevel": [
+   {
+    "label": "Error",
+    "name": "error"
+   },
+   {
+    "label": "Warning",
+    "name": "warn"
+   },
+   {
+    "label": "Info",
+    "name": "info"
+   },
+   {
+    "label": "Debug",
+    "name": "debug"
+   },
+   {
+    "label": "Trace",
+    "name": "trace"
+   }
   ]
  },
  "fields": {
+  "x:AcmeProvider": {
+   "properties": {
+    "accountHashPrefix": {
+     "description": "The prefix for hashed account URIs advertised by the ACME server in its directory, used to build DNS-PERSIST-01 validation records.",
+     "type": {
+      "format": "uri",
+      "nullable": true,
+      "type": "string"
+     },
+     "update": "serverSet"
+    },
+    "accountKey": {
+     "description": "The account key used to authenticate with the ACME provider.",
+     "type": {
+      "format": "secret",
+      "type": "string"
+     },
+     "update": "serverSet"
+    },
+    "accountUri": {
+     "description": "The account URI returned by the ACME server after registration. Used for CAA record accounturi binding.",
+     "type": {
+      "format": "uri",
+      "type": "string"
+     },
+     "update": "serverSet"
+    },
+    "caaIdentities": {
+     "description": "The CAA issuer domain names advertised by the ACME server in its directory, published in CAA issue records.",
+     "type": {
+      "class": {
+       "format": "string",
+       "type": "string"
+      },
+      "type": "set"
+     },
+     "update": "serverSet"
+    },
+    "challengeType": {
+     "description": "The ACME challenge type used to validate domain ownership",
+     "type": {
+      "enumName": "AcmeChallengeType",
+      "type": "enum"
+     },
+     "update": "mutable"
+    },
+    "contact": {
+     "description": "Contact email address, which is used for important communications regarding your ACME account and certificates",
+     "type": {
+      "class": {
+       "format": "emailAddress",
+       "type": "string"
+      },
+      "minItems": 1,
+      "type": "set"
+     },
+     "update": "mutable"
+    },
+    "description": {
+     "description": "A name for this provider, used to identify it when selecting it for a domain",
+     "type": {
+      "format": "string",
+      "type": "string"
+     },
+     "update": "mutable"
+    },
+    "directory": {
+     "description": "The URL of the ACME directory endpoint",
+     "type": {
+      "format": "uri",
+      "type": "string"
+     },
+     "update": "immutable"
+    },
+    "eabHmacKey": {
+     "description": "The External Account Binding (EAB) HMAC key",
+     "type": {
+      "format": "secret",
+      "nullable": true,
+      "type": "string"
+     },
+     "update": "immutable"
+    },
+    "eabKeyId": {
+     "description": "The External Account Binding (EAB) key ID",
+     "type": {
+      "format": "string",
+      "nullable": true,
+      "type": "string"
+     },
+     "update": "immutable"
+    },
+    "issuerDomainNames": {
+     "description": "The issuer domain names advertised by the ACME server in its directory for DNS-PERSIST-01 validation records.",
+     "type": {
+      "class": {
+       "format": "string",
+       "type": "string"
+      },
+      "type": "set"
+     },
+     "update": "serverSet"
+    },
+    "memberTenantId": {
+     "description": "Identifier for the tenant this ACME provider belongs to",
+     "enterprise": true,
+     "type": {
+      "nullable": true,
+      "objectName": "x:Tenant",
+      "type": "objectId"
+     },
+     "update": "mutable"
+    },
+    "preferredChain": {
+     "description": "Preferred certificate chain to use when multiple chains are available",
+     "type": {
+      "format": "string",
+      "nullable": true,
+      "type": "string"
+     },
+     "update": "mutable"
+    },
+    "renewBefore": {
+     "description": "How long before expiration the certificate should be renewed",
+     "type": {
+      "enumName": "AcmeRenewBefore",
+      "type": "enum"
+     },
+     "update": "mutable"
+    },
+    "reuseKey": {
+     "description": "Whether to reuse the existing private key when renewing a certificate",
+     "type": {
+      "type": "boolean"
+     },
+     "update": "mutable"
+    }
+   }
+  },
+  "x:AllowedIp": {
+   "properties": {
+    "address": {
+     "description": "The IP address or mask to allow",
+     "type": {
+      "format": "ipNetwork",
+      "type": "string"
+     },
+     "update": "immutable"
+    },
+    "createdAt": {
+     "description": "The date and time when this IP address was allowed",
+     "type": {
+      "type": "utcDateTime"
+     },
+     "update": "immutable"
+    },
+    "expiresAt": {
+     "description": "The date and time when this IP address allowance will expire",
+     "type": {
+      "nullable": true,
+      "type": "utcDateTime"
+     },
+     "update": "mutable"
+    },
+    "reason": {
+     "description": "The reason for allowing this IP address",
+     "type": {
+      "format": "string",
+      "nullable": true,
+      "type": "string"
+     },
+     "update": "mutable"
+    }
+   }
+  },
   "x:ApiKey": {
    "properties": {
     "allowedIps": {
@@ -6908,6 +10187,107 @@
       "type": "number"
      },
      "update": "mutable"
+    }
+   }
+  },
+  "x:BlockedIp": {
+   "properties": {
+    "address": {
+     "description": "The IP address or mask to block",
+     "type": {
+      "format": "ipNetwork",
+      "type": "string"
+     },
+     "update": "immutable"
+    },
+    "createdAt": {
+     "description": "The date and time when this IP address was blocked",
+     "type": {
+      "type": "utcDateTime"
+     },
+     "update": "serverSet"
+    },
+    "expiresAt": {
+     "description": "The date and time when this IP address block will expire",
+     "type": {
+      "nullable": true,
+      "type": "utcDateTime"
+     },
+     "update": "mutable"
+    },
+    "reason": {
+     "description": "The reason for blocking this IP address",
+     "type": {
+      "enumName": "BlockReason",
+      "type": "enum"
+     },
+     "update": "mutable"
+    }
+   }
+  },
+  "x:BlockedSender": {
+   "properties": {
+    "address": {
+     "description": "Email address, or a domain written as @example.org, which also covers its subdomains",
+     "type": {
+      "format": "string",
+      "maxLength": 255,
+      "type": "string"
+     },
+     "update": "immutable"
+    }
+   }
+  },
+  "x:Certificate": {
+   "properties": {
+    "certificate": {
+     "description": "TLS certificate in PEM format",
+     "type": {
+      "objectName": "x:PublicText",
+      "type": "object"
+     },
+     "update": "mutable"
+    },
+    "issuer": {
+     "description": "Certificate issuer",
+     "type": {
+      "format": "string",
+      "type": "string"
+     },
+     "update": "serverSet"
+    },
+    "notValidAfter": {
+     "description": "Expiration date of the certificate",
+     "type": {
+      "type": "utcDateTime"
+     },
+     "update": "serverSet"
+    },
+    "notValidBefore": {
+     "description": "Issuance date of the certificate",
+     "type": {
+      "type": "utcDateTime"
+     },
+     "update": "serverSet"
+    },
+    "privateKey": {
+     "description": "Private key in PEM format",
+     "type": {
+      "objectName": "x:SecretText",
+      "type": "object"
+     },
+     "update": "mutable"
+    },
+    "subjectAlternativeNames": {
+     "description": "Subject Alternative Names (SAN) for the certificate",
+     "type": {
+      "class": {
+       "format": "string",
+       "type": "string"
+      },
+      "type": "set"
+     },
+     "update": "serverSet"
     }
    }
   },
@@ -7302,6 +10682,517 @@
     }
    }
   },
+  "x:DmarcDkimResult": {
+   "properties": {
+    "domain": {
+     "description": "Domain that signed the message",
+     "type": {
+      "format": "string",
+      "type": "string"
+     },
+     "update": "mutable"
+    },
+    "humanResult": {
+     "description": "Human-readable explanation of the result",
+     "type": {
+      "format": "string",
+      "nullable": true,
+      "type": "string"
+     },
+     "update": "mutable"
+    },
+    "result": {
+     "description": "DKIM verification result",
+     "type": {
+      "enumName": "DkimAuthResult",
+      "type": "enum"
+     },
+     "update": "mutable"
+    },
+    "selector": {
+     "description": "DKIM selector used for signing",
+     "type": {
+      "format": "string",
+      "type": "string"
+     },
+     "update": "mutable"
+    }
+   }
+  },
+  "x:DmarcExtension": {
+   "properties": {
+    "definition": {
+     "description": "Extension content or value",
+     "type": {
+      "format": "string",
+      "type": "string"
+     },
+     "update": "mutable"
+    },
+    "name": {
+     "description": "Extension identifier",
+     "type": {
+      "format": "string",
+      "type": "string"
+     },
+     "update": "mutable"
+    }
+   }
+  },
+  "x:DmarcExternalReport": {
+   "properties": {
+    "expiresAt": {
+     "description": "When the report is scheduled to be deleted",
+     "type": {
+      "type": "utcDateTime"
+     },
+     "update": "mutable"
+    },
+    "from": {
+     "description": "Email address of the report sender",
+     "type": {
+      "format": "emailAddress",
+      "type": "string"
+     },
+     "update": "mutable"
+    },
+    "memberTenantId": {
+     "description": "Identifier for the tenant this report belongs to",
+     "enterprise": true,
+     "type": {
+      "nullable": true,
+      "objectName": "x:Tenant",
+      "type": "objectId"
+     },
+     "update": "mutable"
+    },
+    "receivedAt": {
+     "description": "When the report email was received",
+     "type": {
+      "type": "utcDateTime"
+     },
+     "update": "mutable"
+    },
+    "report": {
+     "description": "DMARC report content",
+     "type": {
+      "objectName": "x:DmarcReport",
+      "type": "object"
+     },
+     "update": "mutable"
+    },
+    "subject": {
+     "description": "Subject line of the report email",
+     "type": {
+      "format": "string",
+      "type": "string"
+     },
+     "update": "mutable"
+    },
+    "to": {
+     "description": "List of recipient email addresses",
+     "type": {
+      "class": {
+       "format": "emailAddress",
+       "type": "string"
+      },
+      "type": "set"
+     },
+     "update": "mutable"
+    }
+   }
+  },
+  "x:DmarcInternalReport": {
+   "properties": {
+    "createdAt": {
+     "description": "When the report was created",
+     "type": {
+      "type": "utcDateTime"
+     },
+     "update": "mutable"
+    },
+    "deliverAt": {
+     "description": "When the report is scheduled to be delivered",
+     "type": {
+      "type": "utcDateTime"
+     },
+     "update": "mutable"
+    },
+    "domain": {
+     "description": "Domain this report is associated with",
+     "type": {
+      "format": "string",
+      "type": "string"
+     },
+     "update": "mutable"
+    },
+    "policyIdentifier": {
+     "description": "Identifier for the DMARC policy that generated this report",
+     "type": {
+      "format": "unsignedInteger",
+      "type": "number"
+     },
+     "update": "mutable"
+    },
+    "report": {
+     "description": "DMARC report content",
+     "type": {
+      "objectName": "x:DmarcReport",
+      "type": "object"
+     },
+     "update": "mutable"
+    },
+    "rua": {
+     "description": "Reporting email addresses from the DMARC policy",
+     "type": {
+      "class": {
+       "format": "emailAddress",
+       "type": "string"
+      },
+      "type": "set"
+     },
+     "update": "mutable"
+    }
+   }
+  },
+  "x:DmarcPolicyOverrideReason": {
+   "properties": {
+    "comment": {
+     "description": "Additional explanation for the override",
+     "type": {
+      "format": "string",
+      "nullable": true,
+      "type": "string"
+     },
+     "update": "mutable"
+    },
+    "overrideType": {
+     "description": "Type of policy override applied",
+     "type": {
+      "enumName": "DmarcPolicyOverride",
+      "type": "enum"
+     },
+     "update": "mutable"
+    }
+   }
+  },
+  "x:DmarcReport": {
+   "properties": {
+    "dateRangeEnd": {
+     "description": "End of the reporting period",
+     "type": {
+      "type": "utcDateTime"
+     },
+     "update": "mutable"
+    },
+    "dateRangeStart": {
+     "description": "Start of the reporting period",
+     "type": {
+      "type": "utcDateTime"
+     },
+     "update": "mutable"
+    },
+    "email": {
+     "description": "Contact email address of the reporting organization",
+     "type": {
+      "format": "emailAddress",
+      "type": "string"
+     },
+     "update": "mutable"
+    },
+    "errors": {
+     "description": "Errors encountered during report generation",
+     "type": {
+      "class": {
+       "format": "string",
+       "type": "string"
+      },
+      "type": "set"
+     },
+     "update": "mutable"
+    },
+    "extensions": {
+     "description": "Custom vendor-specific extensions to the report",
+     "type": {
+      "objectName": "x:DmarcExtension",
+      "type": "objectList"
+     },
+     "update": "mutable"
+    },
+    "extraContactInfo": {
+     "description": "Additional contact information for the reporting organization",
+     "type": {
+      "format": "string",
+      "nullable": true,
+      "type": "string"
+     },
+     "update": "mutable"
+    },
+    "generator": {
+     "description": "Name and version of the software that generated the report",
+     "type": {
+      "format": "string",
+      "nullable": true,
+      "type": "string"
+     },
+     "update": "mutable"
+    },
+    "orgName": {
+     "description": "Name of the organization that generated the report",
+     "type": {
+      "format": "string",
+      "type": "string"
+     },
+     "update": "mutable"
+    },
+    "policyAdkim": {
+     "description": "DKIM alignment mode specified in the policy",
+     "type": {
+      "enumName": "DmarcAlignment",
+      "type": "enum"
+     },
+     "update": "mutable"
+    },
+    "policyAspf": {
+     "description": "SPF alignment mode specified in the policy",
+     "type": {
+      "enumName": "DmarcAlignment",
+      "type": "enum"
+     },
+     "update": "mutable"
+    },
+    "policyDiscoveryMethod": {
+     "description": "Method used to discover the DMARC policy record",
+     "type": {
+      "enumName": "DmarcDiscovery",
+      "type": "enum"
+     },
+     "update": "mutable"
+    },
+    "policyDisposition": {
+     "description": "Requested handling policy for failing messages",
+     "type": {
+      "enumName": "DmarcDisposition",
+      "type": "enum"
+     },
+     "update": "mutable"
+    },
+    "policyDomain": {
+     "description": "Domain for which the DMARC policy is published",
+     "type": {
+      "format": "string",
+      "type": "string"
+     },
+     "update": "mutable"
+    },
+    "policyFailureReportingOptions": {
+     "description": "Conditions under which failure reports should be generated",
+     "type": {
+      "class": {
+       "enumName": "FailureReportingOption",
+       "type": "enum"
+      },
+      "type": "set"
+     },
+     "update": "mutable"
+    },
+    "policyNp": {
+     "description": "Requested handling policy for failing messages from non-existent subdomains",
+     "type": {
+      "enumName": "DmarcDisposition",
+      "type": "enum"
+     },
+     "update": "mutable"
+    },
+    "policySubdomainDisposition": {
+     "description": "Requested handling policy for failing messages from subdomains",
+     "type": {
+      "enumName": "DmarcDisposition",
+      "type": "enum"
+     },
+     "update": "mutable"
+    },
+    "policyTestingMode": {
+     "description": "Whether the policy is in testing mode",
+     "type": {
+      "type": "boolean"
+     },
+     "update": "mutable"
+    },
+    "policyVersion": {
+     "description": "Version of the published DMARC policy",
+     "type": {
+      "format": "string",
+      "nullable": true,
+      "type": "string"
+     },
+     "update": "mutable"
+    },
+    "records": {
+     "description": "Aggregated authentication results grouped by source",
+     "type": {
+      "objectName": "x:DmarcReportRecord",
+      "type": "objectList"
+     },
+     "update": "mutable"
+    },
+    "reportId": {
+     "description": "Unique identifier for this report",
+     "type": {
+      "format": "string",
+      "type": "string"
+     },
+     "update": "mutable"
+    },
+    "version": {
+     "description": "DMARC report format version",
+     "type": {
+      "format": "float",
+      "type": "number"
+     },
+     "update": "mutable"
+    }
+   }
+  },
+  "x:DmarcReportRecord": {
+   "properties": {
+    "count": {
+     "description": "Number of messages from this source matching this result",
+     "type": {
+      "format": "unsignedInteger",
+      "type": "number"
+     },
+     "update": "mutable"
+    },
+    "dkimResults": {
+     "description": "DKIM authentication results for the messages",
+     "type": {
+      "objectName": "x:DmarcDkimResult",
+      "type": "objectList"
+     },
+     "update": "mutable"
+    },
+    "envelopeFrom": {
+     "description": "Envelope sender domain (MAIL FROM)",
+     "type": {
+      "format": "string",
+      "type": "string"
+     },
+     "update": "mutable"
+    },
+    "envelopeTo": {
+     "description": "Envelope recipient domain",
+     "type": {
+      "format": "string",
+      "nullable": true,
+      "type": "string"
+     },
+     "update": "mutable"
+    },
+    "evaluatedDisposition": {
+     "description": "Action taken on the messages",
+     "type": {
+      "enumName": "DmarcActionDisposition",
+      "type": "enum"
+     },
+     "update": "mutable"
+    },
+    "evaluatedDkim": {
+     "description": "DMARC result based on DKIM authentication",
+     "type": {
+      "enumName": "DmarcResult",
+      "type": "enum"
+     },
+     "update": "mutable"
+    },
+    "evaluatedSpf": {
+     "description": "DMARC result based on SPF authentication",
+     "type": {
+      "enumName": "DmarcResult",
+      "type": "enum"
+     },
+     "update": "mutable"
+    },
+    "extensions": {
+     "description": "Custom vendor-specific extensions to this record",
+     "type": {
+      "objectName": "x:DmarcExtension",
+      "type": "objectList"
+     },
+     "update": "mutable"
+    },
+    "headerFrom": {
+     "description": "Domain from the message From header",
+     "type": {
+      "format": "string",
+      "type": "string"
+     },
+     "update": "mutable"
+    },
+    "policyOverrideReasons": {
+     "description": "Reasons why the evaluated disposition differs from the published policy",
+     "type": {
+      "objectName": "x:DmarcPolicyOverrideReason",
+      "type": "objectList"
+     },
+     "update": "mutable"
+    },
+    "sourceIp": {
+     "description": "IP address of the sending mail server",
+     "type": {
+      "format": "ipAddress",
+      "nullable": true,
+      "type": "string"
+     },
+     "update": "mutable"
+    },
+    "spfResults": {
+     "description": "SPF authentication results for the messages",
+     "type": {
+      "objectName": "x:DmarcSpfResult",
+      "type": "objectList"
+     },
+     "update": "mutable"
+    }
+   }
+  },
+  "x:DmarcSpfResult": {
+   "properties": {
+    "domain": {
+     "description": "Domain checked for SPF",
+     "type": {
+      "format": "string",
+      "type": "string"
+     },
+     "update": "mutable"
+    },
+    "humanResult": {
+     "description": "Human-readable explanation of the result",
+     "type": {
+      "format": "string",
+      "nullable": true,
+      "type": "string"
+     },
+     "update": "mutable"
+    },
+    "result": {
+     "description": "SPF verification result",
+     "type": {
+      "enumName": "SpfAuthResult",
+      "type": "enum"
+     },
+     "update": "mutable"
+    },
+    "scope": {
+     "description": "Which identity was checked",
+     "type": {
+      "enumName": "SpfDomainScope",
+      "type": "enum"
+     },
+     "update": "mutable"
+    }
+   }
+  },
   "x:DnsManagementProperties": {
    "properties": {
     "allowSubdomainSigning": {
@@ -7601,6 +11492,54 @@
     }
    }
   },
+  "x:FtrlParameters": {
+   "properties": {
+    "alpha": {
+     "description": "The alpha parameter for the FTRL-Proximal algorithm",
+     "type": {
+      "format": "float",
+      "min": 0,
+      "type": "number"
+     },
+     "update": "mutable"
+    },
+    "beta": {
+     "description": "The beta parameter for the FTRL-Proximal algorithm",
+     "type": {
+      "format": "float",
+      "min": 0,
+      "type": "number"
+     },
+     "update": "mutable"
+    },
+    "l1Ratio": {
+     "description": "The L1 regularization parameter for the FTRL-Proximal algorithm",
+     "type": {
+      "format": "float",
+      "min": 0,
+      "type": "number"
+     },
+     "update": "mutable"
+    },
+    "l2Ratio": {
+     "description": "The L2 regularization parameter for the FTRL-Proximal algorithm",
+     "type": {
+      "format": "float",
+      "min": 0,
+      "type": "number"
+     },
+     "update": "mutable"
+    },
+    "numFeatures": {
+     "description": "The number of parameters (2^n)",
+     "type": {
+      "enumName": "ModelSize",
+      "type": "enum"
+     },
+     "update": "mutable"
+    }
+   }
+  },
   "x:GroupAccount": {
    "properties": {
     "aliases": {
@@ -7729,6 +11668,41 @@
     }
    }
   },
+  "x:Log": {
+   "properties": {
+    "details": {
+     "description": "Log message",
+     "type": {
+      "format": "text",
+      "type": "string"
+     },
+     "update": "mutable"
+    },
+    "event": {
+     "description": "Event type of the log entry",
+     "type": {
+      "enumName": "EventType",
+      "type": "enum"
+     },
+     "update": "mutable"
+    },
+    "level": {
+     "description": "Severity level of the log entry",
+     "type": {
+      "enumName": "TracingLevel",
+      "type": "enum"
+     },
+     "update": "mutable"
+    },
+    "timestamp": {
+     "description": "Timestamp of the log entry",
+     "type": {
+      "type": "utcDateTime"
+     },
+     "update": "mutable"
+    }
+   }
+  },
   "x:PasskeyCredential": {
    "properties": {
     "algorithm": {
@@ -7850,6 +11824,18 @@
        "type": "enum"
       },
       "type": "set"
+     },
+     "update": "mutable"
+    }
+   }
+  },
+  "x:PublicTextValue": {
+   "properties": {
+    "value": {
+     "description": "Text value",
+     "type": {
+      "format": "text",
+      "type": "string"
      },
      "update": "mutable"
     }
@@ -8243,6 +12229,19 @@
     }
    }
   },
+  "x:SafeSender": {
+   "properties": {
+    "address": {
+     "description": "Email address, or a domain written as @example.org, which also covers its subdomains",
+     "type": {
+      "format": "string",
+      "maxLength": 255,
+      "type": "string"
+     },
+     "update": "immutable"
+    }
+   }
+  },
   "x:SecondaryCredential": {
    "properties": {
     "allowedIps": {
@@ -8383,6 +12382,340 @@
     }
    }
   },
+  "x:SpamClassifier": {
+   "properties": {
+    "holdSamplesFor": {
+     "description": "Duration to hold training samples for",
+     "type": {
+      "format": "duration",
+      "type": "number"
+     },
+     "update": "mutable"
+    },
+    "learnHamFromCard": {
+     "description": "Whether to automatically learn ham messages from senders in the user's address book.",
+     "type": {
+      "type": "boolean"
+     },
+     "update": "mutable"
+    },
+    "learnHamFromReply": {
+     "description": "Whether to automatically learn ham messages that are replies to messages sent by the recipient.",
+     "type": {
+      "type": "boolean"
+     },
+     "update": "mutable"
+    },
+    "learnSpamFromRblHits": {
+     "description": "Minimum number of distinct DNSBL tags (named with the `RBL_` prefix and scoring above 1.0) that a message classified as spam must receive to be auto-learned as spam. Set to 0 to disable",
+     "type": {
+      "format": "unsignedInteger",
+      "max": 100,
+      "type": "number"
+     },
+     "update": "mutable"
+    },
+    "learnSpamFromTraps": {
+     "description": "Train as spam messages sent to spam trap addresses",
+     "type": {
+      "type": "boolean"
+     },
+     "update": "mutable"
+    },
+    "minHamSamples": {
+     "description": "Minimum number of ham samples required for training",
+     "type": {
+      "format": "unsignedInteger",
+      "max": 10000,
+      "min": 1,
+      "type": "number"
+     },
+     "update": "mutable"
+    },
+    "minSpamSamples": {
+     "description": "Minimum number of spam samples required for training",
+     "type": {
+      "format": "unsignedInteger",
+      "max": 10000,
+      "min": 1,
+      "type": "number"
+     },
+     "update": "mutable"
+    },
+    "model": {
+     "description": "The spam classifier model to use.",
+     "type": {
+      "objectName": "x:SpamClassifierModel",
+      "type": "object"
+     },
+     "update": "mutable"
+    },
+    "reservoirCapacity": {
+     "description": "The capacity of the training sample reservoir",
+     "type": {
+      "format": "unsignedInteger",
+      "max": 100000,
+      "min": 100,
+      "type": "number"
+     },
+     "update": "mutable"
+    },
+    "trainInterval": {
+     "description": "How often to train the spam classifier",
+     "type": {
+      "format": "duration",
+      "nullable": true,
+      "type": "number"
+     },
+     "update": "mutable"
+    }
+   }
+  },
+  "x:SpamClassifierFtrlCcfh": {
+   "properties": {
+    "featureL2Normalize": {
+     "description": "Whether to L2-normalize feature values in the spam classifier",
+     "type": {
+      "type": "boolean"
+     },
+     "update": "mutable"
+    },
+    "featureLogScale": {
+     "description": "Whether to apply sublinear scaling to feature values in the spam classifier",
+     "type": {
+      "type": "boolean"
+     },
+     "update": "mutable"
+    },
+    "indicatorParameters": {
+     "description": "Hyperparameters for the indicator features in the FTRL-CCFH model",
+     "type": {
+      "objectName": "x:FtrlParameters",
+      "type": "object"
+     },
+     "update": "mutable"
+    },
+    "parameters": {
+     "description": "Hyperparameters for the FTRL-FH model",
+     "type": {
+      "objectName": "x:FtrlParameters",
+      "type": "object"
+     },
+     "update": "mutable"
+    }
+   }
+  },
+  "x:SpamClassifierFtrlFh": {
+   "properties": {
+    "featureL2Normalize": {
+     "description": "Whether to L2-normalize feature values in the spam classifier",
+     "type": {
+      "type": "boolean"
+     },
+     "update": "mutable"
+    },
+    "featureLogScale": {
+     "description": "Whether to apply sublinear scaling to feature values in the spam classifier",
+     "type": {
+      "type": "boolean"
+     },
+     "update": "mutable"
+    },
+    "parameters": {
+     "description": "Hyperparameters for the FTRL-FH model",
+     "type": {
+      "objectName": "x:FtrlParameters",
+      "type": "object"
+     },
+     "update": "mutable"
+    }
+   }
+  },
+  "x:SpamSettings": {
+   "properties": {
+    "enable": {
+     "description": "Whether to enable the spam filter",
+     "type": {
+      "type": "boolean"
+     },
+     "update": "mutable"
+    },
+    "greylistFor": {
+     "description": "How long a sender and recipient pair is remembered after its first delivery attempt was deferred. Retries for the same pair within this period are accepted; once it expires, the pair is greylisted again. Only applies to unauthenticated sessions. Disabled when unset.",
+     "type": {
+      "format": "duration",
+      "nullable": true,
+      "type": "number"
+     },
+     "update": "mutable"
+    },
+    "maxAttachmentText": {
+     "description": "Maximum amount of text analysed from each non-body text part, such as text attachments",
+     "type": {
+      "format": "size",
+      "max": 16777216,
+      "min": 1024,
+      "type": "number"
+     },
+     "update": "mutable"
+    },
+    "maxBodyText": {
+     "description": "Maximum amount of text analysed from each body text part, the rest is ignored",
+     "type": {
+      "format": "size",
+      "max": 16777216,
+      "min": 1024,
+      "type": "number"
+     },
+     "update": "mutable"
+    },
+    "maxMessageText": {
+     "description": "Maximum amount of text analysed per message across all parts",
+     "type": {
+      "format": "size",
+      "max": 67108864,
+      "min": 1024,
+      "type": "number"
+     },
+     "update": "mutable"
+    },
+    "maxRedirectUrls": {
+     "description": "Maximum number of URL redirector requests sent per message; cached results do not count towards this limit",
+     "type": {
+      "format": "unsignedInteger",
+      "max": 1000,
+      "type": "number"
+     },
+     "update": "mutable"
+    },
+    "redirectCacheTtl": {
+     "description": "Time to cache the destination of a resolved URL redirect",
+     "type": {
+      "format": "duration",
+      "type": "number"
+     },
+     "update": "mutable"
+    },
+    "redirectTimeout": {
+     "description": "Time after which a URL redirector request is considered failed",
+     "type": {
+      "format": "duration",
+      "type": "number"
+     },
+     "update": "mutable"
+    },
+    "scoreDiscard": {
+     "description": "Discard messages with a score at or above this threshold. Set to 0 or below to disable; rejection takes precedence",
+     "type": {
+      "format": "float",
+      "max": 100,
+      "min": -100,
+      "type": "number"
+     },
+     "update": "mutable"
+    },
+    "scoreReject": {
+     "description": "Reject messages with a score at or above this threshold. Set to 0 or below to disable",
+     "type": {
+      "format": "float",
+      "max": 100,
+      "min": -100,
+      "type": "number"
+     },
+     "update": "mutable"
+    },
+    "scoreSpam": {
+     "description": "Mark as Spam messages with a score at or above this threshold",
+     "type": {
+      "format": "float",
+      "max": 100,
+      "min": -100,
+      "type": "number"
+     },
+     "update": "mutable"
+    },
+    "spamFilterRulesUrl": {
+     "description": "URL to download spam filter rules from",
+     "type": {
+      "format": "uri",
+      "nullable": true,
+      "type": "string"
+     },
+     "update": "mutable"
+    },
+    "trustContacts": {
+     "description": "Never classify messages as spam if they are sent from addresses present in the user's address book.",
+     "type": {
+      "type": "boolean"
+     },
+     "update": "mutable"
+    },
+    "trustReplies": {
+     "description": "Never classify messages as spam if they are replies to messages sent by the recipient.",
+     "type": {
+      "type": "boolean"
+     },
+     "update": "mutable"
+    }
+   }
+  },
+  "x:SpamTrainingSample": {
+   "properties": {
+    "accountId": {
+     "description": "Identifier of the account associated with this training sample",
+     "type": {
+      "nullable": true,
+      "objectName": "x:Account",
+      "type": "objectId"
+     },
+     "update": "immutable"
+    },
+    "blobId": {
+     "description": "Reference to the stored message content",
+     "type": {
+      "type": "blobId"
+     },
+     "update": "immutable"
+    },
+    "deleteAfterUse": {
+     "description": "Indicates whether the training sample should be deleted after being used for training",
+     "type": {
+      "type": "boolean"
+     },
+     "update": "immutable"
+    },
+    "expiresAt": {
+     "description": "Timestamp when the training sample is scheduled to expire",
+     "type": {
+      "type": "utcDateTime"
+     },
+     "update": "serverSet"
+    },
+    "from": {
+     "description": "Email address of the sender of the message associated with this training sample",
+     "type": {
+      "format": "emailAddress",
+      "type": "string"
+     },
+     "update": "serverSet"
+    },
+    "isSpam": {
+     "description": "Indicates whether the sample is spam (true) or ham (false)",
+     "type": {
+      "type": "boolean"
+     },
+     "update": "immutable"
+    },
+    "subject": {
+     "description": "Subject of the message associated with this training sample",
+     "type": {
+      "format": "string",
+      "type": "string"
+     },
+     "update": "serverSet"
+    }
+   }
+  },
   "x:SubAddressingCustom": {
    "properties": {
     "customRule": {
@@ -8390,6 +12723,328 @@
      "type": {
       "objectName": "x:Expression",
       "type": "object"
+     },
+     "update": "mutable"
+    }
+   }
+  },
+  "x:TlsExternalReport": {
+   "properties": {
+    "expiresAt": {
+     "description": "When the report is scheduled to be deleted",
+     "type": {
+      "type": "utcDateTime"
+     },
+     "update": "mutable"
+    },
+    "from": {
+     "description": "Email address of the report sender",
+     "type": {
+      "format": "emailAddress",
+      "type": "string"
+     },
+     "update": "mutable"
+    },
+    "memberTenantId": {
+     "description": "Identifier for the tenant this report belongs to",
+     "enterprise": true,
+     "type": {
+      "nullable": true,
+      "objectName": "x:Tenant",
+      "type": "objectId"
+     },
+     "update": "mutable"
+    },
+    "receivedAt": {
+     "description": "When the report email was received",
+     "type": {
+      "type": "utcDateTime"
+     },
+     "update": "mutable"
+    },
+    "report": {
+     "description": "TLS report content",
+     "type": {
+      "objectName": "x:TlsReport",
+      "type": "object"
+     },
+     "update": "mutable"
+    },
+    "subject": {
+     "description": "Subject line of the report email",
+     "type": {
+      "format": "string",
+      "type": "string"
+     },
+     "update": "mutable"
+    },
+    "to": {
+     "description": "List of recipient email addresses",
+     "type": {
+      "class": {
+       "format": "emailAddress",
+       "type": "string"
+      },
+      "type": "set"
+     },
+     "update": "mutable"
+    }
+   }
+  },
+  "x:TlsFailureDetails": {
+   "properties": {
+    "additionalInformation": {
+     "description": "Additional context about the failure",
+     "type": {
+      "format": "string",
+      "nullable": true,
+      "type": "string"
+     },
+     "update": "mutable"
+    },
+    "failedSessionCount": {
+     "description": "Number of sessions that failed with this error",
+     "type": {
+      "format": "unsignedInteger",
+      "type": "number"
+     },
+     "update": "mutable"
+    },
+    "failureReasonCode": {
+     "description": "Error code or reason string for the failure",
+     "type": {
+      "format": "string",
+      "nullable": true,
+      "type": "string"
+     },
+     "update": "mutable"
+    },
+    "receivingIp": {
+     "description": "IP address of the receiving mail server",
+     "type": {
+      "format": "ipAddress",
+      "nullable": true,
+      "type": "string"
+     },
+     "update": "mutable"
+    },
+    "receivingMxHelo": {
+     "description": "HELO/EHLO string of the receiving mail server",
+     "type": {
+      "format": "string",
+      "nullable": true,
+      "type": "string"
+     },
+     "update": "mutable"
+    },
+    "receivingMxHostname": {
+     "description": "Hostname of the receiving mail server",
+     "type": {
+      "format": "string",
+      "nullable": true,
+      "type": "string"
+     },
+     "update": "mutable"
+    },
+    "resultType": {
+     "description": "Type of failure encountered",
+     "type": {
+      "enumName": "TlsResultType",
+      "type": "enum"
+     },
+     "update": "mutable"
+    },
+    "sendingMtaIp": {
+     "description": "IP address of the sending mail server",
+     "type": {
+      "format": "ipAddress",
+      "nullable": true,
+      "type": "string"
+     },
+     "update": "mutable"
+    }
+   }
+  },
+  "x:TlsInternalReport": {
+   "properties": {
+    "createdAt": {
+     "description": "When the report was created",
+     "type": {
+      "type": "utcDateTime"
+     },
+     "update": "mutable"
+    },
+    "deliverAt": {
+     "description": "When the report is scheduled to be delivered",
+     "type": {
+      "type": "utcDateTime"
+     },
+     "update": "mutable"
+    },
+    "domain": {
+     "description": "Domain this report is associated with",
+     "type": {
+      "format": "string",
+      "type": "string"
+     },
+     "update": "mutable"
+    },
+    "httpRua": {
+     "description": "Reporting URIs from the TLS policy",
+     "type": {
+      "class": {
+       "format": "uri",
+       "type": "string"
+      },
+      "type": "set"
+     },
+     "update": "mutable"
+    },
+    "mailRua": {
+     "description": "Reporting email addresses from the TLS policy",
+     "type": {
+      "class": {
+       "format": "emailAddress",
+       "type": "string"
+      },
+      "type": "set"
+     },
+     "update": "mutable"
+    },
+    "policyIdentifiers": {
+     "description": "Identifiers for the TLS policies that generated this report",
+     "type": {
+      "class": {
+       "format": "text",
+       "type": "string"
+      },
+      "type": "set"
+     },
+     "update": "mutable"
+    },
+    "report": {
+     "description": "TLS report content",
+     "type": {
+      "objectName": "x:TlsReport",
+      "type": "object"
+     },
+     "update": "mutable"
+    }
+   }
+  },
+  "x:TlsReport": {
+   "properties": {
+    "contactInfo": {
+     "description": "Contact information for the reporting organization",
+     "type": {
+      "format": "string",
+      "nullable": true,
+      "type": "string"
+     },
+     "update": "mutable"
+    },
+    "dateRangeEnd": {
+     "description": "End of the reporting period",
+     "type": {
+      "type": "utcDateTime"
+     },
+     "update": "mutable"
+    },
+    "dateRangeStart": {
+     "description": "Start of the reporting period",
+     "type": {
+      "type": "utcDateTime"
+     },
+     "update": "mutable"
+    },
+    "organizationName": {
+     "description": "Name of the organization that generated the report",
+     "type": {
+      "format": "string",
+      "nullable": true,
+      "type": "string"
+     },
+     "update": "mutable"
+    },
+    "policies": {
+     "description": "Policy evaluation results for each domain",
+     "type": {
+      "objectName": "x:TlsReportPolicy",
+      "type": "objectList"
+     },
+     "update": "mutable"
+    },
+    "reportId": {
+     "description": "Unique identifier for this report",
+     "type": {
+      "format": "string",
+      "type": "string"
+     },
+     "update": "mutable"
+    }
+   }
+  },
+  "x:TlsReportPolicy": {
+   "properties": {
+    "failureDetails": {
+     "description": "Details of TLS failures encountered",
+     "type": {
+      "objectName": "x:TlsFailureDetails",
+      "type": "objectList"
+     },
+     "update": "mutable"
+    },
+    "mxHosts": {
+     "description": "MX hostnames covered by the policy",
+     "type": {
+      "class": {
+       "format": "string",
+       "type": "string"
+      },
+      "type": "set"
+     },
+     "update": "mutable"
+    },
+    "policyDomain": {
+     "description": "Domain the policy applies to",
+     "type": {
+      "format": "string",
+      "type": "string"
+     },
+     "update": "mutable"
+    },
+    "policyStrings": {
+     "description": "Raw policy strings as retrieved",
+     "type": {
+      "class": {
+       "format": "string",
+       "type": "string"
+      },
+      "type": "set"
+     },
+     "update": "mutable"
+    },
+    "policyType": {
+     "description": "Type of TLS policy that was evaluated",
+     "type": {
+      "enumName": "TlsPolicyType",
+      "type": "enum"
+     },
+     "update": "mutable"
+    },
+    "totalFailedSessions": {
+     "description": "Number of sessions that failed TLS establishment",
+     "type": {
+      "format": "unsignedInteger",
+      "type": "number"
+     },
+     "update": "mutable"
+    },
+    "totalSuccessfulSessions": {
+     "description": "Number of sessions that successfully established TLS",
+     "type": {
+      "format": "unsignedInteger",
+      "type": "number"
      },
      "update": "mutable"
     }
@@ -8559,20 +13214,62 @@
   "x:Account": {
    "description": "Defines a user or group account for authentication and email access."
   },
+  "x:AcmeProvider": {
+   "description": "Defines an ACME provider for automatic TLS certificate management."
+  },
+  "x:AllowedIp": {
+   "description": "Defines an allowed IP address or network range."
+  },
   "x:ApiKey": {
    "description": "API key credential for programmatic access."
   },
   "x:AppPassword": {
    "description": "App password credential for programmatic access."
   },
+  "x:BlockedIp": {
+   "description": "Defines a blocked IP address or network range."
+  },
+  "x:BlockedSender": {
+   "description": "A sender whose mail goes to the Junk folder."
+  },
+  "x:Certificate": {
+   "description": "Defines a TLS certificate and its associated private key."
+  },
   "x:DkimSignature": {
    "description": "Defines a DKIM signature used to sign outgoing email messages."
+  },
+  "x:DmarcExternalReport": {
+   "description": "Stores a DMARC aggregate report received from an external source."
+  },
+  "x:DmarcInternalReport": {
+   "description": "Stores an outbound DMARC aggregate report pending delivery."
   },
   "x:Domain": {
    "description": "Defines an email domain and its DNS, DKIM, and TLS certificate settings."
   },
+  "x:Log": {
+   "description": "Represents a server log entry."
+  },
   "x:QueuedMessage": {
    "description": "Represents a queued email message pending delivery."
+  },
+  "x:SafeSender": {
+   "description": "A trusted sender whose mail is not moved to the Junk folder."
+  },
+  "x:SpamClassifier": {
+   "description": "Configures the spam classifier model, training parameters, and auto-learning settings."
+  },
+  "x:SpamSettings": {
+   "description": "Configures global spam filter thresholds, greylisting, and trust settings."
+  },
+  "x:SpamTrainingSample": {
+   "description": "Stores an email sample used for spam classifier training."
+  },
+  "x:TlsExternalReport": {
+   "description": "Stores a TLS aggregate report received from an external source."
+  },
+  "x:TlsInternalReport": {
+   "description": "Stores an outbound TLS aggregate report pending delivery."
   }
  },
  "schemas": {
@@ -8593,6 +13290,14 @@
     }
    ]
   },
+  "x:AcmeProvider": {
+   "schemaName": "x:AcmeProvider",
+   "type": "single"
+  },
+  "x:AllowedIp": {
+   "schemaName": "x:AllowedIp",
+   "type": "single"
+  },
   "x:ApiKey": {
    "schemaName": "x:ApiKey",
    "type": "single"
@@ -8603,6 +13308,18 @@
   },
   "x:AutomaticBooking": {
    "schemaName": "x:AutomaticBooking",
+   "type": "single"
+  },
+  "x:BlockedIp": {
+   "schemaName": "x:BlockedIp",
+   "type": "single"
+  },
+  "x:BlockedSender": {
+   "schemaName": "x:BlockedSender",
+   "type": "single"
+  },
+  "x:Certificate": {
+   "schemaName": "x:Certificate",
    "type": "single"
   },
   "x:CertificateManagement": {
@@ -8719,6 +13436,38 @@
     }
    ]
   },
+  "x:DmarcDkimResult": {
+   "schemaName": "x:DmarcDkimResult",
+   "type": "single"
+  },
+  "x:DmarcExtension": {
+   "schemaName": "x:DmarcExtension",
+   "type": "single"
+  },
+  "x:DmarcExternalReport": {
+   "schemaName": "x:DmarcExternalReport",
+   "type": "single"
+  },
+  "x:DmarcInternalReport": {
+   "schemaName": "x:DmarcInternalReport",
+   "type": "single"
+  },
+  "x:DmarcPolicyOverrideReason": {
+   "schemaName": "x:DmarcPolicyOverrideReason",
+   "type": "single"
+  },
+  "x:DmarcReport": {
+   "schemaName": "x:DmarcReport",
+   "type": "single"
+  },
+  "x:DmarcReportRecord": {
+   "schemaName": "x:DmarcReportRecord",
+   "type": "single"
+  },
+  "x:DmarcSpfResult": {
+   "schemaName": "x:DmarcSpfResult",
+   "type": "single"
+  },
   "x:DnsManagement": {
    "type": "multiple",
    "variants": [
@@ -8767,8 +13516,16 @@
    "schemaName": "x:ExpressionMatch",
    "type": "single"
   },
+  "x:FtrlParameters": {
+   "schemaName": "x:FtrlParameters",
+   "type": "single"
+  },
   "x:GroupAccount": {
    "schemaName": "x:GroupAccount",
+   "type": "single"
+  },
+  "x:Log": {
+   "schemaName": "x:Log",
    "type": "single"
   },
   "x:PasskeyCredential": {
@@ -8797,6 +13554,27 @@
   },
   "x:PermissionsList": {
    "schemaName": "x:PermissionsList",
+   "type": "single"
+  },
+  "x:PublicText": {
+   "type": "multiple",
+   "variants": [
+    {
+     "name": "Text",
+     "schemaName": "x:PublicTextValue"
+    },
+    {
+     "name": "EnvironmentVariable",
+     "schemaName": "x:SecretKeyEnvironmentVariable"
+    },
+    {
+     "name": "File",
+     "schemaName": "x:SecretKeyFile"
+    }
+   ]
+  },
+  "x:PublicTextValue": {
+   "schemaName": "x:PublicTextValue",
    "type": "single"
   },
   "x:QueueExpiry": {
@@ -8876,6 +13654,10 @@
     }
    ]
   },
+  "x:SafeSender": {
+   "schemaName": "x:SafeSender",
+   "type": "single"
+  },
   "x:SecondaryCredential": {
    "schemaName": "x:SecondaryCredential",
    "type": "single"
@@ -8913,6 +13695,42 @@
    "schemaName": "x:ServerResponse",
    "type": "single"
   },
+  "x:SpamClassifier": {
+   "schemaName": "x:SpamClassifier",
+   "type": "single"
+  },
+  "x:SpamClassifierFtrlCcfh": {
+   "schemaName": "x:SpamClassifierFtrlCcfh",
+   "type": "single"
+  },
+  "x:SpamClassifierFtrlFh": {
+   "schemaName": "x:SpamClassifierFtrlFh",
+   "type": "single"
+  },
+  "x:SpamClassifierModel": {
+   "type": "multiple",
+   "variants": [
+    {
+     "name": "FtrlFh",
+     "schemaName": "x:SpamClassifierFtrlFh"
+    },
+    {
+     "name": "FtrlCcfh",
+     "schemaName": "x:SpamClassifierFtrlCcfh"
+    },
+    {
+     "name": "Disabled"
+    }
+   ]
+  },
+  "x:SpamSettings": {
+   "schemaName": "x:SpamSettings",
+   "type": "single"
+  },
+  "x:SpamTrainingSample": {
+   "schemaName": "x:SpamTrainingSample",
+   "type": "single"
+  },
   "x:SubAddressing": {
    "type": "multiple",
    "variants": [
@@ -8930,6 +13748,26 @@
   },
   "x:SubAddressingCustom": {
    "schemaName": "x:SubAddressingCustom",
+   "type": "single"
+  },
+  "x:TlsExternalReport": {
+   "schemaName": "x:TlsExternalReport",
+   "type": "single"
+  },
+  "x:TlsFailureDetails": {
+   "schemaName": "x:TlsFailureDetails",
+   "type": "single"
+  },
+  "x:TlsInternalReport": {
+   "schemaName": "x:TlsInternalReport",
+   "type": "single"
+  },
+  "x:TlsReport": {
+   "schemaName": "x:TlsReport",
+   "type": "single"
+  },
+  "x:TlsReportPolicy": {
+   "schemaName": "x:TlsReportPolicy",
    "type": "single"
   },
   "x:UserAccount": {
