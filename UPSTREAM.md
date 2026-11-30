@@ -56,6 +56,7 @@ files is `fetch("http://localhost:54321")` in `.claude/scripts/apply-migrations.
 | Item | Decision | Reason |
 |---|---|---|
 | `renderRuntimeConfig.ts` and its test | Kept | Renders `config.js` from `VITE_*` variables; local file output; reworked in U1 and U2 |
+| `sonnerStylesheet.ts` and its test | Kept | Added by UL0-4: build plugin that stops Sonner injecting an unnonced `<style>` (blocked by the CSP); the CSS ships as a stylesheet from `self`; no network |
 | `generate-registry.mjs` | Kept | Generates `registry.json` locally for the pre-commit hook; no network |
 | `smoke.ts` | Kept | Added by D1: post-deploy smoke check of `/healthz` and `/openapi.json` on the deployed service; reads only the target URL given to it |
 | `gen-stalwart.ts` | Added | Added by K1: generates the Stalwart administration types from the committed schema file; reads and writes local files only, no network |
