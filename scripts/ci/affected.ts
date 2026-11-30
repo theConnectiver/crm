@@ -329,6 +329,10 @@ if (import.meta.main) {
     return at === -1 ? undefined : args[at + 1];
   };
   if (command === "plan") {
+    if (option("--base")?.trim() === "") {
+      console.error("affected.ts: --base was given an empty revision");
+      process.exit(1);
+    }
     const plan = planFromGit(option("--base"));
     const json = `${JSON.stringify(plan, null, 2)}\n`;
     writeFileSync(option("--out") ?? "affected-plan.json", json);
