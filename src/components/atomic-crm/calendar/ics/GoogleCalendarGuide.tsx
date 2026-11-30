@@ -7,8 +7,11 @@ export const GoogleCalendarGuide = () => {
     translate(`crm.ics_feed.guide.${key}`, { _ });
 
   return (
-    <section className="flex flex-col gap-2" aria-labelledby="ics-guide">
-      <h2 id="ics-guide" className="text-lg font-semibold">
+    <section
+      className="flex flex-col gap-2 border-t pt-5"
+      aria-labelledby="ics-guide"
+    >
+      <h2 id="ics-guide" className="text-base font-semibold">
         {t("title", "Subscribe from Google Calendar")}
       </h2>
       <ol className="list-decimal pl-5 text-sm flex flex-col gap-1">

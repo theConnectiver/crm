@@ -25,12 +25,12 @@ export const PhoneGuide = ({ email }: { email?: string }) => {
   const user = email ?? t("your_email", "your e-mail address");
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-5">
       <div>
-        <h2 className="text-lg font-semibold">
+        <h2 className="text-base font-semibold">
           {t("title", "Set up a phone")}
         </h2>
-        <p className="text-sm text-muted-foreground mt-1">
+        <p className="text-sm text-muted-foreground mt-1 max-w-[520px]">
           {t(
             "intro",
             "Use the e-mail address below as user name and an app password, never your usual password.",
@@ -38,8 +38,11 @@ export const PhoneGuide = ({ email }: { email?: string }) => {
         </p>
       </div>
 
-      <section className="flex flex-col gap-2" aria-labelledby="guide-login">
-        <h3 id="guide-login" className="font-medium">
+      <section
+        className="flex flex-col gap-2 border-t pt-5"
+        aria-labelledby="guide-login"
+      >
+        <h3 id="guide-login" className="text-base font-semibold">
           {t("login_title", "Login for every account")}
         </h3>
         <dl className="text-sm flex flex-col gap-1">
@@ -51,8 +54,11 @@ export const PhoneGuide = ({ email }: { email?: string }) => {
         </dl>
       </section>
 
-      <section className="flex flex-col gap-2" aria-labelledby="guide-apple">
-        <h3 id="guide-apple" className="font-medium">
+      <section
+        className="flex flex-col gap-2 border-t pt-5"
+        aria-labelledby="guide-apple"
+      >
+        <h3 id="guide-apple" className="text-base font-semibold">
           {t("apple_title", "iPhone and iPad")}
         </h3>
         <ol className="list-decimal pl-5 text-sm flex flex-col gap-1">
@@ -74,8 +80,11 @@ export const PhoneGuide = ({ email }: { email?: string }) => {
         </ol>
       </section>
 
-      <section className="flex flex-col gap-2" aria-labelledby="guide-android">
-        <h3 id="guide-android" className="font-medium">
+      <section
+        className="flex flex-col gap-2 border-t pt-5"
+        aria-labelledby="guide-android"
+      >
+        <h3 id="guide-android" className="text-base font-semibold">
           {t("android_title", "Android")}
         </h3>
         <ol className="list-decimal pl-5 text-sm flex flex-col gap-1">
@@ -97,8 +106,11 @@ export const PhoneGuide = ({ email }: { email?: string }) => {
         </ol>
       </section>
 
-      <section className="flex flex-col gap-2" aria-labelledby="guide-hosts">
-        <h3 id="guide-hosts" className="font-medium">
+      <section
+        className="flex flex-col gap-2 border-t pt-5"
+        aria-labelledby="guide-hosts"
+      >
+        <h3 id="guide-hosts" className="text-base font-semibold">
           {t("hosts_title", "Hosts and paths")}
         </h3>
         <dl className="text-sm flex flex-col gap-1">
