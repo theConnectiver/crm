@@ -19,6 +19,20 @@ export type AdminRequest = {
   body: unknown;
 };
 
+/** What the fake "generates": about 392 characters for RSA, 44 for Ed25519, like the real ones. */
+export function fixturePublicKey(
+  type: string,
+  selector: string,
+  domainId: string,
+  id: string,
+): string {
+  const seed = Buffer.from(`fixture:${selector}:${domainId}:${id}:`).toString(
+    "base64",
+  );
+  const length = type === "Dkim1Ed25519Sha256" ? 44 : 392;
+  return seed.repeat(Math.ceil(length / seed.length)).slice(0, length);
+}
+
 export const FAKE_ADMIN_KEY = "adm-key-Qx7.v2_Lm9+secretvalue/Zz=";
 
 export async function startFakeAdminServer(
@@ -27,6 +41,7 @@ export async function startFakeAdminServer(
   const key = options.key ?? FAKE_ADMIN_KEY;
   const store = new Map<string, Map<string, Obj>>([
     ["x:Domain", new Map([[domainFixture.id, structuredClone(domainFixture)]])],
+    ["x:DkimSignature", new Map()],
     [
       "x:Account",
       new Map([[accountFixture.id, structuredClone(accountFixture)]]),
@@ -43,6 +58,7 @@ export async function startFakeAdminServer(
   let nextId = 100;
   // Fault injection, consumed one request at a time.
   const faults: number[] = [];
+  const destroyFaults: number[] = [];
 
   // App passwords belong to one account: one collection per account id.
   const collection = (name: string, accountId?: unknown) => {
@@ -53,6 +69,42 @@ export async function startFakeAdminServer(
     return c;
   };
   let secrets = 0;
+
+  // What the server fills in on a create, as far as the CRM reads it. A DKIM
+  // key pair is "generated": the public key is derived from the selector.
+  function defaultsFor(
+    name: string,
+    id: string,
+    value: Record<string, unknown>,
+  ) {
+    const createdAt = "2026-11-30T08:00:00Z";
+    if (name === "x:Domain") {
+      return {
+        aliases: {},
+        description: null,
+        enable: true,
+        createdAt,
+        dnsZoneFile: "",
+      };
+    }
+    if (name === "x:DkimSignature") {
+      return {
+        createdAt,
+        stage: "active",
+        publicKey: fixturePublicKey(
+          String(value["@type"]),
+          String(value.selector),
+          String(value.domainId),
+          id,
+        ),
+        privateKey: {
+          "@type": "Text",
+          secret: "-----BEGIN FIXTURE PRIVATE KEY-----",
+        },
+      };
+    }
+    return {};
+  }
 
   function call(method: string, args: Record<string, unknown>) {
     const [name, op] = method.split("/") as [string, string];
@@ -106,6 +158,16 @@ export async function startFakeAdminServer(
           };
           continue;
         }
+        if (
+          name === "x:Domain" &&
+          [...objects.values()].some((o) => o.name === value.name)
+        ) {
+          notCreated[cid] = {
+            type: "alreadyExists",
+            description: "Domain already exists",
+          };
+          continue;
+        }
         const id = `n${nextId++}`;
         if (name === "x:AppPassword") {
           // The server makes the secret and shows it in this answer only.
@@ -115,8 +177,18 @@ export async function startFakeAdminServer(
           created[cid] = { id, secret, createdAt };
           continue;
         }
-        objects.set(id, { ...value, id });
+        objects.set(id, { ...defaultsFor(name, id, value), ...value, id });
         created[cid] = { id };
+      }
+      const updated: Record<string, null> = {};
+      for (const [id, patch] of Object.entries(
+        (args.update ?? {}) as Record<string, Record<string, unknown>>,
+      )) {
+        const found = objects.get(id);
+        if (found) {
+          objects.set(id, { ...found, ...patch });
+          updated[id] = null;
+        }
       }
       const destroyed: string[] = [];
       const notDestroyed: Record<string, unknown> = {};
@@ -131,6 +203,7 @@ export async function startFakeAdminServer(
           oldState: "s1",
           newState: "s2",
           created,
+          updated,
           notCreated,
           destroyed,
           notDestroyed,
@@ -157,7 +230,10 @@ export async function startFakeAdminServer(
         res.writeHead(status, { "content-type": "application/json" });
         res.end(JSON.stringify(payload));
       };
-      const fault = faults.shift();
+      const destroying =
+        body !== null && JSON.stringify(body).includes('"destroy"');
+      const fault =
+        (destroying ? destroyFaults.shift() : undefined) ?? faults.shift();
       if (fault !== undefined) return send(fault, { error: "injected" });
       if (given !== `Bearer ${key}`) {
         authFailures += 1;
@@ -220,6 +296,10 @@ export async function startFakeAdminServer(
     /** Answer the next requests with these HTTP statuses. */
     fail(...statuses: number[]) {
       faults.push(...statuses);
+    },
+    /** Answer the next destroy calls with these HTTP statuses. */
+    failDestroy(...statuses: number[]) {
+      destroyFaults.push(...statuses);
     },
     close: () =>
       new Promise<void>((resolve) => {

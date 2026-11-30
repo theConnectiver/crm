@@ -7,12 +7,14 @@ import {
   Users,
 } from "lucide-react";
 import { CanAccess, useTranslate, useUserMenu } from "ra-core";
+import { CONTACTS_MODULE_PATH } from "../contactsModule/route";
 import { Link, matchPath, useLocation } from "react-router";
 import { RefreshButton } from "@/components/admin/refresh-button";
 import { ThemeModeToggle } from "@/components/admin/theme-mode-toggle";
 import { UserMenu } from "@/components/admin/user-menu";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 
+import { useIsSuperAdmin } from "../admin";
 import { useConfigurationContext } from "../root/ConfigurationContext";
 import { ImportPage } from "../misc/ImportPage";
 import { ChangelogPage } from "../misc/ChangelogPage";
@@ -22,6 +24,7 @@ const Header = () => {
   const { darkModeLogo, lightModeLogo, title } = useConfigurationContext();
   const location = useLocation();
   const translate = useTranslate();
+  const isSuperAdmin = useIsSuperAdmin();
 
   let currentPath: string | boolean = "/";
   if (matchPath("/", location.pathname)) {
@@ -32,6 +35,8 @@ const Header = () => {
     currentPath = "/companies";
   } else if (matchPath("/deals/*", location.pathname)) {
     currentPath = "/deals";
+  } else if (matchPath("/administration/*", location.pathname)) {
+    currentPath = "/administration";
   } else {
     currentPath = false;
   }
@@ -73,6 +78,11 @@ const Header = () => {
                     isActive={currentPath === "/contacts"}
                   />
                   <NavigationTab
+                    label={translate("crm.contacts_module.nav")}
+                    to={CONTACTS_MODULE_PATH}
+                    isActive={currentPath === CONTACTS_MODULE_PATH}
+                  />
+                  <NavigationTab
                     label={translate("resources.companies.name", {
                       smart_count: 2,
                     })}
@@ -86,6 +96,13 @@ const Header = () => {
                     to="/deals"
                     isActive={currentPath === "/deals"}
                   />
+                  {isSuperAdmin ? (
+                    <NavigationTab
+                      label={translate("crm.admin.menu")}
+                      to="/administration"
+                      isActive={currentPath === "/administration"}
+                    />
+                  ) : null}
                 </nav>
               </div>
               <div className="flex items-center">

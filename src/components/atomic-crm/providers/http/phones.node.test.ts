@@ -20,8 +20,10 @@ const OTHER = "bob@example.test";
 beforeAll(async () => {
   stalwart = await startFakeAdminServer();
   server = await startTestServer({
-    STALWART_INTERNAL_URL: stalwart.origin,
-    STALWART_ADMIN_KEY: stalwart.key,
+    extraEnv: {
+      STALWART_INTERNAL_URL: stalwart.origin,
+      STALWART_ADMIN_KEY: stalwart.key,
+    },
   });
   server.seedUser(ME);
   server.seedUser(OTHER);

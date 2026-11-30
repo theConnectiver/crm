@@ -25,6 +25,7 @@ import {
 } from "./security/index.ts";
 import { createEgressFetch } from "./net/egress.ts";
 import { registerOpenApi, trackRoutes, type RouteRecord } from "./openapi.ts";
+import { adminRoutes } from "./admin/index.ts";
 import { attachmentsRoutes } from "./attachments/routes.ts";
 import { removePartialUploads } from "./attachments/files.ts";
 import { recordsRoutes } from "./records/routes.ts";
@@ -209,6 +210,7 @@ export async function buildApp({
   await app.register(metaRoutes, { db, actorOf });
   await app.register(syncRoutes, { mirror });
   await app.register(appPasswordRoutes, { db });
+  await app.register(adminRoutes, { db, actorOf });
   await app.register(calendarRoutes, { db });
   registerOpenApi(app);
   if (config.staticDir)
