@@ -27,6 +27,7 @@ import {
 import { createEgressFetch } from "./net/egress.ts";
 import { registerOpenApi, trackRoutes, type RouteRecord } from "./openapi.ts";
 import { adminRoutes } from "./admin/index.ts";
+import type { DnsResolver } from "./admin/dns.ts";
 import { attachmentsRoutes } from "./attachments/routes.ts";
 import { removePartialUploads } from "./attachments/files.ts";
 import { recordsRoutes } from "./records/routes.ts";
@@ -71,6 +72,8 @@ export type AppDeps = {
   loginCanary?: boolean;
   /** Timeout of one Stalwart login check (default 10 s). */
   loginTimeoutMs?: number;
+  /** Resolver of the administration DNS check (SV-Server); tests replace it. */
+  dnsResolver?: DnsResolver;
   mirror?: Partial<
     Pick<MirrorOptions, "intervalMs" | "reconcileEveryMs" | "schedule">
   > & { autoStart?: boolean };
@@ -85,6 +88,7 @@ export async function buildApp({
   mirror: mirrorOptions = {},
   loginCanary = config.nodeEnv !== "test",
   loginTimeoutMs,
+  dnsResolver,
 }: AppDeps) {
   // Startup only: this process is the single writer, so no upload is live yet.
   removePartialUploads(config.attachments.dir);
@@ -232,6 +236,7 @@ export async function buildApp({
     db,
     actorOf,
     superAdminEmail: config.login.superAdminEmail,
+    dnsResolver,
   });
   await app.register(calendarRoutes, { db });
   await app.register(icsFeedRoutes, { db });

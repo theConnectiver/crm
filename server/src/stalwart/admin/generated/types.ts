@@ -616,6 +616,38 @@ export interface GroupAccountInput {
   timeZone?: TimeZone | null;
 }
 
+export interface MailingList {
+  /** List of email aliases for the mailing list */
+  aliases: Record<string, EmailAlias>;
+  /** Description of the mailing list */
+  description: string | null;
+  /** Identifier for the domain this mailing list belongs to. This is used to determine the email address of the mailing list, which is formed as name@domain. */
+  domainId: Id;
+  /** The email address of the mailing list, formed as name@domain. */
+  emailAddress: string;
+  /** Identifier for the tenant this mailing list belongs to */
+  memberTenantId: Id | null;
+  /** Name of the mailing list, typically an email address local part. */
+  name: string;
+  /** List of email addresses that are members of the mailing list */
+  recipients: Record<string, true>;
+}
+
+export interface MailingListInput {
+  /** List of email aliases for the mailing list */
+  aliases?: Record<string, EmailAliasInput>;
+  /** Description of the mailing list */
+  description?: string | null;
+  /** Identifier for the domain this mailing list belongs to. This is used to determine the email address of the mailing list, which is formed as name@domain. */
+  domainId?: Id;
+  /** Identifier for the tenant this mailing list belongs to */
+  memberTenantId?: Id | null;
+  /** Name of the mailing list, typically an email address local part. */
+  name?: string;
+  /** List of email addresses that are members of the mailing list */
+  recipients?: Record<string, true>;
+}
+
 export interface PasskeyCredential {
   /** Signature algorithm of the credential public key */
   algorithm: PasskeyAlgorithm;
@@ -1087,6 +1119,7 @@ export interface AdminObjects {
   "x:AppPassword": WithId<AppPassword>;
   "x:DkimSignature": WithId<DkimSignature>;
   "x:Domain": WithId<Domain>;
+  "x:MailingList": WithId<MailingList>;
   "x:QueuedMessage": WithId<QueuedMessage>;
 }
 
@@ -1097,9 +1130,10 @@ export interface AdminObjectInputs {
   "x:AppPassword": AppPasswordInput;
   "x:DkimSignature": DkimSignatureInput;
   "x:Domain": DomainInput;
+  "x:MailingList": MailingListInput;
   "x:QueuedMessage": QueuedMessageInput;
 }
 
 export type AdminObjectName = keyof AdminObjects;
 
-export const ADMIN_OBJECT_NAMES = ["x:Account", "x:ApiKey", "x:AppPassword", "x:DkimSignature", "x:Domain", "x:QueuedMessage"] as const satisfies readonly AdminObjectName[];
+export const ADMIN_OBJECT_NAMES = ["x:Account", "x:ApiKey", "x:AppPassword", "x:DkimSignature", "x:Domain", "x:MailingList", "x:QueuedMessage"] as const satisfies readonly AdminObjectName[];

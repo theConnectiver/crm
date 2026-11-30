@@ -7,7 +7,7 @@
 //                                                 from a full schema file
 //
 // The full schema is 1.5 MB and describes about 170 objects; the CRM needs
-// nine. `--reduce` keeps those roots and what they reference, so the committed
+// ten. `--reduce` keeps those roots and what they reference, so the committed
 // schema stays reviewable. The types are a pure function of the committed
 // schema: running the generator again must give no diff (tested).
 
@@ -25,6 +25,7 @@ export const ROOT_OBJECTS = [
   "x:AppPassword",
   "x:DkimSignature",
   "x:Domain",
+  "x:MailingList",
   "x:QueuedMessage",
 ] as const;
 
