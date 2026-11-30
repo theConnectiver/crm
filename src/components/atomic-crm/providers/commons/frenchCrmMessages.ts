@@ -418,7 +418,8 @@ export const frenchCrmMessages = {
     mail: {
       nav: "Messagerie",
       back: "Retour",
-      answer: "Options de réponse",
+      detail: "Détail du message",
+      detail_actions: "Actions sur le message",
       mailbox_switch: {
         label: "Boîte aux lettres",
       },

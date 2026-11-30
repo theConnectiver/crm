@@ -136,6 +136,26 @@ const fakeReader = (): ReaderApi => ({
   getThread: async () => ({ threadId: "t", items: [] }),
 });
 
+// Two messages in one conversation, so the thread view (rows and buttons) shows.
+const threadedReader = (): ReaderApi => ({
+  getContent: async (_acc, id) => ({
+    ...content(id, id === "m1" ? "Quote" : "Invoice"),
+    threadId: "t1",
+  }),
+  getThread: async () => ({
+    threadId: "t1",
+    items: ["m1", "m0"].map((id) => ({
+      id,
+      from: [{ name: "Ada Lovelace", email: "ada@analytical.example" }],
+      subject: "Quote",
+      preview: `Thread preview ${id}`,
+      receivedAt: "2026-01-10T10:00:00Z",
+      keywords: {},
+      hasAttachment: false,
+    })),
+  }),
+});
+
 function fakeCompose() {
   const drafts: DraftView[] = [];
   const sends: ComposeBody[] = [];
@@ -191,14 +211,20 @@ const Where = () => {
 const Module = ({
   api,
   composeApi,
+  readerApi,
   entries,
 }: {
   api: MailApi;
   composeApi?: ComposeApi;
+  readerApi?: ReaderApi;
   entries?: string[];
 }) => (
   <StoryWrapper data={{}} initialEntries={entries}>
-    <MailModule api={api} readerApi={fakeReader()} composeApi={composeApi} />
+    <MailModule
+      api={api}
+      readerApi={readerApi ?? fakeReader()}
+      composeApi={composeApi}
+    />
     <Where />
   </StoryWrapper>
 );
@@ -402,7 +428,7 @@ describe("Mail module", () => {
         .toBeVisible();
     });
 
-    it("opens the composer for a forward with the Tr: subject", async () => {
+    it("opens the composer for a forward with the forwarded-message heading", async () => {
       const screen = await render(
         <Module api={inbox()} composeApi={fakeCompose().api} />,
       );
@@ -410,9 +436,10 @@ describe("Mail module", () => {
 
       await page.getByRole("button", { name: "Forward" }).click();
 
+      // The heading is written by the app (quotedBody), not by the prefill.
       await expect
-        .element(screen.getByRole("textbox", { name: "Subject" }))
-        .toHaveValue("Tr: Quote");
+        .element(screen.getByText(/Forwarded message.*From: Ada Lovelace/))
+        .toBeVisible();
     });
 
     it("opens an empty composer from New message", async () => {
@@ -470,24 +497,149 @@ describe("Mail module", () => {
       expect(compose.drafts.at(-1)?.subject).toBe("Hello");
     });
 
-    it("on a phone shows one pane at a time and goes back from the reader to the list", async () => {
+    it("on a phone shows one pane at a time, moves focus into the reader, and on Back returns it to the subject that was open", async () => {
       await page.viewport(375, 667);
+      try {
+        const screen = await render(<Module api={inbox()} />);
+        await page.getByRole("button", { name: "Quote", exact: true }).click();
+        await expect
+          .element(screen.getByRole("heading", { name: "Quote" }))
+          .toBeVisible();
+        await expect
+          .element(screen.getByText("Preview of Quote"))
+          .not.toBeVisible();
+        await expect
+          .element(screen.getByRole("region", { name: "Message detail" }))
+          .toHaveFocus();
+
+        await page.getByRole("button", { name: "Back" }).click();
+
+        await expect
+          .element(screen.getByText("Preview of Quote"))
+          .toBeVisible();
+        await expect
+          .element(screen.getByLabelText("address"))
+          .toHaveTextContent("");
+        await expect
+          .element(screen.getByRole("button", { name: "Quote", exact: true }))
+          .toHaveFocus();
+      } finally {
+        await page.viewport(1280, 800);
+      }
+    });
+
+    it("moves focus into the reader when a message opens", async () => {
       const screen = await render(<Module api={inbox()} />);
+
+      await page.getByRole("button", { name: "Quote", exact: true }).click();
+
+      await expect
+        .element(screen.getByRole("region", { name: "Message detail" }))
+        .toHaveFocus();
+    });
+
+    it("returns focus to Reply when the reply is closed", async () => {
+      const screen = await render(
+        <Module api={inbox()} composeApi={fakeCompose().api} />,
+      );
+      await page.getByRole("button", { name: "Quote", exact: true }).click();
+      await page.getByRole("button", { name: "Reply", exact: true }).click();
+      await expect
+        .element(screen.getByRole("textbox", { name: "Subject" }))
+        .toHaveValue("Re: Quote");
+
+      await page.getByRole("button", { name: "Close" }).click();
+
+      await expect
+        .element(screen.getByRole("button", { name: "Reply", exact: true }))
+        .toHaveFocus();
+    });
+
+    it("returns focus to Reply after the reply is sent", async () => {
+      const screen = await render(
+        <Module api={inbox()} composeApi={fakeCompose().api} />,
+      );
+      await page.getByRole("button", { name: "Quote", exact: true }).click();
+      await page.getByRole("button", { name: "Reply", exact: true }).click();
+      await expect
+        .element(screen.getByRole("textbox", { name: "Subject" }))
+        .toHaveValue("Re: Quote");
+
+      await page.getByRole("button", { name: "Send" }).click();
+
+      await expect.element(screen.getByText("Message sent.")).toBeVisible();
+      await expect
+        .element(screen.getByRole("button", { name: "Reply", exact: true }))
+        .toHaveFocus();
+    });
+
+    it("returns focus to New message when the empty composer is closed", async () => {
+      const screen = await render(
+        <Module api={inbox()} composeApi={fakeCompose().api} />,
+      );
+      await page.getByRole("button", { name: "New message" }).click();
+      await expect
+        .element(screen.getByRole("textbox", { name: "Subject" }))
+        .toBeVisible();
+
+      await page.getByRole("button", { name: "Close" }).click();
+
+      await expect
+        .element(screen.getByRole("button", { name: "New message" }))
+        .toHaveFocus();
+    });
+
+    it("closes the open message when another mailbox is picked", async () => {
+      const base = inbox();
+      const api: MailApi = {
+        ...base,
+        listAccounts: async () => [
+          { accountId: "acc", email: "me@example.test" },
+          { accountId: "acc2", email: "other@example.test" },
+        ],
+      };
+      const screen = await render(<Module api={api} />);
       await page.getByRole("button", { name: "Quote", exact: true }).click();
       await expect
-        .element(screen.getByRole("heading", { name: "Quote" }))
-        .toBeVisible();
-      await expect
-        .element(screen.getByText("Preview of Quote"))
-        .not.toBeVisible();
+        .element(screen.getByLabelText("address"))
+        .toHaveTextContent("?message=m1");
 
-      await page.getByRole("button", { name: "Back" }).click();
+      await page.getByRole("combobox", { name: "Mailbox" }).click();
+      await page.getByRole("option", { name: "other@example.test" }).click();
 
-      await expect.element(screen.getByText("Preview of Quote")).toBeVisible();
       await expect
         .element(screen.getByLabelText("address"))
         .toHaveTextContent("");
-      await page.viewport(1280, 800);
+      await expect
+        .element(screen.getByRole("region", { name: "Message detail" }))
+        .not.toBeInTheDocument();
+    });
+
+    it("keeps one focus outline in the detail pane, on the pane, for a thread and for the composer", async () => {
+      const nestedRing =
+        '[class*="focus-within:ring"], input[class*="focus-visible:ring"]';
+      const screen = await render(
+        <Module
+          api={inbox()}
+          readerApi={threadedReader()}
+          composeApi={fakeCompose().api}
+        />,
+      );
+      await page.getByRole("button", { name: "Quote", exact: true }).click();
+      await expect
+        .element(screen.getByRole("region", { name: "Message detail" }))
+        .toBeVisible();
+      const pane = await screen
+        .getByRole("region", { name: "Message detail" })
+        .element();
+      await expect.element(screen.getByText("Thread preview m0")).toBeVisible();
+      expect(pane.querySelectorAll(nestedRing)).toHaveLength(0);
+
+      await page.getByRole("button", { name: "Reply", exact: true }).click();
+      await expect
+        .element(screen.getByRole("textbox", { name: "Subject" }))
+        .toBeVisible();
+      expect(pane.querySelectorAll(nestedRing)).toHaveLength(0);
     });
   });
 });

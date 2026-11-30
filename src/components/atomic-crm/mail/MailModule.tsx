@@ -5,7 +5,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { useTranslate } from "ra-core";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
 import { Card } from "@/components/ui/card";
 import { MessageActions } from "./actions/MessageActions";
@@ -82,13 +82,47 @@ export const MailModule = ({
       },
       { replace },
     );
-  const openMessage = (id: string) =>
+  // Focus follows the panes (on a phone only one shows at a time). `focusDetail`
+  // asks to move focus into the detail pane once it shows; `returnKey` names the
+  // control (`data-focus-key`) that gets focus back when the detail closes.
+  const root = useRef<HTMLDivElement>(null);
+  const detail = useRef<HTMLDivElement>(null);
+  const focusDetail = useRef(false);
+  const returnKey = useRef<string | null>(null);
+  const was = useRef({ detailOpen, composing });
+  useEffect(() => {
+    const before = was.current;
+    was.current = { detailOpen, composing };
+    if (focusDetail.current && detailOpen) {
+      focusDetail.current = false;
+      detail.current?.focus();
+      return;
+    }
+    const closed =
+      (before.composing && !composing) || (before.detailOpen && !detailOpen);
+    if (closed && returnKey.current) {
+      const key = returnKey.current;
+      returnKey.current = null;
+      root.current
+        ?.querySelector<HTMLElement>(`[data-focus-key="${CSS.escape(key)}"]`)
+        ?.focus();
+    }
+  }, [detailOpen, composing, openId]);
+  const openCompose = (value: string, key: string) => {
+    focusDetail.current = true;
+    returnKey.current = key;
+    setParam("compose", value);
+  };
+  const openMessage = (id: string) => {
+    focusDetail.current = true;
+    returnKey.current = `message:${id}`;
     setParams((previous) => {
       const next = new URLSearchParams(previous);
       next.set(MESSAGE_PARAM, id);
       next.delete("compose");
       return next;
     });
+  };
   const closeDetail = () =>
     setParams(
       (previous) => {
@@ -183,7 +217,10 @@ export const MailModule = ({
   const last = page ? page.position + page.items.length : 0;
 
   return (
-    <Card className="flex-col md:flex-row gap-0 p-0 overflow-hidden min-h-96">
+    <Card
+      ref={root}
+      className="flex-col md:flex-row gap-0 p-0 overflow-hidden min-h-96"
+    >
       <div
         className={`${detailOpen ? "hidden md:flex" : "flex"} md:w-72 shrink-0 md:border-r flex-col focus-within:ring-2 focus-within:ring-inset focus-within:ring-ring`}
       >
@@ -196,6 +233,9 @@ export const MailModule = ({
               setChosenFolder(null);
               setQ("");
               resetView();
+              // The open message and composer belong to the previous mailbox.
+              returnKey.current = null;
+              closeDetail();
             }}
           />
           <SearchBox
@@ -247,7 +287,8 @@ export const MailModule = ({
           <button
             type="button"
             disabled={accountId === null}
-            onClick={() => setParam("compose", composeParam.new)}
+            data-focus-key="compose:new"
+            onClick={() => openCompose(composeParam.new, "compose:new")}
             className={linkButton}
           >
             {translate("crm.mail_compose.title")}
@@ -353,15 +394,27 @@ export const MailModule = ({
         ) : null}
       </div>
       {detailOpen && accountId ? (
-        <div className="w-full md:w-[28rem] lg:w-1/2 shrink-0 md:border-l flex flex-col min-w-0 focus-within:ring-2 focus-within:ring-inset focus-within:ring-ring">
+        <div
+          ref={detail}
+          role="region"
+          aria-label={translate("crm.mail.detail")}
+          tabIndex={-1}
+          className="w-full md:w-[28rem] lg:w-1/2 shrink-0 md:border-l flex flex-col min-w-0 outline-none focus-within:ring-2 focus-within:ring-inset focus-within:ring-ring"
+        >
           <div
-            role="toolbar"
-            aria-label={translate("crm.mail.answer")}
+            role="group"
+            aria-label={translate("crm.mail.detail_actions")}
             className="flex flex-wrap items-center gap-1 px-3 py-2 border-b"
           >
             <button
               type="button"
-              onClick={closeDetail}
+              onClick={() => {
+                // Back lands on the subject of the message that was open.
+                returnKey.current = openId
+                  ? `message:${openId}`
+                  : "compose:new";
+                closeDetail();
+              }}
               className={`${linkButton} md:hidden`}
             >
               {translate("crm.mail.back")}
@@ -377,8 +430,12 @@ export const MailModule = ({
                   <button
                     key={mode}
                     type="button"
+                    data-focus-key={`compose:${mode}`}
                     onClick={() =>
-                      setParam("compose", composeParam.reply(mode, openId))
+                      openCompose(
+                        composeParam.reply(mode, openId),
+                        `compose:${mode}`,
+                      )
                     }
                     className={linkButton}
                   >

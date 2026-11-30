@@ -103,6 +103,7 @@ export const MessageList = ({
                   {onOpen ? (
                     <button
                       type="button"
+                      data-focus-key={`message:${m.id}`}
                       aria-current={m.id === openId ? "true" : undefined}
                       onClick={() => onOpen(m.id)}
                       className="max-w-full truncate text-left outline-none hover:underline aria-[current=true]:underline"

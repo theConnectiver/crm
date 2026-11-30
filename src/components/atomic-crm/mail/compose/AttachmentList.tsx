@@ -73,7 +73,7 @@ export const AttachmentList = ({
               </span>
               <button
                 type="button"
-                className="rounded-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+                className="rounded-sm text-muted-foreground outline-none hover:text-foreground focus-visible:bg-muted"
                 aria-label={translate("crm.mail_compose.attachments.remove", {
                   name: file.name,
                 })}
