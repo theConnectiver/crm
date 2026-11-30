@@ -448,6 +448,9 @@ describe("Mail module", () => {
 
       await page.getByRole("button", { name: "Forward" }).click();
 
+      await expect
+        .element(screen.getByRole("textbox", { name: "Subject" }))
+        .toHaveValue("Tr: Quote");
       // The heading is written by the app (quotedBody), not by the prefill.
       await expect
         .element(screen.getByText(/Forwarded message.*From: Ada Lovelace/))
@@ -531,7 +534,10 @@ describe("Mail module", () => {
           .toBeVisible();
         await expect
           .element(screen.getByLabelText("address"))
-          .toHaveTextContent("");
+          .not.toHaveTextContent("message=");
+        await expect
+          .element(screen.getByRole("region", { name: "Message detail" }))
+          .not.toBeInTheDocument();
         await expect
           .element(screen.getByRole("button", { name: "Quote", exact: true }))
           .toHaveFocus();
@@ -580,6 +586,13 @@ describe("Mail module", () => {
       await page.getByRole("button", { name: "Send" }).click();
 
       await expect.element(screen.getByText("Message sent.")).toBeVisible();
+      // Sending closes the composer like Close does: the address drops `compose`.
+      await expect
+        .element(screen.getByLabelText("address"))
+        .not.toHaveTextContent("compose=");
+      await expect
+        .element(screen.getByRole("textbox", { name: "Subject" }))
+        .not.toBeInTheDocument();
       await expect
         .element(screen.getByRole("button", { name: "Reply", exact: true }))
         .toHaveFocus();
@@ -621,7 +634,7 @@ describe("Mail module", () => {
 
       await expect
         .element(screen.getByLabelText("address"))
-        .toHaveTextContent("");
+        .not.toHaveTextContent("message=");
       await expect
         .element(screen.getByRole("region", { name: "Message detail" }))
         .not.toBeInTheDocument();

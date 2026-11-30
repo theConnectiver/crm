@@ -451,6 +451,8 @@ export const MailModule = ({
                 api={composeApi}
                 onDraftSaved={() => void refresh()}
                 onSent={() => {
+                  // ComposeHost has already dropped `compose` from the address
+                  // (same path as Close), so focus returns to the opener.
                   setSent(true);
                   void refresh();
                 }}
