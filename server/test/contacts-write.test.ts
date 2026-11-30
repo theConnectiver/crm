@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
+import { SESSION_COOKIE } from "../src/auth/session.ts";
 import { makeContactsApp, SHARED_BOOK } from "./contacts-helpers.ts";
 
 let ctx: Awaited<ReturnType<typeof makeContactsApp>> | undefined;
@@ -368,5 +369,110 @@ describe("contact delete (audited)", () => {
       ).statusCode,
     ).toBe(403);
     expect(auditRows(ctx!)).toEqual([]);
+  });
+});
+
+describe("contact card fields: URL schemes", () => {
+  const create = (c: NonNullable<typeof ctx>, extra: Record<string, unknown>) =>
+    c.app.inject({
+      method: "POST",
+      url: "/api/contacts",
+      headers: c.a.headers,
+      payload: { first_name: "Ada", ...extra },
+    });
+
+  it.each([
+    ["javascript:", "javascript:alert(1)"],
+    ["http:", "http://www.linkedin.com/in/ada"],
+    ["a foreign host", "https://evil.example/in/ada"],
+    ["a look-alike host", "https://notlinkedin.com/in/ada"],
+  ])("refuses a linkedin_url with %s", async (_label, url) => {
+    const c = await setup();
+    expect((await create(c, { linkedin_url: url })).statusCode).toBe(400);
+    expect(c.server.count()).toBe(0);
+  });
+
+  it.each([
+    ["javascript:", "javascript:alert(1)"],
+    ["http:", "http://x.example/a.png"],
+    ["data:text/html", "data:text/html;base64,PHNjcmlwdD4="],
+  ])("refuses an avatar with %s", async (_label, src) => {
+    const c = await setup();
+    expect((await create(c, { avatar: { src } })).statusCode).toBe(400);
+    expect(c.server.count()).toBe(0);
+  });
+
+  it("accepts linkedin.com and subdomains, https avatars and image data URLs", async () => {
+    const c = await setup();
+    for (const extra of [
+      { linkedin_url: "https://linkedin.com/in/ada" },
+      { linkedin_url: "https://fr.linkedin.com/in/ada" },
+      { avatar: { src: "https://x.example/a.png" } },
+      { avatar: { src: "data:image/png;base64,AAAA" } },
+    ]) {
+      expect((await create(c, extra)).statusCode).toBe(201);
+    }
+  });
+
+  it("clears linkedin_url with null", async () => {
+    const c = await setup();
+    const { id } = c.seedContact("Ada", "Lovelace", "ada@x.example");
+    const res = await c.app.inject({
+      method: "PATCH",
+      url: `/api/contacts/${id}`,
+      headers: c.a.headers,
+      payload: { linkedin_url: null },
+    });
+    expect(res.statusCode).toBe(200);
+  });
+});
+
+describe("contact writes: session and key checks", () => {
+  it("refuses a session whose account has no users row", async () => {
+    const c = await setup();
+    const cookie = `${SESSION_COOKIE}=${c.app.sessions.create({ subject: "acc-ghost", email: "ghost@example.test" })}`;
+    const res = await c.app.inject({
+      method: "POST",
+      url: "/api/contacts",
+      headers: { ...c.a.headers, cookie },
+      payload: { first_name: "Ada" },
+    });
+    expect(res.statusCode).toBe(403);
+    expect(c.server.count()).toBe(0);
+  });
+
+  // Disabled-session case skipped: users.disabled_at does not exist on dev
+  // until AD3 is merged.
+
+  it("answers 503 key_refused on a Stalwart 401, then makes no further call", async () => {
+    const c = await setup();
+    c.server.failNext({ status: 401 });
+    const send = () =>
+      c.app.inject({
+        method: "POST",
+        url: "/api/contacts",
+        headers: c.a.headers,
+        payload: { first_name: "Ada" },
+      });
+    const first = await send();
+    expect(first.statusCode).toBe(503);
+    expect(first.json()).toMatchObject({
+      message: expect.stringContaining("key_refused"),
+    });
+    const before = c.server.requests.length;
+    const second = await send();
+    expect(second.statusCode).toBe(503);
+    expect(c.server.requests.length).toBe(before);
+  });
+
+  it("answers 403 to a token before validating the body", async () => {
+    const c = await setup();
+    const res = await c.app.inject({
+      method: "POST",
+      url: "/api/contacts",
+      headers: c.tokenHeaders,
+      payload: { title: "no name" },
+    });
+    expect(res.statusCode).toBe(403);
   });
 });

@@ -19,13 +19,41 @@ export const STALWART_FIELDS = [
 const kind = z.enum(["Work", "Home", "Other"]).nullish();
 const text = (max: number) => z.string().max(max).nullable();
 
+const isLinkedinUrl = (value: string): boolean => {
+  try {
+    const url = new URL(value);
+    return (
+      url.protocol === "https:" &&
+      (url.hostname === "linkedin.com" ||
+        url.hostname.endsWith(".linkedin.com"))
+    );
+  } catch {
+    return false;
+  }
+};
+const isAvatarSrc = (value: string): boolean =>
+  value.startsWith("https://") ||
+  /^data:image\/(png|jpeg|gif|webp);base64,/.test(value);
+
 const schema = z.strictObject({
   first_name: text(200),
   last_name: text(200),
   title: text(300),
   background: text(20_000),
-  linkedin_url: text(2048),
-  avatar: z.object({ src: z.string().min(1).max(2048) }).nullable(),
+  linkedin_url: z
+    .string()
+    .max(2048)
+    .refine(isLinkedinUrl, "expected an https://linkedin.com URL")
+    .nullable(),
+  avatar: z
+    .object({
+      src: z
+        .string()
+        .min(1)
+        .max(2048)
+        .refine(isAvatarSrc, "expected an https: or data:image URL"),
+    })
+    .nullable(),
   email_jsonb: z
     .array(
       z.object({

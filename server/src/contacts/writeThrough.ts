@@ -197,6 +197,7 @@ export async function createContact(
   currentUserId: number | null,
 ): Promise<RecordData> {
   const { db } = deps;
+  const admin = needAdmin(deps);
   const { stalwart, local: rawLocal } = splitBody(body);
   const input = parseStalwartFields(stalwart);
   if (!hasContent(input)) {
@@ -210,7 +211,6 @@ export async function createContact(
   const org = companyName(db, local);
   if (org !== undefined) input.companyName = org;
 
-  const admin = needAdmin(deps);
   const { accountId, bookId } = target(db);
   const store = cardStore(admin, accountId);
   let stalwartId: string;
