@@ -75,6 +75,41 @@ describe("authorization matrix", () => {
     expect(checked).toContain("DELETE /api/admin/accounts/:id");
   });
 
+  it("answers 401 to a session with no users row or a disabled user, on every kind of policy", async () => {
+    const { app, a, root } = await setup();
+    const db = current!.db;
+    const ghost = {
+      cookie: `${SESSION_COOKIE}=${app.sessions.create({ subject: "acc-ghost", email: "ghost@example.test" })}`,
+    };
+    // One route per policy: session-or-token, session, own-account, super-admin.
+    const routes = [
+      "/api/contacts",
+      "/auth/session",
+      "/auth/tokens",
+      `/api/mail/accounts/acc-a/mailboxes`,
+      "/api/admin/domains",
+    ];
+    for (const url of routes) {
+      const res = await app.inject({ url, headers: ghost });
+      expect(res.statusCode, `ghost ${url}`).toBe(401);
+    }
+    // The same routes work for a real user (or are refused for another reason, not 401).
+    expect(
+      (await app.inject({ url: "/api/contacts", headers: a.headers }))
+        .statusCode,
+    ).toBe(200);
+    // A disabled user is refused the same way, with a valid session.
+    db.prepare("update users set disabled_at = 1 where email = ?").run(a.email);
+    for (const url of routes) {
+      const res = await app.inject({ url, headers: a.headers });
+      expect(res.statusCode, `disabled ${url}`).toBe(401);
+    }
+    expect(
+      (await app.inject({ url: "/api/admin/domains", headers: root.headers }))
+        .statusCode,
+    ).toBe(200);
+  });
+
   it("serves the allowlisted routes without credentials", async () => {
     const { app } = await setup();
     expect((await app.inject({ url: "/healthz" })).statusCode).toBe(200);
@@ -586,7 +621,7 @@ describe("authorization matrix: calendar (CA1)", () => {
     expect(server.events("acc-b")).toEqual([]);
   });
 
-  it("answers 403 to a user whose account is unknown to the CRM", async () => {
+  it("answers 401 to a user whose account is unknown to the CRM", async () => {
     cal = await makeCalendarApp();
     const { app } = cal;
     const stranger = `${SESSION_COOKIE}=${app.sessions.create({ subject: "acc-x", email: "x@example.test" })}`;
@@ -594,7 +629,8 @@ describe("authorization matrix: calendar (CA1)", () => {
       url: "/api/calendar/accounts/acc-x/calendars",
       headers: { cookie: stranger },
     });
-    expect(res.statusCode).toBe(403);
+    // The global guard refuses a session with no CRM user before the policy.
+    expect(res.statusCode).toBe(401);
   });
 
   it("answers 200 or 201 to the super-admin on any account", async () => {
@@ -732,10 +768,10 @@ describe("authorization matrix: mail routes (ML1)", () => {
     await server.close();
   });
 
-  it("answers 403 to a user whose account is unknown to the CRM", async () => {
+  it("answers 401 to a user whose account is unknown to the CRM", async () => {
     const { app, server } = await mailSetup();
     const stranger = `${SESSION_COOKIE}=${app.sessions.create({ subject: "acc-x", email: "x@example.test" })}`;
-    expect(await status(app, boxes("acc-x"), { cookie: stranger })).toBe(403);
+    expect(await status(app, boxes("acc-x"), { cookie: stranger })).toBe(401);
     expect(server.requests).toEqual([]);
     await server.close();
   });

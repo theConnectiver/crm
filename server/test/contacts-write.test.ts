@@ -437,7 +437,8 @@ describe("contact writes: session and key checks", () => {
       headers: { ...c.a.headers, cookie },
       payload: { first_name: "Ada" },
     });
-    expect(res.statusCode).toBe(403);
+    // The global guard refuses it before the route runs (A3 follow-up).
+    expect(res.statusCode).toBe(401);
     expect(c.server.count()).toBe(0);
   });
 

@@ -79,6 +79,9 @@ export type AdminErrorEnvelope = {
   };
 };
 
+/** What HTTP clients see when Stalwart refuses the administration key. */
+const KEY_REFUSED_MESSAGE = "Mail server unavailable";
+
 const MAX_MESSAGE = 300;
 const clip = (text: string): string =>
   text.length > MAX_MESSAGE ? `${text.slice(0, MAX_MESSAGE)}...` : text;
@@ -101,13 +104,14 @@ export function toAdminErrorEnvelope(error: unknown): AdminErrorEnvelope {
     return envelope("config", 503, error.message);
   }
   if (error instanceof StalwartAdminKeyRefusedError) {
-    return envelope("key_refused", 503, error.message);
+    // Detail stays in the logs (client.ts); the HTTP answer is generic.
+    return envelope("key_refused", 503, KEY_REFUSED_MESSAGE);
   }
   if (error instanceof JmapAuthError) {
     return envelope(
       error.status === 401 ? "key_refused" : "forbidden",
       503,
-      "Stalwart refused the administration key",
+      KEY_REFUSED_MESSAGE,
     );
   }
   if (error instanceof JmapTimeoutError) {

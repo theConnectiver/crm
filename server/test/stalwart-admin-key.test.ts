@@ -4,7 +4,7 @@ import { inspect } from "node:util";
 import { ESLint } from "eslint";
 import { afterEach, describe, expect, it } from "vitest";
 import { buildApp } from "../src/app.ts";
-import { authorizeOperator } from "../src/auth/guard.ts";
+import { makeTestActor } from "./actor-factory.ts";
 import { migrate } from "../src/db/migrate.ts";
 import { openDatabase, type Db } from "../src/db/open.ts";
 import * as admin from "../src/stalwart/admin/index.ts";
@@ -184,6 +184,13 @@ describe("no export gives access to the administration key (import test)", () =>
         cli,
       ),
     ).toContain(imports);
+    // Tests may not use authorizeOperator either (they use makeTestActor).
+    expect(
+      await lint(
+        'import { authorizeOperator } from "../src/auth/guard.ts"; console.error(authorizeOperator);',
+        "server/test/probe.test.ts",
+      ),
+    ).toContain(imports);
     // An inline disable comment has no effect in server/src.
     expect(
       await lint(
@@ -269,7 +276,7 @@ describe("no export gives access to the administration key (type test)", () => {
     expect(call).toThrow();
     // @ts-expect-error the key is not an Actor either
     expect(() => stalwartAs(KEY)).toThrow();
-    expect(() => stalwartAs(authorizeOperator())).toThrow(/not configured/);
+    expect(() => stalwartAs(makeTestActor())).toThrow(/not configured/);
   });
 });
 
@@ -302,7 +309,7 @@ describe("the administration key stays out of logs, responses and SQLite", () =>
       { config: { policy: "session-or-token" } },
       async (_request, reply) => {
         try {
-          const { list } = await stalwartAs(authorizeOperator()).get(
+          const { list } = await stalwartAs(makeTestActor()).get(
             "x:Domain",
             null,
           );

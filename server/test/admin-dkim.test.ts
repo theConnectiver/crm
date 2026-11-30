@@ -89,6 +89,22 @@ describe("administration: DKIM", () => {
     }
   });
 
+  it("asks Stalwart for the public properties only, never the private key", async () => {
+    const { app, root, fake } = await makeAdminApp();
+    await app.inject({
+      url: "/api/admin/domains/b/dkim",
+      headers: root.headers,
+    });
+    const gets = fake.requests.filter((r) =>
+      JSON.stringify(r.body ?? "").includes("x:DkimSignature/get"),
+    );
+    expect(gets.length).toBeGreaterThan(0);
+    for (const r of gets) {
+      expect(JSON.stringify(r.body)).toContain('"properties"');
+      expect(JSON.stringify(r.body)).not.toContain("privateKey");
+    }
+  });
+
   it("refuses a bad selector (400) and an unknown domain (404)", async () => {
     const { app, root } = await makeAdminApp();
     const post = (url: string, payload: object) =>
