@@ -10,7 +10,8 @@ all state in `/data` (SQLite file `/data/crm.db`) and answers `GET /healthz`.
 
 ## Deploy with Dokploy
 
-1. Create a Dokploy application of type Compose from this repository, branch `dev`,
+1. Create a Dokploy application of type Compose from this repository, branch `main`
+   (production deploys from `main` only; merges into `dev` deploy nothing),
    compose file `compose.yml`.
 2. Set the environment variables below in Dokploy (never in the repository).
 3. Deploy. The container is healthy when `/healthz` answers `{"status":"ok"}`.
