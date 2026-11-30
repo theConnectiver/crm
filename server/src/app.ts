@@ -27,6 +27,7 @@ import {
 import { createEgressFetch } from "./net/egress.ts";
 import { registerOpenApi, trackRoutes, type RouteRecord } from "./openapi.ts";
 import { adminRoutes } from "./admin/index.ts";
+import { settingsRoutes } from "./settings/index.ts";
 import { systemAdminRoutes } from "./admin/system.ts";
 import { attachmentsRoutes } from "./attachments/routes.ts";
 import { removePartialUploads } from "./attachments/files.ts";
@@ -238,6 +239,7 @@ export async function buildApp({
     actorOf,
     superAdminEmail: config.login.superAdminEmail,
   });
+  await app.register(settingsRoutes, { db, actorOf });
   await app.register(systemAdminRoutes, { db, actorOf });
   await app.register(calendarRoutes, { db });
   await app.register(icsFeedRoutes, { db });

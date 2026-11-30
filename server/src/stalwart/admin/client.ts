@@ -44,6 +44,8 @@ import { internalUrlProblem } from "./internal-host.ts";
 import { unwrapAdminKey, type AdminKey } from "./key.ts";
 
 export const STALWART_CAPABILITY = "urn:stalwart:jmap";
+const JMAP_VACATION = "urn:ietf:params:jmap:vacationresponse";
+const JMAP_SIEVE = "urn:ietf:params:jmap:sieve";
 const JMAP_CORE = "urn:ietf:params:jmap:core";
 
 type Json = Record<string, unknown>;
@@ -152,6 +154,12 @@ export type AdminTransport = {
    * never retried: a repeat could send the message twice.
    */
   submission(method: string, args: Json): Promise<Json>;
+  /**
+   * One JMAP method of the account settings capabilities (`VacationResponse/*`,
+   * RFC 8621, and `SieveScript/*`, RFC 9661), with an explicit `accountId` in
+   * `args`. A create is never retried.
+   */
+  settings(method: string, args: Json): Promise<Json>;
   /** Upload a blob to one account (`/jmap/upload/<account>/`). Never retried. */
   uploadBlob(
     accountId: string,
@@ -349,6 +357,15 @@ export function createAdminTransport(
       guarded(() =>
         client.call(method, args, {
           using: [JMAP_MAIL, JMAP_SUBMISSION],
+          retryServerErrors:
+            Object.keys((args.create as Json) ?? {}).length === 0,
+        }),
+      ),
+
+    settings: (method, args) =>
+      guarded(() =>
+        client.call(method, args, {
+          using: [JMAP_MAIL, JMAP_VACATION, JMAP_SIEVE],
           retryServerErrors:
             Object.keys((args.create as Json) ?? {}).length === 0,
         }),
