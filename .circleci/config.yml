@@ -1,0 +1,96 @@
+# CircleCI light lane (decisions E8, E10, E13 in docs/PRD.md).
+# Lint, typecheck, unit tests, build, server typecheck and test.
+# The heavy lane (Docker, e2e) stays on GitHub Actions, on demand.
+#
+# Rules kept by scripts/ci/ciConfig.test.ts:
+#   - every image is pinned by @sha256 digest (Node 24.21, as in .nvmrc);
+#   - no orb, no third-party code;
+#   - no secret value in this file (the project holds none).
+#
+# Triggers: only pushes to the dev branch run these jobs (owner decision E10,
+# "on teste dev": CI runs on dev, not on every branch push, to save credits).
+# Each job carries a branch filter on dev, kept by scripts/ci/ciConfig.test.ts.
+# Fork builds and secrets for forks are disabled in the project settings.
+version: 2.1
+
+executors:
+  node:
+    docker:
+      # cimg/node 24.21.0, multi-arch index digest read from Docker Hub.
+      - image: cimg/node:24.21.0@sha256:2944a8d6bea9d71395f670ee689ca63a02b34a846ad9a5d617d21eefe57a9209
+    resource_class: medium
+
+jobs:
+  root:
+    executor: node
+    steps:
+      - checkout
+      - restore_cache:
+          keys:
+            - npm-root-v1-{{ checksum "package-lock.json" }}-{{ checksum "server/package-lock.json" }}
+            - npm-root-v1-
+      - run: npm ci
+      # The generated registry.json must match the code: fail if regenerating changes it.
+      # Same command as .github/workflows/check.yml.
+      - run: make registry-gen && git diff --exit-code -- registry.json
+      # The provider tests start the server app from server/.
+      - run: npm ci --prefix server
+      - save_cache:
+          key: npm-root-v1-{{ checksum "package-lock.json" }}-{{ checksum "server/package-lock.json" }}
+          paths:
+            - ~/.npm
+      - run: npm run lint
+      - run: npm run typecheck
+      - restore_cache:
+          keys:
+            - playwright-v1-{{ checksum "package-lock.json" }}
+            - playwright-v1-
+      # The app unit tests run in a real browser (vitest browser mode), as in
+      # .github/workflows/check.yml. --with-deps adds the system libraries the
+      # slim Node image lacks.
+      - run: npx playwright install --with-deps chromium-headless-shell
+      - save_cache:
+          key: playwright-v1-{{ checksum "package-lock.json" }}
+          paths:
+            - ~/.cache/ms-playwright
+      - run: CI=1 npx vitest run --config vitest.config.ts --project app --project provider --project claude --project scripts
+      - run: npm run build
+
+  server:
+    executor: node
+    steps:
+      - checkout
+      - restore_cache:
+          keys:
+            - npm-server-v1-{{ checksum "server/package-lock.json" }}
+            - npm-server-v1-
+      - run:
+          name: Install server dependencies
+          command: npm ci
+          working_directory: server
+      - save_cache:
+          key: npm-server-v1-{{ checksum "server/package-lock.json" }}
+          paths:
+            - ~/.npm
+      - run:
+          name: Server typecheck
+          command: npm run typecheck
+          working_directory: server
+      - run:
+          name: Server tests
+          command: npm test
+          working_directory: server
+
+workflows:
+  light-lane:
+    jobs:
+      - root:
+          filters:
+            branches:
+              only:
+                - dev
+      - server:
+          filters:
+            branches:
+              only:
+                - dev
