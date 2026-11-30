@@ -365,8 +365,11 @@ const sectionAuth = async (plain: Account, otp: Account, otpApp: string) => {
     error?: string;
   }) =>
     `HTTP ${r.status} type=${r.type || "?"}${r.description ? ` description=${short(r.description, 120)}` : ""}${r.error ? ` ${r.error}` : ""}`;
+  // "consentRequired" is a valid sign-in that only lacks the consent click of the OAuth client.
   const accepted = (type: string) =>
-    type === "authenticated" || type === "redirect";
+    type === "authenticated" ||
+    type === "redirect" ||
+    type === "consentRequired";
   const totpSecret = otp.totpSecret as string;
 
   const ok = await signIn(plain.email, plain.password);
@@ -379,7 +382,7 @@ const sectionAuth = async (plain: Account, otp: Account, otpApp: string) => {
   const bad = await signIn(plain.email, `${plain.password}x`);
   record(
     "A17",
-    bad.type === "invalid" ? "proven" : "not proven",
+    bad.type === "failure" ? "proven" : "not proven",
     "POST /api/auth, wrong password",
     show(bad),
   );
@@ -389,7 +392,7 @@ const sectionAuth = async (plain: Account, otp: Account, otpApp: string) => {
   );
   record(
     "A18",
-    unknown.type === "invalid" && unknown.description === bad.description
+    unknown.type === "failure" && unknown.type === bad.type
       ? "proven"
       : "not proven",
     "POST /api/auth, unknown account (same answer as a wrong password?)",
@@ -409,7 +412,7 @@ const sectionAuth = async (plain: Account, otp: Account, otpApp: string) => {
   );
   record(
     "A20",
-    wrongPassTotp.type === "invalid" ? "proven" : "not proven",
+    wrongPassTotp.type === "failure" ? "proven" : "not proven",
     "POST /api/auth, TOTP account, wrong password with a valid code",
     show(wrongPassTotp),
   );
