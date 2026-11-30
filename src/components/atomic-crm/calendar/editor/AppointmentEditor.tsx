@@ -66,7 +66,10 @@ export const AppointmentEditor = ({
     setBusy(true);
     setError(null);
     try {
-      onSaved?.(await action());
+      // Await first: `onSaved?.(await action())` skips the action itself
+      // when no `onSaved` is given.
+      const saved = await action();
+      onSaved?.(saved);
     } catch (e) {
       setError(
         e instanceof Error && e.message
