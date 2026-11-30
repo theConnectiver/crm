@@ -128,11 +128,28 @@ describe("CircleCI light lane configuration", () => {
     expect(active).toContain('checksum "server/package-lock.json"');
   });
 
-  it("filters every workflow job to the dev branch only", () => {
+  it("runs both jobs on every branch push, with no branch filter that would hide pull requests", () => {
     const jobs = workflowJobs(active.split("\n"));
     expect(jobs.map((job) => job.name)).toEqual(["root", "server"]);
     for (const job of jobs) {
-      expect(branchOnlyValues(job.body), `job ${job.name}`).toEqual(["dev"]);
+      expect(branchOnlyValues(job.body), `job ${job.name}`).toEqual([]);
+      expect(job.body.join("\n"), `job ${job.name}`).not.toMatch(
+        /\b(?:branches|ignore):/,
+      );
+    }
+  });
+
+  it("starts each job with a gate that lets dev and branches with an open pull request through", () => {
+    const lines = active.split("\n");
+    const gate = active.slice(active.indexOf("trigger-gate:"));
+    expect(gate).toContain('"$CIRCLE_BRANCH" != "dev"');
+    expect(gate).toContain('-z "$CIRCLE_PULL_REQUEST"');
+    expect(gate).toContain("circleci-agent step halt");
+    for (const name of ["root", "server"]) {
+      const at = lines.findIndex((line) => line === `  ${name}:`);
+      const steps = lines.slice(at, at + 6).join("\n");
+      // The gate precedes checkout, so a branch without a pull request stays cheap.
+      expect(steps, `job ${name}`).toMatch(/- trigger-gate\n\s+- checkout/);
     }
   });
 

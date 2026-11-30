@@ -12,9 +12,15 @@
 # runs only the checks the selector prints. A job with nothing to run halts and
 # stays green; a test file removed or reduced in the push turns the gate red.
 #
-# Triggers: only pushes to the dev branch run these jobs (owner decision E10,
-# "on teste dev": CI runs on dev, not on every branch push, to save credits).
-# Each job carries a branch filter on dev, kept by scripts/ci/ciConfig.test.ts.
+# Triggers (PRD E9, O26; the project is followed through the GitHub OAuth push
+# trigger, so CircleCI starts a pipeline on every branch push): the jobs run on
+# a push to dev, and on a push to a branch that has an open pull request
+# (CircleCI sets CIRCLE_PULL_REQUEST for it). The first step of each job, the
+# trigger-gate command, stops a branch without a pull request after a few
+# seconds, before checkout, so it uses almost no minutes. A pull request is
+# compared with origin/dev by scripts/ci/affected.ts, as a push to dev is.
+# A pull request opened after the last push gets its run on its next push.
+# Kept by scripts/ci/ciConfig.test.ts.
 # Fork builds and secrets for forks are disabled in the project settings.
 version: 2.1
 
@@ -25,10 +31,22 @@ executors:
       - image: cimg/node:24.21.0@sha256:2944a8d6bea9d71395f670ee689ca63a02b34a846ad9a5d617d21eefe57a9209
     resource_class: medium
 
+commands:
+  trigger-gate:
+    steps:
+      - run:
+          name: Stop unless dev or a branch with an open pull request
+          command: |
+            if [ "$CIRCLE_BRANCH" != "dev" ] && [ -z "$CIRCLE_PULL_REQUEST" ]; then
+              echo "Branch $CIRCLE_BRANCH has no open pull request: nothing to run."
+              circleci-agent step halt
+            fi
+
 jobs:
   root:
     executor: node
     steps:
+      - trigger-gate
       - checkout
       - run:
           name: Select affected checks
@@ -96,6 +114,7 @@ jobs:
   server:
     executor: node
     steps:
+      - trigger-gate
       - checkout
       - run:
           name: Select affected checks
@@ -135,13 +154,5 @@ jobs:
 workflows:
   light-lane:
     jobs:
-      - root:
-          filters:
-            branches:
-              only:
-                - dev
-      - server:
-          filters:
-            branches:
-              only:
-                - dev
+      - root
+      - server
