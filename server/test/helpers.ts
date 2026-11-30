@@ -8,7 +8,6 @@ import { migrate } from "../src/db/migrate.ts";
 import { openDatabase } from "../src/db/open.ts";
 import type { RateLimitSettings } from "../src/security/index.ts";
 
-export const ADMIN_SUB = "admin-sub-1";
 export const SESSION_SECRET = "s3cret-session-value-0123456789abcdef";
 
 const dirs: string[] = [];
@@ -28,7 +27,6 @@ export function testConfig(overrides: Record<string, string> = {}): Config {
     NODE_ENV: "test",
     DATABASE_PATH: join(tempDir(), "crm.db"),
     SESSION_SECRET,
-    OIDC_ADMIN_SUB: ADMIN_SUB,
     ATTACHMENTS_DIR: join(tempDir(), "attachments"),
     ...overrides,
   };

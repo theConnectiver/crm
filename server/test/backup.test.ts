@@ -307,7 +307,6 @@ describe("backup and restore", () => {
     const env = {
       DATABASE_PATH: "/data/crm.db",
       SESSION_SECRET,
-      OIDC_ADMIN_SUB: "sub",
     };
     expect(loadConfig(env).backup).toEqual({
       intervalMs: 86_400_000,

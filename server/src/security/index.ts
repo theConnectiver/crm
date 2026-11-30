@@ -26,11 +26,7 @@ export const DEFAULT_RATE_LIMITS: RateLimitSettings = {
   loginAttempts: 10,
 };
 
-const LOGIN_ROUTES = new Set([
-  "/auth/login",
-  "/auth/callback",
-  "/api/auth/login",
-]);
+const LOGIN_ROUTES = new Set(["/api/auth/login"]);
 const WINDOW_MS = 60_000;
 
 declare module "fastify" {

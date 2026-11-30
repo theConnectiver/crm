@@ -9,9 +9,6 @@ export const ALLOWLIST: ReadonlySet<string> = new Set([
   "GET /healthz",
   // Login by the Stalwart account (R1).
   "POST /api/auth/login",
-  // Legacy OIDC login, until R2 removes it.
-  "GET /auth/login",
-  "GET /auth/callback",
 ]);
 
 export const routeKey = (method: string, url: string) => `${method} ${url}`;

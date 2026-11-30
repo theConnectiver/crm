@@ -60,8 +60,6 @@ describe("route registry (deny by default)", () => {
 
   it("pins the allowlist to the strict minimum", () => {
     expect([...ALLOWLIST].sort()).toEqual([
-      "GET /auth/callback",
-      "GET /auth/login",
       "GET /healthz",
       "POST /api/auth/login",
     ]);

@@ -1,6 +1,6 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { HttpError, isServerPath } from "../errors.ts";
-import { safeEqual } from "./oidc.ts";
+import { safeEqual } from "./secrets.ts";
 import { SESSION_COOKIE, readCookie } from "./session.ts";
 import type { TokenScope } from "./tokens.ts";
 import type { Config } from "../config.ts";

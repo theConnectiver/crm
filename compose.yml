@@ -12,16 +12,6 @@ services:
     environment:
       # Optional: unset means the server reads or creates <database dir>/session-secret.
       SESSION_SECRET:
-      # Required (the server refuses to start without them).
-      OIDC_ADMIN_SUB: ${OIDC_ADMIN_SUB:?set OIDC_ADMIN_SUB (exact sub of the admin at Stalwart)}
-      OIDC_REDIRECT_URI: ${OIDC_REDIRECT_URI:?set OIDC_REDIRECT_URI (https callback URL of the CRM)}
-      # Optional: unset means the server default (see server/src/config.ts).
-      OIDC_ISSUER: ${OIDC_ISSUER:-https://mail.cosmohpi.com}
-      OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:-crm}
-      OIDC_SCOPE: ${OIDC_SCOPE:-openid}
-      # Passed through only when set (an empty value would fail validation).
-      OIDC_CLIENT_SECRET:
-      OIDC_ADMIN_EMAIL: ${OIDC_ADMIN_EMAIL:-admin@cosmohpi.com}
       STALWART_URL: ${STALWART_URL:-https://mail.cosmohpi.com}
       STALWART_SERVICE_TOKEN:
       # Stalwart internal access (ADR-010). Both optional for now; passed through only when set.

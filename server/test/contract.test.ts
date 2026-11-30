@@ -62,8 +62,6 @@ describe("OpenAPI document", () => {
       "/api/sync/status",
       "/api/{entity}",
       "/api/{entity}/{id}",
-      "/auth/callback",
-      "/auth/login",
       "/auth/logout",
       "/auth/session",
       "/auth/tokens",
@@ -87,8 +85,6 @@ describe("declared security", () => {
   type Operation = { security?: Record<string, unknown>[] };
   const PUBLIC = [
     "/api/auth/login",
-    "/auth/callback",
-    "/auth/login",
     "/healthz",
   ];
 

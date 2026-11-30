@@ -8,20 +8,34 @@ import { LoginPage } from "./LoginPage";
 const json = (status: number, body: unknown = {}) =>
   new Response(JSON.stringify(body), { status });
 
-const setup = (respond: (url: string, init?: RequestInit) => Response) => {
-  const calls: { url: string; init?: RequestInit }[] = [];
-  const navigate = vi.fn();
+const TOTP_LABEL = "Code de l'application d'authentification";
+
+type Call = { url: string; init?: RequestInit };
+
+/** `loggedIn` flips once the fake server accepts a POST /api/auth/login. */
+const setup = (
+  loginAnswer: (body: Record<string, string>) => Response,
+  respond: (url: string) => Response = () => json(401),
+) => {
+  const calls: Call[] = [];
+  let loggedIn = false;
   const authProvider = createHttpAuthProvider({
     fetchImpl: async (input, init) => {
-      calls.push({ url: String(input), init });
-      // The server answers logout 204 whether or not a session exists.
-      return String(input) === "/auth/logout"
-        ? new Response(null, { status: 204 })
-        : respond(String(input), init);
+      const url = String(input);
+      calls.push({ url, init });
+      if (url === "/auth/logout") return new Response(null, { status: 204 });
+      if (url === "/api/auth/login") {
+        const answer = loginAnswer(JSON.parse(String(init?.body)));
+        loggedIn = answer.ok;
+        return answer;
+      }
+      if (url === "/auth/session" && loggedIn) {
+        return json(200, { email: "ada@example.com" });
+      }
+      return respond(url);
     },
-    navigate,
   });
-  return { authProvider, calls, navigate };
+  return { authProvider, calls };
 };
 
 const renderApp = (authProvider: ReturnType<typeof setup>["authProvider"]) =>
@@ -47,45 +61,154 @@ const storedText = () =>
     ...Object.entries(sessionStorage),
   ]);
 
-describe("HTTP backend login", () => {
+const fill = async (
+  screen: Awaited<ReturnType<typeof renderApp>>,
+  label: string,
+  value: string,
+) => screen.getByLabelText(label).fill(value);
+
+const submitCredentials = async (
+  screen: Awaited<ReturnType<typeof renderApp>>,
+) => {
+  await fill(screen, "Adresse e-mail", "ada@example.com");
+  await fill(screen, "Mot de passe", "correct horse");
+  await screen.getByRole("button", { name: "Se connecter" }).click();
+};
+
+describe("HTTP backend login page", () => {
   beforeEach(() => {
+    localStorage.clear();
     sessionStorage.clear();
     window.location.hash = "#/";
   });
 
-  it("sends the browser to /auth/login from a single button", async () => {
-    const { authProvider, navigate } = setup(() => json(401));
+  it("logs in with e-mail and password and shows the private page", async () => {
+    const { authProvider, calls } = setup(() => json(200));
     const screen = await renderApp(authProvider);
 
-    const button = screen.getByRole("button", {
-      name: "Sign in with Stalwart",
-    });
-    await expect.element(button).toBeVisible();
-    expect(screen.getByRole("textbox").elements()).toHaveLength(0);
-    await button.click();
+    await submitCredentials(screen);
 
-    expect(navigate).toHaveBeenCalledExactlyOnceWith("/auth/login");
+    await expect.element(screen.getByText("Private page")).toBeVisible();
+    const post = calls.find((c) => c.url === "/api/auth/login")!;
+    expect(post.init).toMatchObject({
+      method: "POST",
+      credentials: "same-origin",
+    });
+    expect(JSON.parse(String(post.init!.body))).toEqual({
+      email: "ada@example.com",
+      password: "correct horse",
+    });
   });
 
-  it("shows the private page when the session is live", async () => {
-    const { authProvider, calls } = setup(() =>
-      json(200, { email: "admin@cosmohpi.com" }),
+  it("shows a wrong-credentials message on 401 and keeps the form", async () => {
+    const { authProvider } = setup(() =>
+      json(401, { code: "invalid_credentials", message: "nope" }),
     );
     const screen = await renderApp(authProvider);
 
-    await expect.element(screen.getByText("Private page")).toBeVisible();
-    expect(calls[0]).toMatchObject({ url: "/auth/session" });
-    expect(calls[0]!.init).toMatchObject({ credentials: "same-origin" });
+    await submitCredentials(screen);
+
+    await expect
+      .element(screen.getByRole("alert"))
+      .toHaveTextContent("E-mail, mot de passe ou code incorrect.");
+    expect(screen.getByText("Private page").elements()).toHaveLength(0);
+    expect(screen.getByLabelText(TOTP_LABEL).elements()).toHaveLength(0);
   });
 
-  it("sends the visitor back to login on a 401 session check", async () => {
-    const { authProvider } = setup(() => json(401));
+  it("asks for the authenticator code only when the server requires it", async () => {
+    const { authProvider, calls } = setup((body) =>
+      body.totp
+        ? json(200)
+        : json(401, { code: "totp_required", message: "code" }),
+    );
+    const screen = await renderApp(authProvider);
+    expect(screen.getByLabelText(TOTP_LABEL).elements()).toHaveLength(0);
+
+    await submitCredentials(screen);
+
+    const totp = screen.getByLabelText(TOTP_LABEL);
+    await expect.element(totp).toBeVisible();
+    // Asking for the code is not an error.
+    await expect.element(screen.getByRole("alert")).toHaveTextContent("");
+    await expect
+      .element(screen.getByRole("status"))
+      .toHaveTextContent(
+        "Saisissez le code à 6 chiffres de votre application d'authentification.",
+      );
+    await expect.element(totp).toHaveFocus();
+    await totp.fill("123456");
+    await screen.getByRole("button", { name: "Se connecter" }).click();
+
+    await expect.element(screen.getByText("Private page")).toBeVisible();
+    const last = calls.filter((c) => c.url === "/api/auth/login").at(-1)!;
+    expect(JSON.parse(String(last.init!.body))).toMatchObject({
+      totp: "123456",
+    });
+  });
+
+  it("puts the error state on the single container, not on each field", async () => {
+    const { authProvider } = setup(() =>
+      json(401, { code: "invalid_credentials", message: "nope" }),
+    );
+    const screen = await renderApp(authProvider);
+
+    await submitCredentials(screen);
+    await expect
+      .element(screen.getByRole("alert"))
+      .toHaveTextContent("E-mail, mot de passe ou code incorrect.");
+
+    const surface = screen.getByTestId("login-surface").element();
+    expect(getComputedStyle(surface).borderTopColor).not.toBe(
+      getComputedStyle(document.body).borderTopColor,
+    );
+    for (const label of ["Adresse e-mail", "Mot de passe"]) {
+      const input = screen.getByLabelText(label).element();
+      expect(input).toHaveAttribute("aria-invalid", "true");
+      expect(input).toHaveAttribute("aria-describedby", "login-error");
+      const style = getComputedStyle(input);
+      // No ring: every shadow layer has zero offset, blur and spread.
+      expect(style.boxShadow).not.toMatch(/[1-9]\d*(\.\d+)?px/);
+      expect(style.borderTopWidth).toBe("0px");
+    }
+  });
+
+  it("clears a refused authenticator code", async () => {
+    const { authProvider } = setup((body) =>
+      body.totp
+        ? json(401, { code: "invalid_credentials", message: "x" })
+        : json(401, { code: "totp_required", message: "code" }),
+    );
+    const screen = await renderApp(authProvider);
+    await submitCredentials(screen);
+    await screen.getByLabelText(TOTP_LABEL).fill("123456");
+    await screen.getByRole("button", { name: "Se connecter" }).click();
+
+    await expect
+      .element(screen.getByRole("alert"))
+      .toHaveTextContent("E-mail, mot de passe ou code incorrect.");
+    await expect.element(screen.getByLabelText(TOTP_LABEL)).toHaveValue("");
+  });
+
+  it.each([
+    [429, "Trop de tentatives. Patientez quelques minutes avant de réessayer."],
+    [503, "Le service de connexion est indisponible. Réessayez plus tard."],
+  ])("explains a %i answer", async (status, text) => {
+    const { authProvider } = setup(() => json(status, { message: "x" }));
+    const screen = await renderApp(authProvider);
+
+    await submitCredentials(screen);
+
+    await expect.element(screen.getByRole("alert")).toHaveTextContent(text);
+  });
+
+  it("sends the visitor to the login form when the session check answers 401", async () => {
+    const { authProvider, calls } = setup(() => json(401));
     const screen = await renderApp(authProvider);
 
     await expect
-      .element(screen.getByRole("button", { name: "Sign in with Stalwart" }))
+      .element(screen.getByRole("button", { name: "Se connecter" }))
       .toBeVisible();
-    expect(screen.getByText("Private page").elements()).toHaveLength(0);
+    expect(calls[0]).toMatchObject({ url: "/auth/session" });
   });
 
   it("returns to login when a data call answers 401", async () => {
@@ -99,10 +222,10 @@ describe("HTTP backend login", () => {
   });
 
   it("logs out with a same-origin POST and keeps no credential in storage", async () => {
-    const { authProvider, calls, navigate } = setup(() => json(401));
+    const { authProvider, calls } = setup(() => json(200));
     const screen = await renderApp(authProvider);
-    await screen.getByRole("button", { name: "Sign in with Stalwart" }).click();
-    expect(navigate).toHaveBeenCalled();
+    await submitCredentials(screen);
+    await expect.element(screen.getByText("Private page")).toBeVisible();
 
     await expect(authProvider.logout({})).resolves.toBe("/login");
 
@@ -111,41 +234,8 @@ describe("HTTP backend login", () => {
       method: "POST",
       credentials: "same-origin",
     });
-    expect(storedText()).not.toMatch(/token|session|cookie|password|secret/i);
-  });
-
-  it("shows the failure in an alert and re-enables the button", async () => {
-    const authProvider = {
-      ...setup(() => json(401)).authProvider,
-      login: async () => {
-        throw new Error("Server unreachable");
-      },
-    };
-    const screen = await renderApp(authProvider);
-    const button = screen.getByRole("button", {
-      name: "Sign in with Stalwart",
-    });
-    await button.click();
-
-    await expect
-      .element(screen.getByRole("alert"))
-      .toHaveTextContent("Server unreachable");
-    await expect.element(button).toBeEnabled();
-  });
-
-  it("re-enables the button when the page is shown again after the redirect", async () => {
-    const { authProvider } = setup(() => json(401));
-    const screen = await renderApp(authProvider);
-    const button = screen.getByRole("button", {
-      name: "Sign in with Stalwart",
-    });
-    await button.click();
-    await expect.element(button).toBeDisabled();
-
-    window.dispatchEvent(
-      new PageTransitionEvent("pageshow", { persisted: true }),
+    expect(storedText()).not.toMatch(
+      /token|session|cookie|password|secret|correct horse/i,
     );
-
-    await expect.element(button).toBeEnabled();
   });
 });

@@ -13,7 +13,6 @@ import { tempDir } from "./helpers.ts";
 const base = (dir: string) => ({
   NODE_ENV: "test",
   DATABASE_PATH: join(dir, "crm.db"),
-  OIDC_ADMIN_SUB: "admin-sub-1",
 });
 
 describe("session secret: file fallback", () => {
