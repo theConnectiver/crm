@@ -434,6 +434,33 @@ const sectionA = async (plain: Account, otp: Account, otpApp: string) => {
       `HTTP ${r.status} content-type=${r.headers["content-type"] ?? ""} body=${short(r.text, 260)}`,
     );
   }
+  // The internal sign-in page shows how Stalwart's own login talks to the server.
+  const login = await http("GET", `${BASE}/login`);
+  const assets = [
+    ...login.text.matchAll(/(?:src|href)="([^"]+\.(?:js|mjs|wasm|json))"/g),
+  ].map((m) => m[1]);
+  say(`A15 /login assets: ${short(assets, 300)}`);
+  say(
+    `A15 /login inline: ${short(login.text.replace(/<style[\s\S]*?<\/style>/g, ""), 900)}`,
+  );
+  for (const asset of assets.slice(0, 4)) {
+    const url = asset.startsWith("http")
+      ? asset
+      : `${BASE}${asset.startsWith("/") ? "" : "/"}${asset}`;
+    if (!url.startsWith(BASE)) continue;
+    const r = await http("GET", url);
+    const hits = [
+      ...r.text.matchAll(
+        /[^;{}]{0,60}(?:fetch\(|\/auth\/[a-z-]+|mfa|totp|otp)[^;{}]{0,120}/gi,
+      ),
+    ]
+      .map((m) => m[0].replace(/\s+/g, " ").trim())
+      .filter((line, i, all) => all.indexOf(line) === i)
+      .slice(0, 18);
+    say(
+      `A15 ${asset}: HTTP ${r.status} ${r.text.length} bytes; matches: ${short(hits, 1800)}`,
+    );
+  }
   record(
     "A8",
     "proven",
@@ -708,7 +735,12 @@ const listQueue = async (needle: string) => {
   return all.filter((m) => JSON.stringify(m).includes(needle));
 };
 
-const sectionBb = async (org: Account, peer: Account, orgApp: string) => {
+const sectionBb = async (
+  org: Account,
+  peer: Account,
+  guest: Account,
+  orgApp: string,
+) => {
   const ext = `${PREFIX}ext-${randomWord(3)}@spike-v1.invalid`;
   const ids = await defaultIds(adminAuth, org.id);
   const own: Auth = {
@@ -724,92 +756,94 @@ const sectionBb = async (org: Account, peer: Account, orgApp: string) => {
     `B(b) ParticipantIdentity/get as organizer: ${short(identities.raw.text, 400)}`,
   );
 
-  const watch = async (title: string) => {
-    let mail = "";
-    let event = "";
-    for (let i = 0; i < 5 && !mail && !event; i++) {
-      await sleep(2500);
-      const seen = await adminJmap(peer.id, [
-        ["Email/query", {}, "q"],
-        [
-          "Email/get",
-          {
-            "#ids": { resultOf: "q", name: "Email/query", path: "/ids" },
-            properties: ["subject", "from", "preview"],
-          },
-          "g",
-        ],
-        ["CalendarEvent/query", {}, "cq"],
-        [
-          "CalendarEvent/get",
-          {
-            "#ids": {
-              resultOf: "cq",
-              name: "CalendarEvent/query",
-              path: "/ids",
-            },
-            properties: ["title"],
-          },
-          "cg",
-        ],
-      ]);
-      const inbox = JSON.stringify(first(seen, "g").list ?? []);
-      const cal = JSON.stringify(first(seen, "cg").list ?? []);
-      if (inbox.includes(title)) mail = inbox;
-      if (cal.includes(title)) event = cal;
-    }
-    const queued = await listQueue("spike-v1.invalid");
-    const orgMail = await adminJmap(org.id, [
+  const mailboxOf = async (account: Account) => {
+    const seen = await adminJmap(account.id, [
       ["Email/query", {}, "q"],
       [
         "Email/get",
         {
           "#ids": { resultOf: "q", name: "Email/query", path: "/ids" },
-          properties: ["subject"],
+          properties: ["subject", "preview"],
         },
         "g",
       ],
+      ["CalendarEvent/query", {}, "cq"],
+      [
+        "CalendarEvent/get",
+        {
+          "#ids": { resultOf: "cq", name: "CalendarEvent/query", path: "/ids" },
+          properties: ["title"],
+        },
+        "cg",
+      ],
     ]);
-    const dsn = (
-      (first(orgMail, "g").list as Array<{ subject?: string }> | undefined) ??
-      []
-    )
-      .map((m) => m.subject ?? "")
-      .filter((subject) => /deliver|failure|undeliv|bounce/i.test(subject));
-    return { mail, event, queued, dsn };
+    return {
+      mails: (first(seen, "g").list ?? []) as Array<{
+        subject?: string;
+        preview?: string;
+      }>,
+      events: (first(seen, "cg").list ?? []) as Array<{ title?: string }>,
+    };
+  };
+  const dsnCount = async () =>
+    (await mailboxOf(org)).mails.filter((m) =>
+      /failed to deliver|undeliver|delivery status/i.test(m.subject ?? ""),
+    ).length;
+
+  const watch = async (title: string, dsnBefore: number) => {
+    let peerGot = "";
+    let guestGot = "";
+    let dsn = 0;
+    let queued: Array<Record<string, unknown>> = [];
+    for (let i = 0; i < 8; i++) {
+      await sleep(2500);
+      const [p, g] = [await mailboxOf(peer), await mailboxOf(guest)];
+      const find = (box: typeof p) =>
+        box.mails.some((m) => (m.subject ?? "").includes(title)) ||
+        box.events.some((e) => (e.title ?? "").includes(title))
+          ? `mail=${box.mails.filter((m) => (m.subject ?? "").includes(title)).length} event=${box.events.filter((e) => (e.title ?? "").includes(title)).length}`
+          : "";
+      peerGot = find(p);
+      guestGot = find(g);
+      dsn = (await dsnCount()) - dsnBefore;
+      queued = await listQueue("spike-v1.invalid");
+      if (peerGot && guestGot && (dsn > 0 || queued.length)) break;
+      if (i >= 4 && !peerGot && !guestGot) break;
+    }
+    return { peerGot, guestGot, dsn, queued };
   };
 
   const report = async (
     id: string,
-    label: string,
     title: string,
     sentVia: string,
+    dsnBefore: number,
   ) => {
-    const got = await watch(title);
+    const got = await watch(title, dsnBefore);
     record(
       `B(b)-${id}-internal`,
-      got.mail || got.event ? "proven" : "not proven",
+      got.peerGot ? "proven" : "not proven",
       `${sentVia}; read the internal participant's mailbox and calendar`,
-      got.mail || got.event
-        ? `mail=${short(got.mail, 250)} event=${short(got.event, 150)}`
-        : "nothing received after 12 s",
+      got.peerGot || "nothing received",
     );
     record(
-      `B(b)-${id}-external`,
-      got.queued.length || got.dsn.length ? "proven" : "not proven",
-      `${sentVia}; outbound queue or delivery-failure notice (participant at an unresolvable .invalid address, nothing leaves)`,
-      got.dsn.length
-        ? `failure notice in the organizer mailbox: ${short(got.dsn, 200)}`
+      `B(b)-${id}-external-local`,
+      got.guestGot ? "proven" : "not proven",
+      `${sentVia}; read the mailbox of the non-user participant (disposable account at ${DOMAIN})`,
+      got.guestGot || "nothing received",
+    );
+    record(
+      `B(b)-${id}-outbound`,
+      got.queued.length || got.dsn > 0 ? "proven" : "not proven",
+      `${sentVia}; outbound queue or failure notice for a participant at an unresolvable .invalid address (nothing leaves)`,
+      got.dsn > 0
+        ? `${got.dsn} failure notice(s) in the organizer mailbox`
         : got.queued.length
           ? short(
-              got.queued.map((m) => ({
-                status: m.status,
-                size: m.size,
-                retries: m.retryNum ?? m.nextRetry,
-              })),
+              got.queued.map((m) => ({ status: m.status, size: m.size })),
               300,
             )
-          : "no queued message for the external participant",
+          : "no queued message and no failure notice",
     );
     const leftovers = await listQueue("spike-v1.invalid");
     if (leftovers.length)
@@ -818,7 +852,6 @@ const sectionBb = async (org: Account, peer: Account, orgApp: string) => {
         [["x:QueuedMessage/set", { destroy: leftovers.map((m) => m.id) }, "d"]],
         [USING[0], USING[1]],
       );
-    return label;
   };
 
   type Variant = [string, Record<string, unknown>, Record<string, unknown>];
@@ -850,29 +883,7 @@ const sectionBb = async (org: Account, peer: Account, orgApp: string) => {
         participants: {
           o: person(org, "Organizer", true, true),
           p: person(peer, "Internal", false, true),
-          x: person(ext, "External", false, true),
-        },
-      },
-    ],
-    [
-      "v2 no sendTo, email only, replyTo",
-      {},
-      {
-        replyTo: { imip: `mailto:${org.email}` },
-        participants: {
-          o: person(org, "Organizer", true, false),
-          p: person(peer, "Internal", false, false),
-          x: person(ext, "External", false, false),
-        },
-      },
-    ],
-    [
-      "v3 no replyTo, sendTo only",
-      {},
-      {
-        participants: {
-          o: person(org, "Organizer", true, true),
-          p: person(peer, "Internal", false, true),
+          g: person(guest, "Guest", false, true),
           x: person(ext, "External", false, true),
         },
       },
@@ -885,6 +896,7 @@ const sectionBb = async (org: Account, peer: Account, orgApp: string) => {
         participants: {
           o: person(org, "Organizer", true, true, true),
           p: person(peer, "Internal", false, true, true),
+          g: person(guest, "Guest", false, true, true),
           x: person(ext, "External", false, true, true),
         },
       },
@@ -896,6 +908,7 @@ const sectionBb = async (org: Account, peer: Account, orgApp: string) => {
         participants: {
           o: person(org, "Organizer", true, false, true),
           p: person(peer, "Internal", false, false, true),
+          g: person(guest, "Guest", false, false, true),
           x: person(ext, "External", false, false, true),
         },
       },
@@ -903,6 +916,7 @@ const sectionBb = async (org: Account, peer: Account, orgApp: string) => {
   ];
   for (const [label, extra, body] of variants) {
     const title = `spike-v1 invite ${randomWord(2)}`;
+    const dsnBefore = await dsnCount();
     const reply = await ownCall([
       [
         "CalendarEvent/set",
@@ -930,15 +944,16 @@ const sectionBb = async (org: Account, peer: Account, orgApp: string) => {
     say(`B(b) JMAP ${label}: ${made ? "created" : short(reply.raw.text, 400)}`);
     await report(
       `jmap-${label.split(" ")[0]}`,
-      label,
       title,
       `CalendarEvent/set as the organizer, ${label}`,
+      dsnBefore,
     );
   }
 
   // Fallback 1: CalDAV PUT with ORGANIZER and ATTENDEE (implicit scheduling).
   {
     const title = `spike-v1 caldav ${randomWord(2)}`;
+    const dsnBefore = await dsnCount();
     const uid = `${randomWord(8)}@spike-v1`;
     const ics = [
       "BEGIN:VCALENDAR",
@@ -953,6 +968,7 @@ const sectionBb = async (org: Account, peer: Account, orgApp: string) => {
       `ORGANIZER;CN=Organizer:mailto:${org.email}`,
       `ATTENDEE;PARTSTAT=ACCEPTED;CN=Organizer:mailto:${org.email}`,
       `ATTENDEE;RSVP=TRUE;PARTSTAT=NEEDS-ACTION;CN=Internal:mailto:${peer.email}`,
+      `ATTENDEE;RSVP=TRUE;PARTSTAT=NEEDS-ACTION;CN=Guest:mailto:${guest.email}`,
       `ATTENDEE;RSVP=TRUE;PARTSTAT=NEEDS-ACTION;CN=External:mailto:${ext}`,
       "END:VEVENT",
       "END:VCALENDAR",
@@ -988,15 +1004,16 @@ const sectionBb = async (org: Account, peer: Account, orgApp: string) => {
     );
     await report(
       "caldav",
-      "caldav",
       title,
       "CalDAV PUT with ORGANIZER/ATTENDEE as the organizer",
+      dsnBefore,
     );
   }
 
   // Fallback 2: iMIP, the organizer mails a text/calendar REQUEST itself.
   {
     const title = `spike-v1 imip ${randomWord(2)}`;
+    const dsnBefore = await dsnCount();
     const uid = `${randomWord(8)}@spike-v1`;
     const ics = [
       "BEGIN:VCALENDAR",
@@ -1011,6 +1028,7 @@ const sectionBb = async (org: Account, peer: Account, orgApp: string) => {
       `SUMMARY:${title}`,
       `ORGANIZER;CN=Organizer:mailto:${org.email}`,
       `ATTENDEE;RSVP=TRUE;PARTSTAT=NEEDS-ACTION;CN=Internal:mailto:${peer.email}`,
+      `ATTENDEE;RSVP=TRUE;PARTSTAT=NEEDS-ACTION;CN=Guest:mailto:${guest.email}`,
       `ATTENDEE;RSVP=TRUE;PARTSTAT=NEEDS-ACTION;CN=External:mailto:${ext}`,
       "END:VEVENT",
       "END:VCALENDAR",
@@ -1037,7 +1055,11 @@ const sectionBb = async (org: Account, peer: Account, orgApp: string) => {
               mailboxIds: { [draftsId]: true },
               keywords: { $draft: true },
               from: [{ email: org.email }],
-              to: [{ email: peer.email }, { email: ext }],
+              to: [
+                { email: peer.email },
+                { email: guest.email },
+                { email: ext },
+              ],
               subject: title,
               bodyStructure: {
                 type: "text/calendar",
@@ -1059,7 +1081,11 @@ const sectionBb = async (org: Account, peer: Account, orgApp: string) => {
               identityId,
               envelope: {
                 mailFrom: { email: org.email },
-                rcptTo: [{ email: peer.email }, { email: ext }],
+                rcptTo: [
+                  { email: peer.email },
+                  { email: guest.email },
+                  { email: ext },
+                ],
               },
             },
           },
@@ -1070,9 +1096,9 @@ const sectionBb = async (org: Account, peer: Account, orgApp: string) => {
     say(`B(b) iMIP submission: ${short(sent.raw.text, 500)}`);
     await report(
       "imip",
-      "imip",
       title,
       "iMIP email (text/calendar, REQUEST) sent by the organizer through EmailSubmission",
+      dsnBefore,
     );
   }
 };
@@ -1311,14 +1337,15 @@ const main = async () => {
 
   const plain = await createAccount(domainId, "plain", false);
   const otp = await createAccount(domainId, "totp", true);
-  say(`accounts created: ${plain.id}, ${otp.id}`);
+  const guest = await createAccount(domainId, "guest", false);
+  say(`accounts created: ${plain.id}, ${otp.id}, ${guest.id}`);
   const otpApp = await createAppPassword(otp);
   const plainApp = await createAppPassword(plain);
 
   const steps: Array<[string, () => Promise<void>]> = [
     ["A", () => sectionA(plain, otp, otpApp)],
     ["B(a)", () => sectionBa(plain, otp, otpApp)],
-    ["B(b)", () => sectionBb(plain, otp, plainApp)],
+    ["B(b)", () => sectionBb(plain, otp, guest, plainApp)],
     ["B(d)", () => sectionBd(plain, otp, otpApp)],
     ["B(c)", () => sectionBc(plain, plainApp)],
   ];
