@@ -15,15 +15,22 @@ export type RateLimitSettings = {
   authFailuresPerMinute: number;
   /** Login starts and callbacks per minute and address. */
   loginPerMinute: number;
+  /** Login attempts per account and per address in 15 minutes (11th is refused). */
+  loginAttempts: number;
 };
 
 export const DEFAULT_RATE_LIMITS: RateLimitSettings = {
   requestsPerMinute: 300,
   authFailuresPerMinute: 20,
   loginPerMinute: 20,
+  loginAttempts: 10,
 };
 
-const LOGIN_ROUTES = new Set(["/auth/login", "/auth/callback"]);
+const LOGIN_ROUTES = new Set([
+  "/auth/login",
+  "/auth/callback",
+  "/api/auth/login",
+]);
 const WINDOW_MS = 60_000;
 
 declare module "fastify" {

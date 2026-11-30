@@ -33,6 +33,7 @@ export const PUBLIC_ROUTES: ReadonlySet<string> = new Set([
   "/healthz",
   "/openapi.json",
   "/auth/login",
+  "/api/auth/login",
   "/auth/callback",
   "/auth/logout",
   "/auth/session",

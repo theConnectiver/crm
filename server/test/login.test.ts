@@ -1,0 +1,469 @@
+import type { FastifyInstance } from "fastify";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { buildApp } from "../src/app.ts";
+import { migrate } from "../src/db/migrate.ts";
+import { openDatabase, type Db } from "../src/db/open.ts";
+import {
+  startFakeAuthServer,
+  type FakeAuthServer,
+} from "./fixtures/stalwart-auth-server.ts";
+import { testConfig } from "./helpers.ts";
+
+const ADMIN = "admin@cosmohpi.com";
+const USER = "e.v@mail.theconnective.fr";
+const TOTP_USER = "e.m@mail.freshstartnettoyage.com";
+const PASSWORD = "correct horse battery staple 9!";
+const STRANGER = "not-in-crm@mail.theconnective.fr";
+const IDLE_MINUTES = 30;
+
+let stalwart: FakeAuthServer;
+let app: FastifyInstance;
+let db: Db;
+let clock: number;
+let logs: string[];
+
+async function boot(
+  env: Record<string, string> = {},
+  options: { canary?: boolean; databasePath?: string } = {},
+) {
+  const config = testConfig({
+    STALWART_INTERNAL_URL: stalwart.url,
+    STALWART_ADMIN_KEY: "adm-key-0123456789abcdef",
+    SESSION_IDLE_MINUTES: String(IDLE_MINUTES),
+    ...(options.databasePath ? { DATABASE_PATH: options.databasePath } : {}),
+    ...env,
+  });
+  db = openDatabase(config.databasePath);
+  migrate(db);
+  db.prepare(
+    "insert or ignore into users (stalwart_account_id, email, role, created_at) values (?, ?, 'user', 0)",
+  ).run("acc-v", USER);
+  db.prepare(
+    "insert or ignore into users (stalwart_account_id, email, role, created_at) values (?, ?, 'user', 0)",
+  ).run("acc-m", TOTP_USER);
+  app = await buildApp({
+    config,
+    db,
+    logSink: (l) => logs.push(l),
+    now: () => clock,
+    loginCanary: options.canary ?? false,
+  });
+  return config;
+}
+
+async function shutdown() {
+  await app.close();
+  db.close();
+}
+
+beforeEach(async () => {
+  clock = 1_700_000_000_000;
+  logs = [];
+  stalwart = await startFakeAuthServer({
+    [ADMIN]: { password: PASSWORD },
+    [USER]: { password: PASSWORD, success: "authenticated" },
+    [TOTP_USER]: { password: PASSWORD, totp: "123456", success: "redirect" },
+    [STRANGER]: { password: PASSWORD },
+  });
+  await boot();
+});
+afterEach(async () => {
+  await shutdown();
+  await stalwart.close();
+});
+
+const login = (
+  body: Record<string, unknown>,
+  headers: Record<string, string> = {},
+) =>
+  app.inject({
+    method: "POST",
+    url: "/api/auth/login",
+    payload: body,
+    headers,
+  });
+const sessionCookie = (res: { headers: Record<string, unknown> }) =>
+  [res.headers["set-cookie"]]
+    .flat()
+    .find((c) => String(c).startsWith("__Host-crm_session=")) as
+    string | undefined;
+
+describe("login with a fixture Stalwart", () => {
+  it("logs in a valid user and sets a strict session cookie", async () => {
+    const res = await login({ email: USER, password: PASSWORD });
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toEqual({ email: USER, role: "user" });
+    const cookie = sessionCookie(res)!;
+    expect(cookie).toMatch(/^__Host-crm_session=\S+;/);
+    for (const flag of ["HttpOnly", "Secure", "SameSite=Strict", "Path=/"]) {
+      expect(cookie).toContain(flag);
+    }
+    expect(cookie).toContain(`Max-Age=${IDLE_MINUTES * 60}`);
+    const session = await app.inject({
+      method: "GET",
+      url: "/auth/session",
+      headers: { cookie: cookie.split(";")[0]! },
+    });
+    expect(session.json()).toEqual({ email: USER });
+  });
+
+  it("treats the email case-insensitively", async () => {
+    const res = await login({ email: USER.toUpperCase(), password: PASSWORD });
+    expect(res.statusCode).toBe(200);
+  });
+
+  it("gives the super admin role from configuration", async () => {
+    const res = await login({ email: ADMIN, password: PASSWORD });
+    expect(res.json()).toEqual({ email: ADMIN, role: "super-admin" });
+  });
+
+  it("takes the super admin from SUPER_ADMIN_EMAIL and demotes the previous one", async () => {
+    const path = testConfig().databasePath;
+    await shutdown();
+    await boot({}, { databasePath: path });
+    await login({ email: ADMIN, password: PASSWORD });
+    await shutdown();
+    await boot({ SUPER_ADMIN_EMAIL: USER }, { databasePath: path });
+    const res = await login({ email: USER, password: PASSWORD });
+    expect(res.json()).toMatchObject({ role: "super-admin" });
+    const old = await login({ email: ADMIN, password: PASSWORD });
+    expect(old.json()).toMatchObject({ role: "user" });
+  });
+
+  it("answers 401 for a wrong password and sets no session", async () => {
+    const res = await login({ email: USER, password: "nope" });
+    expect(res.statusCode).toBe(401);
+    expect(res.json()).toMatchObject({ code: "invalid_credentials" });
+    expect(sessionCookie(res)).toBeUndefined();
+  });
+
+  it("answers 401 for an unknown account and creates nothing", async () => {
+    const before = db.prepare("select count(*) as n from users").get();
+    const res = await login({ email: "ghost@nowhere.test", password: "x" });
+    expect(res.statusCode).toBe(401);
+    expect(res.json()).toMatchObject({ code: "invalid_credentials" });
+    expect(db.prepare("select count(*) as n from users").get()).toEqual(before);
+  });
+
+  it("answers 401 for a Stalwart account that has no CRM user, and creates nothing", async () => {
+    const res = await login({ email: STRANGER, password: PASSWORD });
+    expect(res.statusCode).toBe(401);
+    expect(sessionCookie(res)).toBeUndefined();
+    expect(
+      db.prepare("select 1 from users where email = ?").get(STRANGER),
+    ).toBeUndefined();
+  });
+
+  it("asks for the TOTP code, then logs in with it", async () => {
+    const first = await login({ email: TOTP_USER, password: PASSWORD });
+    expect(first.statusCode).toBe(401);
+    expect(first.json()).toMatchObject({ code: "totp_required" });
+    expect(sessionCookie(first)).toBeUndefined();
+    const second = await login({
+      email: TOTP_USER,
+      password: PASSWORD,
+      totp: "123456",
+    });
+    expect(second.statusCode).toBe(200);
+    expect(sessionCookie(second)).toBeDefined();
+  });
+
+  it("answers 401 for a wrong TOTP code", async () => {
+    const res = await login({
+      email: TOTP_USER,
+      password: PASSWORD,
+      totp: "000000",
+    });
+    expect(res.statusCode).toBe(401);
+    expect(res.json()).toMatchObject({ code: "invalid_credentials" });
+    expect(sessionCookie(res)).toBeUndefined();
+  });
+
+  it("answers 503 and no session when Stalwart is down", async () => {
+    await stalwart.close();
+    const res = await login({ email: USER, password: PASSWORD });
+    expect(res.statusCode).toBe(503);
+    expect(sessionCookie(res)).toBeUndefined();
+    stalwart = await startFakeAuthServer({});
+  });
+
+  it("answers 503 when Stalwart answers something unusable", async () => {
+    stalwart.force(500, "boom");
+    const res = await login({ email: USER, password: PASSWORD });
+    expect(res.statusCode).toBe(503);
+    expect(sessionCookie(res)).toBeUndefined();
+  });
+
+  it("keeps one session per user", async () => {
+    const first = sessionCookie(
+      await login({ email: USER, password: PASSWORD }),
+    )!;
+    const second = sessionCookie(
+      await login({ email: USER, password: PASSWORD }),
+    )!;
+    const check = (cookie: string) =>
+      app.inject({
+        method: "GET",
+        url: "/auth/session",
+        headers: { cookie: cookie.split(";")[0]! },
+      });
+    expect((await check(first)).statusCode).toBe(401);
+    expect((await check(second)).statusCode).toBe(200);
+  });
+
+  it("logs out", async () => {
+    const cookie = sessionCookie(
+      await login({ email: USER, password: PASSWORD }),
+    )!.split(";")[0]!;
+    const out = await app.inject({
+      method: "POST",
+      url: "/auth/logout",
+      headers: { cookie, "sec-fetch-site": "same-origin" },
+    });
+    expect(out.statusCode).toBe(204);
+    const after = await app.inject({
+      method: "GET",
+      url: "/auth/session",
+      headers: { cookie },
+    });
+    expect(after.statusCode).toBe(401);
+  });
+
+  it("ends the session after the idle timeout", async () => {
+    const cookie = sessionCookie(
+      await login({ email: USER, password: PASSWORD }),
+    )!.split(";")[0]!;
+    clock += (IDLE_MINUTES + 1) * 60_000;
+    const res = await app.inject({
+      method: "GET",
+      url: "/auth/session",
+      headers: { cookie },
+    });
+    expect(res.statusCode).toBe(401);
+  });
+
+  it("never logs or stores the password or the code", async () => {
+    const secret = "S3cr3t-Pa55word-marker";
+    await login({ email: TOTP_USER, password: secret });
+    await login({ email: TOTP_USER, password: PASSWORD, totp: "123456" });
+    await login({ email: USER, password: secret });
+    await login({ email: USER });
+    expect(logs.join("\n")).not.toContain(secret);
+    expect(logs.join("\n")).not.toContain("123456");
+    const dump = JSON.stringify(
+      ["users", "sessions", "stalwart_auth_attempts"].map((t) =>
+        db.prepare(`select * from ${t}`).all(),
+      ),
+    );
+    expect(dump).not.toContain(secret);
+    expect(dump).not.toContain(PASSWORD);
+  });
+});
+
+describe("the five Stalwart answers", () => {
+  const cases: [string, boolean][] = [
+    ["authenticated", true],
+    ["redirect", true],
+    ["consentRequired", true],
+    ["mfaRequired", false],
+    ["failure", false],
+  ];
+  it.each(cases)("%s logs in: %s", async (type, ok) => {
+    stalwart.answerAlways(type);
+    const res = await login({ email: USER, password: PASSWORD });
+    expect(res.statusCode).toBe(ok ? 200 : 401);
+  });
+
+  it("treats an unknown answer type as a failure", async () => {
+    stalwart.answerAlways("somethingNew");
+    const res = await login({ email: USER, password: PASSWORD });
+    expect(res.statusCode).toBe(401);
+  });
+
+  it("sends a registered-client query with PKCE, state and nonce", async () => {
+    await login({ email: USER, password: PASSWORD });
+    const body = stalwart.requests[0]!.body;
+    expect(body).toMatchObject({
+      type: "authCode",
+      accountName: USER,
+      accountSecret: PASSWORD,
+    });
+    const query = new URLSearchParams(String(body.query));
+    expect(query.get("client_id")).toBe("crm-login");
+    expect(query.get("redirect_uri")).toBe("http://127.0.0.1:9/crm-login");
+    expect(query.get("code_challenge_method")).toBe("S256");
+    for (const key of ["code_challenge", "state", "nonce"]) {
+      expect(query.get(key)?.length).toBeGreaterThan(10);
+    }
+  });
+});
+
+describe("rate limit", () => {
+  it("blocks the 11th attempt on the same account", async () => {
+    for (let i = 0; i < 10; i++) {
+      const res = await login(
+        { email: USER, password: "nope" },
+        {
+          "x-forwarded-for": "ignored",
+        },
+      );
+      expect(res.statusCode).toBe(401);
+    }
+    const eleventh = await login({ email: USER, password: PASSWORD });
+    expect(eleventh.statusCode).toBe(429);
+    expect(eleventh.headers["retry-after"]).toBeDefined();
+    expect(sessionCookie(eleventh)).toBeUndefined();
+  });
+
+  it("blocks the 11th attempt from the same address across accounts", async () => {
+    for (let i = 0; i < 10; i++) {
+      await login({ email: `user${i}@mail.test`, password: "nope" });
+    }
+    const res = await login({ email: "another@mail.test", password: "nope" });
+    expect(res.statusCode).toBe(429);
+  });
+
+  it("does not call Stalwart for a blocked attempt", async () => {
+    for (let i = 0; i < 10; i++) {
+      await login({ email: USER, password: "nope" });
+    }
+    const calls = stalwart.requests.length;
+    await login({ email: USER, password: PASSWORD });
+    expect(stalwart.requests.length).toBe(calls);
+  });
+});
+
+describe("failure budget toward Stalwart", () => {
+  const CAP = 5;
+  beforeEach(async () => {
+    await shutdown();
+    await boot({ STALWART_AUTH_FAILURE_CAP: String(CAP) });
+  });
+  // Distinct addresses and accounts keep the rate limit out of the way.
+  const fail = (i: number) =>
+    login({ email: `x${i}@mail.test`, password: "nope" });
+
+  it("answers 503 and does not call Stalwart once the cap is reached", async () => {
+    for (let i = 0; i < CAP; i++) expect((await fail(i)).statusCode).toBe(401);
+    const calls = stalwart.requests.length;
+    expect(calls).toBe(CAP);
+    const res = await login({ email: USER, password: PASSWORD });
+    expect(res.statusCode).toBe(503);
+    expect(res.json()).toMatchObject({ code: "failure_budget_exhausted" });
+    expect(res.json().message).toMatch(/paused/i);
+    expect(stalwart.requests.length).toBe(calls);
+    expect(logs.join("\n")).toContain("stalwart_auth_budget_exhausted");
+  });
+
+  it("counts an unknown account as a failure", async () => {
+    await login({ email: "ghost@nowhere.test", password: "x" });
+    expect(
+      db.prepare("select count(*) as n from stalwart_auth_attempts").get(),
+    ).toEqual({ n: 1 });
+  });
+
+  it("does not count successful logins, nor a TOTP prompt", async () => {
+    for (let i = 0; i < CAP + 2; i++) {
+      await login({ email: USER, password: PASSWORD });
+    }
+    await login({ email: TOTP_USER, password: PASSWORD });
+    expect(
+      db.prepare("select count(*) as n from stalwart_auth_attempts").get(),
+    ).toEqual({ n: 0 });
+  });
+
+  it("counts a wrong TOTP code as a failure", async () => {
+    await login({ email: TOTP_USER, password: PASSWORD, totp: "000000" });
+    expect(
+      db.prepare("select count(*) as n from stalwart_auth_attempts").get(),
+    ).toEqual({ n: 1 });
+  });
+
+  it("does not count Stalwart being unreachable", async () => {
+    stalwart.force(500);
+    await login({ email: USER, password: PASSWORD });
+    expect(
+      db.prepare("select count(*) as n from stalwart_auth_attempts").get(),
+    ).toEqual({ n: 0 });
+  });
+
+  it("survives a restart", async () => {
+    for (let i = 0; i < CAP; i++) await fail(i);
+    const path = app.hasDecorator("sessions")
+      ? (db.pragma("database_list") as { file: string }[])[0]!.file
+      : "";
+    await shutdown();
+    await boot(
+      { STALWART_AUTH_FAILURE_CAP: String(CAP) },
+      { databasePath: path },
+    );
+    const calls = stalwart.requests.length;
+    const res = await login({ email: USER, password: PASSWORD });
+    expect(res.statusCode).toBe(503);
+    expect(stalwart.requests.length).toBe(calls);
+  });
+
+  it("frees the budget as failures leave the 24 h window", async () => {
+    for (let i = 0; i < CAP; i++) await fail(i);
+    clock += 24 * 3_600_000 + 1;
+    const res = await login({ email: USER, password: PASSWORD });
+    expect(res.statusCode).toBe(200);
+  });
+
+  it("cannot be overshot by concurrent attempts", async () => {
+    const results = await Promise.all(
+      Array.from({ length: CAP + 3 }, (_, i) => fail(i)),
+    );
+    expect(stalwart.requests.length).toBe(CAP);
+    expect(results.filter((r) => r.statusCode === 503).length).toBe(3);
+  });
+});
+
+describe("startup canary", () => {
+  async function bootWithCanary() {
+    await shutdown();
+    await boot({}, { canary: true });
+    await app.ready();
+  }
+
+  it("keeps login open when a wrong password answers failure, and counts one failure", async () => {
+    await bootWithCanary();
+    expect(stalwart.requests).toHaveLength(1);
+    expect(String(stalwart.requests[0]!.body.accountName)).toMatch(
+      /@canary\.invalid$/,
+    );
+    expect((await login({ email: USER, password: PASSWORD })).statusCode).toBe(
+      200,
+    );
+    expect(
+      db.prepare("select count(*) as n from stalwart_auth_attempts").get(),
+    ).toEqual({ n: 1 });
+  });
+
+  it("stops logins when the endpoint no longer answers failure", async () => {
+    stalwart.answerAlways("consentRequired");
+    await bootWithCanary();
+    const res = await login({ email: USER, password: PASSWORD });
+    expect(res.statusCode).toBe(503);
+    expect(logs.join("\n")).toContain("stalwart_login_canary_failed");
+    expect(stalwart.requests).toHaveLength(1);
+  });
+
+  it("does not stop logins when Stalwart is merely unreachable", async () => {
+    stalwart.force(500);
+    await bootWithCanary();
+    expect(logs.join("\n")).toContain("stalwart_login_canary_unreachable");
+    expect((await login({ email: USER, password: PASSWORD })).statusCode).toBe(
+      200,
+    );
+  });
+});
+
+describe("configuration", () => {
+  it("answers 503 when the internal Stalwart URL is not configured", async () => {
+    await shutdown();
+    await boot({ STALWART_INTERNAL_URL: "", STALWART_ADMIN_KEY: "" });
+    const res = await login({ email: USER, password: PASSWORD });
+    expect(res.statusCode).toBe(503);
+  });
+});

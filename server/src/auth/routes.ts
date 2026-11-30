@@ -17,13 +17,20 @@ import {
   type SessionStore,
   setCookie,
 } from "./session.ts";
+import { registerLogin } from "./login.ts";
 import type { Config } from "../config.ts";
 import type { Db } from "../db/open.ts";
 
 const errorBody = z.object({ error: z.string(), message: z.string() });
 const emptyBody = z.object({}).passthrough().nullish();
 
-export type AuthDeps = { config: Config; db: Db; now: () => number };
+export type AuthDeps = {
+  config: Config;
+  db: Db;
+  now: () => number;
+  loginAttempts?: number;
+  loginCanary?: boolean;
+};
 
 declare module "fastify" {
   interface FastifyRequest {
@@ -55,6 +62,14 @@ export async function setupAuth(app: FastifyInstance, deps: AuthDeps) {
     reply.header("cache-control", "no-store");
 
   app.decorate("sessions", store);
+  await registerLogin(app, {
+    config,
+    db: deps.db,
+    now: deps.now,
+    sessions: store,
+    maxAttempts: deps.loginAttempts,
+    canary: deps.loginCanary,
+  });
   app.decorateRequest("session", undefined);
   app.decorate("authenticate", async (request, reply) => {
     const session = store.touch(

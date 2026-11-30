@@ -56,6 +56,8 @@ export type AppDeps = {
    * Contact mirror settings. Polling starts when the server is ready, only if
    * STALWART_SERVICE_TOKEN is set, and never in `test` unless `autoStart` says so.
    */
+  /** Startup check of the Stalwart login endpoint; off in `test` unless set. */
+  loginCanary?: boolean;
   mirror?: Partial<
     Pick<MirrorOptions, "intervalMs" | "reconcileEveryMs" | "schedule">
   > & { autoStart?: boolean };
@@ -68,6 +70,7 @@ export async function buildApp({
   now = Date.now,
   rateLimits,
   mirror: mirrorOptions = {},
+  loginCanary = config.nodeEnv !== "test",
 }: AppDeps) {
   // Startup only: this process is the single writer, so no upload is live yet.
   removePartialUploads(config.attachments.dir);
@@ -137,7 +140,13 @@ export async function buildApp({
   );
 
   registerSecurity(app, { config, db, now, rateLimits });
-  await setupAuth(app, { config, db, now });
+  await setupAuth(app, {
+    config,
+    db,
+    now,
+    loginAttempts: rateLimits?.loginAttempts,
+    loginCanary,
+  });
   await app.register(tokenRoutes);
 
   const { autoStart = config.nodeEnv !== "test", ...mirrorRest } =
