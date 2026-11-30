@@ -33,6 +33,7 @@ export const ROOT_OBJECTS = [
   "x:DmarcInternalReport",
   "x:Domain",
   "x:Log",
+  "x:MailingList",
   "x:QueuedMessage",
   "x:SafeSender",
   "x:SpamClassifier",

@@ -1110,6 +1110,38 @@ export interface LogInput {
   timestamp?: string;
 }
 
+export interface MailingList {
+  /** List of email aliases for the mailing list */
+  aliases: Record<string, EmailAlias>;
+  /** Description of the mailing list */
+  description: string | null;
+  /** Identifier for the domain this mailing list belongs to. This is used to determine the email address of the mailing list, which is formed as name@domain. */
+  domainId: Id;
+  /** The email address of the mailing list, formed as name@domain. */
+  emailAddress: string;
+  /** Identifier for the tenant this mailing list belongs to */
+  memberTenantId: Id | null;
+  /** Name of the mailing list, typically an email address local part. */
+  name: string;
+  /** List of email addresses that are members of the mailing list */
+  recipients: Record<string, true>;
+}
+
+export interface MailingListInput {
+  /** List of email aliases for the mailing list */
+  aliases?: Record<string, EmailAliasInput>;
+  /** Description of the mailing list */
+  description?: string | null;
+  /** Identifier for the domain this mailing list belongs to. This is used to determine the email address of the mailing list, which is formed as name@domain. */
+  domainId?: Id;
+  /** Identifier for the tenant this mailing list belongs to */
+  memberTenantId?: Id | null;
+  /** Name of the mailing list, typically an email address local part. */
+  name?: string;
+  /** List of email addresses that are members of the mailing list */
+  recipients?: Record<string, true>;
+}
+
 export interface PasskeyCredential {
   /** Signature algorithm of the credential public key */
   algorithm: PasskeyAlgorithm;
@@ -1975,6 +2007,7 @@ export interface AdminObjects {
   "x:DmarcInternalReport": WithId<DmarcInternalReport>;
   "x:Domain": WithId<Domain>;
   "x:Log": WithId<Log>;
+  "x:MailingList": WithId<MailingList>;
   "x:QueuedMessage": WithId<QueuedMessage>;
   "x:SafeSender": WithId<SafeSender>;
   "x:SpamClassifier": WithId<SpamClassifier>;
@@ -1999,6 +2032,7 @@ export interface AdminObjectInputs {
   "x:DmarcInternalReport": DmarcInternalReportInput;
   "x:Domain": DomainInput;
   "x:Log": LogInput;
+  "x:MailingList": MailingListInput;
   "x:QueuedMessage": QueuedMessageInput;
   "x:SafeSender": SafeSenderInput;
   "x:SpamClassifier": SpamClassifierInput;
@@ -2010,4 +2044,4 @@ export interface AdminObjectInputs {
 
 export type AdminObjectName = keyof AdminObjects;
 
-export const ADMIN_OBJECT_NAMES = ["x:Account", "x:AcmeProvider", "x:AllowedIp", "x:ApiKey", "x:AppPassword", "x:BlockedIp", "x:BlockedSender", "x:Certificate", "x:DkimSignature", "x:DmarcExternalReport", "x:DmarcInternalReport", "x:Domain", "x:Log", "x:QueuedMessage", "x:SafeSender", "x:SpamClassifier", "x:SpamSettings", "x:SpamTrainingSample", "x:TlsExternalReport", "x:TlsInternalReport"] as const satisfies readonly AdminObjectName[];
+export const ADMIN_OBJECT_NAMES = ["x:Account", "x:AcmeProvider", "x:AllowedIp", "x:ApiKey", "x:AppPassword", "x:BlockedIp", "x:BlockedSender", "x:Certificate", "x:DkimSignature", "x:DmarcExternalReport", "x:DmarcInternalReport", "x:Domain", "x:Log", "x:MailingList", "x:QueuedMessage", "x:SafeSender", "x:SpamClassifier", "x:SpamSettings", "x:SpamTrainingSample", "x:TlsExternalReport", "x:TlsInternalReport"] as const satisfies readonly AdminObjectName[];

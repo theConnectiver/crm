@@ -2,6 +2,7 @@ import { afterEach } from "vitest";
 import type { FastifyInstance } from "fastify";
 import { SESSION_COOKIE } from "../src/auth/session.ts";
 import type { Db } from "../src/db/open.ts";
+import type { DnsResolver } from "../src/net/dnsEgress.ts";
 import { makeBareApp } from "./helpers.ts";
 import {
   startFakeAdminServer,
@@ -27,11 +28,12 @@ afterEach(async () => {
  * The real app wired to the fake Stalwart administration server, with a plain
  * user A, a plain user B and the super-admin, each holding a session.
  */
-export async function makeAdminApp() {
+export async function makeAdminApp(extra: { dnsResolver?: DnsResolver } = {}) {
   const fake = await startFakeAdminServer();
   const { app, db } = await makeBareApp(
     { STALWART_INTERNAL_URL: fake.origin, STALWART_ADMIN_KEY: fake.key },
     { requestsPerMinute: 10_000, authFailuresPerMinute: 10_000 },
+    extra,
   );
   open.push({ app, db, fake });
   const addUser = (n: string, role: "user" | "super-admin") => {
