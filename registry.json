@@ -500,6 +500,14 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/providers/commons/messages/ai-access.fr.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/providers/commons/messages/ai-access.en.ts",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/providers/commons/messages/addressbook.fr.ts",
           "type": "registry:component"
         },
@@ -921,10 +929,6 @@
         },
         {
           "path": "src/components/atomic-crm/layout/Sidebar.tsx",
-          "type": "registry:component"
-        },
-        {
-          "path": "src/components/atomic-crm/layout/ScreenPlaceholder.tsx",
           "type": "registry:component"
         },
         {
@@ -1421,6 +1425,22 @@
         },
         {
           "path": "src/components/atomic-crm/calendar/editor/AppointmentEditor.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/ai-access/aiAccessApi.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/ai-access/LogPanel.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/ai-access/KeysPanel.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/ai-access/AiAccessPage.tsx",
           "type": "registry:component"
         },
         {
