@@ -7,9 +7,10 @@
 #   - no orb, no third-party code;
 #   - no secret value in this file (the project holds none).
 #
-# Triggers: CircleCI builds every push of the GitHub project. A push to dev and
-# the branch behind a pull request into dev both run these workflows. Fork
-# builds and secrets for forks are disabled in the project settings.
+# Triggers: only pushes to the dev branch run these jobs (owner decision E10,
+# "on teste dev": CI runs on dev, not on every branch push, to save credits).
+# Each job carries a branch filter on dev, kept by scripts/ci/ciConfig.test.ts.
+# Fork builds and secrets for forks are disabled in the project settings.
 version: 2.1
 
 executors:
@@ -29,6 +30,9 @@ jobs:
             - npm-root-v1-{{ checksum "package-lock.json" }}-{{ checksum "server/package-lock.json" }}
             - npm-root-v1-
       - run: npm ci
+      # The generated registry.json must match the code: fail if regenerating changes it.
+      # Same command as .github/workflows/check.yml.
+      - run: make registry-gen && git diff --exit-code -- registry.json
       # The provider tests start the server app from server/.
       - run: npm ci --prefix server
       - save_cache:
@@ -80,5 +84,13 @@ jobs:
 workflows:
   light-lane:
     jobs:
-      - root
-      - server
+      - root:
+          filters:
+            branches:
+              only:
+                - dev
+      - server:
+          filters:
+            branches:
+              only:
+                - dev
