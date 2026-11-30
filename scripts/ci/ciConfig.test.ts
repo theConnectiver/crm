@@ -99,16 +99,28 @@ describe("CircleCI light lane configuration", () => {
 
   it("runs lint, typecheck, unit projects, build and the server checks", () => {
     for (const command of [
-      "npm run lint",
+      "npx eslint --max-warnings 0",
       "npm run typecheck",
       "--project app",
       "--project claude",
       "--project scripts",
       "npm run build",
-      "npm test",
     ]) {
       expect(active).toContain(command);
     }
+  });
+
+  it("runs vitest related in the root job and in the server job itself", () => {
+    const rootJob = active.slice(
+      active.indexOf("\n  root:"),
+      active.indexOf("\n  server:"),
+    );
+    const serverJob = active.slice(
+      active.indexOf("\n  server:"),
+      active.indexOf("\nworkflows:"),
+    );
+    expect(rootJob).toContain("npx vitest related --run");
+    expect(serverJob).toContain("npx vitest related --run");
   });
 
   it("keys the caches on the lockfiles", () => {
@@ -132,5 +144,45 @@ describe("CircleCI light lane configuration", () => {
     expect(rootJob).toContain(
       "make registry-gen && git diff --exit-code -- registry.json",
     );
+  });
+
+  it("scopes every job to the files the push changed (E10, E13)", () => {
+    for (const [job, scope] of [
+      ["\n  root:", "work root"],
+      ["\n  server:", "work server"],
+    ]) {
+      const start = active.indexOf(job);
+      const end = active.indexOf("\nworkflows:");
+      const body = active.slice(
+        start,
+        job === "\n  root:" ? active.indexOf("\n  server:") : end,
+      );
+      expect(body).toContain("scripts/ci/affected.ts plan");
+      expect(body).toContain("<< pipeline.git.base_revision >>");
+      expect(body).toContain(
+        `affected.ts ${scope} || circleci-agent step halt`,
+      );
+    }
+  });
+
+  it("never runs the whole unit suite", () => {
+    // A bare `vitest run` / `vitest --run` (no `related`) is a whole run. Only
+    // the two guarded ones are allowed: the provider project and the server
+    // suite, both for a change in server/migrations/.
+    const wholeRuns = active
+      .split("\n")
+      .map((line) => line.trim())
+      .filter((line) => /\bvitest\s+(?:run\b|--run\b)/.test(line));
+    expect(wholeRuns).toEqual([
+      "CI=1 npx vitest run --config vitest.config.ts --project provider",
+      "npx vitest run",
+    ]);
+    expect(active).toContain(
+      "affected.ts has root.providerAll; then\n            CI=1 npx vitest run",
+    );
+    expect(active).toContain(
+      "affected.ts has server.all --plan ../affected-plan.json; then\n              npx vitest run",
+    );
+    expect(active).not.toMatch(/^\s*(- run: )?npm test\s*$/m);
   });
 });
