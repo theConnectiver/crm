@@ -30,6 +30,9 @@ const bearer = (token: string) => ({ authorization: `Bearer ${token}` });
 
 /** A live UI session, as a login leaves it. */
 function sessionCookie() {
+  db.prepare(
+    "insert or ignore into users (stalwart_account_id, email, role, created_at) values ('u-abc', 'a@b.c', 'user', 0)",
+  ).run();
   const token = app.sessions.create({ subject: "admin-sub-1", email: "a@b.c" });
   return `${SESSION}=${token}`;
 }
