@@ -16,7 +16,9 @@ const MESSAGES = {
     "Trop de tentatives. Patientez quelques minutes avant de réessayer.",
   unavailable: "Le service de connexion est indisponible. Réessayez plus tard.",
   other: "La connexion a échoué. Réessayez.",
-  totpHelp: "Saisissez le code de votre application d'authentification.",
+  totpHelp:
+    "Saisissez le code à 6 chiffres de votre application d'authentification.",
+  totpPattern: "6 à 8 chiffres",
 };
 
 /** Maps a failed login to what the person should read. */
@@ -68,13 +70,17 @@ export const LoginPage = (props: { redirectTo?: string }) => {
         setNeedsTotp(true);
       } else {
         setError(loginErrorMessage(failure));
+        // A refused code is never reused.
+        if (needsTotp) setTotp("");
       }
       setLoading(false);
     }
   };
 
   const field =
-    "h-11 rounded-none border-0 bg-transparent px-3 shadow-none focus-visible:ring-0 dark:bg-transparent";
+    "h-9 rounded-none border-0 bg-transparent px-3 pt-0 shadow-none focus-visible:ring-0 aria-invalid:border-0 aria-invalid:ring-0 dark:bg-transparent dark:aria-invalid:border-0 dark:aria-invalid:ring-0";
+  const labelClass = "block px-3 pt-2 text-xs text-muted-foreground";
+  const invalid = error ? true : undefined;
 
   return (
     <div className="min-h-screen flex items-center justify-center p-4">
@@ -89,9 +95,12 @@ export const LoginPage = (props: { redirectTo?: string }) => {
         >
           {title}
         </h1>
-        <div className="divide-y divide-input rounded-md border border-input focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50">
+        <div
+          data-testid="login-surface"
+          className="divide-y divide-input rounded-md border border-input focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50 has-[[aria-invalid=true]]:border-destructive"
+        >
           <div>
-            <Label htmlFor="login-email" className="sr-only">
+            <Label htmlFor="login-email" className={labelClass}>
               Adresse e-mail
             </Label>
             <Input
@@ -99,17 +108,17 @@ export const LoginPage = (props: { redirectTo?: string }) => {
               type="email"
               name="email"
               autoComplete="username"
-              placeholder="Adresse e-mail"
               required
               autoFocus
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              aria-invalid={error ? true : undefined}
+              aria-invalid={invalid}
+              aria-describedby={error ? "login-error" : undefined}
               className={field}
             />
           </div>
           <div>
-            <Label htmlFor="login-password" className="sr-only">
+            <Label htmlFor="login-password" className={labelClass}>
               Mot de passe
             </Label>
             <Input
@@ -117,18 +126,18 @@ export const LoginPage = (props: { redirectTo?: string }) => {
               type="password"
               name="password"
               autoComplete="current-password"
-              placeholder="Mot de passe"
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              aria-invalid={error ? true : undefined}
+              aria-invalid={invalid}
+              aria-describedby={error ? "login-error" : undefined}
               className={field}
             />
           </div>
           {needsTotp && (
             <div>
-              <Label htmlFor="login-totp" className="sr-only">
-                Code d'authentification
+              <Label htmlFor="login-totp" className={labelClass}>
+                Code de l'application d'authentification
               </Label>
               <Input
                 id="login-totp"
@@ -137,24 +146,33 @@ export const LoginPage = (props: { redirectTo?: string }) => {
                 name="totp"
                 inputMode="numeric"
                 autoComplete="one-time-code"
-                placeholder="Code d'authentification"
-                aria-describedby="login-totp-help"
+                aria-describedby={
+                  error ? "login-totp-help login-error" : "login-totp-help"
+                }
+                title={MESSAGES.totpPattern}
                 required
                 pattern="\d{6,8}"
                 value={totp}
                 onChange={(e) => setTotp(e.target.value)}
-                aria-invalid={error ? true : undefined}
+                aria-invalid={invalid}
                 className={field}
               />
             </div>
           )}
         </div>
-        {needsTotp && (
-          <p id="login-totp-help" className="text-sm text-muted-foreground">
-            {MESSAGES.totpHelp}
-          </p>
-        )}
-        <p role="alert" className="min-h-5 text-sm text-destructive">
+        {/* Always mounted so screen readers announce the text when it appears. */}
+        <p
+          id="login-totp-help"
+          role="status"
+          className="text-sm text-muted-foreground"
+        >
+          {needsTotp ? MESSAGES.totpHelp : ""}
+        </p>
+        <p
+          id="login-error"
+          role="alert"
+          className="min-h-5 text-sm text-destructive"
+        >
           {error}
         </p>
         <Button type="submit" className="w-full" disabled={loading}>

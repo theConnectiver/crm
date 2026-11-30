@@ -8,6 +8,8 @@ import { LoginPage } from "./LoginPage";
 const json = (status: number, body: unknown = {}) =>
   new Response(JSON.stringify(body), { status });
 
+const TOTP_LABEL = "Code de l'application d'authentification";
+
 type Call = { url: string; init?: RequestInit };
 
 /** `loggedIn` flips once the fake server accepts a POST /api/auth/login. */
@@ -110,9 +112,7 @@ describe("HTTP backend login page", () => {
       .element(screen.getByRole("alert"))
       .toHaveTextContent("E-mail, mot de passe ou code incorrect.");
     expect(screen.getByText("Private page").elements()).toHaveLength(0);
-    expect(
-      screen.getByLabelText("Code d'authentification").elements(),
-    ).toHaveLength(0);
+    expect(screen.getByLabelText(TOTP_LABEL).elements()).toHaveLength(0);
   });
 
   it("asks for the authenticator code only when the server requires it", async () => {
@@ -122,16 +122,20 @@ describe("HTTP backend login page", () => {
         : json(401, { code: "totp_required", message: "code" }),
     );
     const screen = await renderApp(authProvider);
-    expect(
-      screen.getByLabelText("Code d'authentification").elements(),
-    ).toHaveLength(0);
+    expect(screen.getByLabelText(TOTP_LABEL).elements()).toHaveLength(0);
 
     await submitCredentials(screen);
 
-    const totp = screen.getByLabelText("Code d'authentification");
+    const totp = screen.getByLabelText(TOTP_LABEL);
     await expect.element(totp).toBeVisible();
     // Asking for the code is not an error.
     await expect.element(screen.getByRole("alert")).toHaveTextContent("");
+    await expect
+      .element(screen.getByRole("status"))
+      .toHaveTextContent(
+        "Saisissez le code à 6 chiffres de votre application d'authentification.",
+      );
+    await expect.element(totp).toHaveFocus();
     await totp.fill("123456");
     await screen.getByRole("button", { name: "Se connecter" }).click();
 
@@ -140,6 +144,49 @@ describe("HTTP backend login page", () => {
     expect(JSON.parse(String(last.init!.body))).toMatchObject({
       totp: "123456",
     });
+  });
+
+  it("puts the error state on the single container, not on each field", async () => {
+    const { authProvider } = setup(() =>
+      json(401, { code: "invalid_credentials", message: "nope" }),
+    );
+    const screen = await renderApp(authProvider);
+
+    await submitCredentials(screen);
+    await expect
+      .element(screen.getByRole("alert"))
+      .toHaveTextContent("E-mail, mot de passe ou code incorrect.");
+
+    const surface = screen.getByTestId("login-surface").element();
+    expect(getComputedStyle(surface).borderTopColor).not.toBe(
+      getComputedStyle(document.body).borderTopColor,
+    );
+    for (const label of ["Adresse e-mail", "Mot de passe"]) {
+      const input = screen.getByLabelText(label).element();
+      expect(input).toHaveAttribute("aria-invalid", "true");
+      expect(input).toHaveAttribute("aria-describedby", "login-error");
+      const style = getComputedStyle(input);
+      // No ring: every shadow layer has zero offset, blur and spread.
+      expect(style.boxShadow).not.toMatch(/[1-9]\d*(\.\d+)?px/);
+      expect(style.borderTopWidth).toBe("0px");
+    }
+  });
+
+  it("clears a refused authenticator code", async () => {
+    const { authProvider } = setup((body) =>
+      body.totp
+        ? json(401, { code: "invalid_credentials", message: "x" })
+        : json(401, { code: "totp_required", message: "code" }),
+    );
+    const screen = await renderApp(authProvider);
+    await submitCredentials(screen);
+    await screen.getByLabelText(TOTP_LABEL).fill("123456");
+    await screen.getByRole("button", { name: "Se connecter" }).click();
+
+    await expect
+      .element(screen.getByRole("alert"))
+      .toHaveTextContent("E-mail, mot de passe ou code incorrect.");
+    await expect.element(screen.getByLabelText(TOTP_LABEL)).toHaveValue("");
   });
 
   it.each([
