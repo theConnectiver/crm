@@ -128,6 +128,58 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/system/systemApi.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/system/index.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/system/hooks.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/system/common.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/system/classifyEntry.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/system/ThresholdsSection.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/system/SystemPage.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/system/ReportsPanel.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/system/LogsPanel.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/system/ListsSection.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/system/LearningSection.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/system/CertificatesPanel.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/system/AntispamPanel.tsx",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/simple-list/SimpleListLoading.tsx",
           "type": "registry:component"
         },
@@ -148,11 +200,27 @@
           "type": "registry:component"
         },
         {
-          "path": "src/components/atomic-crm/settings/SettingsTags.tsx",
+          "path": "src/components/atomic-crm/settings/text.ts",
           "type": "registry:component"
         },
         {
-          "path": "src/components/atomic-crm/settings/SettingsPageMobile.tsx",
+          "path": "src/components/atomic-crm/settings/sieveRule.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/settings/settingsApi.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/settings/common.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/settings/SignaturePanel.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/settings/SettingsTags.tsx",
           "type": "registry:component"
         },
         {
@@ -160,7 +228,31 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/settings/SessionsPanel.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/settings/RulesPanel.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/settings/ReglagesPage.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/settings/ProfilePanel.tsx",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/settings/ProfilePage.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/settings/AutoReplyPanel.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/settings/AppearancePanel.tsx",
           "type": "registry:component"
         },
         {
@@ -396,11 +488,35 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/providers/commons/messages/system.fr.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/providers/commons/messages/system.en.ts",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/providers/commons/messages/shell.fr.ts",
           "type": "registry:component"
         },
         {
           "path": "src/components/atomic-crm/providers/commons/messages/shell.en.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/providers/commons/messages/server.fr.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/providers/commons/messages/server.en.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/providers/commons/messages/reglages.fr.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/providers/commons/messages/reglages.en.ts",
           "type": "registry:component"
         },
         {
@@ -437,6 +553,14 @@
         },
         {
           "path": "src/components/atomic-crm/providers/commons/messages/calendar.en.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/providers/commons/messages/ai-access.fr.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/providers/commons/messages/ai-access.en.ts",
           "type": "registry:component"
         },
         {
@@ -861,10 +985,6 @@
         },
         {
           "path": "src/components/atomic-crm/layout/Sidebar.tsx",
-          "type": "registry:component"
-        },
-        {
-          "path": "src/components/atomic-crm/layout/ScreenPlaceholder.tsx",
           "type": "registry:component"
         },
         {
@@ -1364,11 +1484,55 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/ai-access/aiAccessApi.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/ai-access/LogPanel.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/ai-access/KeysPanel.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/ai-access/AiAccessPage.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/admin/useServerData.ts",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/admin/useIsSuperAdmin.ts",
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/admin/serverUi.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/admin/serverFormat.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/admin/serverApi.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/admin/overviewTarget.ts",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/admin/index.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/admin/domainTabs.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/admin/dnsRecordState.ts",
           "type": "registry:component"
         },
         {
@@ -1380,11 +1544,39 @@
           "type": "registry:component"
         },
         {
-          "path": "src/components/atomic-crm/admin/DomainsPanel.tsx",
+          "path": "src/components/atomic-crm/admin/QueueTab.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/admin/OverviewTab.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/admin/ListsSection.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/admin/GroupsSection.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/admin/DomainsTab.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/admin/DomainDetail.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/admin/DnsRecords.tsx",
           "type": "registry:component"
         },
         {
           "path": "src/components/atomic-crm/admin/DkimPanel.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/admin/AliasesSection.tsx",
           "type": "registry:component"
         },
         {
