@@ -126,10 +126,20 @@ export async function startStalwartFixture(options: FixtureOptions) {
     });
   }
 
-  const mail = await startFakeMailServer({
-    key,
-    accounts: { ...defaultMailAccounts(), "acc-root": rootMailbox() },
+  const mailAccounts = {
+    ...defaultMailAccounts(),
+    "acc-root": rootMailbox(),
+  };
+  // A can save drafts and send (both need a Drafts folder).
+  mailAccounts["acc-a"]!.mailboxes.push({
+    id: "a-drafts",
+    name: "Drafts",
+    parentId: null,
+    role: "drafts",
+    sortOrder: 6,
+    isSubscribed: true,
   });
+  const mail = await startFakeMailServer({ key, accounts: mailAccounts });
   const calendar = await startFakeCalendarServer({
     key,
     accounts: ACCOUNTS.map((a) => a.id),
@@ -209,6 +219,8 @@ export async function startStalwartFixture(options: FixtureOptions) {
         davInvitations: calendar.davInvitations,
         externalAttendees: calendar.externalAttendees,
         mailSubmissions: mail.submissions.length,
+        // The last message handed to Stalwart, as stored (for signature checks).
+        lastSubmission: JSON.stringify(mail.submissions.at(-1)?.email ?? null),
         crmAuthRequests: auth.requests.length,
       });
     }
