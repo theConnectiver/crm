@@ -17,6 +17,7 @@ export const JMAP_CORE = "urn:ietf:params:jmap:core";
 export const JMAP_CONTACTS = "urn:ietf:params:jmap:contacts";
 export const JMAP_MAIL = "urn:ietf:params:jmap:mail";
 export const JMAP_CALENDARS = "urn:ietf:params:jmap:calendars";
+export const JMAP_SUBMISSION = "urn:ietf:params:jmap:submission";
 
 export type JsonObject = Record<string, unknown>;
 
@@ -469,6 +470,55 @@ export class JmapClient {
         bytes,
         contentType:
           response.headers.get("content-type") ?? "application/octet-stream",
+      };
+    } catch (error) {
+      throw this.#mapTransportError(error);
+    }
+  }
+
+  /**
+   * POST bytes to an upload path of the configured host (a blob upload) and
+   * return the blob the server created. The bearer token goes only to the
+   * configured origin. Never retried: a retry could store the blob twice.
+   */
+  async upload(
+    path: string,
+    bytes: Uint8Array,
+    contentType: string,
+  ): Promise<{ blobId: string; type: string; size: number }> {
+    try {
+      const response = await this.#fetch(`${this.#baseUrl.origin}${path}`, {
+        method: "POST",
+        headers: {
+          authorization: `Bearer ${this.#token}`,
+          "content-type": contentType,
+          accept: "application/json",
+        },
+        body: bytes as unknown as ArrayBuffer,
+        signal: AbortSignal.timeout(this.#timeoutMs),
+      });
+      if (response.status === 401 || response.status === 403) {
+        await response.body?.cancel();
+        throw new JmapAuthError(response.status);
+      }
+      if (!response.ok) {
+        await response.body?.cancel();
+        throw new JmapHttpError(response.status);
+      }
+      const answer: unknown = await response.json().catch(() => {
+        throw new JmapProtocolError("Stalwart answered invalid JSON");
+      });
+      if (
+        !isObject(answer) ||
+        typeof answer.blobId !== "string" ||
+        answer.blobId === ""
+      ) {
+        throw new JmapProtocolError("Invalid upload answer: no blobId");
+      }
+      return {
+        blobId: answer.blobId,
+        type: typeof answer.type === "string" ? answer.type : contentType,
+        size: typeof answer.size === "number" ? answer.size : bytes.byteLength,
       };
     } catch (error) {
       throw this.#mapTransportError(error);

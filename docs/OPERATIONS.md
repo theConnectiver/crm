@@ -56,6 +56,7 @@ Names are read by `server/src/config.ts`. Secrets are set only in Dokploy.
 | `SESSION_IDLE_MINUTES`, `SESSION_MAX_HOURS` | no | no | Session limits (30 and 12) |
 | `BACKUP_INTERVAL_HOURS`, `BACKUP_KEEP`, `BACKUP_DIR` | no | no | Backup schedule in hours (24; `0` disables), backups kept (7), folder (`backups` next to the database, `/data/backups`) |
 | `ATTACHMENTS_DIR`, `ATTACHMENTS_MAX_BYTES` | no | no | Folder of uploaded files (`/data/attachments`, created 0700, files 0600) and the largest accepted upload in bytes (26214400, 25 MiB) |
+| `MAIL_ATTACHMENT_MAX_BYTES`, `MAIL_MAX_RECIPIENTS` | no | no | Mail composer limits: the largest attachment the upload route accepts in bytes (26214400, 25 MiB) and the most recipients (To, Cc and Bcc together) of one message (100) |
 | `LOG_LEVEL` | no | no | `info` by default |
 | `CRM_PORT` | no | no | Host loopback port (3000) |
 

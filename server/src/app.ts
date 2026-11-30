@@ -37,6 +37,7 @@ import { metaRoutes } from "./meta/routes.ts";
 import { folderRoutes } from "./mail/routes/folders.ts";
 import { mailboxRoutes } from "./mail/routes/mailboxes.ts";
 import { messageRoutes } from "./mail/routes/messages.ts";
+import { submitRoutes, uploadRoutes } from "./mail/submit/routes.ts";
 import { readerRoutes } from "./mail/render/routes.ts";
 import { appPasswordRoutes } from "./phones/appPasswords.ts";
 import { staticRoutes } from "./static.ts";
@@ -223,6 +224,8 @@ export async function buildApp({
   await app.register(mailboxRoutes, { db });
   await app.register(folderRoutes);
   await app.register(messageRoutes);
+  await app.register(submitRoutes, { db, limits: config.mail });
+  await app.register(uploadRoutes, { limits: config.mail });
   await app.register(readerRoutes);
   await app.register(appPasswordRoutes, { db });
   await app.register(adminRoutes, {
