@@ -99,13 +99,13 @@ describe("CircleCI light lane configuration", () => {
 
   it("runs lint, typecheck, unit projects, build and the server checks", () => {
     for (const command of [
-      "npm run lint",
+      "npx eslint --max-warnings 0",
       "npm run typecheck",
       "--project app",
       "--project claude",
       "--project scripts",
       "npm run build",
-      "npm test",
+      "npx vitest related --run",
     ]) {
       expect(active).toContain(command);
     }
@@ -132,5 +132,29 @@ describe("CircleCI light lane configuration", () => {
     expect(rootJob).toContain(
       "make registry-gen && git diff --exit-code -- registry.json",
     );
+  });
+
+  it("scopes every job to the files the push changed (E10, E13)", () => {
+    for (const [job, scope] of [
+      ["\n  root:", "work root"],
+      ["\n  server:", "work server"],
+    ]) {
+      const start = active.indexOf(job);
+      const end = active.indexOf("\nworkflows:");
+      const body = active.slice(
+        start,
+        job === "\n  root:" ? active.indexOf("\n  server:") : end,
+      );
+      expect(body).toContain("scripts/ci/affected.ts plan");
+      expect(body).toContain("<< pipeline.git.base_revision >>");
+      expect(body).toContain(
+        `affected.ts ${scope} || circleci-agent step halt`,
+      );
+    }
+  });
+
+  it("never runs the whole unit suite", () => {
+    expect(active).not.toMatch(/vitest run\b(?! *--passWithNoTests)/);
+    expect(active).not.toMatch(/^\s*(- run: )?npm test\s*$/m);
   });
 });

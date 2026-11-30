@@ -7,6 +7,11 @@
 #   - no orb, no third-party code;
 #   - no secret value in this file (the project holds none).
 #
+# Scoping (decisions E10, E13; scripts/ci/affected.ts): each job first lists the
+# files changed by the push (<< pipeline.git.base_revision >>, else HEAD~1) and
+# runs only the checks the selector prints. A job with nothing to run halts and
+# stays green; a test file removed or reduced in the push turns the gate red.
+#
 # Triggers: only pushes to the dev branch run these jobs (owner decision E10,
 # "on teste dev": CI runs on dev, not on every branch push, to save credits).
 # Each job carries a branch filter on dev, kept by scripts/ci/ciConfig.test.ts.
@@ -25,6 +30,12 @@ jobs:
     executor: node
     steps:
       - checkout
+      - run:
+          name: Select affected checks
+          command: node scripts/ci/affected.ts plan --base "<< pipeline.git.base_revision >>"
+      - run:
+          name: Stop when no root check applies
+          command: node scripts/ci/affected.ts work root || circleci-agent step halt
       - restore_cache:
           keys:
             - npm-root-v1-{{ checksum "package-lock.json" }}-{{ checksum "server/package-lock.json" }}
@@ -32,15 +43,27 @@ jobs:
       - run: npm ci
       # The generated registry.json must match the code: fail if regenerating changes it.
       # Same command as .github/workflows/check.yml.
-      - run: make registry-gen && git diff --exit-code -- registry.json
+      - run: |
+          if node scripts/ci/affected.ts has root.registry; then
+            make registry-gen && git diff --exit-code -- registry.json
+          fi
       # The provider tests start the server app from server/.
-      - run: npm ci --prefix server
+      - run: |
+          if node scripts/ci/affected.ts has root.related; then
+            npm ci --prefix server
+          fi
       - save_cache:
           key: npm-root-v1-{{ checksum "package-lock.json" }}-{{ checksum "server/package-lock.json" }}
           paths:
             - ~/.npm
-      - run: npm run lint
-      - run: npm run typecheck
+      - run: |
+          if node scripts/ci/affected.ts has root.lint; then
+            node scripts/ci/affected.ts list root.lint | xargs -d '\n' npx eslint --max-warnings 0 --no-warn-ignored
+          fi
+      - run: |
+          if node scripts/ci/affected.ts has root.typecheck; then
+            npm run typecheck
+          fi
       - restore_cache:
           keys:
             - playwright-v1-{{ checksum "package-lock.json" }}
@@ -48,18 +71,35 @@ jobs:
       # The app unit tests run in a real browser (vitest browser mode), as in
       # .github/workflows/check.yml. --with-deps adds the system libraries the
       # slim Node image lacks.
-      - run: npx playwright install --with-deps chromium-headless-shell
+      - run: |
+          if node scripts/ci/affected.ts has root.related; then
+            npx playwright install --with-deps chromium-headless-shell
+          fi
       - save_cache:
           key: playwright-v1-{{ checksum "package-lock.json" }}
           paths:
             - ~/.cache/ms-playwright
-      - run: CI=1 npx vitest run --config vitest.config.ts --project app --project provider --project claude --project scripts
-      - run: npm run build
+      # Modified test files plus the tests importing a modified source file,
+      # never the whole suite (E13).
+      - run: |
+          if node scripts/ci/affected.ts has root.related; then
+            node scripts/ci/affected.ts list root.related | CI=1 xargs -d '\n' npx vitest related --run --passWithNoTests --config vitest.config.ts --project app --project provider --project claude --project scripts
+          fi
+      - run: |
+          if node scripts/ci/affected.ts has root.build; then
+            npm run build
+          fi
 
   server:
     executor: node
     steps:
       - checkout
+      - run:
+          name: Select affected checks
+          command: node scripts/ci/affected.ts plan --base "<< pipeline.git.base_revision >>"
+      - run:
+          name: Stop when server/ did not change
+          command: node scripts/ci/affected.ts work server || circleci-agent step halt
       - restore_cache:
           keys:
             - npm-server-v1-{{ checksum "server/package-lock.json" }}
@@ -76,9 +116,14 @@ jobs:
           name: Server typecheck
           command: npm run typecheck
           working_directory: server
+      # Server tests only when server code changed, and only the affected ones;
+      # a lockfile or configuration change under server/ stops at the typecheck.
       - run:
           name: Server tests
-          command: npm test
+          command: |
+            if node ../scripts/ci/affected.ts has server.related --plan ../affected-plan.json; then
+              node ../scripts/ci/affected.ts list server.related --plan ../affected-plan.json | xargs -d '\n' npx vitest related --run --passWithNoTests
+            fi
           working_directory: server
 
 workflows:

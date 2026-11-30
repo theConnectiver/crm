@@ -1,0 +1,295 @@
+// Affected-files selector for the CI light lane (decisions E10 and E13 in
+// docs/PRD.md). It reads what a push changed and prints the checks to run:
+//
+//   node scripts/ci/affected.ts plan --base <revision> --out plan.json
+//   node scripts/ci/affected.ts work root               (exit 0 when root has checks)
+//   node scripts/ci/affected.ts has root.typecheck      (exit 0 when non-empty)
+//   node scripts/ci/affected.ts list root.related       (one entry per line)
+//
+// Rules:
+//   - documentation only: nothing runs, the gate is green;
+//   - lockfile or configuration change: typecheck and build, never the suite;
+//   - modified test files plus the tests importing a modified source file
+//     (the CI runs `vitest related` on the files listed under `related`);
+//   - server tests only when server/ changed;
+//   - a test file removed, or with fewer test cases, or with newly disabled
+//     cases, fails the gate (no test weakened).
+
+import { execFileSync } from "node:child_process";
+import { readFileSync, writeFileSync } from "node:fs";
+
+export type Status = "A" | "M" | "D" | "R" | "C" | "T";
+export type Change = { status: Status; path: string; oldPath?: string };
+
+export type Plan = {
+  base: string;
+  changed: string[];
+  // Test weakening found in the diff; any entry fails the gate.
+  violations: string[];
+  root: {
+    registry: boolean;
+    lint: string[];
+    typecheck: boolean;
+    // Files for `vitest related` at the repository root.
+    related: string[];
+    build: boolean;
+  };
+  server: {
+    typecheck: boolean;
+    // Files for `vitest related` run from server/, relative to server/.
+    related: string[];
+  };
+};
+
+// The empty tree object: a diff against it lists every file.
+const EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904";
+
+const DOC = [
+  /\.(md|mdx|txt|rst)$/i,
+  /^(docs?|adr)\//,
+  /^(LICENSE|NOTICE|CODEOWNERS)/,
+];
+
+const ROOT_CONFIG = [
+  /^package(-lock)?\.json$/,
+  /^tsconfig[^/]*\.json$/,
+  /^vite[^/]*\.config\.[cm]?[jt]s$/,
+  /^vitest[^/]*\.config\.[cm]?[jt]s$/,
+  /^eslint\.config\.[cm]?js$/,
+  /^\.(nvmrc|npmrc|prettierrc[^/]*|prettierignore)$/,
+  /^(makefile|Makefile|components\.json|harness\.config\.json)$/,
+  /^\.circleci\//,
+];
+
+const SERVER_CONFIG = [
+  /^server\/package(-lock)?\.json$/,
+  /^server\/tsconfig[^/]*\.json$/,
+  /^server\/vitest[^/]*\.config\.[cm]?[jt]s$/,
+];
+
+const APP_SURFACE = [/^src\//, /^public\//, /^index\.html$/];
+const TEST_FILE = /\.(test|spec)\.[cm]?[jt]sx?$/;
+const LINTABLE = /\.(mjs|ts|tsx)$/;
+
+const matches = (patterns: RegExp[], path: string) =>
+  patterns.some((pattern) => pattern.test(path));
+
+const unique = (values: string[]) => [...new Set(values)];
+
+export const isTestFile = (path: string) => TEST_FILE.test(path);
+
+// Parses `git diff --name-status -z -M` output.
+export const parseNameStatus = (output: string): Change[] => {
+  const fields = output.split("\0");
+  const changes: Change[] = [];
+  for (let i = 0; i < fields.length && fields[i] !== "";) {
+    const status = fields[i][0] as Status;
+    if (status === "R" || status === "C") {
+      changes.push({ status, oldPath: fields[i + 1], path: fields[i + 2] });
+      i += 3;
+    } else {
+      changes.push({ status, path: fields[i + 1] });
+      i += 2;
+    }
+  }
+  return changes;
+};
+
+const TEST_CASE = /^\s*(?:it|test)(?:\.\w+)*\s*\(/;
+const DISABLED_CASE =
+  /^\s*(?:(?:it|test|describe)\.(?:skip|todo|fixme)\b|x(?:it|describe)\s*\()/;
+
+const countLines = (source: string, pattern: RegExp) =>
+  source.split("\n").filter((line) => pattern.test(line)).length;
+
+export type TestVersions = { change: Change; before?: string; after?: string };
+
+// A test file removed or reduced in the diff is a weakened test.
+export const findWeakenedTests = (versions: TestVersions[]): string[] => {
+  const violations: string[] = [];
+  for (const { change, before, after } of versions) {
+    const origin = change.oldPath ?? change.path;
+    if (!isTestFile(origin)) {
+      continue;
+    }
+    if (change.status === "D") {
+      violations.push(`${origin}: test file removed`);
+    } else if (!isTestFile(change.path)) {
+      violations.push(`${origin}: test file renamed to a non-test file`);
+    } else if (before !== undefined && after !== undefined) {
+      const casesBefore = countLines(before, TEST_CASE);
+      const casesAfter = countLines(after, TEST_CASE);
+      if (casesAfter < casesBefore) {
+        violations.push(
+          `${change.path}: test cases reduced from ${casesBefore} to ${casesAfter}`,
+        );
+      }
+      const disabledBefore = countLines(before, DISABLED_CASE);
+      const disabledAfter = countLines(after, DISABLED_CASE);
+      if (disabledAfter > disabledBefore) {
+        violations.push(
+          `${change.path}: ${disabledAfter - disabledBefore} test case(s) newly disabled`,
+        );
+      }
+    }
+  }
+  return violations;
+};
+
+export const selectChecks = (
+  changes: Change[],
+  options: { base?: string; violations?: string[] } = {},
+): Plan => {
+  const live = changes.filter((change) => change.status !== "D");
+  const livePaths = live.map((change) => change.path);
+  const touched = unique(changes.map((change) => change.path));
+  const relevant = touched.filter((path) => !matches(DOC, path));
+
+  const server = relevant.filter((path) => path.startsWith("server/"));
+  const serverCode = server.filter((path) => !matches(SERVER_CONFIG, path));
+  const root = relevant.filter((path) => !path.startsWith("server/"));
+  const rootConfig = root.filter((path) => matches(ROOT_CONFIG, path));
+  const rootCode = root.filter((path) => !matches(ROOT_CONFIG, path));
+
+  const buildsApp =
+    rootConfig.length > 0 ||
+    rootCode.some((path) => matches(APP_SURFACE, path));
+
+  return {
+    base: options.base ?? "",
+    changed: touched,
+    violations: options.violations ?? [],
+    root: {
+      registry: root.length > 0,
+      lint: rootCode.filter(
+        (path) => livePaths.includes(path) && LINTABLE.test(path),
+      ),
+      typecheck: buildsApp,
+      related: rootCode.filter((path) => livePaths.includes(path)),
+      build: buildsApp,
+    },
+    server: {
+      typecheck: server.length > 0,
+      related: serverCode
+        .filter((path) => livePaths.includes(path))
+        .map((path) => path.slice("server/".length)),
+    },
+  };
+};
+
+// True when the plan asks for any check at all, or for one side only.
+export const hasWork = (plan: Plan, scope?: "root" | "server") => {
+  const root =
+    plan.root.registry ||
+    plan.root.lint.length > 0 ||
+    plan.root.typecheck ||
+    plan.root.related.length > 0 ||
+    plan.root.build;
+  const server = plan.server.typecheck || plan.server.related.length > 0;
+  return scope === "root" ? root : scope === "server" ? server : root || server;
+};
+
+const git = (args: string[]) =>
+  execFileSync("git", args, {
+    encoding: "utf8",
+    maxBuffer: 64 * 1024 * 1024,
+    stdio: ["ignore", "pipe", "ignore"],
+  });
+
+const resolves = (revision: string) => {
+  try {
+    git(["rev-parse", "--verify", "--quiet", `${revision}^{commit}`]);
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+// CircleCI gives the previous build's revision; it is empty on a first build and
+// unknown after a force-push. Fall back to the first parent of HEAD (the same
+// as HEAD~1, which for a merge commit is the branch merged into), then to the
+// empty tree.
+export const resolveBase = (
+  candidate: string | undefined,
+  exists: (revision: string) => boolean = resolves,
+): string => {
+  const wanted = candidate?.trim();
+  if (wanted && !/^0+$/.test(wanted) && exists(wanted)) {
+    return wanted;
+  }
+  return exists("HEAD~1") ? "HEAD~1" : EMPTY_TREE;
+};
+
+const show = (revision: string, path: string): string | undefined => {
+  try {
+    return git(["show", `${revision}:${path}`]);
+  } catch {
+    return undefined;
+  }
+};
+
+export const planFromGit = (candidate?: string): Plan => {
+  const base = resolveBase(candidate);
+  const changes = parseNameStatus(
+    git(["diff", "--name-status", "-z", "-M", base, "HEAD"]),
+  );
+  const versions = changes
+    .filter((change) => isTestFile(change.oldPath ?? change.path))
+    .map((change) => ({
+      change,
+      before: show(base, change.oldPath ?? change.path),
+      after: change.status === "D" ? undefined : show("HEAD", change.path),
+    }));
+  return selectChecks(changes, {
+    base,
+    violations: findWeakenedTests(versions),
+  });
+};
+
+const valueAt = (plan: Plan, key: string): unknown =>
+  key
+    .split(".")
+    .reduce<unknown>(
+      (node, part) => (node as Record<string, unknown> | undefined)?.[part],
+      plan,
+    );
+
+if (import.meta.main) {
+  const [command, ...args] = process.argv.slice(2);
+  const option = (name: string) => {
+    const at = args.indexOf(name);
+    return at === -1 ? undefined : args[at + 1];
+  };
+  if (command === "plan") {
+    const plan = planFromGit(option("--base"));
+    const json = `${JSON.stringify(plan, null, 2)}\n`;
+    writeFileSync(option("--out") ?? "affected-plan.json", json);
+    // eslint-disable-next-line no-console
+    console.log(json);
+    if (plan.violations.length > 0) {
+      console.error(`Gate red:\n- ${plan.violations.join("\n- ")}`);
+      process.exitCode = 1;
+    }
+  } else if (command === "has" || command === "list" || command === "work") {
+    // `has`/`list`/`work` read the plan file written by `plan`.
+    const file = option("--plan") ?? "affected-plan.json";
+    const plan: Plan = JSON.parse(readFileSync(file, "utf8"));
+    if (command === "work") {
+      const scope = args.find((a) => a === "root" || a === "server");
+      process.exitCode = hasWork(plan, scope) ? 0 : 1;
+    } else {
+      const value = valueAt(plan, args.find((a) => !a.startsWith("--")) ?? "");
+      if (command === "list" && Array.isArray(value)) {
+        // eslint-disable-next-line no-console
+        console.log(value.join("\n"));
+      }
+      const present = Array.isArray(value) ? value.length > 0 : Boolean(value);
+      process.exitCode = present ? 0 : 1;
+    }
+  } else {
+    console.error(
+      "Usage: affected.ts plan|has|list|work [root|server] [key] [--base rev]",
+    );
+    process.exitCode = 2;
+  }
+}
