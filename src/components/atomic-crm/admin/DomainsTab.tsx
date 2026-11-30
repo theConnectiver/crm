@@ -1,0 +1,148 @@
+import { useTranslate } from "ra-core";
+import { useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
+
+import { DomainDetail } from "./DomainDetail";
+import type { DomainTab } from "./domainTabs";
+import { useAdminApi, type AdminDomain } from "./adminApi";
+import type { DnsCheck } from "./serverApi";
+import { useServerApi } from "./serverApi";
+import { ErrorLine, TextField } from "./serverUi";
+
+/** What the last DNS check said about a domain, in one badge (none before a check). */
+const DomainBadge = ({ domain }: { domain: AdminDomain }) => {
+  const translate = useTranslate();
+  const api = useServerApi();
+  const { data } = useQuery<DnsCheck>({
+    queryKey: ["admin", "dns-check", domain.id],
+    queryFn: () => api.checkDns(domain.id),
+    enabled: false,
+  });
+  if (!data) {
+    return (
+      <Badge variant="outline">
+        {translate("crm.server.dns.summary_unknown")}
+      </Badge>
+    );
+  }
+  const bad = data.results.filter((r) => r.status !== "ok").length;
+  return bad === 0 ? (
+    <Badge variant="ok">{translate("crm.server.dns.summary_ok")}</Badge>
+  ) : (
+    <Badge variant="warning">
+      {translate("crm.server.dns.summary_issues", { smart_count: bad })}
+    </Badge>
+  );
+};
+
+/** Domains of the mail server: the list on the left, the selected domain on the right. */
+export const DomainsTab = ({
+  selected,
+  tab,
+  onSelect,
+  onTab,
+}: {
+  selected: string | null;
+  tab: DomainTab;
+  onSelect: (id: string | null) => void;
+  onTab: (tab: DomainTab) => void;
+}) => {
+  const translate = useTranslate();
+  const api = useAdminApi();
+  const queryClient = useQueryClient();
+  const domains = useQuery({
+    queryKey: ["admin", "domains"],
+    queryFn: api.listDomains,
+  });
+  const [name, setName] = useState("");
+  const [description, setDescription] = useState("");
+  const create = useMutation({
+    mutationFn: () =>
+      api.createDomain({
+        name: name.trim(),
+        ...(description.trim() ? { description: description.trim() } : {}),
+      }),
+    onSuccess: (domain) => {
+      setName("");
+      setDescription("");
+      onSelect(domain.id);
+      return queryClient.invalidateQueries({ queryKey: ["admin", "domains"] });
+    },
+  });
+  const list = domains.data ?? [];
+  const current = list.find((d) => d.id === selected) ?? list[0];
+
+  return (
+    <div className="flex flex-wrap items-start gap-x-8 gap-y-6">
+      <div className="flex min-w-0 flex-1 basis-[240px] flex-col sm:max-w-[320px]">
+        <ErrorLine error={domains.error ?? create.error} />
+        {domains.data?.length === 0 ? (
+          <EmptyState>{translate("crm.admin.domains.empty")}</EmptyState>
+        ) : null}
+        <ul className="border-t">
+          {list.map((domain) => (
+            <li key={domain.id} className="border-b">
+              <button
+                type="button"
+                aria-pressed={domain.id === current?.id}
+                onClick={() => onSelect(domain.id)}
+                className="flex min-h-11 w-full items-center justify-between gap-2 px-2 text-left text-sm outline-none hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring aria-pressed:font-semibold aria-pressed:bg-muted"
+              >
+                <span className="min-w-0 break-all">{domain.name}</span>
+                <DomainBadge domain={domain} />
+              </button>
+            </li>
+          ))}
+        </ul>
+        <form
+          className="flex flex-col gap-2 pt-4"
+          onSubmit={(event) => {
+            event.preventDefault();
+            create.mutate();
+          }}
+        >
+          <label className="flex flex-col gap-1 text-sm">
+            {translate("crm.admin.domains.name")}
+            <TextField
+              value={name}
+              placeholder="exemple.fr"
+              onChange={(e) => setName(e.target.value)}
+            />
+          </label>
+          <label className="flex flex-col gap-1 text-sm">
+            {translate("crm.admin.domains.description")}
+            <TextField
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+            />
+          </label>
+          <div>
+            <Button
+              type="submit"
+              disabled={create.isPending || name.trim() === ""}
+            >
+              {translate("crm.admin.domains.add")}
+            </Button>
+          </div>
+        </form>
+      </div>
+      {current ? (
+        <DomainDetail
+          key={current.id}
+          domain={current}
+          tab={tab}
+          onTab={onTab}
+          onDeleted={() => onSelect(null)}
+        />
+      ) : domains.data ? null : (
+        <p className="text-sm text-muted-foreground">
+          {translate("crm.server.dns.pick")}
+        </p>
+      )}
+    </div>
+  );
+};

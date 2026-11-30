@@ -123,8 +123,40 @@ export async function startStalwartFixture(options: FixtureOptions) {
       name: account.name,
       description: account.name,
       emailAddress: account.email,
+      // The root account holds one alias, so the Serveur screen has one to list.
+      ...(account.key === "root"
+        ? {
+            aliases: {
+              "0": {
+                name: "postmaster",
+                domainId: "b",
+                enable: true,
+                description: null,
+              },
+            },
+          }
+        : {}),
     });
   }
+  // A group (an address whose members are accounts) and a mailing list.
+  admin.seed("x:Account", {
+    ...structuredClone(accountFixture),
+    "@type": "Group",
+    id: "grp-team",
+    name: "equipe",
+    description: "Equipe",
+    emailAddress: "equipe@cosmohpi.com",
+    credentials: {},
+  });
+  admin.seed("x:MailingList", {
+    id: "list-news",
+    name: "annonces",
+    description: null,
+    domainId: "b",
+    emailAddress: "annonces@cosmohpi.com",
+    aliases: {},
+    recipients: { "bob@example.org": true },
+  });
 
   const mailAccounts = {
     ...defaultMailAccounts(),
