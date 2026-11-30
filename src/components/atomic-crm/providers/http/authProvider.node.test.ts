@@ -37,4 +37,14 @@ describe("HTTP auth provider against the session routes", () => {
       redirectTo: "/login",
     });
   });
+
+  it("treats a logout without a session (401) as already logged out", async () => {
+    const auth = createHttpAuthProvider({
+      baseUrl: server.baseUrl,
+      fetchImpl: server.fetchImpl,
+    });
+    expect(server.hasCookie()).toBe(false);
+
+    await expect(auth.logout({})).resolves.toBe("/login");
+  });
 });

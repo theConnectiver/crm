@@ -52,7 +52,13 @@ export const createHttpAuthProvider = ({
       }
     },
     logout: async () => {
-      await http.request("/auth/logout", { method: "POST" });
+      try {
+        await http.request("/auth/logout", { method: "POST" });
+      } catch (error) {
+        // The server answers 401 when there is no session: the visitor is
+        // already logged out, so the redirect to the login page must go on.
+        if ((error as { status?: number }).status !== 401) throw error;
+      }
       return "/login";
     },
     getIdentity: async () => {
