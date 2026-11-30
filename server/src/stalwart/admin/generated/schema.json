@@ -11703,6 +11703,72 @@
     }
    }
   },
+  "x:MailingList": {
+   "properties": {
+    "aliases": {
+     "description": "List of email aliases for the mailing list",
+     "type": {
+      "objectName": "x:EmailAlias",
+      "type": "objectList"
+     },
+     "update": "mutable"
+    },
+    "description": {
+     "description": "Description of the mailing list",
+     "type": {
+      "format": "string",
+      "nullable": true,
+      "type": "string"
+     },
+     "update": "mutable"
+    },
+    "domainId": {
+     "description": "Identifier for the domain this mailing list belongs to. This is used to determine the email address of the mailing list, which is formed as name@domain.",
+     "type": {
+      "objectName": "x:Domain",
+      "type": "objectId"
+     },
+     "update": "mutable"
+    },
+    "emailAddress": {
+     "description": "The email address of the mailing list, formed as name@domain.",
+     "type": {
+      "format": "emailAddress",
+      "type": "string"
+     },
+     "update": "serverSet"
+    },
+    "memberTenantId": {
+     "description": "Identifier for the tenant this mailing list belongs to",
+     "enterprise": true,
+     "type": {
+      "nullable": true,
+      "objectName": "x:Tenant",
+      "type": "objectId"
+     },
+     "update": "mutable"
+    },
+    "name": {
+     "description": "Name of the mailing list, typically an email address local part.",
+     "type": {
+      "format": "string",
+      "type": "string"
+     },
+     "update": "mutable"
+    },
+    "recipients": {
+     "description": "List of email addresses that are members of the mailing list",
+     "type": {
+      "class": {
+       "format": "emailAddress",
+       "type": "string"
+      },
+      "type": "set"
+     },
+     "update": "mutable"
+    }
+   }
+  },
   "x:PasskeyCredential": {
    "properties": {
     "algorithm": {
@@ -13250,6 +13316,9 @@
   "x:Log": {
    "description": "Represents a server log entry."
   },
+  "x:MailingList": {
+   "description": "Defines a mailing list that distributes messages to a group of recipients."
+  },
   "x:QueuedMessage": {
    "description": "Represents a queued email message pending delivery."
   },
@@ -13526,6 +13595,10 @@
   },
   "x:Log": {
    "schemaName": "x:Log",
+   "type": "single"
+  },
+  "x:MailingList": {
+   "schemaName": "x:MailingList",
    "type": "single"
   },
   "x:PasskeyCredential": {
