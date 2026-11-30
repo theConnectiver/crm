@@ -132,7 +132,7 @@ const item = z.record(z.string(), z.unknown());
 const event = item.describe("A JSCalendar event plus id and calendarIds");
 
 /** Turn a Stalwart failure into the answer the client sees. */
-function fail(request: FastifyRequest, error: unknown): never {
+export function fail(request: FastifyRequest, error: unknown): never {
   if (error instanceof HttpError) throw error;
   if (error instanceof JmapMethodError && error.type === "accountNotFound") {
     throw new HttpError(404, "Account not found.");

@@ -1,0 +1,137 @@
+import { render } from "vitest-browser-react";
+import { page } from "vitest/browser";
+import { vi } from "vitest";
+
+import { AppointmentEditor } from "./AppointmentEditor";
+import type { Appointment, AppointmentsApi } from "./appointmentsApi";
+
+const existing: Appointment = {
+  uid: "u1@crm",
+  accountId: "acc-a",
+  contactId: 4,
+  dealId: null,
+  title: "Kick-off",
+  start: "2026-12-01T09:00:00Z",
+  end: "2026-12-01T10:00:00Z",
+  location: null,
+  description: null,
+  status: "confirmed",
+  organizer: "a@example.test",
+  participants: [
+    {
+      email: "b@example.test",
+      name: "Bea",
+      status: "accepted",
+      internal: true,
+    },
+    {
+      email: "x@outside.test",
+      name: null,
+      status: "needs-action",
+      internal: false,
+    },
+  ],
+};
+
+const fakeApi = (overrides: Partial<AppointmentsApi> = {}) =>
+  ({
+    create: vi.fn(async (_a, input) => ({
+      ...existing,
+      ...input,
+      uid: "new@crm",
+    })),
+    update: vi.fn(async () => existing),
+    cancel: vi.fn(async () => ({ ...existing, status: "cancelled" as const })),
+    get: vi.fn(),
+    list: vi.fn(),
+    ...overrides,
+  }) as unknown as AppointmentsApi;
+
+describe("AppointmentEditor", () => {
+  it("creates an appointment linked to the contact with the invited addresses", async () => {
+    const api = fakeApi();
+    const onSaved = vi.fn();
+    await render(
+      <AppointmentEditor
+        accountId="acc-a"
+        contactId={4}
+        defaultParticipants={["ada@example.test"]}
+        api={api}
+        onSaved={onSaved}
+      />,
+    );
+
+    await page.getByLabelText("Titre").fill("Point projet");
+    await page.getByLabelText("Début").fill("2026-12-01T09:00");
+    await page.getByLabelText("Fin").fill("2026-12-01T10:00");
+    await page.getByRole("button", { name: "Créer le rendez-vous" }).click();
+
+    await vi.waitFor(() => expect(onSaved).toHaveBeenCalled());
+    expect(api.create).toHaveBeenCalledWith(
+      "acc-a",
+      expect.objectContaining({
+        title: "Point projet",
+        contactId: 4,
+        participants: [{ email: "ada@example.test" }],
+      }),
+    );
+  });
+
+  it("shows what is wrong and sends nothing when the end is before the start", async () => {
+    const api = fakeApi();
+    const screen = await render(
+      <AppointmentEditor accountId="acc-a" api={api} />,
+    );
+
+    await page.getByLabelText("Titre").fill("Point");
+    await page.getByLabelText("Début").fill("2026-12-01T10:00");
+    await page.getByLabelText("Fin").fill("2026-12-01T09:00");
+    await page.getByRole("button", { name: "Créer le rendez-vous" }).click();
+
+    await expect
+      .element(screen.getByRole("alert"))
+      .toHaveTextContent("La fin doit être après le début.");
+    expect(api.create).not.toHaveBeenCalled();
+  });
+
+  it("shows each invitee's answer and cancels without asking again", async () => {
+    const api = fakeApi();
+    const onSaved = vi.fn();
+    const screen = await render(
+      <AppointmentEditor
+        accountId="acc-a"
+        appointment={existing}
+        api={api}
+        onSaved={onSaved}
+      />,
+    );
+
+    await expect.element(screen.getByText("Accepté")).toBeVisible();
+    await expect.element(screen.getByText("Sans réponse")).toBeVisible();
+    await page.getByRole("button", { name: "Annuler le rendez-vous" }).click();
+
+    await vi.waitFor(() =>
+      expect(onSaved).toHaveBeenCalledWith(
+        expect.objectContaining({ status: "cancelled" }),
+      ),
+    );
+    expect(api.cancel).toHaveBeenCalledWith("acc-a", "u1@crm");
+  });
+
+  it("shows the server's message when saving fails", async () => {
+    const api = fakeApi({
+      update: vi.fn(async () => {
+        throw new Error("The appointment changed meanwhile. Try again.");
+      }),
+    });
+    const screen = await render(
+      <AppointmentEditor accountId="acc-a" appointment={existing} api={api} />,
+    );
+
+    await page.getByRole("button", { name: "Enregistrer" }).click();
+
+    await expect
+      .element(screen.getByRole("alert"))
+      .toHaveTextContent("The appointment changed meanwhile. Try again.");
+  });
+});

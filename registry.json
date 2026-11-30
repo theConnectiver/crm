@@ -1068,6 +1068,14 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/calendar/invitations/participantStatus.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/calendar/invitations/InvitationStatus.tsx",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/calendar/ics/icsFeedApi.ts",
           "type": "registry:component"
         },
@@ -1077,6 +1085,18 @@
         },
         {
           "path": "src/components/atomic-crm/calendar/ics/GoogleCalendarGuide.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/calendar/editor/appointmentsApi.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/calendar/editor/appointmentForm.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/calendar/editor/AppointmentEditor.tsx",
           "type": "registry:component"
         },
         {

@@ -12,7 +12,13 @@ import {
 } from "./client.ts";
 import { StalwartAdminNotConfiguredError } from "./errors.ts";
 
-export type { AdminPatch, AdminSettings, AdminTransport } from "./client.ts";
+export type {
+  AdminPatch,
+  AdminSettings,
+  AdminTransport,
+  DavRequest,
+  DavResponse,
+} from "./client.ts";
 export { STALWART_CAPABILITY } from "./client.ts";
 export * from "./errors.ts";
 export type * from "./generated/types.ts";

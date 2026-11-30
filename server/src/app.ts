@@ -32,6 +32,7 @@ import { removePartialUploads } from "./attachments/files.ts";
 import { recordsRoutes } from "./records/routes.ts";
 import { calendarRoutes } from "./calendar/routes.ts";
 import { icsFeedRoutes } from "./calendar/icsFeed.ts";
+import { appointmentRoutes } from "./calendar/appointments-routes.ts";
 import { metaRoutes } from "./meta/routes.ts";
 import { folderRoutes } from "./mail/routes/folders.ts";
 import { mailboxRoutes } from "./mail/routes/mailboxes.ts";
@@ -229,6 +230,7 @@ export async function buildApp({
   });
   await app.register(calendarRoutes, { db });
   await app.register(icsFeedRoutes, { db });
+  await app.register(appointmentRoutes, { db });
   registerOpenApi(app);
   if (config.staticDir)
     await app.register(staticRoutes, { root: config.staticDir });
