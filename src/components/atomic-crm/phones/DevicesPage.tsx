@@ -1,42 +1,50 @@
-import { Check, Copy, Trash2 } from "lucide-react";
 import { useTranslate } from "ra-core";
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { useInRouterContext, useSearchParams } from "react-router";
 
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Separator } from "@/components/ui/separator";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
+import { IcsFeedPanel } from "../calendar/ics/IcsFeedPanel";
+import type { IcsFeedApi } from "../calendar/ics/icsFeedApi";
+import { PasswordsPanel } from "./PasswordsPanel";
 import { PhoneGuide } from "./PhoneGuide";
 import {
   createPhonesApi,
   type Device,
-  type NewDevice,
   type PhoneAccount,
   type PhonesApi,
 } from "./phonesApi";
 
 const defaultApi = createPhonesApi();
 
-const formatDate = (iso: string | null) =>
-  iso === null
-    ? ""
-    : new Date(iso).toLocaleDateString(undefined, { dateStyle: "long" });
+export const DEVICE_TABS = ["guide", "passwords", "ics"] as const;
+export type DeviceTab = (typeof DEVICE_TABS)[number];
 
-/** Per-device app passwords and the phone guide: the page behind "My devices". */
-export const DevicesPage = ({ api = defaultApi }: { api?: PhonesApi }) => {
+const asTab = (value: string | null): DeviceTab =>
+  DEVICE_TABS.find((tab) => tab === value) ?? "guide";
+
+type Props = {
+  api?: PhonesApi;
+  icsApi?: IcsFeedApi;
+  origin?: string;
+  tab: DeviceTab;
+  onTab: (tab: DeviceTab) => void;
+};
+
+const DevicesTabs = ({
+  api = defaultApi,
+  icsApi,
+  origin,
+  tab,
+  onTab,
+}: Props) => {
   const translate = useTranslate();
-  const t = (key: string, _: string, args: object = {}) =>
-    translate(`crm.phones.${key}`, { _, ...args });
+  const d = (key: string, _: string) => translate(`crm.devices.${key}`, { _ });
+  const t = (key: string, _: string) => translate(`crm.phones.${key}`, { _ });
 
   const [account, setAccount] = useState<PhoneAccount>();
   const [devices, setDevices] = useState<Device[]>();
-  const [name, setName] = useState("");
-  const [fresh, setFresh] = useState<NewDevice>();
-  const [copied, setCopied] = useState(false);
   const [failed, setFailed] = useState(false);
-  const [copyFailed, setCopyFailed] = useState(false);
 
   const load = useCallback(
     async (who: PhoneAccount) => setDevices(await api.list(who.accountId)),
@@ -59,177 +67,85 @@ export const DevicesPage = ({ api = defaultApi }: { api?: PhonesApi }) => {
   }, [api, load]);
 
   const act = async (work: (who: PhoneAccount) => Promise<void>) => {
-    if (!account) return;
+    if (!account) return false;
     setFailed(false);
     try {
       await work(account);
       await load(account);
+      return true;
     } catch {
       setFailed(true);
-    }
-  };
-
-  const create = (event: FormEvent) => {
-    event.preventDefault();
-    const description = name.trim();
-    if (description === "") return;
-    void act(async (who) => {
-      setFresh(await api.create(who.accountId, description));
-      setCopied(false);
-      setCopyFailed(false);
-      setName("");
-    });
-  };
-
-  const copy = async () => {
-    if (!fresh) return;
-    try {
-      await navigator.clipboard.writeText(fresh.secret);
-      setCopied(true);
-      setCopyFailed(false);
-    } catch {
-      setCopied(false);
-      setCopyFailed(true);
+      return false;
     }
   };
 
   return (
-    <div className="max-w-2xl mx-auto mt-4 mb-4">
-      <Card>
-        <CardContent className="flex flex-col gap-6">
-          <div>
-            <h1 className="text-xl font-semibold">
-              {t("title", "My devices")}
-            </h1>
-            <p className="text-sm text-muted-foreground mt-1">
-              {t(
-                "intro",
-                "Create one app password per phone. You can revoke it at any time; the next sync of that phone is then refused.",
-              )}
-            </p>
-          </div>
-
-          <form onSubmit={create} className="flex flex-wrap items-end gap-2">
-            <div className="flex flex-col gap-1 grow">
-              <Label htmlFor="device-name">
-                {t("device_name", "Device name")}
-              </Label>
-              <Input
-                id="device-name"
-                value={name}
-                maxLength={100}
-                placeholder={t("device_placeholder", "Marie's iPhone")}
-                onChange={(e) => setName(e.target.value)}
-              />
-            </div>
-            <Button type="submit" disabled={name.trim() === "" || !account}>
-              {t("create", "Create app password")}
-            </Button>
-          </form>
-
-          <div role="status" aria-live="polite">
-            {fresh && (
-              <div className="flex flex-col gap-2">
-                <p className="font-medium">
-                  {t("secret_title", "App password for %{device}", {
-                    device: fresh.description,
-                  })}
-                </p>
-                <div className="flex flex-wrap items-center gap-2">
-                  <code
-                    className="font-mono text-base break-all"
-                    data-testid="app-secret"
-                  >
-                    {fresh.secret}
-                  </code>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={copy}
-                  >
-                    {copied ? <Check /> : <Copy />}
-                    {copied ? t("copied", "Copied") : t("copy", "Copy")}
-                  </Button>
-                </div>
-                {copyFailed && (
-                  <p role="alert" className="text-sm text-destructive">
-                    {t(
-                      "copy_failed",
-                      "Copy failed. Select the password and copy it by hand.",
-                    )}
-                  </p>
-                )}
-                <p className="text-sm text-muted-foreground">
-                  {t(
-                    "secret_notice",
-                    "Copy it now: it will not be shown again.",
-                  )}
-                </p>
-              </div>
-            )}
-          </div>
-
-          {failed && (
-            <p role="alert" className="text-sm text-destructive">
-              {t("error", "The request failed. Try again.")}
-            </p>
+    <div className="flex flex-col gap-5 p-4 md:p-6 max-w-[1000px]">
+      <div className="flex flex-col gap-1">
+        <h1 className="text-[22px] font-semibold">{d("title", "Devices")}</h1>
+        <p className="text-muted-foreground">
+          {d(
+            "subtitle",
+            "Phones sync over IMAP, CalDAV and CardDAV. There is no ActiveSync.",
           )}
+        </p>
+      </div>
 
-          <Separator />
+      {failed && (
+        <p role="alert" className="text-sm text-destructive">
+          {t("error", "The request failed. Try again.")}
+        </p>
+      )}
 
-          <section aria-labelledby="devices-list">
-            <h2 id="devices-list" className="text-lg font-semibold">
-              {t("list_title", "Your devices")}
-            </h2>
-            {devices?.length === 0 && (
-              <p className="text-sm text-muted-foreground mt-2">
-                {t("empty", "No device yet.")}
-              </p>
-            )}
-            <ul className="divide-y mt-2">
-              {devices?.map((device) => (
-                <li
-                  key={device.id}
-                  className="flex items-center justify-between gap-2 py-2"
-                >
-                  <div>
-                    <p className="font-medium">{device.description}</p>
-                    <p className="text-sm text-muted-foreground">
-                      {t("created_on", "Created on %{date}", {
-                        date: formatDate(device.createdAt),
-                      })}
-                    </p>
-                  </div>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    aria-label={t("revoke_device", "Revoke %{device}", {
-                      device: device.description,
-                    })}
-                    onClick={() =>
-                      void act(async (who) => {
-                        await api.revoke(who.accountId, device.id);
-                        setFresh((f) => (f?.id === device.id ? undefined : f));
-                      })
-                    }
-                  >
-                    <Trash2 />
-                    {t("revoke", "Revoke")}
-                  </Button>
-                </li>
-              ))}
-            </ul>
-          </section>
-
-          <Separator />
-
+      <Tabs value={tab} onValueChange={(value) => onTab(asTab(String(value)))}>
+        <TabsList
+          aria-label={d("sections", "Sections")}
+          className="w-full justify-start overflow-x-auto"
+        >
+          {DEVICE_TABS.map((value) => (
+            <TabsTrigger key={value} value={value} className="flex-none">
+              {d(`tabs.${value}`, value)}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+        <TabsContent value="guide" className="pt-5">
           <PhoneGuide email={account?.email} />
-        </CardContent>
-      </Card>
+        </TabsContent>
+        <TabsContent value="passwords" className="pt-5">
+          <PasswordsPanel
+            api={api}
+            account={account}
+            devices={devices}
+            act={act}
+          />
+        </TabsContent>
+        <TabsContent value="ics" className="pt-5">
+          <IcsFeedPanel api={icsApi} origin={origin} />
+        </TabsContent>
+      </Tabs>
     </div>
   );
 };
+
+/** In the app the tab lives in the address (`/devices?tab=ics`), so it can be linked. */
+const RoutedTabs = (props: Omit<Props, "tab" | "onTab">) => {
+  const [params, setParams] = useSearchParams();
+  return (
+    <DevicesTabs
+      {...props}
+      tab={asTab(params.get("tab"))}
+      onTab={(tab) => setParams({ tab }, { replace: true })}
+    />
+  );
+};
+
+const LocalTabs = (props: Omit<Props, "tab" | "onTab">) => {
+  const [tab, setTab] = useState<DeviceTab>("guide");
+  return <DevicesTabs {...props} tab={tab} onTab={setTab} />;
+};
+
+/** The Appareils screen: phone guide, app passwords, calendar link. */
+export const DevicesPage = (props: Omit<Props, "tab" | "onTab">) =>
+  useInRouterContext() ? <RoutedTabs {...props} /> : <LocalTabs {...props} />;
 
 DevicesPage.path = "/devices";
