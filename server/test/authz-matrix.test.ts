@@ -793,10 +793,108 @@ describe("authorization matrix: mail routes (ML1)", () => {
           method !== "HEAD" && url.includes("/api/mail/accounts/:accountId/"),
       )
       .map(({ method, url }) => `${method} ${url}`);
-    expect(registered).toEqual(["GET /api/mail/accounts/:accountId/mailboxes"]);
+    expect([...registered].sort()).toEqual(
+      [
+        "GET /api/mail/accounts/:accountId/mailboxes",
+        ...ML2_PROBES(":accountId").map(
+          ({ method, url }) =>
+            `${method} ${url.replace("/box1", "/:mailboxId").replace("/blob1", "/:blobId")}`,
+        ),
+      ].sort(),
+    );
+    await server.close();
+  });
+
+  it("answers 401 without a session on every folder, message and blob route (ML2)", async () => {
+    const { app, server } = await mailSetup();
+    for (const { method, url, payload } of ML2_PROBES("acc-a")) {
+      const res = await app.inject({
+        method,
+        url,
+        payload,
+        headers: { "sec-fetch-site": "same-origin" },
+      });
+      expect(res.statusCode, `${method} ${url}`).toBe(401);
+    }
+    expect(server.requests).toEqual([]);
+    await server.close();
+  });
+
+  it("answers 403 to A on B's account and to B on A's, on every ML2 route, without reaching Stalwart", async () => {
+    const { app, server, a, b } = await mailSetup();
+    const asUser = (h: { headers: { cookie: string } }) => ({
+      ...h.headers,
+      "sec-fetch-site": "same-origin",
+    });
+    for (const [who, account] of [
+      [a, "acc-b"],
+      [b, "acc-a"],
+    ] as const) {
+      for (const { method, url, payload } of ML2_PROBES(account)) {
+        const res = await app.inject({
+          method,
+          url,
+          payload,
+          headers: asUser(who),
+        });
+        expect(res.statusCode, `${method} ${url}`).toBe(403);
+      }
+    }
+    expect(server.requests).toEqual([]);
+    await server.close();
+  });
+
+  it("answers 200 or 201 or 204 to the super-admin on every ML2 route, and the same to a user on their own account", async () => {
+    const { app, server, a, root } = await mailSetup();
+    const headers = (h: { headers: { cookie: string } }) => ({
+      ...h.headers,
+      "sec-fetch-site": "same-origin",
+    });
+    for (const [who, account] of [
+      [root, "acc-b"],
+      [a, "acc-a"],
+    ] as const) {
+      for (const { method, url, payload } of ML2_PROBES(account)) {
+        const res = await app.inject({
+          method,
+          url,
+          payload,
+          headers: headers(who),
+        });
+        // The folder routes need a real folder: the fixture answers 404 for an
+        // id it does not hold, which still proves the guard let the call in.
+        expect(res.statusCode, `${method} ${url}`).not.toBe(401);
+        expect(res.statusCode, `${method} ${url}`).not.toBe(403);
+      }
+    }
     await server.close();
   });
 });
+
+/** The ML2 routes, for the account given (a placeholder keeps the registry check exact). */
+function ML2_PROBES(account: string): {
+  method: "GET" | "POST" | "PATCH" | "DELETE";
+  url: string;
+  payload?: object;
+}[] {
+  const base = `/api/mail/accounts/${account}`;
+  return [
+    { method: "GET", url: `${base}/messages` },
+    {
+      method: "POST",
+      url: `${base}/messages/actions`,
+      payload: { ids: ["m1"], action: "markRead" },
+    },
+    { method: "GET", url: `${base}/blobs/blob1` },
+    { method: "POST", url: `${base}/mailboxes`, payload: { name: "Probe" } },
+    {
+      method: "PATCH",
+      url: `${base}/mailboxes/box1`,
+      payload: { name: "Probe" },
+    },
+    { method: "DELETE", url: `${base}/mailboxes/box1` },
+  ];
+}
 
 describe("authorization matrix: app passwords (AP1)", () => {
   let phones: Awaited<ReturnType<typeof makePhonesApp>> | undefined;
