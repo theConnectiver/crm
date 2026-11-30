@@ -276,7 +276,13 @@ const sessionCheck = async (user: string, pass: string) => {
   } catch {
     /* not JSON */
   }
-  return { status: reply.status, username, error: reply.error };
+  return {
+    status: reply.status,
+    username,
+    error: reply.error,
+    body: short(reply.text, 160),
+    www: reply.headers["www-authenticate"] ?? "",
+  };
 };
 
 const sectionA = async (plain: Account, otp: Account, otpApp: string) => {
@@ -313,9 +319,9 @@ const sectionA = async (plain: Account, otp: Account, otpApp: string) => {
   const noCode = await sessionCheck(otp.email, otp.password);
   record(
     "A4",
-    noCode.status === 401 ? "proven" : "not proven",
+    noCode.status === 401 || noCode.status === 402 ? "proven" : "not proven",
     "GET /jmap/session, Basic email:password on a TOTP account (no code)",
-    `${show(noCode)} (401 = TOTP enforced; 200 = TOTP silently ignored)`,
+    `${show(noCode)} body=${noCode.body} www-authenticate=${noCode.www} (401/402 = TOTP enforced; 200 = TOTP silently ignored)`,
   );
 
   const code = totp(otp.totpSecret as string);
@@ -324,6 +330,18 @@ const sectionA = async (plain: Account, otp: Account, otpApp: string) => {
     ["password:code", `${otp.password}:${code}`],
     ["passwordcode", `${otp.password}${code}`],
     ["password+code", `${otp.password}+${code}`],
+    ["password,code", `${otp.password},${code}`],
+    ["password;code", `${otp.password};${code}`],
+    ["password code", `${otp.password} ${code}`],
+    ["password|code", `${otp.password}|${code}`],
+    [
+      "password$code(prev step)",
+      `${otp.password}$${totp(otp.totpSecret as string, -1)}`,
+    ],
+    [
+      "password$code(next step)",
+      `${otp.password}$${totp(otp.totpSecret as string, 1)}`,
+    ],
   ];
   let working = "";
   for (const [label, pass] of forms) {
@@ -333,7 +351,7 @@ const sectionA = async (plain: Account, otp: Account, otpApp: string) => {
       `A5-${label}`,
       r.status === 200 && r.username === otp.email ? "proven" : "not proven",
       `GET /jmap/session, Basic email:${label} (correct current TOTP code)`,
-      show(r),
+      `${show(r)} body=${r.body}`,
     );
     if (r.status === 200 && !working) working = label;
   }
@@ -436,7 +454,7 @@ const sectionA = async (plain: Account, otp: Account, otpApp: string) => {
         data += chunk.toString();
         if (/^a1 (OK|NO|BAD)/m.test(data)) {
           socket.destroy();
-          resolve(/^a1 (OK|NO|BAD)/m.exec(data)?.[0] ?? "");
+          resolve(/^a1 (OK|NO|BAD).*$/m.exec(data)?.[0] ?? "");
         } else if (data.includes("\r\n") && !data.includes("a1 ")) {
           socket.write(`a1 LOGIN "${user}" "${pass}"\r\n`);
         }
@@ -656,79 +674,26 @@ const listQueue = async (needle: string) => {
   return all.filter((m) => JSON.stringify(m).includes(needle));
 };
 
-const participants = (org: Account, peer: Account, ext: string) => ({
-  o: {
-    "@type": "Participant",
-    name: "Organizer",
-    email: org.email,
-    roles: { owner: true, attendee: true },
-    sendTo: { imip: `mailto:${org.email}` },
-    participationStatus: "accepted",
-  },
-  p: {
-    "@type": "Participant",
-    name: "Internal",
-    email: peer.email,
-    roles: { attendee: true },
-    sendTo: { imip: `mailto:${peer.email}` },
-    participationStatus: "needs-action",
-    expectReply: true,
-  },
-  x: {
-    "@type": "Participant",
-    name: "External",
-    email: ext,
-    roles: { attendee: true },
-    sendTo: { imip: `mailto:${ext}` },
-    participationStatus: "needs-action",
-    expectReply: true,
-  },
-});
-
-const sectionBb = async (org: Account, peer: Account) => {
+const sectionBb = async (org: Account, peer: Account, orgApp: string) => {
   const ext = `${PREFIX}ext-${randomWord(3)}@spike-v1.invalid`;
   const ids = await defaultIds(adminAuth, org.id);
-  const variants: Array<[string, Auth, Record<string, unknown>]> = [
-    ["admin key with accountId=<organizer>", adminAuth, {}],
-    [
-      "organizer own credentials (Basic)",
-      { label: "org", header: basic(org.email, org.password) },
-      { sendSchedulingMessages: true },
-    ],
-  ];
-  for (const [label, auth, extra] of variants) {
-    const title = `spike-v1 invite ${randomWord(2)}`;
-    const reply = await jmap(auth, [
-      [
-        "CalendarEvent/set",
-        {
-          accountId: org.id,
-          ...extra,
-          create: {
-            ev: {
-              "@type": "Event",
-              calendarIds: { [ids.calendar as string]: true },
-              title,
-              start: "2026-12-21T10:00:00",
-              duration: "PT1H",
-              timeZone: "Europe/Paris",
-              replyTo: { imip: `mailto:${org.email}` },
-              participants: participants(org, peer, ext),
-            },
-          },
-        },
-        "e",
-      ],
-    ]);
-    const made = (
-      first(reply, "e").created as Record<string, unknown> | undefined
-    )?.ev;
-    say(
-      `B(b) create via ${label}: ${made ? "created" : short(reply.raw.text, 400)}`,
-    );
+  const own: Auth = {
+    label: "org",
+    header: basic(org.email, org.password),
+  };
+  const ownCall = (calls: Call[]) => jmap(own, calls);
+
+  const identities = await ownCall([
+    ["ParticipantIdentity/get", { accountId: org.id }, "i"],
+  ]);
+  say(
+    `B(b) ParticipantIdentity/get as organizer: ${short(identities.raw.text, 400)}`,
+  );
+
+  const watch = async (title: string) => {
     let mail = "";
     let event = "";
-    for (let i = 0; i < 6 && !mail && !event; i++) {
+    for (let i = 0; i < 5 && !mail && !event; i++) {
       await sleep(2500);
       const seen = await adminJmap(peer.id, [
         ["Email/query", {}, "q"],
@@ -736,7 +701,7 @@ const sectionBb = async (org: Account, peer: Account) => {
           "Email/get",
           {
             "#ids": { resultOf: "q", name: "Email/query", path: "/ids" },
-            properties: ["subject", "from"],
+            properties: ["subject", "from", "preview"],
           },
           "g",
         ],
@@ -756,42 +721,283 @@ const sectionBb = async (org: Account, peer: Account) => {
       ]);
       const inbox = JSON.stringify(first(seen, "g").list ?? []);
       const cal = JSON.stringify(first(seen, "cg").list ?? []);
-      if (inbox.includes(title) || inbox.includes("nvitation")) mail = inbox;
+      if (inbox.includes(title)) mail = inbox;
       if (cal.includes(title)) event = cal;
     }
-    record(
-      `B(b)-internal-${label.startsWith("admin") ? "admin" : "owner"}`,
-      mail || event ? "proven" : "not proven",
-      `CalendarEvent/set via ${label}; read the internal participant's mailbox and calendar`,
-      mail || event
-        ? `mail=${short(mail, 200)} event=${short(event, 200)}`
-        : "nothing received after 15 s",
-    );
     const queued = await listQueue("spike-v1.invalid");
+    return { mail, event, queued };
+  };
+
+  const report = async (
+    id: string,
+    label: string,
+    title: string,
+    sentVia: string,
+  ) => {
+    const got = await watch(title);
     record(
-      `B(b)-external-${label.startsWith("admin") ? "admin" : "owner"}`,
-      queued.length ? "proven" : "not proven",
-      `outbound queue after CalendarEvent/set via ${label} (participant at an unresolvable .invalid address, nothing leaves)`,
-      queued.length
+      `B(b)-${id}-internal`,
+      got.mail || got.event ? "proven" : "not proven",
+      `${sentVia}; read the internal participant's mailbox and calendar`,
+      got.mail || got.event
+        ? `mail=${short(got.mail, 250)} event=${short(got.event, 150)}`
+        : "nothing received after 12 s",
+    );
+    record(
+      `B(b)-${id}-external`,
+      got.queued.length ? "proven" : "not proven",
+      `${sentVia}; outbound queue (participant at an unresolvable .invalid address, nothing leaves)`,
+      got.queued.length
         ? short(
-            queued.map((m) => ({
+            got.queued.map((m) => ({
               status: m.status,
               size: m.size,
-              retry: m.nextRetry ?? m.retryNum,
+              retries: m.retryNum ?? m.nextRetry,
             })),
             300,
           )
         : "no queued message for the external participant",
     );
-  }
-  // Remove the queued test messages so nothing is retried.
-  const leftovers = await listQueue("spike-v1.invalid");
-  if (leftovers.length)
-    await jmap(
-      adminAuth,
-      [["x:QueuedMessage/set", { destroy: leftovers.map((m) => m.id) }, "d"]],
-      [USING[0], USING[1]],
+    const leftovers = await listQueue("spike-v1.invalid");
+    if (leftovers.length)
+      await jmap(
+        adminAuth,
+        [["x:QueuedMessage/set", { destroy: leftovers.map((m) => m.id) }, "d"]],
+        [USING[0], USING[1]],
+      );
+    return label;
+  };
+
+  type Variant = [string, Record<string, unknown>, Record<string, unknown>];
+  const person = (
+    who: Account | string,
+    name: string,
+    owner: boolean,
+    withSendTo: boolean,
+  ) => {
+    const email = typeof who === "string" ? who : who.email;
+    return {
+      "@type": "Participant",
+      name,
+      email,
+      roles: owner ? { owner: true, attendee: true } : { attendee: true },
+      ...(withSendTo ? { sendTo: { imip: `mailto:${email}` } } : {}),
+      participationStatus: owner ? "accepted" : "needs-action",
+      ...(owner ? {} : { expectReply: true }),
+    };
+  };
+  const variants: Variant[] = [
+    [
+      "v1 replyTo + sendTo, sendSchedulingMessages",
+      { sendSchedulingMessages: true },
+      {
+        replyTo: { imip: `mailto:${org.email}` },
+        participants: {
+          o: person(org, "Organizer", true, true),
+          p: person(peer, "Internal", false, true),
+          x: person(ext, "External", false, true),
+        },
+      },
+    ],
+    [
+      "v2 no sendTo, email only, replyTo",
+      {},
+      {
+        replyTo: { imip: `mailto:${org.email}` },
+        participants: {
+          o: person(org, "Organizer", true, false),
+          p: person(peer, "Internal", false, false),
+          x: person(ext, "External", false, false),
+        },
+      },
+    ],
+    [
+      "v3 no replyTo, sendTo only",
+      {},
+      {
+        participants: {
+          o: person(org, "Organizer", true, true),
+          p: person(peer, "Internal", false, true),
+          x: person(ext, "External", false, true),
+        },
+      },
+    ],
+  ];
+  for (const [label, extra, body] of variants) {
+    const title = `spike-v1 invite ${randomWord(2)}`;
+    const reply = await ownCall([
+      [
+        "CalendarEvent/set",
+        {
+          accountId: org.id,
+          ...extra,
+          create: {
+            ev: {
+              "@type": "Event",
+              calendarIds: { [ids.calendar as string]: true },
+              title,
+              start: "2026-12-21T10:00:00",
+              duration: "PT1H",
+              timeZone: "Europe/Paris",
+              ...body,
+            },
+          },
+        },
+        "e",
+      ],
+    ]);
+    const made = (
+      first(reply, "e").created as Record<string, unknown> | undefined
+    )?.ev;
+    say(`B(b) JMAP ${label}: ${made ? "created" : short(reply.raw.text, 400)}`);
+    await report(
+      `jmap-${label.split(" ")[0]}`,
+      label,
+      title,
+      `CalendarEvent/set as the organizer, ${label}`,
     );
+  }
+
+  // Fallback 1: CalDAV PUT with ORGANIZER and ATTENDEE (implicit scheduling).
+  {
+    const title = `spike-v1 caldav ${randomWord(2)}`;
+    const uid = `${randomWord(8)}@spike-v1`;
+    const ics = [
+      "BEGIN:VCALENDAR",
+      "VERSION:2.0",
+      "PRODID:-//spike-v1//EN",
+      "BEGIN:VEVENT",
+      `UID:${uid}`,
+      "DTSTAMP:20261130T100000Z",
+      "DTSTART:20261222T100000Z",
+      "DTEND:20261222T110000Z",
+      `SUMMARY:${title}`,
+      `ORGANIZER;CN=Organizer:mailto:${org.email}`,
+      `ATTENDEE;PARTSTAT=ACCEPTED;CN=Organizer:mailto:${org.email}`,
+      `ATTENDEE;RSVP=TRUE;PARTSTAT=NEEDS-ACTION;CN=Internal:mailto:${peer.email}`,
+      `ATTENDEE;RSVP=TRUE;PARTSTAT=NEEDS-ACTION;CN=External:mailto:${ext}`,
+      "END:VEVENT",
+      "END:VCALENDAR",
+      "",
+    ].join("\r\n");
+    const home = `${BASE}/dav/cal/${encodeURIComponent(org.email)}/`;
+    const listing = await http("PROPFIND", home, {
+      headers: {
+        authorization: basic(org.email, orgApp),
+        depth: "1",
+        "content-type": "application/xml",
+      },
+      body: '<?xml version="1.0"?><d:propfind xmlns:d="DAV:"><d:prop><d:resourcetype/></d:prop></d:propfind>',
+    });
+    const hrefs = [
+      ...listing.text.matchAll(/<[A-Za-z0-9:]*href>([^<]+)</g),
+    ].map((m) => m[1]);
+    say(
+      `B(b) CalDAV home listing: HTTP ${listing.status} ${short(hrefs, 300)}`,
+    );
+    const target =
+      hrefs.find((h) => h !== new URL(home).pathname && h.endsWith("/")) ??
+      `${new URL(home).pathname}default/`;
+    const put = await http("PUT", `${BASE}${target}${uid}.ics`, {
+      headers: {
+        authorization: basic(org.email, orgApp),
+        "content-type": "text/calendar; charset=utf-8",
+      },
+      body: ics,
+    });
+    say(
+      `B(b) CalDAV PUT ${target}: HTTP ${put.status} ${short(put.text, 200)}`,
+    );
+    await report(
+      "caldav",
+      "caldav",
+      title,
+      "CalDAV PUT with ORGANIZER/ATTENDEE as the organizer",
+    );
+  }
+
+  // Fallback 2: iMIP, the organizer mails a text/calendar REQUEST itself.
+  {
+    const title = `spike-v1 imip ${randomWord(2)}`;
+    const uid = `${randomWord(8)}@spike-v1`;
+    const ics = [
+      "BEGIN:VCALENDAR",
+      "VERSION:2.0",
+      "PRODID:-//spike-v1//EN",
+      "METHOD:REQUEST",
+      "BEGIN:VEVENT",
+      `UID:${uid}`,
+      "DTSTAMP:20261130T100000Z",
+      "DTSTART:20261223T100000Z",
+      "DTEND:20261223T110000Z",
+      `SUMMARY:${title}`,
+      `ORGANIZER;CN=Organizer:mailto:${org.email}`,
+      `ATTENDEE;RSVP=TRUE;PARTSTAT=NEEDS-ACTION;CN=Internal:mailto:${peer.email}`,
+      `ATTENDEE;RSVP=TRUE;PARTSTAT=NEEDS-ACTION;CN=External:mailto:${ext}`,
+      "END:VEVENT",
+      "END:VCALENDAR",
+      "",
+    ].join("\r\n");
+    const drafts = await ownCall([
+      ["Mailbox/get", { accountId: org.id, properties: ["role"] }, "m"],
+      ["Identity/get", { accountId: org.id }, "i"],
+    ]);
+    const mailboxes =
+      (first(drafts, "m").list as Array<Record<string, unknown>> | undefined) ??
+      [];
+    const draftsId = mailboxes.find((m) => m.role === "drafts")?.id as string;
+    const identityId = ((first(drafts, "i").list as
+      Array<Record<string, unknown>> | undefined) ?? [])[0]?.id as
+      string | undefined;
+    const sent = await ownCall([
+      [
+        "Email/set",
+        {
+          accountId: org.id,
+          create: {
+            m: {
+              mailboxIds: { [draftsId]: true },
+              keywords: { $draft: true },
+              from: [{ email: org.email }],
+              to: [{ email: peer.email }, { email: ext }],
+              subject: title,
+              bodyStructure: {
+                type: "text/calendar",
+                partId: "1",
+                charset: "utf-8",
+              },
+              bodyValues: { "1": { value: ics } },
+            },
+          },
+        },
+        "e",
+      ],
+      [
+        "EmailSubmission/set",
+        {
+          accountId: org.id,
+          create: {
+            s: {
+              emailId: "#m",
+              identityId,
+              envelope: {
+                mailFrom: { email: org.email },
+                rcptTo: [{ email: peer.email }, { email: ext }],
+              },
+            },
+          },
+        },
+        "s",
+      ],
+    ]);
+    say(`B(b) iMIP submission: ${short(sent.raw.text, 500)}`);
+    await report(
+      "imip",
+      "imip",
+      title,
+      "iMIP email (text/calendar, REQUEST) sent by the organizer through EmailSubmission",
+    );
+  }
 };
 
 const sectionBd = async (org: Account, peer: Account, peerApp: string) => {
@@ -1035,7 +1241,7 @@ const main = async () => {
   const steps: Array<[string, () => Promise<void>]> = [
     ["A", () => sectionA(plain, otp, otpApp)],
     ["B(a)", () => sectionBa(plain, otp, otpApp)],
-    ["B(b)", () => sectionBb(plain, otp)],
+    ["B(b)", () => sectionBb(plain, otp, plainApp)],
     ["B(d)", () => sectionBd(plain, otp, otpApp)],
     ["B(c)", () => sectionBc(plain, plainApp)],
   ];
