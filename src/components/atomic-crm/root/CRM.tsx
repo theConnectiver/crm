@@ -22,7 +22,13 @@ import { Dashboard } from "../dashboard/Dashboard";
 import { MobileDashboard } from "../dashboard/MobileDashboard";
 import deals from "../deals";
 import { Layout } from "../layout/Layout";
-import { MobileLayout } from "../layout/MobileLayout";
+import { AiAccessPage, SystemPage } from "../layout/ScreenPlaceholder";
+import {
+  ContactsListScreen,
+  SettingsScreen,
+} from "../layout/ResponsiveScreens";
+import { TagsPage } from "../layout/TagsPage";
+import { TasksPage } from "../layout/TasksPage";
 import { SignupPage } from "../login/SignupPage";
 import { ConfirmationRequired } from "../login/ConfirmationRequired";
 import { CalendarPage } from "../calendar/views/CalendarPage";
@@ -34,12 +40,9 @@ import {
   getAuthProvider as defaultAuthProviderBuilder,
   getDataProvider as defaultDataProviderBuilder,
 } from "../providers/default";
-import sales from "../sales";
-import { SettingsPageMobile } from "../settings/SettingsPageMobile";
 import { IcsFeedPage } from "../calendar/ics/IcsFeedPage";
 import { DevicesPage } from "../phones/DevicesPage";
 import { ProfilePage } from "../settings/ProfilePage";
-import { SettingsPage } from "../settings/SettingsPage";
 import {
   CONFIGURATION_STORE_KEY,
   type ConfigurationContextValue,
@@ -60,10 +63,6 @@ import {
 import { i18nProvider as defaulti18nProvider } from "../providers/commons/i18nProvider";
 import { StartPage } from "../login/StartPage.tsx";
 import { useIsMobile } from "@/hooks/use-mobile.ts";
-import { MobileTasksList } from "../tasks/MobileTasksList.tsx";
-import { ContactListMobile } from "../contacts/ContactList.tsx";
-import { ContactShow } from "../contacts/ContactShow.tsx";
-import { CompanyShow } from "../companies/CompanyShow.tsx";
 import { NoteShowPage } from "../notes/NoteShowPage.tsx";
 
 const defaultStore = localStorageStore(undefined, "CRM");
@@ -156,8 +155,6 @@ export const CRM = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [store]);
 
-  const isMobile = useIsMobile();
-
   // on login, pre-fetch the configuration to avoid a flickering
   // when accessing the app for the first time
   const wrappedAuthProvider = useMemo<AuthProvider>(
@@ -204,8 +201,6 @@ export const CRM = ({
     [authProvider, dataProvider, store],
   );
 
-  const ResponsiveAdmin = isMobile ? MobileAdmin : DesktopAdmin;
-
   return (
     <ResponsiveAdmin
       dataProvider={dataProvider}
@@ -220,16 +215,42 @@ export const CRM = ({
   );
 };
 
-const DesktopAdmin = (
+const createPersistedQueryClient = () =>
+  new QueryClient({
+    defaultOptions: {
+      queries: {
+        gcTime: 1000 * 60 * 60 * 24, // 24 hours
+        networkMode: "offlineFirst",
+      },
+      mutations: {
+        networkMode: "offlineFirst",
+      },
+    },
+  });
+
+/**
+ * One route set for every screen width. Only the shell adapts (the sidebar
+ * becomes a row below 760 px), so no address answers "Page manquante" on a phone
+ * that works on a desktop. On a phone the queries are also kept in
+ * `localStorage` for offline use.
+ */
+const ResponsiveAdmin = (
   props: CoreAdminProps & {
     dashboard?: DashboardComponent;
     layout?: LayoutComponent;
   },
 ) => {
-  return (
+  const isMobile = useIsMobile();
+  const persisted = useMemo(
+    () => (isMobile ? createPersistedQueryClient() : undefined),
+    [isMobile],
+  );
+
+  const admin = (
     <Admin
+      queryClient={persisted}
       layout={props.layout ?? Layout}
-      dashboard={props.dashboard ?? Dashboard}
+      dashboard={props.dashboard ?? (isMobile ? MobileDashboard : Dashboard)}
       {...props}
     >
       <CustomRoutes noLayout>
@@ -250,7 +271,7 @@ const DesktopAdmin = (
         <Route path={ProfilePage.path} element={<ProfilePage />} />
         <Route path={DevicesPage.path} element={<DevicesPage />} />
         <Route path={IcsFeedPage.path} element={<IcsFeedPage />} />
-        <Route path={SettingsPage.path} element={<SettingsPage />} />
+        <Route path="/settings" element={<SettingsScreen />} />
         <Route path={ImportPage.path} element={<ImportPage />} />
         <Route path={ChangelogPage.path} element={<ChangelogPage />} />
         <Route
@@ -263,45 +284,27 @@ const DesktopAdmin = (
           path={AdministrationPage.path}
           element={<AdministrationPage />}
         />
+        <Route path={SystemPage.path} element={<SystemPage />} />
+        <Route path={AiAccessPage.path} element={<AiAccessPage />} />
       </CustomRoutes>
       <Resource name="deals" {...deals} />
-      <Resource name="contacts" {...contacts} />
+      <Resource name="contacts" {...contacts} list={ContactsListScreen}>
+        <Route path=":id/notes/:noteId" element={<NoteShowPage />} />
+      </Resource>
       <Resource name="companies" {...companies} />
       <Resource name="contact_notes" />
       <Resource name="deal_notes" />
-      <Resource name="tasks" />
-      <Resource name="sales" {...sales} />
-      <Resource name="tags" />
+      <Resource name="tasks" list={TasksPage} />
+      <Resource name="tags" list={TagsPage} />
     </Admin>
   );
-};
 
-const MobileAdmin = (
-  props: CoreAdminProps & {
-    dashboard?: DashboardComponent;
-    layout?: LayoutComponent;
-  },
-) => {
-  const queryClient = new QueryClient({
-    defaultOptions: {
-      queries: {
-        gcTime: 1000 * 60 * 60 * 24, // 24 hours
-        networkMode: "offlineFirst",
-      },
-      mutations: {
-        networkMode: "offlineFirst",
-      },
-    },
-  });
-  const asyncStoragePersister = createAsyncStoragePersister({
-    storage: localStorage,
-  });
-
+  if (!persisted) return admin;
   return (
     <PersistQueryClientProvider
-      client={queryClient}
+      client={persisted}
       persistOptions={{
-        persister: asyncStoragePersister,
+        persister: createAsyncStoragePersister({ storage: localStorage }),
         dehydrateOptions: {
           // Picks the queries saved to localStorage for offline use: successful
           // ones (react-query's default rule, inlined because the persister
@@ -313,45 +316,7 @@ const MobileAdmin = (
         },
       }}
     >
-      <Admin
-        queryClient={queryClient}
-        layout={props.layout ?? MobileLayout}
-        dashboard={props.dashboard ?? MobileDashboard}
-        {...props}
-      >
-        <CustomRoutes noLayout>
-          <Route path={SignupPage.path} element={<SignupPage />} />
-          <Route
-            path={ConfirmationRequired.path}
-            element={<ConfirmationRequired />}
-          />
-          <Route path={SetPasswordPage.path} element={<SetPasswordPage />} />
-          <Route
-            path={ForgotPasswordPage.path}
-            element={<ForgotPasswordPage />}
-          />
-          <Route path={OAuthConsentPage.path} element={<OAuthConsentPage />} />
-        </CustomRoutes>
-        <CustomRoutes>
-          <Route
-            path={SettingsPageMobile.path}
-            element={<SettingsPageMobile />}
-          />
-          <Route path={DevicesPage.path} element={<DevicesPage />} />
-          <Route path={IcsFeedPage.path} element={<IcsFeedPage />} />
-          <Route path={ChangelogPage.path} element={<ChangelogPage />} />
-        </CustomRoutes>
-        <Resource
-          name="contacts"
-          list={ContactListMobile}
-          show={ContactShow}
-          recordRepresentation={contacts.recordRepresentation}
-        >
-          <Route path=":id/notes/:noteId" element={<NoteShowPage />} />
-        </Resource>
-        <Resource name="companies" show={CompanyShow} />
-        <Resource name="tasks" list={MobileTasksList} />
-      </Admin>
+      {admin}
     </PersistQueryClientProvider>
   );
 };

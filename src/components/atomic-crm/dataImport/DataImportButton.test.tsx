@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
 import { useState } from "react";
 
@@ -7,15 +7,34 @@ import { DEFAULT_USER } from "@/components/atomic-crm/providers/fakerest/authPro
 import type { Db } from "@/components/atomic-crm/providers/fakerest/dataGenerator/types";
 import type { Deal } from "@/components/atomic-crm/types";
 import { createCrmDb, StoryWrapper } from "@/test/StoryWrapper";
-import type { DataProvider } from "ra-core";
+import { ResourceDefinitionContextProvider, type DataProvider } from "ra-core";
 import { DataImportButton } from "./DataImportButton";
+import { DataImportProvider } from "./DataImportProvider";
 import { AllResources, SingleResource } from "./DataImportButton.stories";
 import type { ImportRow, ProcessImportBatch } from "./types";
+import type { ImportableResourceName } from "./useImportableResources";
 import { useCompanyImport } from "./useCompanyImport";
 import { useDealImport } from "./useDealImport";
 
-const mockIsMobile = vi.hoisted(() => vi.fn(() => false));
-vi.mock("@/hooks/use-mobile", () => ({ useIsMobile: mockIsMobile }));
+/**
+ * An app that registers contacts and companies but no deals. Since the phone
+ * and the desktop share one route set (UL0-2), every screen width registers
+ * deals: this stands in for an Admin that does not.
+ */
+const WithoutDeals = ({ resource }: { resource?: ImportableResourceName }) => (
+  <StoryWrapper>
+    <ResourceDefinitionContextProvider
+      definitions={{
+        contacts: { name: "contacts" },
+        companies: { name: "companies" },
+      }}
+    >
+      <DataImportProvider>
+        <DataImportButton resource={resource} />
+      </DataImportProvider>
+    </ResourceDefinitionContextProvider>
+  </StoryWrapper>
+);
 
 const listAll = (dataProvider: DataProvider, resource: string) =>
   dataProvider.getList(resource, {
@@ -76,10 +95,6 @@ const csvFile = (name: string, lines: string[]) =>
   new File([lines.join("\n")], name, { type: "text/csv" });
 
 describe("DataImportButton", () => {
-  beforeEach(() => {
-    mockIsMobile.mockReturnValue(false);
-  });
-
   it("offers every importable resource in the dialog", async () => {
     const screen = await render(<AllResources />);
 
@@ -171,10 +186,9 @@ describe("DataImportButton", () => {
   });
 
   it("hides a resource the running app does not register", async () => {
-    // The mobile app has no deals screens, so importing deals would create
-    // records the user could never see.
-    mockIsMobile.mockReturnValue(true);
-    const screen = await render(<AllResources />);
+    // An app without deals screens must not offer to import deals: the
+    // records would be ones the user could never see.
+    const screen = await render(<WithoutDeals />);
 
     await screen.getByRole("button", { name: "Import data" }).click();
     await screen.getByLabelText("Resource").click();
@@ -185,8 +199,7 @@ describe("DataImportButton", () => {
   });
 
   it("renders nothing for a resource the running app does not register", async () => {
-    mockIsMobile.mockReturnValue(true);
-    const screen = await render(<SingleResource resource="deals" />);
+    const screen = await render(<WithoutDeals resource="deals" />);
 
     await expect
       .element(screen.getByRole("button", { name: "Import CSV" }))

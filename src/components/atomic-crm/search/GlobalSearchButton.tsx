@@ -44,6 +44,8 @@ import {
   highlight,
 } from "./searchModel";
 import { RecentContactsGroup } from "./RecentContactsGroup";
+import { useIsSuperAdmin } from "../admin";
+import { paletteDestinations } from "../layout/paletteDestinations";
 
 // Whether the keyboard shortcut fired while the user is typing in a field, in
 // which case it must not open the dialog. contenteditable covers rich text
@@ -119,20 +121,20 @@ export const GlobalSearchButton = ({
           <Search className="size-5" />
         </Button>
       ) : (
-        // Looks like a search field, so its purpose reads at a glance; the
-        // real input lives in the dialog it opens.
+        // The command field of the top bar: it looks like a field, the real
+        // input lives in the palette it opens.
         <Button
           variant="outline"
           onClick={openDialog}
           aria-label={translate("crm.search.title")}
           aria-keyshortcuts="Control+K Meta+K"
-          className="mr-2 w-40 justify-start bg-background px-3 font-normal text-muted-foreground lg:w-64"
+          className="h-10 min-w-0 flex-1 justify-start px-3 font-normal text-muted-foreground max-[759px]:h-11"
         >
           <Search />
-          <span className="flex-1 text-left">
-            {translate("crm.search.title")}
+          <span className="flex-1 truncate text-left">
+            {translate("crm.shell.command")}
           </span>
-          <kbd className="pointer-events-none hidden rounded border bg-muted px-1.5 font-sans text-[10px] font-medium lg:inline">
+          <kbd className="pointer-events-none hidden font-sans text-xs lg:inline">
             {SHORTCUT_LABEL}
           </kbd>
         </Button>
@@ -209,6 +211,46 @@ const Highlighted = ({ text, terms }: { text: string; terms: string[] }) =>
       part.text
     ),
   );
+
+/**
+ * The screens one can jump to, filtered on what is typed (all of them while the
+ * field is empty). A component of its own, so the super-admin lookup only runs
+ * while the palette is open.
+ */
+const GoToGroup = ({
+  query,
+  onSelect,
+}: {
+  query: string;
+  onSelect: (url: string) => void;
+}) => {
+  const translate = useTranslate();
+  const isSuperAdmin = useIsSuperAdmin();
+  const destinations = paletteDestinations(query, isSuperAdmin, (key) =>
+    translate(key),
+  );
+  if (destinations.length === 0) {
+    return null;
+  }
+  return (
+    <CommandGroup
+      heading={translate("crm.shell.go_to")}
+      className="[&_[cmdk-group-heading]]:text-sm"
+    >
+      {destinations.map(({ id, labelKey, to, icon: Icon }) => (
+        <CommandItem
+          key={id}
+          value={`go.${id}`}
+          onSelect={() => onSelect(to)}
+          className="text-base"
+        >
+          <Icon className="shrink-0" />
+          {translate(labelKey)}
+        </CommandItem>
+      ))}
+    </CommandGroup>
+  );
+};
 
 export const GlobalSearchDialog = ({
   open,
@@ -329,6 +371,7 @@ export const GlobalSearchDialog = ({
             : undefined
         }
       >
+        <GoToGroup query={query} onSelect={handleSelect} />
         {query.trim() === "" ? (
           <RecentContactsGroup onSelect={handleSelect} fallback={hint} />
         ) : isTooShort ? (
