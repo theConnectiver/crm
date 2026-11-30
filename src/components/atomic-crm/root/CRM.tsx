@@ -22,7 +22,8 @@ import { Dashboard } from "../dashboard/Dashboard";
 import { MobileDashboard } from "../dashboard/MobileDashboard";
 import deals from "../deals";
 import { Layout } from "../layout/Layout";
-import { AiAccessPage, SystemPage } from "../layout/ScreenPlaceholder";
+import { AiAccessPage } from "../ai-access/AiAccessPage";
+import { SystemPage } from "../layout/ScreenPlaceholder";
 import {
   ContactsListScreen,
   SettingsScreen,
