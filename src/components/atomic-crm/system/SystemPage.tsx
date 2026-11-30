@@ -1,0 +1,114 @@
+import { useState } from "react";
+import { Navigate, useInRouterContext, useSearchParams } from "react-router";
+
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+
+import { useAdminAccess } from "../admin/useIsSuperAdmin";
+import { AntispamPanel } from "./AntispamPanel";
+import { CertificatesPanel } from "./CertificatesPanel";
+import { useSystemText } from "./hooks";
+import { LogsPanel } from "./LogsPanel";
+import { ReportsPanel } from "./ReportsPanel";
+import { SystemApiContext, type SystemApi } from "./systemApi";
+
+// Backups are not offered: Stalwart 1.2.1 has no administration object for them
+// (see SV-System), and a control the server cannot serve is not drawn.
+export const SYSTEM_TABS = [
+  "reports",
+  "antispam",
+  "logs",
+  "certificates",
+] as const;
+export type SystemTab = (typeof SYSTEM_TABS)[number];
+
+const TAB_LABELS: Record<SystemTab, string> = {
+  reports: "Reports",
+  antispam: "Antispam",
+  logs: "Logs",
+  certificates: "Certificates",
+};
+
+const asTab = (value: string | null): SystemTab =>
+  SYSTEM_TABS.find((tab) => tab === value) ?? "reports";
+
+type Props = {
+  tab: SystemTab;
+  onTab: (tab: SystemTab) => void;
+};
+
+const SystemTabs = ({ tab, onTab }: Props) => {
+  const t = useSystemText();
+  return (
+    <div className="flex max-w-[1180px] flex-col gap-5 p-4 md:p-6">
+      <div className="flex flex-col gap-1">
+        <h1 className="text-[22px] font-semibold">
+          {t("title", "Antispam and system")}
+        </h1>
+        <p className="text-muted-foreground">
+          {t(
+            "subtitle",
+            "Reports, filtering, logs and certificates of the mail server.",
+          )}
+        </p>
+      </div>
+      <Tabs value={tab} onValueChange={(value) => onTab(asTab(String(value)))}>
+        <TabsList
+          aria-label={t("sections", "Sections")}
+          className="w-full justify-start overflow-x-auto"
+        >
+          {SYSTEM_TABS.map((value) => (
+            <TabsTrigger key={value} value={value} className="flex-none">
+              {t(`tabs.${value}`, TAB_LABELS[value])}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+        <TabsContent value="reports" className="pt-5">
+          <ReportsPanel />
+        </TabsContent>
+        <TabsContent value="antispam" className="pt-5">
+          <AntispamPanel />
+        </TabsContent>
+        <TabsContent value="logs" className="pt-5">
+          <LogsPanel />
+        </TabsContent>
+        <TabsContent value="certificates" className="pt-5">
+          <CertificatesPanel />
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
+};
+
+/** The tab lives in the address (`/system?tab=logs`), so it can be linked. */
+const RoutedTabs = () => {
+  const [params, setParams] = useSearchParams();
+  return (
+    <SystemTabs
+      tab={asTab(params.get("tab"))}
+      onTab={(tab) => setParams({ tab }, { replace: true })}
+    />
+  );
+};
+
+const Tabbed = () => {
+  const routed = useInRouterContext();
+  const [tab, setTab] = useState<SystemTab>("reports");
+  return routed ? <RoutedTabs /> : <SystemTabs tab={tab} onTab={setTab} />;
+};
+
+/**
+ * The Antispam and system module. Only the super-admin sees it; anyone else is
+ * sent back to the dashboard (and the server answers 403 to every call anyway).
+ */
+export const SystemPage = ({ api }: { api?: SystemApi }) => {
+  const access = useAdminAccess();
+  if (access === "pending") return null;
+  if (access === "denied") return <Navigate to="/" replace />;
+  return (
+    <SystemApiContext.Provider value={api}>
+      <Tabbed />
+    </SystemApiContext.Provider>
+  );
+};
+
+SystemPage.path = "/system";
