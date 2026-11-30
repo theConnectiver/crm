@@ -616,6 +616,7 @@ export const englishCrmMessages = {
         "Create one app password per phone. You can revoke it at any time; the next sync of that phone is then refused.",
       device_name: "Device name",
       device_placeholder: "Marie's iPhone",
+      copy_failed: "Copy failed. Select the password and copy it by hand.",
       create: "Create app password",
       secret_title: "App password for %{device}",
       copy: "Copy",

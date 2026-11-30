@@ -125,4 +125,28 @@ describe("devices page", () => {
       .element(screen.getByText("alice@example.test").first())
       .toBeVisible();
   });
+  it("tells the user to copy by hand when the clipboard refuses, and keeps the secret visible", async () => {
+    const writeText = vi
+      .spyOn(navigator.clipboard, "writeText")
+      .mockRejectedValue(new Error("denied"));
+    try {
+      const screen = await renderPage(memoryApi());
+      await page.getByLabelText("Device name").fill("Phone");
+      await page.getByRole("button", { name: "Create app password" }).click();
+      await expect.element(screen.getByText("secret-1-abc")).toBeVisible();
+
+      await page.getByRole("button", { name: "Copy" }).click();
+
+      await expect
+        .element(
+          screen.getByText(
+            "Copy failed. Select the password and copy it by hand.",
+          ),
+        )
+        .toBeVisible();
+      await expect.element(screen.getByText("secret-1-abc")).toBeVisible();
+    } finally {
+      writeText.mockRestore();
+    }
+  });
 });

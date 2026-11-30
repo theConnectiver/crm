@@ -36,6 +36,7 @@ export const DevicesPage = ({ api = defaultApi }: { api?: PhonesApi }) => {
   const [fresh, setFresh] = useState<NewDevice>();
   const [copied, setCopied] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [copyFailed, setCopyFailed] = useState(false);
 
   const load = useCallback(
     async (who: PhoneAccount) => setDevices(await api.list(who.accountId)),
@@ -75,6 +76,7 @@ export const DevicesPage = ({ api = defaultApi }: { api?: PhonesApi }) => {
     void act(async (who) => {
       setFresh(await api.create(who.accountId, description));
       setCopied(false);
+      setCopyFailed(false);
       setName("");
     });
   };
@@ -84,8 +86,10 @@ export const DevicesPage = ({ api = defaultApi }: { api?: PhonesApi }) => {
     try {
       await navigator.clipboard.writeText(fresh.secret);
       setCopied(true);
+      setCopyFailed(false);
     } catch {
       setCopied(false);
+      setCopyFailed(true);
     }
   };
 
@@ -148,6 +152,14 @@ export const DevicesPage = ({ api = defaultApi }: { api?: PhonesApi }) => {
                     {copied ? t("copied", "Copied") : t("copy", "Copy")}
                   </Button>
                 </div>
+                {copyFailed && (
+                  <p role="alert" className="text-sm text-destructive">
+                    {t(
+                      "copy_failed",
+                      "Copy failed. Select the password and copy it by hand.",
+                    )}
+                  </p>
+                )}
                 <p className="text-sm text-muted-foreground">
                   {t(
                     "secret_notice",

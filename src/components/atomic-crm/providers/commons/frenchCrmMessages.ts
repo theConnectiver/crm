@@ -626,6 +626,8 @@ export const frenchCrmMessages = {
         "Créez un mot de passe d'application par téléphone. Vous pouvez le révoquer à tout moment : la prochaine synchronisation de ce téléphone est alors refusée.",
       device_name: "Nom de l'appareil",
       device_placeholder: "iPhone de Marie",
+      copy_failed:
+        "La copie a échoué. Sélectionnez le mot de passe et copiez-le à la main.",
       create: "Créer le mot de passe d'application",
       secret_title: "Mot de passe d'application pour %{device}",
       copy: "Copier",

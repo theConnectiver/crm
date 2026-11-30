@@ -277,4 +277,50 @@ describe("authorization matrix: app passwords (AP1)", () => {
     });
     expect(del.statusCode).toBe(204);
   });
+  it("refuses look-alike forms of B's account id (case, %2D, trailing slash, duplicated parameter) without reaching Stalwart for users", async () => {
+    phones = await makePhonesApp();
+    const { app, a, b, root, server } = phones;
+    const before = server.requests.length;
+    const forms = [
+      "ACC-B",
+      "acc%2Db",
+      "acc-b/",
+      "acc-b%2F",
+      "acc-b?accountId=acc-a",
+      "acc-b/..%2Facc-a",
+    ];
+    for (const form of forms) {
+      for (const { method, url, payload } of routes(form)) {
+        const res = await app.inject({
+          method,
+          url,
+          headers: a.headers,
+          payload,
+        });
+        expect([403, 404], `${method} ${url}`).toContain(res.statusCode);
+        expect(res.statusCode, `${method} ${url}`).not.toBeLessThan(400);
+      }
+    }
+    expect(server.requests.length).toBe(before);
+
+    // The super-admin may address any account (god mode, ADR-010), but a
+    // look-alike id (the decoded `%2D` form is B itself, so it is left out) is just
+    // another unknown account: it never reaches B's data.
+    for (const form of ["ACC-B"]) {
+      for (const { method, url, payload } of routes(form)) {
+        const res = await app.inject({
+          method,
+          url,
+          headers: root.headers,
+          payload,
+        });
+        expect([200, 201, 404], `${method} ${url}`).toContain(res.statusCode);
+      }
+    }
+    const theirs = await app.inject({
+      url: `/api/phones/app-passwords/${b.accountId}`,
+      headers: b.headers,
+    });
+    expect(theirs.json()).toEqual([]);
+  });
 });

@@ -214,4 +214,46 @@ describe("app passwords (AP1)", () => {
     expect(server.requests.length).toBe(before);
     expect(first.body).not.toContain(server.key);
   });
+  it("answers 404 when A revokes with its own account id but B's password id, and B's password stays valid", async () => {
+    ctx = await makePhonesApp();
+    const { app, a, b, server } = ctx;
+    const theirs = (await create(b, "Pixel de B")).json();
+    const res = await app.inject({
+      method: "DELETE",
+      url: `${base(a.accountId)}/${theirs.id}`,
+      headers: a.headers,
+    });
+    expect(res.statusCode).toBe(404);
+    expect(server.appPasswordAccepted(b.accountId, theirs.secret)).toBe(true);
+  });
+
+  it("never puts a secret or the administration key in an error answer of the create route", async () => {
+    ctx = await makePhonesApp();
+    const { app, a, server } = ctx;
+    const earlier = (await create(a, "Earlier")).json();
+    const answers = [];
+    for (const status of [401, 500, 502, 503]) {
+      server.fail(status);
+      answers.push(await create(a, "Broken"));
+    }
+    answers.push(await create(a, "   "));
+    answers.push(
+      await ctx.app.inject({
+        method: "POST",
+        url: base(a.accountId),
+        headers: a.headers,
+        payload: { description: "ok", extra: 1 },
+      }),
+    );
+    for (const res of answers) {
+      expect(res.statusCode).toBeGreaterThanOrEqual(400);
+      expect(res.body).not.toContain(earlier.secret);
+      expect(res.body).not.toContain(server.key);
+      expect(res.body).not.toMatch(/app-secret-/);
+      expect(res.headers["set-cookie"]).toBeUndefined();
+    }
+    expect(answers.some((r) => r.statusCode === 400)).toBe(true);
+    expect(answers.some((r) => r.statusCode >= 500)).toBe(true);
+    expect(app).toBeDefined();
+  });
 });
