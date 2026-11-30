@@ -23,6 +23,8 @@ import { ensureSuperAdmin, findUserByEmail } from "./users.ts";
 
 export const LOGIN_PATH = "/api/auth/login";
 export const LOGIN_ATTEMPTS_DEFAULT = 10;
+/** Minimum time between two startup canaries. */
+export const CANARY_INTERVAL_MS = 6 * 3_600_000;
 const ATTEMPT_WINDOW_MS = 15 * 60_000;
 
 const bodySchema = z.object({
@@ -52,6 +54,7 @@ export type LoginDeps = {
   maxAttempts?: number;
   /** Run the startup canary when the server is ready. */
   canary?: boolean;
+  timeoutMs?: number;
   fetchImpl?: typeof fetch;
 };
 
@@ -72,6 +75,7 @@ export async function registerLogin(
           redirectUri: login.redirectUri,
         },
         fetchImpl: deps.fetchImpl,
+        timeoutMs: deps.timeoutMs,
       })
     : undefined;
   const budget = createFailureBudget({ db, cap: login.failureCap, now });
@@ -123,8 +127,12 @@ export async function registerLogin(
       if (answer !== "failure") budget.release(slot);
       return answer;
     } catch (error) {
-      budget.release(slot);
-      if (!(error instanceof StalwartLoginUnavailableError)) throw error;
+      if (!(error instanceof StalwartLoginUnavailableError)) {
+        budget.release(slot);
+        throw error;
+      }
+      // Kept when the request may have been sent: Stalwart may have counted it.
+      if (!error.sent) budget.release(slot);
       log.warn({ reason: error.message }, "stalwart_login_unavailable");
       return "unavailable";
     }
@@ -226,24 +234,60 @@ export async function registerLogin(
 
   // Startup canary: a random account with a random password must answer
   // `failure`. Any other answer means the endpoint changed: logins stop (503)
-  // until the next start. It counts as one failure in the budget.
+  // until a canary passes. It runs at most once per CANARY_INTERVAL_MS (the
+  // time is stored in SQLite, so a restart loop does not spend the budget);
+  // in between, the last known result is reused. It counts as one failure in
+  // the budget, and its slot is only given back when nothing was sent.
   if (deps.canary && client) {
     app.addHook("onReady", async () => {
+      const last = db
+        .prepare("select at, result from stalwart_login_canary where id = 1")
+        .get() as { at: number; result: string } | undefined;
+      if (last && now() - last.at < CANARY_INTERVAL_MS) {
+        canaryRejected = last.result === "rejected";
+        return;
+      }
       const slot = budget.reserve();
       if (slot === undefined) return;
+      const record = (result: "passed" | "rejected" | "unknown") =>
+        db
+          .prepare(
+            `insert into stalwart_login_canary (id, at, result) values (1, ?, ?)
+             on conflict (id) do update set at = excluded.at, result = excluded.result`,
+          )
+          .run(now(), result);
+      // Stamped first, keeping the last known result, in case the process dies mid-call.
+      db.prepare(
+        `insert into stalwart_login_canary (id, at, result) values (1, ?, 'unknown')
+         on conflict (id) do update set at = excluded.at`,
+      ).run(now());
       try {
         const answer = await client.check({
           email: `canary-${randomBytes(6).toString("hex")}@canary.invalid`,
           password: randomBytes(18).toString("base64url"),
         });
-        if (answer !== "failure") {
-          budget.release(slot);
-          canaryRejected = true;
-          app.log.error({ answer }, "stalwart_login_canary_failed");
+        if (answer === "failure") {
+          record("passed");
+          return;
         }
-      } catch (error) {
         budget.release(slot);
-        if (!(error instanceof StalwartLoginUnavailableError)) throw error;
+        canaryRejected = true;
+        record("rejected");
+        app.log.error({ answer }, "stalwart_login_canary_failed");
+      } catch (error) {
+        if (!(error instanceof StalwartLoginUnavailableError)) {
+          budget.release(slot);
+          throw error;
+        }
+        if (!error.sent) {
+          budget.release(slot);
+          // Nothing was sent: no canary ran, so do not postpone the next one.
+          if (last) {
+            db.prepare(
+              "update stalwart_login_canary set at = ? where id = 1",
+            ).run(last.at);
+          } else db.prepare("delete from stalwart_login_canary").run();
+        }
         app.log.warn(
           { reason: error.message },
           "stalwart_login_canary_unreachable",

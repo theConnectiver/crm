@@ -6,17 +6,39 @@
 // they are not stored, logged, or kept in an error.
 
 import { createHash, randomBytes } from "node:crypto";
-import { createEgressFetch } from "../net/egress.ts";
+import { createEgressFetch, EgressBlockedError } from "../net/egress.ts";
 import { internalUrlProblem } from "../stalwart/admin/internal-host.ts";
 
 export type LoginAnswer = "success" | "mfaRequired" | "failure";
 
 /** Stalwart did not give a usable answer (down, banned, 5xx, wrong shape). */
 export class StalwartLoginUnavailableError extends Error {
-  constructor(reason: string) {
+  /**
+   * True when the request may have reached Stalwart (timeout, bad status,
+   * unreadable body, connection cut): Stalwart may have counted a failure.
+   * False only when nothing was sent (connection refused, DNS, egress block).
+   */
+  readonly sent: boolean;
+  constructor(reason: string, sent = true) {
     super(`Stalwart login check unavailable: ${reason}`);
     this.name = "StalwartLoginUnavailableError";
+    this.sent = sent;
   }
+}
+
+const NOT_SENT_CODES = new Set([
+  "ECONNREFUSED",
+  "ENOTFOUND",
+  "EAI_AGAIN",
+  "EHOSTUNREACH",
+  "ENETUNREACH",
+]);
+
+/** The fetch failed before any byte of the request left. */
+function failedBeforeSend(error: unknown): boolean {
+  if (error instanceof EgressBlockedError) return true;
+  const cause = (error as { cause?: { code?: unknown } } | null)?.cause;
+  return typeof cause?.code === "string" && NOT_SENT_CODES.has(cause.code);
 }
 
 export type StalwartLoginSettings = {
@@ -89,9 +111,12 @@ export function createStalwartLoginClient(options: {
           redirect: "manual",
           signal: AbortSignal.timeout(timeoutMs),
         });
-      } catch {
+      } catch (error) {
         // Deliberately no error text: it could echo the request.
-        throw new StalwartLoginUnavailableError("request failed");
+        throw new StalwartLoginUnavailableError(
+          "request failed",
+          !failedBeforeSend(error),
+        );
       }
       if (response.status !== 200) {
         throw new StalwartLoginUnavailableError(`status ${response.status}`);

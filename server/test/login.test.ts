@@ -24,7 +24,11 @@ let logs: string[];
 
 async function boot(
   env: Record<string, string> = {},
-  options: { canary?: boolean; databasePath?: string } = {},
+  options: {
+    canary?: boolean;
+    databasePath?: string;
+    timeoutMs?: number;
+  } = {},
 ) {
   const config = testConfig({
     STALWART_INTERNAL_URL: stalwart.url,
@@ -47,6 +51,7 @@ async function boot(
     logSink: (l) => logs.push(l),
     now: () => clock,
     loginCanary: options.canary ?? false,
+    loginTimeoutMs: options.timeoutMs,
   });
   return config;
 }
@@ -250,6 +255,18 @@ describe("login with a fixture Stalwart", () => {
     await login({ email: USER });
     expect(logs.join("\n")).not.toContain(secret);
     expect(logs.join("\n")).not.toContain("123456");
+    // Error answers (400 bad body, 401, 503) never echo the secrets either.
+    const bodies = [
+      (await login({ email: USER, password: secret, totp: "654321" })).body,
+      (await login({ password: secret })).body,
+      (await login({ email: TOTP_USER, password: secret })).body,
+    ];
+    stalwart.force(500);
+    bodies.push((await login({ email: USER, password: secret })).body);
+    for (const body of bodies) {
+      expect(body).not.toContain(secret);
+      expect(body).not.toContain("654321");
+    }
     const dump = JSON.stringify(
       ["users", "sessions", "stalwart_auth_attempts"].map((t) =>
         db.prepare(`select * from ${t}`).all(),
@@ -379,12 +396,13 @@ describe("failure budget toward Stalwart", () => {
     ).toEqual({ n: 1 });
   });
 
-  it("does not count Stalwart being unreachable", async () => {
-    stalwart.force(500);
+  it("does not count Stalwart being unreachable (connection refused)", async () => {
+    await stalwart.close();
     await login({ email: USER, password: PASSWORD });
     expect(
       db.prepare("select count(*) as n from stalwart_auth_attempts").get(),
     ).toEqual({ n: 0 });
+    stalwart = await startFakeAuthServer({});
   });
 
   it("survives a restart", async () => {
@@ -419,6 +437,74 @@ describe("failure budget toward Stalwart", () => {
   });
 });
 
+describe("slot kept or freed by where the failure happens", () => {
+  const CAP = 5;
+  const attempts = () =>
+    (
+      db.prepare("select count(*) as n from stalwart_auth_attempts").get() as {
+        n: number;
+      }
+    ).n;
+  beforeEach(async () => {
+    await shutdown();
+    await boot({ STALWART_AUTH_FAILURE_CAP: String(CAP) }, { timeoutMs: 100 });
+  });
+
+  it("frees the slot when the connection is refused (nothing sent)", async () => {
+    await stalwart.close();
+    const res = await login({ email: USER, password: PASSWORD });
+    expect(res.statusCode).toBe(503);
+    expect(attempts()).toBe(0);
+    stalwart = await startFakeAuthServer({});
+  });
+
+  it("keeps the slot on a timeout", async () => {
+    stalwart.force(-1);
+    expect((await login({ email: USER, password: PASSWORD })).statusCode).toBe(
+      503,
+    );
+    expect(attempts()).toBe(1);
+  });
+
+  it("keeps the slot on a status other than 200", async () => {
+    stalwart.force(500);
+    expect((await login({ email: USER, password: PASSWORD })).statusCode).toBe(
+      503,
+    );
+    expect(attempts()).toBe(1);
+  });
+
+  it("keeps the slot on an unreadable body", async () => {
+    stalwart.force(200, "<html>");
+    expect((await login({ email: USER, password: PASSWORD })).statusCode).toBe(
+      503,
+    );
+    expect(attempts()).toBe(1);
+  });
+
+  it("keeps the slot when the connection is cut after the send", async () => {
+    stalwart.force(0);
+    expect((await login({ email: USER, password: PASSWORD })).statusCode).toBe(
+      503,
+    );
+    expect(attempts()).toBe(1);
+  });
+
+  it("frees the canary slot only when nothing was sent", async () => {
+    await shutdown();
+    await stalwart.close();
+    await boot({}, { canary: true });
+    await app.ready();
+    expect(attempts()).toBe(0);
+    await shutdown();
+    stalwart = await startFakeAuthServer({});
+    stalwart.force(500);
+    await boot({}, { canary: true });
+    await app.ready();
+    expect(attempts()).toBe(1);
+  });
+});
+
 describe("startup canary", () => {
   async function bootWithCanary() {
     await shutdown();
@@ -438,6 +524,45 @@ describe("startup canary", () => {
     expect(
       db.prepare("select count(*) as n from stalwart_auth_attempts").get(),
     ).toEqual({ n: 1 });
+  });
+
+  it("sends one call for two quick starts and counts it once", async () => {
+    const path = (db.pragma("database_list") as { file: string }[])[0]!.file;
+    await shutdown();
+    await boot({}, { canary: true, databasePath: path });
+    await app.ready();
+    await shutdown();
+    clock += 60_000;
+    await boot({}, { canary: true, databasePath: path });
+    await app.ready();
+    expect(stalwart.requests).toHaveLength(1);
+    expect(
+      db.prepare("select count(*) as n from stalwart_auth_attempts").get(),
+    ).toEqual({ n: 1 });
+  });
+
+  it("reuses a rejected result for six hours, then runs again", async () => {
+    stalwart.answerAlways("consentRequired");
+    const path = (db.pragma("database_list") as { file: string }[])[0]!.file;
+    await shutdown();
+    await boot({}, { canary: true, databasePath: path });
+    await app.ready();
+    await shutdown();
+    await boot({}, { canary: true, databasePath: path });
+    await app.ready();
+    expect(stalwart.requests).toHaveLength(1);
+    expect((await login({ email: USER, password: PASSWORD })).statusCode).toBe(
+      503,
+    );
+    await shutdown();
+    stalwart.answerAlways(undefined);
+    clock += 6 * 3_600_000 + 1;
+    await boot({}, { canary: true, databasePath: path });
+    await app.ready();
+    expect(stalwart.requests).toHaveLength(2);
+    expect((await login({ email: USER, password: PASSWORD })).statusCode).toBe(
+      200,
+    );
   });
 
   it("stops logins when the endpoint no longer answers failure", async () => {

@@ -303,6 +303,28 @@ Guards against the Stalwart ban:
   `stalwart_auth_budget_exhausted`. An unknown account counts as a failure.
 - At startup the CRM sends one wrong password for a random account; if Stalwart
   does not answer `failure`, the endpoint has changed: login answers 503 and the log
-  shows `stalwart_login_canary_failed`. The canary counts as one failure.
+  shows `stalwart_login_canary_failed`. The canary counts as one failure. It runs at
+  most once every 6 hours (time kept in `stalwart_login_canary`); a start inside that
+  window reuses the last known result, so a restart loop does not spend the budget.
+- A budget slot is given back only when nothing was sent to Stalwart (connection
+  refused, DNS). A timeout, a status other than 200, an unreadable body or a
+  connection cut after the send keeps it, because Stalwart may have counted a failure.
+
+Residual risk: an anonymous client can exhaust the 40-failure budget with different
+accounts and block all logins for 24 h; accepted trade-off against the permanent
+Stalwart ban.
+
+Alert: raise an alert on the log line `stalwart_auth_budget_exhausted` (level error,
+fields `used` and `cap`); it means logins are refused with 503.
+
+Resetting the budget to zero (only after checking Stalwart is not close to its own
+100-failure ban, and that the burst is over):
+
+```sh
+sqlite3 "$DATABASE_PATH" "delete from stalwart_auth_attempts;"
+```
+
+No restart is needed: the count is read from the table on every attempt. To also
+force a new canary at the next start: `delete from stalwart_login_canary;`.
 - Stalwart does not refuse a TOTP code used twice: the rate limit is the only
   protection against replay.

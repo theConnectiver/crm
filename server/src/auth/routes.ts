@@ -30,6 +30,7 @@ export type AuthDeps = {
   now: () => number;
   loginAttempts?: number;
   loginCanary?: boolean;
+  loginTimeoutMs?: number;
 };
 
 declare module "fastify" {
@@ -69,6 +70,7 @@ export async function setupAuth(app: FastifyInstance, deps: AuthDeps) {
     sessions: store,
     maxAttempts: deps.loginAttempts,
     canary: deps.loginCanary,
+    timeoutMs: deps.loginTimeoutMs,
   });
   app.decorateRequest("session", undefined);
   app.decorate("authenticate", async (request, reply) => {

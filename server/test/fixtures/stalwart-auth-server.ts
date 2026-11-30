@@ -32,6 +32,9 @@ export async function startFakeAuthServer(
         res.end(body);
       };
       const fault = forced.shift();
+      // Status 0: cut the connection after the request arrived; -1: never answer.
+      if (fault?.status === 0) return req.socket.destroy();
+      if (fault?.status === -1) return;
       if (fault) return send(fault.status, fault.body);
       if (req.method !== "POST" || req.url !== "/api/auth") {
         return send(404, "{}");
@@ -59,7 +62,7 @@ export async function startFakeAuthServer(
   return {
     url: `http://127.0.0.1:${port}`,
     requests,
-    /** The next request gets this status and raw body. */
+    /** The next request gets this status and raw body (0: connection cut, -1: no answer). */
     force: (status: number, body = "{}") => forced.push({ status, body }),
     /** Every request gets this `type`, whatever the credentials. */
     answerAlways: (type: string | undefined) => {

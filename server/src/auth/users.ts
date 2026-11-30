@@ -21,7 +21,7 @@ export function findUserByEmail(db: Db, email: string): User | undefined {
 
 /**
  * The super admin is set by configuration: the configured email gets the
- * role, any other holder of it loses it. Runs at startup.
+ * role, any other holder of it loses it. Runs at each successful login (idempotent).
  */
 export function ensureSuperAdmin(
   db: Db,

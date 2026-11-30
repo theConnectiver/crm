@@ -58,6 +58,8 @@ export type AppDeps = {
    */
   /** Startup check of the Stalwart login endpoint; off in `test` unless set. */
   loginCanary?: boolean;
+  /** Timeout of one Stalwart login check (default 10 s). */
+  loginTimeoutMs?: number;
   mirror?: Partial<
     Pick<MirrorOptions, "intervalMs" | "reconcileEveryMs" | "schedule">
   > & { autoStart?: boolean };
@@ -71,6 +73,7 @@ export async function buildApp({
   rateLimits,
   mirror: mirrorOptions = {},
   loginCanary = config.nodeEnv !== "test",
+  loginTimeoutMs,
 }: AppDeps) {
   // Startup only: this process is the single writer, so no upload is live yet.
   removePartialUploads(config.attachments.dir);
@@ -146,6 +149,7 @@ export async function buildApp({
     now,
     loginAttempts: rateLimits?.loginAttempts,
     loginCanary,
+    loginTimeoutMs,
   });
   await app.register(tokenRoutes);
 
