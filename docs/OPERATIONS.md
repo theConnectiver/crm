@@ -13,16 +13,20 @@ all state in `/data` (SQLite file `/data/crm.db`) and answers `GET /healthz`.
 Decisions E8 to E13 and O25 to O27 of `docs/PRD.md` (section 13) and the rows CI1 to CI5 of
 `docs/MISSION.md` (Domain 20) define this regime.
 
-The CircleCI light lane runs only on `dev` (owner decision E13, "on teste dev"). A pull request
-into `dev` is verified by a fresh Haiku 5.5 test session; CircleCI verifies the pushes to `dev`.
+Target regime (PRD E9, O26; MISSION CI1): a pull request into `dev` and a push to `dev` both run the
+CircleCI light gate, scoped to the files changed (E10, E13). A fresh Haiku 5.5 test session checks each
+pull request and is the fallback when CircleCI credits or minutes run out.
+
+Known gap: `.circleci/config.yml` currently filters on the `dev` branch only, so pull requests get no
+CircleCI run until parcel CI1b fixes the trigger.
 
 ### Lanes
 
 | Lane | Where | What it runs | When it runs | Scope |
 |---|---|---|---|---|
-| Light | CircleCI, `.circleci/config.yml` (jobs `root`, `server`) | Lint, typecheck, unit tests, build, server typecheck and tests | Push to `dev` (branch filter `dev`) | Files changed by the push (`scripts/ci/affected.ts`): the tests of those files and the tests that import them. A lockfile or configuration change runs typecheck and build only. A change under `docs/` only selects nothing and stays green |
+| Light | CircleCI, `.circleci/config.yml` (jobs `root`, `server`) | Lint, typecheck, unit tests, build, server typecheck and tests | Pull request into `dev` and push to `dev` (target; the trigger still filters on `dev`, see the known gap) | Files changed by the push (`scripts/ci/affected.ts`): the tests of those files and the tests that import them. A lockfile or configuration change runs typecheck and build only. A change under `docs/` only selects nothing and stays green |
 | Heavy | GitHub Actions, `.github/workflows/heavy.yml` (CI4) | Docker build and smoke test, end-to-end suite | Manual `workflow_dispatch` only, never on push or pull request | Input `zone`: `docker`, `e2e` or `all`. Timeout 30 minutes or less, read-only permissions, actions pinned by SHA |
-| Test session | Claude Code session, model Haiku 5.5, a new session for each pull request | Checks of the affected files, with a verdict in the pull request | Each pull request into `dev`. It also stands in for the light lane when CircleCI credits or minutes run out | Declared in the pull request body (see below) |
+| Test session | Claude Code session, model Haiku 5.5, a new session for each pull request | Checks of the affected files, with a verdict in the pull request | Each pull request into `dev`. It is the fallback when CircleCI credits or minutes run out | Declared in the pull request body (see below) |
 
 No secret is used by the light lane: CircleCI holds no context, and builds of forks are off.
 
@@ -33,15 +37,15 @@ Pull request into `dev`:
 1. The author branches from `origin/dev`, runs the checks of the affected files, and opens the
    pull request into `dev`. The body lists the acceptance criteria with the test that proves each one,
    and a "Security review" section when external content was read or reused.
-2. A fresh Haiku 5.5 test session (one session per pull request, never the session that wrote the
-   change) checks the affected files, rebases nothing, and gives a verdict in the pull request.
-   A red verdict blocks the merge.
+2. CircleCI runs the light gate on the pull request (target regime; see the known gap above). A fresh
+   Haiku 5.5 test session (one session per pull request, never the session that wrote the change)
+   checks the affected files and gives a verdict in the pull request. A red verdict blocks the merge.
 3. The pull request body declares the test session: its verdict, the commands it ran, and, when
    CircleCI credits or minutes are exhausted, the reason.
 
 Push to `dev`:
 
-1. CircleCI runs the light lane on the pushed head, scoped to the files the push changed.
+1. CircleCI runs the light gate on the pushed head, scoped to the files the push changed.
 2. A red run is fixed by a new commit or pull request into `dev`. Force-pushing `dev` is not allowed.
 
 Heavy run:
