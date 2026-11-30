@@ -110,7 +110,7 @@ export const ListPagination = ({
     >
       <div className="hidden md:flex items-center space-x-2">
         <p className="text-sm font-medium">
-          <Translate i18nKey="ra.navigation.page_rows_per_page">
+          <Translate i18nKey="crm.common.rows_per_page">
             Rows per page
           </Translate>
         </p>
@@ -134,7 +134,7 @@ export const ListPagination = ({
       </div>
       <div className="text-sm text-muted-foreground">
         <Translate
-          i18nKey="ra.navigation.page_range_info"
+          i18nKey="crm.common.page_range"
           options={{
             offsetBegin: pageStart,
             offsetEnd: pageEnd,
@@ -153,7 +153,7 @@ export const ListPagination = ({
               <PaginationLink
                 href="#"
                 onClick={pageChangeHandler(page - 1)}
-                aria-label={translate("ra.navigation.previous", {
+                aria-label={translate("crm.common.previous", {
                   _: "Previous",
                 })}
               >
@@ -162,7 +162,7 @@ export const ListPagination = ({
             ) : (
               <span className="inline-flex items-center justify-center gap-2 whitespace-nowrap text-sm font-medium size-9">
                 <ChevronLeftIcon
-                  aria-label={translate("ra.navigation.previous", {
+                  aria-label={translate("crm.common.previous", {
                     _: "Previous",
                   })}
                   size="16"
@@ -244,14 +244,14 @@ export const ListPagination = ({
                   "gap-1 px-2.5 sm:pr-2.5",
                   !hasNextPage ? "opacity-50 cursor-not-allowed" : "",
                 )}
-                aria-label={translate("ra.navigation.next", { _: "Next" })}
+                aria-label={translate("crm.common.next", { _: "Next" })}
               >
                 <ChevronRightIcon />
               </PaginationLink>
             ) : (
               <span className="inline-flex items-center justify-center gap-2 whitespace-nowrap text-sm font-medium size-9">
                 <ChevronRightIcon
-                  aria-label={translate("ra.navigation.next", { _: "Next" })}
+                  aria-label={translate("crm.common.next", { _: "Next" })}
                   size="16"
                   className="text-muted-foreground"
                 />

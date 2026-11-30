@@ -6,6 +6,7 @@ import { defineConfig } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
 import createHtmlPlugin from "vite-plugin-simple-html";
 import { runtimeConfig } from "./scripts/renderRuntimeConfig.ts";
+import { sonnerStylesheet } from "./scripts/sonnerStylesheet.ts";
 
 // https://vitejs.dev/config/
 export default defineConfig({
@@ -19,6 +20,7 @@ export default defineConfig({
     react(),
     tailwindcss(),
     runtimeConfig(),
+    sonnerStylesheet(),
     visualizer({
       open: process.env.NODE_ENV !== "CI",
       filename: "./dist/stats.html",

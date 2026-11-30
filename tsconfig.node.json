@@ -27,6 +27,8 @@
     "vite.config.ts",
     "vite.demo.config.ts",
     "scripts/renderRuntimeConfig.ts",
-    "scripts/renderRuntimeConfig.test.ts"
+    "scripts/renderRuntimeConfig.test.ts",
+    "scripts/sonnerStylesheet.ts",
+    "scripts/sonnerStylesheet.test.ts"
   ]
 }

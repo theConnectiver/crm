@@ -42,41 +42,86 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
+  --color-sub: var(--sub);
+  --color-act: var(--act);
+  --color-link: var(--lk);
+  --color-ok: var(--ok);
+  --color-warning: var(--wn);
+  --color-error: var(--er);
+  --color-toast: var(--toast-bg);
+  --color-toast-foreground: var(--toast-fg);
+  --color-pastel-1: var(--c1b);
+  --color-pastel-1-foreground: var(--c1f);
+  --color-pastel-2: var(--c2b);
+  --color-pastel-2-foreground: var(--c2f);
+  --color-pastel-3: var(--c3b);
+  --color-pastel-3-foreground: var(--c3f);
+  --color-pastel-4: var(--c4b);
+  --color-pastel-4-foreground: var(--c4f);
 }
 
 :root {
-  --radius: 0.625rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
+  /* Atomail tokens (docs/design/ui-spec.md). The shadcn names below are
+     derived from them, so a screen can use either family. */
+  --bg: #ffffff;
+  --fg: #09090b;
+  --mu: #52525b;
+  --bd: #e4e4e7;
+  --sub: #f4f4f5;
+  --sb: #fafafa;
+  --act: #ececee;
+  --pr: #18181b;
+  --prf: #ffffff;
+  --lk: #1d4ed8;
+  --ok: #15803d;
+  --wn: #b45309;
+  --er: #b91c1c;
+  --ring: #2563eb;
+  /* Four pastel pairs (background, text) for calendars and labels */
+  --c1b: #dbeafe;
+  --c1f: #1e3a8a;
+  --c2b: #ffedd5;
+  --c2f: #7c2d12;
+  --c3b: #ccfbf1;
+  --c3f: #134e4a;
+  --c4b: #fce7f3;
+  --c4f: #831843;
+  /* Toast: dark in light mode, light in dark mode (same as the primary) */
+  --toast-bg: var(--pr);
+  --toast-fg: var(--prf);
+
+  --radius: 0.5rem;
+  /* One surface: cards, popovers and the page share the page background. */
+  --background: var(--bg);
+  --foreground: var(--fg);
+  --card: var(--bg);
+  --card-foreground: var(--fg);
+  --popover: var(--bg);
+  --popover-foreground: var(--fg);
+  --primary: var(--pr);
+  --primary-foreground: var(--prf);
+  --secondary: var(--sub);
+  --secondary-foreground: var(--fg);
+  --muted: var(--sub);
+  --muted-foreground: var(--mu);
+  --accent: var(--act);
+  --accent-foreground: var(--fg);
+  --destructive: var(--er);
+  --border: var(--bd);
+  --input: var(--bd);
   --chart-1: oklch(0.646 0.222 41.116);
   --chart-2: oklch(0.6 0.118 184.704);
   --chart-3: oklch(0.398 0.07 227.392);
   --chart-4: oklch(0.828 0.189 84.429);
   --chart-5: oklch(0.769 0.188 70.08);
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --sidebar: var(--sb);
+  --sidebar-foreground: var(--fg);
+  --sidebar-primary: var(--pr);
+  --sidebar-primary-foreground: var(--prf);
+  --sidebar-accent: var(--act);
+  --sidebar-accent-foreground: var(--fg);
+  --sidebar-border: var(--bd);
+  --sidebar-ring: var(--ring);
   --avatar-0: oklch(0.85 0.08 240);
   --avatar-1: oklch(0.88 0.1 340);
   --avatar-2: oklch(0.85 0.07 180);
@@ -90,37 +135,33 @@
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 15%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
+  --bg: #09090b;
+  --fg: #fafafa;
+  --mu: #a1a1aa;
+  --bd: #27272a;
+  --sub: #18181b;
+  --sb: #0c0c0e;
+  --act: #27272a;
+  --pr: #fafafa;
+  --prf: #09090b;
+  --lk: #93c5fd;
+  --ok: #4ade80;
+  --wn: #fbbf24;
+  --er: #f87171;
+  --ring: #60a5fa;
+  --c1b: #1e3a8a;
+  --c1f: #dbeafe;
+  --c2b: #7c2d12;
+  --c2f: #ffedd5;
+  --c3b: #134e4a;
+  --c3f: #ccfbf1;
+  --c4b: #831843;
+  --c4f: #fce7f3;
   --chart-1: oklch(0.488 0.243 264.376);
   --chart-2: oklch(0.696 0.17 162.48);
   --chart-3: oklch(0.769 0.188 70.08);
   --chart-4: oklch(0.627 0.265 303.9);
   --chart-5: oklch(0.645 0.246 16.439);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
   --avatar-0: oklch(0.35 0.12 240);
   --avatar-1: oklch(0.38 0.14 340);
   --avatar-2: oklch(0.35 0.11 180);
@@ -142,11 +183,9 @@ input {
   cursor: text;
 }
 
-/* Prevent mobile zoom on input focus by ensuring 16px minimum font size */
+/* Prevent mobile zoom on input focus by ensuring 16px minimum font size.
+   The root size stays 16px so that 40 px controls stay 40 px on phone. */
 @media screen and (max-width: 768px) {
-  html {
-    font-size: 17px;
-  }
   input,
   textarea,
   select {
@@ -177,7 +216,7 @@ input[type="time"] {
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply border-border outline-ring;
   }
   body {
     @apply bg-background text-foreground font-sans;
@@ -186,6 +225,19 @@ input[type="time"] {
 
 body {
   font-family: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 /* The mobile pull-to-refresh (see layout/PullToRefresh.tsx) owns the overscroll

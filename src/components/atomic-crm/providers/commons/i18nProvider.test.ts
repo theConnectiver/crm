@@ -45,21 +45,12 @@ describe("i18nProvider", () => {
     );
   });
 
-  it("uses browser french locale when available", () => {
+  it("starts in french whatever the browser languages are", () => {
     vi.stubGlobal("navigator", {
-      language: "fr-FR",
-      languages: ["fr-FR", "en-US"],
+      language: "en-US",
+      languages: ["en-US", "es-ES"],
     });
 
     expect(getInitialLocale()).toBe("fr");
-  });
-
-  it("falls back to english when browser locale is unsupported", () => {
-    vi.stubGlobal("navigator", {
-      language: "es-ES",
-      languages: ["es-ES", "pt-BR"],
-    });
-
-    expect(getInitialLocale()).toBe("en");
   });
 });

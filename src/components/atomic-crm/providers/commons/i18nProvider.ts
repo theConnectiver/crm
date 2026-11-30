@@ -6,6 +6,7 @@ import { raSupabaseEnglishMessages } from "ra-supabase-language-english";
 import { raSupabaseFrenchMessages } from "ra-supabase-language-french";
 import { englishCrmMessages } from "./englishCrmMessages";
 import { frenchCrmMessages } from "./frenchCrmMessages";
+import { englishScreenMessages, frenchScreenMessages } from "./messages";
 
 const raSupabaseEnglishMessagesOverride = {
   "ra-supabase": {
@@ -47,6 +48,7 @@ const englishCatalog = mergeTranslations(
   raSupabaseEnglishMessages,
   raSupabaseEnglishMessagesOverride,
   englishCrmMessages,
+  englishScreenMessages,
 );
 
 const frenchCatalog = mergeTranslations(
@@ -55,20 +57,11 @@ const frenchCatalog = mergeTranslations(
   raSupabaseFrenchMessages,
   raSupabaseFrenchMessagesOverride,
   frenchCrmMessages,
+  frenchScreenMessages,
 );
 
-export const getInitialLocale = (): "en" | "fr" => {
-  if (typeof navigator === "undefined") {
-    return "en";
-  }
-
-  const browserLocale = navigator.languages?.[0] ?? navigator.language;
-  if (browserLocale?.toLowerCase().startsWith("fr")) {
-    return "fr";
-  }
-
-  return "en";
-};
+// The application is French by default; the browser language is not consulted.
+export const getInitialLocale = (): "en" | "fr" => "fr";
 
 export const i18nProvider = polyglotI18nProvider(
   (locale) => {

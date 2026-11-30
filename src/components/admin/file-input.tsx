@@ -63,7 +63,7 @@ export const FileInput = (props: FileInputProps) => {
     alwaysOn,
     defaultValue,
     format,
-    label,
+    label = "crm.common.file",
     helperText,
     name: nameProp,
     onBlur: onBlurProp,

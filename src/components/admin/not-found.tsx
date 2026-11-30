@@ -1,6 +1,7 @@
-import { History, SearchX } from "lucide-react";
+import { History } from "lucide-react";
 import { Translate, useAuthenticated } from "ra-core";
 import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Loading } from "@/components/admin/loading";
 
 /**
@@ -12,19 +13,18 @@ export const NotFound = () => {
     return <Loading />;
   }
   return (
-    <div className="flex min-h-[50vh] flex-1 flex-col items-center justify-center gap-2 text-center">
-      <SearchX className="h-16 w-16 text-muted-foreground" />
-      <h1 className="text-2xl font-semibold">
-        <Translate i18nKey="ra.page.not_found" />
-      </h1>
-      <p className="max-w-xl text-muted-foreground">
-        <Translate i18nKey="ra.message.not_found" />
-      </p>
-      <Button className="mt-3 cursor-pointer" onClick={goBack}>
-        <History />
-        <Translate i18nKey="ra.action.back" />
-      </Button>
-    </div>
+    <EmptyState
+      className="min-h-[50vh] flex-1"
+      title={<Translate i18nKey="ra.page.not_found" />}
+      action={
+        <Button onClick={goBack}>
+          <History />
+          <Translate i18nKey="ra.action.back" />
+        </Button>
+      }
+    >
+      <Translate i18nKey="ra.message.not_found" />
+    </EmptyState>
   );
 };
 

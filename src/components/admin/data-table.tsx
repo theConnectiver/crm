@@ -31,7 +31,7 @@ import {
 import { ArrowDownAZ, ArrowUpZA } from "lucide-react";
 import get from "lodash/get";
 import { cn } from "@/lib/utils";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { EmptyState } from "@/components/ui/empty-state";
 import {
   Table,
   TableBody,
@@ -112,7 +112,7 @@ export function DataTable<RecordType extends RaRecord = RaRecord>(
       empty={<DataTableEmpty />}
       {...rest}
     >
-      <div className={cn("rounded-md border", className)}>
+      <div className={cn(className)}>
         <Table>
           <DataTableRenderContext.Provider value="header">
             <DataTableHead>{columns}</DataTableHead>
@@ -286,10 +286,11 @@ const isPromise = (value: any): value is Promise<any> =>
   value && typeof value.then === "function";
 
 const DataTableEmpty = () => {
+  const translate = useTranslate();
   return (
-    <Alert>
-      <AlertDescription>No results found.</AlertDescription>
-    </Alert>
+    <EmptyState>
+      {translate("ra.navigation.no_results", { _: "Aucun résultat." })}
+    </EmptyState>
   );
 };
 
