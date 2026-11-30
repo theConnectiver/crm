@@ -4,6 +4,7 @@ import { isMintedActor } from "../src/auth/actor.ts";
 import { ALLOWLIST } from "../src/auth/allowlist.ts";
 import { SESSION_COOKIE } from "../src/auth/session.ts";
 import type { Db } from "../src/db/open.ts";
+import { makeCalendarApp } from "./calendar-helpers.ts";
 import { makeBareApp } from "./helpers.ts";
 
 // Authorization matrix. Each module parcel (ML1, CA1, CT1, AP1, AD1) extends
@@ -283,5 +284,201 @@ describe("authorization matrix: contacts module (CT1)", () => {
     ).json();
     expect(doc.paths["/api/{entity}"].get).toBeDefined();
     expect(doc.paths["/api/{entity}/{id}"].patch).toBeDefined();
+  });
+
+describe("authorization matrix: calendar (CA1)", () => {
+  let cal: Awaited<ReturnType<typeof makeCalendarApp>> | undefined;
+  afterEach(async () => {
+    await cal?.close();
+    cal = undefined;
+  });
+
+  // Every calendar route, written for an account `acc`.
+  type Probe = {
+    method: "GET" | "POST" | "PATCH" | "DELETE";
+    url: string;
+    payload?: object;
+  };
+  const routes = (acc: string): Probe[] => [
+    { method: "GET", url: `/api/calendar/accounts/${acc}/calendars` },
+    { method: "GET", url: `/api/calendar/accounts/${acc}/events` },
+    { method: "GET", url: `/api/calendar/accounts/${acc}/events/ev1` },
+    {
+      method: "POST",
+      url: `/api/calendar/accounts/${acc}/events`,
+      payload: {
+        calendarId: `${acc}-cal`,
+        title: "Probe",
+        start: "2026-12-01T09:00:00",
+      },
+    },
+    {
+      method: "PATCH",
+      url: `/api/calendar/accounts/${acc}/events/ev1`,
+      payload: { title: "Probe" },
+    },
+    { method: "DELETE", url: `/api/calendar/accounts/${acc}/events/ev1` },
+  ];
+
+  it("lists every calendar route in the test, so a new one cannot slip by", async () => {
+    cal = await makeCalendarApp();
+    const registered = cal.app.routeTable
+      .filter(
+        ({ url, method }) =>
+          method !== "HEAD" && url.includes("/accounts/:accountId/"),
+      )
+      .map(({ method, url }) => `${method} ${url}`)
+      .sort();
+    const tested = routes(":accountId")
+      .map(({ method, url }) => `${method} ${url.replace("ev1", ":eventId")}`)
+      .sort();
+    expect(tested).toEqual(registered);
+  });
+
+  it("answers 403 to user A on B's calendar and to B on A's, without reaching Stalwart", async () => {
+    cal = await makeCalendarApp();
+    const { app, a, b, server } = cal;
+    for (const [who, other] of [
+      [a, "acc-b"],
+      [b, "acc-a"],
+    ] as const) {
+      for (const { method, url, payload } of routes(other)) {
+        const res = await app.inject({
+          method,
+          url,
+          headers: who.headers,
+          payload,
+        });
+        expect(res.statusCode, `${who.email} ${method} ${url}`).toBe(403);
+      }
+    }
+    expect(server.requests).toEqual([]);
+  });
+
+  it("answers 403 to A when B's account id is disguised: other case, percent-encoded, in the query", async () => {
+    cal = await makeCalendarApp();
+    const { app, a, server } = cal;
+    for (const url of [
+      "/api/calendar/accounts/ACC-B/calendars",
+      "/api/calendar/accounts/Acc-B/events",
+      "/api/calendar/accounts/acc%2Db/calendars",
+      "/api/calendar/accounts/acc%2dB/events",
+      "/api/calendar/accounts/%61cc-b/calendars",
+      "/api/calendar/accounts/acc-b%20/calendars",
+      "/api/calendar/accounts/acc-b/events?accountId=acc-a",
+      "/api/calendar/accounts/acc-b/calendars?accountId=acc-a",
+    ]) {
+      const res = await app.inject({ url, headers: a.headers });
+      expect(res.statusCode, url).toBe(403);
+    }
+    expect(server.requests).toEqual([]);
+  });
+
+  it("ignores an accountId in the query: the account is the one of the URL", async () => {
+    cal = await makeCalendarApp();
+    const { app, a, server } = cal;
+    server.seed("acc-b", {
+      title: "B's secret",
+      start: "2026-12-01T09:00:00",
+      calendarIds: { "acc-b-cal": true },
+    });
+    const res = await app.inject({
+      url: "/api/calendar/accounts/acc-a/events?accountId=acc-b",
+      headers: a.headers,
+    });
+    expect(res.statusCode).toBe(200);
+    expect(res.json().events).toEqual([]);
+  });
+
+  it("answers 400 to an accountId in the body, and 403 when the URL is B's", async () => {
+    cal = await makeCalendarApp();
+    const { app, a, server } = cal;
+    const payload = {
+      calendarId: "acc-a-cal",
+      title: "Probe",
+      start: "2026-12-01T09:00:00",
+      accountId: "acc-b",
+    };
+    const own = await app.inject({
+      method: "POST",
+      url: "/api/calendar/accounts/acc-a/events",
+      headers: a.headers,
+      payload,
+    });
+    expect(own.statusCode).toBe(400);
+    const patch = await app.inject({
+      method: "PATCH",
+      url: "/api/calendar/accounts/acc-a/events/ev1",
+      headers: a.headers,
+      payload: { accountId: "acc-b" },
+    });
+    expect(patch.statusCode).toBe(400);
+    const other = await app.inject({
+      method: "POST",
+      url: "/api/calendar/accounts/acc-b/events",
+      headers: a.headers,
+      payload,
+    });
+    expect(other.statusCode).toBe(403);
+    expect(server.requests).toEqual([]);
+    expect(server.events("acc-b")).toEqual([]);
+  });
+
+  it("answers 403 to a user whose account is unknown to the CRM", async () => {
+    cal = await makeCalendarApp();
+    const { app } = cal;
+    const stranger = `${SESSION_COOKIE}=${app.sessions.create({ subject: "acc-x", email: "x@example.test" })}`;
+    const res = await app.inject({
+      url: "/api/calendar/accounts/acc-x/calendars",
+      headers: { cookie: stranger },
+    });
+    expect(res.statusCode).toBe(403);
+  });
+
+  it("answers 200 or 201 to the super-admin on any account", async () => {
+    cal = await makeCalendarApp();
+    const { app, root, server } = cal;
+    for (const acc of ["acc-a", "acc-b"]) {
+      server.seed(acc, {
+        title: "Seed",
+        start: "2026-12-01T09:00:00",
+        calendarIds: { [`${acc}-cal`]: true },
+      });
+    }
+    for (const acc of ["acc-a", "acc-b"]) {
+      for (const { method, url, payload } of routes(acc)) {
+        const target = url.replace("/ev1", `/${server.events(acc)[0]!.id}`);
+        const res = await app.inject({
+          method,
+          url: target,
+          headers: root.headers,
+          payload,
+        });
+        expect([200, 201, 204], `${method} ${target}`).toContain(
+          res.statusCode,
+        );
+      }
+    }
+  });
+
+  it("answers 401 without a session, and to an API token, on every calendar route", async () => {
+    cal = await makeCalendarApp();
+    const { app } = cal;
+    const { token } = app.tokens.create("t", "write");
+    const urls: Probe[] = [
+      ...routes("acc-a"),
+      { method: "GET", url: "/api/calendar/accounts" },
+    ];
+    for (const { method, url, payload } of urls) {
+      const anonymous = await app.inject({ method, url, payload });
+      expect(anonymous.statusCode, `${method} ${url}`).toBe(401);
+      const withToken = await app.inject({
+        method,
+        url,
+        payload,
+        headers: { authorization: `Bearer ${token}` },
+      });
+      expect(withToken.statusCode, `token ${method} ${url}`).toBe(401);
+    }
   });
 });

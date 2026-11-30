@@ -11,6 +11,7 @@
 
 import { createEgressFetch } from "../../net/egress.ts";
 import {
+  JMAP_CALENDARS,
   JMAP_CONTACTS,
   JmapClient,
   parseSetFailures,
@@ -84,6 +85,11 @@ export type AdminTransport = {
    * reads `created`, `notCreated` and the like. A create is never retried.
    */
   contacts(method: string, args: Json): Promise<Json>;
+  /**
+   * One JMAP method of the Calendars capability (calendars and events, with an
+   * explicit `accountId` in `args`). Same contract as `contacts`.
+   */
+  calendars(method: string, args: Json): Promise<Json>;
   /** Failures in the answer throw `JmapSetError`. A create is never retried. */
   set<K extends AdminObjectName>(
     name: K,
@@ -178,6 +184,15 @@ export function createAdminTransport(
       guarded(() =>
         client.call(method, args, {
           using: [JMAP_CONTACTS],
+          retryServerErrors:
+            Object.keys((args.create as Json) ?? {}).length === 0,
+        }),
+      ),
+
+    calendars: (method, args) =>
+      guarded(() =>
+        client.call(method, args, {
+          using: [JMAP_CALENDARS],
           retryServerErrors:
             Object.keys((args.create as Json) ?? {}).length === 0,
         }),
