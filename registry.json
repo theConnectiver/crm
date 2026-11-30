@@ -612,6 +612,14 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/mail/identities/useIdentities.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/mail/identities/IdentityPicker.tsx",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/mail/folders/folderTree.ts",
           "type": "registry:component"
         },
@@ -621,6 +629,54 @@
         },
         {
           "path": "src/components/atomic-crm/mail/folder-admin/FolderAdmin.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/mail/compose/useDraftAutosave.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/mail/compose/quote.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/mail/compose/parseAddress.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/mail/compose/composeParam.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/mail/compose/composeMessages.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/mail/compose/composeErrors.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/mail/compose/composeApi.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/mail/compose/RichTextEditor.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/mail/compose/RecipientField.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/mail/compose/Composer.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/mail/compose/ComposeHost.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/mail/compose/AttachmentList.tsx",
           "type": "registry:component"
         },
         {
