@@ -5,8 +5,7 @@ import { Navigate } from "react-router";
 import { useAdminAccess } from "../admin/useIsSuperAdmin";
 
 /**
- * Stand-in for a screen whose real page belongs to a later parcel (Antispam et
- * système, Accès IA). It keeps the route open: no "Page manquante".
+ * Stand-in for a screen whose real page belongs to a later parcel (Accès IA). It keeps the route open: no "Page manquante".
  */
 export const ScreenPlaceholder = ({ labelKey }: { labelKey: string }) => {
   const translate = useTranslate();
@@ -27,13 +26,6 @@ const SuperAdminOnly = ({ children }: { children: ReactNode }) => {
   if (access === "denied") return <Navigate to="/" replace />;
   return children;
 };
-
-export const SystemPage = () => (
-  <SuperAdminOnly>
-    <ScreenPlaceholder labelKey="crm.shell.items.system" />
-  </SuperAdminOnly>
-);
-SystemPage.path = "/system";
 
 export const AiAccessPage = () => (
   <SuperAdminOnly>
