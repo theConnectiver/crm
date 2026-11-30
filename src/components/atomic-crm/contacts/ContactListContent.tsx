@@ -77,28 +77,53 @@ export const ContactListContent = () => {
   }
 
   return (
-    <div className="md:divide-y">
-      {contacts.map((contact) => (
-        <RecordContextProvider key={contact.id} value={contact}>
-          <ContactItemContent
-            contact={contact}
-            handleToggleItem={handleToggleItem}
-          />
-        </RecordContextProvider>
-      ))}
-
+    <table
+      aria-label={translate("crm.contact_records.list_label")}
+      className="w-full text-sm"
+    >
+      <thead>
+        <tr className="border-b text-left text-xs font-semibold text-muted-foreground">
+          <th scope="col" className="w-11 p-0">
+            <span className="sr-only">
+              {translate("crm.contact_records.select_column")}
+            </span>
+          </th>
+          <th scope="col" className="px-3 py-3 font-semibold">
+            {translate("crm.contact_records.column_name")}
+          </th>
+          <th scope="col" className="px-3 py-3 font-semibold">
+            {translate("crm.ownership.organization")}
+          </th>
+          <th scope="col" className="px-3 py-3 font-semibold">
+            {translate("crm.ownership.owner")}
+          </th>
+          <th scope="col" className="px-3 py-3 font-semibold">
+            {translate("crm.common.account_manager")}
+          </th>
+          <th scope="col" className="px-3 py-3 font-semibold">
+            {translate("resources.contacts.fields.last_seen")}
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        {contacts.map((contact) => (
+          <RecordContextProvider key={contact.id} value={contact}>
+            <ContactRow contact={contact} handleToggleItem={handleToggleItem} />
+          </RecordContextProvider>
+        ))}
+      </tbody>
       {contacts.length === 0 && (
-        <div className="p-4">
-          <div className="text-muted-foreground">
-            {translate("resources.contacts.empty.title", {})}
-          </div>
-        </div>
+        <caption className="p-4 text-left text-muted-foreground caption-bottom">
+          {translate("resources.contacts.empty.title", {})}
+        </caption>
       )}
-    </div>
+    </table>
   );
 };
 
-const ContactItemContent = ({
+const emptyCell = <span className="text-muted-foreground">—</span>;
+
+const ContactRow = ({
   contact,
   handleToggleItem,
 }: {
@@ -108,76 +133,88 @@ const ContactItemContent = ({
   const translate = useTranslate();
   const [locale = "en"] = useLocaleState();
   const { selectedIds } = useListContext<Contact>();
+  const ownership = contact as Contact & Ownership;
+  const name = `${contact.first_name} ${contact.last_name ?? ""}`.trim();
   const lastActivity = contact.last_seen
     ? formatRelativeDate(contact.last_seen, locale)
     : null;
 
   return (
-    <div className="flex flex-row items-center pl-2 pr-4 py-2 hover:bg-muted transition-colors first:rounded-t-xl last:rounded-b-xl">
-      <div
-        className="px-4 py-3 flex items-center cursor-pointer"
-        onClick={(e) => handleToggleItem(contact.id, e)}
-      >
-        <Checkbox
-          className="cursor-pointer"
-          checked={selectedIds.includes(contact.id)}
-        />
-      </div>
-      <Link
-        to={`/contacts/${contact.id}/show`}
-        className="flex-1 flex flex-row gap-4 items-center"
-      >
-        <Avatar />
-        <div className="flex-1 min-w-0">
-          <div className="font-medium">
-            {`${contact.first_name} ${contact.last_name ?? ""}`}
-          </div>
-          {contact.title || contact.company_id != null || contact.nb_tasks ? (
-            <div className="text-sm text-muted-foreground">
-              {contact.title && contact.company_id != null
-                ? `${translate("resources.contacts.position_at", {
-                    title: contact.title,
-                  })} `
-                : contact.title}
-              {contact.company_id != null && (
-                <ReferenceField
-                  source="company_id"
-                  reference="companies"
-                  link={false}
-                >
-                  <TextField source="name" />
-                </ReferenceField>
-              )}
-              {contact.nb_tasks
-                ? ` - ${translate("crm.common.task_count", {
-                    smart_count: contact.nb_tasks,
-                  })}`
-                : ""}
-              &nbsp;&nbsp;
-              <TagsList />
-            </div>
-          ) : null}
-          <OwnershipLine
-            ownerEmail={(contact as Ownership).owner_email}
-            organizationName={(contact as Ownership).organization_name}
-            isDraft={(contact as Ownership).is_draft === 1}
+    <tr className="border-b align-middle transition-colors hover:bg-muted/50">
+      <td className="w-11 p-0">
+        <div
+          className="flex size-11 cursor-pointer items-center justify-center"
+          onClick={(e) => handleToggleItem(contact.id, e)}
+        >
+          <Checkbox
+            className="cursor-pointer"
+            aria-label={translate("crm.contact_records.select_row", { name })}
+            checked={selectedIds.includes(contact.id)}
           />
         </div>
-        {contact.last_seen && (
-          <div className="text-right ml-4">
-            <div
-              className="text-sm text-muted-foreground"
-              title={contact.last_seen}
-            >
-              {translate("crm.common.last_activity_with_date", {
-                date: lastActivity,
-              })}{" "}
-              <Status status={contact.status} />
-            </div>
-          </div>
+      </td>
+      <td className="px-3 py-2">
+        <Link
+          to={`/contacts/${contact.id}/show`}
+          className="flex min-w-0 flex-row items-center gap-3"
+        >
+          <Avatar />
+          <span className="min-w-0">
+            <span className="block font-medium">{name}</span>
+            {contact.title || contact.company_id != null || contact.nb_tasks ? (
+              <span className="block text-xs text-muted-foreground">
+                {contact.title && contact.company_id != null
+                  ? `${translate("resources.contacts.position_at", {
+                      title: contact.title,
+                    })} `
+                  : contact.title}
+                {contact.company_id != null && (
+                  <ReferenceField
+                    source="company_id"
+                    reference="companies"
+                    link={false}
+                  >
+                    <TextField source="name" />
+                  </ReferenceField>
+                )}
+                {contact.nb_tasks
+                  ? ` - ${translate("crm.common.task_count", {
+                      smart_count: contact.nb_tasks,
+                    })}`
+                  : ""}
+                &nbsp;&nbsp;
+                <TagsList />
+              </span>
+            ) : null}
+          </span>
+        </Link>
+      </td>
+      <td className="px-3 py-2">
+        {ownership.organization_name ??
+          (ownership.is_draft === 1
+            ? translate("crm.ownership.draft")
+            : emptyCell)}
+      </td>
+      <td className="px-3 py-2">{ownership.owner_email ?? emptyCell}</td>
+      <td className="px-3 py-2">
+        {contact.sales_id != null ? (
+          <ReferenceField source="sales_id" reference="sales" link={false}>
+            <TextField source="first_name" />
+          </ReferenceField>
+        ) : (
+          emptyCell
         )}
-      </Link>
-    </div>
+      </td>
+      <td className="px-3 py-2 text-xs text-muted-foreground">
+        {contact.last_seen ? (
+          <span title={contact.last_seen}>
+            {lastActivity} <Status status={contact.status} />
+          </span>
+        ) : (
+          emptyCell
+        )}
+      </td>
+    </tr>
   );
 };
 
@@ -200,7 +237,7 @@ export const ContactListContentMobile = () => {
         {[...Array(5)].map((_, index) => (
           <div
             key={index}
-            className="flex flex-row items-center py-2 hover:bg-muted transition-colors first:rounded-t-xl last:rounded-b-xl"
+            className="flex flex-row items-center py-2 hover:bg-muted transition-colors"
           >
             <div className="flex flex-row gap-4 items-center mr-4">
               <Skeleton className="w-10 h-10 rounded-full" />
@@ -236,7 +273,7 @@ export const ContactListContentMobile = () => {
   }
 
   return (
-    <div className="md:divide-y">
+    <div className="divide-y">
       {contacts.map((contact) => (
         <RecordContextProvider key={contact.id} value={contact}>
           <ContactItemContentMobile contact={contact} />
@@ -258,7 +295,7 @@ const ContactItemContentMobile = ({ contact }: { contact: Contact }) => {
   return (
     <Link
       to={`/contacts/${contact.id}/show`}
-      className="flex flex-row gap-4 items-center py-2 hover:bg-muted transition-colors"
+      className="flex min-h-11 flex-row gap-4 items-center py-2 hover:bg-muted/50 transition-colors"
     >
       <Avatar />
       <div className="flex flex-col grow justify-between">
@@ -296,6 +333,12 @@ const ContactItemContentMobile = ({ contact }: { contact: Contact }) => {
               ) : null}
             </div>
           </div>
+          <OwnershipLine
+            ownerEmail={(contact as Ownership).owner_email}
+            organizationName={(contact as Ownership).organization_name}
+            isDraft={(contact as Ownership).is_draft === 1}
+            className="text-sm text-muted-foreground"
+          />
         </div>
       </div>
     </Link>

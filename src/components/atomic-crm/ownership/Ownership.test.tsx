@@ -46,13 +46,20 @@ describe("ownership in the contact list", () => {
 
     await expect.element(screen.getByText("Ada Lovelace")).toBeVisible();
     await expect.element(screen.getByText("Grace Hopper")).toBeVisible();
+    // The organization and the owner are two columns of the row (grid look).
+    const adaRow = screen.getByRole("row", { name: /Ada Lovelace/ });
     await expect
-      .element(screen.getByText("Initech · Owner: alice@example.test"))
+      .element(adaRow.getByRole("cell", { name: "Initech" }))
       .toBeVisible();
     await expect
-      .element(
-        screen.getByText("Draft, no organization · Owner: bob@example.test"),
-      )
+      .element(adaRow.getByRole("cell", { name: "alice@example.test" }))
+      .toBeVisible();
+    const graceRow = screen.getByRole("row", { name: /Grace Hopper/ });
+    await expect
+      .element(graceRow.getByRole("cell", { name: "Draft, no organization" }))
+      .toBeVisible();
+    await expect
+      .element(graceRow.getByRole("cell", { name: "bob@example.test" }))
       .toBeVisible();
   });
 

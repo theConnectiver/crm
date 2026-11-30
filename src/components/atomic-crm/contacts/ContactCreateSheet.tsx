@@ -1,5 +1,6 @@
-import { useGetIdentity, useTranslate } from "ra-core";
+import { useTranslate } from "ra-core";
 import { CreateSheet, type CreateSheetProps } from "../misc/CreateSheet";
+import { useCurrentUser } from "../ownership/useOwnership";
 import { ContactInputs } from "./ContactInputs";
 import {
   cleanupContactForCreate,
@@ -23,14 +24,15 @@ export const ContactCreateSheet = ({
   mutationOptions,
   redirect,
 }: ContactCreateSheetProps) => {
-  const { identity } = useGetIdentity();
+  // The account manager is a user id; the session identity is only the e-mail.
+  const me = useCurrentUser();
   const translate = useTranslate();
   return (
     <CreateSheet
       resource="contacts"
       title={translate("resources.contacts.action.new")}
       defaultValues={{
-        sales_id: identity?.id,
+        sales_id: me?.id,
         email_jsonb: defaultEmailJsonb,
         phone_jsonb: defaultPhoneJsonb,
         ...defaultValues,

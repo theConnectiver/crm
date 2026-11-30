@@ -16,11 +16,11 @@ import { ExportButton } from "@/components/admin/export-button";
 import { List } from "@/components/admin/list";
 import { SelectAllButton } from "@/components/admin/select-all-button";
 import { SortButton } from "@/components/admin/sort-button";
-import { Card } from "@/components/ui/card";
 
 import type { Company, Contact, Sale, Tag } from "../types";
 import { BulkTagButton } from "./BulkTagButton";
 import { ContactEmpty } from "./ContactEmpty";
+import { ContactSearchField } from "./ContactSearchField";
 import { DataImportButton } from "../dataImport/DataImportButton";
 import {
   ContactListContent,
@@ -37,12 +37,14 @@ import { MobileContent } from "../layout/MobileContent";
 
 export const ContactList = () => {
   const { identity } = useGetIdentity();
+  const translate = useTranslate();
 
   if (!identity) return null;
 
   return (
     <List
-      title={false}
+      title={translate("resources.contacts.name", { smart_count: 2 })}
+      disableBreadcrumb
       actions={<ContactListActions />}
       perPage={25}
       sort={{ field: "last_seen", order: "DESC" }}
@@ -63,12 +65,11 @@ const ContactListLayoutDesktop = () => {
   if (!data?.length && !hasFilters) return <ContactEmpty />;
 
   return (
-    <div className="flex flex-row gap-8">
+    <div className="flex flex-row gap-8 border-t pt-5">
       <ContactListFilter />
-      <div className="w-full flex flex-col gap-4">
-        <Card className="py-0">
-          <ContactListContent />
-        </Card>
+      <div className="min-w-0 flex-1 flex flex-col gap-4">
+        <ContactSearchField />
+        <ContactListContent />
       </div>
       <BulkActionsToolbar>
         <ContactBulkActionButtons />

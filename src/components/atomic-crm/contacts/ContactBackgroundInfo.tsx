@@ -8,14 +8,18 @@ import {
 import { TextField } from "@/components/admin/text-field";
 import { formatLocalizedDate } from "../misc/RelativeDate";
 import { useGetSalesName } from "../sales/useGetSalesName";
-import type { Contact } from "../types";
+import type { Contact, Ownership } from "../types";
+import { OwnershipLine } from "../ownership/OwnershipFilters";
+import { useCurrentUser } from "../ownership/useOwnership";
 
 export const ContactBackgroundInfo = () => {
   const record = useRecordContext<Contact>();
   const translate = useTranslate();
   const [locale = "en"] = useLocaleState();
   const { identity } = useGetIdentity();
-  const isCurrentUser = record?.sales_id === identity?.id;
+  // The identity id is the session e-mail; the account manager is a user id.
+  const me = useCurrentUser();
+  const isCurrentUser = record?.sales_id === (me?.id ?? identity?.id);
   const salesName = useGetSalesName(record?.sales_id, {
     enabled: !isCurrentUser,
   });
@@ -37,6 +41,12 @@ export const ContactBackgroundInfo = () => {
             </div>
           ) : null
         }
+      />
+      <OwnershipLine
+        className="text-sm text-muted-foreground md:py-0.5"
+        ownerEmail={(record as Contact & Ownership).owner_email}
+        organizationName={(record as Contact & Ownership).organization_name}
+        isDraft={(record as Contact & Ownership).is_draft === 1}
       />
       <div className="text-muted-foreground md:py-0.5">
         <span className="text-sm">

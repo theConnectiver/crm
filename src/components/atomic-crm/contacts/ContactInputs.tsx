@@ -220,14 +220,13 @@ const ContactMiscInputs = () => {
         reference="sales"
         source="sales_id"
         sort={{ field: "last_name", order: "ASC" }}
-        filter={{
-          "disabled@neq": true,
-        }}
+        perPage={100}
       >
         <SelectInput
+          label="resources.contacts.fields.sales_id"
           helperText={false}
           optionText={saleOptionRenderer}
-          validate={required()}
+          emptyText="crm.contact_records.no_account_manager"
         />
       </ReferenceInput>
     </div>

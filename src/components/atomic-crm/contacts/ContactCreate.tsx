@@ -1,7 +1,7 @@
-import { CreateBase, Form, useGetIdentity, type MutationMode } from "ra-core";
-import { Card, CardContent } from "@/components/ui/card";
+import { CreateBase, Form, type MutationMode } from "ra-core";
 
 import { ContactInputs } from "./ContactInputs";
+import { useCurrentUser } from "../ownership/useOwnership";
 import { FormToolbar } from "../layout/FormToolbar";
 import {
   cleanupContactForCreate,
@@ -18,7 +18,8 @@ export const ContactCreate = ({
 }: {
   mutationMode?: MutationMode;
 }) => {
-  const { identity } = useGetIdentity();
+  // The account manager is a user id; the session identity is only the e-mail.
+  const me = useCurrentUser();
 
   return (
     <CreateBase
@@ -26,21 +27,18 @@ export const ContactCreate = ({
       transform={cleanupContactForCreate}
       mutationMode={mutationMode}
     >
-      <div className="mt-2 flex lg:mr-72">
+      <div className="mt-2 flex border-t pt-5 lg:mr-72">
         <div className="flex-1">
           <Form
+            key={me?.id}
             defaultValues={{
-              sales_id: identity?.id,
+              sales_id: me?.id,
               email_jsonb: defaultEmailJsonb,
               phone_jsonb: defaultPhoneJsonb,
             }}
           >
-            <Card>
-              <CardContent>
-                <ContactInputs />
-                <FormToolbar />
-              </CardContent>
-            </Card>
+            <ContactInputs />
+            <FormToolbar />
           </Form>
         </div>
       </div>

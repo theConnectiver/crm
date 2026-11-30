@@ -1,11 +1,6 @@
 import { endOfYesterday, startOfMonth, startOfWeek, subMonths } from "date-fns";
 import { CheckSquare, Clock, Tag, TrendingUp, Users } from "lucide-react";
-import {
-  useGetIdentity,
-  useGetList,
-  useListContext,
-  useTranslate,
-} from "ra-core";
+import { useGetIdentity, useGetList, useListContext } from "ra-core";
 import { ToggleFilterButton } from "@/components/admin/toggle-filter-button";
 import { Badge } from "@/components/ui/badge";
 
@@ -13,6 +8,7 @@ import { FilterCategory } from "../filters/FilterCategory";
 import { Status } from "../misc/Status";
 import { useConfigurationContext } from "../root/ConfigurationContext";
 import { ResponsiveFilters } from "../misc/ResponsiveFilters";
+import { useCurrentUser } from "../ownership/useOwnership";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { ActiveFilterButton } from "../misc/ActiveFilterButton";
 import { OrganizationFilter, OwnerFilter } from "../ownership/OwnershipFilters";
@@ -22,21 +18,15 @@ export const ContactListFilter = () => {
   const { noteStatuses } = useConfigurationContext();
   const isMobile = useIsMobile();
   const { identity } = useGetIdentity();
-  const translate = useTranslate();
+  // The identity id is the session e-mail; the account manager is a user id.
+  const me = useCurrentUser();
   const { data } = useGetList("tags", {
     pagination: { page: 1, perPage: 10 },
     sort: { field: "name", order: "ASC" },
   });
 
-  return (
-    <ResponsiveFilters
-      // on mobile, the header's global search replaces the name search
-      searchInput={
-        isMobile
-          ? undefined
-          : { placeholder: translate("resources.contacts.filters.search") }
-      }
-    >
+  const categories = (
+    <>
       <FilterCategory
         label="resources.contacts.fields.last_seen"
         icon={<Clock />}
@@ -152,7 +142,7 @@ export const ContactListFilter = () => {
         <ToggleFilterButton
           className="w-auto md:w-full max-w-full justify-between h-10 md:h-8"
           label="crm.common.me"
-          value={{ sales_id: identity?.id }}
+          value={{ sales_id: me?.id ?? identity?.id }}
           size={isMobile ? "lg" : undefined}
         />
         <AccountManagerFilter
@@ -162,13 +152,23 @@ export const ContactListFilter = () => {
       </FilterCategory>
       <OwnerFilter />
       <OrganizationFilter drafts />
-    </ResponsiveFilters>
+    </>
+  );
+
+  // On a phone the filters open in a sheet; the header's global search finds names.
+  if (isMobile) return <ResponsiveFilters>{categories}</ResponsiveFilters>;
+  // On a desktop they are a plain column: no frame, the name search sits above the table.
+  return (
+    <aside className="flex w-52 min-w-52 flex-col gap-5 pt-1">
+      {categories}
+    </aside>
   );
 };
 
 export const ContactListFilterSummary = () => {
   const { noteStatuses } = useConfigurationContext();
   const { identity } = useGetIdentity();
+  const me = useCurrentUser();
   const { data } = useGetList("tags", {
     pagination: { page: 1, perPage: 10 },
     sort: { field: "name", order: "ASC" },
@@ -267,7 +267,7 @@ export const ContactListFilterSummary = () => {
       <ActiveFilterButton
         className="w-auto justify-between h-8"
         label="resources.contacts.filters.managed_by_me"
-        value={{ sales_id: identity?.id }}
+        value={{ sales_id: me?.id ?? identity?.id }}
       />
     </div>
   );

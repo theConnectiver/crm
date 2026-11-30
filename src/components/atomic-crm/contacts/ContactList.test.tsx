@@ -289,3 +289,37 @@ const getSelectionCheckboxes = (container: HTMLElement) =>
   Array.from(container.querySelectorAll('[data-slot="checkbox"]')).map(
     (element) => element as HTMLElement,
   );
+
+describe("ContactList one-surface rule (UA 3)", () => {
+  it("shows the focus outline on the search container, never on the native field", async () => {
+    const screen = await render(<DesktopSuccess />);
+    const search = screen.getByRole("searchbox", {
+      name: "Search for a contact",
+    });
+    await expect.element(search).toBeVisible();
+    const container = screen
+      .getByTestId("contact-search")
+      .element() as HTMLElement;
+    const input = search.element() as HTMLInputElement;
+
+    expect(parseFloat(getComputedStyle(container).outlineWidth)).toBe(0);
+
+    input.focus();
+
+    expect(
+      parseFloat(getComputedStyle(container).outlineWidth),
+    ).toBeGreaterThanOrEqual(2);
+    expect(getComputedStyle(input).outlineStyle).toBe("none");
+    expect(getComputedStyle(input).boxShadow).toBe("none");
+  });
+
+  it("lists contacts as table rows without a frame around the table", async () => {
+    const screen = await render(<DesktopSuccess />);
+    const table = screen.getByRole("table", { name: "Contact list" });
+    await expect.element(table).toBeVisible();
+    const element = table.element() as HTMLElement;
+    expect(getComputedStyle(element).boxShadow).toBe("none");
+    expect(getComputedStyle(element).borderTopWidth).toBe("0px");
+    expect(element.closest('[data-slot="card"]')).toBeNull();
+  });
+});
