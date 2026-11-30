@@ -413,6 +413,9 @@ export const frenchCrmMessages = {
       show_images: "Afficher les images",
       frame_title: "Contenu du message",
       attachments: "Pièces jointes",
+      download: "Télécharger",
+      download_named: "Télécharger %{name}",
+      add_contact: "Ajouter %{name} aux contacts",
       thread:
         "Conversation de %{smart_count} message |||| Conversation de %{smart_count} messages",
     },

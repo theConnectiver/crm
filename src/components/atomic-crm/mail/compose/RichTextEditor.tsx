@@ -96,11 +96,11 @@ export const RichTextEditor = ({
   }, [onChange]);
 
   return (
-    <div className="rounded-md border border-input focus-within:border-ring">
+    <div>
       <div
         role="toolbar"
         aria-label={translate("crm.mail_compose.format.label")}
-        className="flex flex-wrap gap-0.5 border-b border-input p-1"
+        className="flex flex-wrap gap-0.5 border-b px-3 py-1"
       >
         {COMMANDS.map((item) => {
           const label = translate(`crm.mail_compose.format.${item.key}`);
@@ -137,7 +137,7 @@ export const RichTextEditor = ({
         aria-label={label}
         contentEditable
         suppressContentEditableWarning
-        className="min-h-48 px-2.5 py-2 text-sm outline-none [&_blockquote]:border-l-2 [&_blockquote]:pl-3 [&_blockquote]:text-muted-foreground [&_ol]:list-decimal [&_ol]:pl-6 [&_ul]:list-disc [&_ul]:pl-6"
+        className="min-h-48 px-4 py-3 text-[15px] leading-relaxed outline-none [&_blockquote]:border-l-2 [&_blockquote]:pl-3 [&_blockquote]:text-muted-foreground [&_ol]:list-decimal [&_ol]:pl-6 [&_ul]:list-disc [&_ul]:pl-6"
         onInput={emit}
         onPaste={(event) => {
           event.preventDefault();
