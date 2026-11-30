@@ -664,6 +664,54 @@ export const frenchCrmMessages = {
       updated: "Votre profil a été mis à jour",
       update_error: "Une erreur s'est produite. Veuillez réessayer",
     },
+    phones: {
+      title: "Mes appareils",
+      intro:
+        "Créez un mot de passe d'application par téléphone. Vous pouvez le révoquer à tout moment : la prochaine synchronisation de ce téléphone est alors refusée.",
+      device_name: "Nom de l'appareil",
+      device_placeholder: "iPhone de Marie",
+      copy_failed:
+        "La copie a échoué. Sélectionnez le mot de passe et copiez-le à la main.",
+      create: "Créer le mot de passe d'application",
+      secret_title: "Mot de passe d'application pour %{device}",
+      copy: "Copier",
+      copied: "Copié",
+      secret_notice: "Copiez-le maintenant : il ne sera plus affiché.",
+      error: "La requête a échoué. Réessayez.",
+      list_title: "Vos appareils",
+      empty: "Aucun appareil pour l'instant.",
+      created_on: "Créé le %{date}",
+      revoke: "Révoquer",
+      revoke_device: "Révoquer %{device}",
+      guide: {
+        title: "Configurer un téléphone",
+        intro:
+          "Utilisez votre adresse e-mail comme nom d'utilisateur et un mot de passe d'application, jamais votre mot de passe habituel.",
+        your_email: "votre adresse e-mail",
+        login_title: "Identifiants de chaque compte",
+        user_name: "Nom d'utilisateur",
+        password: "Mot de passe",
+        app_password: "le mot de passe d'application de cet appareil",
+        apple_title: "iPhone et iPad",
+        apple_dav:
+          "Réglages, Calendrier (ou Contacts), Comptes, Ajouter un compte, Autre, puis Ajouter un compte CalDAV (ou CardDAV).",
+        server: "Serveur",
+        apple_mail:
+          "Réglages, Mail, Comptes, Ajouter un compte, Autre, puis Nouveau compte Mail, et choisissez IMAP.",
+        android_title: "Android",
+        android_dav:
+          "Android ne gère pas CalDAV ni CardDAV de lui-même : installez une application de synchronisation comme DAVx5 et ajoutez un compte avec une adresse et un nom d'utilisateur.",
+        base_url: "Adresse de base",
+        android_mail:
+          "Dans votre application de messagerie, ajoutez un compte de type IMAP (Autre).",
+        hosts_title: "Serveurs et chemins",
+        calendar: "Calendrier (CalDAV)",
+        contacts: "Contacts (CardDAV)",
+        discovery: "Découverte automatique",
+        imap: "Courrier entrant (IMAP, SSL/TLS)",
+        smtp: "Courrier sortant (SMTP, SSL/TLS)",
+      },
+    },
     validation: {
       invalid_url: "Doit être une URL valide",
       invalid_linkedin_url: "L'URL doit provenir de linkedin.com",

@@ -396,6 +396,34 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/phones/phonesApi.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/phones/phoneSettings.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/phones/PhoneGuide.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/phones/DevicesPage.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/ownership/useOwnership.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/ownership/OwnershipFilters.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/ownership/OwnerInput.tsx",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/notes/utils.ts",
           "type": "registry:component"
         },
@@ -764,6 +792,18 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/contactsModule/route.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/contactsModule/ContactsModulePage.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/contactsModule/ContactsModule.tsx",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/contacts/useRecentContacts.ts",
           "type": "registry:component"
         },
@@ -925,6 +965,50 @@
         },
         {
           "path": "src/components/atomic-crm/companies/AutocompleteCompanyInput.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/calendar/invitations/participantStatus.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/calendar/invitations/InvitationStatus.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/calendar/editor/appointmentsApi.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/calendar/editor/appointmentForm.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/calendar/editor/AppointmentEditor.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/admin/useIsSuperAdmin.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/admin/index.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/admin/adminApi.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/admin/DomainsPanel.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/admin/DkimPanel.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/admin/AdministrationPage.tsx",
           "type": "registry:component"
         },
         {

@@ -32,6 +32,7 @@ import { recordsRoutes } from "./records/routes.ts";
 import { calendarRoutes } from "./calendar/routes.ts";
 import { appointmentRoutes } from "./calendar/appointments-routes.ts";
 import { metaRoutes } from "./meta/routes.ts";
+import { appPasswordRoutes } from "./phones/appPasswords.ts";
 import { staticRoutes } from "./static.ts";
 import { viewsRoutes } from "./records/views-routes.ts";
 import { initStalwartAdmin } from "./stalwart/admin/index.ts";
@@ -209,6 +210,7 @@ export async function buildApp({
   await app.register(viewsRoutes, { db });
   await app.register(metaRoutes, { db, actorOf });
   await app.register(syncRoutes, { mirror });
+  await app.register(appPasswordRoutes, { db });
   await app.register(adminRoutes, { db, actorOf });
   await app.register(calendarRoutes, { db });
   await app.register(appointmentRoutes, { db });
