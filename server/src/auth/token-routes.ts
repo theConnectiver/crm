@@ -26,7 +26,7 @@ const security = [{ cookieAuth: [] }];
 const tags = ["tokens"];
 
 /**
- * Token management. Reserved to the UI session (policy "session"): `app.authenticate` reads the
+ * Token management. Reserved to the super-admin session (policy "super-admin"): `app.authenticate` reads the
  * cookie only, so an API token, whatever its scope, cannot reach these routes.
  * Register after `setupAuth`.
  */
@@ -39,9 +39,9 @@ export async function tokenRoutes(
   },
 ): Promise<void> {
   // AI access (SV-AIAccess): super-admin routes on the same store; they set
-  // their own policy, so they are mounted before the "session" default.
+  // their own policy, so they are mounted before the "super-admin" default.
   await app.register(aiAccessRoutes, deps);
-  applyPolicy(app, "session");
+  applyPolicy(app, "super-admin");
   const r = app.withTypeProvider<ZodTypeProvider>();
 
   r.post(

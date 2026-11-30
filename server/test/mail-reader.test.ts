@@ -415,6 +415,98 @@ describe("message content route: hostile messages", () => {
   });
 });
 
+describe("message render route (SUIVI-4)", () => {
+  const render = (
+    app: FastifyInstance,
+    headers: Record<string, string>,
+    id: string,
+    query = "",
+    account = "acc-a",
+  ) =>
+    app.inject({
+      url: `/api/mail/accounts/${account}/messages/${id}/render${query}`,
+      headers,
+    });
+
+  it("serves the document as HTML with its own strict CSP, framable by this app only", async () => {
+    const { app, a } = await setup();
+    const res = await render(app, a, "a-att");
+    expect(res.statusCode).toBe(200);
+    expect(res.headers["content-type"]).toBe("text/html; charset=utf-8");
+    expect(res.headers["content-security-policy"]).toBe(
+      "default-src 'none'; style-src 'unsafe-inline'; img-src data:; script-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; object-src 'none'; frame-ancestors 'self'",
+    );
+    expect(res.headers["x-content-type-options"]).toBe("nosniff");
+    expect(res.headers["x-frame-options"]).toBe("SAMEORIGIN");
+    expect(res.headers["referrer-policy"]).toBe("no-referrer");
+    expect(res.headers["cache-control"]).toBe("private, no-store");
+    expect(res.body).toMatch(/^<!doctype html>/);
+    expect(res.body).toContain("<style>");
+    expect(res.body).not.toContain("tracker.invalid");
+  });
+
+  it("serves the same bytes as the content route and allows https images only when shown", async () => {
+    const { app, a, content } = await setup();
+    const off = await render(app, a, "a-px2");
+    expect(off.body).toBe((await content(a, "a-px2")).json().document);
+    expect(off.headers["content-security-policy"]).toContain("img-src data:;");
+    const on = await render(app, a, "a-px2", "?images=true");
+    expect(on.body).toContain('src="https://tracker.invalid/pixel2.gif"');
+    expect(on.headers["content-security-policy"]).toContain(
+      "img-src data: https:;",
+    );
+  });
+
+  it("keeps every hostile message inert through the route, with no request beyond JMAP", async () => {
+    const { app, a, server } = await setup();
+    for (const [i, m] of HOSTILE_MESSAGES.entries()) {
+      for (const query of ["", "?images=true"]) {
+        const res = await render(app, a, `a-h${i}`, query);
+        expect(res.statusCode, m.name).toBe(200);
+        expect(res.headers["content-security-policy"], m.name).toContain(
+          "script-src 'none'",
+        );
+        expectInert(bodyOf(res.body), m.name, query !== "");
+      }
+    }
+    expect(
+      server.requests.every(
+        (r) =>
+          (r.method === "POST" && r.url === "/jmap") ||
+          (r.method === "GET" && r.url === "/jmap/session"),
+      ),
+    ).toBe(true);
+  });
+
+  it("answers 403 on another account, 401 without a session, 404 for an unknown message, 400 for a bad id", async () => {
+    const { app, a, root } = await setup();
+    expect((await render(app, a, "b-m1", "", "acc-b")).statusCode).toBe(403);
+    expect(
+      (
+        await app.inject({
+          url: "/api/mail/accounts/acc-a/messages/a-att/render",
+          headers: { "sec-fetch-site": "same-origin" },
+        })
+      ).statusCode,
+    ).toBe(401);
+    expect((await render(app, a, "nope")).statusCode).toBe(404);
+    expect((await render(app, a, "a%2Fb")).statusCode).toBe(400);
+    expect((await render(app, root, "b-m1", "", "acc-b")).statusCode).toBe(200);
+  });
+
+  it("leaves the app policy untouched: other HTML and data answers keep theirs", async () => {
+    const { app, a } = await setup();
+    const res = await app.inject({
+      url: "/api/mail/accounts/acc-a/messages/a-att/content",
+      headers: a,
+    });
+    expect(res.headers["content-security-policy"]).toBe(
+      "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    );
+    expect(res.headers["x-frame-options"]).toBe("DENY");
+  });
+});
+
 describe("attachments", () => {
   it("lists them and inlines a cid image as data, without a remote request", async () => {
     const { a, content } = await setup();

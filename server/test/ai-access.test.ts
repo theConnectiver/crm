@@ -137,13 +137,33 @@ describe("AI access", () => {
       headers: bearer(token),
     });
     expect(own.statusCode).toBe(200);
-    for (const url of ["/api/contacts", "/api/deals/1", "/api/search?q=a"]) {
+    for (const url of [
+      "/api/contacts",
+      "/api/deals/1",
+      "/api/search?q=a",
+      "/api/activity",
+      "/api/attachments?entity=companies&record_id=1",
+    ]) {
       const res = await e.app.inject({
         method: "GET",
         url,
         headers: bearer(token),
       });
       expect(res.statusCode, url).toBe(403);
+    }
+    await e.app.close();
+  });
+
+  it("refuses to limit a key to search, activity or attachments (400)", async () => {
+    const e = await boot();
+    for (const domain of ["search", "activity", "attachments"]) {
+      const res = await e.app.inject({
+        method: "POST",
+        url: `${BASE}/keys`,
+        headers: e.root,
+        payload: { name: "x", scope: "read", domains: [domain] },
+      });
+      expect(res.statusCode, domain).toBe(400);
     }
     await e.app.close();
   });

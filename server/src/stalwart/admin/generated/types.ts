@@ -8,11 +8,19 @@ export type Id = string;
 /** Every stored administration object carries its id. */
 export type WithId<T> = T & { id: Id };
 
+export type AcmeChallengeType = "TlsAlpn01" | "DnsPersist01" | "Dns01" | "Http01";
+
+export type AcmeRenewBefore = "R12" | "R23" | "R34" | "R45";
+
+export type BlockReason = "rcptToFailure" | "authFailure" | "loitering" | "portScanning" | "manual" | "other";
+
 export type DeliveryErrorType = "dnsError" | "unexpectedResponse" | "connectionError" | "tlsError" | "daneError" | "mtaStsError" | "rateLimited" | "concurrencyLimited" | "io" | "encryptionError";
 
 export type Dkim2Flag = "feedback";
 
 export type Dkim2HashAlgorithm = "sha256" | "sha512";
+
+export type DkimAuthResult = "none" | "pass" | "fail" | "policy" | "neutral" | "tempError" | "permError";
 
 export type DkimCanonicalization = "relaxed/relaxed" | "simple/simple" | "relaxed/simple" | "simple/relaxed";
 
@@ -22,13 +30,31 @@ export type DkimRotationStage = "active" | "pending" | "retiring" | "retired";
 
 export type DkimSignatureType = "Dkim1Ed25519Sha256" | "Dkim1RsaSha256" | "Dkim2Ed25519Sha256" | "Dkim2RsaSha256" | "Dkim2MlDsa44";
 
+export type DmarcActionDisposition = "none" | "pass" | "quarantine" | "reject" | "unspecified";
+
+export type DmarcAlignment = "relaxed" | "strict" | "unspecified";
+
+export type DmarcDiscovery = "psl" | "treewalk" | "unspecified";
+
+export type DmarcDisposition = "none" | "quarantine" | "reject" | "unspecified";
+
+export type DmarcPolicyOverride = "Forwarded" | "SampledOut" | "TrustedForwarder" | "MailingList" | "LocalPolicy" | "Other" | "PolicyTestMode";
+
+export type DmarcResult = "pass" | "fail" | "unspecified";
+
 export type DnsRecordType = "dkim" | "tlsa" | "spf" | "mx" | "dmarc" | "srv" | "mtaSts" | "tlsRpt" | "caa" | "autoConfig" | "autoConfigLegacy" | "autoDiscover" | "dkim2Policy";
+
+export type EventType = "acme.auth-start" | "acme.auth-pending" | "acme.auth-valid" | "acme.auth-completed" | "acme.auth-error" | "acme.auth-too-many-attempts" | "acme.process-cert" | "acme.order-start" | "acme.order-processing" | "acme.order-completed" | "acme.order-ready" | "acme.order-valid" | "acme.order-invalid" | "acme.renew-backoff" | "acme.client-supplied-sni" | "acme.client-missing-sni" | "acme.tls-alpn-received" | "acme.tls-alpn-error" | "acme.token-not-found" | "acme.error" | "ai.llm-response" | "ai.api-error" | "ai.request" | "ai.spam-verdict" | "ai.spam-skipped" | "ai.breaker-open" | "arc.chain-invalid" | "arc.signature-invalid" | "arc.hash-mismatch" | "auth.success" | "auth.failed" | "auth.token-expired" | "auth.mfa-required" | "auth.too-many-attempts" | "auth.client-registration" | "auth.error" | "auth.warning" | "auth.credential-expired" | "cache.miss" | "cache.hit" | "cache.stale" | "cache.update" | "cache.entry-too-large" | "cache.invalidate" | "cache.swap-hit" | "cache.swap-miss" | "cache.swap-write" | "cache.swap-error" | "cache.swap-skip" | "cache.swap-metrics" | "cache.swap-flush" | "calendar.rule-expansion-error" | "calendar.alarm-sent" | "calendar.alarm-skipped" | "calendar.alarm-recipient-override" | "calendar.alarm-failed" | "calendar.itip-message-sent" | "calendar.itip-message-received" | "calendar.itip-message-error" | "cluster.startup" | "cluster.subscriber-start" | "cluster.subscriber-stop" | "cluster.subscriber-error" | "cluster.subscriber-disconnected" | "cluster.publisher-start" | "cluster.publisher-stop" | "cluster.publisher-error" | "cluster.message-received" | "cluster.message-skipped" | "cluster.message-invalid" | "cluster.node-id-renewed" | "dane.authentication-success" | "dane.authentication-failure" | "dane.no-certificates-found" | "dane.certificate-parse-error" | "dane.tlsa-record-match" | "dane.tlsa-record-fetch" | "dane.tlsa-record-fetch-error" | "dane.tlsa-record-not-found" | "dane.tlsa-record-not-dnssec-signed" | "dane.tlsa-record-invalid" | "dane.bogus-dnssec-record" | "delivery.attempt-start" | "delivery.attempt-end" | "delivery.completed" | "delivery.failed" | "delivery.domain-delivery-start" | "delivery.mx-lookup" | "delivery.mx-lookup-failed" | "delivery.ip-lookup" | "delivery.ip-lookup-failed" | "delivery.null-mx" | "delivery.connect" | "delivery.connect-error" | "delivery.missing-outbound-hostname" | "delivery.greeting-failed" | "delivery.ehlo" | "delivery.ehlo-rejected" | "delivery.auth" | "delivery.auth-failed" | "delivery.mail-from" | "delivery.mail-from-rejected" | "delivery.delivered" | "delivery.rcpt-to" | "delivery.rcpt-to-rejected" | "delivery.rcpt-to-failed" | "delivery.message-rejected" | "delivery.start-tls" | "delivery.start-tls-unavailable" | "delivery.start-tls-error" | "delivery.start-tls-disabled" | "delivery.implicit-tls-error" | "delivery.concurrency-limit-exceeded" | "delivery.rate-limit-exceeded" | "delivery.double-bounce" | "delivery.dsn-success" | "delivery.dsn-temp-fail" | "delivery.dsn-perm-fail" | "delivery.raw-input" | "delivery.raw-output" | "dkim.pass" | "dkim.neutral" | "dkim.fail" | "dkim.perm-error" | "dkim.temp-error" | "dkim.none" | "dkim.signature-invalid" | "dkim.public-key-error" | "dkim.verification-failed" | "dkim.hash-mismatch" | "dkim.signer-not-found" | "dkim.build-error" | "dkim.signature-created" | "dkim.signature-published" | "dkim.signature-retiring" | "dkim.signature-retired" | "dkim.signature-deleted" | "dkim2.instance-invalid" | "dkim2.signature-invalid" | "dkim2.chain-invalid" | "dkim2.timestamp-invalid" | "dkim2.envelope-mismatch" | "dkim2.custody-broken" | "dkim2.public-key-error" | "dkim2.verification-failed" | "dkim2.hash-mismatch" | "dkim2.recipe-error" | "dkim2.signing-failed" | "dkim2.dsn-not-aligned" | "dkim2.dsn-propagated" | "dmarc.pass" | "dmarc.fail" | "dmarc.perm-error" | "dmarc.temp-error" | "dmarc.none" | "dns.record-created" | "dns.record-creation-failed" | "dns.record-deletion-failed" | "dns.record-not-propagated" | "dns.record-lookup-failed" | "dns.record-propagated" | "dns.record-propagation-timeout" | "encryption.encryption-skipped" | "encryption.at-rest-encrypted" | "encryption.gateway-encrypted" | "encryption.gateway-plaintext" | "encryption.gateway-bounced" | "encryption.key-lookup" | "encryption.key-harvested" | "encryption.key-change" | "encryption.crl-fetch-failed" | "encryption.dnssec-bogus" | "encryption.key-unusable" | "eval.result" | "eval.error" | "eval.directory-not-found" | "eval.store-not-found" | "http.connection-start" | "http.connection-end" | "http.error" | "http.request-url" | "http.request-body" | "http.response-body" | "http.x-forwarded-missing" | "http.x-forwarded-invalid" | "imap.connection-start" | "imap.connection-end" | "imap.get-acl" | "imap.set-acl" | "imap.my-rights" | "imap.list-rights" | "imap.append" | "imap.capabilities" | "imap.id" | "imap.close" | "imap.copy" | "imap.move" | "imap.create-mailbox" | "imap.delete-mailbox" | "imap.rename-mailbox" | "imap.enable" | "imap.expunge" | "imap.fetch" | "imap.idle-start" | "imap.idle-stop" | "imap.list" | "imap.lsub" | "imap.logout" | "imap.namespace" | "imap.noop" | "imap.search" | "imap.sort" | "imap.select" | "imap.status" | "imap.store" | "imap.subscribe" | "imap.unsubscribe" | "imap.thread" | "imap.uid-batches" | "imap.get-quota" | "imap.get-metadata" | "imap.set-metadata" | "imap.error" | "imap.raw-input" | "imap.raw-output" | "incoming-report.dmarc-report" | "incoming-report.dmarc-report-with-warnings" | "incoming-report.tls-report" | "incoming-report.tls-report-with-warnings" | "incoming-report.abuse-report" | "incoming-report.auth-failure-report" | "incoming-report.fraud-report" | "incoming-report.not-spam-report" | "incoming-report.virus-report" | "incoming-report.other-report" | "incoming-report.message-parse-failed" | "incoming-report.dmarc-parse-failed" | "incoming-report.tls-rpc-parse-failed" | "incoming-report.arf-parse-failed" | "incoming-report.decompress-error" | "iprev.pass" | "iprev.fail" | "iprev.perm-error" | "iprev.temp-error" | "iprev.none" | "jmap.method-call" | "jmap.invalid-arguments" | "jmap.request-too-large" | "jmap.state-mismatch" | "jmap.anchor-not-found" | "jmap.unsupported-filter" | "jmap.unsupported-sort" | "jmap.unknown-method" | "jmap.invalid-result-reference" | "jmap.forbidden" | "jmap.account-not-found" | "jmap.account-not-supported-by-method" | "jmap.account-read-only" | "jmap.from-account-not-found" | "jmap.from-account-not-supported-by-method" | "jmap.not-found" | "jmap.cannot-calculate-changes" | "jmap.unknown-data-type" | "jmap.unknown-capability" | "jmap.not-json" | "jmap.not-request" | "jmap.websocket-start" | "jmap.websocket-stop" | "jmap.websocket-error" | "jmap.expand-duration-too-large" | "jmap.cannot-calculate-occurrences" | "jmap.too-large" | "jmap.rate-limit" | "jmap.object-not-found" | "limit.size-request" | "limit.size-upload" | "limit.calls-in" | "limit.concurrent-request" | "limit.concurrent-upload" | "limit.concurrent-connection" | "limit.quota" | "limit.blob-quota" | "limit.tenant-quota" | "limit.too-many-requests" | "limit.memory-budget" | "mail-auth.parse-error" | "mail-auth.missing-parameters" | "mail-auth.no-headers-found" | "mail-auth.crypto" | "mail-auth.io" | "mail-auth.base64" | "mail-auth.dns-error" | "mail-auth.dns-record-not-found" | "mail-auth.dns-invalid-record-type" | "mail-auth.policy-not-aligned" | "manage-sieve.connection-start" | "manage-sieve.connection-end" | "manage-sieve.create-script" | "manage-sieve.update-script" | "manage-sieve.get-script" | "manage-sieve.delete-script" | "manage-sieve.rename-script" | "manage-sieve.check-script" | "manage-sieve.have-space" | "manage-sieve.list-scripts" | "manage-sieve.set-active" | "manage-sieve.capabilities" | "manage-sieve.start-tls" | "manage-sieve.unauthenticate" | "manage-sieve.logout" | "manage-sieve.noop" | "manage-sieve.error" | "manage-sieve.raw-input" | "manage-sieve.raw-output" | "message-ingest.ham" | "message-ingest.spam" | "message-ingest.imap-append" | "message-ingest.jmap-append" | "message-ingest.duplicate" | "message-ingest.error" | "milter.read" | "milter.write" | "milter.action-accept" | "milter.action-discard" | "milter.action-reject" | "milter.action-temp-fail" | "milter.action-reply-code" | "milter.action-connection-failure" | "milter.action-shutdown" | "milter.io-error" | "milter.frame-too-large" | "milter.frame-invalid" | "milter.unexpected-response" | "milter.timeout" | "milter.tls-invalid-name" | "milter.disconnected" | "milter.parse-error" | "mta-hook.action-accept" | "mta-hook.action-discard" | "mta-hook.action-reject" | "mta-hook.action-quarantine" | "mta-hook.error" | "mta-sts.authorized" | "mta-sts.not-authorized" | "mta-sts.policy-fetch" | "mta-sts.policy-not-found" | "mta-sts.policy-fetch-error" | "mta-sts.invalid-policy" | "network.listen-start" | "network.listen-stop" | "network.listen-error" | "network.bind-error" | "network.read-error" | "network.write-error" | "network.flush-error" | "network.accept-error" | "network.split-error" | "network.timeout" | "network.closed" | "network.proxy-error" | "network.set-opt-error" | "outgoing-report.spf-report" | "outgoing-report.spf-rate-limited" | "outgoing-report.dkim-report" | "outgoing-report.dkim-rate-limited" | "outgoing-report.dmarc-report" | "outgoing-report.dmarc-rate-limited" | "outgoing-report.dmarc-aggregate-report" | "outgoing-report.tls-aggregate" | "outgoing-report.http-submission" | "outgoing-report.unauthorized-reporting-address" | "outgoing-report.reporting-address-validation-error" | "outgoing-report.not-found" | "outgoing-report.submission-error" | "outgoing-report.no-recipients-found" | "outgoing-report.locked" | "outgoing-report.max-size-exceeded" | "pop3.connection-start" | "pop3.connection-end" | "pop3.delete" | "pop3.reset" | "pop3.quit" | "pop3.fetch" | "pop3.list" | "pop3.list-message" | "pop3.uidl" | "pop3.uidl-message" | "pop3.stat" | "pop3.noop" | "pop3.capabilities" | "pop3.start-tls" | "pop3.utf8" | "pop3.error" | "pop3.raw-input" | "pop3.raw-output" | "push-subscription.success" | "push-subscription.error" | "push-subscription.not-found" | "queue.started" | "queue.message-queued" | "queue.authenticated-message-queued" | "queue.report-queued" | "queue.dsn-queued" | "queue.autogenerated-queued" | "queue.rescheduled" | "queue.locked" | "queue.blob-not-found" | "queue.rate-limit-exceeded" | "queue.concurrency-limit-exceeded" | "queue.quota-exceeded" | "queue.back-pressure" | "registry.local-read-error" | "registry.local-write-error" | "registry.local-parse-error" | "registry.read-error" | "registry.write-error" | "registry.deserialization-error" | "registry.build-error" | "registry.build-warning" | "registry.not-supported" | "registry.validation-error" | "resource.not-found" | "resource.bad-parameters" | "resource.error" | "resource.download-external" | "resource.application-updated" | "resource.application-unpacked" | "scim.request" | "scim.forbidden" | "scim.conflict" | "scim.error" | "scim.resource-created" | "scim.resource-updated" | "scim.resource-deleted" | "scim.query" | "scim.bulk-processed" | "scim.bulk-aborted" | "scim.rollback-failed" | "scim.attribute-ignored" | "search-index.manager-started" | "search-index.partitions-acquired" | "search-index.partition-locked" | "search-index.partition-retry" | "search-index.batch-indexed" | "search-index.document-ignored" | "search-index.document-truncated" | "search-index.metadata-not-found" | "security.authentication-ban" | "security.abuse-ban" | "security.scan-ban" | "security.loiter-ban" | "security.ip-blocked" | "security.ip-block-expired" | "security.ip-allow-expired" | "security.ip-unauthorized" | "security.unauthorized" | "server.startup" | "server.shutdown" | "server.startup-error" | "server.thread-error" | "server.licensing" | "server.recovery-mode" | "server.bootstrap-mode" | "sieve.action-accept" | "sieve.action-accept-replace" | "sieve.action-discard" | "sieve.action-reject" | "sieve.send-message" | "sieve.message-too-large" | "sieve.script-not-found" | "sieve.list-not-found" | "sieve.runtime-error" | "sieve.unexpected-error" | "sieve.not-supported" | "sieve.quota-exceeded" | "smtp.connection-start" | "smtp.connection-end" | "smtp.error" | "smtp.id-not-found" | "smtp.concurrency-limit-exceeded" | "smtp.transfer-limit-exceeded" | "smtp.rate-limit-exceeded" | "smtp.time-limit-exceeded" | "smtp.message-parse-failed" | "smtp.message-too-large" | "smtp.loop-detected" | "smtp.multiple-from-domains" | "smtp.dkim-pass" | "smtp.dkim-fail" | "smtp.dkim2-pass" | "smtp.dkim2-fail" | "smtp.dkim2-dsn-rejected" | "smtp.arc-pass" | "smtp.arc-fail" | "smtp.spf-ehlo-pass" | "smtp.spf-ehlo-fail" | "smtp.spf-from-pass" | "smtp.spf-from-fail" | "smtp.dmarc-pass" | "smtp.dmarc-fail" | "smtp.iprev-pass" | "smtp.iprev-fail" | "smtp.too-many-messages" | "smtp.ehlo" | "smtp.invalid-ehlo" | "smtp.did-not-say-ehlo" | "smtp.ehlo-expected" | "smtp.lhlo-expected" | "smtp.mail-from-unauthenticated" | "smtp.mail-from-unauthorized" | "smtp.mail-from-not-allowed" | "smtp.mail-from-rewritten" | "smtp.mail-from-missing" | "smtp.mail-from" | "smtp.multiple-mail-from" | "smtp.mailbox-does-not-exist" | "smtp.relay-not-allowed" | "smtp.rcpt-to" | "smtp.rcpt-to-duplicate" | "smtp.rcpt-to-rewritten" | "smtp.rcpt-to-missing" | "smtp.rcpt-to-greylisted" | "smtp.too-many-recipients" | "smtp.too-many-invalid-rcpt" | "smtp.raw-input" | "smtp.raw-output" | "smtp.missing-local-hostname" | "smtp.vrfy" | "smtp.vrfy-not-found" | "smtp.vrfy-disabled" | "smtp.expn" | "smtp.expn-not-found" | "smtp.expn-disabled" | "smtp.require-tls-disabled" | "smtp.deliver-by-disabled" | "smtp.deliver-by-invalid" | "smtp.future-release-disabled" | "smtp.future-release-invalid" | "smtp.mt-priority-disabled" | "smtp.mt-priority-invalid" | "smtp.dsn-disabled" | "smtp.auth-not-allowed" | "smtp.auth-mechanism-not-supported" | "smtp.auth-exchange-too-long" | "smtp.already-authenticated" | "smtp.noop" | "smtp.start-tls" | "smtp.start-tls-unavailable" | "smtp.start-tls-already" | "smtp.rset" | "smtp.quit" | "smtp.help" | "smtp.command-not-implemented" | "smtp.invalid-command" | "smtp.invalid-sender-address" | "smtp.invalid-recipient-address" | "smtp.invalid-parameter" | "smtp.unsupported-parameter" | "smtp.syntax-error" | "smtp.request-too-large" | "spam.pyzor" | "spam.pyzor-error" | "spam.dnsbl" | "spam.dnsbl-error" | "spam.train-started" | "spam.train-completed" | "spam.train-sample-added" | "spam.train-sample-not-found" | "spam.classify" | "spam.model-loaded" | "spam.model-not-ready" | "spam.model-not-found" | "spam.rules-updated" | "spf.pass" | "spf.fail" | "spf.soft-fail" | "spf.neutral" | "spf.temp-error" | "spf.perm-error" | "spf.none" | "store.assert-value-failed" | "store.foundationdb-error" | "store.foundationdb-cluster-opened" | "store.mysql-error" | "store.postgresql-error" | "store.rocksdb-error" | "store.sqlite-error" | "store.ldap-error" | "store.elasticsearch-error" | "store.meilisearch-error" | "store.redis-error" | "store.keep-error" | "store.s3-error" | "store.azure-error" | "store.filesystem-error" | "store.pool-error" | "store.data-corruption" | "store.decompress-error" | "store.decrypt-error" | "store.deserialize-error" | "store.not-found" | "store.not-configured" | "store.not-supported" | "store.unexpected-error" | "store.crypto-error" | "store.http-store-error" | "store.blob-missing-marker" | "store.data-write" | "store.data-iterate" | "store.blob-read" | "store.blob-write" | "store.blob-delete" | "store.sql-query" | "store.ldap-query" | "store.ldap-warning" | "store.http-store-fetch" | "store.auto-expunge" | "store.blob-store-purged" | "store.blob-store-recoded" | "store.data-store-purged" | "task-manager.task-acquired" | "task-manager.task-queued" | "task-manager.task-scheduled" | "task-manager.task-locked" | "task-manager.task-ignored" | "task-manager.task-failed" | "task-manager.task-retry" | "task-manager.task-stalled" | "task-manager.task-expired" | "task-manager.blob-not-found" | "task-manager.metadata-not-found" | "task-manager.scheduler-started" | "task-manager.manager-started" | "telemetry.alert-event" | "telemetry.alert-message" | "telemetry.log-error" | "telemetry.webhook-error" | "telemetry.otel-exporter-error" | "telemetry.otel-metrics-exporter-error" | "telemetry.prometheus-exporter-error" | "telemetry.journal-error" | "telemetry.events-dropped" | "telemetry.metrics-collected" | "telemetry.metrics-stored" | "telemetry.metrics-pushed" | "tls.handshake" | "tls.handshake-error" | "tls.not-configured" | "tls.certificate-not-found" | "tls.no-certificates-available" | "tls.multiple-certificates-available" | "tls.expired-certificate-removed" | "tls-rpt.record-fetch" | "tls-rpt.record-fetch-error" | "tls-rpt.record-not-found" | "web-dav.propfind" | "web-dav.proppatch" | "web-dav.get" | "web-dav.head" | "web-dav.report" | "web-dav.mkcol" | "web-dav.mkcalendar" | "web-dav.delete" | "web-dav.put" | "web-dav.post" | "web-dav.patch" | "web-dav.copy" | "web-dav.move" | "web-dav.lock" | "web-dav.unlock" | "web-dav.acl" | "web-dav.options" | "web-dav.error";
+
+export type FailureReportingOption = "all" | "any" | "dkimFailure" | "spfFailure";
 
 export type HeaderProtection = "none" | "noConfidentiality" | "baseline";
 
 export type Locale = "en-US" | "aa-DJ" | "aa-ER" | "ssy-ER" | "aa-ET" | "af-ZA" | "agr-PE" | "ak-GH" | "am-ET" | "an-ES" | "anp-IN" | "ar-AE" | "ar-BH" | "ar-DZ" | "ar-EG" | "ar-IN" | "ar-IQ" | "ar-JO" | "ar-KW" | "ar-LB" | "ar-LY" | "ar-MA" | "ar-OM" | "ar-QA" | "ar-SA" | "ar-SD" | "ar-SS" | "ar-SY" | "ar-TN" | "ar-YE" | "as-IN" | "ast-ES" | "ayc-PE" | "az-AZ" | "az-IR" | "be-BY" | "be-Latn-BY" | "bem-ZM" | "ber-DZ" | "ber-MA" | "bg-BG" | "bhb-IN" | "bho-IN" | "bho-NP" | "bi-VU" | "bn-BD" | "bn-IN" | "bo-CN" | "bo-IN" | "br-FR" | "es-419" | "brx-IN" | "bs-BA" | "byn-ER" | "ca-AD" | "ca-ES" | "en-150" | "ca-ES-valencia" | "ca-FR" | "ca-IT" | "ce-RU" | "chr-US" | "cmn-TW" | "crh-UA" | "cs-CZ" | "csb-PL" | "cv-RU" | "cy-GB" | "da-DK" | "de-AT" | "de-BE" | "en-001" | "de-CH" | "de-DE" | "de-IT" | "de-LI" | "de-LU" | "ar-001" | "doi-IN" | "dsb-DE" | "dv-MV" | "dz-BT" | "el-CY" | "el-GR" | "en-AG" | "en-AU" | "en-BW" | "en-CA" | "en-DK" | "en-GB" | "en-HK" | "en-IE" | "en-IL" | "en-IN" | "en-NG" | "en-NZ" | "en-PH" | "en-SC" | "en-SG" | "en-ZA" | "en-ZM" | "en-ZW" | "eo" | "es-AR" | "es-BO" | "es-CL" | "es-CO" | "es-CR" | "es-CU" | "es-DO" | "es-EC" | "es-ES" | "es-GT" | "es-HN" | "es-MX" | "es-NI" | "es-PA" | "es-PE" | "es-PR" | "es-PY" | "es-SV" | "es-US" | "es-UY" | "es-VE" | "et-EE" | "eu-ES" | "zh-Hans" | "fa-IR" | "ff-SN" | "fi-FI" | "fil-PH" | "fo-FO" | "fr-BE" | "fr-CA" | "fr-CH" | "fr-FR" | "fr-LU" | "zh-Hant" | "fur-IT" | "fy-DE" | "fy-NL" | "ga-IE" | "zh-Hant-HK" | "gd-GB" | "gez-ER" | "sr-Latn-BA" | "gez-ET" | "sr-Latn-ME" | "gl-ES" | "az-Latn-AZ" | "gu-IN" | "gv-GB" | "ha-NG" | "hak-TW" | "he-IL" | "hi-IN" | "hif-FJ" | "hne-IN" | "hr-HR" | "hsb-DE" | "ht-HT" | "hu-HU" | "hy-AM" | "ia-FR" | "id-ID" | "ig-NG" | "ik-CA" | "is-IS" | "it-CH" | "it-IT" | "iu-CA" | "ja-JP" | "ka-GE" | "kab-DZ" | "kk-KZ" | "kl-GL" | "km-KH" | "kn-IN" | "ko-KR" | "kok-IN" | "ks-IN" | "ks-Deva-IN" | "ku-TR" | "kw-GB" | "ky-KG" | "lb-LU" | "lg-UG" | "li-BE" | "li-NL" | "lij-IT" | "ln-CD" | "lo-LA" | "lt-LT" | "lv-LV" | "lzh-TW" | "mag-IN" | "mai-IN" | "mai-NP" | "mfe-MU" | "mg-MG" | "mhr-RU" | "mi-NZ" | "miq-NI" | "mjw-IN" | "mk-MK" | "ml-IN" | "mn-MN" | "mni-IN" | "mnw-MM" | "mr-IN" | "ms-MY" | "mt-MT" | "my-MM" | "nan-TW" | "nan-Latn-TW" | "nb-NO" | "nds-DE" | "nds-NL" | "ne-NP" | "nhn-MX" | "niu-NU" | "niu-NZ" | "nl-AW" | "nl-BE" | "nl-NL" | "nn-NO" | "nr-ZA" | "nso-ZA" | "oc-FR" | "om-ET" | "om-KE" | "or-IN" | "os-RU" | "pa-IN" | "pa-PK" | "pap-AW" | "pap-CW" | "pl-PL" | "ps-AF" | "pt-BR" | "pt-PT" | "quz-PE" | "raj-IN" | "ro-RO" | "ru-RU" | "ru-UA" | "rw-RW" | "sa-IN" | "sah-RU" | "sat-IN" | "sc-IT" | "sd-IN" | "sd-Deva-IN" | "se-NO" | "sgs-LT" | "shn-MM" | "shs-CA" | "si-LK" | "sid-ET" | "sk-SK" | "sl-SI" | "sm-WS" | "so-DJ" | "so-ET" | "so-KE" | "so-SO" | "sq-AL" | "sq-MK" | "sr-ME" | "sr-RS" | "sr-Latn-RS" | "ss-ZA" | "st-ZA" | "sv-FI" | "sv-SE" | "sw-KE" | "sw-TZ" | "szl-PL" | "ta-IN" | "ta-LK" | "tcy-IN" | "te-IN" | "tg-TJ" | "th-TH" | "the-NP" | "ti-ER" | "ti-ET" | "tig-ER" | "tk-TM" | "tl-PH" | "tn-ZA" | "to-TO" | "tpi-PG" | "tr-CY" | "tr-TR" | "ts-ZA" | "tt-RU" | "tt-Latn-RU" | "ug-CN" | "uk-UA" | "unm-US" | "ur-IN" | "ur-PK" | "uz-UZ" | "uz-Cyrl-UZ" | "ve-ZA" | "vi-VN" | "wa-BE" | "uz-Latn-UZ" | "wae-CH" | "wal-ET" | "wo-SN" | "xh-ZA" | "yi-US" | "yo-NG" | "yue-HK" | "yuw-PG" | "zh-CN" | "zh-HK" | "zh-SG" | "zh-TW" | "zu-ZA";
 
 export type MessageFlag = "authenticated" | "unauthenticated" | "unauthenticatedDmarc" | "dsn" | "report" | "autogenerated";
+
+export type ModelSize = "16" | "17" | "18" | "19" | "20" | "21" | "22" | "23" | "24" | "25" | "26" | "27" | "28";
 
 export type PasskeyAlgorithm = "es256" | "ed25519" | "rs256";
 
@@ -38,9 +64,19 @@ export type RecipientFlag = "dsnSent" | "spamPayload";
 
 export type ResourceKind = "room" | "equipment";
 
+export type SpfAuthResult = "none" | "neutral" | "pass" | "fail" | "softFail" | "tempError" | "permError";
+
+export type SpfDomainScope = "helo" | "mailFrom" | "unspecified";
+
 export type StorageQuota = "maxEmails" | "maxMailboxes" | "maxEmailSubmissions" | "maxEmailIdentities" | "maxParticipantIdentities" | "maxSieveScripts" | "maxPushSubscriptions" | "maxCalendars" | "maxCalendarEvents" | "maxCalendarEventNotifications" | "maxAddressBooks" | "maxContactCards" | "maxFiles" | "maxFolders" | "maxMaskedAddresses" | "maxAppPasswords" | "maxApiKeys" | "maxPublicKeys" | "maxDiskQuota" | "maxPasskeys";
 
 export type TimeZone = "Africa/Abidjan" | "Africa/Accra" | "Africa/Addis_Ababa" | "Africa/Algiers" | "Africa/Asmara" | "Africa/Asmera" | "Africa/Bamako" | "Africa/Bangui" | "Africa/Banjul" | "Africa/Bissau" | "Africa/Blantyre" | "Africa/Brazzaville" | "Africa/Bujumbura" | "Africa/Cairo" | "Africa/Casablanca" | "Africa/Ceuta" | "Africa/Conakry" | "Africa/Dakar" | "Africa/Dar_es_Salaam" | "Africa/Djibouti" | "Africa/Douala" | "Africa/El_Aaiun" | "Africa/Freetown" | "Africa/Gaborone" | "Africa/Harare" | "Africa/Johannesburg" | "Africa/Juba" | "Africa/Kampala" | "Africa/Khartoum" | "Africa/Kigali" | "Africa/Kinshasa" | "Africa/Lagos" | "Africa/Libreville" | "Africa/Lome" | "Africa/Luanda" | "Africa/Lubumbashi" | "Africa/Lusaka" | "Africa/Malabo" | "Africa/Maputo" | "Africa/Maseru" | "Africa/Mbabane" | "Africa/Mogadishu" | "Africa/Monrovia" | "Africa/Nairobi" | "Africa/Ndjamena" | "Africa/Niamey" | "Africa/Nouakchott" | "Africa/Ouagadougou" | "Africa/Porto-Novo" | "Africa/Sao_Tome" | "Africa/Timbuktu" | "Africa/Tripoli" | "Africa/Tunis" | "Africa/Windhoek" | "America/Adak" | "America/Anchorage" | "America/Anguilla" | "America/Antigua" | "America/Araguaina" | "America/Argentina/Buenos_Aires" | "America/Argentina/Catamarca" | "America/Argentina/ComodRivadavia" | "America/Argentina/Cordoba" | "America/Argentina/Jujuy" | "America/Argentina/La_Rioja" | "America/Argentina/Mendoza" | "America/Argentina/Rio_Gallegos" | "America/Argentina/Salta" | "America/Argentina/San_Juan" | "America/Argentina/San_Luis" | "America/Argentina/Tucuman" | "America/Argentina/Ushuaia" | "America/Aruba" | "America/Asuncion" | "America/Atikokan" | "America/Atka" | "America/Bahia" | "America/Bahia_Banderas" | "America/Barbados" | "America/Belem" | "America/Belize" | "America/Blanc-Sablon" | "America/Boa_Vista" | "America/Bogota" | "America/Boise" | "America/Buenos_Aires" | "America/Cambridge_Bay" | "America/Campo_Grande" | "America/Cancun" | "America/Caracas" | "America/Catamarca" | "America/Cayenne" | "America/Cayman" | "America/Chicago" | "America/Chihuahua" | "America/Ciudad_Juarez" | "America/Coral_Harbour" | "America/Cordoba" | "America/Costa_Rica" | "America/Coyhaique" | "America/Creston" | "America/Cuiaba" | "America/Curacao" | "America/Danmarkshavn" | "America/Dawson" | "America/Dawson_Creek" | "America/Denver" | "America/Detroit" | "America/Dominica" | "America/Edmonton" | "America/Eirunepe" | "America/El_Salvador" | "America/Ensenada" | "America/Fort_Nelson" | "America/Fort_Wayne" | "America/Fortaleza" | "America/Glace_Bay" | "America/Godthab" | "America/Goose_Bay" | "America/Grand_Turk" | "America/Grenada" | "America/Guadeloupe" | "America/Guatemala" | "America/Guayaquil" | "America/Guyana" | "America/Halifax" | "America/Havana" | "America/Hermosillo" | "America/Indiana/Indianapolis" | "America/Indiana/Knox" | "America/Indiana/Marengo" | "America/Indiana/Petersburg" | "America/Indiana/Tell_City" | "America/Indiana/Vevay" | "America/Indiana/Vincennes" | "America/Indiana/Winamac" | "America/Indianapolis" | "America/Inuvik" | "America/Iqaluit" | "America/Jamaica" | "America/Jujuy" | "America/Juneau" | "America/Kentucky/Louisville" | "America/Kentucky/Monticello" | "America/Knox_IN" | "America/Kralendijk" | "America/La_Paz" | "America/Lima" | "America/Los_Angeles" | "America/Louisville" | "America/Lower_Princes" | "America/Maceio" | "America/Managua" | "America/Manaus" | "America/Marigot" | "America/Martinique" | "America/Matamoros" | "America/Mazatlan" | "America/Mendoza" | "America/Menominee" | "America/Merida" | "America/Metlakatla" | "America/Mexico_City" | "America/Miquelon" | "America/Moncton" | "America/Monterrey" | "America/Montevideo" | "America/Montreal" | "America/Montserrat" | "America/Nassau" | "America/New_York" | "America/Nipigon" | "America/Nome" | "America/Noronha" | "America/North_Dakota/Beulah" | "America/North_Dakota/Center" | "America/North_Dakota/New_Salem" | "America/Nuuk" | "America/Ojinaga" | "America/Panama" | "America/Pangnirtung" | "America/Paramaribo" | "America/Phoenix" | "America/Port-au-Prince" | "America/Port_of_Spain" | "America/Porto_Acre" | "America/Porto_Velho" | "America/Puerto_Rico" | "America/Punta_Arenas" | "America/Rainy_River" | "America/Rankin_Inlet" | "America/Recife" | "America/Regina" | "America/Resolute" | "America/Rio_Branco" | "America/Rosario" | "America/Santa_Isabel" | "America/Santarem" | "America/Santiago" | "America/Santo_Domingo" | "America/Sao_Paulo" | "America/Scoresbysund" | "America/Shiprock" | "America/Sitka" | "America/St_Barthelemy" | "America/St_Johns" | "America/St_Kitts" | "America/St_Lucia" | "America/St_Thomas" | "America/St_Vincent" | "America/Swift_Current" | "America/Tegucigalpa" | "America/Thule" | "America/Thunder_Bay" | "America/Tijuana" | "America/Toronto" | "America/Tortola" | "America/Vancouver" | "America/Virgin" | "America/Whitehorse" | "America/Winnipeg" | "America/Yakutat" | "America/Yellowknife" | "Antarctica/Casey" | "Antarctica/Davis" | "Antarctica/DumontDUrville" | "Antarctica/Macquarie" | "Antarctica/Mawson" | "Antarctica/McMurdo" | "Antarctica/Palmer" | "Antarctica/Rothera" | "Antarctica/South_Pole" | "Antarctica/Syowa" | "Antarctica/Troll" | "Antarctica/Vostok" | "Arctic/Longyearbyen" | "Asia/Aden" | "Asia/Almaty" | "Asia/Amman" | "Asia/Anadyr" | "Asia/Aqtau" | "Asia/Aqtobe" | "Asia/Ashgabat" | "Asia/Ashkhabad" | "Asia/Atyrau" | "Asia/Baghdad" | "Asia/Bahrain" | "Asia/Baku" | "Asia/Bangkok" | "Asia/Barnaul" | "Asia/Beirut" | "Asia/Bishkek" | "Asia/Brunei" | "Asia/Calcutta" | "Asia/Chita" | "Asia/Choibalsan" | "Asia/Chongqing" | "Asia/Chungking" | "Asia/Colombo" | "Asia/Dacca" | "Asia/Damascus" | "Asia/Dhaka" | "Asia/Dili" | "Asia/Dubai" | "Asia/Dushanbe" | "Asia/Famagusta" | "Asia/Gaza" | "Asia/Harbin" | "Asia/Hebron" | "Asia/Ho_Chi_Minh" | "Asia/Hong_Kong" | "Asia/Hovd" | "Asia/Irkutsk" | "Asia/Istanbul" | "Asia/Jakarta" | "Asia/Jayapura" | "Asia/Jerusalem" | "Asia/Kabul" | "Asia/Kamchatka" | "Asia/Karachi" | "Asia/Kashgar" | "Asia/Kathmandu" | "Asia/Katmandu" | "Asia/Khandyga" | "Asia/Kolkata" | "Asia/Krasnoyarsk" | "Asia/Kuala_Lumpur" | "Asia/Kuching" | "Asia/Kuwait" | "Asia/Macao" | "Asia/Macau" | "Asia/Magadan" | "Asia/Makassar" | "Asia/Manila" | "Asia/Muscat" | "Asia/Nicosia" | "Asia/Novokuznetsk" | "Asia/Novosibirsk" | "Asia/Omsk" | "Asia/Oral" | "Asia/Phnom_Penh" | "Asia/Pontianak" | "Asia/Pyongyang" | "Asia/Qatar" | "Asia/Qostanay" | "Asia/Qyzylorda" | "Asia/Rangoon" | "Asia/Riyadh" | "Asia/Saigon" | "Asia/Sakhalin" | "Asia/Samarkand" | "Asia/Seoul" | "Asia/Shanghai" | "Asia/Singapore" | "Asia/Srednekolymsk" | "Asia/Taipei" | "Asia/Tashkent" | "Asia/Tbilisi" | "Asia/Tehran" | "Asia/Tel_Aviv" | "Asia/Thimbu" | "Asia/Thimphu" | "Asia/Tokyo" | "Asia/Tomsk" | "Asia/Ujung_Pandang" | "Asia/Ulaanbaatar" | "Asia/Ulan_Bator" | "Asia/Urumqi" | "Asia/Ust-Nera" | "Asia/Vientiane" | "Asia/Vladivostok" | "Asia/Yakutsk" | "Asia/Yangon" | "Asia/Yekaterinburg" | "Asia/Yerevan" | "Atlantic/Azores" | "Atlantic/Bermuda" | "Atlantic/Canary" | "Atlantic/Cape_Verde" | "Atlantic/Faeroe" | "Atlantic/Faroe" | "Atlantic/Jan_Mayen" | "Atlantic/Madeira" | "Atlantic/Reykjavik" | "Atlantic/South_Georgia" | "Atlantic/St_Helena" | "Atlantic/Stanley" | "Australia/ACT" | "Australia/Adelaide" | "Australia/Brisbane" | "Australia/Broken_Hill" | "Australia/Canberra" | "Australia/Currie" | "Australia/Darwin" | "Australia/Eucla" | "Australia/Hobart" | "Australia/LHI" | "Australia/Lindeman" | "Australia/Lord_Howe" | "Australia/Melbourne" | "Australia/NSW" | "Australia/North" | "Australia/Perth" | "Australia/Queensland" | "Australia/South" | "Australia/Sydney" | "Australia/Tasmania" | "Australia/Victoria" | "Australia/West" | "Australia/Yancowinna" | "Brazil/Acre" | "Brazil/DeNoronha" | "Brazil/East" | "Brazil/West" | "CET" | "CST6CDT" | "Canada/Atlantic" | "Canada/Central" | "Canada/Eastern" | "Canada/Mountain" | "Canada/Newfoundland" | "Canada/Pacific" | "Canada/Saskatchewan" | "Canada/Yukon" | "Chile/Continental" | "Chile/EasterIsland" | "Cuba" | "EET" | "EST" | "EST5EDT" | "Egypt" | "Eire" | "Etc/GMT" | "Etc/GMT+0" | "Etc/GMT+1" | "Etc/GMT+10" | "Etc/GMT+11" | "Etc/GMT+12" | "Etc/GMT+2" | "Etc/GMT+3" | "Etc/GMT+4" | "Etc/GMT+5" | "Etc/GMT+6" | "Etc/GMT+7" | "Etc/GMT+8" | "Etc/GMT+9" | "Etc/GMT-0" | "Etc/GMT-1" | "Etc/GMT-10" | "Etc/GMT-11" | "Etc/GMT-12" | "Etc/GMT-13" | "Etc/GMT-14" | "Etc/GMT-2" | "Etc/GMT-3" | "Etc/GMT-4" | "Etc/GMT-5" | "Etc/GMT-6" | "Etc/GMT-7" | "Etc/GMT-8" | "Etc/GMT-9" | "Etc/GMT0" | "Etc/Greenwich" | "Etc/UCT" | "Etc/UTC" | "Etc/Universal" | "Etc/Zulu" | "Europe/Amsterdam" | "Europe/Andorra" | "Europe/Astrakhan" | "Europe/Athens" | "Europe/Belfast" | "Europe/Belgrade" | "Europe/Berlin" | "Europe/Bratislava" | "Europe/Brussels" | "Europe/Bucharest" | "Europe/Budapest" | "Europe/Busingen" | "Europe/Chisinau" | "Europe/Copenhagen" | "Europe/Dublin" | "Europe/Gibraltar" | "Europe/Guernsey" | "Europe/Helsinki" | "Europe/Isle_of_Man" | "Europe/Istanbul" | "Europe/Jersey" | "Europe/Kaliningrad" | "Europe/Kiev" | "Europe/Kirov" | "Europe/Kyiv" | "Europe/Lisbon" | "Europe/Ljubljana" | "Europe/London" | "Europe/Luxembourg" | "Europe/Madrid" | "Europe/Malta" | "Europe/Mariehamn" | "Europe/Minsk" | "Europe/Monaco" | "Europe/Moscow" | "Europe/Nicosia" | "Europe/Oslo" | "Europe/Paris" | "Europe/Podgorica" | "Europe/Prague" | "Europe/Riga" | "Europe/Rome" | "Europe/Samara" | "Europe/San_Marino" | "Europe/Sarajevo" | "Europe/Saratov" | "Europe/Simferopol" | "Europe/Skopje" | "Europe/Sofia" | "Europe/Stockholm" | "Europe/Tallinn" | "Europe/Tirane" | "Europe/Tiraspol" | "Europe/Ulyanovsk" | "Europe/Uzhgorod" | "Europe/Vaduz" | "Europe/Vatican" | "Europe/Vienna" | "Europe/Vilnius" | "Europe/Volgograd" | "Europe/Warsaw" | "Europe/Zagreb" | "Europe/Zaporozhye" | "Europe/Zurich" | "Factory" | "GB" | "GB-Eire" | "GMT" | "GMT+0" | "GMT-0" | "GMT0" | "Greenwich" | "HST" | "Hongkong" | "Iceland" | "Indian/Antananarivo" | "Indian/Chagos" | "Indian/Christmas" | "Indian/Cocos" | "Indian/Comoro" | "Indian/Kerguelen" | "Indian/Mahe" | "Indian/Maldives" | "Indian/Mauritius" | "Indian/Mayotte" | "Indian/Reunion" | "Iran" | "Israel" | "Jamaica" | "Japan" | "Kwajalein" | "Libya" | "MET" | "MST" | "MST7MDT" | "Mexico/BajaNorte" | "Mexico/BajaSur" | "Mexico/General" | "NZ" | "NZ-CHAT" | "Navajo" | "PRC" | "PST8PDT" | "Pacific/Apia" | "Pacific/Auckland" | "Pacific/Bougainville" | "Pacific/Chatham" | "Pacific/Chuuk" | "Pacific/Easter" | "Pacific/Efate" | "Pacific/Enderbury" | "Pacific/Fakaofo" | "Pacific/Fiji" | "Pacific/Funafuti" | "Pacific/Galapagos" | "Pacific/Gambier" | "Pacific/Guadalcanal" | "Pacific/Guam" | "Pacific/Honolulu" | "Pacific/Johnston" | "Pacific/Kanton" | "Pacific/Kiritimati" | "Pacific/Kosrae" | "Pacific/Kwajalein" | "Pacific/Majuro" | "Pacific/Marquesas" | "Pacific/Midway" | "Pacific/Nauru" | "Pacific/Niue" | "Pacific/Norfolk" | "Pacific/Noumea" | "Pacific/Pago_Pago" | "Pacific/Palau" | "Pacific/Pitcairn" | "Pacific/Pohnpei" | "Pacific/Ponape" | "Pacific/Port_Moresby" | "Pacific/Rarotonga" | "Pacific/Saipan" | "Pacific/Samoa" | "Pacific/Tahiti" | "Pacific/Tarawa" | "Pacific/Tongatapu" | "Pacific/Truk" | "Pacific/Wake" | "Pacific/Wallis" | "Pacific/Yap" | "Poland" | "Portugal" | "ROC" | "ROK" | "Singapore" | "Turkey" | "UCT" | "US/Alaska" | "US/Aleutian" | "US/Arizona" | "US/Central" | "US/East-Indiana" | "US/Eastern" | "US/Hawaii" | "US/Indiana-Starke" | "US/Michigan" | "US/Mountain" | "US/Pacific" | "US/Samoa" | "UTC" | "Universal" | "W-SU" | "WET" | "Zulu";
+
+export type TlsPolicyType = "tlsa" | "sts" | "noPolicyFound" | "other";
+
+export type TlsResultType = "startTlsNotSupported" | "certificateHostMismatch" | "certificateExpired" | "certificateNotTrusted" | "validationFailure" | "tlsaInvalid" | "dnssecInvalid" | "daneRequired" | "stsPolicyFetchError" | "stsPolicyInvalid" | "stsWebpkiInvalid" | "other";
+
+export type TracingLevel = "error" | "warn" | "info" | "debug" | "trace";
 
 export type Account =
   | ({ "@type": "User" } & UserAccount)
@@ -51,6 +87,84 @@ export type AccountInput =
   | ({ "@type": "User" } & UserAccountInput)
   | ({ "@type": "Group" } & GroupAccountInput)
   | ({ "@type": "Resource" } & ResourceAccountInput);
+
+export interface AcmeProvider {
+  /** The prefix for hashed account URIs advertised by the ACME server in its directory, used to build DNS-PERSIST-01 validation records. */
+  accountHashPrefix: string | null;
+  /** The account key used to authenticate with the ACME provider. */
+  accountKey: string;
+  /** The account URI returned by the ACME server after registration. Used for CAA record accounturi binding. */
+  accountUri: string;
+  /** The CAA issuer domain names advertised by the ACME server in its directory, published in CAA issue records. */
+  caaIdentities: Record<string, true>;
+  /** The ACME challenge type used to validate domain ownership */
+  challengeType: AcmeChallengeType;
+  /** Contact email address, which is used for important communications regarding your ACME account and certificates */
+  contact: Record<string, true>;
+  /** A name for this provider, used to identify it when selecting it for a domain */
+  description: string;
+  /** The URL of the ACME directory endpoint */
+  directory: string;
+  /** The External Account Binding (EAB) HMAC key */
+  eabHmacKey: string | null;
+  /** The External Account Binding (EAB) key ID */
+  eabKeyId: string | null;
+  /** The issuer domain names advertised by the ACME server in its directory for DNS-PERSIST-01 validation records. */
+  issuerDomainNames: Record<string, true>;
+  /** Identifier for the tenant this ACME provider belongs to */
+  memberTenantId: Id | null;
+  /** Preferred certificate chain to use when multiple chains are available */
+  preferredChain: string | null;
+  /** How long before expiration the certificate should be renewed */
+  renewBefore: AcmeRenewBefore;
+  /** Whether to reuse the existing private key when renewing a certificate */
+  reuseKey: boolean;
+}
+
+export interface AcmeProviderInput {
+  /** The ACME challenge type used to validate domain ownership */
+  challengeType?: AcmeChallengeType;
+  /** Contact email address, which is used for important communications regarding your ACME account and certificates */
+  contact?: Record<string, true>;
+  /** A name for this provider, used to identify it when selecting it for a domain */
+  description?: string;
+  /** The URL of the ACME directory endpoint */
+  directory?: string;
+  /** The External Account Binding (EAB) HMAC key */
+  eabHmacKey?: string | null;
+  /** The External Account Binding (EAB) key ID */
+  eabKeyId?: string | null;
+  /** Identifier for the tenant this ACME provider belongs to */
+  memberTenantId?: Id | null;
+  /** Preferred certificate chain to use when multiple chains are available */
+  preferredChain?: string | null;
+  /** How long before expiration the certificate should be renewed */
+  renewBefore?: AcmeRenewBefore;
+  /** Whether to reuse the existing private key when renewing a certificate */
+  reuseKey?: boolean;
+}
+
+export interface AllowedIp {
+  /** The IP address or mask to allow */
+  address: string;
+  /** The date and time when this IP address was allowed */
+  createdAt: string;
+  /** The date and time when this IP address allowance will expire */
+  expiresAt: string | null;
+  /** The reason for allowing this IP address */
+  reason: string | null;
+}
+
+export interface AllowedIpInput {
+  /** The IP address or mask to allow */
+  address?: string;
+  /** The date and time when this IP address was allowed */
+  createdAt?: string;
+  /** The date and time when this IP address allowance will expire */
+  expiresAt?: string | null;
+  /** The reason for allowing this IP address */
+  reason?: string | null;
+}
 
 export interface ApiKey {
   /** List of allowed IP addresses or CIDR ranges for this credential */
@@ -128,6 +242,58 @@ export interface AutomaticBookingInput {
   bookingWindow?: number | null;
   /** Longest booking accepted */
   maxDuration?: number | null;
+}
+
+export interface BlockedIp {
+  /** The IP address or mask to block */
+  address: string;
+  /** The date and time when this IP address was blocked */
+  createdAt: string;
+  /** The date and time when this IP address block will expire */
+  expiresAt: string | null;
+  /** The reason for blocking this IP address */
+  reason: BlockReason;
+}
+
+export interface BlockedIpInput {
+  /** The IP address or mask to block */
+  address?: string;
+  /** The date and time when this IP address block will expire */
+  expiresAt?: string | null;
+  /** The reason for blocking this IP address */
+  reason?: BlockReason;
+}
+
+export interface BlockedSender {
+  /** Email address, or a domain written as @example.org, which also covers its subdomains */
+  address: string;
+}
+
+export interface BlockedSenderInput {
+  /** Email address, or a domain written as @example.org, which also covers its subdomains */
+  address?: string;
+}
+
+export interface Certificate {
+  /** TLS certificate in PEM format */
+  certificate: PublicText;
+  /** Certificate issuer */
+  issuer: string;
+  /** Expiration date of the certificate */
+  notValidAfter: string;
+  /** Issuance date of the certificate */
+  notValidBefore: string;
+  /** Private key in PEM format */
+  privateKey: SecretText;
+  /** Subject Alternative Names (SAN) for the certificate */
+  subjectAlternativeNames: Record<string, true>;
+}
+
+export interface CertificateInput {
+  /** TLS certificate in PEM format */
+  certificate?: PublicTextInput;
+  /** Private key in PEM format */
+  privateKey?: SecretTextInput;
 }
 
 export type CertificateManagement =
@@ -380,6 +546,286 @@ export type DkimSignatureInput =
   | ({ "@type": "Dkim2RsaSha256" } & Dkim2SignatureInput)
   | ({ "@type": "Dkim2MlDsa44" } & Dkim2SignatureInput);
 
+export interface DmarcDkimResult {
+  /** Domain that signed the message */
+  domain: string;
+  /** Human-readable explanation of the result */
+  humanResult: string | null;
+  /** DKIM verification result */
+  result: DkimAuthResult;
+  /** DKIM selector used for signing */
+  selector: string;
+}
+
+export interface DmarcDkimResultInput {
+  /** Domain that signed the message */
+  domain?: string;
+  /** Human-readable explanation of the result */
+  humanResult?: string | null;
+  /** DKIM verification result */
+  result?: DkimAuthResult;
+  /** DKIM selector used for signing */
+  selector?: string;
+}
+
+export interface DmarcExtension {
+  /** Extension content or value */
+  definition: string;
+  /** Extension identifier */
+  name: string;
+}
+
+export interface DmarcExtensionInput {
+  /** Extension content or value */
+  definition?: string;
+  /** Extension identifier */
+  name?: string;
+}
+
+export interface DmarcExternalReport {
+  /** When the report is scheduled to be deleted */
+  expiresAt: string;
+  /** Email address of the report sender */
+  from: string;
+  /** Identifier for the tenant this report belongs to */
+  memberTenantId: Id | null;
+  /** When the report email was received */
+  receivedAt: string;
+  /** DMARC report content */
+  report: DmarcReport;
+  /** Subject line of the report email */
+  subject: string;
+  /** List of recipient email addresses */
+  to: Record<string, true>;
+}
+
+export interface DmarcExternalReportInput {
+  /** When the report is scheduled to be deleted */
+  expiresAt?: string;
+  /** Email address of the report sender */
+  from?: string;
+  /** Identifier for the tenant this report belongs to */
+  memberTenantId?: Id | null;
+  /** When the report email was received */
+  receivedAt?: string;
+  /** DMARC report content */
+  report?: DmarcReportInput;
+  /** Subject line of the report email */
+  subject?: string;
+  /** List of recipient email addresses */
+  to?: Record<string, true>;
+}
+
+export interface DmarcInternalReport {
+  /** When the report was created */
+  createdAt: string;
+  /** When the report is scheduled to be delivered */
+  deliverAt: string;
+  /** Domain this report is associated with */
+  domain: string;
+  /** Identifier for the DMARC policy that generated this report */
+  policyIdentifier: number;
+  /** DMARC report content */
+  report: DmarcReport;
+  /** Reporting email addresses from the DMARC policy */
+  rua: Record<string, true>;
+}
+
+export interface DmarcInternalReportInput {
+  /** When the report was created */
+  createdAt?: string;
+  /** When the report is scheduled to be delivered */
+  deliverAt?: string;
+  /** Domain this report is associated with */
+  domain?: string;
+  /** Identifier for the DMARC policy that generated this report */
+  policyIdentifier?: number;
+  /** DMARC report content */
+  report?: DmarcReportInput;
+  /** Reporting email addresses from the DMARC policy */
+  rua?: Record<string, true>;
+}
+
+export interface DmarcPolicyOverrideReason {
+  /** Additional explanation for the override */
+  comment: string | null;
+  /** Type of policy override applied */
+  overrideType: DmarcPolicyOverride;
+}
+
+export interface DmarcPolicyOverrideReasonInput {
+  /** Additional explanation for the override */
+  comment?: string | null;
+  /** Type of policy override applied */
+  overrideType?: DmarcPolicyOverride;
+}
+
+export interface DmarcReport {
+  /** End of the reporting period */
+  dateRangeEnd: string;
+  /** Start of the reporting period */
+  dateRangeStart: string;
+  /** Contact email address of the reporting organization */
+  email: string;
+  /** Errors encountered during report generation */
+  errors: Record<string, true>;
+  /** Custom vendor-specific extensions to the report */
+  extensions: Record<string, DmarcExtension>;
+  /** Additional contact information for the reporting organization */
+  extraContactInfo: string | null;
+  /** Name and version of the software that generated the report */
+  generator: string | null;
+  /** Name of the organization that generated the report */
+  orgName: string;
+  /** DKIM alignment mode specified in the policy */
+  policyAdkim: DmarcAlignment;
+  /** SPF alignment mode specified in the policy */
+  policyAspf: DmarcAlignment;
+  /** Method used to discover the DMARC policy record */
+  policyDiscoveryMethod: DmarcDiscovery;
+  /** Requested handling policy for failing messages */
+  policyDisposition: DmarcDisposition;
+  /** Domain for which the DMARC policy is published */
+  policyDomain: string;
+  /** Conditions under which failure reports should be generated */
+  policyFailureReportingOptions: Partial<Record<FailureReportingOption, true>>;
+  /** Requested handling policy for failing messages from non-existent subdomains */
+  policyNp: DmarcDisposition;
+  /** Requested handling policy for failing messages from subdomains */
+  policySubdomainDisposition: DmarcDisposition;
+  /** Whether the policy is in testing mode */
+  policyTestingMode: boolean;
+  /** Version of the published DMARC policy */
+  policyVersion: string | null;
+  /** Aggregated authentication results grouped by source */
+  records: Record<string, DmarcReportRecord>;
+  /** Unique identifier for this report */
+  reportId: string;
+  /** DMARC report format version */
+  version: number;
+}
+
+export interface DmarcReportInput {
+  /** End of the reporting period */
+  dateRangeEnd?: string;
+  /** Start of the reporting period */
+  dateRangeStart?: string;
+  /** Contact email address of the reporting organization */
+  email?: string;
+  /** Errors encountered during report generation */
+  errors?: Record<string, true>;
+  /** Custom vendor-specific extensions to the report */
+  extensions?: Record<string, DmarcExtensionInput>;
+  /** Additional contact information for the reporting organization */
+  extraContactInfo?: string | null;
+  /** Name and version of the software that generated the report */
+  generator?: string | null;
+  /** Name of the organization that generated the report */
+  orgName?: string;
+  /** DKIM alignment mode specified in the policy */
+  policyAdkim?: DmarcAlignment;
+  /** SPF alignment mode specified in the policy */
+  policyAspf?: DmarcAlignment;
+  /** Method used to discover the DMARC policy record */
+  policyDiscoveryMethod?: DmarcDiscovery;
+  /** Requested handling policy for failing messages */
+  policyDisposition?: DmarcDisposition;
+  /** Domain for which the DMARC policy is published */
+  policyDomain?: string;
+  /** Conditions under which failure reports should be generated */
+  policyFailureReportingOptions?: Partial<Record<FailureReportingOption, true>>;
+  /** Requested handling policy for failing messages from non-existent subdomains */
+  policyNp?: DmarcDisposition;
+  /** Requested handling policy for failing messages from subdomains */
+  policySubdomainDisposition?: DmarcDisposition;
+  /** Whether the policy is in testing mode */
+  policyTestingMode?: boolean;
+  /** Version of the published DMARC policy */
+  policyVersion?: string | null;
+  /** Aggregated authentication results grouped by source */
+  records?: Record<string, DmarcReportRecordInput>;
+  /** Unique identifier for this report */
+  reportId?: string;
+  /** DMARC report format version */
+  version?: number;
+}
+
+export interface DmarcReportRecord {
+  /** Number of messages from this source matching this result */
+  count: number;
+  /** DKIM authentication results for the messages */
+  dkimResults: Record<string, DmarcDkimResult>;
+  /** Envelope sender domain (MAIL FROM) */
+  envelopeFrom: string;
+  /** Envelope recipient domain */
+  envelopeTo: string | null;
+  /** Action taken on the messages */
+  evaluatedDisposition: DmarcActionDisposition;
+  /** DMARC result based on DKIM authentication */
+  evaluatedDkim: DmarcResult;
+  /** DMARC result based on SPF authentication */
+  evaluatedSpf: DmarcResult;
+  /** Custom vendor-specific extensions to this record */
+  extensions: Record<string, DmarcExtension>;
+  /** Domain from the message From header */
+  headerFrom: string;
+  /** Reasons why the evaluated disposition differs from the published policy */
+  policyOverrideReasons: Record<string, DmarcPolicyOverrideReason>;
+  /** IP address of the sending mail server */
+  sourceIp: string | null;
+  /** SPF authentication results for the messages */
+  spfResults: Record<string, DmarcSpfResult>;
+}
+
+export interface DmarcReportRecordInput {
+  /** Number of messages from this source matching this result */
+  count?: number;
+  /** DKIM authentication results for the messages */
+  dkimResults?: Record<string, DmarcDkimResultInput>;
+  /** Envelope sender domain (MAIL FROM) */
+  envelopeFrom?: string;
+  /** Envelope recipient domain */
+  envelopeTo?: string | null;
+  /** Action taken on the messages */
+  evaluatedDisposition?: DmarcActionDisposition;
+  /** DMARC result based on DKIM authentication */
+  evaluatedDkim?: DmarcResult;
+  /** DMARC result based on SPF authentication */
+  evaluatedSpf?: DmarcResult;
+  /** Custom vendor-specific extensions to this record */
+  extensions?: Record<string, DmarcExtensionInput>;
+  /** Domain from the message From header */
+  headerFrom?: string;
+  /** Reasons why the evaluated disposition differs from the published policy */
+  policyOverrideReasons?: Record<string, DmarcPolicyOverrideReasonInput>;
+  /** IP address of the sending mail server */
+  sourceIp?: string | null;
+  /** SPF authentication results for the messages */
+  spfResults?: Record<string, DmarcSpfResultInput>;
+}
+
+export interface DmarcSpfResult {
+  /** Domain checked for SPF */
+  domain: string;
+  /** Human-readable explanation of the result */
+  humanResult: string | null;
+  /** SPF verification result */
+  result: SpfAuthResult;
+  /** Which identity was checked */
+  scope: SpfDomainScope;
+}
+
+export interface DmarcSpfResultInput {
+  /** Domain checked for SPF */
+  domain?: string;
+  /** Human-readable explanation of the result */
+  humanResult?: string | null;
+  /** SPF verification result */
+  result?: SpfAuthResult;
+  /** Which identity was checked */
+  scope?: SpfDomainScope;
+}
+
 export type DnsManagement =
   | { "@type": "Manual" }
   | ({ "@type": "Automatic" } & DnsManagementProperties);
@@ -560,6 +1006,32 @@ export interface ExpressionMatchInput {
   then?: string;
 }
 
+export interface FtrlParameters {
+  /** The alpha parameter for the FTRL-Proximal algorithm */
+  alpha: number;
+  /** The beta parameter for the FTRL-Proximal algorithm */
+  beta: number;
+  /** The L1 regularization parameter for the FTRL-Proximal algorithm */
+  l1Ratio: number;
+  /** The L2 regularization parameter for the FTRL-Proximal algorithm */
+  l2Ratio: number;
+  /** The number of parameters (2^n) */
+  numFeatures: ModelSize;
+}
+
+export interface FtrlParametersInput {
+  /** The alpha parameter for the FTRL-Proximal algorithm */
+  alpha?: number;
+  /** The beta parameter for the FTRL-Proximal algorithm */
+  beta?: number;
+  /** The L1 regularization parameter for the FTRL-Proximal algorithm */
+  l1Ratio?: number;
+  /** The L2 regularization parameter for the FTRL-Proximal algorithm */
+  l2Ratio?: number;
+  /** The number of parameters (2^n) */
+  numFeatures?: ModelSize;
+}
+
 export interface GroupAccount {
   /** List of email aliases for the group */
   aliases: Record<string, EmailAlias>;
@@ -614,6 +1086,28 @@ export interface GroupAccountInput {
   roles?: RolesInput;
   /** Preferred time zone for the account */
   timeZone?: TimeZone | null;
+}
+
+export interface Log {
+  /** Log message */
+  details: string;
+  /** Event type of the log entry */
+  event: EventType;
+  /** Severity level of the log entry */
+  level: TracingLevel;
+  /** Timestamp of the log entry */
+  timestamp: string;
+}
+
+export interface LogInput {
+  /** Log message */
+  details?: string;
+  /** Event type of the log entry */
+  event?: EventType;
+  /** Severity level of the log entry */
+  level?: TracingLevel;
+  /** Timestamp of the log entry */
+  timestamp?: string;
 }
 
 export interface PasskeyCredential {
@@ -682,6 +1176,26 @@ export interface PermissionsListInput {
   disabledPermissions?: Partial<Record<Permission, true>>;
   /** List of permissions that are explicitly enabled. */
   enabledPermissions?: Partial<Record<Permission, true>>;
+}
+
+export type PublicText =
+  | ({ "@type": "Text" } & PublicTextValue)
+  | ({ "@type": "EnvironmentVariable" } & SecretKeyEnvironmentVariable)
+  | ({ "@type": "File" } & SecretKeyFile);
+
+export type PublicTextInput =
+  | ({ "@type": "Text" } & PublicTextValueInput)
+  | ({ "@type": "EnvironmentVariable" } & SecretKeyEnvironmentVariableInput)
+  | ({ "@type": "File" } & SecretKeyFileInput);
+
+export interface PublicTextValue {
+  /** Text value */
+  value: string;
+}
+
+export interface PublicTextValueInput {
+  /** Text value */
+  value?: string;
 }
 
 export type QueueExpiry =
@@ -892,6 +1406,16 @@ export type RolesInput =
   | { "@type": "Default" }
   | ({ "@type": "Custom" } & CustomRolesInput);
 
+export interface SafeSender {
+  /** Email address, or a domain written as @example.org, which also covers its subdomains */
+  address: string;
+}
+
+export interface SafeSenderInput {
+  /** Email address, or a domain written as @example.org, which also covers its subdomains */
+  address?: string;
+}
+
 export interface SecondaryCredential {
   /** List of allowed IP addresses or CIDR ranges for this credential */
   allowedIps: Record<string, true>;
@@ -982,6 +1506,192 @@ export interface ServerResponseInput {
   responseMessage?: string | null;
 }
 
+export interface SpamClassifier {
+  /** Duration to hold training samples for */
+  holdSamplesFor: number;
+  /** Whether to automatically learn ham messages from senders in the user's address book. */
+  learnHamFromCard: boolean;
+  /** Whether to automatically learn ham messages that are replies to messages sent by the recipient. */
+  learnHamFromReply: boolean;
+  /** Minimum number of distinct DNSBL tags (named with the `RBL_` prefix and scoring above 1.0) that a message classified as spam must receive to be auto-learned as spam. Set to 0 to disable */
+  learnSpamFromRblHits: number;
+  /** Train as spam messages sent to spam trap addresses */
+  learnSpamFromTraps: boolean;
+  /** Minimum number of ham samples required for training */
+  minHamSamples: number;
+  /** Minimum number of spam samples required for training */
+  minSpamSamples: number;
+  /** The spam classifier model to use. */
+  model: SpamClassifierModel;
+  /** The capacity of the training sample reservoir */
+  reservoirCapacity: number;
+  /** How often to train the spam classifier */
+  trainInterval: number | null;
+}
+
+export interface SpamClassifierInput {
+  /** Duration to hold training samples for */
+  holdSamplesFor?: number;
+  /** Whether to automatically learn ham messages from senders in the user's address book. */
+  learnHamFromCard?: boolean;
+  /** Whether to automatically learn ham messages that are replies to messages sent by the recipient. */
+  learnHamFromReply?: boolean;
+  /** Minimum number of distinct DNSBL tags (named with the `RBL_` prefix and scoring above 1.0) that a message classified as spam must receive to be auto-learned as spam. Set to 0 to disable */
+  learnSpamFromRblHits?: number;
+  /** Train as spam messages sent to spam trap addresses */
+  learnSpamFromTraps?: boolean;
+  /** Minimum number of ham samples required for training */
+  minHamSamples?: number;
+  /** Minimum number of spam samples required for training */
+  minSpamSamples?: number;
+  /** The spam classifier model to use. */
+  model?: SpamClassifierModelInput;
+  /** The capacity of the training sample reservoir */
+  reservoirCapacity?: number;
+  /** How often to train the spam classifier */
+  trainInterval?: number | null;
+}
+
+export interface SpamClassifierFtrlCcfh {
+  /** Whether to L2-normalize feature values in the spam classifier */
+  featureL2Normalize: boolean;
+  /** Whether to apply sublinear scaling to feature values in the spam classifier */
+  featureLogScale: boolean;
+  /** Hyperparameters for the indicator features in the FTRL-CCFH model */
+  indicatorParameters: FtrlParameters;
+  /** Hyperparameters for the FTRL-FH model */
+  parameters: FtrlParameters;
+}
+
+export interface SpamClassifierFtrlCcfhInput {
+  /** Whether to L2-normalize feature values in the spam classifier */
+  featureL2Normalize?: boolean;
+  /** Whether to apply sublinear scaling to feature values in the spam classifier */
+  featureLogScale?: boolean;
+  /** Hyperparameters for the indicator features in the FTRL-CCFH model */
+  indicatorParameters?: FtrlParametersInput;
+  /** Hyperparameters for the FTRL-FH model */
+  parameters?: FtrlParametersInput;
+}
+
+export interface SpamClassifierFtrlFh {
+  /** Whether to L2-normalize feature values in the spam classifier */
+  featureL2Normalize: boolean;
+  /** Whether to apply sublinear scaling to feature values in the spam classifier */
+  featureLogScale: boolean;
+  /** Hyperparameters for the FTRL-FH model */
+  parameters: FtrlParameters;
+}
+
+export interface SpamClassifierFtrlFhInput {
+  /** Whether to L2-normalize feature values in the spam classifier */
+  featureL2Normalize?: boolean;
+  /** Whether to apply sublinear scaling to feature values in the spam classifier */
+  featureLogScale?: boolean;
+  /** Hyperparameters for the FTRL-FH model */
+  parameters?: FtrlParametersInput;
+}
+
+export type SpamClassifierModel =
+  | ({ "@type": "FtrlFh" } & SpamClassifierFtrlFh)
+  | ({ "@type": "FtrlCcfh" } & SpamClassifierFtrlCcfh)
+  | { "@type": "Disabled" };
+
+export type SpamClassifierModelInput =
+  | ({ "@type": "FtrlFh" } & SpamClassifierFtrlFhInput)
+  | ({ "@type": "FtrlCcfh" } & SpamClassifierFtrlCcfhInput)
+  | { "@type": "Disabled" };
+
+export interface SpamSettings {
+  /** Whether to enable the spam filter */
+  enable: boolean;
+  /** How long a sender and recipient pair is remembered after its first delivery attempt was deferred. Retries for the same pair within this period are accepted; once it expires, the pair is greylisted again. Only applies to unauthenticated sessions. Disabled when unset. */
+  greylistFor: number | null;
+  /** Maximum amount of text analysed from each non-body text part, such as text attachments */
+  maxAttachmentText: number;
+  /** Maximum amount of text analysed from each body text part, the rest is ignored */
+  maxBodyText: number;
+  /** Maximum amount of text analysed per message across all parts */
+  maxMessageText: number;
+  /** Maximum number of URL redirector requests sent per message; cached results do not count towards this limit */
+  maxRedirectUrls: number;
+  /** Time to cache the destination of a resolved URL redirect */
+  redirectCacheTtl: number;
+  /** Time after which a URL redirector request is considered failed */
+  redirectTimeout: number;
+  /** Discard messages with a score at or above this threshold. Set to 0 or below to disable; rejection takes precedence */
+  scoreDiscard: number;
+  /** Reject messages with a score at or above this threshold. Set to 0 or below to disable */
+  scoreReject: number;
+  /** Mark as Spam messages with a score at or above this threshold */
+  scoreSpam: number;
+  /** URL to download spam filter rules from */
+  spamFilterRulesUrl: string | null;
+  /** Never classify messages as spam if they are sent from addresses present in the user's address book. */
+  trustContacts: boolean;
+  /** Never classify messages as spam if they are replies to messages sent by the recipient. */
+  trustReplies: boolean;
+}
+
+export interface SpamSettingsInput {
+  /** Whether to enable the spam filter */
+  enable?: boolean;
+  /** How long a sender and recipient pair is remembered after its first delivery attempt was deferred. Retries for the same pair within this period are accepted; once it expires, the pair is greylisted again. Only applies to unauthenticated sessions. Disabled when unset. */
+  greylistFor?: number | null;
+  /** Maximum amount of text analysed from each non-body text part, such as text attachments */
+  maxAttachmentText?: number;
+  /** Maximum amount of text analysed from each body text part, the rest is ignored */
+  maxBodyText?: number;
+  /** Maximum amount of text analysed per message across all parts */
+  maxMessageText?: number;
+  /** Maximum number of URL redirector requests sent per message; cached results do not count towards this limit */
+  maxRedirectUrls?: number;
+  /** Time to cache the destination of a resolved URL redirect */
+  redirectCacheTtl?: number;
+  /** Time after which a URL redirector request is considered failed */
+  redirectTimeout?: number;
+  /** Discard messages with a score at or above this threshold. Set to 0 or below to disable; rejection takes precedence */
+  scoreDiscard?: number;
+  /** Reject messages with a score at or above this threshold. Set to 0 or below to disable */
+  scoreReject?: number;
+  /** Mark as Spam messages with a score at or above this threshold */
+  scoreSpam?: number;
+  /** URL to download spam filter rules from */
+  spamFilterRulesUrl?: string | null;
+  /** Never classify messages as spam if they are sent from addresses present in the user's address book. */
+  trustContacts?: boolean;
+  /** Never classify messages as spam if they are replies to messages sent by the recipient. */
+  trustReplies?: boolean;
+}
+
+export interface SpamTrainingSample {
+  /** Identifier of the account associated with this training sample */
+  accountId: Id | null;
+  /** Reference to the stored message content */
+  blobId: string;
+  /** Indicates whether the training sample should be deleted after being used for training */
+  deleteAfterUse: boolean;
+  /** Timestamp when the training sample is scheduled to expire */
+  expiresAt: string;
+  /** Email address of the sender of the message associated with this training sample */
+  from: string;
+  /** Indicates whether the sample is spam (true) or ham (false) */
+  isSpam: boolean;
+  /** Subject of the message associated with this training sample */
+  subject: string;
+}
+
+export interface SpamTrainingSampleInput {
+  /** Identifier of the account associated with this training sample */
+  accountId?: Id | null;
+  /** Reference to the stored message content */
+  blobId?: string;
+  /** Indicates whether the training sample should be deleted after being used for training */
+  deleteAfterUse?: boolean;
+  /** Indicates whether the sample is spam (true) or ham (false) */
+  isSpam?: boolean;
+}
+
 export type SubAddressing =
   | { "@type": "Enabled" }
   | ({ "@type": "Custom" } & SubAddressingCustom)
@@ -1000,6 +1710,176 @@ export interface SubAddressingCustom {
 export interface SubAddressingCustomInput {
   /** Expression that defines custom sub-addressing rules for the domain */
   customRule?: ExpressionInput;
+}
+
+export interface TlsExternalReport {
+  /** When the report is scheduled to be deleted */
+  expiresAt: string;
+  /** Email address of the report sender */
+  from: string;
+  /** Identifier for the tenant this report belongs to */
+  memberTenantId: Id | null;
+  /** When the report email was received */
+  receivedAt: string;
+  /** TLS report content */
+  report: TlsReport;
+  /** Subject line of the report email */
+  subject: string;
+  /** List of recipient email addresses */
+  to: Record<string, true>;
+}
+
+export interface TlsExternalReportInput {
+  /** When the report is scheduled to be deleted */
+  expiresAt?: string;
+  /** Email address of the report sender */
+  from?: string;
+  /** Identifier for the tenant this report belongs to */
+  memberTenantId?: Id | null;
+  /** When the report email was received */
+  receivedAt?: string;
+  /** TLS report content */
+  report?: TlsReportInput;
+  /** Subject line of the report email */
+  subject?: string;
+  /** List of recipient email addresses */
+  to?: Record<string, true>;
+}
+
+export interface TlsFailureDetails {
+  /** Additional context about the failure */
+  additionalInformation: string | null;
+  /** Number of sessions that failed with this error */
+  failedSessionCount: number;
+  /** Error code or reason string for the failure */
+  failureReasonCode: string | null;
+  /** IP address of the receiving mail server */
+  receivingIp: string | null;
+  /** HELO/EHLO string of the receiving mail server */
+  receivingMxHelo: string | null;
+  /** Hostname of the receiving mail server */
+  receivingMxHostname: string | null;
+  /** Type of failure encountered */
+  resultType: TlsResultType;
+  /** IP address of the sending mail server */
+  sendingMtaIp: string | null;
+}
+
+export interface TlsFailureDetailsInput {
+  /** Additional context about the failure */
+  additionalInformation?: string | null;
+  /** Number of sessions that failed with this error */
+  failedSessionCount?: number;
+  /** Error code or reason string for the failure */
+  failureReasonCode?: string | null;
+  /** IP address of the receiving mail server */
+  receivingIp?: string | null;
+  /** HELO/EHLO string of the receiving mail server */
+  receivingMxHelo?: string | null;
+  /** Hostname of the receiving mail server */
+  receivingMxHostname?: string | null;
+  /** Type of failure encountered */
+  resultType?: TlsResultType;
+  /** IP address of the sending mail server */
+  sendingMtaIp?: string | null;
+}
+
+export interface TlsInternalReport {
+  /** When the report was created */
+  createdAt: string;
+  /** When the report is scheduled to be delivered */
+  deliverAt: string;
+  /** Domain this report is associated with */
+  domain: string;
+  /** Reporting URIs from the TLS policy */
+  httpRua: Record<string, true>;
+  /** Reporting email addresses from the TLS policy */
+  mailRua: Record<string, true>;
+  /** Identifiers for the TLS policies that generated this report */
+  policyIdentifiers: Record<string, true>;
+  /** TLS report content */
+  report: TlsReport;
+}
+
+export interface TlsInternalReportInput {
+  /** When the report was created */
+  createdAt?: string;
+  /** When the report is scheduled to be delivered */
+  deliverAt?: string;
+  /** Domain this report is associated with */
+  domain?: string;
+  /** Reporting URIs from the TLS policy */
+  httpRua?: Record<string, true>;
+  /** Reporting email addresses from the TLS policy */
+  mailRua?: Record<string, true>;
+  /** Identifiers for the TLS policies that generated this report */
+  policyIdentifiers?: Record<string, true>;
+  /** TLS report content */
+  report?: TlsReportInput;
+}
+
+export interface TlsReport {
+  /** Contact information for the reporting organization */
+  contactInfo: string | null;
+  /** End of the reporting period */
+  dateRangeEnd: string;
+  /** Start of the reporting period */
+  dateRangeStart: string;
+  /** Name of the organization that generated the report */
+  organizationName: string | null;
+  /** Policy evaluation results for each domain */
+  policies: Record<string, TlsReportPolicy>;
+  /** Unique identifier for this report */
+  reportId: string;
+}
+
+export interface TlsReportInput {
+  /** Contact information for the reporting organization */
+  contactInfo?: string | null;
+  /** End of the reporting period */
+  dateRangeEnd?: string;
+  /** Start of the reporting period */
+  dateRangeStart?: string;
+  /** Name of the organization that generated the report */
+  organizationName?: string | null;
+  /** Policy evaluation results for each domain */
+  policies?: Record<string, TlsReportPolicyInput>;
+  /** Unique identifier for this report */
+  reportId?: string;
+}
+
+export interface TlsReportPolicy {
+  /** Details of TLS failures encountered */
+  failureDetails: Record<string, TlsFailureDetails>;
+  /** MX hostnames covered by the policy */
+  mxHosts: Record<string, true>;
+  /** Domain the policy applies to */
+  policyDomain: string;
+  /** Raw policy strings as retrieved */
+  policyStrings: Record<string, true>;
+  /** Type of TLS policy that was evaluated */
+  policyType: TlsPolicyType;
+  /** Number of sessions that failed TLS establishment */
+  totalFailedSessions: number;
+  /** Number of sessions that successfully established TLS */
+  totalSuccessfulSessions: number;
+}
+
+export interface TlsReportPolicyInput {
+  /** Details of TLS failures encountered */
+  failureDetails?: Record<string, TlsFailureDetailsInput>;
+  /** MX hostnames covered by the policy */
+  mxHosts?: Record<string, true>;
+  /** Domain the policy applies to */
+  policyDomain?: string;
+  /** Raw policy strings as retrieved */
+  policyStrings?: Record<string, true>;
+  /** Type of TLS policy that was evaluated */
+  policyType?: TlsPolicyType;
+  /** Number of sessions that failed TLS establishment */
+  totalFailedSessions?: number;
+  /** Number of sessions that successfully established TLS */
+  totalSuccessfulSessions?: number;
 }
 
 export interface UserAccount {
@@ -1083,23 +1963,51 @@ export type UserRolesInput =
 /** Objects stored on the server, by their wire name (`x:Domain`). */
 export interface AdminObjects {
   "x:Account": WithId<Account>;
+  "x:AcmeProvider": WithId<AcmeProvider>;
+  "x:AllowedIp": WithId<AllowedIp>;
   "x:ApiKey": WithId<ApiKey>;
   "x:AppPassword": WithId<AppPassword>;
+  "x:BlockedIp": WithId<BlockedIp>;
+  "x:BlockedSender": WithId<BlockedSender>;
+  "x:Certificate": WithId<Certificate>;
   "x:DkimSignature": WithId<DkimSignature>;
+  "x:DmarcExternalReport": WithId<DmarcExternalReport>;
+  "x:DmarcInternalReport": WithId<DmarcInternalReport>;
   "x:Domain": WithId<Domain>;
+  "x:Log": WithId<Log>;
   "x:QueuedMessage": WithId<QueuedMessage>;
+  "x:SafeSender": WithId<SafeSender>;
+  "x:SpamClassifier": WithId<SpamClassifier>;
+  "x:SpamSettings": WithId<SpamSettings>;
+  "x:SpamTrainingSample": WithId<SpamTrainingSample>;
+  "x:TlsExternalReport": WithId<TlsExternalReport>;
+  "x:TlsInternalReport": WithId<TlsInternalReport>;
 }
 
 /** What a create call accepts: server-set properties are left out. */
 export interface AdminObjectInputs {
   "x:Account": AccountInput;
+  "x:AcmeProvider": AcmeProviderInput;
+  "x:AllowedIp": AllowedIpInput;
   "x:ApiKey": ApiKeyInput;
   "x:AppPassword": AppPasswordInput;
+  "x:BlockedIp": BlockedIpInput;
+  "x:BlockedSender": BlockedSenderInput;
+  "x:Certificate": CertificateInput;
   "x:DkimSignature": DkimSignatureInput;
+  "x:DmarcExternalReport": DmarcExternalReportInput;
+  "x:DmarcInternalReport": DmarcInternalReportInput;
   "x:Domain": DomainInput;
+  "x:Log": LogInput;
   "x:QueuedMessage": QueuedMessageInput;
+  "x:SafeSender": SafeSenderInput;
+  "x:SpamClassifier": SpamClassifierInput;
+  "x:SpamSettings": SpamSettingsInput;
+  "x:SpamTrainingSample": SpamTrainingSampleInput;
+  "x:TlsExternalReport": TlsExternalReportInput;
+  "x:TlsInternalReport": TlsInternalReportInput;
 }
 
 export type AdminObjectName = keyof AdminObjects;
 
-export const ADMIN_OBJECT_NAMES = ["x:Account", "x:ApiKey", "x:AppPassword", "x:DkimSignature", "x:Domain", "x:QueuedMessage"] as const satisfies readonly AdminObjectName[];
+export const ADMIN_OBJECT_NAMES = ["x:Account", "x:AcmeProvider", "x:AllowedIp", "x:ApiKey", "x:AppPassword", "x:BlockedIp", "x:BlockedSender", "x:Certificate", "x:DkimSignature", "x:DmarcExternalReport", "x:DmarcInternalReport", "x:Domain", "x:Log", "x:QueuedMessage", "x:SafeSender", "x:SpamClassifier", "x:SpamSettings", "x:SpamTrainingSample", "x:TlsExternalReport", "x:TlsInternalReport"] as const satisfies readonly AdminObjectName[];

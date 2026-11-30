@@ -110,10 +110,10 @@ export const RecipientField = ({
         {label}
       </label>
       <div
-        className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-input px-2.5 py-1.5 text-sm focus-within:border-ring"
+        className="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1 border-b px-4 py-1 text-sm"
         onClick={() => input.current?.focus()}
       >
-        <span aria-hidden="true" className="text-muted-foreground">
+        <span aria-hidden="true" className="w-12 text-muted-foreground">
           {label}
         </span>
         {value.map((recipient) => (
@@ -124,7 +124,7 @@ export const RecipientField = ({
             {labelOf(recipient)}
             <button
               type="button"
-              className="rounded-sm text-muted-foreground outline-none hover:text-foreground focus-visible:bg-muted"
+              className="rounded-sm text-muted-foreground outline-none hover:text-foreground focus-visible:underline"
               aria-label={translate("crm.mail_compose.recipients.remove", {
                 address: recipient.email,
               })}
@@ -186,7 +186,7 @@ export const RecipientField = ({
         </ul>
       )}
       {invalid !== null && (
-        <p role="alert" className="mt-1 text-sm text-destructive">
+        <p role="alert" className="px-4 py-1 text-sm text-destructive">
           {translate("crm.mail_compose.recipients.invalid", {
             address: invalid,
           })}

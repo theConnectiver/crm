@@ -1,7 +1,11 @@
+import { Search } from "lucide-react";
 import { useTranslate } from "ra-core";
 import { useId, useState } from "react";
 
-/** Full-text search of the mailbox. Enter runs it; emptying the field clears it. */
+/**
+ * Full-text search of the mailbox. Enter runs it; emptying the field clears it.
+ * The list pane carries the focus outline (`:focus-within`), not the field.
+ */
 export const SearchBox = ({
   value,
   onSearch,
@@ -15,26 +19,29 @@ export const SearchBox = ({
   return (
     <form
       role="search"
-      className="flex flex-col gap-1"
       onSubmit={(event) => {
         event.preventDefault();
         onSearch(draft.trim());
       }}
     >
-      <label htmlFor={id} className="text-sm font-medium">
-        {translate("crm.mail.search.label")}
+      <label
+        htmlFor={id}
+        className="flex min-h-10 items-center gap-2 rounded-md border bg-background px-3 text-muted-foreground max-md:min-h-11"
+      >
+        <Search className="size-4 shrink-0" aria-hidden="true" />
+        <span className="sr-only">{translate("crm.mail.search.label")}</span>
+        <input
+          id={id}
+          type="search"
+          value={draft}
+          onChange={(event) => {
+            setDraft(event.target.value);
+            if (event.target.value === "") onSearch("");
+          }}
+          placeholder={translate("crm.mail.list.search_scope")}
+          className="min-h-9 min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none"
+        />
       </label>
-      <input
-        id={id}
-        type="search"
-        value={draft}
-        onChange={(event) => {
-          setDraft(event.target.value);
-          if (event.target.value === "") onSearch("");
-        }}
-        placeholder={translate("crm.mail.search.hint")}
-        className="w-full bg-transparent text-sm outline-none"
-      />
     </form>
   );
 };

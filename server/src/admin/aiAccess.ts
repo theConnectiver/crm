@@ -8,15 +8,11 @@ import { errorBodySchema } from "../errors.ts";
 import { ENTITY_NAMES } from "../records/entities.ts";
 import { notFound } from "./shared.ts";
 
-/** Domains a key can be limited to: the record entities and the other /api areas. */
-export const AI_ACCESS_DOMAINS = [
-  ...ENTITY_NAMES,
-  "activity",
-  "attachments",
-  "meta",
-  "search",
-  "sync",
-] as const;
+/**
+ * Domains a key can be limited to. Search, activity and attachments read across
+ * entities and do not filter by domain, so only an unrestricted key reaches them.
+ */
+export const AI_ACCESS_DOMAINS = [...ENTITY_NAMES, "meta", "sync"] as const;
 
 const KEY_ENTITY = "api_tokens";
 const LOG_LIMIT_MAX = 200;

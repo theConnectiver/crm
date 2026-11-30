@@ -120,7 +120,7 @@ export const Composer = ({
 
   if (loaded === "failed" || isError) {
     return (
-      <p role="alert" className="text-sm text-destructive">
+      <p role="alert" className="px-4 py-2 text-sm text-destructive">
         {translate("crm.mail_compose.errors.load")}
       </p>
     );
@@ -310,7 +310,7 @@ const ComposerForm = ({
 
   return (
     <form
-      className="flex flex-col gap-3"
+      className="flex min-h-0 flex-1 flex-col"
       aria-label={translate("crm.mail_compose.title")}
       onSubmit={(event) => {
         event.preventDefault();
@@ -342,7 +342,7 @@ const ComposerForm = ({
         />
       )}
       {(!showCc || !showBcc) && (
-        <div className="flex gap-1">
+        <div className="flex gap-1 border-b px-3 py-1">
           {!showCc && (
             <Button
               type="button"
@@ -370,7 +370,7 @@ const ComposerForm = ({
       <input
         aria-label={translate("crm.mail_compose.subject")}
         placeholder={translate("crm.mail_compose.subject")}
-        className="h-9 w-full rounded-md border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring"
+        className="min-h-11 w-full border-b bg-transparent px-4 text-sm outline-none focus-visible:underline"
         value={fields.subject}
         onChange={(event) => set("subject", event.target.value)}
       />
@@ -391,11 +391,11 @@ const ComposerForm = ({
         }
       />
       {issue && (
-        <p role="alert" className="text-sm text-destructive">
+        <p role="alert" className="px-4 py-2 text-sm text-destructive">
           {translate(`crm.mail_compose.errors.${issue.key}`, issue.params)}
         </p>
       )}
-      <div className="flex items-center justify-between gap-3">
+      <div className="mt-auto flex items-center justify-between gap-3 border-t px-4 py-3">
         <p role="status" className="text-sm text-muted-foreground">
           {status === "idle"
             ? ""
