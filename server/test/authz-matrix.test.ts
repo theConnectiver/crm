@@ -115,4 +115,34 @@ describe("authorization matrix", () => {
       (await app.inject({ url: "/openapi.json", headers })).statusCode,
     ).toBe(200);
   });
+
+  it("shows records to every user by default; the owner filter only narrows (ownership is a field, not a right)", async () => {
+    const { app, a, b, root } = await setup();
+    const id = (email: string) =>
+      (
+        current!.db
+          .prepare("select id from users where email = ?")
+          .get(email) as {
+          id: number;
+        }
+      ).id;
+    current!.db
+      .prepare(
+        "insert into companies (name, owner_id) values ('A co', ?), ('B co', ?)",
+      )
+      .run(id(a.email), id(b.email));
+    for (const who of [a, b, root]) {
+      const res = await app.inject({
+        url: "/api/companies",
+        headers: who.headers,
+      });
+      expect(res.statusCode).toBe(200);
+      expect(res.json()).toHaveLength(2);
+    }
+    const filtered = await app.inject({
+      url: `/api/companies?owner_id=${id(a.email)}`,
+      headers: b.headers,
+    });
+    expect(filtered.json()).toMatchObject([{ name: "A co" }]);
+  });
 });

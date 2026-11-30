@@ -43,6 +43,7 @@ function bodySchema(entity: Entity, partial: boolean): z.ZodType<RecordData> {
   const shape: Record<string, z.ZodType> = {};
   for (const [name, column] of Object.entries(entity.columns)) {
     if (column.readOnly) continue;
+    if (entity.readOnly && !entity.writableColumns?.includes(name)) continue;
     // custom_data is an object of user-defined fields; S2 validates its keys.
     const base =
       name === "custom_data"
@@ -101,9 +102,26 @@ function fetchRow(db: Db, entity: Entity, id: number): RecordData | undefined {
   return row ? decode(entity, row) : undefined;
 }
 
-function requireWritable(entity: NamedEntity): void {
-  if (entity.readOnly) {
+function requireWritable(entity: NamedEntity, updateBody?: unknown): void {
+  // A read-only entity still takes an update that touches only its CRM-only columns.
+  const crmOnly =
+    updateBody !== undefined &&
+    entity.writableColumns !== undefined &&
+    typeof updateBody === "object" &&
+    Object.keys(updateBody ?? {}).length > 0 &&
+    updateBody !== null &&
+    Object.keys(updateBody).every((k) => entity.writableColumns?.includes(k));
+  if (entity.readOnly && !crmOnly) {
     throw new HttpError(405, `${entity.name} is read-only in this API`);
+  }
+}
+
+/** An owner is a CRM user: a made-up id is a client error, not a constraint failure. */
+function requireKnownOwner(db: Db, data: RecordData): void {
+  const owner = data["owner_id"];
+  if (typeof owner !== "number") return;
+  if (!db.prepare("select 1 from users where id = ?").get(owner)) {
+    throw new HttpError(400, "owner_id: no such user");
   }
 }
 
@@ -141,10 +159,16 @@ export function createRecord(
   entityName: string,
   body: unknown,
   actor: string | null,
+  /** CRM user who creates the record: the owner unless the body names another valid user. */
+  currentUserId: number | null = null,
 ): RecordData {
   const entity = entityOf(entityName);
   requireWritable(entity);
   const data = parseBody(entity, false, body);
+  if ("owner_id" in entity.columns && data["owner_id"] === undefined) {
+    if (currentUserId !== null) data["owner_id"] = currentUserId;
+  }
+  requireKnownOwner(db, data);
   if ("custom_data" in entity.columns) {
     validateCustom(db, entity.name, (data["custom_data"] ?? {}) as RecordData);
   }
@@ -182,8 +206,9 @@ export function updateRecord(
   actor: string | null,
 ): RecordData {
   const entity = entityOf(entityName);
-  requireWritable(entity);
+  requireWritable(entity, body ?? {});
   const data = parseBody(entity, true, body);
+  requireKnownOwner(db, data);
   if (data["custom_data"] !== undefined) {
     validateCustom(db, entity.name, data["custom_data"] as RecordData);
   }
