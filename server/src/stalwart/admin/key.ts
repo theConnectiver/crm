@@ -19,15 +19,6 @@ export class AdminKey {
     Object.freeze(this);
   }
 
-  /** Mask the key (raw and JSON-escaped forms) in a text. Safe to expose. */
-  redact(text: string): string {
-    const value = values.get(this)!;
-    const escaped = JSON.stringify(value).slice(1, -1);
-    let out = text.split(value).join(REDACTED_KEY);
-    if (escaped !== value) out = out.split(escaped).join(REDACTED_KEY);
-    return out;
-  }
-
   toJSON(): string {
     return REDACTED_KEY;
   }
@@ -39,6 +30,19 @@ export class AdminKey {
   [inspect.custom](): string {
     return `AdminKey(${REDACTED_KEY})`;
   }
+}
+
+/**
+ * Mask the key (raw and JSON-escaped forms) in a text. Not a method, so the box
+ * has no public surface beyond printing as [REDACTED]. Only config.ts binds it
+ * (to the log masker); see the placement rule in eslint.config.js.
+ */
+export function redactAdminKey(key: AdminKey, text: string): string {
+  const value = unwrapAdminKey(key);
+  const escaped = JSON.stringify(value).slice(1, -1);
+  let out = text.split(value).join(REDACTED_KEY);
+  if (escaped !== value) out = out.split(escaped).join(REDACTED_KEY);
+  return out;
 }
 
 /** Internal to server/src/stalwart/admin/. Never import elsewhere. */

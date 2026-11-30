@@ -74,7 +74,7 @@ export async function buildApp({
   const stream: LogDestination = createMaskingStream(
     config.secretValues,
     logSink,
-    config.stalwartAdmin ? [config.stalwartAdmin.key] : [],
+    config.stalwartAdmin ? [config.stalwartAdmin.mask] : [],
   );
   const app = Fastify({
     // Trust `config.trustProxy` hops: the socket peer, then that many minus one

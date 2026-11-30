@@ -52,6 +52,56 @@ export default tseslint.config(
     },
   },
   {
+    // Placement rules for the Stalwart administration boundary. Regexes cover
+    // relative paths with .ts, .js, .mjs or no extension. Static imports,
+    // dynamic import() and re-exports are all checked by this rule.
+    files: ["server/**/*.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              regex: "(^|/)auth/actor(\\.[cm]?[jt]s)?$",
+              message: "auth/actor is only importable from server/src/auth/.",
+            },
+            {
+              regex: "(^|/)admin/key(\\.[cm]?[jt]s)?$",
+              message:
+                "stalwart/admin/key is only importable from server/src/stalwart/admin/.",
+            },
+          ],
+        },
+      ],
+      // import() is not covered by no-restricted-imports: same paths, plus any
+      // computed specifier (it could name either module).
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector:
+            "ImportExpression[source.value=/(^|\\/)(auth\\/actor|admin\\/key)(\\.[cm]?[jt]s)?$/]",
+          message:
+            "auth/actor and stalwart/admin/key cannot be imported dynamically outside their folders.",
+        },
+        {
+          selector: "ImportExpression:not([source.type='Literal'])",
+          message: "Computed dynamic import specifiers are not allowed here.",
+        },
+      ],
+    },
+  },
+  {
+    // Allowed importers: the owning folders, config.ts (boxes the key at load),
+    // admin/index.ts (checks minted actors) and tests.
+    files: [
+      "server/src/auth/**/*.ts",
+      "server/src/stalwart/admin/**/*.ts",
+      "server/src/config.ts",
+      "server/test/**/*.ts",
+    ],
+    rules: { "no-restricted-imports": "off", "no-restricted-syntax": "off" },
+  },
+  {
     // Node scripts and Claude Code hooks. TypeScript files rely on the
     // compiler for undefined identifiers; plain JS needs no-undef back on.
     files: ["**/*.mjs"],

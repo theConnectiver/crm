@@ -229,6 +229,28 @@ describe("administration client: failures", () => {
     }
   });
 
+  it("refuses disguised public hosts: case, trailing dot, numeric IPs, mapped IPv6, userinfo and fragment tricks", () => {
+    const key = new AdminKey("k".repeat(24));
+    const make = (internalUrl: string) =>
+      createAdminTransport({
+        settings: { internalUrl, key, allowedPublicHosts: [] },
+      });
+
+    for (const url of [
+      "https://MAIL.COSMOHPI.COM",
+      "https://mail.x.com.",
+      "http://1572395042", // decimal form of 93.184.216.34
+      "http://0x5db8d822", // hexadecimal form of the same address
+      "http://[::ffff:93.184.216.34]",
+      "http://[::ffff:5db8:d822]",
+      "http://user@mail.x.com",
+      "http://10.0.0.1@evil.com",
+      "http://evil.com#@10.0.0.1",
+    ]) {
+      expect(() => make(url), url).toThrow(StalwartAdminConfigError);
+    }
+  });
+
   it("refuses to start without an Actor made by the guard, or without configuration", async () => {
     initStalwartAdmin(undefined);
     expect(() => stalwartAs(actor)).toThrow(StalwartAdminNotConfiguredError);

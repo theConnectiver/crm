@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { inspect } from "node:util";
+import { ESLint } from "eslint";
 import { afterEach, describe, expect, it } from "vitest";
 import { buildApp } from "../src/app.ts";
 import { mintActor } from "../src/auth/actor.ts";
@@ -67,6 +68,41 @@ describe("no export gives access to the administration key (import test)", () =>
       "stalwart/admin/client.ts",
       "stalwart/admin/key.ts",
     ]);
+  });
+
+  it("the placement lint rule catches every import form, including the bypasses", async () => {
+    const eslint = new ESLint({ cwd: join(import.meta.dirname, "..", "..") });
+    const lint = async (code: string, file = "server/src/records/probe.ts") => {
+      const [result] = await eslint.lintText(code, { filePath: file });
+      return result!.messages.filter((m) => m.severity === 2).length;
+    };
+    const bypasses = [
+      'import { mintActor } from "../auth/actor";', // no extension
+      'import { mintActor } from "../auth/actor.js";', // .js extension
+      'import { mintActor } from "../auth/actor.ts";',
+      'export { mintActor } from "../auth/actor.ts";', // re-export
+      'export * from "../stalwart/admin/key";',
+      // namespace import read through a computed key
+      'import * as k from "../stalwart/admin/key.js"; console.error(k["unwrap" + "AdminKey"]);',
+      'const k = await import("../stalwart/admin/key.ts"); console.error(k);',
+      'const k = await import("../stalwart/admin/" + name); console.error(k);',
+    ];
+    for (const code of bypasses) {
+      expect(await lint(code), code).toBeGreaterThan(0);
+    }
+    // The owning folders may import them.
+    expect(
+      await lint(
+        'import { AdminKey } from "./key.ts"; console.error(AdminKey);',
+        "server/src/stalwart/admin/probe.ts",
+      ),
+    ).toBe(0);
+    expect(
+      await lint(
+        'import { mintActor } from "./actor.ts"; console.error(mintActor);',
+        "server/src/auth/probe.ts",
+      ),
+    ).toBe(0);
   });
 
   it("only config.ts reads the key variable", () => {

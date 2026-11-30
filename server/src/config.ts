@@ -10,7 +10,7 @@ import {
   toBackupSettings,
   type BackupSettings,
 } from "./ops/settings.ts";
-import { AdminKey } from "./stalwart/admin/key.ts";
+import { AdminKey, redactAdminKey } from "./stalwart/admin/key.ts";
 import { internalUrlProblem } from "./stalwart/admin/internal-host.ts";
 
 // Names of the variables whose values must never reach a log line.
@@ -188,6 +188,8 @@ export type Config = {
     internalUrl: string;
     /** Boxed: prints as [REDACTED]; only server/src/stalwart/admin/ unwraps it. */
     key: AdminKey;
+    /** Masks the key in a text; handed to the log masker. */
+    mask: (text: string) => string;
     allowedPublicHosts: string[];
   };
   oidcClientSecret?: string;
@@ -243,6 +245,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     STALWART_SERVICE_TOKEN: e.STALWART_SERVICE_TOKEN,
     OIDC_CLIENT_SECRET: e.OIDC_CLIENT_SECRET,
   };
+  const adminKey =
+    e.STALWART_INTERNAL_URL && e.STALWART_ADMIN_KEY
+      ? new AdminKey(e.STALWART_ADMIN_KEY)
+      : undefined;
   return {
     nodeEnv: e.NODE_ENV,
     host: e.HOST,
@@ -255,14 +261,14 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     sessionSecretPath: secret.path,
     stalwartServiceToken: e.STALWART_SERVICE_TOKEN,
     stalwartUrl: e.STALWART_URL.replace(/\/+$/, ""),
-    stalwartAdmin:
-      e.STALWART_INTERNAL_URL && e.STALWART_ADMIN_KEY
-        ? {
-            internalUrl: e.STALWART_INTERNAL_URL.replace(/\/+$/, ""),
-            key: new AdminKey(e.STALWART_ADMIN_KEY),
-            allowedPublicHosts: e.STALWART_INTERNAL_ALLOW_PUBLIC_HOSTS,
-          }
-        : undefined,
+    stalwartAdmin: adminKey
+      ? {
+          internalUrl: e.STALWART_INTERNAL_URL!.replace(/\/+$/, ""),
+          key: adminKey,
+          mask: (text: string) => redactAdminKey(adminKey, text),
+          allowedPublicHosts: e.STALWART_INTERNAL_ALLOW_PUBLIC_HOSTS,
+        }
+      : undefined,
     oidcClientSecret: e.OIDC_CLIENT_SECRET,
     egressAllowedHosts: e.EGRESS_ALLOWED_HOSTS,
     oidc: {
