@@ -1113,9 +1113,25 @@ const sectionBb = async (
     );
   }
 
+  // The same two fallbacks, once as the organizer and once with the administration key.
+  const actors = [
+    {
+      key: "organizer",
+      label: "the organizer's own credentials",
+      dav: basic(org.email, orgApp),
+      call: ownCall,
+    },
+    {
+      key: "admin",
+      label: "the administration key acting on the organizer account",
+      dav: bearer(ADMIN_KEY),
+      call: (calls: Call[]) => jmap(adminAuth, calls),
+    },
+  ];
+
   // Fallback 1: CalDAV PUT with ORGANIZER and ATTENDEE (implicit scheduling).
-  {
-    const title = `spike-v1 caldav ${randomWord(2)}`;
+  for (const actor of actors) {
+    const title = `spike-v1 caldav ${actor.key} ${randomWord(2)}`;
     const dsnBefore = await dsnCount();
     const uid = `${randomWord(8)}@spike-v1`;
     const ics = [
@@ -1140,7 +1156,7 @@ const sectionBb = async (
     const home = `${BASE}/dav/cal/${encodeURIComponent(org.email)}/`;
     const listing = await http("PROPFIND", home, {
       headers: {
-        authorization: basic(org.email, orgApp),
+        authorization: actor.dav,
         depth: "1",
         "content-type": "application/xml",
       },
@@ -1150,32 +1166,32 @@ const sectionBb = async (
       ...listing.text.matchAll(/<[A-Za-z0-9:]*href>([^<]+)</g),
     ].map((m) => m[1]);
     say(
-      `B(b) CalDAV home listing: HTTP ${listing.status} ${short(hrefs, 300)}`,
+      `B(b) CalDAV home listing (${actor.key}): HTTP ${listing.status} ${short(hrefs, 300)}`,
     );
     const target =
       hrefs.find((h) => h !== new URL(home).pathname && h.endsWith("/")) ??
       `${new URL(home).pathname}default/`;
     const put = await http("PUT", `${BASE}${target}${uid}.ics`, {
       headers: {
-        authorization: basic(org.email, orgApp),
+        authorization: actor.dav,
         "content-type": "text/calendar; charset=utf-8",
       },
       body: ics,
     });
     say(
-      `B(b) CalDAV PUT ${target}: HTTP ${put.status} ${short(put.text, 200)}`,
+      `B(b) CalDAV PUT (${actor.key}) ${target}: HTTP ${put.status} ${short(put.text, 200)}`,
     );
     await report(
-      "caldav",
+      `caldav-${actor.key}`,
       title,
-      "CalDAV PUT with ORGANIZER/ATTENDEE as the organizer",
+      `CalDAV PUT with ORGANIZER/ATTENDEE using ${actor.label}`,
       dsnBefore,
     );
   }
 
-  // Fallback 2: iMIP, the organizer mails a text/calendar REQUEST itself.
-  {
-    const title = `spike-v1 imip ${randomWord(2)}`;
+  // Fallback 2: iMIP, a text/calendar REQUEST mailed from the organizer account.
+  for (const actor of actors) {
+    const title = `spike-v1 imip ${actor.key} ${randomWord(2)}`;
     const dsnBefore = await dsnCount();
     const uid = `${randomWord(8)}@spike-v1`;
     const ics = [
@@ -1197,7 +1213,7 @@ const sectionBb = async (
       "END:VCALENDAR",
       "",
     ].join("\r\n");
-    const drafts = await ownCall([
+    const drafts = await actor.call([
       ["Mailbox/get", { accountId: org.id, properties: ["role"] }, "m"],
       ["Identity/get", { accountId: org.id }, "i"],
     ]);
@@ -1208,7 +1224,7 @@ const sectionBb = async (
     const identityId = ((first(drafts, "i").list as
       Array<Record<string, unknown>> | undefined) ?? [])[0]?.id as
       string | undefined;
-    const sent = await ownCall([
+    const sent = await actor.call([
       [
         "Email/set",
         {
@@ -1256,11 +1272,11 @@ const sectionBb = async (
         "s",
       ],
     ]);
-    say(`B(b) iMIP submission: ${short(sent.raw.text, 500)}`);
+    say(`B(b) iMIP submission (${actor.key}): ${short(sent.raw.text, 500)}`);
     await report(
-      "imip",
+      `imip-${actor.key}`,
       title,
-      "iMIP email (text/calendar, REQUEST) sent by the organizer through EmailSubmission",
+      `iMIP email (text/calendar, REQUEST) sent through EmailSubmission using ${actor.label}`,
       dsnBefore,
     );
   }
@@ -1273,7 +1289,7 @@ const sectionBb = async (
   record(
     "B(b)-outbound-total",
     notices.length > 0 ? "proven" : "not proven",
-    "failure notices in the organizer mailbox 20 s after the last send (CalDAV and iMIP both addressed the .invalid participant)",
+    "failure notices in the organizer mailbox 20 s after the last send (CalDAV and iMIP, organizer and admin key, all addressed the .invalid participant)",
     `${notices.length} notice(s): ${short(
       notices.map((m) => (m.preview ?? "").slice(0, 140)),
       500,
