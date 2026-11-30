@@ -370,6 +370,29 @@ export const englishCrmMessages = {
     },
   },
   crm: {
+    calendar: {
+      nav: "Calendar",
+      title: "Calendar",
+      account: "Account",
+      calendars: "Calendars",
+      time_zone: "Time zone",
+      views: "View",
+      view: {
+        month: "Month",
+        list: "List",
+        week: "Week",
+        day: "Day",
+      },
+      previous: "Previous",
+      next: "Next",
+      today: "Today",
+      all_day: "All day",
+      untitled: "Untitled",
+      empty: "No events in this period",
+      loading: "Loading the calendar",
+      error: "Calendar unavailable",
+      no_account: "No calendar available",
+    },
     mail: {
       mailbox_switch: {
         label: "Mailbox",
