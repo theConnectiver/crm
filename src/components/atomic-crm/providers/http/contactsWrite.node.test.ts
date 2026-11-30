@@ -1,0 +1,139 @@
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import {
+  startFakeJmapServer,
+  type FakeJmapServer,
+} from "../../../../../server/test/fixtures/jmap-server";
+import { createHttpDataProvider } from "./dataProvider";
+import { startTestServer } from "./testServer.node";
+
+const KEY = "adm-key-provider-test.secret/=";
+const BOOK = "ab2";
+
+let jmap: FakeJmapServer;
+let server: Awaited<ReturnType<typeof startTestServer>>;
+let provider: ReturnType<typeof createHttpDataProvider>;
+
+beforeAll(async () => {
+  jmap = await startFakeJmapServer({ adminKey: KEY });
+  server = await startTestServer({
+    stalwartAdmin: { url: jmap.origin, key: KEY },
+  });
+  server.seedUser("admin@cosmohpi.com", "super-admin");
+  server.logIn();
+  server.seedSharedBook(BOOK, "g");
+  provider = createHttpDataProvider({
+    baseUrl: server.baseUrl,
+    fetchImpl: server.fetchImpl,
+  });
+});
+afterAll(async () => {
+  await server.close();
+  await jmap.close();
+});
+
+const cardOf = (stalwartId: string) => JSON.stringify(jmap.card(stalwartId));
+
+describe("Contact write-through through the HTTP data provider", () => {
+  it("creates a contact in the shared book and returns the mirror row", async () => {
+    const { data } = await provider.create("contacts", {
+      data: {
+        first_name: "Ada",
+        last_name: "Lovelace",
+        email_jsonb: [{ email: "ada@analytical.example", type: "Work" }],
+      },
+    });
+    expect(data).toMatchObject({
+      first_name: "Ada",
+      address_book_id: BOOK,
+      email_jsonb: [{ email: "ada@analytical.example", type: "Work" }],
+    });
+    expect(cardOf(data.stalwart_id)).toContain("ada@analytical.example");
+  });
+
+  it("sends an edited name and e-mail to Stalwart", async () => {
+    const stalwartId = jmap.seed(
+      {
+        "@type": "Card",
+        version: "1.0",
+        name: {
+          "@type": "Name",
+          components: [{ kind: "given", value: "Grace" }],
+        },
+      },
+      BOOK,
+    );
+    const id = server.seedContact({ firstName: "Grace", stalwartId });
+    const before = await provider.getOne("contacts", { id });
+    const { data } = await provider.update("contacts", {
+      id,
+      data: {
+        first_name: "Grace Brewster",
+        email_jsonb: [{ email: "grace@navy.example", type: "Work" }],
+      },
+      previousData: before.data,
+    });
+    expect(data.first_name).toBe("Grace Brewster");
+    expect(cardOf(stalwartId)).toContain("Grace Brewster");
+    expect(cardOf(stalwartId)).toContain("grace@navy.example");
+  });
+
+  it("deletes the card on Stalwart and leaves one audit entry with the snapshot", async () => {
+    const stalwartId = jmap.seed(
+      {
+        "@type": "Card",
+        version: "1.0",
+        name: {
+          "@type": "Name",
+          components: [{ kind: "given", value: "Bob" }],
+        },
+      },
+      BOOK,
+    );
+    const id = server.seedContact({ firstName: "Bob", stalwartId });
+    await provider.delete("contacts", { id });
+
+    expect(jmap.card(stalwartId)).toBeUndefined();
+    await expect(provider.getOne("contacts", { id })).rejects.toMatchObject({
+      status: 404,
+    });
+    const audit = server.rows(
+      "select before_json from audit_log where entity = 'contacts' and action = 'delete' and record_id = ?",
+      id,
+    );
+    expect(audit).toHaveLength(1);
+    expect(JSON.parse(audit[0]!.before_json)).toMatchObject({
+      stalwart_id: stalwartId,
+      first_name: "Bob",
+    });
+  });
+
+  // Last: the injected faults are not all consumed, and would hit a later test.
+  it("shows an error and changes nothing locally when Stalwart is unreachable", async () => {
+    const stalwartId = jmap.seed(
+      {
+        "@type": "Card",
+        version: "1.0",
+        name: {
+          "@type": "Name",
+          components: [{ kind: "given", value: "Ada" }],
+        },
+      },
+      BOOK,
+    );
+    const id = server.seedContact({ firstName: "Ada", stalwartId });
+    const before = await provider.getOne("contacts", { id });
+    jmap.failNext(...Array.from({ length: 12 }, () => ({ status: 503 })));
+
+    await expect(
+      provider.update("contacts", {
+        id,
+        data: { first_name: "Changed" },
+        previousData: before.data,
+      }),
+    ).rejects.toMatchObject({ status: 502 });
+
+    const after = await provider.getOne("contacts", { id });
+    expect(after.data.first_name).toBe("Ada");
+    expect(cardOf(stalwartId)).not.toContain("Changed");
+  });
+});

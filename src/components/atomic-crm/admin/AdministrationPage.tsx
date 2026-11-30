@@ -1,6 +1,7 @@
 import { useTranslate } from "ra-core";
 import { Navigate } from "react-router";
 
+import { AccountsPanel } from "./AccountsPanel";
 import { DomainsPanel } from "./DomainsPanel";
 import { useAdminAccess } from "./useIsSuperAdmin";
 
@@ -16,6 +17,7 @@ export const AdministrationPage = () => {
   return (
     <div className="flex flex-col gap-6">
       <h1 className="text-2xl font-semibold">{translate("crm.admin.title")}</h1>
+      <AccountsPanel />
       <DomainsPanel />
     </div>
   );

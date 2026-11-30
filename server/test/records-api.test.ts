@@ -281,18 +281,18 @@ describe("create, read, update, delete", () => {
     expect(res.statusCode).toBe(400);
   });
 
-  it("keeps contacts read-only: Stalwart owns them", async () => {
+  it("sends contact details nowhere without a session actor: a token gets 403 (C3)", async () => {
     db.prepare("insert into contact_refs (stalwart_id) values ('s1')").run();
     expect(
       (await app.inject({ method: "GET", url: "/api/contacts/1" })).statusCode,
     ).toBe(200);
     expect((await post("/api/contacts", { first_name: "a" })).statusCode).toBe(
-      405,
+      403,
     );
     expect(
       (await app.inject({ method: "DELETE", url: "/api/contacts/1" }))
         .statusCode,
-    ).toBe(405);
+    ).toBe(403);
     expect(audit()).toEqual([]);
   });
 });

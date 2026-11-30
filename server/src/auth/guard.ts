@@ -156,6 +156,7 @@ export function registerGuard(
     request.session = session;
     request.principal = { kind: "session", ...session };
     const user = findUserByEmail(db, session.email);
+    if (user?.disabled) return fail(request, reply);
     const role = user?.role ?? "user";
     if ("role" in policy && policy.role !== role) {
       throw new HttpError(403, "This route is reserved to the super-admin.");

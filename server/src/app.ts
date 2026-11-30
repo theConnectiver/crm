@@ -216,7 +216,11 @@ export async function buildApp({
   await app.register(folderRoutes);
   await app.register(messageRoutes);
   await app.register(appPasswordRoutes, { db });
-  await app.register(adminRoutes, { db, actorOf });
+  await app.register(adminRoutes, {
+    db,
+    actorOf,
+    superAdminEmail: config.login.superAdminEmail,
+  });
   await app.register(calendarRoutes, { db });
   registerOpenApi(app);
   if (config.staticDir)

@@ -33,8 +33,12 @@ const data = {
   ],
 } as unknown as Partial<Db>;
 
-const Module = () => (
-  <StoryWrapper data={data}>
+const Module = ({
+  dataProvider,
+}: {
+  dataProvider?: Parameters<typeof StoryWrapper>[0]["dataProvider"];
+}) => (
+  <StoryWrapper data={data} dataProvider={dataProvider}>
     <ContactsModule />
   </StoryWrapper>
 );
@@ -55,8 +59,8 @@ describe("Contacts module", () => {
     await expect.element(heading).toBeVisible();
     await expect.element(heading).toHaveFocus();
     await expect
-      .element(screen.getByText("ada@analytical.example"))
-      .toBeVisible();
+      .element(screen.getByRole("textbox", { name: "Email" }))
+      .toHaveValue("ada@analytical.example");
     await expect
       .element(screen.getByRole("link", { name: "Open the CRM record" }))
       .toHaveAttribute("href", "/contacts/1/show");
@@ -112,5 +116,58 @@ describe("Contacts module", () => {
     (row.element() as HTMLElement).focus();
     expect(getComputedStyle(panel).boxShadow).not.toBe("none");
     expect(getComputedStyle(row.element()).boxShadow).toBe("none");
+  });
+
+  it("edits the name, e-mails and phones of a card and shows the saved name in the list", async () => {
+    const screen = await render(<Module />);
+    await page.getByRole("button", { name: /Ada Lovelace/ }).click();
+
+    await page.getByRole("textbox", { name: "First name" }).fill("Augusta");
+    await page
+      .getByRole("textbox", { name: "Email" })
+      .fill("ada@analytical.example, augusta@analytical.example");
+    await page.getByRole("textbox", { name: "Phone" }).fill("+33102030405");
+    await page.getByRole("button", { name: "Save" }).click();
+
+    await expect
+      .element(screen.getByRole("button", { name: /Augusta Lovelace/ }))
+      .toBeVisible();
+    await expect
+      .element(screen.getByRole("textbox", { name: "Email" }))
+      .toHaveValue("ada@analytical.example, augusta@analytical.example");
+  });
+
+  it("keeps the type of an e-mail that stays and sends the changed fields only", async () => {
+    const update = vi.fn().mockResolvedValue({ data: { id: 1 } });
+    await render(<Module dataProvider={{ update }} />);
+    await page.getByRole("button", { name: /Ada Lovelace/ }).click();
+
+    await page
+      .getByRole("textbox", { name: "Email" })
+      .fill("ada@analytical.example, new@analytical.example");
+    await page.getByRole("button", { name: "Save" }).click();
+
+    await expect.poll(() => update.mock.calls.length).toBe(1);
+    const { data } = update.mock.calls[0]![1];
+    expect(data.email_jsonb).toEqual([
+      { email: "ada@analytical.example", type: "Work" },
+      { email: "new@analytical.example", type: "Work" },
+    ]);
+  });
+
+  it("tells the person when the save fails and keeps the typed values", async () => {
+    const update = vi.fn().mockRejectedValue(new Error("Stalwart down"));
+    const screen = await render(<Module dataProvider={{ update }} />);
+    await page.getByRole("button", { name: /Ada Lovelace/ }).click();
+
+    await page.getByRole("textbox", { name: "First name" }).fill("Augusta");
+    await page.getByRole("button", { name: "Save" }).click();
+
+    await expect
+      .element(screen.getByText("Could not save the contact"))
+      .toBeVisible();
+    await expect
+      .element(screen.getByRole("button", { name: /Ada Lovelace/ }))
+      .toBeVisible();
   });
 });
