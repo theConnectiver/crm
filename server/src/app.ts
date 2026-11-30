@@ -30,6 +30,7 @@ import { attachmentsRoutes } from "./attachments/routes.ts";
 import { removePartialUploads } from "./attachments/files.ts";
 import { recordsRoutes } from "./records/routes.ts";
 import { calendarRoutes } from "./calendar/routes.ts";
+import { appointmentRoutes } from "./calendar/appointments-routes.ts";
 import { metaRoutes } from "./meta/routes.ts";
 import { folderRoutes } from "./mail/routes/folders.ts";
 import { mailboxRoutes } from "./mail/routes/mailboxes.ts";
@@ -225,6 +226,7 @@ export async function buildApp({
     superAdminEmail: config.login.superAdminEmail,
   });
   await app.register(calendarRoutes, { db });
+  await app.register(appointmentRoutes, { db });
   registerOpenApi(app);
   if (config.staticDir)
     await app.register(staticRoutes, { root: config.staticDir });

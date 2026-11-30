@@ -642,11 +642,25 @@ describe("administration: accounts", () => {
         .filter((fk) => fk.table === "users")
         .map((fk) => ({ table: name, column: fk.from })),
     );
+    // Appointment links cascade with their organizer's account (their calendar is gone with it).
+    const reassigned = referencing.filter((r) => r.table !== "appointments");
     expect(referencing.map((r) => r.table).sort()).toEqual([
+      "appointments",
       "companies",
       "contact_refs",
       "deals",
     ]);
+    const appointmentFk = (
+      db.prepare('pragma foreign_key_list("appointments")').all() as {
+        table: string;
+        from: string;
+        on_delete: string;
+      }[]
+    ).find((fk) => fk.table === "users");
+    expect(appointmentFk).toMatchObject({
+      from: "organizer_account_id",
+      on_delete: "CASCADE",
+    });
     const ev = db
       .prepare("select id from users where email = 'ev@mail.theconnective.fr'")
       .get() as { id: number };
@@ -672,7 +686,7 @@ describe("administration: accounts", () => {
     });
 
     expect(res.statusCode).toBe(204);
-    for (const { table, column } of referencing) {
+    for (const { table, column } of reassigned) {
       expect(
         db
           .prepare(`select count(*) as n from ${table} where ${column} = ?`)
@@ -684,6 +698,35 @@ describe("administration: accounts", () => {
           .get(rootId),
       ).toEqual({ n: 1 });
     }
+  });
+
+  it("deletes the appointment links of a deleted account with it", async () => {
+    const { app, root, fake, db } = await setup();
+    fake.seed("x:Account", account("p1", "ev") as never);
+    await app.inject({
+      method: "POST",
+      url: "/api/admin/accounts/adopt",
+      headers: root.headers,
+      payload: {},
+    });
+    db.prepare(
+      "insert into appointments (uid, organizer_account_id, resource_href) values ('gone', 'p1', '/gone.ics')",
+    ).run();
+    db.prepare(
+      "insert into appointments (uid, organizer_account_id, resource_href) select 'kept', stalwart_account_id, '/kept.ics' from users where role = 'super-admin'",
+    ).run();
+
+    const res = await app.inject({
+      method: "DELETE",
+      url: "/api/admin/accounts/p1",
+      headers: root.headers,
+    });
+
+    expect(res.statusCode).toBe(204);
+    const remaining = db
+      .prepare("select uid from appointments order by uid")
+      .all() as { uid: string }[];
+    expect(remaining).toEqual([{ uid: "kept" }]);
   });
 
   it("refuses to disable an account that has no CRM user yet", async () => {
