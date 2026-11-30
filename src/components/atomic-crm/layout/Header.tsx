@@ -6,6 +6,7 @@ import { ThemeModeToggle } from "@/components/admin/theme-mode-toggle";
 import { UserMenu } from "@/components/admin/user-menu";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 
+import { useIsSuperAdmin } from "../admin";
 import { useConfigurationContext } from "../root/ConfigurationContext";
 import { ImportPage } from "../misc/ImportPage";
 import { ChangelogPage } from "../misc/ChangelogPage";
@@ -15,6 +16,7 @@ const Header = () => {
   const { darkModeLogo, lightModeLogo, title } = useConfigurationContext();
   const location = useLocation();
   const translate = useTranslate();
+  const isSuperAdmin = useIsSuperAdmin();
 
   let currentPath: string | boolean = "/";
   if (matchPath("/", location.pathname)) {
@@ -25,6 +27,8 @@ const Header = () => {
     currentPath = "/companies";
   } else if (matchPath("/deals/*", location.pathname)) {
     currentPath = "/deals";
+  } else if (matchPath("/administration/*", location.pathname)) {
+    currentPath = "/administration";
   } else {
     currentPath = false;
   }
@@ -79,6 +83,13 @@ const Header = () => {
                     to="/deals"
                     isActive={currentPath === "/deals"}
                   />
+                  {isSuperAdmin ? (
+                    <NavigationTab
+                      label={translate("crm.admin.menu")}
+                      to="/administration"
+                      isActive={currentPath === "/administration"}
+                    />
+                  ) : null}
                 </nav>
               </div>
               <div className="flex items-center">

@@ -42,6 +42,10 @@ describe("OpenAPI document", () => {
     ).json();
     expect(Object.keys(doc.paths).sort()).toEqual([
       "/api/activity",
+      "/api/admin/domains",
+      "/api/admin/domains/{id}",
+      "/api/admin/domains/{id}/dkim",
+      "/api/admin/domains/{id}/dkim/{keyId}",
       "/api/attachments",
       "/api/attachments/{id}",
       "/api/auth/login",
@@ -83,10 +87,7 @@ describe("OpenAPI document", () => {
 
 describe("declared security", () => {
   type Operation = { security?: Record<string, unknown>[] };
-  const PUBLIC = [
-    "/api/auth/login",
-    "/healthz",
-  ];
+  const PUBLIC = ["/api/auth/login", "/healthz"];
 
   async function operations() {
     const app = await fresh();
