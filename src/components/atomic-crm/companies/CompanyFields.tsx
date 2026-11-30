@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import {
   FieldTitle,
-  useChoicesContext,
   useInput,
   useResourceContext,
   useTranslate,
@@ -126,23 +125,3 @@ const NativeSelect = ({
 };
 
 export const CompanySelectInput = NativeSelect;
-
-/** Select fed by a surrounding `<ReferenceInput>`. */
-export const CompanyReferenceSelect = ({
-  source,
-  label,
-  optionText,
-}: {
-  source: string;
-  label?: string;
-  optionText: (record: any) => string;
-}) => {
-  const { allChoices = [] } = useChoicesContext();
-  return (
-    <NativeSelect
-      source={source}
-      label={label}
-      choices={allChoices.map((r) => ({ id: r.id, name: optionText(r) }))}
-    />
-  );
-};

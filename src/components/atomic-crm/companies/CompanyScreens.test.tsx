@@ -119,7 +119,7 @@ describe("Companies screens", () => {
       </StoryWrapper>,
     );
 
-    await screen.getByPlaceholder("Search a company").click();
+    await screen.getByLabelText("Search a company").click();
 
     const input = document.activeElement as HTMLInputElement;
     const container = input.closest<HTMLElement>(".focus-within\\:outline-2")!;

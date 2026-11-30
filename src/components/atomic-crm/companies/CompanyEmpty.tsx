@@ -8,11 +8,11 @@ export const CompanyEmpty = () => {
   return (
     <div className="flex flex-col items-center gap-4 py-16 text-center">
       <div className="flex flex-col gap-1 text-[13px] text-muted-foreground">
-        <p className="text-sm font-semibold text-foreground">
+        <h1 className="text-sm font-semibold text-foreground">
           {translate("resources.companies.empty.title", {
             _: "No companies found",
           })}
-        </p>
+        </h1>
         <p>
           {translate("resources.companies.empty.description", {
             _: "It seems your company list is empty.",

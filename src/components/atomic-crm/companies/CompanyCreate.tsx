@@ -1,11 +1,10 @@
-import { CreateBase, Form, useGetIdentity, useTranslate } from "ra-core";
+import { CreateBase, Form, useTranslate } from "ra-core";
 
 import { CompanyFormToolbar } from "./CompanyFormToolbar";
 import { CompanyInputs } from "./CompanyInputs";
 import { withHttps } from "./withHttps";
 
 export const CompanyCreate = () => {
-  const { identity } = useGetIdentity();
   const translate = useTranslate();
   return (
     <CreateBase redirect="show" transform={withHttps}>
@@ -13,7 +12,7 @@ export const CompanyCreate = () => {
         <h1 className="text-[22px] font-semibold">
           {translate("crm.companies.new_title")}
         </h1>
-        <Form defaultValues={{ sales_id: identity?.id }}>
+        <Form>
           <div className="flex flex-col gap-5">
             <CompanyInputs />
             <CompanyFormToolbar

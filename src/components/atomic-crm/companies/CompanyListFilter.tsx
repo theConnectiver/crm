@@ -1,19 +1,17 @@
-import { Building, Truck, Users } from "lucide-react";
-import { FilterLiveForm, useGetIdentity, useTranslate } from "ra-core";
+import { Building, Truck } from "lucide-react";
+import { FilterLiveForm, useTranslate } from "ra-core";
 import { ToggleFilterButton } from "@/components/admin/toggle-filter-button";
 import { SearchInput } from "@/components/admin/search-input";
 
 import { FilterCategory } from "../filters/FilterCategory";
 import { OrganizationFilter, OwnerFilter } from "../ownership/OwnershipFilters";
 import { useConfigurationContext } from "../root/ConfigurationContext";
-import { AccountManagerFilter } from "../sales/AccountManagerInput";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { fieldContainerClass } from "./CompanyFields";
 import { getTranslatedCompanySizeLabel } from "./getTranslatedCompanySizeLabel";
 import { sizes } from "./sizes";
 
 export const CompanyListFilter = () => {
-  const { identity } = useGetIdentity();
   const { companySectors } = useConfigurationContext();
   const translate = useTranslate();
   const isMobile = useIsMobile();
@@ -28,12 +26,11 @@ export const CompanyListFilter = () => {
           <SearchInput
             source="q"
             aria-label={translate("crm.companies.search")}
-            placeholder={translate("crm.companies.search")}
             inputClassName="h-10 border-0 bg-transparent pl-3 outline-0 focus-visible:outline-0"
           />
         </div>
       </FilterLiveForm>
-      <details open={!isMobile} className="flex flex-col gap-6">
+      <details open={!isMobile} className="flex flex-col gap-3 md:gap-6">
         <summary className="flex h-11 cursor-pointer items-center text-sm font-semibold md:hidden">
           {translate("crm.companies.filters")}
         </summary>
@@ -66,17 +63,6 @@ export const CompanyListFilter = () => {
             ))}
           </FilterCategory>
 
-          <FilterCategory
-            icon={<Users className="h-4 w-4" />}
-            label="resources.companies.fields.sales_id"
-          >
-            <ToggleFilterButton
-              className="w-full justify-between"
-              label={translate("crm.common.me")}
-              value={{ sales_id: identity?.id }}
-            />
-            <AccountManagerFilter className="w-full justify-between" />
-          </FilterCategory>
           <OwnerFilter />
           <OrganizationFilter />
         </div>

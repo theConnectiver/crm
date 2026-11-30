@@ -1,6 +1,10 @@
-import { useGetIdentity, useListContext, useTranslate } from "ra-core";
+import {
+  ListBase,
+  useGetIdentity,
+  useListContext,
+  useTranslate,
+} from "ra-core";
 import { ExportButton } from "@/components/admin/export-button";
-import { List } from "@/components/admin/list";
 import { ListPagination } from "@/components/admin/list-pagination";
 
 import { DataImportButton } from "../dataImport/DataImportButton";
@@ -15,16 +19,10 @@ export const CompanyList = () => {
   const { identity } = useGetIdentity();
   if (!identity) return null;
   return (
-    <List
-      title={false}
-      perPage={PER_PAGE}
-      sort={{ field: "name", order: "ASC" }}
-      actions={false}
-      pagination={<ListPagination rowsPerPageOptions={[25, 50, 100, 200]} />}
-      className="gap-0"
-    >
+    <ListBase perPage={PER_PAGE} sort={{ field: "name", order: "ASC" }}>
       <CompanyListLayout />
-    </List>
+      <ListPagination rowsPerPageOptions={[25, 50, 100, 200]} />
+    </ListBase>
   );
 };
 
@@ -37,7 +35,7 @@ const CompanyListLayout = () => {
   if (!data?.length && !hasFilters) return <CompanyEmpty />;
 
   return (
-    <section className="flex flex-col gap-4">
+    <section className="flex flex-col gap-4 pb-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-[22px] font-semibold">
           {translate("crm.companies.title")}

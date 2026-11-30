@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 import { required, useRecordContext, useTranslate } from "ra-core";
-import { ReferenceInput } from "@/components/admin/reference-input";
 import { ArrayInput } from "@/components/admin/array-input";
 import { SimpleFormIterator } from "@/components/admin/simple-form-iterator";
 
@@ -8,12 +7,8 @@ import { OrganizationInput, OwnerInput } from "../ownership/OwnerInput";
 import ImageEditorField from "../misc/ImageEditorField";
 import { isLinkedinUrl } from "../misc/isLinkedInUrl";
 import { useConfigurationContext } from "../root/ConfigurationContext";
-import type { Company, Sale } from "../types";
-import {
-  CompanyReferenceSelect,
-  CompanySelectInput,
-  CompanyTextInput,
-} from "./CompanyFields";
+import type { Company } from "../types";
+import { CompanySelectInput, CompanyTextInput } from "./CompanyFields";
 import { getTranslatedCompanySizeLabel } from "./getTranslatedCompanySizeLabel";
 import { sizes } from "./sizes";
 
@@ -157,17 +152,6 @@ const CompanyAdditionalInformationInputs = () => {
       </ArrayInput>
       <OrganizationInput />
       <OwnerInput />
-      <ReferenceInput
-        source="sales_id"
-        reference="sales"
-        filter={{
-          "disabled@neq": true,
-        }}
-      >
-        <CompanyReferenceSelect source="sales_id" optionText={saleOption} />
-      </ReferenceInput>
     </Section>
   );
 };
-
-const saleOption = (choice: Sale) => `${choice.first_name} ${choice.last_name}`;
