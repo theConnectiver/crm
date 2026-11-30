@@ -2,68 +2,71 @@
 
 Date: 2026-11-30. Parcel: V1 (batch L8). Status: spike report, not a decision. ADR-010 (on `claude/avenant-fusion`, not yet on `dev`) is updated by the owner after reading this report.
 
-Environment: Stalwart 1.2.1 on the COSMO stack, internal URL `http://172.30.251.10:8080`, reached from a temporary container (`node:22-alpine`, pinned by digest) attached to the Stalwart Docker network. The public URL `https://mail.cosmohpi.com` is not used as proof for any point of section A. Script: `scripts/spike-v1.ts` (final run on commit `d47a9e7e1fe3b756be862d06ba3bf279a374b3e9`, sha256 `2b51b4864f8041bd0d34a74e1212e41487993697322b4ca8b7273bf9c00339ed`). Only disposable accounts named `spike-v1-*` were touched; the real accounts were never modified.
+Environment: Stalwart 1.2.1 on the COSMO stack, internal URL `http://172.30.251.10:8080`, reached from a temporary container (`node:22-alpine`, pinned by digest, Node 22.23.5) attached to the Stalwart Docker network. The public URL `https://mail.cosmohpi.com` is not used as proof for any point of section A. Only disposable accounts named `spike-v1-*` were touched; the real accounts were never modified.
+
+Evidence: `scripts/spike-v1.ts` prints one line per check, `RESULT|<id>|<proven or not proven>|<request>|<observed>`; the ids below are those ids. The final run used commit `cce1c1a8b4de4591d51a056d5f90608abc944524` (sha256 `3199362cc84a7bd2288c6c4bc91f6786d7b068c4392b5ed481e3707883581576`). The container fetched the script from GitHub at that commit and checked the hash before running it. Eight earlier exploratory runs (same script, earlier commits) found the API shapes; where a result comes from one of them, the text says so.
 
 ## Summary
 
-| Point | Result | Retained method |
-|---|---|---|
-| A. Login with email, password and TOTP | proven | `POST /api/auth` on the internal URL (the endpoint Stalwart's own sign-in page uses) |
-| B(a). Server-side access to another account | proven for mail, calendar and contacts | administration key with the target `accountId` |
-| B(b). Invitations to an internal and an external participant | JMAP Calendars: not proven. CalDAV `PUT`: proven for local participants. iMIP mail: proven, including outbound | see B(b) |
-| B(c). CalDAV/CardDAV under `crm.cosmohpi.com` | proven | path-limited Traefik route, app passwords |
-| B(d). Shared address book | proven | `shareWith` set with the administration key |
+| Point                                                    | Result                                                                                                                         | Retained method                                                                          |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------- |
+| A. Login with email, password and TOTP                   | proven                                                                                                                         | `POST /api/auth` on the internal URL (the endpoint Stalwart's own sign-in page uses)     |
+| B(a). Server-side access to another account              | proven for mail, calendar and contacts                                                                                         | administration key with the target `accountId`                                           |
+| B(b). Invitations to an internal and an external participant | JMAP Calendars: not proven (nothing sent). CalDAV `PUT`, organizer or administration key: proven for local participants. iMIP mail: proven, including the outbound path | CalDAV `PUT` with the administration key; iMIP mail for participants outside the server |
+| B(c). CalDAV/CardDAV under `crm.cosmohpi.com`            | proven                                                                                                                         | path-limited Traefik route, app passwords                                                |
+| B(d). Shared address book                                | proven                                                                                                                         | `shareWith` set with the administration key                                              |
 
-Two findings change the plan and are not in ADR-010:
+Three findings change the plan and are not in ADR-010:
 
-1. Stalwart bans an address permanently after 100 failed sign-ins in 24 hours (`x:Security` `authBanRate`, no `authBanPeriod`). The ban covers every request from that address, administration calls included. All CRM traffic comes from one address, so wrong passwords typed on the CRM login page can lock the CRM out. Observed in this spike, see A.8.
-2. JMAP `CalendarEvent/set` never sent an invitation on this server, whoever called it and however the participants were written (B(b)). Appointments must be written through CalDAV, with the invitations sent as iMIP mail where CalDAV does not reach the participant.
+1. Stalwart bans an address permanently after 100 failed sign-ins in 24 hours, and the ban covers every request from that address, administration calls included. The CRM calls Stalwart from one address, so wrong passwords typed on the CRM login page can lock the CRM out. An allow-list entry did not prevent the ban (A.5).
+2. JMAP `CalendarEvent/set` never sent an invitation on this server, whoever called it and however the participants were written (B(b)). CalDAV does, and the administration key can write to another account's calendar through CalDAV.
+3. HTTP Basic on the JMAP endpoint accepts app passwords on a TOTP account, so it cannot serve as the login check (A.1).
 
 ## A. Login: email, password, TOTP
 
-Disposable accounts: one with a password only, one with a password and TOTP (secret generated by the script, never printed). Evidence ids refer to the `RESULT|<id>` lines of the script output.
+Disposable accounts: one with a password only, one with a password and TOTP (secret generated by the script, never printed).
 
 ### A.1 Method 1 (ADR-010 first choice): JMAP session with HTTP Basic
 
-| Id | Request | Observed | Verdict |
-|---|---|---|---|
-| A1 | `GET /jmap/session`, Basic `email:password`, password-only account | 200, `username` equals the email | proven |
-| A2 | same, wrong password | 401 | proven |
-| A3 | same, unknown account | 401 (same as a wrong password) | proven |
-| A4 | same, correct password on the TOTP account, no code | 402, title "MFA code required", detail "Alternatively, you can use an app password if your account has one." | proven (the server knows the account needs a second factor) |
-| A13 | same, wrong password on the TOTP account | 401 | proven (402 only follows a correct password) |
-| A5 | same, TOTP account, `password$code` and `password:code` with the current code | 401 each | not proven |
-| A7 | same, an app password of the TOTP account as the password | 200 | proven: Basic accepts an app password and skips the second factor |
+| Id  | Request                                                                                         | Observed                                                                                                          | Verdict                                                             |
+| --- | ----------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| A1  | `GET /jmap/session`, Basic `email:password`, password-only account                              | 200, `username` equals the email                                                                                  | proven                                                              |
+| A2  | same, wrong password                                                                            | 401                                                                                                               | proven                                                              |
+| A3  | same, unknown account                                                                           | 401, same as a wrong password                                                                                     | proven                                                              |
+| A4  | same, correct password on the TOTP account, no code                                             | 402, title "MFA code required", detail "Alternatively, you can use an app password if your account has one."      | proven (the server knows the account needs a second factor)         |
+| A13 | same, wrong password on the TOTP account                                                        | 401                                                                                                               | proven (402 only follows a correct password)                        |
+| A5  | same, TOTP account, `password$code` and `password:code` with the current code                   | 401 each                                                                                                          | not proven                                                          |
+| A7  | same, an app password of the TOTP account used as the password                                  | 200                                                                                                               | proven: Basic accepts an app password and skips the second factor   |
 
-The exploratory runs also tried `passwordcode`, `password+code`, `password,code`, `password;code`, `password code`, `password|code`, and `password$code` with the previous and next 30 s step: all 401. JMAP Basic with a code appended does not verify a TOTP account. Basic is also unusable as a login check even for password-only accounts, because any app password of the account passes it (A7).
+Earlier exploratory runs also tried `passwordcode`, `password+code`, `password,code`, `password;code`, `password code`, `password|code`, and `password$code` with the previous and next 30 s step: all 401. JMAP Basic with a code appended does not verify a TOTP account. Basic is also unusable as a login check for password-only accounts, because any app password of the account passes it (A7).
 
-Verdict for method 1: not proven for TOTP, and rejected for the app password reason.
+Verdict for method 1: not proven for TOTP, and rejected because of the app password.
 
 ### A.2 Method 2 (ADR-010 second choice): internal authentication endpoints
 
-| Id | Request | Observed | Verdict |
-|---|---|---|---|
-| A8 | `GET /.well-known/oauth-authorization-server` | grants: `authorization_code`, `refresh_token`, device code only | informational |
-| A9 | `POST /auth/token`, `grant_type=password`, password-only account | 400 `unsupported_grant_type` | not proven |
-| A10 | same, TOTP account, `password$code` | 400 `unsupported_grant_type` | not proven |
-| A11, A12 | IMAP `LOGIN` on `172.30.251.10:143` | `NO LOGIN is disabled on the clear-text port` | not proven (not retried over TLS) |
-| A14 | `GET /login` on the internal URL | 200, the Stalwart sign-in page | informational |
+| Id        | Request                                                                  | Observed                                                                  | Verdict                         |
+| --------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------- | ------------------------------- |
+| A8        | `GET /.well-known/oauth-authorization-server`                            | grants: `authorization_code`, `refresh_token`, device code only           | informational                   |
+| A9        | `POST /auth/token`, `grant_type=password`, password-only account         | 400 `unsupported_grant_type`                                              | not proven                      |
+| A10       | same, TOTP account, `password$code`                                      | 400 `unsupported_grant_type`                                              | not proven                      |
+| A11, A12  | IMAP `LOGIN` on `172.30.251.10:143`                                      | `NO LOGIN is disabled on the clear-text port`                             | not proven (not retried over TLS) |
+| A14       | `GET /login` on the internal URL                                         | 200, the Stalwart sign-in page                                            | informational                   |
 
-The sign-in page script (a public static asset, read as data, never executed) shows that the page signs in through `POST /api/auth` with a JSON body `{type: "authCode", accountName, accountSecret, query, mfaToken?}` and reads the answer `type`: `authenticated`, `redirect`, `consentRequired`, `mfaRequired`, `failure`. The `query` is an OAuth authorization query for a registered client. The script registers a disposable OAuth client (`x:OAuthClient`, redirect `http://127.0.0.1:9/spike-v1`, removed at the end) and calls this endpoint on the internal URL only.
+The sign-in page script (`/ui-<hash>.js`, a static asset, read as data and never executed) shows that the page signs in through `POST /api/auth` with a JSON body `{type: "authCode", accountName, accountSecret, query, mfaToken?}` and reads the answer `type`: `authenticated`, `redirect`, `consentRequired`, `mfaRequired` or `failure`. The `query` is an OAuth authorization query for a registered client. The script registers a disposable OAuth client (`x:OAuthClient`, redirect `http://127.0.0.1:9/spike-v1`, removed at the end) and calls this endpoint on the internal URL only. The redirect is never followed and the authorization code is never redeemed or logged.
 
-| Id | Request (`POST /api/auth`) | Observed | Verdict |
-|---|---|---|---|
-| A16 | password-only account, correct password | 200 `consentRequired` (credentials accepted, only the OAuth consent step is left) | proven |
-| A17 | wrong password | 200 `failure` | proven |
-| A18 | unknown account | 200 `failure` (same answer as A17) | proven |
-| A19 | TOTP account, correct password, no `mfaToken` | 200 `mfaRequired` | proven |
-| A20 | TOTP account, wrong password, valid code | 200 `failure` | proven |
-| A21 | TOTP account, correct password, `mfaToken` = current code | 200 `consentRequired` | proven |
-| A22 | TOTP account, correct password, wrong `mfaToken` | 200 `failure` | proven |
-| A23 | TOTP account, same code sent a second time | see "Results of the final run" | informational |
-| A24 | TOTP account, an app password as `accountSecret` | see "Results of the final run" | informational |
+| Id  | Request (`POST /api/auth`)                                                   | Observed                                                                               | Verdict       |
+| --- | ---------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- | ------------- |
+| A16 | password-only account, correct password                                      | 200 `consentRequired` (credentials accepted, only the OAuth consent step is left)      | proven        |
+| A17 | wrong password                                                               | 200 `failure`                                                                          | proven        |
+| A18 | unknown account                                                              | 200 `failure`, same answer as A17                                                      | proven        |
+| A19 | TOTP account, correct password, no `mfaToken`                                | 200 `mfaRequired`                                                                      | proven        |
+| A20 | TOTP account, wrong password, valid code                                     | 200 `failure`                                                                          | proven        |
+| A21 | TOTP account, correct password, `mfaToken` = current code                    | 200 `consentRequired`                                                                  | proven        |
+| A22 | TOTP account, correct password, wrong `mfaToken`                             | 200 `failure`                                                                          | proven        |
+| A23 | TOTP account, the same code sent a second time                               | 200 `consentRequired`: a used code is not refused                                      | informational |
+| A24 | TOTP account, an app password as `accountSecret`                             | 200 `failure`: an app password does not sign in here                                   | proven        |
 
-Verdict for method 2: the endpoint verifies email, password and TOTP, answers the same way for an unknown account and a wrong password, and (A24) refuses an app password.
+Verdict for method 2: the endpoint verifies email, password and TOTP, answers the same way for an unknown account and a wrong password, and refuses an app password.
 
 ### A.3 Retained login method (ADR-010 point 7)
 
@@ -71,8 +74,8 @@ Retained: the CRM server posts the credentials to `POST /api/auth` on the intern
 
 Conditions:
 
-- The CRM registers one OAuth client at Stalwart (operator task, added to OP4 or R1) and sends its `client_id`, `redirect_uri`, a PKCE challenge, `state` and `nonce` in `query`.
-- The endpoint is the one Stalwart's page uses, not a documented API. R1 must pin the Stalwart version, cover the five answers in a fixture test and add a canary check at start-up (a known wrong password must answer `failure`).
+- The CRM registers one OAuth client at Stalwart (operator task, to add to OP4 or R1) and sends its `client_id`, `redirect_uri`, a PKCE challenge, `state` and `nonce` in `query`.
+- The endpoint is the one Stalwart's page uses, not a documented API. R1 must pin the Stalwart version, cover the five answers in a fixture test and add a start-up canary (a known wrong password must answer `failure`).
 - A replayed TOTP code is not refused by Stalwart (A23). The CRM rate limit is the only protection.
 
 ### A.4 Fallbacks for section A
@@ -82,63 +85,64 @@ Conditions:
 
 ### A.5 Failed sign-ins and the permanent ban
 
-After about 100 failed attempts from the same address in 24 hours, Stalwart answered every request from that address with HTTP 403 and then with dropped connections, administration key included (run 7: A23, A24, B0 and every later call). The address showed up in `x:BlockedIp` with reason `authFailure` and `expiresAt` null. `x:Security` has `authBanRate` 100 per 86400000 ms by default and no `authBanPeriod`. The entry was removed with the administration console for the disposable address; nothing else was blocked.
+Observed twice, with the script's disposable container (addresses `172.30.251.3` and `172.30.251.77`). After about 100 failed sign-ins from one address in 24 hours, Stalwart answered 429 once, then 403 and dropped connections for every request from that address, administration key included. The address appeared in `x:BlockedIp` with reason `authFailure` and `expiresAt` null. The live `x:Security` object has `authBanRate` 100 per 86400000 ms and no `authBanPeriod`, so the ban is permanent until someone deletes the entry. The second time, an `x:AllowedIp` entry for the same address had been created beforehand and did not prevent the ban. Both entries were deleted afterwards; no other address was touched.
 
 Consequence for the CRM: one attacker typing wrong passwords on the CRM login page can ban the CRM container, which also stops Mail, Calendar and Contacts for everybody. Required:
 
-- rate limit per account and per source address in the CRM before calling Stalwart (already in R1), with a budget far below 100 per day;
-- an `x:AllowedIp` entry for the CRM container address (operator task, OP4);
-- an alert on `x:BlockedIp` entries for the CRM address.
+- a rate limit per account and per source address in the CRM before calling Stalwart (already in R1), with a budget far below 100 failures per day for the whole CRM, not per user;
+- an owner decision on `x:Security` (a finite `authBanPeriod`, a higher `authBanRate`);
+- an alert on `x:BlockedIp` entries for the CRM container address, and a written unban step.
 
-The script adds an `x:AllowedIp` entry for its own address and sends 120 wrong passwords for an unknown account (A25, see the final results) to check that the allow-list protects.
+The script keeps to about a dozen wrong passwords per run for this reason, and does not try to reproduce the ban.
 
 ## B(a). Server-side access to another account
 
-Requests: the script creates mail, a calendar event and a contact in a disposable account with that account's own credentials, then reads them with the administration key (`Authorization: Bearer`, key restricted to `172.30.251.0/24`, expiry 3 hours) using the target `accountId` in the JMAP call.
+Request: the script creates a mail, a calendar event and a contact in a disposable account with that account's own credentials, then reads them with the administration key (`Authorization: Bearer`, key restricted to `172.30.251.0/24`, expiry 3 hours) using the target `accountId` in the JMAP call.
 
-| Id | Request | Observed | Verdict |
-|---|---|---|---|
-| B0 | `GET /jmap/session` with the administration key | capabilities include mail, calendars, contacts, principals, submission; one account listed (the admin's own) | informational |
-| B(a)-mail | `Email/query` and `Email/get` with `accountId` = target | the seeded message is returned | proven |
-| B(a)-calendar | `CalendarEvent/query` and `get` with `accountId` = target | the seeded event is returned | proven |
-| B(a)-contacts | `ContactCard/query` and `get` with `accountId` = target | the seeded card is returned | proven |
-| B(a)-control | another user's credentials, `Email/query` with `accountId` = the first user | `accountNotFound` | proven (Stalwart itself isolates users, so the isolation inside the CRM comes from the administration key plus CRM checks) |
+| Id            | Request                                                                          | Observed                                                                                           | Verdict       |
+| ------------- | -------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- | ------------- |
+| B0            | `GET /jmap/session` with the administration key                                  | capabilities include mail, calendars, contacts, principals, submission; one account listed (its own) | informational |
+| B(a)-mail     | `Email/query` and `Email/get` with `accountId` = target                          | the seeded message is returned                                                                     | proven        |
+| B(a)-calendar | `CalendarEvent/query` and `get` with `accountId` = target                        | the seeded event is returned                                                                       | proven        |
+| B(a)-contacts | `ContactCard/query` and `get` with `accountId` = target                          | the seeded card is returned                                                                        | proven        |
+| B(a)-control  | another user's credentials (app password), `Email/query` with the first `accountId` | `accountNotFound`                                                                              | proven        |
 
-Retained access method (ADR-010 point 8): the administration key with the target `accountId`. The target account is not listed in the key's session, but the calls are accepted. Sharing rights are not needed. Fallback if a later Stalwart version restricts this: grant sharing rights to the administration account when an account is created (`shareWith` works between accounts, see B(d)); not tested for the administration account.
+Retained access method (ADR-010 point 8): the administration key with the target `accountId`. The target account is not listed in the key's session, but the calls are accepted; sharing rights are not needed. Stalwart itself isolates users from each other (control row), so all cross-account reach comes from the key, and the CRM checks are the only barrier. Fallback if a later Stalwart version restricts this: grant sharing rights to the administration account when an account is created (`shareWith` works between accounts, see B(d)); not tested for the administration account.
 
 ## B(b). Invitations to an internal and an external participant
 
-Three disposable accounts: an organizer, an internal participant (the second CRM user) and a non-user participant at `mail.theconnective.fr`. A fourth participant at `spike-v1.invalid` (an address that cannot resolve) shows the outbound path without sending to any third party.
+Three disposable accounts: an organizer, an internal participant (the second CRM user) and a non-user participant at `mail.theconnective.fr`. A fourth participant, an address at `spike-v1.invalid`, cannot resolve and shows the outbound path without sending to any third party.
 
-| Id | Request | Internal participant | Non-user local participant | Outbound (`.invalid`) | Verdict |
-|---|---|---|---|---|---|
-| B(b)-jmap-v1, v4, v5 | JMAP `CalendarEvent/set` as the organizer, three ways of writing the participants (`replyTo` + `sendTo` + `sendSchedulingMessages`; `calendarAddress` + `sendTo` + `replyTo`; `calendarAddress` only) | nothing received | nothing received | no queue entry, no failure notice | not proven |
-| B(b)-caldav-organizer | CalDAV `PUT` of an event with `ORGANIZER` and `ATTENDEE` lines, organizer's app password | invitation mail received and event added to the calendar | same | see "Results of the final run" | proven for local participants |
-| B(b)-caldav-admin | same, administration key as Bearer on the organizer's calendar path | see "Results of the final run" | | | |
-| B(b)-imip-organizer | `text/calendar` message sent from the organizer account through `Email/set` and `EmailSubmission/set` | mail received, no event added | mail received | failure notice in the organizer mailbox ("failed to lookup spike-v1.invalid") | proven |
-| B(b)-imip-admin | same through the administration key with the organizer `accountId` | see "Results of the final run" | | | |
+| Id                          | Request                                                                                                                                                                | Internal participant                                          | Non-user local participant | Outbound (`.invalid`)                                              | Verdict                          |
+| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- | -------------------------- | ------------------------------------------------------------------ | -------------------------------- |
+| B(b)-jmap-v1, v4, v5        | JMAP `CalendarEvent/set` as the organizer, three ways to write the participants (`replyTo` + `sendTo` + `sendSchedulingMessages`; `calendarAddress` + `sendTo` + `replyTo`; `calendarAddress` only) | nothing received                                              | nothing received           | no queue entry, no failure notice                                  | not proven                       |
+| B(b)-caldav-organizer       | CalDAV `PUT` of an event with `ORGANIZER` and `ATTENDEE` lines, organizer's app password                                                                               | invitation mail received, event added to the calendar         | same                       | not observed                                                       | proven for local participants    |
+| B(b)-caldav-admin           | same, `Authorization: Bearer` administration key on the organizer's calendar path                                                                                      | same                                                          | same                       | not observed                                                       | proven for local participants    |
+| B(b)-imip-organizer         | `text/calendar` message sent from the organizer account with `Email/set` and `EmailSubmission/set`, organizer's credentials                                            | mail received, no event added                                 | mail received              | failure notice in the organizer mailbox                            | proven                           |
+| B(b)-imip-admin             | same through the administration key with the organizer `accountId`                                                                                                     | mail received, no event added                                 | mail received              | failure notice in the organizer mailbox                            | proven                           |
+| B(b)-outbound-total         | failure notices in the organizer mailbox after all sends                                                                                                               |                                                               |                            | 2 notices, "failed to lookup spike-v1.invalid", one per iMIP send  | proven for iMIP only             |
 
-Earlier exploratory runs also tried JMAP with the administration key acting on the organizer account, and without `sendTo` or without `replyTo`: nothing was delivered either. The organizer identity reported by `ParticipantIdentity/get` is `mailto:<organizer email>`.
+Earlier exploratory runs also tried JMAP with the administration key acting on the organizer account, and without `sendTo` or without `replyTo`: nothing was delivered either. `ParticipantIdentity/get` reports the organizer identity as `mailto:<organizer email>`.
 
-Reading: on Stalwart 1.2.1, `CalendarEvent/set` stores the event but does not trigger scheduling. CalDAV does, for participants hosted on the same server. For participants outside the server, the iMIP mail reached the outbound path (a delivery attempt and a failure notice), which proves the route without any real recipient. The CalDAV outbound path was not observed for an unresolvable domain.
+Reading: on Stalwart 1.2.1, `CalendarEvent/set` stores the event but does not trigger scheduling. CalDAV does, for participants hosted on the same server, and it works with the administration key as Bearer, so the CRM needs no per-user credential for it. For participants outside the server, the iMIP mail reached the outbound path (a delivery attempt and a failure notice), which proves the route without any real recipient. The CalDAV outbound path was not observed for the unresolvable domain: whether Stalwart sends an iTIP mail by itself to a truly external attendee after a CalDAV `PUT`, and so whether sending the iMIP mail too would duplicate it, is open. The owner must settle it with one real external test mailbox before CA3.
 
-Retained for decision D6, pending the administration-key rows above: write the appointment through CalDAV as the organizer, and send an iMIP `REQUEST` mail for participants that are not hosted on the server. If the administration key cannot write CalDAV on behalf of a user, the CRM needs an app password per user for this purpose (a fourth stored credential, to be weighed in ADR-010), or it writes the event through JMAP (no invitation) and sends the iMIP mail itself through the administration key.
+Retained for decision D6: the CRM writes the appointment through CalDAV `PUT` on the organizer's calendar with the administration key (Stalwart invites the local participants and adds the event to their calendars), and sends an iMIP `REQUEST` mail from the organizer account (administration key, `EmailSubmission`) only to participants that are not hosted on the server, once the duplicate question is answered.
 
-Fallbacks if the CalDAV or iMIP route fails: keep the event in JMAP and send the iMIP mail from the CRM; as a last resort, let the organizer send the invitation from their mail client.
+Fallbacks if CalDAV `PUT` with the key stops working: write the event with JMAP `CalendarEvent/set` (stored, no invitation) and send the iMIP mail for every participant from the CRM; as a last resort, the organizer sends the invitation from their mail client.
 
 ## B(c). CalDAV and CardDAV under `crm.cosmohpi.com`
 
-A temporary Traefik file route `/opt/traefik/dynamic/spike-v1-dav.yml` (router priority 10000, rule `Host(crm.cosmohpi.com)` and `PathPrefix(/dav/)`, `/.well-known/caldav` or `/.well-known/carddav`, service `http://127.0.0.1:18200`) was created by the ops compose before the run and removed after it; the directory listing after the run shows only the five original files.
+A temporary Traefik file route `/opt/traefik/dynamic/spike-v1-dav.yml` (router priority 10000, rule `Host(crm.cosmohpi.com)` and `PathPrefix(/dav/)`, `/.well-known/caldav` or `/.well-known/carddav`, service `http://127.0.0.1:18200`) was created by the ops compose before each run and removed after it. A listing taken after the last run shows only the five original files (`crm.yml`, `docker.yml`, `navigateur.yml`, `routes.yml`, `sluice.yml`).
 
-| Id | Request | Observed | Verdict |
-|---|---|---|---|
-| B(c)-wellknown-caldav | `GET /.well-known/caldav` | 307, `Location: /dav/cal` | proven |
-| B(c)-wellknown-carddav | `GET /.well-known/carddav` | 307, `Location: /dav/card` | proven |
-| B(c)-propfind | `PROPFIND /dav/cal/`, `/dav/card/`, `/dav/pal/`, Basic `email:app password` | 207; every `href` is a relative path (`/dav/cal/<email>/`, `/dav/card/<email>/`, `/dav/pal/<email>/`), no host name appears in the body | proven |
-| B(c)-wrong-password | same with a wrong app password | 401 | proven |
-| B(c)-closed | `GET /login`, `/admin`, `/account`, `/jmap/session`, `/auth/token` on the CRM host | 404 JSON from the CRM, not Stalwart | proven |
+| Id                    | Request                                                                                | Observed                                                                                                                                   | Verdict |
+| --------------------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ------- |
+| B(c)-wellknown-caldav | `GET /.well-known/caldav`, redirect not followed                                       | 307, `Location: /dav/cal`                                                                                                                  | proven  |
+| B(c)-wellknown-carddav | `GET /.well-known/carddav`, redirect not followed                                     | 307, `Location: /dav/card`                                                                                                                 | proven  |
+| B(c)-propfind         | `PROPFIND /dav/cal/`, `/dav/card/`, `/dav/pal/`, Basic `email:app password`            | 207; every `href` is a relative path (`/dav/cal/<email>/`, `/dav/card/<email>/`, `/dav/pal/<email>/`), no host name appears in the body    | proven  |
+| B(c)-wrong-password   | same with a wrong app password                                                         | 401                                                                                                                                        | proven  |
+| B(c)-closed           | `GET /login`, `/admin`, `/account`, `/jmap/session`, `/auth/token` on the CRM host     | 404 JSON from the CRM, not Stalwart                                                                                                        | proven  |
 
-Host names: the redirects and links are relative, so they stay on whatever host the client used. `PROPFIND` on `/.well-known/caldav` answers 307 (clients follow it). Not tested: a regular account password on DAV (only app passwords were used, as planned in D7), IMAP and SMTP.
+Host names: the redirects and links are relative, so they stay on whatever host the client used. `PROPFIND` on `/.well-known/caldav` answers 307 (clients follow it). Not tested: a regular account password on DAV (only app passwords were used, as D7 plans), IMAP, SMTP, a real phone client.
 
 ## B(d). Shared address book
 
@@ -148,19 +152,25 @@ Observed: the second account's session lists the owner's account; the shared boo
 
 ## Fallbacks summary
 
-| If this fails | Fallback |
-|---|---|
-| `/api/auth` changes (A) | R3: CRM-managed TOTP, password checked with JMAP Basic (200 or 402) |
-| Administration key with `accountId` stops working (B(a)) | sharing rights granted to the administration account at account creation |
-| CalDAV invitations (B(b)) | event in JMAP, iMIP mail sent by the CRM |
-| iMIP outbound (B(b)) | the organizer sends the invitation from their mail client |
-| DAV under the CRM host (B(c)) | none needed; a separate DAV host would reopen a public Stalwart surface |
-| Shared book (B(d)) | per-account copies, which D5 forbids; escalate instead |
+| If this fails                                         | Fallback                                                                          |
+| ----------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `/api/auth` changes (A)                               | R3: CRM-managed TOTP, password checked with JMAP Basic (200 or 402)               |
+| Administration key with `accountId` stops working (a) | sharing rights granted to the administration account at account creation          |
+| CalDAV `PUT` with the key stops working (b)           | event in JMAP, iMIP mail sent by the CRM for every participant                    |
+| iMIP outbound fails (b)                               | the organizer sends the invitation from their mail client                         |
+| DAV under the CRM host (c)                            | none needed; a separate DAV host would reopen a public Stalwart surface           |
+| Shared book (d)                                       | per-account copies, which D5 forbids; escalate instead                            |
 
-## Results of the final run
+## Open points for the owner
 
-To be completed from the final run output.
+- Settle the `x:Security` ban settings and the unban procedure before R1 ships (A.5).
+- Register the OAuth client used by `/api/auth` (A.3), and decide whether the CRM keeps one (OP4 or R1).
+- Run one CalDAV test with a real external mailbox owned by the owner, to know whether Stalwart mails external attendees by itself (B(b)).
+- ADR-010 points 7 and 8 and the "Negative" list (ban risk, undocumented endpoint, no replay protection) are updated from this report once ADR-010 is on `dev`.
 
 ## Cleanup
 
-To be completed from the final run output.
+- The script deletes, in `finally`, every account named `spike-v1-*` with the description "spike V1 disposable", the disposable OAuth client and any queued test message. The last line of a clean run is `CLEANUP OK: destroyed N disposable account(s) [...] and 1 OAuth client(s); get returns notFound for all: true`.
+- Final run output: `CLEANUP OK: destroyed 3 disposable account(s) [ba,bb,bc] and 1 OAuth client(s); get returns notFound for all: true`, then `EXIT=0`. A separate check afterwards with the administration console: `x:Account/get` for `ba`, `bb`, `bc` returns `notFound`, the accounts left are the six real ones (`d` to `i`), the OAuth clients left are `crm` and `atomail`, no allowed or blocked address, no queued message.
+- After every run, the temporary administration key (`spike V1 (temporary)`, restricted to `172.30.251.0/24`, expiry 3 hours) was destroyed and `x:ApiKey/get` showed only the three pre-existing keys. The Traefik file, `/opt/spike-v1` (script and key file) and the temporary containers were removed and listed as gone. The ops compose was restored to its original text.
+- Two exploratory runs ended with the address ban described in A.5 and a failed script cleanup, because the administration calls were blocked. The leftovers (3 accounts and 1 OAuth client each time, plus 1 allow-list entry and 1 block entry for the second run) were deleted by hand and checked with `get`: `notFound` for every id, six accounts left (the real ones), no blocked or allowed address on `172.30.251.0/24`.
