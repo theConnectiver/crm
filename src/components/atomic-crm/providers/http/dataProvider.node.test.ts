@@ -247,12 +247,29 @@ describe("HTTP data provider against the records API", () => {
       expect(many.map((u: any) => u.email).sort()).toEqual(
         users.map((u: any) => u.email).sort(),
       );
+      const { data: byEmail } = await provider.getMany("sales", {
+        ids: ["admin@cosmohpi.com"],
+      });
+      expect(byEmail.map((u: any) => u.email)).toEqual(["admin@cosmohpi.com"]);
+    });
+
+    it("reads the signed-in user as a sale by e-mail, the identity id", async () => {
+      const { data } = await provider.getOne("sales", {
+        id: "admin@cosmohpi.com",
+      });
+      expect(data).toMatchObject({ email: "admin@cosmohpi.com" });
+      await expect(
+        provider.getOne("sales", { id: "nobody@example.test" }),
+      ).rejects.toMatchObject({ status: 404 });
     });
 
     it("serves the configuration record without calling the server", async () => {
       const { spy, urls } = spied();
       const { data } = await spy.getOne("configuration", { id: 1 });
       expect(data).toMatchObject({ id: 1, config: {} });
+      await expect(
+        spy.update("configuration", { id: 1, data: {}, previousData: {} }),
+      ).rejects.toMatchObject({ status: 501 });
       await spy.getConfiguration();
       expect(urls.filter((u) => u.includes("/api/configuration"))).toEqual([]);
     });

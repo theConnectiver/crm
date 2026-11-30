@@ -204,6 +204,20 @@ export const createHttpDataProvider = ({
       return { data: { ...DEFAULT_CONFIGURATION_RECORD, id } as any };
     }
     if (resource === "sales") {
+      // The signed-in identity id is the session e-mail, not a numeric user id.
+      if (!/^\d+$/.test(String(id))) {
+        const { data } = await list(
+          RESOURCE_ALIASES.sales,
+          { "email@eq": String(id) },
+          undefined,
+          1,
+          0,
+        );
+        if (data.length === 0) {
+          throw new HttpError("Not found", 404);
+        }
+        return { data: userAsSale(data[0]) as any };
+      }
       const { data } = await http.request<any>(
         `/api/${RESOURCE_ALIASES.sales}/${id}`,
       );
@@ -216,8 +230,23 @@ export const createHttpDataProvider = ({
 
   const getMany: DataProvider["getMany"] = async (resource, { ids }) => {
     if (resource === "sales") {
-      const { data } = await getMany("users", { ids });
-      return { data: data.map(userAsSale) };
+      // Ids are numeric user ids or session e-mails (the identity id).
+      const key = (id: unknown) => (/^\d+$/.test(String(id)) ? "id" : "email");
+      const { data } = await getMany("users", {
+        ids: ids.filter((id) => key(id) === "id"),
+      });
+      const emails = ids.filter((id) => key(id) === "email").map(String);
+      const { data: byEmail } =
+        emails.length === 0
+          ? { data: [] }
+          : await list(
+              RESOURCE_ALIASES.sales,
+              { "email@in": emails.join(",") },
+              undefined,
+              MAX_PAGE,
+              0,
+            );
+      return { data: [...data, ...byEmail].map(userAsSale) };
     }
     const rows: any[] = [];
     for (let i = 0; i < ids.length; i += MAX_IN_VALUES) {
@@ -260,6 +289,9 @@ export const createHttpDataProvider = ({
     resource,
     { id, data, previousData },
   ) => {
+    if (resource === "configuration") {
+      return notAvailable("saving the configuration (S2/U4)")();
+    }
     const { data: updated } = await http.request<any>(
       `/api/${resource}/${id}`,
       {

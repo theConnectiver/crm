@@ -143,17 +143,14 @@ const ImageEditorDialog = (props: ImageEditorDialogProps) => {
 
   return (
     <Dialog open={props.open} onOpenChange={props.onClose}>
-      {props.type === "avatar" && (
-        <style>
-          {`
-                        .cropper-crop-box,
-                        .cropper-view-box {
-                            border-radius: 50%;
-                        }
-                    `}
-        </style>
-      )}
-      <DialogContent>
+      {/* A round crop frame for avatars, as a class: the CSP refuses an inline <style>. */}
+      <DialogContent
+        className={
+          props.type === "avatar"
+            ? "[&_.cropper-crop-box]:rounded-full [&_.cropper-view-box]:rounded-full"
+            : undefined
+        }
+      >
         <DialogHeader>
           <DialogTitle>
             {translate("crm.image_editor.title", {
