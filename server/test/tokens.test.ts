@@ -31,7 +31,7 @@ const bearer = (token: string) => ({ authorization: `Bearer ${token}` });
 /** A live UI session, as a login leaves it. */
 function sessionCookie() {
   db.prepare(
-    "insert or ignore into users (stalwart_account_id, email, role, created_at) values ('u-abc', 'a@b.c', 'user', 0)",
+    "insert or ignore into users (stalwart_account_id, email, role, created_at) values ('u-abc', 'a@b.c', 'super-admin', 0)",
   ).run();
   const token = app.sessions.create({ subject: "admin-sub-1", email: "a@b.c" });
   return `${SESSION}=${token}`;
@@ -586,5 +586,29 @@ describe("security headers", () => {
     expect(limited.statusCode).toBe(429);
     expect(limited.headers["x-frame-options"]).toBe("DENY");
     expect(limited.headers["content-security-policy"]).toBeDefined();
+  });
+});
+
+describe("token management is for the super-admin", () => {
+  it("refuses a plain user with 403 on create, list and revoke", async () => {
+    await boot();
+    db.prepare(
+      "insert into users (stalwart_account_id, email, role, created_at) values ('u-plain', 'p@b.c', 'user', 0)",
+    ).run();
+    const cookie = `${SESSION}=${app.sessions.create({ subject: "plain", email: "p@b.c" })}`;
+    const calls: [string, string, object?][] = [
+      ["POST", "/auth/tokens", { name: "x", scope: "read" }],
+      ["GET", "/auth/tokens"],
+      ["DELETE", "/auth/tokens/1"],
+    ];
+    for (const [method, url, payload] of calls) {
+      const res = await app.inject({
+        method: method as "GET",
+        url,
+        headers: { cookie, ...SAME_SITE },
+        payload,
+      });
+      expect(res.statusCode, `${method} ${url}`).toBe(403);
+    }
   });
 });

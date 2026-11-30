@@ -28,6 +28,7 @@ import { createEgressFetch } from "./net/egress.ts";
 import { registerOpenApi, trackRoutes, type RouteRecord } from "./openapi.ts";
 import { adminRoutes } from "./admin/index.ts";
 import type { DnsResolver } from "./net/dnsEgress.ts";
+import { settingsRoutes } from "./settings/index.ts";
 import { systemAdminRoutes } from "./admin/system.ts";
 import { attachmentsRoutes } from "./attachments/routes.ts";
 import { removePartialUploads } from "./attachments/files.ts";
@@ -171,7 +172,11 @@ export async function buildApp({
     loginCanary,
     loginTimeoutMs,
   });
-  await app.register(tokenRoutes);
+  await app.register(tokenRoutes, {
+    db,
+    actorOf,
+    apiPublicUrl: config.apiPublicUrl ?? null,
+  });
 
   const { autoStart = config.nodeEnv !== "test", ...mirrorRest } =
     mirrorOptions;
@@ -239,6 +244,7 @@ export async function buildApp({
     superAdminEmail: config.login.superAdminEmail,
     dnsResolver,
   });
+  await app.register(settingsRoutes, { db, actorOf });
   await app.register(systemAdminRoutes, { db, actorOf });
   await app.register(calendarRoutes, { db });
   await app.register(icsFeedRoutes, { db });

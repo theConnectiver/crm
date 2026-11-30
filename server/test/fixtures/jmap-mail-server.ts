@@ -28,6 +28,10 @@ export type MailAccountSeed = {
   identities?: Json[];
   /** The address that delivers into this account's Inbox when a message is submitted. */
   address?: string;
+  /** The VacationResponse singleton (SV-Settings); absent means an empty, disabled one. */
+  vacation?: Json;
+  /** Sieve scripts (`SieveScript/*`, RFC 9661); one at most is active. */
+  sieve?: { id: string; name: string; blobId: string; isActive: boolean }[];
 };
 
 /** A message handed to `EmailSubmission/set`, for the tests to inspect. */
@@ -308,6 +312,179 @@ export async function startFakeMailServer(
           state: "i1",
           list: account.identities ?? [],
           notFound: [],
+        },
+      ];
+    }
+    if (method === "Identity/set") {
+      const updated: Record<string, Json | null> = {};
+      const notUpdated: Record<string, Json> = {};
+      for (const [id, patch] of Object.entries((args.update ?? {}) as Json)) {
+        const found = account.identities?.find((i) => i.id === id);
+        if (!found) notUpdated[id] = { type: "notFound" };
+        else {
+          Object.assign(found, patch as Json);
+          updated[id] = null;
+        }
+      }
+      return [
+        method,
+        {
+          accountId: args.accountId,
+          oldState: "i1",
+          newState: "i2",
+          updated,
+          notUpdated,
+        },
+      ];
+    }
+    if (method === "VacationResponse/get") {
+      account.vacation ??= {
+        id: "singleton",
+        isEnabled: false,
+        fromDate: null,
+        toDate: null,
+        subject: null,
+        textBody: null,
+        htmlBody: null,
+      };
+      return [
+        method,
+        {
+          accountId: args.accountId,
+          state: "v1",
+          list: [account.vacation],
+          notFound: [],
+        },
+      ];
+    }
+    if (method === "VacationResponse/set") {
+      const update = (args.update ?? {}) as Record<string, Json>;
+      const patch = update.singleton;
+      const updated: Record<string, Json | null> = {};
+      const notUpdated: Record<string, Json> = {};
+      for (const id of Object.keys(update)) {
+        if (id !== "singleton") notUpdated[id] = { type: "notFound" };
+      }
+      if (patch) {
+        account.vacation = {
+          ...(account.vacation ?? { id: "singleton" }),
+          ...patch,
+        };
+        updated.singleton = null;
+      }
+      return [
+        method,
+        {
+          accountId: args.accountId,
+          oldState: "v1",
+          newState: "v2",
+          updated,
+          notUpdated,
+        },
+      ];
+    }
+    if (method === "SieveScript/get") {
+      const all = account.sieve ?? [];
+      const ids = args.ids as string[] | null;
+      return [
+        method,
+        {
+          accountId: args.accountId,
+          state: "s1",
+          list: ids ? all.filter((x) => ids.includes(x.id)) : all,
+          notFound: ids
+            ? ids.filter((id) => !all.some((x) => x.id === id))
+            : [],
+        },
+      ];
+    }
+    if (method === "SieveScript/validate") {
+      const blob = account.blobs?.[args.blobId as string];
+      const bad = !blob || /SYNTAX-ERROR/.test(blob.body);
+      return [
+        method,
+        {
+          accountId: args.accountId,
+          error: bad
+            ? { type: "invalidSieve", description: "line 1: syntax error" }
+            : null,
+        },
+      ];
+    }
+    if (method === "SieveScript/set") {
+      const scripts = (account.sieve ??= []);
+      const created: Record<string, Json> = {};
+      const notCreated: Record<string, Json> = {};
+      const updated: Record<string, Json | null> = {};
+      const notUpdated: Record<string, Json> = {};
+      const destroyed: string[] = [];
+      const notDestroyed: Record<string, Json> = {};
+      const refs: Record<string, string> = {};
+      for (const [cid, raw] of Object.entries(
+        (args.create ?? {}) as Record<string, Json>,
+      )) {
+        if (scripts.some((x) => x.name === raw.name)) {
+          notCreated[cid] = { type: "alreadyExists" };
+          continue;
+        }
+        const id = `${args.accountId}-s${nextId++}`;
+        scripts.push({
+          id,
+          name: String(raw.name),
+          blobId: String(raw.blobId),
+          isActive: false,
+        });
+        refs[`#${cid}`] = id;
+        created[cid] = { id };
+      }
+      for (const [id, patch] of Object.entries(
+        (args.update ?? {}) as Record<string, Json>,
+      )) {
+        const found = scripts.find((x) => x.id === id);
+        if (!found) notUpdated[id] = { type: "notFound" };
+        else {
+          Object.assign(found, patch);
+          updated[id] = null;
+        }
+      }
+      for (const id of (args.destroy ?? []) as string[]) {
+        const index = scripts.findIndex((x) => x.id === id);
+        if (index < 0) notDestroyed[id] = { type: "notFound" };
+        else if (
+          scripts[index]!.isActive &&
+          args.onSuccessDeactivateScript !== true
+        )
+          notDestroyed[id] = { type: "scriptIsActive" };
+        else {
+          scripts.splice(index, 1);
+          destroyed.push(id);
+        }
+      }
+      const failed =
+        Object.keys({ ...notCreated, ...notUpdated, ...notDestroyed }).length >
+        0;
+      if (!failed) {
+        if (args.onSuccessDeactivateScript === true) {
+          for (const x of scripts) x.isActive = false;
+        }
+        const target = args.onSuccessActivateScript as string | undefined;
+        if (target) {
+          const id = refs[target] ?? target;
+          for (const x of scripts) x.isActive = x.id === id;
+        }
+      }
+      return [
+        method,
+        {
+          accountId: args.accountId,
+          oldState: "s1",
+          newState: "s2",
+          created,
+          notCreated,
+          updated,
+          notUpdated,
+          destroyed,
+          notDestroyed,
         },
       ];
     }

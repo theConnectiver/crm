@@ -29,6 +29,9 @@ export function setCookie(
 export const clearCookie = (name: string, sameSite: "Strict" | "Lax") =>
   setCookie(name, "", sameSite, 0);
 
+/** Hex characters of a session's public id (96 bits). */
+export const PUBLIC_ID_LENGTH = 24;
+
 export type SessionStore = ReturnType<typeof createSessionStore>;
 
 export function createSessionStore(opts: {
@@ -88,6 +91,48 @@ export function createSessionStore(opts: {
         id,
       );
       return { subject: row.subject, email: row.email };
+    },
+
+    /**
+     * The public name of a session: a prefix of its stored digest. It is not
+     * enough to forge a cookie (the digest is keyed and one-way) and is what
+     * the settings screen lists and revokes by.
+     */
+    publicId(token: string | undefined): string | undefined {
+      return token ? digest(token).slice(0, PUBLIC_ID_LENGTH) : undefined;
+    },
+
+    /** The live sessions of one user, newest activity first; `current` marks the caller's own. */
+    listFor(subject: string, currentToken: string | undefined) {
+      const current = this.publicId(currentToken);
+      const rows = db
+        .prepare(
+          `select substr(id_hash, 1, ${PUBLIC_ID_LENGTH}) as id, created_at, last_seen_at
+           from sessions where subject = ? and last_seen_at >= ? and created_at >= ?
+           order by last_seen_at desc`,
+        )
+        .all(subject, now() - idleMs, now() - maxMs) as {
+        id: string;
+        created_at: number;
+        last_seen_at: number;
+      }[];
+      return rows.map((row) => ({
+        id: row.id,
+        createdAt: row.created_at,
+        lastSeenAt: row.last_seen_at,
+        current: row.id === current,
+      }));
+    },
+
+    /** End one session of this user by its public id; false when it is not theirs or not there. */
+    revokeFor(subject: string, publicId: string): boolean {
+      return (
+        db
+          .prepare(
+            `delete from sessions where subject = ? and substr(id_hash, 1, ${PUBLIC_ID_LENGTH}) = ?`,
+          )
+          .run(subject, publicId).changes > 0
+      );
     },
 
     destroy(token: string | undefined) {

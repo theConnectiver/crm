@@ -1,4 +1,7 @@
-import { readFileSync } from "node:fs";
+import { execFileSync, spawnSync } from "node:child_process";
+import { chmodSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const config = readFileSync(".circleci/config.yml", "utf8");
@@ -128,12 +131,142 @@ describe("CircleCI light lane configuration", () => {
     expect(active).toContain('checksum "server/package-lock.json"');
   });
 
-  it("filters every workflow job to the dev branch only", () => {
+  it("runs both jobs on every branch push, with no branch filter that would hide pull requests", () => {
     const jobs = workflowJobs(active.split("\n"));
     expect(jobs.map((job) => job.name)).toEqual(["root", "server"]);
     for (const job of jobs) {
-      expect(branchOnlyValues(job.body), `job ${job.name}`).toEqual(["dev"]);
+      expect(branchOnlyValues(job.body), `job ${job.name}`).toEqual([]);
+      expect(job.body.join("\n"), `job ${job.name}`).not.toMatch(
+        /\b(?:branches|ignore):/,
+      );
     }
+  });
+
+  it("starts each job with a gate that lets dev and branches with an open pull request through", () => {
+    const lines = active.split("\n");
+    const gate = active.slice(active.indexOf("trigger-gate:"));
+    expect(gate).toContain('"$CIRCLE_BRANCH" != "dev"');
+    expect(gate).toContain('-z "$CIRCLE_PULL_REQUEST"');
+    expect(gate).toContain("circleci-agent step halt");
+    for (const name of ["root", "server"]) {
+      const at = lines.findIndex((line) => line === `  ${name}:`);
+      const steps = lines.slice(at, at + 6).join("\n");
+      // The gate precedes checkout, so a branch without a pull request stays cheap.
+      expect(steps, `job ${name}`).toMatch(/- trigger-gate\n\s+- checkout/);
+    }
+  });
+
+  it("runs the real gate command: halts only off dev without a pull request", () => {
+    const gate =
+      /name: Stop unless[^\n]*\n\s+command: \|\n((?:\s{12}.*\n)+)/.exec(config);
+    expect(gate).not.toBeNull();
+    const dir = mkdtempSync(join(tmpdir(), "gate-"));
+    writeFileSync(join(dir, "circleci-agent"), "#!/bin/sh\necho HALT\n");
+    chmodSync(join(dir, "circleci-agent"), 0o755);
+    const run = (branch: string, pr: string) =>
+      spawnSync("sh", ["-c", gate![1]], {
+        encoding: "utf8",
+        env: {
+          PATH: `${dir}:${process.env.PATH}`,
+          CIRCLE_BRANCH: branch,
+          CIRCLE_PULL_REQUEST: pr,
+        },
+      }).stdout;
+    expect(run("dev", "")).not.toContain("HALT");
+    expect(run("feature", "https://github.com/o/r/pull/1")).not.toContain(
+      "HALT",
+    );
+    expect(run("feature", "")).toContain("HALT");
+  });
+
+  it("compares a pull request with the merge base with origin/dev, a push to dev with the pipeline base", () => {
+    expect(
+      active.match(/base="\$\(scripts\/ci\/base\.sh\)" \|\| exit 1/g),
+    ).toHaveLength(2);
+    expect(active.match(/plan --base "\$base"/g)).toHaveLength(2);
+    expect(active).not.toMatch(/--base "<< /);
+    const root = mkdtempSync(join(tmpdir(), "base-"));
+    const git = (cwd: string, ...args: string[]) =>
+      execFileSync("git", args, { cwd, encoding: "utf8" }).trim();
+    const origin = join(root, "origin");
+    git(root, "init", "-q", "-b", "dev", origin);
+    for (const [k, v] of [
+      ["user.name", "t"],
+      ["user.email", "t@t"],
+    ]) {
+      git(origin, "config", k, v);
+    }
+    git(origin, "commit", "-q", "--allow-empty", "-m", "a");
+    const fork = git(origin, "rev-parse", "HEAD");
+    git(origin, "commit", "-q", "--allow-empty", "-m", "b");
+    const clone = join(root, "clone");
+    git(root, "clone", "-q", origin, clone);
+    for (const [k, v] of [
+      ["user.name", "t"],
+      ["user.email", "t@t"],
+    ]) {
+      git(clone, "config", k, v);
+    }
+    git(clone, "checkout", "-q", "-b", "feature", fork);
+    git(clone, "commit", "-q", "--allow-empty", "-m", "c");
+    git(clone, "commit", "-q", "--allow-empty", "-m", "d");
+    const script = join(process.cwd(), "scripts/ci/base.sh");
+    const base = (branch: string, pr: string) =>
+      execFileSync("sh", [script], {
+        cwd: clone,
+        encoding: "utf8",
+        env: {
+          PATH: process.env.PATH,
+          CIRCLE_BRANCH: branch,
+          CIRCLE_PULL_REQUEST: pr,
+          PIPELINE_BASE: "pipelinebase",
+        },
+      }).trim();
+    expect(base("feature", "https://github.com/o/r/pull/1")).toBe(fork);
+    expect(base("dev", "")).toBe("pipelinebase");
+    // A pull request from a branch named dev still takes the merge-base path.
+    git(clone, "checkout", "-q", "-B", "dev", "feature");
+    expect(base("dev", "https://github.com/o/r/pull/2")).toBe(fork);
+    git(clone, "checkout", "-q", "feature");
+    // Failures must be loud, never an empty base.
+    const failing = (cwd: string, pr = "https://github.com/o/r/pull/1") =>
+      spawnSync("sh", [script], {
+        cwd,
+        encoding: "utf8",
+        env: {
+          PATH: process.env.PATH,
+          CIRCLE_BRANCH: "feature",
+          CIRCLE_PULL_REQUEST: pr,
+        },
+      });
+    git(clone, "remote", "set-url", "origin", join(root, "missing"));
+    expect(failing(clone).status).not.toBe(0);
+    // No common ancestor: an orphan branch against a dev with unrelated history.
+    git(clone, "remote", "set-url", "origin", origin);
+    git(clone, "checkout", "-q", "--orphan", "unrelated");
+    git(clone, "commit", "-q", "--allow-empty", "-m", "x");
+    const orphan = failing(clone);
+    expect(orphan.status).not.toBe(0);
+    expect(orphan.stderr).toContain("no merge base");
+    // First push to dev: no pipeline base falls back to HEAD~1, never empty.
+    git(clone, "checkout", "-q", "feature");
+    const first = spawnSync("sh", [script], {
+      cwd: clone,
+      encoding: "utf8",
+      env: { PATH: process.env.PATH, CIRCLE_BRANCH: "dev", PIPELINE_BASE: "" },
+    });
+    expect(first.status).toBe(0);
+    expect(first.stdout.trim()).toBe("HEAD~1");
+  });
+
+  it("makes affected.ts refuse an explicitly empty --base", () => {
+    const run = (...args: string[]) =>
+      spawnSync("node", ["scripts/ci/affected.ts", "plan", ...args], {
+        encoding: "utf8",
+      });
+    const empty = run("--base", "");
+    expect(empty.status).not.toBe(0);
+    expect(empty.stderr).toContain("empty revision");
   });
 
   it("checks that the generated registry.json is up to date in the root job", () => {
