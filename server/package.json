@@ -14,7 +14,9 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "sync:report": "node src/stalwart/cli.ts report",
-    "sync:repair": "node src/stalwart/cli.ts repair"
+    "sync:repair": "node src/stalwart/cli.ts repair",
+    "book:dry-run": "node src/stalwart/book-cli.ts --dry-run",
+    "book:migrate": "node src/stalwart/book-cli.ts --apply"
   },
   "dependencies": {
     "@fastify/static": "10.1.11",

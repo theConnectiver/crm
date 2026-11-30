@@ -88,6 +88,7 @@ export const ENTITIES = {
     columns: {
       id,
       stalwart_id: req(text),
+      address_book_id: text,
       state: text,
       first_name: text,
       last_name: text,

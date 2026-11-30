@@ -2,7 +2,11 @@ import type { FastifyInstance, FastifyReply } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { errorBodySchema, HttpError } from "../errors.ts";
+import { operatorActor } from "../auth/operator.ts";
+import type { Db } from "../db/open.ts";
+import { stalwartAs } from "./admin/index.ts";
 import { JmapError } from "./errors.ts";
+import { migrateToSharedBook } from "./migrateBook.ts";
 import type { Mirror } from "./sync.ts";
 
 const result = z.record(z.string(), z.unknown());
@@ -59,7 +63,7 @@ export function registerContactWriteGate(
 /** Sync state and the operator commands. Protected by the guard like any /api route. */
 export async function syncRoutes(
   app: FastifyInstance,
-  { mirror }: { mirror: Mirror | null },
+  { mirror, db }: { mirror: Mirror | null; db: Db },
 ): Promise<void> {
   const r = app.withTypeProvider<ZodTypeProvider>();
   const tags = ["sync"];
@@ -125,5 +129,33 @@ export async function syncRoutes(
     },
     async (request, reply) =>
       run(reply, (m) => m.repair({ force: request.query.force === "true" })),
+  );
+
+  r.post(
+    "/api/sync/book-migration",
+    {
+      schema: {
+        tags,
+        summary: "Move the contacts to the shared address book (one time)",
+        description:
+          "Copies the cards of the service account's own book to the shared book, rewires the mirror and merges duplicates (ADR-012). `dryRun` is true by default and only counts: nothing is written. `dryRun=false` runs it; a rerun after a complete run does nothing. Write scope only.",
+        querystring: z.object({
+          dryRun: z.enum(["true", "false"]).default("true"),
+        }),
+        body: z.object({}).nullish(),
+        response: { 200: result, ...errors },
+      },
+    },
+    async (request, reply) =>
+      run(reply, (m) =>
+        m.exclusive(() =>
+          migrateToSharedBook({
+            db,
+            client: m.client,
+            admin: stalwartAs(operatorActor()),
+            dryRun: request.query.dryRun === "true",
+          }),
+        ),
+      ),
   );
 }

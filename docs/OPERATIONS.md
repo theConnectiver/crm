@@ -272,3 +272,64 @@ How to lift it:
 
 The owner decides the permanent ban setting (a finite `authBanPeriod`, a higher
 `authBanRate`). Until then, this procedure is the only way out.
+
+## Shared address book migration (C4, ADR-012)
+
+One-time move of the CRM contacts from the service account's own address book
+(account `g`) to the shared book "CRM contacts". It runs in production once,
+after the C4 release is deployed, started by the operator. Never run it against
+a Stalwart that is not the one the CRM is configured for. It needs
+`STALWART_SERVICE_TOKEN`, `STALWART_INTERNAL_URL` and `STALWART_ADMIN_KEY`; it
+calls only the internal Stalwart address and the configured Stalwart host.
+
+What it does:
+
+1. Counts, or (apply) creates the shared book with the administration key.
+2. Copies each card of the account's own book into the shared book. A copy gets
+   a deterministic `uid` derived from the source card id, so a rerun finds the
+   copies and creates none twice.
+3. Writes an audit entry (`entity` `contact_book`, cause `book-migration:start`
+   with the old `stalwart_id` of every contact), then, in one transaction, a
+   second entry (`book-migration:rewire`, old and new ids) before it rewires
+   `contact_refs` (`stalwart_id`, `address_book_id`).
+4. Merges contacts that share the same first e-mail address (case ignored): the
+   notes, tasks and deal links go to the contact with the lowest id, the other
+   row is deleted with an audit entry (cause `book-migration:merged-into:<id>`).
+   The card of a merged contact is not copied.
+5. Marks the migration complete and clears the sync state, so the next sync pass
+   is a full read of the shared book. From then on the sync reads only that book
+   and the write-through creates cards in it (`activeSharedBookId`).
+
+The cards in the account's own book are not deleted. They are the way back and
+the owner removes them later by hand. Contacts, notes, tasks and deals of the CRM
+are never deleted by the migration, except the merged duplicate rows above.
+
+Dry-run first: it only counts and writes nothing, on Stalwart or in the database.
+
+```sh
+# Inside the CRM container (preferred: no API token needed)
+node src/stalwart/book-cli.ts --dry-run
+node src/stalwart/book-cli.ts --apply
+
+# Or through the running server (write-scope API token; waits for the sync pass in progress)
+curl -X POST -H "Authorization: Bearer $CRM_TOKEN" \
+  "http://127.0.0.1:3000/api/sync/book-migration?dryRun=true"
+curl -X POST -H "Authorization: Bearer $CRM_TOKEN" \
+  "http://127.0.0.1:3000/api/sync/book-migration?dryRun=false"
+```
+
+The answer is counts only: `status` (`dry-run`, `migrated`, `already-migrated`),
+`sourceCards`, `toCopy`, `alreadyCopied`, `toRewire`, `duplicatesMerged`,
+`unmatchedRows`. A rerun after a complete run does nothing (`already-migrated`);
+a rerun after an interrupted one finishes the job without copying a card twice.
+A failure stops the run before the rewire: the mirror is unchanged. Back up the
+database first (see "Backup on demand").
+
+`unmatchedRows` are mirror rows whose card is no longer in the account's own
+book. The migration leaves them as they are; the next full sync removes them like
+any contact that Stalwart no longer has (audited, held back above the safety
+threshold). Check the count in the dry-run.
+
+Sharing the book with a user account is not part of the migration: the helper
+`shareBookWith` (`server/src/stalwart/sharedBook.ts`) grants read and write, and
+the Administration module calls it when an account is created (AD1, AD3).

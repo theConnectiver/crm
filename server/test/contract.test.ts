@@ -56,6 +56,7 @@ describe("OpenAPI document", () => {
       "/api/meta/views",
       "/api/meta/views/{id}",
       "/api/search",
+      "/api/sync/book-migration",
       "/api/sync/reconcile",
       "/api/sync/repair",
       "/api/sync/status",

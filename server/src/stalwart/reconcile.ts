@@ -107,6 +107,7 @@ export function applyCard(
   card: ContactCard,
   state: string,
   syncedAt: string,
+  addressBookId: string | null = null,
 ): void {
   const values = valuesOf(card);
   const company = toMirror(card).companyName;
@@ -121,10 +122,11 @@ export function applyCard(
       )?.id ?? null)
     : null;
   db.prepare(
-    `insert into contact_refs (stalwart_id, state, ${COLUMNS.join(", ")}, company_id, synced_at)
-     values (@stalwart_id, @state, ${COLUMNS.map((c) => `@${c}`).join(", ")}, @company_id, @synced_at)
+    `insert into contact_refs (stalwart_id, state, ${COLUMNS.join(", ")}, company_id, synced_at, address_book_id)
+     values (@stalwart_id, @state, ${COLUMNS.map((c) => `@${c}`).join(", ")}, @company_id, @synced_at, @address_book_id)
      on conflict (stalwart_id) do update set
        state = excluded.state,
+       address_book_id = excluded.address_book_id,
        ${COLUMNS.map((c) => `${c} = excluded.${c}`).join(", ")},
        company_id = coalesce(excluded.company_id, company_id),
        synced_at = excluded.synced_at`,
@@ -134,6 +136,7 @@ export function applyCard(
     ...values,
     company_id: companyId,
     synced_at: syncedAt,
+    address_book_id: addressBookId,
   });
 }
 
@@ -217,7 +220,7 @@ export function repairMirror(
   report: DriftReport,
   state: string,
   syncedAt: string,
-  options: { force?: boolean } = {},
+  options: { force?: boolean; addressBookId?: string | null } = {},
 ): RepairResult {
   const redo = new Set([
     ...report.missingInMirror,
@@ -234,7 +237,7 @@ export function repairMirror(
     let upserted = 0;
     for (const card of cards) {
       if (!redo.has(card.id)) continue;
-      applyCard(db, card, state, syncedAt);
+      applyCard(db, card, state, syncedAt, options.addressBookId ?? null);
       upserted++;
     }
     let removed = 0;
@@ -256,10 +259,13 @@ export function repairMirror(
  * being read is replayed by the next `/changes` instead of being missed.
  * A partial read throws: the caller has changed nothing yet, so the pass fails
  * and the mirror stays as it was. Cards that vanish between the id query and
- * the read (`notFound`) are real deletions and are left out.
+ * the read (`notFound`) are real deletions and are left out. With an address
+ * book id, only the cards of that book are read (the shared book, ADR-012).
  */
 export async function fetchAllCards(
   client: JmapClient,
+  /** Only the cards of this address book; all cards when null. */
+  addressBookId: string | null = null,
 ): Promise<{ state: string; cards: ContactCard[] }> {
   // Throws when the contacts capability or the account is missing.
   await client.getSession();
@@ -272,7 +278,9 @@ export async function fetchAllCards(
     properties: ["id"],
   });
   const state = typeof head.state === "string" ? head.state : "";
-  const { ids, total } = await client.queryAllContactIds();
+  const { ids, total } = await client.queryAllContactIds(
+    addressBookId === null ? {} : { filter: { inAddressBook: addressBookId } },
+  );
   if (total !== ids.length) {
     throw new JmapProtocolError(
       `Incomplete contact list: ${ids.length} ids read, ${total} expected`,

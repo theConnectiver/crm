@@ -1,5 +1,5 @@
 import type { Db } from "../db/open.ts";
-import type { JmapClient } from "./client.ts";
+import type { ContactCard, JmapClient } from "./client.ts";
 import { JmapCannotCalculateChangesError } from "./errors.ts";
 import {
   applyCard,
@@ -13,6 +13,7 @@ import {
   type DriftReport,
   type RepairResult,
 } from "./reconcile.ts";
+import { activeSharedBookId } from "./sharedBook.ts";
 
 // Keeps `contact_refs` equal to Stalwart: a full import first, then an
 // incremental pass over `ContactCard/changes` every `intervalMs`, and a full
@@ -121,11 +122,15 @@ export function createMirror(options: MirrorOptions) {
   /** Compare with a fresh full read; optionally repair. */
   async function compareAll(repair: boolean, force = false) {
     const at = iso();
-    const { state, cards } = await fetchAllCards(client);
+    const book = activeSharedBookId(db);
+    const { state, cards } = await fetchAllCards(client, book);
     const before = compareMirror(db, cards, at);
     let repaired: RepairResult | undefined;
     if (repair) {
-      repaired = repairMirror(db, cards, before, state, at, { force });
+      repaired = repairMirror(db, cards, before, state, at, {
+        force,
+        addressBookId: book,
+      });
       patch({
         state_token: state,
         last_full_sync_at: at,
@@ -159,11 +164,24 @@ export function createMirror(options: MirrorOptions) {
 
   async function incremental(token: string): Promise<void> {
     const changes = await client.collectContactChanges(token);
+    const book = activeSharedBookId(db);
     const wanted = [...changes.created, ...changes.updated];
-    const { list, notFound } =
+    const fetched: { list: ContactCard[]; notFound: string[] } =
       wanted.length > 0
         ? await client.getContacts(wanted)
         : { list: [], notFound: [] };
+    // Once the shared book is in use, a card outside it is not a CRM contact:
+    // one that left the book is treated like a destroyed one.
+    const inBook = (card: ContactCard) =>
+      book === null ||
+      (typeof card.addressBookIds === "object" &&
+        card.addressBookIds !== null &&
+        (card.addressBookIds as Record<string, unknown>)[book] === true);
+    const list = fetched.list.filter(inBook);
+    const notFound = [
+      ...fetched.notFound,
+      ...fetched.list.filter((c) => !inBook(c)).map((c) => c.id),
+    ];
     const at = iso();
     const mirrorCount = mirrorSize(db);
     const doomed = [...new Set([...changes.destroyed, ...notFound])].filter(
@@ -176,7 +194,7 @@ export function createMirror(options: MirrorOptions) {
       doomed.length >= mirrorCount,
     );
     db.transaction(() => {
-      for (const card of list) applyCard(db, card, changes.newState, at);
+      for (const card of list) applyCard(db, card, changes.newState, at, book);
       if (!held) for (const id of doomed) removeContact(db, id);
       patch({
         state_token: changes.newState,
@@ -224,6 +242,12 @@ export function createMirror(options: MirrorOptions) {
   return {
     /** One sync pass (incremental, or a full import if there is no state yet). */
     tick,
+
+    /** The service-account client, for operator commands that run beside the sync. */
+    client,
+
+    /** Run `fn` when no sync pass is running, and keep passes waiting meanwhile. */
+    exclusive,
 
     /** Compare the whole mirror with Stalwart and store the report. Changes nothing. */
     reconcile: () =>
