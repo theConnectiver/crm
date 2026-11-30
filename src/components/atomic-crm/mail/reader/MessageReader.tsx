@@ -127,7 +127,7 @@ export const MessageReader = ({
         title={translate("crm.mail_reader.frame_title")}
         sandbox={FRAME_SANDBOX}
         referrerPolicy="no-referrer"
-        srcDoc={message.document}
+        src={`/api/mail/accounts/${encodeURIComponent(accountId)}/messages/${encodeURIComponent(messageId)}/render?images=${showImages}`}
         className="h-[60vh] w-full border-0"
       />
 

@@ -137,6 +137,10 @@ describe("front headers and public routes", () => {
     expect(res.statusCode).toBe(200);
     expect(csp).toContain(`style-src 'self' 'nonce-${nonce}'`);
     expect(csp).toContain("manifest-src 'self'");
+    // The mail reader frames /render of the same origin, nothing else.
+    expect(csp).toContain("frame-src 'self'");
+    expect(csp).toContain("script-src 'self' 'nonce-");
+    expect(csp).not.toMatch(/style-src[^;]*unsafe/);
     expect(csp).not.toMatch(/unsafe-/);
     expect(res.body).not.toContain("__CSP_NONCE__");
     expect(res.body.split(`nonce="${nonce}"`)).toHaveLength(3);
