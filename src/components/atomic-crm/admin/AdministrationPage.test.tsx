@@ -1,9 +1,10 @@
+import { I18nContextProvider } from "ra-core";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
 import { StoryWrapper } from "@/test/StoryWrapper";
 import type { Db } from "../providers/fakerest/dataGenerator/types";
 import { Sidebar } from "../layout/Sidebar";
-import { WithShellMessages } from "../layout/withShellMessages";
+import { testI18nProvider } from "../providers/commons/i18nProvider";
 import { AccountsApiContext, type AccountsApi } from "./accountsApi";
 import {
   AdminApiContext,
@@ -12,6 +13,7 @@ import {
   type DkimKey,
 } from "./adminApi";
 import { AdministrationPage } from "./AdministrationPage";
+import { ServerApiContext, type ServerApi } from "./serverApi";
 
 const data = {
   users: [
@@ -104,14 +106,24 @@ const fakeApi = (): AdminApi & { deleted: string[] } => {
 // The accounts panel (AD3) is tested in AccountsPanel.test.tsx.
 const noAccounts = { list: async () => [] } as unknown as AccountsApi;
 
+// The DNS, queue, alias and list calls are tested in ServerScreen.test.tsx.
+const noServer = {
+  todo: async () => ({ items: [], partial: false }),
+  queue: async () => ({ items: [], total: 0, partial: false }),
+  dns: async (domainId: string) => ({ domainId, domain: "", records: [] }),
+  accountAliases: async () => [],
+} as unknown as ServerApi;
+
 const Screen = ({ email, api }: { email: string; api: AdminApi }) => (
   <StoryWrapper data={data} authProvider={signedInAs(email)}>
     <AdminApiContext.Provider value={api}>
       <AccountsApiContext.Provider value={noAccounts}>
-        <WithShellMessages>
-          <Sidebar />
-          <AdministrationPage />
-        </WithShellMessages>
+        <ServerApiContext.Provider value={noServer}>
+          <I18nContextProvider value={testI18nProvider}>
+            <Sidebar />
+            <AdministrationPage />
+          </I18nContextProvider>
+        </ServerApiContext.Provider>
       </AccountsApiContext.Provider>
     </AdminApiContext.Provider>
   </StoryWrapper>
@@ -125,6 +137,7 @@ describe("Administration module", () => {
     await expect
       .element(screen.getByRole("link", { name: "Domains and accounts" }))
       .toBeVisible();
+    await page.getByRole("tab", { name: "Domains" }).click();
     await expect.element(screen.getByText("cosmohpi.com").last()).toBeVisible();
   });
 
@@ -147,6 +160,7 @@ describe("Administration module", () => {
     const screen = await render(
       <Screen email="root@example.test" api={fakeApi()} />,
     );
+    await page.getByRole("tab", { name: "Domains" }).click();
     await page.getByLabelText("Domain name").fill("exemple.fr");
     await page.getByRole("button", { name: "Add domain" }).click();
     await expect.element(screen.getByText("exemple.fr").last()).toBeVisible();
@@ -156,9 +170,9 @@ describe("Administration module", () => {
     const screen = await render(
       <Screen email="root@example.test" api={fakeApi()} />,
     );
-    await page
-      .getByRole("button", { name: "DKIM keys of cosmohpi.com" })
-      .click();
+    // The DKIM keys are the DKIM tab of the domain (was a "DKIM keys" button).
+    await page.getByRole("tab", { name: "Domains" }).click();
+    await page.getByRole("tab", { name: "DKIM" }).click();
     await page.getByLabelText("Selector").fill("crm1");
     await page.getByRole("button", { name: "Generate a key" }).click();
     await expect
@@ -175,6 +189,7 @@ describe("Administration module", () => {
   it("deletes a domain with one click, without a confirmation screen", async () => {
     const api = fakeApi();
     const screen = await render(<Screen email="root@example.test" api={api} />);
+    await page.getByRole("tab", { name: "Domains" }).click();
     await page.getByRole("button", { name: "Delete cosmohpi.com" }).click();
     await expect.element(screen.getByText("No domains.")).toBeVisible();
     expect(api.deleted).toEqual(["b"]);

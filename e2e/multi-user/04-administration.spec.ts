@@ -119,7 +119,7 @@ test("the super-admin sees the Administration entry and page", async ({
   await expect(entry).toBeVisible();
   await entry.click();
   await expect(
-    page.getByRole("heading", { name: "Administration" }),
+    page.getByRole("heading", { name: "Serveur", level: 1 }),
   ).toBeVisible();
 });
 
@@ -139,6 +139,6 @@ test("a user has no Administration entry and is sent back from its address", asy
   await page.goto("/#/administration");
   await expect(page).not.toHaveURL(/administration/);
   await expect(
-    page.getByRole("heading", { name: "Administration" }),
+    page.getByRole("heading", { name: "Serveur", level: 1 }),
   ).toHaveCount(0);
 });

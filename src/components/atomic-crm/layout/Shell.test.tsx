@@ -12,6 +12,7 @@ import { NAV_ITEMS } from "./navModel";
 import { primaryActionFor } from "./primaryAction";
 import { paletteDestinations } from "./paletteDestinations";
 import englishShell from "../providers/commons/messages/shell.en";
+import englishServer from "../providers/commons/messages/server.en";
 import polyglotI18nProvider from "ra-i18n-polyglot";
 import englishMessages from "ra-language-english";
 import { mergeTranslations } from "ra-core";
@@ -23,7 +24,13 @@ const users = [
 ];
 
 const i18nProvider = polyglotI18nProvider(
-  () => mergeTranslations(englishMessages, englishCrmMessages, englishShell),
+  () =>
+    mergeTranslations(
+      englishMessages,
+      englishCrmMessages,
+      englishShell,
+      englishServer,
+    ),
   "en",
   [{ locale: "en", name: "English" }],
   { allowMissing: true },
@@ -220,7 +227,7 @@ describe("server screens guard", () => {
   for (const { path, title } of [
     { path: "/system", title: "Antispam and system" },
     { path: "/ai-access", title: "AI access" },
-    { path: "/administration", title: "Administration" },
+    { path: "/administration", title: "Server" },
   ]) {
     it(`sends a plain user from ${path} back to the dashboard`, async () => {
       const screen = await render(<App email="bob@example.test" path={path} />);
