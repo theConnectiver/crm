@@ -267,7 +267,7 @@ export const MailModule = ({
       className="flex min-h-96 flex-col md:h-[calc(100dvh-4.0625rem)] md:flex-row"
     >
       <div
-        className={`${detailOpen ? "hidden md:block" : "block"} shrink-0 overflow-y-auto border-b md:w-56 md:border-r md:border-b-0 ${paneFocusOutline}`}
+        className={`${detailOpen ? "hidden md:block" : "block"} shrink-0 overflow-y-auto border-b max-md:max-h-56 md:w-56 md:border-r md:border-b-0 ${paneFocusOutline}`}
       >
         <FolderPane
           accounts={accounts.data ?? []}
@@ -326,7 +326,7 @@ export const MailModule = ({
       </div>
       <section
         aria-label={translate("crm.mail.list.label")}
-        className={`${detailOpen ? "hidden md:flex" : "flex"} min-w-0 flex-col md:w-[22rem] md:shrink-0 md:overflow-y-auto md:border-r lg:flex-1 lg:basis-[21rem] ${paneFocusOutline}`}
+        className={`${detailOpen ? "hidden md:flex" : "flex"} min-w-0 flex-col md:w-80 md:shrink-0 md:overflow-y-auto md:border-r lg:w-auto lg:shrink lg:flex-[1_1_21rem] ${paneFocusOutline}`}
       >
         <ListPane
           title={title}
@@ -393,7 +393,7 @@ export const MailModule = ({
           role="region"
           aria-label={translate("crm.mail.detail")}
           tabIndex={-1}
-          className={`flex min-w-0 flex-1 flex-col outline-none md:min-w-[22rem] md:overflow-y-auto ${paneFocusOutline}`}
+          className={`flex min-w-0 flex-1 flex-col outline-none md:min-w-[22rem] md:overflow-y-auto lg:flex-[2_1_28rem] ${paneFocusOutline}`}
         >
           <ReaderActions
             openId={openId}
@@ -419,7 +419,7 @@ export const MailModule = ({
       ) : (
         <div
           aria-label={translate("crm.mail.panes.reading")}
-          className="hidden min-w-0 flex-1 items-center justify-center p-10 text-[13px] text-muted-foreground md:flex"
+          className="hidden min-w-0 flex-1 items-center justify-center p-10 text-[13px] text-muted-foreground md:flex lg:flex-[2_1_28rem]"
         >
           {translate("crm.mail.panes.reading_empty")}
         </div>

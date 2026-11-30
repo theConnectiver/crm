@@ -3,6 +3,9 @@ import type { ReactNode } from "react";
 import { folderLabel } from "./folderLabel";
 import type { FolderNode } from "./folderTree";
 
+// Indent by depth with classes, never a style attribute (the page policy forbids those).
+const INDENT = ["pl-2.5", "pl-6", "pl-9", "pl-12", "pl-16"];
+
 /**
  * Folders of one mailbox with their counters. A pick opens the folder at once.
  * `menu` draws the per-folder menu next to each row.
@@ -27,8 +30,7 @@ export const FolderTree = ({
             type="button"
             onClick={() => onSelect(folder.id)}
             aria-current={folder.id === selectedId ? "true" : undefined}
-            style={{ paddingLeft: `${0.625 + folder.depth}rem` }}
-            className="flex min-h-10 min-w-0 grow items-center justify-between gap-2 rounded-md pr-2 text-left text-[13px] outline-none hover:bg-act aria-[current=true]:bg-act aria-[current=true]:font-semibold focus-visible:underline max-md:min-h-11"
+            className={`flex min-h-10 min-w-0 grow ${INDENT[Math.min(folder.depth, INDENT.length - 1)]} items-center justify-between gap-2 rounded-md pr-2 text-left text-[13px] outline-none hover:bg-act aria-[current=true]:bg-act aria-[current=true]:font-semibold focus-visible:underline max-md:min-h-11`}
           >
             <span
               className={`truncate ${folder.isSubscribed ? "" : "text-muted-foreground"}`}
