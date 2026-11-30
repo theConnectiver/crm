@@ -191,7 +191,9 @@ describe("ContactList", () => {
       await expect.element(screen.getByText("Ada Lovelace")).toBeVisible();
       await expect.element(screen.getByText("Grace Hopper")).toBeVisible();
 
-      await screen.getByRole("button", { name: "Marie Curie" }).click();
+      await screen
+        .getByRole("button", { name: "mariecurie@atomic.dev" })
+        .click();
 
       await expect.element(screen.getByText("Grace Hopper")).toBeVisible();
       await expect
@@ -202,12 +204,16 @@ describe("ContactList", () => {
     it("brings every contact back when the admin untoggles the account manager", async () => {
       const screen = await render(<AdminAccountManagerFilter />);
 
-      await screen.getByRole("button", { name: "Marie Curie" }).click();
+      await screen
+        .getByRole("button", { name: "mariecurie@atomic.dev" })
+        .click();
       await expect
         .element(screen.getByText("Ada Lovelace"))
         .not.toBeInTheDocument();
 
-      await screen.getByRole("button", { name: "Marie Curie" }).click();
+      await screen
+        .getByRole("button", { name: "mariecurie@atomic.dev" })
+        .click();
 
       await expect.element(screen.getByText("Ada Lovelace")).toBeVisible();
       await expect.element(screen.getByText("Grace Hopper")).toBeVisible();
@@ -220,19 +226,19 @@ describe("ContactList", () => {
         .element(screen.getByRole("button", { name: "Me" }))
         .toBeVisible();
       await expect
-        .element(screen.getByRole("button", { name: "Jane Doe" }))
+        .element(screen.getByRole("button", { name: "jane@atomic.dev" }))
         .not.toBeInTheDocument();
     });
 
-    it("offers no account manager list to a user who is not an admin", async () => {
+    it("offers the other users to a user who is not an admin too, since everyone sees everything (D4)", async () => {
       const screen = await render(<NonAdminAccountManagerFilter />);
 
       await expect
         .element(screen.getByRole("button", { name: "Me" }))
         .toBeVisible();
       await expect
-        .element(screen.getByRole("button", { name: "Marie Curie" }))
-        .not.toBeInTheDocument();
+        .element(screen.getByRole("button", { name: "mariecurie@atomic.dev" }))
+        .toBeVisible();
     });
   });
 
@@ -274,7 +280,9 @@ describe("ContactList", () => {
       await expect.element(screen.getByText("Ada Lovelace")).toBeVisible();
 
       await screen.getByRole("button", { name: "Add filter" }).click();
-      await screen.getByRole("button", { name: "Marie Curie" }).click();
+      await screen
+        .getByRole("button", { name: "mariecurie@atomic.dev" })
+        .click();
       await screen.getByRole("button", { name: "Confirm" }).click();
 
       await expect.element(screen.getByText("Grace Hopper")).toBeVisible();

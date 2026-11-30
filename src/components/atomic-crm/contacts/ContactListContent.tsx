@@ -95,10 +95,7 @@ export const ContactListContent = () => {
             {translate("crm.ownership.organization")}
           </th>
           <th scope="col" className="px-3 py-3 font-semibold">
-            {translate("crm.ownership.owner")}
-          </th>
-          <th scope="col" className="px-3 py-3 font-semibold">
-            {translate("crm.common.account_manager")}
+            {translate("crm.contact_records.account_manager")}
           </th>
           <th scope="col" className="px-3 py-3 font-semibold">
             {translate("resources.contacts.fields.last_seen")}
@@ -196,15 +193,6 @@ const ContactRow = ({
             : emptyCell)}
       </td>
       <td className="px-3 py-2">{ownership.owner_email ?? emptyCell}</td>
-      <td className="px-3 py-2">
-        {contact.sales_id != null ? (
-          <ReferenceField source="sales_id" reference="sales" link={false}>
-            <TextField source="first_name" />
-          </ReferenceField>
-        ) : (
-          emptyCell
-        )}
-      </td>
       <td className="px-3 py-2 text-xs text-muted-foreground">
         {contact.last_seen ? (
           <span title={contact.last_seen}>

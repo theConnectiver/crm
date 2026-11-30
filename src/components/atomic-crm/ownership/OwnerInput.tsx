@@ -6,7 +6,13 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { useCurrentUser, type CrmUser } from "./useOwnership";
 
 /** Owner picker: any CRM user. A new record defaults to the current user. */
-export const OwnerInput = ({ source = "owner_id" }: { source?: string }) => {
+export const OwnerInput = ({
+  source = "owner_id",
+  label = "crm.ownership.owner",
+}: {
+  source?: string;
+  label?: string;
+}) => {
   const isMobile = useIsMobile();
   const me = useCurrentUser();
   return (
@@ -17,7 +23,7 @@ export const OwnerInput = ({ source = "owner_id" }: { source?: string }) => {
       perPage={100}
     >
       <AutocompleteInput
-        label="crm.ownership.owner"
+        label={label}
         helperText={false}
         clearable
         modal={isMobile}

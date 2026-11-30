@@ -8,7 +8,7 @@ export default {
       select_row: "Sélectionner %{name}",
       search_label: "Rechercher un contact",
       search_hint: "Nom, e-mail ou téléphone",
-      no_account_manager: "Aucun responsable",
+      account_manager: "Responsable de compte",
     },
   },
 };

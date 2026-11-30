@@ -8,7 +8,7 @@ export default {
       select_row: "Select %{name}",
       search_label: "Search for a contact",
       search_hint: "Name, e-mail or phone",
-      no_account_manager: "No account manager",
+      account_manager: "Account manager",
     },
   },
 };

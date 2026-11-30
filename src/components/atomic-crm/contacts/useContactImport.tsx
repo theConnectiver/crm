@@ -1,4 +1,4 @@
-import { useDataProvider, useGetIdentity } from "ra-core";
+import { useDataProvider } from "ra-core";
 import { useCallback, useMemo } from "react";
 
 import type { Tag } from "../types";
@@ -30,7 +30,6 @@ export type ContactImportSchema = {
 
 export function useContactImport() {
   const today = new Date().toISOString();
-  const user = useGetIdentity();
   const dataProvider = useDataProvider();
 
   const getCompanies = useCompanyResolver();
@@ -123,7 +122,6 @@ export function useContactImport() {
                 status,
                 company_id: company?.id,
                 tags: tagList.map((tag) => tag.id),
-                sales_id: user?.identity?.id,
                 linkedin_url,
               },
             });
@@ -131,7 +129,7 @@ export function useContactImport() {
         ),
       );
     },
-    [dataProvider, getCompanies, getTags, user?.identity?.id, today],
+    [dataProvider, getCompanies, getTags, today],
   );
 
   return processBatch;

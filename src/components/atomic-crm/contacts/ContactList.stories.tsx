@@ -3,7 +3,7 @@ import { ResourceContextProvider } from "ra-core";
 
 import { ContactList } from "./ContactList";
 
-import { StoryWrapper, buildContact, buildSale } from "@/test/StoryWrapper";
+import { StoryWrapper, buildContact } from "@/test/StoryWrapper";
 
 const meta = {
   title: "Atomic CRM/Contacts/Contact List",
@@ -107,36 +107,37 @@ export const BulkTagButton = () => (
   </StoryWrapper>
 );
 
+// The account manager of a contact is its owner: a CRM user (D4), not a legacy
+// sales row. The signed-in identity is the session e-mail.
 const dataForAccountManagerFilter = {
   contacts: [
-    buildContact({
-      first_name: "Ada",
-      id: 1,
-      last_name: "Lovelace",
-      sales_id: 0,
-    }),
-    buildContact({
-      first_name: "Grace",
-      id: 2,
-      last_name: "Hopper",
-      sales_id: 1,
-    }),
+    {
+      ...buildContact({ first_name: "Ada", id: 1, last_name: "Lovelace" }),
+      owner_id: 1,
+    },
+    {
+      ...buildContact({ first_name: "Grace", id: 2, last_name: "Hopper" }),
+      owner_id: 2,
+    },
   ],
-  sales: [
-    buildSale({ administrator: true, first_name: "Jane", id: 0 }),
-    buildSale({
-      administrator: false,
-      email: "mariecurie@atomic.dev",
-      first_name: "Marie",
-      id: 1,
-      last_name: "Curie",
-      user_id: "1",
-    }),
+  users: [
+    { id: 1, email: "jane@atomic.dev", role: "super-admin" },
+    { id: 2, email: "mariecurie@atomic.dev", role: "user" },
   ],
+} as unknown as Parameters<typeof StoryWrapper>[0]["data"];
+
+const signedInAsJane = {
+  getIdentity: async () => ({
+    id: "jane@atomic.dev",
+    fullName: "jane@atomic.dev",
+  }),
 };
 
 export const AdminAccountManagerFilter = () => (
-  <StoryWrapper data={dataForAccountManagerFilter}>
+  <StoryWrapper
+    authProvider={signedInAsJane}
+    data={dataForAccountManagerFilter}
+  >
     <ResourceContextProvider value="contacts">
       <ContactList />
     </ResourceContextProvider>
@@ -146,6 +147,7 @@ export const AdminAccountManagerFilter = () => (
 export const NonAdminAccountManagerFilter = () => (
   <StoryWrapper
     authProvider={{
+      ...signedInAsJane,
       canAccess: async ({ resource }) => resource !== "sales",
     }}
     data={dataForAccountManagerFilter}
