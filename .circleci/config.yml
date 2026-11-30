@@ -67,7 +67,6 @@ jobs:
             - npm-root-v1-
       - run: npm ci
       # The generated registry.json must match the code: fail if regenerating changes it.
-      # Same command as .github/workflows/check.yml.
       - run: |
           if node scripts/ci/affected.ts has root.registry; then
             make registry-gen && git diff --exit-code -- registry.json
@@ -93,8 +92,7 @@ jobs:
           keys:
             - playwright-v1-{{ checksum "package-lock.json" }}
             - playwright-v1-
-      # The app unit tests run in a real browser (vitest browser mode), as in
-      # .github/workflows/check.yml. --with-deps adds the system libraries the
+      # The app unit tests run in a real browser (vitest browser mode). --with-deps adds the system libraries the
       # slim Node image lacks.
       - run: |
           if node scripts/ci/affected.ts has root.tests; then
