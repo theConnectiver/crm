@@ -8,6 +8,8 @@ const COUNT = 5;
 /** The open tasks due first, each linking to the contact it is about. */
 export const NextTasks = () => {
   const translate = useTranslate();
+  // Tasks have no owner column (`sales_id` references the single `sales` row),
+  // and everyone sees all records: the list is shared, not per user.
   const { data: tasks, isPending } = useGetList<Task>("tasks", {
     pagination: { page: 1, perPage: 200 },
     sort: { field: "due_date", order: "ASC" },

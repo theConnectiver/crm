@@ -1,4 +1,4 @@
-import { useTranslate } from "ra-core";
+import { useGetList, useTranslate } from "ra-core";
 import { Link } from "react-router";
 
 import { ActivityLog } from "../activity/ActivityLog";
@@ -21,6 +21,10 @@ const shortcuts = NAV_ITEMS.filter((entry) => SHORTCUT_IDS.includes(entry.id));
 /** The start page: the user's next tasks, the latest activity and shortcuts. */
 export const Dashboard = () => {
   const translate = useTranslate();
+  const { total: activityTotal, isPending: activityPending } = useGetList(
+    "activity_log",
+    { pagination: { page: 1, perPage: 1 } },
+  );
   return (
     <div className="flex flex-col gap-6 p-4 md:p-6 max-w-[1100px]">
       <h1 className="text-[22px] font-semibold">
@@ -58,7 +62,13 @@ export const Dashboard = () => {
           <h2 id="home-activity" className="text-base font-semibold">
             {translate("crm.home.latest_activity")}
           </h2>
-          <ActivityLog pageSize={10} />
+          {activityPending ? null : activityTotal ? (
+            <ActivityLog pageSize={10} />
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              {translate("crm.home.no_activity")}
+            </p>
+          )}
         </section>
       </div>
     </div>

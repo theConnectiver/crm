@@ -2,6 +2,7 @@
 export default {
   crm: {
     home: {
+      no_activity: "No recent activity.",
       no_tasks: "No upcoming task.",
       all_tasks: "All tasks",
       shortcuts: "Shortcuts",

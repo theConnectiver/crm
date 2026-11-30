@@ -10,15 +10,18 @@ import { Dashboard } from "./Dashboard";
 
 const dueSoon = new Date(Date.now() + 3600_000).toISOString();
 
-const renderHome = (tasks: object[] = []) =>
+const renderHome = (tasks: object[] = [], activity: object[] = []) =>
   render(
     <MemoryRouter>
       <CoreAdminContext
         dataProvider={fakeDataProvider({
           tasks,
           contacts: [{ id: 1, first_name: "Alice", last_name: "Martin" }],
-          sales: [],
-          activity_log: [],
+          users: [
+            { id: 1, email: "me@example.test", role: "user" },
+            { id: 2, email: "bob@example.test", role: "user" },
+          ],
+          activity_log: activity,
         })}
         i18nProvider={i18nProvider}
         authProvider={{
@@ -27,7 +30,10 @@ const renderHome = (tasks: object[] = []) =>
           checkAuth: async () => {},
           checkError: async () => {},
           getPermissions: async () => ({}),
-          getIdentity: async () => ({ id: 1, fullName: "Test" }),
+          getIdentity: async () => ({
+            id: "me@example.test",
+            fullName: "Me",
+          }),
         }}
       >
         <Dashboard />
@@ -83,6 +89,37 @@ describe("Home page", () => {
     ]);
 
     await expect.element(screen.getByText(/Rappeler Alice/)).toBeVisible();
+  });
+
+  it("says so when there is no recent activity", async () => {
+    const screen = await renderHome();
+
+    await expect
+      .element(screen.getByText("Aucune activité récente."))
+      .toBeVisible();
+  });
+
+  it("hides the empty-activity message when there is activity", async () => {
+    const screen = await renderHome(
+      [],
+      [
+        {
+          id: 1,
+          type: "contact.created",
+          date: dueSoon,
+          company_id: 1,
+          sales_id: 1,
+          contact: { id: 1, first_name: "Alice", last_name: "Martin" },
+        },
+      ],
+    );
+
+    await expect
+      .element(screen.getByRole("heading", { name: "Dernière activité" }))
+      .toBeVisible();
+    await expect
+      .element(screen.getByText("Aucune activité récente."))
+      .not.toBeInTheDocument();
   });
 
   it("carries the focus outline on the shortcuts container, not on the link", async () => {
