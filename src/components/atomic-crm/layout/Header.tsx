@@ -1,4 +1,11 @@
-import { FileText, Import, Settings, User, Users } from "lucide-react";
+import {
+  FileText,
+  Import,
+  Settings,
+  Smartphone,
+  User,
+  Users,
+} from "lucide-react";
 import { CanAccess, useTranslate, useUserMenu } from "ra-core";
 import { CALENDAR_PATH } from "../calendar/views/route";
 import { CONTACTS_MODULE_PATH } from "../contactsModule/route";
@@ -110,6 +117,7 @@ const Header = () => {
                 <RefreshButton />
                 <UserMenu>
                   <ProfileMenu />
+                  <DevicesMenu />
                   <CanAccess resource="sales" action="list">
                     <UsersMenu />
                   </CanAccess>
@@ -179,6 +187,23 @@ const ProfileMenu = () => {
     >
       <User />
       {translate("crm.profile.title")}
+    </DropdownMenuItem>
+  );
+};
+
+const DevicesMenu = () => {
+  const translate = useTranslate();
+  const userMenuContext = useUserMenu();
+  if (!userMenuContext) {
+    throw new Error("<DevicesMenu> must be used inside <UserMenu>");
+  }
+  return (
+    <DropdownMenuItem
+      onClick={userMenuContext.onClose}
+      render={<Link to="/devices" className="flex items-center gap-2" />}
+    >
+      <Smartphone />
+      {translate("crm.phones.title")}
     </DropdownMenuItem>
   );
 };

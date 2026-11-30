@@ -5,6 +5,8 @@ import { SESSION_COOKIE } from "../src/auth/session.ts";
 import type { Db } from "../src/db/open.ts";
 import { makeCalendarApp } from "./calendar-helpers.ts";
 import { makeBareApp } from "./helpers.ts";
+import { startFakeMailServer } from "./fixtures/jmap-mail-server.ts";
+import { makePhonesApp } from "./phones-helpers.ts";
 import {
   startFakeAdminServer,
   type FakeAdminServer,
@@ -365,7 +367,9 @@ describe("authorization matrix: calendar (CA1)", () => {
     const registered = cal.app.routeTable
       .filter(
         ({ url, method }) =>
-          method !== "HEAD" && url.includes("/accounts/:accountId/"),
+          method !== "HEAD" &&
+          url.startsWith("/api/calendar/") &&
+          url.includes("/accounts/:accountId/"),
       )
       .map(({ method, url }) => `${method} ${url}`)
       .sort();
@@ -520,5 +524,257 @@ describe("authorization matrix: calendar (CA1)", () => {
       });
       expect(withToken.statusCode, `token ${method} ${url}`).toBe(401);
     }
+  });
+});
+
+describe("authorization matrix: mail routes (ML1)", () => {
+  async function mailSetup() {
+    const server = await startFakeMailServer();
+    const { app, db } = await makeBareApp(
+      { STALWART_INTERNAL_URL: server.origin, STALWART_ADMIN_KEY: server.key },
+      { requestsPerMinute: 10_000, authFailuresPerMinute: 10_000 },
+    );
+    current = { app, db };
+    const user = (n: string, role: "user" | "super-admin") => {
+      const email = `${n}@example.test`;
+      db.prepare(
+        "insert into users (stalwart_account_id, email, role, created_at) values (?, ?, ?, 0)",
+      ).run(`acc-${n}`, email, role);
+      const cookie = `${SESSION_COOKIE}=${app.sessions.create({ subject: `acc-${n}`, email })}`;
+      return { headers: { cookie } };
+    };
+    const who = {
+      a: user("a", "user"),
+      b: user("b", "user"),
+      root: user("root", "super-admin"),
+    };
+    await app.ready();
+    return { app, server, ...who };
+  }
+  const status = (
+    app: FastifyInstance,
+    url: string,
+    headers?: Record<string, string>,
+  ) => app.inject({ url, headers }).then((r) => r.statusCode);
+  const boxes = (acc: string) => `/api/mail/accounts/${acc}/mailboxes`;
+
+  it("answers 401 without a session, and to an API token, on every mail route", async () => {
+    const { app, server } = await mailSetup();
+    const { token } = app.tokens.create("t", "write");
+    for (const url of [boxes("acc-a"), "/api/mail/accounts"]) {
+      expect(await status(app, url), url).toBe(401);
+      expect(
+        await status(app, url, { authorization: `Bearer ${token}` }),
+        `token ${url}`,
+      ).toBe(401);
+    }
+    expect(server.requests).toEqual([]);
+    await server.close();
+  });
+
+  it("answers 403 to user A on B's mailbox and to B on A's, without reaching Stalwart", async () => {
+    const { app, server, a, b } = await mailSetup();
+    expect(await status(app, boxes("acc-b"), a.headers)).toBe(403);
+    expect(await status(app, boxes("acc-a"), b.headers)).toBe(403);
+    expect(server.requests).toEqual([]);
+    await server.close();
+  });
+
+  it("answers 403 to A when B's account id is disguised: other case, percent-encoded, doubled, in the query", async () => {
+    const { app, server, a } = await mailSetup();
+    for (const url of [
+      boxes("ACC-B"),
+      boxes("Acc-B"),
+      boxes("acc%2Db"),
+      boxes("acc%2dB"),
+      boxes("%61cc-b"),
+      boxes("acc-b%20"),
+      boxes("acc-a,acc-b"),
+      `${boxes("acc-b")}?accountId=acc-a`,
+      `${boxes("acc-b")}?accountId=acc-a&accountId=acc-b`,
+    ]) {
+      expect(await status(app, url, a.headers), url).toBe(403);
+    }
+    expect(server.requests).toEqual([]);
+    await server.close();
+  });
+
+  it("ignores an account in the query: the account is the one of the URL", async () => {
+    const { app, server, a } = await mailSetup();
+    const res = await app.inject({
+      url: `${boxes("acc-a")}?account=acc-b&accountId=acc-b`,
+      headers: a.headers,
+    });
+    expect(res.statusCode).toBe(200);
+    expect(res.json().map((m: { id: string }) => m.id)).toEqual([
+      "a-inbox",
+      "a-sent",
+    ]);
+    expect(server.accountsAsked).not.toContain("acc-b");
+    await server.close();
+  });
+
+  it("answers 403 to a user whose account is unknown to the CRM", async () => {
+    const { app, server } = await mailSetup();
+    const stranger = `${SESSION_COOKIE}=${app.sessions.create({ subject: "acc-x", email: "x@example.test" })}`;
+    expect(await status(app, boxes("acc-x"), { cookie: stranger })).toBe(403);
+    expect(server.requests).toEqual([]);
+    await server.close();
+  });
+
+  it("answers 200 to the super-admin on any account, and 200 to a user on their own", async () => {
+    const { app, server, a, root } = await mailSetup();
+    expect(await status(app, boxes("acc-a"), a.headers)).toBe(200);
+    expect(await status(app, boxes("acc-a"), root.headers)).toBe(200);
+    expect(await status(app, boxes("acc-b"), root.headers)).toBe(200);
+    expect(await status(app, "/api/mail/accounts", a.headers)).toBe(200);
+    await server.close();
+  });
+
+  it("lists every mail route in the test, so a new one cannot slip by", async () => {
+    const { app, server } = await mailSetup();
+    const registered = app.routeTable
+      .filter(
+        ({ url, method }) =>
+          method !== "HEAD" && url.includes("/api/mail/accounts/:accountId/"),
+      )
+      .map(({ method, url }) => `${method} ${url}`);
+    expect(registered).toEqual(["GET /api/mail/accounts/:accountId/mailboxes"]);
+    await server.close();
+  });
+});
+
+describe("authorization matrix: app passwords (AP1)", () => {
+  let phones: Awaited<ReturnType<typeof makePhonesApp>> | undefined;
+  afterEach(async () => {
+    await phones?.close();
+    phones = undefined;
+  });
+
+  type Probe = {
+    method: "GET" | "POST" | "DELETE";
+    url: string;
+    payload?: object;
+  };
+  const routes = (acc: string): Probe[] => [
+    { method: "GET", url: `/api/phones/app-passwords/${acc}` },
+    {
+      method: "POST",
+      url: `/api/phones/app-passwords/${acc}`,
+      payload: { description: "Probe" },
+    },
+    { method: "DELETE", url: `/api/phones/app-passwords/${acc}/p1` },
+  ];
+
+  it("lists every app password route in the test, so a new one cannot slip by", async () => {
+    phones = await makePhonesApp();
+    const registered = phones.app.routeTable
+      .filter(
+        ({ url, method }) =>
+          method !== "HEAD" && url.startsWith("/api/phones/app-passwords/"),
+      )
+      .map(({ method, url }) => `${method} ${url}`)
+      .sort();
+    const tested = routes(":accountId")
+      .map(
+        ({ method, url }) => `${method} ${url.replace("/p1", "/:passwordId")}`,
+      )
+      .sort();
+    expect(tested).toEqual(registered);
+  });
+
+  it("answers 401 without a session on every app password route", async () => {
+    phones = await makePhonesApp();
+    for (const { method, url, payload } of [
+      ...routes("acc-a"),
+      { method: "GET" as const, url: "/api/phones/account" },
+    ]) {
+      const res = await phones.app.inject({ method, url, payload });
+      expect(res.statusCode, `${method} ${url}`).toBe(401);
+    }
+  });
+
+  it("answers 403 to user A on B's account and to B on A's, without reaching Stalwart", async () => {
+    phones = await makePhonesApp();
+    const { app, a, b, server } = phones;
+    const before = server.requests.length;
+    for (const [who, other] of [
+      [a, "acc-b"],
+      [b, "acc-a"],
+    ] as const) {
+      for (const { method, url, payload } of routes(other)) {
+        const res = await app.inject({
+          method,
+          url,
+          headers: who.headers,
+          payload,
+        });
+        expect(res.statusCode, `${method} ${url}`).toBe(403);
+      }
+    }
+    expect(server.requests.length).toBe(before);
+  });
+
+  it("lets the super-admin reach any account (200 or 201, 204 on delete)", async () => {
+    phones = await makePhonesApp();
+    const { app, a, root } = phones;
+    const [get, post] = routes(a.accountId);
+    expect(
+      (await app.inject({ ...get!, headers: root.headers })).statusCode,
+    ).toBe(200);
+    const made = await app.inject({ ...post!, headers: root.headers });
+    expect(made.statusCode).toBe(201);
+    const del = await app.inject({
+      method: "DELETE",
+      url: `/api/phones/app-passwords/${a.accountId}/${made.json().id}`,
+      headers: root.headers,
+    });
+    expect(del.statusCode).toBe(204);
+  });
+  it("refuses look-alike forms of B's account id (case, %2D, trailing slash, duplicated parameter) without reaching Stalwart for users", async () => {
+    phones = await makePhonesApp();
+    const { app, a, b, root, server } = phones;
+    const before = server.requests.length;
+    const forms = [
+      "ACC-B",
+      "acc%2Db",
+      "acc-b/",
+      "acc-b%2F",
+      "acc-b?accountId=acc-a",
+      "acc-b/..%2Facc-a",
+    ];
+    for (const form of forms) {
+      for (const { method, url, payload } of routes(form)) {
+        const res = await app.inject({
+          method,
+          url,
+          headers: a.headers,
+          payload,
+        });
+        expect([403, 404], `${method} ${url}`).toContain(res.statusCode);
+        expect(res.statusCode, `${method} ${url}`).not.toBeLessThan(400);
+      }
+    }
+    expect(server.requests.length).toBe(before);
+
+    // The super-admin may address any account (god mode, ADR-010), but a
+    // look-alike id (the decoded `%2D` form is B itself, so it is left out) is just
+    // another unknown account: it never reaches B's data.
+    for (const form of ["ACC-B"]) {
+      for (const { method, url, payload } of routes(form)) {
+        const res = await app.inject({
+          method,
+          url,
+          headers: root.headers,
+          payload,
+        });
+        expect([200, 201, 404], `${method} ${url}`).toContain(res.statusCode);
+      }
+    }
+    const theirs = await app.inject({
+      url: `/api/phones/app-passwords/${b.accountId}`,
+      headers: b.headers,
+    });
+    expect(theirs.json()).toEqual([]);
   });
 });
