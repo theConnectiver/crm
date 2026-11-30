@@ -7,6 +7,7 @@ import {
   type ZodTypeProvider,
 } from "fastify-type-provider-zod";
 import { z } from "zod";
+import { FEED_TOKEN_PATTERN } from "./auth/feed-tokens.ts";
 import { SESSION_COOKIE } from "./auth/session.ts";
 import type { Config } from "./config.ts";
 import type { Db } from "./db/open.ts";
@@ -30,6 +31,7 @@ import { attachmentsRoutes } from "./attachments/routes.ts";
 import { removePartialUploads } from "./attachments/files.ts";
 import { recordsRoutes } from "./records/routes.ts";
 import { calendarRoutes } from "./calendar/routes.ts";
+import { icsFeedRoutes } from "./calendar/icsFeed.ts";
 import { appointmentRoutes } from "./calendar/appointments-routes.ts";
 import { metaRoutes } from "./meta/routes.ts";
 import { folderRoutes } from "./mail/routes/folders.ts";
@@ -87,7 +89,11 @@ export async function buildApp({
   const stream: LogDestination = createMaskingStream(
     config.secretValues,
     logSink,
-    config.stalwartAdmin ? [config.stalwartAdmin.mask] : [],
+    [
+      ...(config.stalwartAdmin ? [config.stalwartAdmin.mask] : []),
+      // The ICS feed token is in the URL, so it would reach the request log.
+      (text: string) => text.replace(FEED_TOKEN_PATTERN, "[REDACTED]"),
+    ],
   );
   const app = Fastify({
     // Trust `config.trustProxy` hops: the socket peer, then that many minus one
@@ -223,6 +229,7 @@ export async function buildApp({
     superAdminEmail: config.login.superAdminEmail,
   });
   await app.register(calendarRoutes, { db });
+  await app.register(icsFeedRoutes, { db });
   await app.register(appointmentRoutes, { db });
   registerOpenApi(app);
   if (config.staticDir)

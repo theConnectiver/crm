@@ -368,3 +368,24 @@ No restart is needed: the count is read from the table on every attempt. To also
 force a new canary at the next start: `delete from stalwart_login_canary;`.
 - Stalwart does not refuse a TOTP code used twice: the rate limit is the only
   protection against replay.
+
+## Calendar subscription feed (CA6)
+
+`GET /api/feeds/ics/:token/calendar.ics` serves one account's events as read-only
+iCalendar for a Google Calendar subscription. The token in the URL is the only
+credential: one live token per account, stored as a SHA-256 digest (migration
+`0019_ics_feed.sql`), shown once, revoked by replacing it or by the revoke button.
+
+Known exposure, accepted for this feature:
+
+- **Super-admin reach.** The super-admin can create a subscription link for any
+  account (`POST /api/calendar/accounts/:accountId/ics-feed`) and then read that
+  account's whole calendar through it. Creating a link revokes the account
+  holder's previous link. This follows the rule that the super-admin reaches
+  everything (PRD D2).
+- **Private events are exported.** The feed writes every field of an event,
+  including the ones of private events. Google ignores `CLASS`, so the subscriber
+  sees the details. Treat the link as the full calendar.
+
+Operator tasks: if a link leaks, revoke it from the account's page at once; the
+holder then creates a new one and subscribes again.
