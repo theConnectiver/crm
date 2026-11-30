@@ -123,13 +123,55 @@ export async function startStalwartFixture(options: FixtureOptions) {
       name: account.name,
       description: account.name,
       emailAddress: account.email,
+      // The root account holds one alias, so the Serveur screen has one to list.
+      ...(account.key === "root"
+        ? {
+            aliases: {
+              "0": {
+                name: "postmaster",
+                domainId: "b",
+                enable: true,
+                description: null,
+              },
+            },
+          }
+        : {}),
     });
   }
-
-  const mail = await startFakeMailServer({
-    key,
-    accounts: { ...defaultMailAccounts(), "acc-root": rootMailbox() },
+  // A group (an address whose members are accounts) and a mailing list.
+  admin.seed("x:Account", {
+    ...structuredClone(accountFixture),
+    "@type": "Group",
+    id: "grp-team",
+    name: "equipe",
+    description: "Equipe",
+    emailAddress: "equipe@cosmohpi.com",
+    credentials: {},
   });
+  admin.seed("x:MailingList", {
+    id: "list-news",
+    name: "annonces",
+    description: null,
+    domainId: "b",
+    emailAddress: "annonces@cosmohpi.com",
+    aliases: {},
+    recipients: { "bob@example.org": true },
+  });
+
+  const mailAccounts = {
+    ...defaultMailAccounts(),
+    "acc-root": rootMailbox(),
+  };
+  // A can save drafts and send (both need a Drafts folder).
+  mailAccounts["acc-a"]!.mailboxes.push({
+    id: "a-drafts",
+    name: "Drafts",
+    parentId: null,
+    role: "drafts",
+    sortOrder: 6,
+    isSubscribed: true,
+  });
+  const mail = await startFakeMailServer({ key, accounts: mailAccounts });
   const calendar = await startFakeCalendarServer({
     key,
     accounts: ACCOUNTS.map((a) => a.id),
@@ -209,6 +251,8 @@ export async function startStalwartFixture(options: FixtureOptions) {
         davInvitations: calendar.davInvitations,
         externalAttendees: calendar.externalAttendees,
         mailSubmissions: mail.submissions.length,
+        // The last message handed to Stalwart, as stored (for signature checks).
+        lastSubmission: JSON.stringify(mail.submissions.at(-1)?.email ?? null),
         crmAuthRequests: auth.requests.length,
       });
     }

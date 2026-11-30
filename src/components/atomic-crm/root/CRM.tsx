@@ -13,14 +13,14 @@ import { createAsyncStoragePersister } from "@tanstack/query-async-storage-persi
 import { Admin } from "@/components/admin/admin";
 
 import { AdministrationPage } from "../admin";
+import { SystemPage } from "../system";
+import { AiAccessPage } from "../ai-access/AiAccessPage";
 import companies from "../companies";
 import contacts from "../contacts";
 import { Dashboard } from "../dashboard/Dashboard";
 import { MobileDashboard } from "../dashboard/MobileDashboard";
 import deals from "../deals";
 import { Layout } from "../layout/Layout";
-import { AiAccessPage } from "../ai-access/AiAccessPage";
-import { SystemPage } from "../layout/ScreenPlaceholder";
 import {
   ContactsListScreen,
   SettingsScreen,
