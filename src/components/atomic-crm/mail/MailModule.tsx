@@ -6,11 +6,15 @@ import {
 } from "@tanstack/react-query";
 import { useTranslate } from "ra-core";
 import { useMemo, useRef, useState } from "react";
+import { useSearchParams } from "react-router";
 import { Card } from "@/components/ui/card";
 import { MessageActions } from "./actions/MessageActions";
 import { FolderAdmin } from "./folder-admin/FolderAdmin";
 import { FolderTree } from "./folders/FolderTree";
 import { defaultFolder, flattenFolders } from "./folders/folderTree";
+import { ComposeHost } from "./compose/ComposeHost";
+import type { ComposeApi } from "./compose/composeApi";
+import { composeParam, parseComposeParam } from "./compose/composeParam";
 import { MessageList } from "./list/MessageList";
 import { MailboxSwitch } from "./mailbox-switch/MailboxSwitch";
 import {
@@ -20,6 +24,8 @@ import {
   type MessageAction,
   type MessageQuery,
 } from "./mailbox-switch/mailApi";
+import { OpenMessage } from "./OpenMessage";
+import type { ReaderApi } from "./reader/readerApi";
 import { SearchBox } from "./search/SearchBox";
 
 const PAGE_SIZE = 50;
@@ -33,7 +39,13 @@ const SORTS = {
 } as const satisfies Record<string, Pick<MessageQuery, "sort" | "order">>;
 type SortKey = keyof typeof SORTS;
 
+/** Address parameter naming the message open in the reader (a reload keeps it). */
+const MESSAGE_PARAM = "message";
+
 const defaultApi = createMailApi();
+
+const linkButton =
+  "px-2 py-1 text-sm rounded hover:bg-muted disabled:opacity-50 outline-none focus-visible:underline";
 
 const messageOf = (error: unknown): string =>
   error instanceof Error && error.message ? error.message : String(error);
@@ -43,9 +55,50 @@ const messageOf = (error: unknown): string =>
  * (paging, sort, search), actions and folder management. The server decides
  * which mailbox the user may open; nothing here widens that.
  */
-export const MailModule = ({ api = defaultApi }: { api?: MailApi }) => {
+export const MailModule = ({
+  api = defaultApi,
+  readerApi,
+  composeApi,
+}: {
+  api?: MailApi;
+  readerApi?: ReaderApi;
+  composeApi?: ComposeApi;
+}) => {
   const translate = useTranslate();
   const client = useQueryClient();
+  const [params, setParams] = useSearchParams();
+  const openId = params.get(MESSAGE_PARAM);
+  const composing = parseComposeParam(params.get("compose")) !== null;
+  const detailOpen = composing || openId !== null;
+  // Changes one parameter and keeps the others; a new entry in the history,
+  // so the browser's back button goes back to the list.
+  const setParam = (name: string, value: string | null, replace = false) =>
+    setParams(
+      (previous) => {
+        const next = new URLSearchParams(previous);
+        if (value === null) next.delete(name);
+        else next.set(name, value);
+        return next;
+      },
+      { replace },
+    );
+  const openMessage = (id: string) =>
+    setParams((previous) => {
+      const next = new URLSearchParams(previous);
+      next.set(MESSAGE_PARAM, id);
+      next.delete("compose");
+      return next;
+    });
+  const closeDetail = () =>
+    setParams(
+      (previous) => {
+        const next = new URLSearchParams(previous);
+        next.delete(MESSAGE_PARAM);
+        next.delete("compose");
+        return next;
+      },
+      { replace: true },
+    );
 
   const accounts = useQuery({
     queryKey: ["mail", "accounts"],
@@ -60,6 +113,7 @@ export const MailModule = ({ api = defaultApi }: { api?: MailApi }) => {
   const [position, setPosition] = useState(0);
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const [notice, setNotice] = useState<string | null>(null);
+  const [sent, setSent] = useState(false);
 
   const foldersQuery = useQuery({
     queryKey: ["mail", accountId, "folders"],
@@ -101,6 +155,7 @@ export const MailModule = ({ api = defaultApi }: { api?: MailApi }) => {
     setPosition(0);
     setSelected(new Set());
     setNotice(null);
+    setSent(false);
   };
 
   const toolbar = useRef<HTMLDivElement>(null);
@@ -128,8 +183,10 @@ export const MailModule = ({ api = defaultApi }: { api?: MailApi }) => {
   const last = page ? page.position + page.items.length : 0;
 
   return (
-    <Card className="flex-row gap-0 p-0 overflow-hidden min-h-96">
-      <div className="w-72 shrink-0 border-r flex flex-col focus-within:ring-2 focus-within:ring-inset focus-within:ring-ring">
+    <Card className="flex-col md:flex-row gap-0 p-0 overflow-hidden min-h-96">
+      <div
+        className={`${detailOpen ? "hidden md:flex" : "flex"} md:w-72 shrink-0 md:border-r flex-col focus-within:ring-2 focus-within:ring-inset focus-within:ring-ring`}
+      >
         <div className="p-3 border-b flex flex-col gap-3">
           <MailboxSwitch
             accounts={accounts.data ?? []}
@@ -178,13 +235,23 @@ export const MailModule = ({ api = defaultApi }: { api?: MailApi }) => {
           />
         ) : null}
       </div>
-      <div className="grow min-w-0 flex flex-col focus-within:ring-2 focus-within:ring-inset focus-within:ring-ring">
+      <div
+        className={`${detailOpen ? "hidden md:flex" : "flex"} grow min-w-0 flex-col focus-within:ring-2 focus-within:ring-inset focus-within:ring-ring`}
+      >
         <div className="flex items-center justify-between gap-3 px-4 py-2 border-b">
           <h2 className="text-base font-semibold truncate">
             {q
               ? translate("crm.mail.list.results", { q })
               : (folder?.name ?? "")}
           </h2>
+          <button
+            type="button"
+            disabled={accountId === null}
+            onClick={() => setParam("compose", composeParam.new)}
+            className={linkButton}
+          >
+            {translate("crm.mail_compose.title")}
+          </button>
           <select
             aria-label={translate("crm.mail.list.sort")}
             value={sortKey}
@@ -214,6 +281,11 @@ export const MailModule = ({ api = defaultApi }: { api?: MailApi }) => {
             {notice}
           </p>
         ) : null}
+        {sent ? (
+          <p role="status" className="px-4 py-2 text-sm">
+            {translate("crm.mail_compose.sent")}
+          </p>
+        ) : null}
         {messages.isError ? (
           <p role="alert" className="p-4 text-sm text-destructive">
             {messageOf(messages.error)}
@@ -226,6 +298,8 @@ export const MailModule = ({ api = defaultApi }: { api?: MailApi }) => {
           <MessageList
             messages={page.items}
             selected={selected}
+            openId={openId}
+            onOpen={openMessage}
             onToggle={(id) =>
               setSelected((prev) => {
                 const next = new Set(prev);
@@ -278,6 +352,62 @@ export const MailModule = ({ api = defaultApi }: { api?: MailApi }) => {
           </div>
         ) : null}
       </div>
+      {detailOpen && accountId ? (
+        <div className="w-full md:w-[28rem] lg:w-1/2 shrink-0 md:border-l flex flex-col min-w-0 focus-within:ring-2 focus-within:ring-inset focus-within:ring-ring">
+          <div
+            role="toolbar"
+            aria-label={translate("crm.mail.answer")}
+            className="flex flex-wrap items-center gap-1 px-3 py-2 border-b"
+          >
+            <button
+              type="button"
+              onClick={closeDetail}
+              className={`${linkButton} md:hidden`}
+            >
+              {translate("crm.mail.back")}
+            </button>
+            {openId && !composing
+              ? (
+                  [
+                    ["reply", "crm.mail_compose.reply"],
+                    ["replyAll", "crm.mail_compose.reply_all"],
+                    ["forward", "crm.mail_compose.forward"],
+                  ] as const
+                ).map(([mode, label]) => (
+                  <button
+                    key={mode}
+                    type="button"
+                    onClick={() =>
+                      setParam("compose", composeParam.reply(mode, openId))
+                    }
+                    className={linkButton}
+                  >
+                    {translate(label)}
+                  </button>
+                ))
+              : null}
+          </div>
+          <div className="p-4 overflow-auto">
+            {composing ? (
+              <ComposeHost
+                accountId={accountId}
+                api={composeApi}
+                onDraftSaved={() => void refresh()}
+                onSent={() => {
+                  setSent(true);
+                  void refresh();
+                }}
+              />
+            ) : openId ? (
+              <OpenMessage
+                accountId={accountId}
+                messageId={openId}
+                api={readerApi}
+              />
+            ) : null}
+          </div>
+        </div>
+      ) : null}
     </Card>
   );
 };

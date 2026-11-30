@@ -417,6 +417,8 @@ export const frenchCrmMessages = {
     },
     mail: {
       nav: "Messagerie",
+      back: "Retour",
+      answer: "Options de réponse",
       mailbox_switch: {
         label: "Boîte aux lettres",
       },

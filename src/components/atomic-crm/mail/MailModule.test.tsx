@@ -1,10 +1,19 @@
 import { render } from "vitest-browser-react";
 import { page, userEvent } from "vitest/browser";
 import { HttpError } from "ra-core";
+import { useLocation } from "react-router";
+import { vi } from "vitest";
 
 import { StoryWrapper } from "@/test/StoryWrapper";
 import { MailModule } from "./MailModule";
 import type { MailApi, MailMessage, Mailbox } from "./mailbox-switch/mailApi";
+import type {
+  ComposeApi,
+  ComposeBody,
+  DraftView,
+  Prefill,
+} from "./compose/composeApi";
+import type { MessageContent, ReaderApi } from "./reader/readerApi";
 
 // A small stateful stand-in for the mail routes, so a click can be checked by
 // what the user then sees. The routes themselves are tested against the real
@@ -105,9 +114,92 @@ function fakeApi(initial: MailMessage[]) {
   return api;
 }
 
-const Module = ({ api }: { api: MailApi }) => (
-  <StoryWrapper data={{}}>
-    <MailModule api={api} />
+const content = (id: string, subject: string): MessageContent => ({
+  id,
+  threadId: null,
+  subject,
+  from: [{ name: "Ada Lovelace", email: "ada@analytical.example" }],
+  to: [{ name: null, email: "me@example.test" }],
+  cc: [],
+  replyTo: [],
+  receivedAt: "2026-01-10T10:00:00Z",
+  document: `<p>Body of ${subject}</p>`,
+  text: `Body of ${subject}`,
+  remoteImages: 0,
+  imagesShown: false,
+  attachments: [],
+});
+
+const fakeReader = (): ReaderApi => ({
+  getContent: async (_acc, id) =>
+    content(id, id === "m1" ? "Quote" : "Invoice"),
+  getThread: async () => ({ threadId: "t", items: [] }),
+});
+
+function fakeCompose() {
+  const drafts: DraftView[] = [];
+  const sends: ComposeBody[] = [];
+  const api: ComposeApi = {
+    identities: async () => ({
+      identities: [
+        { id: "i1", name: "Me", email: "me@example.test", signatureHtml: "" },
+      ],
+      limits: {
+        attachmentMaxBytes: 1_000_000,
+        maxRecipients: 10,
+        maxAttachments: 5,
+      },
+    }),
+    suggest: async () => [],
+    replyPrefill: async (_a, _id, mode): Promise<Prefill> => ({
+      mode,
+      identityId: "i1",
+      to:
+        mode === "forward"
+          ? []
+          : [{ name: "Ada Lovelace", email: "ada@analytical.example" }],
+      cc: [],
+      subject: mode === "forward" ? "Tr: Quote" : "Re: Quote",
+      quoteHtml: "<p>Quoted</p>",
+      quoteAuthor: "Ada Lovelace",
+      quoteDate: "2026-01-10T10:00:00Z",
+      attachments: [],
+    }),
+    readDraft: async () => {
+      throw new HttpError("Not found.", 404);
+    },
+    saveDraft: async (_a, body) => {
+      drafts.push({ ...body, id: "d1", identityId: body.identityId });
+      return { id: "d1" };
+    },
+    send: async (_a, body) => {
+      sends.push(body);
+      return { id: "s1", submissionId: "sub1" };
+    },
+    upload: async () => {
+      throw new Error("unused");
+    },
+  };
+  return { api, drafts, sends };
+}
+
+const Where = () => {
+  const { search } = useLocation();
+  return <output aria-label="address">{search}</output>;
+};
+
+const Module = ({
+  api,
+  composeApi,
+  entries,
+}: {
+  api: MailApi;
+  composeApi?: ComposeApi;
+  entries?: string[];
+}) => (
+  <StoryWrapper data={{}} initialEntries={entries}>
+    <MailModule api={api} readerApi={fakeReader()} composeApi={composeApi} />
+    <Where />
   </StoryWrapper>
 );
 
@@ -262,5 +354,140 @@ describe("Mail module", () => {
     await expect
       .element(screen.getByRole("button", { name: /^Inbox/ }))
       .toBeVisible();
+  });
+
+  describe("reader and composer", () => {
+    const inbox = () => fakeApi([message("m1", "Quote", "inbox")]);
+
+    it("opens a message in the reader and keeps it in the address", async () => {
+      const screen = await render(<Module api={inbox()} />);
+
+      await page.getByRole("button", { name: "Quote", exact: true }).click();
+
+      await expect
+        .element(screen.getByRole("heading", { name: "Quote" }))
+        .toBeVisible();
+      await expect
+        .element(screen.getByLabelText("address"))
+        .toHaveTextContent("?message=m1");
+    });
+
+    it("reopens the message named by the address after a reload", async () => {
+      const screen = await render(
+        <Module api={inbox()} entries={["/?message=m1"]} />,
+      );
+
+      await expect
+        .element(screen.getByRole("heading", { name: "Quote" }))
+        .toBeVisible();
+    });
+
+    it("opens the composer for a reply with the recipient and the Re: subject", async () => {
+      const screen = await render(
+        <Module api={inbox()} composeApi={fakeCompose().api} />,
+      );
+      await page.getByRole("button", { name: "Quote", exact: true }).click();
+
+      await page.getByRole("button", { name: "Reply", exact: true }).click();
+
+      await expect
+        .element(screen.getByRole("textbox", { name: "Subject" }))
+        .toHaveValue("Re: Quote");
+      await expect
+        .element(
+          screen.getByRole("button", {
+            name: "Remove ada@analytical.example",
+          }),
+        )
+        .toBeVisible();
+    });
+
+    it("opens the composer for a forward with the Tr: subject", async () => {
+      const screen = await render(
+        <Module api={inbox()} composeApi={fakeCompose().api} />,
+      );
+      await page.getByRole("button", { name: "Quote", exact: true }).click();
+
+      await page.getByRole("button", { name: "Forward" }).click();
+
+      await expect
+        .element(screen.getByRole("textbox", { name: "Subject" }))
+        .toHaveValue("Tr: Quote");
+    });
+
+    it("opens an empty composer from New message", async () => {
+      const screen = await render(
+        <Module api={inbox()} composeApi={fakeCompose().api} />,
+      );
+
+      await page.getByRole("button", { name: "New message" }).click();
+
+      await expect
+        .element(screen.getByRole("textbox", { name: "Subject" }))
+        .toHaveValue("");
+      await expect
+        .element(screen.getByRole("button", { name: "Reply", exact: true }))
+        .not.toBeInTheDocument();
+    });
+
+    it("closes the composer after a send and shows the confirmation", async () => {
+      const compose = fakeCompose();
+      const screen = await render(
+        <Module api={inbox()} composeApi={compose.api} />,
+      );
+      await page.getByRole("button", { name: "Quote", exact: true }).click();
+      await page.getByRole("button", { name: "Reply", exact: true }).click();
+      await expect
+        .element(screen.getByRole("textbox", { name: "Subject" }))
+        .toHaveValue("Re: Quote");
+
+      await page.getByRole("button", { name: "Send" }).click();
+
+      await expect.element(screen.getByText("Message sent.")).toBeVisible();
+      await expect
+        .element(screen.getByRole("textbox", { name: "Subject" }))
+        .not.toBeInTheDocument();
+      expect(compose.sends).toHaveLength(1);
+    });
+
+    it("refreshes the list after a draft is saved", async () => {
+      const compose = fakeCompose();
+      const api = inbox();
+      const list = vi.spyOn(api, "listMessages");
+      const screen = await render(
+        <Module api={api} composeApi={compose.api} />,
+      );
+      await expect.element(screen.getByText("Preview of Quote")).toBeVisible();
+      const before = list.mock.calls.length;
+      await page.getByRole("button", { name: "New message" }).click();
+
+      await page.getByRole("textbox", { name: "Subject" }).fill("Hello");
+      await page.getByRole("button", { name: "Close" }).click();
+
+      await vi.waitFor(() =>
+        expect(list.mock.calls.length).toBeGreaterThan(before),
+      );
+      expect(compose.drafts.at(-1)?.subject).toBe("Hello");
+    });
+
+    it("on a phone shows one pane at a time and goes back from the reader to the list", async () => {
+      await page.viewport(375, 667);
+      const screen = await render(<Module api={inbox()} />);
+      await page.getByRole("button", { name: "Quote", exact: true }).click();
+      await expect
+        .element(screen.getByRole("heading", { name: "Quote" }))
+        .toBeVisible();
+      await expect
+        .element(screen.getByText("Preview of Quote"))
+        .not.toBeVisible();
+
+      await page.getByRole("button", { name: "Back" }).click();
+
+      await expect.element(screen.getByText("Preview of Quote")).toBeVisible();
+      await expect
+        .element(screen.getByLabelText("address"))
+        .toHaveTextContent("");
+      await page.viewport(1280, 800);
+    });
   });
 });

@@ -47,6 +47,7 @@ export const Composer = ({
   start: requested,
   api = defaultApi,
   onDraftSaved,
+  onSent,
   onClose,
   autosaveDelayMs,
 }: {
@@ -57,6 +58,8 @@ export const Composer = ({
   autosaveDelayMs?: number;
   /** Called with the draft's id each time it is saved: put it in the address so a reload reopens it. */
   onDraftSaved?: (draftId: string) => void;
+  /** When given, called once the message is sent, instead of the composer's own "sent" panel. */
+  onSent?: () => void;
   onClose: () => void;
 }) => {
   const translate = useTranslate();
@@ -138,6 +141,7 @@ export const Composer = ({
       initialDraftId={loaded.draftId}
       reply={start.kind === "reply" ? start : undefined}
       onDraftSaved={onDraftSaved}
+      onSent={onSent}
       onClose={onClose}
       autosaveDelayMs={autosaveDelayMs}
     />
@@ -153,6 +157,7 @@ const ComposerForm = ({
   initialDraftId,
   reply,
   onDraftSaved,
+  onSent,
   onClose,
   autosaveDelayMs,
 }: {
@@ -164,6 +169,7 @@ const ComposerForm = ({
   initialDraftId: string | undefined;
   reply: { emailId: string; mode: ReplyMode } | undefined;
   onDraftSaved?: (draftId: string) => void;
+  onSent?: () => void;
   onClose: () => void;
   autosaveDelayMs?: number;
 }) => {
@@ -262,7 +268,8 @@ const ComposerForm = ({
       const id = await flush();
       await api.send(accountId, { ...body, ...(id ? { draftId: id } : {}) });
       await client.invalidateQueries({ queryKey: ["mail", accountId] });
-      setSent(true);
+      if (onSent) onSent();
+      else setSent(true);
     } catch (error) {
       setIssue(issueOf(error, limits));
     } finally {
