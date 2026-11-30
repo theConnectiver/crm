@@ -1,11 +1,24 @@
+import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { useLocale, useTranslate } from "ra-core";
 import { useEffect, useId, useMemo, useState } from "react";
+import { Link } from "react-router";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { NewEventDialog } from "../editor/NewEventDialog";
+import {
+  useInvitationsApi,
+  type InvitationAnswer,
+} from "../invitations/invitationsApi";
+import { PendingInvitations } from "../invitations/PendingInvitations";
+import { pendingInvitations } from "../invitations/pendingInvitations";
 import {
   useCalendarApi,
   type CalendarAccount,
   type CalendarInfo,
 } from "./calendarApi";
+import { readableNames } from "./calendarNames";
+import { toneAt } from "./tones";
+import { zoneChoices } from "./zoneChoices";
 import type { ViewContext } from "./viewContext";
 import { segmentsByDay } from "./layout";
 import { ListView } from "./ListView";
@@ -24,25 +37,8 @@ import {
 
 type View = "month" | "list" | "week" | "day";
 const VIEWS: View[] = ["month", "list", "week", "day"];
-const PALETTE = [
-  "#2563eb",
-  "#c2410c",
-  "#15803d",
-  "#9333ea",
-  "#be123c",
-  "#0e7490",
-];
 
 const browserZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
-const zoneChoices = (current: string): string[] => {
-  const all =
-    typeof Intl.supportedValuesOf === "function"
-      ? Intl.supportedValuesOf("timeZone")
-      : [];
-  return ["UTC", current, ...all].filter(
-    (name, index, list) => list.indexOf(name) === index,
-  );
-};
 
 const rangeOf = (view: View, anchor: string) =>
   view === "month"
@@ -66,14 +62,19 @@ type Loaded =
   | { state: "error" }
   | { state: "ready"; calendars: CalendarInfo[]; events: CalendarEvent[] };
 
+const tab =
+  "h-11 border-b-2 border-transparent px-3 text-sm font-medium text-muted-foreground outline-0 hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring aria-pressed:border-foreground aria-pressed:font-semibold aria-pressed:text-foreground max-[759px]:px-2";
+
 /**
- * Calendar views of one account: month, list, week and day. The server returns
- * stored events; recurrence and time zones are worked out here.
+ * Agenda of one account: "Mes agendas" and the pending invitations on the
+ * side; month, list, week and day as tabs. The server returns stored events;
+ * recurrence and time zones are worked out here.
  */
 export const CalendarModule = ({ initialDay }: { initialDay?: string }) => {
   const translate = useTranslate();
   const locale = useLocale() || "fr";
   const api = useCalendarApi();
+  const invitationsApi = useInvitationsApi();
   const [zone, setZone] = useState(browserZone);
   const [view, setView] = useState<View>("month");
   const [anchor, setAnchor] = useState(
@@ -83,6 +84,8 @@ export const CalendarModule = ({ initialDay }: { initialDay?: string }) => {
   const [accountId, setAccountId] = useState<string | null>(null);
   const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set());
   const [loaded, setLoaded] = useState<Loaded>({ state: "loading" });
+  const [version, setVersion] = useState(0);
+  const [creating, setCreating] = useState(false);
   const accountLabel = useId();
   const zoneLabel = useId();
 
@@ -118,16 +121,29 @@ export const CalendarModule = ({ initialDay }: { initialDay?: string }) => {
     return () => {
       live = false;
     };
-  }, [api, accountId, loadUntil]);
+  }, [api, accountId, loadUntil, version]);
 
   const ready = loaded.state === "ready" ? loaded : null;
-  const colors = useMemo(() => {
-    const map: Record<string, string> = {};
-    ready?.calendars.forEach((calendar, index) => {
-      map[calendar.id] = calendar.color || PALETTE[index % PALETTE.length]!;
-    });
-    return map;
-  }, [ready]);
+  const names = useMemo(
+    () =>
+      readableNames(
+        ready?.calendars ?? [],
+        translate("crm.calendar.default_calendar"),
+      ),
+    // `translate` changes with the language only.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [ready, locale],
+  );
+  const tones = useMemo(
+    () =>
+      Object.fromEntries(
+        (ready?.calendars ?? []).map((calendar, index) => [
+          calendar.id,
+          toneAt(index),
+        ]),
+      ),
+    [ready],
+  );
 
   const byDay = useMemo(() => {
     if (!ready) return new Map();
@@ -142,7 +158,28 @@ export const CalendarModule = ({ initialDay }: { initialDay?: string }) => {
     );
   }, [ready, hidden, zone, range.from, range.to]);
 
-  const ctx: ViewContext = { zone, locale, colors };
+  const email = accounts?.find((a) => a.accountId === accountId)?.email ?? "";
+  const invitations = useMemo(
+    () => (ready ? pendingInvitations(ready.events, email, zone) : []),
+    [ready, email, zone],
+  );
+
+  const answer = async (eventId: string, status: InvitationAnswer) => {
+    if (!accountId) return;
+    const changed = await invitationsApi.answer(accountId, eventId, status);
+    setLoaded((current) =>
+      current.state === "ready"
+        ? {
+            ...current,
+            events: current.events.map((event) =>
+              event.id === eventId ? { ...event, ...changed } : event,
+            ),
+          }
+        : current,
+    );
+  };
+
+  const ctx: ViewContext = { zone, locale, tones };
   const today = dayKey(fieldsIn(Date.now(), zone));
   const title = new Intl.DateTimeFormat(locale, {
     timeZone: "UTC",
@@ -155,87 +192,40 @@ export const CalendarModule = ({ initialDay }: { initialDay?: string }) => {
   const weekDays = Array.from({ length: 7 }, (_, i) => addDays(range.from, i));
 
   const move = (direction: -1 | 1) => setAnchor(shift(view, anchor, direction));
-  const button =
-    "px-2 py-1 text-sm outline-none hover:underline focus-visible:underline";
+  const openDay = (day: string) => {
+    setAnchor(day);
+    setView("day");
+  };
+  const select =
+    "h-10 rounded-md border border-input bg-transparent px-2 text-sm outline-0 focus-visible:outline-2 focus-visible:outline-ring max-[759px]:h-11";
 
   if (accounts?.length === 0) {
     return (
-      <p role="status" className="text-sm text-muted-foreground">
+      <p
+        role="status"
+        className="py-10 text-center text-[13px] text-muted-foreground"
+      >
         {translate("crm.calendar.no_account")}
       </p>
     );
   }
 
   return (
-    <div className="rounded-lg border focus-within:ring-2 focus-within:ring-ring">
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b p-3">
-        <div className="flex items-center">
-          <button type="button" className={button} onClick={() => move(-1)}>
-            {translate("crm.calendar.previous")}
-          </button>
-          <button
-            type="button"
-            className={button}
-            onClick={() => setAnchor(today)}
-          >
-            {translate("crm.calendar.today")}
-          </button>
-          <button type="button" className={button} onClick={() => move(1)}>
-            {translate("crm.calendar.next")}
-          </button>
-        </div>
-        <h2 aria-live="polite" className="text-lg font-semibold capitalize">
-          {title}
-        </h2>
-        <div
-          role="group"
-          aria-label={translate("crm.calendar.views")}
-          className="flex"
-        >
-          {VIEWS.map((name) => (
-            <button
-              key={name}
-              type="button"
-              aria-pressed={view === name}
-              className={cn(
-                button,
-                "aria-pressed:font-bold aria-pressed:underline",
-              )}
-              onClick={() => setView(name)}
-            >
-              {translate(`crm.calendar.view.${name}`)}
-            </button>
-          ))}
-        </div>
-        <div className="ml-auto text-sm">
-          <label htmlFor={zoneLabel}>
-            {translate("crm.calendar.time_zone")}
-          </label>
-          <select
-            id={zoneLabel}
-            value={zone}
-            onChange={(event) => setZone(event.target.value)}
-            className="ml-2 bg-transparent text-sm outline-none focus-visible:bg-accent focus-visible:underline"
-          >
-            {zoneChoices(zone).map((name) => (
-              <option key={name} value={name}>
-                {name}
-              </option>
-            ))}
-          </select>
-        </div>
-      </div>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b px-3 py-2 text-sm">
+    <div className="flex flex-wrap gap-x-6 gap-y-4">
+      <aside
+        aria-label={translate("crm.calendar.sidebar")}
+        className="flex flex-[0_0_15.5rem] flex-col gap-4 border-r pr-6 max-[759px]:flex-[1_1_100%] max-[759px]:border-r-0 max-[759px]:border-b max-[759px]:pr-0 max-[759px]:pb-4"
+      >
         {accounts && accounts.length > 1 ? (
-          <div>
-            <label htmlFor={accountLabel}>
+          <div className="flex flex-col gap-1 text-xs">
+            <label htmlFor={accountLabel} className="font-semibold">
               {translate("crm.calendar.account")}
             </label>
             <select
               id={accountLabel}
               value={accountId ?? ""}
               onChange={(event) => setAccountId(event.target.value)}
-              className="ml-2 bg-transparent outline-none focus-visible:bg-accent focus-visible:underline"
+              className={select}
             >
               {accounts.map((account) => (
                 <option key={account.accountId} value={account.accountId}>
@@ -245,14 +235,14 @@ export const CalendarModule = ({ initialDay }: { initialDay?: string }) => {
             </select>
           </div>
         ) : null}
-        <fieldset className="flex flex-wrap items-center gap-x-4">
-          <legend className="sr-only">
-            {translate("crm.calendar.calendars")}
+        <fieldset className="flex flex-col">
+          <legend className="mb-1 text-xs font-semibold">
+            {translate("crm.calendar.my_calendars")}
           </legend>
           {ready?.calendars.map((calendar) => (
             <label
               key={calendar.id}
-              className="flex items-center gap-1 has-[:focus-visible]:bg-accent has-[:focus-visible]:underline"
+              className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm has-[:focus-visible]:underline"
             >
               <input
                 type="checkbox"
@@ -265,38 +255,166 @@ export const CalendarModule = ({ initialDay }: { initialDay?: string }) => {
                     return next;
                   })
                 }
-                className="outline-none"
+                className="size-5 shrink-0 accent-primary outline-none"
               />
               <span
                 aria-hidden="true"
-                className="size-2 rounded-full"
-                style={{ backgroundColor: colors[calendar.id] }}
+                className={cn(
+                  "size-2.5 shrink-0 rounded-full",
+                  tones[calendar.id]?.dot,
+                )}
               />
-              {calendar.name || calendar.id}
+              <span className="min-w-0 flex-1 truncate">
+                {names[calendar.id]}
+              </span>
             </label>
           ))}
         </fieldset>
-      </div>
-      {loaded.state === "error" ? (
-        <p role="alert" className="p-6 text-sm">
-          {translate("crm.calendar.error")}
-        </p>
-      ) : !ready ? (
-        <p role="status" className="p-6 text-sm text-muted-foreground">
-          {translate("crm.calendar.loading")}
-        </p>
-      ) : view === "month" ? (
-        <MonthView anchor={anchor} today={today} byDay={byDay} ctx={ctx} />
-      ) : view === "list" ? (
-        <ListView anchor={anchor} byDay={byDay} ctx={ctx} />
-      ) : (
-        <TimeGridView
-          days={view === "week" ? weekDays : [anchor]}
-          today={today}
-          byDay={byDay}
-          ctx={ctx}
+        <PendingInvitations
+          invitations={invitations}
+          locale={locale}
+          zone={zone}
+          onAnswer={answer}
         />
-      )}
+        <p className="border-t pt-4 text-xs text-muted-foreground">
+          {translate("crm.calendar.sync_note")}{" "}
+          <Link
+            to="/devices"
+            className="text-link underline-offset-2 hover:underline"
+          >
+            {translate("crm.calendar.sync_link")}
+          </Link>
+          .
+        </p>
+      </aside>
+
+      <section
+        aria-label={translate("crm.calendar.title")}
+        className="flex min-w-0 flex-[1_1_32rem] flex-col gap-3.5"
+      >
+        <div className="flex flex-wrap items-center justify-end gap-3">
+          <div className="flex items-center gap-2 text-sm">
+            <label htmlFor={zoneLabel}>
+              {translate("crm.calendar.time_zone")}
+            </label>
+            <select
+              id={zoneLabel}
+              value={zone}
+              onChange={(event) => setZone(event.target.value)}
+              className={cn(select, "max-w-56")}
+            >
+              {zoneChoices(zone, locale).map(({ value, label }) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </div>
+          <Button
+            type="button"
+            disabled={!accountId}
+            className="max-[759px]:h-11"
+            onClick={() => setCreating(true)}
+          >
+            <Plus />
+            {translate("crm.calendar.new_event")}
+          </Button>
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              className="max-[759px]:size-11"
+              aria-label={translate("crm.calendar.previous")}
+              onClick={() => move(-1)}
+            >
+              <ChevronLeft />
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              className="max-[759px]:h-11"
+              onClick={() => setAnchor(today)}
+            >
+              {translate("crm.calendar.today")}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              className="max-[759px]:size-11"
+              aria-label={translate("crm.calendar.next")}
+              onClick={() => move(1)}
+            >
+              <ChevronRight />
+            </Button>
+            <h1
+              aria-live="polite"
+              className="ml-2 text-[22px] leading-tight font-semibold capitalize"
+            >
+              {title}
+            </h1>
+          </div>
+          <div
+            role="group"
+            aria-label={translate("crm.calendar.views")}
+            className="flex"
+          >
+            {VIEWS.map((name) => (
+              <button
+                key={name}
+                type="button"
+                aria-pressed={view === name}
+                className={tab}
+                onClick={() => setView(name)}
+              >
+                {translate(`crm.calendar.view.${name}`)}
+              </button>
+            ))}
+          </div>
+        </div>
+        {loaded.state === "error" ? (
+          <p role="alert" className="py-10 text-center text-[13px]">
+            {translate("crm.calendar.error")}
+          </p>
+        ) : !ready ? (
+          <p
+            role="status"
+            className="py-10 text-center text-[13px] text-muted-foreground"
+          >
+            {translate("crm.calendar.loading")}
+          </p>
+        ) : view === "month" ? (
+          <MonthView
+            anchor={anchor}
+            today={today}
+            byDay={byDay}
+            ctx={ctx}
+            onOpenDay={openDay}
+          />
+        ) : view === "list" ? (
+          <ListView anchor={anchor} byDay={byDay} ctx={ctx} />
+        ) : (
+          <TimeGridView
+            days={view === "week" ? weekDays : [anchor]}
+            today={today}
+            byDay={byDay}
+            ctx={ctx}
+            onOpenDay={view === "week" ? openDay : undefined}
+          />
+        )}
+      </section>
+
+      {accountId ? (
+        <NewEventDialog
+          accountId={accountId}
+          open={creating}
+          onOpenChange={setCreating}
+          onSaved={() => setVersion((v) => v + 1)}
+        />
+      ) : null}
     </div>
   );
 };

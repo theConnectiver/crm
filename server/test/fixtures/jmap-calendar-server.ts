@@ -99,8 +99,17 @@ export async function startFakeCalendarServer(
   function patch(event: Obj, changes: Record<string, unknown>): Obj {
     const next = structuredClone(event) as Record<string, unknown>;
     for (const [path, value] of Object.entries(changes)) {
-      if (value === null) delete next[path];
-      else next[path] = value;
+      // A JMAP patch key is a JSON pointer: `a/b/c` reaches into the objects.
+      const keys = path
+        .split("/")
+        .map((k) => k.replace(/~1/g, "/").replace(/~0/g, "~"));
+      let target = next;
+      for (const key of keys.slice(0, -1)) {
+        target = (target[key] ??= {}) as Record<string, unknown>;
+      }
+      const last = keys[keys.length - 1]!;
+      if (value === null) delete target[last];
+      else target[last] = value;
     }
     return next as Obj;
   }
