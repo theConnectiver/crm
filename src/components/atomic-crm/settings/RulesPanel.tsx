@@ -4,10 +4,14 @@ import { useCallback, useEffect, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 
-import { AccountSelect, NativeSelect, SaveStatus } from "./common";
+import {
+  AccountSelect,
+  NativeSelect,
+  SaveStatus,
+  TextField,
+  TextArea,
+} from "./common";
 import { useT } from "./text";
 import type {
   Filter,
@@ -240,7 +244,7 @@ export const RulesPanel = ({ api, accounts, accountId, onAccount }: Props) => {
             </h2>
             <label className="flex flex-col gap-1.5 text-[13px] font-medium">
               {t("rules.name")}
-              <Input
+              <TextField
                 value={draft.name}
                 maxLength={128}
                 onChange={(e) => change({ name: e.target.value })}
@@ -249,7 +253,7 @@ export const RulesPanel = ({ api, accounts, accountId, onAccount }: Props) => {
             {draft.raw !== null ? (
               <label className="flex flex-col gap-1.5 text-[13px] font-medium">
                 {t("rules.raw_script")}
-                <Textarea
+                <TextArea
                   rows={10}
                   className="font-mono text-[12.5px]"
                   value={draft.raw}
@@ -384,7 +388,7 @@ const RuleForm = ({
           </label>
           <label className="flex grow-[2] basis-44 flex-col gap-1.5 text-[13px] font-medium">
             {t("rules.value")}
-            <Input
+            <TextField
               value={condition.value}
               onChange={(e) => onCondition(index, { value: e.target.value })}
             />
@@ -443,7 +447,7 @@ const RuleForm = ({
                 ))}
               </NativeSelect>
             ) : (
-              <Input
+              <TextField
                 value={rule.actionValue}
                 onChange={(e) => onAction({ actionValue: e.target.value })}
               />

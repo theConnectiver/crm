@@ -1,22 +1,44 @@
 import type { ComponentProps } from "react";
 
+import {
+  InputGroup,
+  InputGroupInput,
+  InputGroupTextarea,
+} from "@/components/ui/input-group";
 import { cn } from "@/lib/utils";
 
 import type { SettingsAccount } from "./settingsApi";
 import { useT } from "./text";
 
-/** A native list, drawn like the text fields (40 px, one outline on focus). */
+/** The box of a field: it draws the border and carries the focus outline (`:focus-within`). */
+const BOX =
+  "w-full min-w-0 rounded-md border border-input outline-0 focus-within:outline-2 focus-within:outline-ring has-[:disabled]:opacity-50";
+
+/** A native list inside its box: the container shows the focus, not the list. */
 export const NativeSelect = ({
   className,
   ...props
 }: ComponentProps<"select">) => (
-  <select
-    className={cn(
-      "h-10 w-full min-w-0 rounded-md border border-input bg-transparent px-3 text-sm outline-0 focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50",
-      className,
-    )}
-    {...props}
-  />
+  <div data-slot="field-box" className={cn(BOX, "h-10", className)}>
+    <select
+      className="h-full w-full min-w-0 rounded-md bg-transparent px-3 text-sm outline-0 focus-visible:outline-none"
+      {...props}
+    />
+  </div>
+);
+
+/** A one-line text field inside its box. */
+export const TextField = (props: ComponentProps<"input">) => (
+  <InputGroup>
+    <InputGroupInput {...props} />
+  </InputGroup>
+);
+
+/** A several-line text field inside its box. */
+export const TextArea = (props: ComponentProps<"textarea">) => (
+  <InputGroup>
+    <InputGroupTextarea {...props} />
+  </InputGroup>
 );
 
 /** Which mailbox a panel acts on; hidden when there is only one. */

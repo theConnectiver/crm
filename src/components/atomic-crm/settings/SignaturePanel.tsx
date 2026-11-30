@@ -2,9 +2,8 @@ import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Textarea } from "@/components/ui/textarea";
 
-import { AccountSelect, SaveStatus } from "./common";
+import { AccountSelect, SaveStatus, TextArea } from "./common";
 import { htmlToPlain, textToHtml, useT } from "./text";
 import type {
   SettingsAccount,
@@ -107,7 +106,7 @@ export const SignaturePanel = ({
       )}
       <label className="flex flex-col gap-1.5 text-[13px] font-medium">
         {t("signature.label")}
-        <Textarea
+        <TextArea
           rows={5}
           value={text}
           maxLength={2000}

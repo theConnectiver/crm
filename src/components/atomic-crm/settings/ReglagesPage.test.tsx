@@ -115,6 +115,11 @@ const renderPage = (api: SettingsApi, entry = "/settings") =>
     </TestMemoryRouter>,
   );
 
+const noOutline = (el: Element) => {
+  const style = getComputedStyle(el);
+  return style.outlineStyle === "none" || style.outlineWidth === "0px";
+};
+
 const open = (tab: string) => page.getByRole("tab", { name: tab }).click();
 
 describe("settings page", () => {
@@ -213,21 +218,51 @@ describe("settings page", () => {
       .not.toBeChecked();
   });
 
-  it("opens a script written elsewhere as raw text instead of rewriting it", async () => {
-    const screen = await renderPage(
-      memoryApi({
-        filters: [
-          { id: "a", name: "Old", isActive: true, content: 'fileinto "X";' },
-        ],
-      }),
-    );
+  it("opens a script written elsewhere as raw text and saves it back unchanged", async () => {
+    const api = memoryApi({
+      filters: [
+        { id: "a", name: "Old", isActive: true, content: 'fileinto "X";' },
+      ],
+    });
+    const saved: string[] = [];
+    const update = api.updateFilter;
+    api.updateFilter = async (account, id, input) => {
+      saved.push(input.content);
+      return update(account, id, input);
+    };
+    const screen = await renderPage(api);
     await open("Rules");
 
     await page.getByRole("button", { name: /^Old/ }).click();
-
     await expect
       .element(screen.getByRole("textbox", { name: "Sieve script" }))
       .toHaveValue('fileinto "X";');
+    await page.getByRole("button", { name: "Save the rule" }).click();
+
+    await expect.poll(() => saved).toEqual(['fileinto "X";']);
+  });
+
+  it("carries the focus outline on the field container, not on the text box or the list", async () => {
+    const screen = await renderPage(memoryApi());
+    await open("Auto-reply");
+
+    const subject = screen.getByRole("textbox", { name: "Subject" });
+    const box = (el: Element) =>
+      el.closest<HTMLElement>('[data-slot="input-group"]')!;
+    const subjectEl = subject.element() as HTMLElement;
+    subjectEl.focus();
+    expect(getComputedStyle(box(subjectEl)).outlineWidth).toBe("2px");
+    expect(noOutline(subjectEl)).toBe(true);
+
+    await open("Rules");
+    await page.getByRole("button", { name: "New rule" }).click();
+    const list = (await screen
+      .getByRole("combobox", { name: /^Field/ })
+      .element()) as HTMLElement;
+    list.focus();
+    const wrapper = list.closest<HTMLElement>('[data-slot="field-box"]')!;
+    expect(getComputedStyle(wrapper).outlineWidth).toBe("2px");
+    expect(noOutline(list)).toBe(true);
   });
 
   it("marks the current session and closes another one", async () => {

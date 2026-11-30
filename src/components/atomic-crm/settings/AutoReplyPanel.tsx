@@ -1,10 +1,8 @@
 import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 
-import { AccountSelect, SaveStatus } from "./common";
+import { AccountSelect, SaveStatus, TextField, TextArea } from "./common";
 import { useT } from "./text";
 import type { AutoReply, SettingsAccount, SettingsApi } from "./settingsApi";
 
@@ -111,7 +109,7 @@ export const AutoReplyPanel = ({
       <div className="grid grid-cols-[repeat(auto-fit,minmax(min(240px,100%),1fr))] gap-4">
         <label className="flex flex-col gap-1.5 text-[13px] font-medium">
           {t("auto_reply.from")}
-          <Input
+          <TextField
             type="date"
             value={form.from}
             onChange={(e) => set({ from: e.target.value })}
@@ -119,7 +117,7 @@ export const AutoReplyPanel = ({
         </label>
         <label className="flex flex-col gap-1.5 text-[13px] font-medium">
           {t("auto_reply.to")}
-          <Input
+          <TextField
             type="date"
             value={form.to}
             onChange={(e) => set({ to: e.target.value })}
@@ -128,7 +126,7 @@ export const AutoReplyPanel = ({
       </div>
       <label className="flex flex-col gap-1.5 text-[13px] font-medium">
         {t("auto_reply.subject")}
-        <Input
+        <TextField
           value={form.subject}
           maxLength={255}
           onChange={(e) => set({ subject: e.target.value })}
@@ -136,7 +134,7 @@ export const AutoReplyPanel = ({
       </label>
       <label className="flex flex-col gap-1.5 text-[13px] font-medium">
         {t("auto_reply.message")}
-        <Textarea
+        <TextArea
           rows={5}
           value={form.body}
           onChange={(e) => set({ body: e.target.value })}

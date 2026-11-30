@@ -20,6 +20,7 @@ test.describe.configure({ mode: "serial" });
 let context: BrowserContext;
 let page: Page;
 const failures: string[] = [];
+const problems: string[] = [];
 
 test.beforeAll(async ({ browser }) => {
   context = await browser.newContext({
@@ -37,7 +38,16 @@ test.beforeAll(async ({ browser }) => {
       sameSite: "Strict",
     },
   ]);
+  await context.addInitScript(() => {
+    document.addEventListener("securitypolicyviolation", (event) =>
+      console.error(`CSP violation: ${event.violatedDirective}`),
+    );
+  });
   page = await context.newPage();
+  page.on("console", (message) => {
+    if (message.type() === "error") problems.push(`console: ${message.text()}`);
+  });
+  page.on("pageerror", (error) => problems.push(`pageerror: ${error.message}`));
   page.on("response", (response) => {
     if (response.status() >= 400) {
       failures.push(`${response.status()} ${new URL(response.url()).pathname}`);
@@ -73,6 +83,9 @@ test("/settings loads with no 4xx answer and no configuration request", async ()
   ).toBeVisible();
   await expect(page.getByText(A.email).first()).toBeVisible();
   expect(failures).toEqual([]);
+  // No console error, uncaught error or CSP violation on load. (A 4xx would
+  // also log a console error: the lists must both be empty.)
+  expect(problems).toEqual([]);
 });
 
 test("a saved signature is added to the next message that is sent", async () => {
