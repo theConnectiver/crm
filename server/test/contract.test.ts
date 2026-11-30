@@ -42,6 +42,10 @@ describe("OpenAPI document", () => {
     ).json();
     expect(Object.keys(doc.paths).sort()).toEqual([
       "/api/activity",
+      "/api/admin/accounts",
+      "/api/admin/accounts/adopt",
+      "/api/admin/accounts/{id}",
+      "/api/admin/accounts/{id}/password",
       "/api/admin/domains",
       "/api/admin/domains/{id}",
       "/api/admin/domains/{id}/dkim",
@@ -57,7 +61,11 @@ describe("OpenAPI document", () => {
       "/api/calendar/accounts/{accountId}/events",
       "/api/calendar/accounts/{accountId}/events/{eventId}",
       "/api/mail/accounts",
+      "/api/mail/accounts/{accountId}/blobs/{blobId}",
       "/api/mail/accounts/{accountId}/mailboxes",
+      "/api/mail/accounts/{accountId}/mailboxes/{mailboxId}",
+      "/api/mail/accounts/{accountId}/messages",
+      "/api/mail/accounts/{accountId}/messages/actions",
       "/api/meta/entities",
       "/api/meta/entities/{id}",
       "/api/meta/fields",
