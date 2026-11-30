@@ -43,6 +43,8 @@ export const composeEn = {
     add: "Attach a file",
     remove: "Remove %{name}",
     uploading: "Uploading %{name}...",
+    size_mb: "%{size} MB",
+    size_kb: "%{size} KB",
   },
   quote: {
     reply: "On %{date}, %{author} wrote:",
@@ -111,6 +113,8 @@ export const composeFr: typeof composeEn = {
     add: "Joindre un fichier",
     remove: "Retirer %{name}",
     uploading: "Envoi de %{name}…",
+    size_mb: "%{size} Mo",
+    size_kb: "%{size} Ko",
   },
   quote: {
     reply: "Le %{date}, %{author} a écrit :",

@@ -4,10 +4,18 @@ import { useRef } from "react";
 import { Button } from "@/components/ui/button";
 import type { AttachmentRef } from "./composeApi";
 
-const formatSize = (bytes: number): string =>
+/** A size in the catalogue's units: megabytes from 1 MB, kilobytes below. */
+const formatSize = (
+  translate: (key: string, params: { size: string }) => string,
+  bytes: number,
+): string =>
   bytes >= 1024 * 1024
-    ? `${(bytes / (1024 * 1024)).toFixed(1)} Mo`
-    : `${Math.max(1, Math.round(bytes / 1024))} Ko`;
+    ? translate("crm.mail_compose.attachments.size_mb", {
+        size: (bytes / (1024 * 1024)).toFixed(1),
+      })
+    : translate("crm.mail_compose.attachments.size_kb", {
+        size: String(Math.max(1, Math.round(bytes / 1024))),
+      });
 
 /** Attachments of the message: a button to pick files and the list of those added. */
 export const AttachmentList = ({
@@ -60,7 +68,7 @@ export const AttachmentList = ({
               <span>
                 {file.name}{" "}
                 <span className="text-muted-foreground">
-                  ({formatSize(file.size)})
+                  ({formatSize(translate, file.size)})
                 </span>
               </span>
               <button
