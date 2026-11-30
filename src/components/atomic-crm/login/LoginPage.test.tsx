@@ -16,6 +16,7 @@ type Call = { url: string; init?: RequestInit };
 const setup = (
   loginAnswer: (body: Record<string, string>) => Response,
   respond: (url: string) => Response = () => json(401),
+  logoutAnswer: () => Response = () => new Response(null, { status: 204 }),
 ) => {
   const calls: Call[] = [];
   let loggedIn = false;
@@ -23,7 +24,7 @@ const setup = (
     fetchImpl: async (input, init) => {
       const url = String(input);
       calls.push({ url, init });
-      if (url === "/auth/logout") return new Response(null, { status: 204 });
+      if (url === "/auth/logout") return logoutAnswer();
       if (url === "/api/auth/login") {
         const answer = loginAnswer(JSON.parse(String(init?.body)));
         loggedIn = answer.ok;
@@ -80,6 +81,21 @@ describe("HTTP backend login page", () => {
     localStorage.clear();
     sessionStorage.clear();
     window.location.hash = "#/";
+  });
+
+  it("shows the login page from / when there is no session, even if logout answers 401", async () => {
+    const { authProvider, calls } = setup(
+      () => json(200),
+      () => json(401, { message: "No session." }),
+      () => json(401, { message: "No session." }),
+    );
+    const screen = await renderApp(authProvider);
+
+    await expect
+      .element(screen.getByRole("button", { name: "Se connecter" }))
+      .toBeVisible();
+    expect(screen.getByText("Private page").elements()).toHaveLength(0);
+    expect(calls.some((c) => c.url === "/auth/logout")).toBe(true);
   });
 
   it("logs in with e-mail and password and shows the private page", async () => {
