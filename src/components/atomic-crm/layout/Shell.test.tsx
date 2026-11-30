@@ -1,6 +1,6 @@
 import { memoryStore, I18nContextProvider } from "ra-core";
 import { useMemo, type ReactNode } from "react";
-import { MemoryRouter } from "react-router";
+import { MemoryRouter, useLocation } from "react-router";
 import { render } from "vitest-browser-react";
 import { page, userEvent } from "vitest/browser";
 
@@ -34,6 +34,10 @@ const signedInAs = (email: string) => ({
   getIdentity: async () => ({ id: email, fullName: email }),
 });
 
+const LocationProbe = () => (
+  <output data-testid="location" data-path={useLocation().pathname} />
+);
+
 /** The whole application (real shell, real routes) on an in-memory backend. */
 const App = ({ email, path }: { email: string; path: string }) => {
   const dataProvider = useMemo(
@@ -48,6 +52,7 @@ const App = ({ email, path }: { email: string; path: string }) => {
   const authProvider = useMemo(() => signedInAs(email), [email]);
   return (
     <MemoryRouter initialEntries={[path]}>
+      <LocationProbe />
       <CRM
         authProvider={authProvider}
         dataProvider={dataProvider}
@@ -220,8 +225,9 @@ describe("server screens guard", () => {
     it(`sends a plain user from ${path} back to the dashboard`, async () => {
       const screen = await render(<App email="bob@example.test" path={path} />);
       await expect
-        .element(screen.getByRole("link", { name: "Tasks" }))
-        .toBeVisible();
+        .element(screen.getByTestId("location"))
+        .toHaveAttribute("data-path", "/");
+      await expect.element(screen.getByText("What's next?")).toBeVisible();
       await expect
         .element(screen.getByRole("heading", { name: title, exact: true }))
         .not.toBeInTheDocument();
