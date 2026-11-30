@@ -1,8 +1,16 @@
+import { HttpError } from "../errors.ts";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { applyPolicy } from "../auth/policy.ts";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { auditMark, releaseAfter } from "../attachments/service.ts";
+import {
+  createContact,
+  deleteContact,
+  updateContact,
+  type WriteDeps,
+} from "../contacts/writeThrough.ts";
+import { stalwartAs } from "../stalwart/admin/index.ts";
 import type { Db } from "../db/open.ts";
 import { errorBodySchema } from "../errors.ts";
 import { ENTITY_NAMES } from "./entities.ts";
@@ -81,6 +89,23 @@ const listQuery = z
     "Filters are column=value or column@op=value with op one of eq, neq, gt, gte, lt, lte, like, ilike, in, is. Example: name@ilike=%25acme%25&id@in=1,2,3. in takes comma separated values, is takes null or notnull. Several filters combine with AND.",
   );
 
+/** What the contact write-through needs: a Stalwart client only for a session (it has an Actor). */
+function contactDeps(
+  db: Db,
+  request: FastifyRequest,
+  actor: string | null,
+): WriteDeps {
+  const who = request.actor;
+  // A session whose account has no CRM user row may not write contacts.
+  if (
+    request.principal?.kind === "session" &&
+    currentUserId(db, request) === null
+  ) {
+    throw new HttpError(403, "This account is not a CRM user.");
+  }
+  return { db, actor, admin: () => (who ? stalwartAs(who) : null) };
+}
+
 /** Register the generic records routes. Protect them by registering this plugin inside an authenticated scope. */
 export async function recordsRoutes(
   app: FastifyInstance,
@@ -122,19 +147,28 @@ export async function recordsRoutes(
       schema: {
         tags,
         summary: "Create a record",
+        description:
+          "Contacts are created in the shared address book on Stalwart first, then in the mirror (503 while the book is not ready or Stalwart is down; needs a session).",
         params: z.object({ entity }),
         body,
         response: { 201: record, ...errors },
       },
     },
     async (request, reply) => {
-      const created = createRecord(
-        db,
-        request.params.entity,
-        request.body,
-        actorOf(request),
-        currentUserId(db, request),
-      );
+      const created =
+        request.params.entity === "contacts"
+          ? await createContact(
+              contactDeps(db, request, actorOf(request)),
+              request.body,
+              currentUserId(db, request),
+            )
+          : createRecord(
+              db,
+              request.params.entity,
+              request.body,
+              actorOf(request),
+              currentUserId(db, request),
+            );
       return reply.status(201).send(created);
     },
   );
@@ -158,6 +192,8 @@ export async function recordsRoutes(
       schema: {
         tags,
         summary: "Update some fields of a record",
+        description:
+          "Contact names, e-mails, phones, title, background, LinkedIn and avatar go to Stalwart first (session needed); CRM-only contact fields stay local.",
         params: z.object({ entity, id: recordId }),
         body,
         response: { 200: record, ...errors },
@@ -165,13 +201,20 @@ export async function recordsRoutes(
     },
     async (request) => {
       const mark = auditMark(db);
-      const updated = updateRecord(
-        db,
-        request.params.entity,
-        request.params.id,
-        request.body,
-        actorOf(request),
-      );
+      const updated =
+        request.params.entity === "contacts"
+          ? await updateContact(
+              contactDeps(db, request, actorOf(request)),
+              request.params.id,
+              request.body,
+            )
+          : updateRecord(
+              db,
+              request.params.entity,
+              request.params.id,
+              request.body,
+              actorOf(request),
+            );
       await releaseAfter(db, attachmentsDir, mark, actorOf(request));
       return updated;
     },
@@ -184,19 +227,25 @@ export async function recordsRoutes(
         tags,
         summary: "Delete a record and return its last state",
         description:
-          "Child rows owned by the record (notes, tasks, deals, deal notes) are deleted with it and audited with a cascade cause. Deleting a company never deletes contacts: they are detached (company_id set to NULL), one audit row each, and their notes and tasks are untouched.",
+          "Child rows owned by the record (notes, tasks, deals, deal notes) are deleted with it and audited with a cascade cause. Deleting a company never deletes contacts: they are detached (company_id set to NULL), one audit row each, and their notes and tasks are untouched. Deleting a contact writes its audit entry with a snapshot first, then destroys the card on Stalwart, then drops the mirror row; if the audit cannot be written nothing is sent to Stalwart.",
         params: z.object({ entity, id: recordId }),
         response: { 200: record, ...errors },
       },
     },
     async (request) => {
       const mark = auditMark(db);
-      const deleted = deleteRecord(
-        db,
-        request.params.entity,
-        request.params.id,
-        actorOf(request),
-      );
+      const deleted =
+        request.params.entity === "contacts"
+          ? await deleteContact(
+              contactDeps(db, request, actorOf(request)),
+              request.params.id,
+            )
+          : deleteRecord(
+              db,
+              request.params.entity,
+              request.params.id,
+              actorOf(request),
+            );
       await releaseAfter(db, attachmentsDir, mark, actorOf(request));
       return deleted;
     },
