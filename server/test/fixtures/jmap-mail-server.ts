@@ -13,7 +13,24 @@ type Email = Json & { id: string; mailboxIds: Record<string, boolean> };
 export type MailAccountSeed = {
   mailboxes: Mailbox[];
   emails: Email[];
-  blobs?: Record<string, { type: string; body: string; status?: number }>;
+  blobs?: Record<
+    string,
+    { type: string; body: string; status?: number; bytes?: Buffer }
+  >;
+  /** JMAP identities (`Identity/get`): the addresses the account may send from. */
+  identities?: Json[];
+  /** The address that delivers into this account's Inbox when a message is submitted. */
+  address?: string;
+};
+
+/** A message handed to `EmailSubmission/set`, for the tests to inspect. */
+export type Submission = {
+  accountId: string;
+  emailId: string;
+  identityId: string;
+  envelope: Json;
+  /** The stored email at the moment of submission (its headers and parts). */
+  email: Json;
 };
 
 export const FAKE_MAIL_KEY = "mail-key-Pq4.v8_Wn2+secretvalue/Yy=";
@@ -21,6 +38,23 @@ export const FAKE_MAIL_KEY = "mail-key-Pq4.v8_Wn2+secretvalue/Yy=";
 /** Two accounts with different folders and messages, to prove they stay apart. */
 export const defaultMailAccounts = (): Record<string, MailAccountSeed> => ({
   "acc-a": {
+    address: "a@example.test",
+    identities: [
+      {
+        id: "a-id1",
+        name: "Account A",
+        email: "a@example.test",
+        textSignature: "",
+        htmlSignature: "",
+      },
+      {
+        id: "a-id2",
+        name: "Sales",
+        email: "sales@example.test",
+        textSignature: "",
+        htmlSignature: "<p>The sales team</p>",
+      },
+    ],
     mailboxes: [
       {
         id: "a-inbox",
@@ -68,6 +102,16 @@ export const defaultMailAccounts = (): Record<string, MailAccountSeed> => ({
     },
   },
   "acc-b": {
+    address: "b@example.test",
+    identities: [
+      {
+        id: "b-id1",
+        name: "Account B",
+        email: "b@example.test",
+        textSignature: "",
+        htmlSignature: "",
+      },
+    ],
     mailboxes: [
       {
         id: "b-inbox",
@@ -105,6 +149,26 @@ export const defaultMailAccounts = (): Record<string, MailAccountSeed> => ({
   },
 });
 
+function applyPatch(e: Email, patch: Json): void {
+  for (const [path, value] of Object.entries(patch)) {
+    const [root, leaf] = path.split("/") as [string, string | undefined];
+    const bag = e[root] as Record<string, unknown>;
+    if (leaf === undefined) e[root] = value;
+    else if (value === null) delete bag[leaf];
+    else bag[leaf] = value;
+  }
+}
+
+/** The leaf parts of a created email that point at a blob (the attachments). */
+function collectFiles(part: Json | undefined): Json[] {
+  if (!part) return [];
+  const subs = (part.subParts ?? []) as Json[];
+  return [
+    ...(typeof part.blobId === "string" ? [part] : []),
+    ...subs.flatMap((p) => collectFiles(p)),
+  ];
+}
+
 export type MailRequest = {
   method: string;
   url: string;
@@ -125,7 +189,12 @@ export async function startFakeMailServer(
   const requests: MailRequest[] = [];
   let authFailures = 0;
   let nextFolder = 1;
+  let nextId = 1;
   const faults: number[] = [];
+  const submissions: Submission[] = [];
+  /** Submission failure types to answer, one per call (for example `forbiddenFrom`). */
+  const submissionFailures: string[] = [];
+  const uploadsByAccount = new Map<string, number>();
 
   function call(method: string, args: Json): [string, Json] {
     const account = accounts[args.accountId as string];
@@ -218,7 +287,145 @@ export async function startFakeMailServer(
         { accountId: args.accountId, state: "e1", list, notFound },
       ];
     }
+    if (method === "Identity/get") {
+      return [
+        method,
+        {
+          accountId: args.accountId,
+          state: "i1",
+          list: account.identities ?? [],
+          notFound: [],
+        },
+      ];
+    }
+    if (method === "EmailSubmission/set") {
+      const created: Record<string, Json> = {};
+      const notCreated: Record<string, Json> = {};
+      for (const [key, raw] of Object.entries(
+        (args.create ?? {}) as Record<string, Json>,
+      )) {
+        const email = account.emails.find((e) => e.id === raw.emailId);
+        const identity = (account.identities ?? []).find(
+          (i) => i.id === raw.identityId,
+        );
+        const envelope = (raw.envelope ?? {}) as Json;
+        const mailFrom = String(
+          ((envelope.mailFrom ?? {}) as Json).email ?? "",
+        );
+        const forced = submissionFailures.shift();
+        if (forced) {
+          notCreated[key] = { type: forced };
+          continue;
+        }
+        if (!email) {
+          notCreated[key] = {
+            type: "invalidProperties",
+            properties: ["emailId"],
+          };
+          continue;
+        }
+        if (!identity || identity.email !== mailFrom) {
+          notCreated[key] = { type: "forbiddenFrom" };
+          continue;
+        }
+        const id = `sub${nextId++}`;
+        created[key] = { id };
+        submissions.push({
+          accountId: String(args.accountId),
+          emailId: email.id,
+          identityId: String(raw.identityId),
+          envelope: structuredClone(envelope),
+          email: structuredClone(email),
+        });
+        // Deliver a copy, without any Bcc header, to every local recipient.
+        const rcpt = ((envelope.rcptTo ?? []) as Json[]).map((r) =>
+          String(r.email).toLowerCase(),
+        );
+        for (const [otherId, other] of Object.entries(accounts)) {
+          if (!other.address || !rcpt.includes(other.address.toLowerCase())) {
+            continue;
+          }
+          const inbox = other.mailboxes.find((m) => m.role === "inbox");
+          if (!inbox) continue;
+          const copy = structuredClone(email) as Email;
+          delete copy.bcc;
+          copy.id = `${otherId}-in${nextId++}`;
+          copy.mailboxIds = { [inbox.id]: true };
+          copy.keywords = {};
+          copy.receivedAt = "2026-11-30T12:00:00Z";
+          copy.preview = String(email.subject ?? "");
+          const files = (copy.attachments ?? []) as Json[];
+          other.blobs ??= {};
+          for (const f of files) {
+            const own = account.blobs?.[String(f.blobId)];
+            if (own) {
+              const blobId = `${otherId}-copy${nextId++}`;
+              other.blobs[blobId] = {
+                ...own,
+                bytes: own.bytes ? Buffer.from(own.bytes) : undefined,
+              };
+              f.blobId = blobId;
+            }
+          }
+          other.emails.push(copy);
+        }
+        // onSuccessUpdateEmail, keyed by "#<creation id>".
+        const patch = (
+          (args.onSuccessUpdateEmail ?? {}) as Record<string, Json>
+        )[`#${key}`];
+        if (patch) applyPatch(email, patch);
+      }
+      return [
+        method,
+        {
+          accountId: args.accountId,
+          oldState: "s1",
+          newState: "s2",
+          created,
+          notCreated,
+        },
+      ];
+    }
     if (method === "Email/set") {
+      const created: Record<string, Json> = {};
+      const notCreated: Record<string, Json> = {};
+      for (const [key, raw] of Object.entries(
+        (args.create ?? {}) as Record<string, Json>,
+      )) {
+        const files = collectFiles(raw.bodyStructure as Json | undefined);
+        const missing = files.find((f) => !account.blobs?.[String(f.blobId)]);
+        if (missing) {
+          notCreated[key] = {
+            type: "blobNotFound",
+            description: "Blob not found",
+          };
+          continue;
+        }
+        const values = (raw.bodyValues ?? {}) as Record<string, Json>;
+        const id = `${args.accountId}-new${nextId++}`;
+        const stored: Email = {
+          ...(structuredClone(raw) as Json),
+          id,
+          mailboxIds: raw.mailboxIds as Record<string, boolean>,
+          messageId: [`${id}@fixture.test`],
+          htmlBody: [{ partId: "html", type: "text/html" }],
+          textBody: [{ partId: "text", type: "text/plain" }],
+          bodyValues: structuredClone(values),
+          attachments: files.map((f) => ({
+            blobId: f.blobId,
+            name: f.name,
+            type: f.type,
+            size:
+              account.blobs?.[String(f.blobId)]?.bytes?.length ??
+              Buffer.byteLength(account.blobs?.[String(f.blobId)]?.body ?? ""),
+          })),
+          preview: String(values.text?.value ?? "").slice(0, 100),
+          receivedAt: "2026-11-30T11:00:00Z",
+        };
+        delete stored.bodyStructure;
+        account.emails.push(stored);
+        created[key] = { id };
+      }
       const updated: Record<string, null> = {};
       const notUpdated: Record<string, Json> = {};
       for (const [id, patch] of Object.entries(
@@ -242,13 +449,7 @@ export async function startFakeMailServer(
           };
           continue;
         }
-        for (const [path, value] of Object.entries(patch)) {
-          const [root, leaf] = path.split("/") as [string, string | undefined];
-          const bag = e[root] as Record<string, unknown>;
-          if (leaf === undefined) e[root] = value;
-          else if (value === null) delete bag[leaf];
-          else bag[leaf] = value;
-        }
+        applyPatch(e, patch);
         updated[id] = null;
       }
       const destroyed: string[] = [];
@@ -267,6 +468,8 @@ export async function startFakeMailServer(
           accountId: args.accountId,
           oldState: "e1",
           newState: "e2",
+          created,
+          notCreated,
           updated,
           notUpdated,
           destroyed,
@@ -356,7 +559,9 @@ export async function startFakeMailServer(
     const chunks: Buffer[] = [];
     req.on("data", (c: Buffer) => chunks.push(c));
     req.on("end", () => {
-      const text = Buffer.concat(chunks).toString("utf8");
+      const raw = Buffer.concat(chunks);
+      const upload = /^\/jmap\/upload\/([^/]+)\/$/.exec(req.url ?? "");
+      const text = upload ? "" : raw.toString("utf8");
       const body = text ? (JSON.parse(text) as Json) : null;
       const given = req.headers.authorization;
       requests.push({
@@ -391,6 +596,29 @@ export async function startFakeMailServer(
           state: "st1",
         });
       }
+      if (req.method === "POST" && upload) {
+        const account = accounts[upload[1]!];
+        if (!account) return send(404, {});
+        const blobId = `${upload[1]}-up${nextId++}`;
+        const type = String(req.headers["content-type"] ?? "");
+        account.blobs ??= {};
+        account.blobs[blobId] = {
+          type,
+          // latin1 keeps one char per byte, so the size and the bytes survive.
+          body: raw.toString("latin1"),
+          bytes: raw,
+        };
+        uploadsByAccount.set(
+          upload[1]!,
+          (uploadsByAccount.get(upload[1]!) ?? 0) + 1,
+        );
+        return send(201, {
+          accountId: upload[1],
+          blobId,
+          type,
+          size: raw.length,
+        });
+      }
       if (req.method === "POST" && req.url === "/jmap" && body) {
         const [method, args, id] = (
           body.methodCalls as [string, Json, string][]
@@ -408,6 +636,10 @@ export async function startFakeMailServer(
         const blob = accounts[download[1]!]?.blobs?.[download[2]!];
         if (!blob) return send(404, {});
         if (blob.status) return send(blob.status, {});
+        if (blob.bytes) {
+          res.writeHead(200, { "content-type": blob.type });
+          return res.end(blob.bytes);
+        }
         return send(200, blob.body, blob.type);
       }
       return send(404, {});
@@ -432,6 +664,17 @@ export async function startFakeMailServer(
           ?.methodCalls;
         return calls?.map(([, args]) => String(args.accountId)) ?? [];
       });
+    },
+    /** Messages handed to EmailSubmission/set, in order. */
+    submissions,
+    /** The stored state of an account (emails, blobs), for assertions. */
+    account: (id: string) => accounts[id]!,
+    /** Make the next submissions fail with these JMAP set-error types. */
+    failSubmission(...types: string[]) {
+      submissionFailures.push(...types);
+    },
+    get uploads() {
+      return uploadsByAccount;
     },
     fail(...statuses: number[]) {
       faults.push(...statuses);

@@ -95,6 +95,14 @@ const envSchema = z
       .int()
       .min(1)
       .default(25 * 1024 * 1024),
+    // Mail composer (ML5): largest attachment accepted by the upload route,
+    // and the most recipients (To, Cc and Bcc together) of one message.
+    MAIL_ATTACHMENT_MAX_BYTES: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .default(25 * 1024 * 1024),
+    MAIL_MAX_RECIPIENTS: z.coerce.number().int().min(1).default(100),
     ...backupEnvShape,
     SESSION_IDLE_MINUTES: z.coerce.number().int().min(1).default(30),
     // Absolute session lifetime, whatever the activity.
@@ -183,6 +191,7 @@ export type Config = {
   sessionMaxMs: number;
   backup: BackupSettings;
   attachments: { dir: string; maxBytes: number };
+  mail: { attachmentMaxBytes: number; maxRecipients: number };
   /** Trusted reverse-proxy hops; 0 ignores X-Forwarded-For. */
   trustProxy: number;
   /** Every secret value currently configured, for log masking. */
@@ -250,6 +259,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     egressAllowedHosts: e.EGRESS_ALLOWED_HOSTS,
     backup: toBackupSettings(e, e.DATABASE_PATH),
     attachments: { dir: e.ATTACHMENTS_DIR, maxBytes: e.ATTACHMENTS_MAX_BYTES },
+    mail: {
+      attachmentMaxBytes: e.MAIL_ATTACHMENT_MAX_BYTES,
+      maxRecipients: e.MAIL_MAX_RECIPIENTS,
+    },
     sessionIdleMs: e.SESSION_IDLE_MINUTES * 60_000,
     sessionMaxMs: e.SESSION_MAX_HOURS * 3_600_000,
     trustProxy: Number(e.TRUST_PROXY ?? (e.NODE_ENV === "production" ? 1 : 0)),

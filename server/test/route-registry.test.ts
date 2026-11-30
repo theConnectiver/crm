@@ -61,6 +61,26 @@ describe("shared policy: own-account", () => {
     }
   });
 
+  it("has no /api/mail/* route on session instead of own-account, except the account list, upload and composer routes included (ML5)", async () => {
+    const app = await fresh();
+    await app.ready();
+    const mail = app.routeTable
+      .filter(({ url }) => url.startsWith("/api/mail/"))
+      .map(({ method, url }) => `${method} ${url}`);
+    for (const route of [
+      "GET /api/mail/accounts/:accountId/identities",
+      "GET /api/mail/accounts/:accountId/recipients",
+      "GET /api/mail/accounts/:accountId/messages/:emailId/reply",
+      "GET /api/mail/accounts/:accountId/drafts/:emailId",
+      "POST /api/mail/accounts/:accountId/drafts",
+      "POST /api/mail/accounts/:accountId/send",
+      "POST /api/mail/accounts/:accountId/blobs",
+    ]) {
+      expect(mail, route).toContain(route);
+    }
+    expect(await violations(app)).toEqual([]);
+  });
+
   it("fails when a calendar route is declared with the session policy (fixture)", async () => {
     const app = await fresh();
     app.get(

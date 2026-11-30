@@ -760,9 +760,14 @@ describe("authorization matrix: mail routes (ML1)", () => {
     expect([...registered].sort()).toEqual(
       [
         "GET /api/mail/accounts/:accountId/mailboxes",
-        ...ML2_PROBES(":accountId").map(
+        ...ALL_MAIL_PROBES(":accountId").map(
           ({ method, url }) =>
-            `${method} ${url.replace("/box1", "/:mailboxId").replace("/blob1", "/:blobId")}`,
+            `${method} ${url
+              .split("?")[0]!
+              .replace("/box1", "/:mailboxId")
+              .replace("/blob1", "/:blobId")
+              .replace("/msg1/reply", "/:emailId/reply")
+              .replace("/drafts/draft1", "/drafts/:emailId")}`,
         ),
       ].sort(),
     );
@@ -771,7 +776,7 @@ describe("authorization matrix: mail routes (ML1)", () => {
 
   it("answers 401 without a session on every folder, message and blob route (ML2)", async () => {
     const { app, server } = await mailSetup();
-    for (const { method, url, payload } of ML2_PROBES("acc-a")) {
+    for (const { method, url, payload } of ALL_MAIL_PROBES("acc-a")) {
       const res = await app.inject({
         method,
         url,
@@ -794,7 +799,7 @@ describe("authorization matrix: mail routes (ML1)", () => {
       [a, "acc-b"],
       [b, "acc-a"],
     ] as const) {
-      for (const { method, url, payload } of ML2_PROBES(account)) {
+      for (const { method, url, payload } of ALL_MAIL_PROBES(account)) {
         const res = await app.inject({
           method,
           url,
@@ -808,6 +813,25 @@ describe("authorization matrix: mail routes (ML1)", () => {
     await server.close();
   });
 
+  it("answers 200 to the super-admin on another mailbox's identities and suggestions, and 200 to a user on their own (ML5)", async () => {
+    const { app, server, a, root } = await mailSetup();
+    for (const [who, account] of [
+      [root, "acc-b"],
+      [root, "acc-a"],
+      [a, "acc-a"],
+    ] as const) {
+      for (const path of ["identities", "recipients?q=abc"]) {
+        const res = await app.inject({
+          url: `/api/mail/accounts/${account}/${path}`,
+          headers: who.headers,
+        });
+        expect(res.statusCode, `${account} ${path}`).toBe(200);
+      }
+    }
+    expect(server.accountsAsked).toContain("acc-b");
+    await server.close();
+  });
+
   it("answers 200 or 201 or 204 to the super-admin on every ML2 route, and the same to a user on their own account", async () => {
     const { app, server, a, root } = await mailSetup();
     const headers = (h: { headers: { cookie: string } }) => ({
@@ -818,7 +842,7 @@ describe("authorization matrix: mail routes (ML1)", () => {
       [root, "acc-b"],
       [a, "acc-a"],
     ] as const) {
-      for (const { method, url, payload } of ML2_PROBES(account)) {
+      for (const { method, url, payload } of ALL_MAIL_PROBES(account)) {
         const res = await app.inject({
           method,
           url,
@@ -834,6 +858,31 @@ describe("authorization matrix: mail routes (ML1)", () => {
     await server.close();
   });
 });
+
+/** Every per-account mail route: ML2 (folders, messages, blobs) and ML5 (identities, drafts, send, upload, suggestions). */
+const ALL_MAIL_PROBES = (account: string) => [
+  ...ML2_PROBES(account),
+  ...ML5_PROBES(account),
+];
+
+/** The ML5 routes, for the account given (same placeholder rule as ML2_PROBES). */
+function ML5_PROBES(account: string): {
+  method: "GET" | "POST";
+  url: string;
+  payload?: object;
+}[] {
+  const base = `/api/mail/accounts/${account}`;
+  const body = { identityId: "none", to: [{ email: "x@example.test" }] };
+  return [
+    { method: "GET", url: `${base}/identities` },
+    { method: "GET", url: `${base}/recipients?q=abc` },
+    { method: "GET", url: `${base}/messages/msg1/reply?mode=reply` },
+    { method: "GET", url: `${base}/drafts/draft1` },
+    { method: "POST", url: `${base}/drafts`, payload: body },
+    { method: "POST", url: `${base}/send`, payload: body },
+    { method: "POST", url: `${base}/blobs?name=x.txt`, payload: { x: 1 } },
+  ];
+}
 
 /** The ML2 routes, for the account given (a placeholder keeps the registry check exact). */
 function ML2_PROBES(account: string): {

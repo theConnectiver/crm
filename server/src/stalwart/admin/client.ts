@@ -14,6 +14,7 @@ import {
   JMAP_CALENDARS,
   JMAP_CONTACTS,
   JMAP_MAIL,
+  JMAP_SUBMISSION,
   JmapClient,
   parseSetFailures,
   throwOnSetFailures,
@@ -92,6 +93,18 @@ export type AdminTransport = {
    * never retried.
    */
   mail(method: string, args: Json): Promise<Json>;
+  /**
+   * One JMAP method of the Submission capability (`Identity/*`,
+   * `EmailSubmission/*`), with an explicit `accountId` in `args`. A create is
+   * never retried: a repeat could send the message twice.
+   */
+  submission(method: string, args: Json): Promise<Json>;
+  /** Upload a blob to one account (`/jmap/upload/<account>/`). Never retried. */
+  uploadBlob(
+    accountId: string,
+    bytes: Uint8Array,
+    contentType: string,
+  ): Promise<{ blobId: string; type: string; size: number }>;
   /** Download a blob of one account (`/jmap/download/...`), at most `maxBytes`. */
   downloadBlob(
     accountId: string,
@@ -209,6 +222,24 @@ export function createAdminTransport(
           retryServerErrors:
             Object.keys((args.create as Json) ?? {}).length === 0,
         }),
+      ),
+
+    submission: (method, args) =>
+      guarded(() =>
+        client.call(method, args, {
+          using: [JMAP_MAIL, JMAP_SUBMISSION],
+          retryServerErrors:
+            Object.keys((args.create as Json) ?? {}).length === 0,
+        }),
+      ),
+
+    uploadBlob: (accountId, bytes, contentType) =>
+      guarded(() =>
+        client.upload(
+          `/jmap/upload/${encodeURIComponent(accountId)}/`,
+          bytes,
+          contentType,
+        ),
       ),
 
     calendars: (method, args) =>
