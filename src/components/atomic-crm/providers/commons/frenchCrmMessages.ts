@@ -375,6 +375,16 @@ export const frenchCrmMessages = {
     },
   },
   crm: {
+    ownership: {
+      owner: "Propriétaire",
+      organization: "Organisation",
+      drafts: "Brouillons (sans organisation)",
+      draft: "Brouillon, sans organisation",
+      owned_by: "Propriétaire : %{owner}",
+      create_item: "Créer l'organisation %{item}",
+      create_label: "Saisissez le nom de l'organisation",
+      create_error: "Impossible de créer l'organisation",
+    },
     action: {
       reset_password: "Réinitialiser le mot de passe",
     },

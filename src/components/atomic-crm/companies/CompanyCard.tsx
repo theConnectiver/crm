@@ -11,7 +11,8 @@ import { Card } from "@/components/ui/card";
 
 import { Avatar as ContactAvatar } from "../contacts/Avatar";
 import { useConfigurationContext } from "../root/ConfigurationContext";
-import type { Company } from "../types";
+import type { Company, Ownership } from "../types";
+import { OwnershipLine } from "../ownership/OwnershipFilters";
 import { CompanyAvatar } from "./CompanyAvatar";
 
 export const CompanyCard = (props: { record?: Company }) => {
@@ -39,6 +40,11 @@ export const CompanyCard = (props: { record?: Company }) => {
           <div className="text-center mt-1">
             <h6 className="text-sm font-medium">{record.name}</h6>
             <p className="text-xs text-muted-foreground">{sectorLabel}</p>
+            <OwnershipLine
+              className="text-xs text-muted-foreground"
+              ownerEmail={(record as Ownership).owner_email}
+              organizationName={(record as Ownership).organization_name}
+            />
           </div>
         </div>
         <div className="flex flex-row w-full justify-between gap-2">

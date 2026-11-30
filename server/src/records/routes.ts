@@ -22,6 +22,19 @@ export type RecordsOptions = {
   attachmentsDir: string;
 };
 
+/**
+ * The CRM user behind the request: the session's user, or the super-admin for
+ * an API token (a token has no user of its own).
+ */
+function currentUserId(db: Db, request: FastifyRequest): number | null {
+  const p = request.principal;
+  const row =
+    p?.kind === "session"
+      ? db.prepare("select id from users where email = ?").get(p.email)
+      : db.prepare("select id from users where role = 'super-admin'").get();
+  return (row as { id: number } | undefined)?.id ?? null;
+}
+
 const entity = z
   .enum(ENTITY_NAMES)
   .describe("Entity name: " + ENTITY_NAMES.join(", "));
@@ -120,6 +133,7 @@ export async function recordsRoutes(
         request.params.entity,
         request.body,
         actorOf(request),
+        currentUserId(db, request),
       );
       return reply.status(201).send(created);
     },

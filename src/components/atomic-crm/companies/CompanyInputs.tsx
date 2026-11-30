@@ -7,6 +7,7 @@ import { SimpleFormIterator } from "@/components/admin/simple-form-iterator";
 import { Separator } from "@/components/ui/separator";
 import { useIsMobile } from "@/hooks/use-mobile";
 
+import { OrganizationInput, OwnerInput } from "../ownership/OwnerInput";
 import ImageEditorField from "../misc/ImageEditorField";
 import { isLinkedinUrl } from "../misc/isLinkedInUrl";
 import { useConfigurationContext } from "../root/ConfigurationContext";
@@ -160,6 +161,8 @@ const CompanyAdditionalInformationInputs = () => {
           />
         </SimpleFormIterator>
       </ArrayInput>
+      <OrganizationInput />
+      <OwnerInput />
       <ReferenceInput
         source="sales_id"
         reference="sales"

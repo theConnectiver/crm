@@ -26,6 +26,8 @@ export type Entity = {
   columns: Record<string, Column>;
   /** Contacts are owned by Stalwart; writes go through C3, not this API. */
   readOnly?: boolean;
+  /** Columns a read-only entity still accepts on update (CRM-only fields). */
+  writableColumns?: string[];
   /** Column refreshed with the current time on every update. */
   touch?: string;
   /** Text columns the `q` search parameter looks in. No list: `q` is refused. */
@@ -75,12 +77,15 @@ export const ENTITIES = {
       revenue: text,
       tax_identifier: text,
       logo: json,
+      owner_id: int,
+      organization_id: int,
       custom_data: json,
     },
   },
   contacts: {
     table: "contact_refs",
     readOnly: true,
+    writableColumns: ["owner_id", "organization_id"],
     children: [
       { entity: "contact_notes", column: "contact_id" },
       { entity: "tasks", column: "contact_id" },
@@ -107,6 +112,8 @@ export const ENTITIES = {
       email_jsonb: json,
       phone_jsonb: json,
       synced_at: text,
+      owner_id: int,
+      organization_id: int,
       custom_data: json,
     },
   },
@@ -143,6 +150,8 @@ export const ENTITIES = {
       expected_closing_date: text,
       sales_id: int,
       index: int,
+      owner_id: int,
+      organization_id: int,
       custom_data: json,
     },
   },
@@ -177,6 +186,22 @@ export const ENTITIES = {
       custom_data: json,
     },
   },
+  organizations: {
+    table: "organizations",
+    search: ["name"],
+    children: [
+      { entity: "contacts", column: "organization_id", onDelete: "detach" },
+      { entity: "companies", column: "organization_id", onDelete: "detach" },
+      { entity: "deals", column: "organization_id", onDelete: "detach" },
+    ],
+    columns: { id, name: req(text), created_at: createdAt },
+  },
+  /** CRM users, for the owner picker. Managed in Administration, never here. */
+  users: {
+    table: "crm_users",
+    readOnly: true,
+    columns: { id, email: text, role: text },
+  },
   companies_summary: {
     table: "companies_summary",
     search: [
@@ -208,6 +233,10 @@ export const ENTITIES = {
       revenue: text,
       tax_identifier: text,
       logo: json,
+      owner_id: int,
+      organization_id: int,
+      owner_email: text,
+      organization_name: text,
       nb_deals: int,
       nb_contacts: int,
     },
@@ -246,6 +275,11 @@ export const ENTITIES = {
       phone_fts: text,
       company_name: text,
       nb_tasks: int,
+      owner_id: int,
+      organization_id: int,
+      owner_email: text,
+      organization_name: text,
+      is_draft: int,
     },
   },
 } satisfies Record<string, Entity>;

@@ -45,5 +45,15 @@ export function ensureSuperAdmin(
         "insert into users (stalwart_account_id, email, role, created_at) values (?, ?, 'super-admin', ?)",
       ).run(admin.accountId, email, now);
     }
+    // Rows the migration could not assign (the super-admin did not exist yet,
+    // P1) go to the super-admin. Idempotent: only unowned rows are touched.
+    const owner = db
+      .prepare("select id from users where role = 'super-admin'")
+      .get() as { id: number };
+    for (const table of ["contact_refs", "companies", "deals"]) {
+      db.prepare(`update ${table} set owner_id = ? where owner_id is null`).run(
+        owner.id,
+      );
+    }
   })();
 }

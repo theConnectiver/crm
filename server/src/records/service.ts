@@ -43,6 +43,7 @@ function bodySchema(entity: Entity, partial: boolean): z.ZodType<RecordData> {
   const shape: Record<string, z.ZodType> = {};
   for (const [name, column] of Object.entries(entity.columns)) {
     if (column.readOnly) continue;
+    if (entity.readOnly && !entity.writableColumns?.includes(name)) continue;
     // custom_data is an object of user-defined fields; S2 validates its keys.
     const base =
       name === "custom_data"
@@ -101,9 +102,43 @@ function fetchRow(db: Db, entity: Entity, id: number): RecordData | undefined {
   return row ? decode(entity, row) : undefined;
 }
 
-function requireWritable(entity: NamedEntity): void {
-  if (entity.readOnly) {
-    throw new HttpError(405, `${entity.name} is read-only in this API`);
+function requireWritable(entity: NamedEntity, updateBody?: unknown): void {
+  if (!entity.readOnly) return;
+  // A read-only entity still takes an update that touches only its CRM-only columns.
+  if (
+    typeof updateBody === "object" &&
+    updateBody !== null &&
+    entity.writableColumns !== undefined
+  ) {
+    const keys = Object.keys(updateBody);
+    const writable = entity.writableColumns;
+    if (keys.length > 0 && keys.every((k) => writable.includes(k))) return;
+  }
+  throw new HttpError(405, `${entity.name} is read-only in this API`);
+}
+
+/**
+ * An owner is a CRM user: a made-up id is a client error, not a constraint
+ * failure. An explicit `owner_id: null` is accepted on purpose (PRD D4: a
+ * record has an owner and/or an organization); only an omitted owner on
+ * create defaults to the current user.
+ */
+function requireKnownOwner(db: Db, data: RecordData): void {
+  const owner = data["owner_id"];
+  if (typeof owner !== "number") return;
+  if (!db.prepare("select 1 from users where id = ?").get(owner)) {
+    throw new HttpError(400, "owner_id: no such user");
+  }
+}
+
+/** Same rule for the organization: an unknown id is a 400, not a 409. */
+function requireKnownOrganization(db: Db, data: RecordData): void {
+  const organization = data["organization_id"];
+  if (typeof organization !== "number") return;
+  if (
+    !db.prepare("select 1 from organizations where id = ?").get(organization)
+  ) {
+    throw new HttpError(400, "organization_id: no such organization");
   }
 }
 
@@ -141,10 +176,17 @@ export function createRecord(
   entityName: string,
   body: unknown,
   actor: string | null,
+  /** CRM user who creates the record: the owner unless the body names another valid user. */
+  currentUserId: number | null = null,
 ): RecordData {
   const entity = entityOf(entityName);
   requireWritable(entity);
   const data = parseBody(entity, false, body);
+  if ("owner_id" in entity.columns && data["owner_id"] === undefined) {
+    if (currentUserId !== null) data["owner_id"] = currentUserId;
+  }
+  requireKnownOwner(db, data);
+  requireKnownOrganization(db, data);
   if ("custom_data" in entity.columns) {
     validateCustom(db, entity.name, (data["custom_data"] ?? {}) as RecordData);
   }
@@ -182,8 +224,10 @@ export function updateRecord(
   actor: string | null,
 ): RecordData {
   const entity = entityOf(entityName);
-  requireWritable(entity);
+  requireWritable(entity, body ?? {});
   const data = parseBody(entity, true, body);
+  requireKnownOwner(db, data);
+  requireKnownOrganization(db, data);
   if (data["custom_data"] !== undefined) {
     validateCustom(db, entity.name, data["custom_data"] as RecordData);
   }

@@ -66,6 +66,15 @@ export async function startTestServer() {
           .prepare("insert into contact_refs (stalwart_id) values (?)")
           .run(`seed-${Math.random()}`).lastInsertRowid,
       ),
+    /** A CRM user row, for tests of ownership (the session user is `admin@cosmohpi.com`). */
+    seedUser: (email: string, role: "super-admin" | "user" = "user") =>
+      Number(
+        db
+          .prepare(
+            "insert into users (stalwart_account_id, email, role, created_at) values (?, ?, ?, 0)",
+          )
+          .run(`acc-${email}`, email, role).lastInsertRowid,
+      ),
     hasCookie: () => cookie !== undefined,
     async close() {
       await app.close();

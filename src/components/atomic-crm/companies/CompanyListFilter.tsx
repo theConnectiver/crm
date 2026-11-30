@@ -4,6 +4,7 @@ import { ToggleFilterButton } from "@/components/admin/toggle-filter-button";
 import { SearchInput } from "@/components/admin/search-input";
 
 import { FilterCategory } from "../filters/FilterCategory";
+import { OrganizationFilter, OwnerFilter } from "../ownership/OwnershipFilters";
 import { useConfigurationContext } from "../root/ConfigurationContext";
 import { AccountManagerFilter } from "../sales/AccountManagerInput";
 import { getTranslatedCompanySizeLabel } from "./getTranslatedCompanySizeLabel";
@@ -62,6 +63,8 @@ export const CompanyListFilter = () => {
         />
         <AccountManagerFilter className="w-full justify-between" />
       </FilterCategory>
+      <OwnerFilter />
+      <OrganizationFilter />
     </div>
   );
 };

@@ -115,4 +115,76 @@ describe("authorization matrix", () => {
       (await app.inject({ url: "/openapi.json", headers })).statusCode,
     ).toBe(200);
   });
+
+  it("shows records to every user by default; the owner filter only narrows (ownership is a field, not a right)", async () => {
+    const { app, a, b, root } = await setup();
+    const id = (email: string) =>
+      (
+        current!.db
+          .prepare("select id from users where email = ?")
+          .get(email) as {
+          id: number;
+        }
+      ).id;
+    current!.db
+      .prepare(
+        "insert into companies (name, owner_id) values ('A co', ?), ('B co', ?)",
+      )
+      .run(id(a.email), id(b.email));
+    for (const who of [a, b, root]) {
+      const res = await app.inject({
+        url: "/api/companies",
+        headers: who.headers,
+      });
+      expect(res.statusCode).toBe(200);
+      expect(res.json()).toHaveLength(2);
+    }
+    const filtered = await app.inject({
+      url: `/api/companies?owner_id=${id(a.email)}`,
+      headers: b.headers,
+    });
+    expect(filtered.json()).toMatchObject([{ name: "A co" }]);
+  });
+
+  it("answers 401 without a session on organizations and users", async () => {
+    const { app } = await setup();
+    for (const url of ["/api/organizations", "/api/users"]) {
+      expect((await app.inject({ url })).statusCode, url).toBe(401);
+    }
+  });
+
+  it("refuses every write on users (405), whoever asks", async () => {
+    const { app, a, root } = await setup();
+    const origin = {
+      origin: "http://localhost:80",
+      "sec-fetch-site": "same-origin",
+    };
+    for (const who of [a, root]) {
+      const headers = { ...who.headers, ...origin };
+      for (const [method, url] of [
+        ["POST", "/api/users"],
+        ["PATCH", "/api/users/1"],
+        ["DELETE", "/api/users/1"],
+      ] as const) {
+        const res = await app.inject({
+          method,
+          url,
+          headers,
+          payload:
+            method === "DELETE" ? undefined : { email: "x@example.test" },
+        });
+        expect(res.statusCode, `${method} ${url}`).toBe(405);
+      }
+    }
+  });
+
+  it("lets a plain user read organizations and users", async () => {
+    const { app, a } = await setup();
+    for (const url of ["/api/organizations", "/api/users"]) {
+      expect(
+        (await app.inject({ url, headers: a.headers })).statusCode,
+        url,
+      ).toBe(200);
+    }
+  });
 });
