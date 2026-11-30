@@ -34,10 +34,3 @@ export const SystemPage = () => (
   </SuperAdminOnly>
 );
 SystemPage.path = "/system";
-
-export const AiAccessPage = () => (
-  <SuperAdminOnly>
-    <ScreenPlaceholder labelKey="crm.shell.items.ai_access" />
-  </SuperAdminOnly>
-);
-AiAccessPage.path = "/ai-access";
