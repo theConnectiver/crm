@@ -1,6 +1,7 @@
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
-import { ResourceContextProvider } from "ra-core";
+import { I18nContextProvider, ResourceContextProvider } from "ra-core";
+import { i18nProvider } from "../providers/commons/i18nProvider";
 
 import { buildCompany, StoryWrapper } from "@/test/StoryWrapper";
 import { CompanyCreate } from "./CompanyCreate";
@@ -125,5 +126,31 @@ describe("Companies screens", () => {
     const container = input.closest<HTMLElement>(".focus-within\\:outline-2")!;
     expect(getComputedStyle(container).outlineWidth).toBe("2px");
     expect(getComputedStyle(input).outlineWidth).toBe("0px");
+  });
+
+  it("shows sectors in French in the list and in the filter", async () => {
+    const screen = await render(
+      <StoryWrapper
+        data={{
+          companies: [
+            buildCompany({ id: 1, name: "Acme", sector: "health-care" }),
+          ],
+        }}
+      >
+        <I18nContextProvider value={i18nProvider}>
+          <ResourceContextProvider value="companies">
+            <CompanyList />
+          </ResourceContextProvider>
+        </I18nContextProvider>
+      </StoryWrapper>,
+    );
+
+    await expect
+      .element(screen.getByRole("button", { name: "Santé" }))
+      .toBeVisible();
+    await expect
+      .element(screen.getByRole("cell", { name: "Santé" }))
+      .toBeVisible();
+    expect(document.body.textContent).not.toContain("Health Care");
   });
 });

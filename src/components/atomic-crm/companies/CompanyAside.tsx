@@ -17,6 +17,7 @@ import { AsideSection } from "../misc/AsideSection";
 import { useConfigurationContext } from "../root/ConfigurationContext";
 import type { Company } from "../types";
 import { getTranslatedCompanySizeLabel } from "./getTranslatedCompanySizeLabel";
+import { useSectorLabel } from "./useSectorLabel";
 import { sizes } from "./sizes";
 import { useGetSalesName } from "../sales/useGetSalesName";
 
@@ -108,13 +109,14 @@ export const CompanyInfo = ({ record }: { record: Company }) => {
 
 export const ContextInfo = ({ record }: { record: Company }) => {
   const { companySectors } = useConfigurationContext();
+  const labelOf = useSectorLabel();
   const translate = useTranslate();
   if (!record.revenue && !record.id) {
     return null;
   }
 
   const sector = companySectors.find((s) => s.value === record.sector);
-  const sectorLabel = sector?.label;
+  const sectorLabel = sector ? labelOf(sector) : undefined;
   const translatedSizes = sizes.map((size) => ({
     ...size,
     name: getTranslatedCompanySizeLabel(size, translate),

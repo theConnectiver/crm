@@ -2,6 +2,19 @@
 export default {
   crm: {
     companies: {
+      sectors: {
+        "communication-services": "Services de communication",
+        "consumer-discretionary": "Consommation discrétionnaire",
+        "consumer-staples": "Biens de consommation de base",
+        energy: "Énergie",
+        financials: "Finance",
+        "health-care": "Santé",
+        industrials: "Industrie",
+        "information-technology": "Technologies de l'information",
+        materials: "Matériaux",
+        "real-estate": "Immobilier",
+        utilities: "Services aux collectivités",
+      },
       title: "Entreprises",
       new_title: "Nouvelle entreprise",
       filters: "Filtres",

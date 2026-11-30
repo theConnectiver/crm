@@ -13,6 +13,7 @@ import { useConfigurationContext } from "../root/ConfigurationContext";
 import type { Company, Ownership } from "../types";
 import { CompanyAvatar } from "./CompanyAvatar";
 import { getTranslatedCompanySizeLabel } from "./getTranslatedCompanySizeLabel";
+import { useSectorLabel } from "./useSectorLabel";
 import { sizes } from "./sizes";
 
 // Columns hidden on a phone keep the row readable at 390 px: the name line
@@ -67,10 +68,14 @@ export const CompanyTable = () => {
   const createPath = useCreatePath();
   const [locale = "fr"] = useLocaleState();
   const { companySectors } = useConfigurationContext();
+  const labelOf = useSectorLabel();
   if (isPending || error) return null;
 
   const sectorLabel = (value?: string) =>
-    companySectors.find((s) => s.value === value)?.label;
+    (() => {
+      const sector = companySectors.find((s) => s.value === value);
+      return sector ? labelOf(sector) : undefined;
+    })();
   const sizeLabel = (id?: number) => {
     const size = sizes.find((s) => s.id === id);
     return size ? getTranslatedCompanySizeLabel(size, translate) : undefined;

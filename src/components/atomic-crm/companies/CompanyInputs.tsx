@@ -10,6 +10,7 @@ import { useConfigurationContext } from "../root/ConfigurationContext";
 import type { Company } from "../types";
 import { CompanySelectInput, CompanyTextInput } from "./CompanyFields";
 import { getTranslatedCompanySizeLabel } from "./getTranslatedCompanySizeLabel";
+import { useSectorLabel } from "./useSectorLabel";
 import { sizes } from "./sizes";
 
 const isUrl = (url: string) => {
@@ -98,6 +99,7 @@ const CompanyContactInputs = () => {
 const CompanyContextInputs = () => {
   const translate = useTranslate();
   const { companySectors } = useConfigurationContext();
+  const sectorLabel = useSectorLabel();
   const translatedSizes = sizes.map((size) => ({
     ...size,
     name: getTranslatedCompanySizeLabel(size, translate),
@@ -110,7 +112,10 @@ const CompanyContextInputs = () => {
     >
       <CompanySelectInput
         source="sector"
-        choices={companySectors.map((s) => ({ id: s.value, name: s.label }))}
+        choices={companySectors.map((s) => ({
+          id: s.value,
+          name: sectorLabel(s),
+        }))}
       />
       <CompanySelectInput source="size" choices={translatedSizes} />
       <CompanyTextInput source="revenue" />

@@ -105,21 +105,22 @@ test("a company is created, then edited, from the screens", async () => {
 
   await page.getByRole("link", { name: "Modifier l'entreprise" }).click();
   await page.getByLabel("Nom de l'entreprise").fill(`${name} modifiée`);
+  // The edit is undoable: it reaches the server once the undo window closes.
+  const saved = page.waitForResponse(
+    (r) =>
+      /\/api\/companies\/\d+$/.test(r.url()) &&
+      ["PUT", "PATCH"].includes(r.request().method()) &&
+      r.status() === 200,
+    { timeout: 20_000 },
+  );
   await page.getByRole("button", { name: "Enregistrer" }).click();
 
   await expect(
     page.getByRole("heading", { name: `${name} modifiée`, level: 1 }),
   ).toBeVisible();
-  // The edit is undoable: it reaches the server once the undo window closes.
-  await expect
-    .poll(
-      async () => {
-        const saved = await people.root.get(`/api/companies/${id}`);
-        return saved.status === 200 ? saved.json<Company>().name : saved.status;
-      },
-      { timeout: 20_000 },
-    )
-    .toBe(`${name} modifiée`);
+  await saved;
+  const after = await people.root.get(`/api/companies/${id}`);
+  expect(after.json<Company>().name).toBe(`${name} modifiée`);
 });
 
 test("the owner field hands a company to another user", async () => {

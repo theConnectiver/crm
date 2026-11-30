@@ -6,6 +6,7 @@ import { SearchInput } from "@/components/admin/search-input";
 import { FilterCategory } from "../filters/FilterCategory";
 import { OrganizationFilter, OwnerFilter } from "../ownership/OwnershipFilters";
 import { useConfigurationContext } from "../root/ConfigurationContext";
+import { useSectorLabel } from "./useSectorLabel";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { fieldContainerClass } from "./CompanyFields";
 import { getTranslatedCompanySizeLabel } from "./getTranslatedCompanySizeLabel";
@@ -15,6 +16,7 @@ export const CompanyListFilter = () => {
   const { companySectors } = useConfigurationContext();
   const translate = useTranslate();
   const isMobile = useIsMobile();
+  const sectorLabel = useSectorLabel();
   const translatedSizes = sizes.map((size) => ({
     ...size,
     name: getTranslatedCompanySizeLabel(size, translate),
@@ -34,7 +36,7 @@ export const CompanyListFilter = () => {
         <summary className="flex h-11 cursor-pointer items-center text-sm font-semibold md:hidden">
           {translate("crm.companies.filters")}
         </summary>
-        <div className="flex flex-col gap-6 pt-2 md:pt-0">
+        <div className="flex min-w-0 flex-col gap-6 pt-2 md:pt-0 [&_button]:h-auto [&_button]:min-h-8 [&_button]:max-w-full [&_button]:whitespace-normal [&_button]:py-1 [&_button]:text-left">
           <FilterCategory
             icon={<Building className="h-4 w-4" />}
             label="resources.companies.fields.size"
@@ -56,7 +58,7 @@ export const CompanyListFilter = () => {
             {companySectors.map((sector) => (
               <ToggleFilterButton
                 className="w-full justify-between"
-                label={sector.label}
+                label={sectorLabel(sector)}
                 key={sector.value}
                 value={{ sector: sector.value }}
               />
