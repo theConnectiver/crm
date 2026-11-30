@@ -1,66 +1,75 @@
-import { useGetList } from "ra-core";
+import { useGetList, useTranslate } from "ra-core";
+import { Link } from "react-router";
 
-import { config } from "../root/config";
-import type { Contact, ContactNote } from "../types";
-import { DashboardActivityLog } from "./DashboardActivityLog";
-import { DashboardStepper } from "./DashboardStepper";
-import { DealsChart } from "./DealsChart";
-import { HotContacts } from "./HotContacts";
-import { TasksList } from "./TasksList";
-import { Welcome } from "./Welcome";
+import { ActivityLog } from "../activity/ActivityLog";
+import { NAV_ITEMS } from "../layout/navModel";
+import { NextTasks } from "./NextTasks";
 
+// The shortcuts are sidebar entries (same routes, same labels); the entries
+// that need the super-admin are left out of a start page.
+const SHORTCUT_IDS = [
+  "mail",
+  "calendar",
+  "address_book",
+  "tasks",
+  "companies",
+  "deals",
+];
+
+const shortcuts = NAV_ITEMS.filter((entry) => SHORTCUT_IDS.includes(entry.id));
+
+/** The start page: the user's next tasks, the latest activity and shortcuts. */
 export const Dashboard = () => {
-  const {
-    data: dataContact,
-    total: totalContact,
-    isPending: isPendingContact,
-  } = useGetList<Contact>("contacts", {
-    pagination: { page: 1, perPage: 1 },
-  });
-
-  const { total: totalContactNotes, isPending: isPendingContactNotes } =
-    useGetList<ContactNote>("contact_notes", {
-      pagination: { page: 1, perPage: 1 },
-    });
-
-  const { total: totalDeal, isPending: isPendingDeal } = useGetList<Contact>(
-    "deals",
-    {
-      pagination: { page: 1, perPage: 1 },
-    },
+  const translate = useTranslate();
+  const { total: activityTotal, isPending: activityPending } = useGetList(
+    "activity_log",
+    { pagination: { page: 1, perPage: 1 } },
   );
-
-  const isPending = isPendingContact || isPendingContactNotes || isPendingDeal;
-
-  if (isPending) {
-    return null;
-  }
-
-  if (!totalContact) {
-    return <DashboardStepper step={1} />;
-  }
-
-  if (!totalContactNotes) {
-    return <DashboardStepper step={2} contactId={dataContact?.[0]?.id} />;
-  }
-
   return (
-    <div className="grid grid-cols-1 md:grid-cols-12 gap-6 mt-1">
-      <div className="md:col-span-3">
-        <div className="flex flex-col gap-4">
-          {config.isDemo ? <Welcome /> : null}
-          <HotContacts />
-        </div>
-      </div>
-      <div className="md:col-span-6">
-        <div className="flex flex-col gap-6">
-          {totalDeal ? <DealsChart /> : null}
-          <DashboardActivityLog />
-        </div>
-      </div>
+    <div className="flex flex-col gap-6 p-4 md:p-6 max-w-[1100px]">
+      <h1 className="text-[22px] font-semibold">
+        {translate("crm.shell.home")}
+      </h1>
 
-      <div className="md:col-span-3">
-        <TasksList />
+      <nav
+        aria-label={translate("crm.home.shortcuts")}
+        data-testid="home-shortcuts"
+        className="flex flex-wrap gap-2 rounded-md outline-0 focus-within:outline-2 focus-within:outline-ring"
+      >
+        {shortcuts.map(({ id, to, labelKey, icon: Icon }) => (
+          <Link
+            key={id}
+            to={to}
+            className="flex items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-muted outline-0 focus-visible:outline-0"
+          >
+            <Icon className="h-4 w-4 text-muted-foreground" />
+            {translate(labelKey)}
+          </Link>
+        ))}
+      </nav>
+
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+        <section aria-labelledby="home-tasks" className="flex flex-col gap-3">
+          <h2 id="home-tasks" className="text-base font-semibold">
+            {translate("crm.home.next_tasks")}
+          </h2>
+          <NextTasks />
+        </section>
+        <section
+          aria-labelledby="home-activity"
+          className="flex flex-col gap-3"
+        >
+          <h2 id="home-activity" className="text-base font-semibold">
+            {translate("crm.home.latest_activity")}
+          </h2>
+          {activityPending ? null : activityTotal ? (
+            <ActivityLog pageSize={10} />
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              {translate("crm.home.no_activity")}
+            </p>
+          )}
+        </section>
       </div>
     </div>
   );

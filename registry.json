@@ -532,6 +532,14 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/providers/commons/messages/home.fr.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/providers/commons/messages/home.en.ts",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/providers/commons/messages/devices.fr.ts",
           "type": "registry:component"
         },
@@ -1100,11 +1108,11 @@
           "type": "registry:component"
         },
         {
-          "path": "src/components/atomic-crm/dashboard/Welcome.tsx",
+          "path": "src/components/atomic-crm/dashboard/TasksList.tsx",
           "type": "registry:component"
         },
         {
-          "path": "src/components/atomic-crm/dashboard/TasksList.tsx",
+          "path": "src/components/atomic-crm/dashboard/NextTasks.tsx",
           "type": "registry:component"
         },
         {
@@ -1125,10 +1133,6 @@
         },
         {
           "path": "src/components/atomic-crm/dashboard/DealsChart.tsx",
-          "type": "registry:component"
-        },
-        {
-          "path": "src/components/atomic-crm/dashboard/DashboardStepper.tsx",
           "type": "registry:component"
         },
         {
