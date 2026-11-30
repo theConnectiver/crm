@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { FastifyInstance } from "fastify";
 import { SESSION_COOKIE } from "../src/auth/session.ts";
 import type { Db } from "../src/db/open.ts";
-import { authorizeOperator } from "../src/auth/guard.ts";
+import { makeTestActor } from "./actor-factory.ts";
 import { stalwartAs } from "../src/stalwart/admin/index.ts";
 import { JmapSetError } from "../src/stalwart/errors.ts";
 import {
@@ -166,7 +166,7 @@ describe("mail accounts route", () => {
 describe("JMAP Mail client through stalwartAs", () => {
   it("queries, reads and flags emails of the target account only", async () => {
     await setup();
-    const admin = stalwartAs(authorizeOperator());
+    const admin = stalwartAs(makeTestActor());
 
     const page = await queryEmails(admin, "acc-a", { mailboxId: "a-inbox" });
     const emails = await getEmails(admin, "acc-a", page.ids);
@@ -186,7 +186,7 @@ describe("JMAP Mail client through stalwartAs", () => {
 
   it("filters by text and pages the result", async () => {
     await setup();
-    const admin = stalwartAs(authorizeOperator());
+    const admin = stalwartAs(makeTestActor());
     const found = await queryEmails(admin, "acc-a", { text: "quote" });
     const paged = await queryEmails(admin, "acc-a", { limit: 1, position: 1 });
     expect(found.ids).toEqual(["a-m1"]);
@@ -195,7 +195,7 @@ describe("JMAP Mail client through stalwartAs", () => {
 
   it("throws a set error when a patch is refused", async () => {
     await setup();
-    const admin = stalwartAs(authorizeOperator());
+    const admin = stalwartAs(makeTestActor());
     await expect(
       updateEmails(admin, "acc-a", { "a-nope": { "keywords/$seen": true } }),
     ).rejects.toBeInstanceOf(JmapSetError);
@@ -203,7 +203,7 @@ describe("JMAP Mail client through stalwartAs", () => {
 
   it("downloads a blob of the account and refuses an oversized one", async () => {
     await setup();
-    const admin = stalwartAs(authorizeOperator());
+    const admin = stalwartAs(makeTestActor());
     const blob = await downloadBlob(admin, "acc-a", "a-blob1");
     expect(new TextDecoder().decode(blob.bytes)).toBe("Subject: Quote\r\n");
     expect(blob.contentType).toBe("message/rfc822");

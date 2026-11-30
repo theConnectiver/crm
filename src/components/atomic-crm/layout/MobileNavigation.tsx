@@ -11,12 +11,14 @@ import {
   ListTodo,
   Plus,
   Settings,
+  Shield,
   StickyNote,
   UserPlus,
   Users,
 } from "lucide-react";
 import { useTranslate } from "ra-core";
 import { Link, matchPath, useLocation, useMatch } from "react-router";
+import { useIsSuperAdmin } from "../admin";
 import { ContactCreateSheet } from "../contacts/ContactCreateSheet";
 import { useState } from "react";
 import { NoteCreateSheet } from "../notes/NoteCreateSheet";
@@ -25,6 +27,7 @@ import { TaskCreateSheet } from "../tasks/TaskCreateSheet";
 export const MobileNavigation = () => {
   const location = useLocation();
   const translate = useTranslate();
+  const isSuperAdmin = useIsSuperAdmin();
 
   let currentPath: string | boolean = "/";
   if (matchPath("/", location.pathname)) {
@@ -37,6 +40,8 @@ export const MobileNavigation = () => {
     currentPath = "/tasks";
   } else if (matchPath("/deals/*", location.pathname)) {
     currentPath = "/deals";
+  } else if (matchPath("/administration/*", location.pathname)) {
+    currentPath = "/administration";
   } else {
     currentPath = false;
   }
@@ -83,6 +88,14 @@ export const MobileNavigation = () => {
             label={translate("resources.tasks.name", { smart_count: 2 })}
             isActive={currentPath === "/tasks"}
           />
+          {isSuperAdmin ? (
+            <NavigationButton
+              href="/administration"
+              Icon={Shield}
+              label={translate("crm.admin.menu")}
+              isActive={currentPath === "/administration"}
+            />
+          ) : null}
           <SettingsButton />
         </>
       </div>

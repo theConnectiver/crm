@@ -35,8 +35,12 @@ const cookieOf = (setCookie: unknown, name: string) =>
     string | undefined;
 
 /** A live session, as a successful `POST /api/auth/login` leaves it. */
-const login = () =>
-  `__Host-crm_session=${app.sessions.create({ subject: "u1", email: "a@b.c" })}`;
+const login = () => {
+  db.prepare(
+    "insert or ignore into users (stalwart_account_id, email, role, created_at) values ('u1', 'a@b.c', 'user', 0)",
+  ).run();
+  return `__Host-crm_session=${app.sessions.create({ subject: "u1", email: "a@b.c" })}`;
+};
 
 const sessionCount = () =>
   (db.prepare("select count(*) n from sessions").get() as { n: number }).n;
