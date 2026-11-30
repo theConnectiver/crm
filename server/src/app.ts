@@ -29,6 +29,7 @@ import { adminRoutes } from "./admin/index.ts";
 import { attachmentsRoutes } from "./attachments/routes.ts";
 import { removePartialUploads } from "./attachments/files.ts";
 import { recordsRoutes } from "./records/routes.ts";
+import { calendarRoutes } from "./calendar/routes.ts";
 import { metaRoutes } from "./meta/routes.ts";
 import { staticRoutes } from "./static.ts";
 import { viewsRoutes } from "./records/views-routes.ts";
@@ -208,6 +209,7 @@ export async function buildApp({
   await app.register(metaRoutes, { db, actorOf });
   await app.register(syncRoutes, { mirror });
   await app.register(adminRoutes, { db, actorOf });
+  await app.register(calendarRoutes, { db });
   registerOpenApi(app);
   if (config.staticDir)
     await app.register(staticRoutes, { root: config.staticDir });
