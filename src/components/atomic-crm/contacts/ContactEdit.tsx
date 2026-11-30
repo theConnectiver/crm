@@ -11,8 +11,9 @@ import {
   defaultPhoneJsonb,
 } from "./contactModel";
 
+/** Names, e-mails and phones go to Stalwart first (C3): wait for the answer, no optimistic save. */
 export const ContactEdit = ({
-  mutationMode,
+  mutationMode = "pessimistic",
 }: {
   mutationMode?: MutationMode;
 }) => (

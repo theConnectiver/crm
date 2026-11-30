@@ -1,6 +1,7 @@
 import {
   Form,
   useGetList,
+  useInput,
   useGetOne,
   useNotify,
   useTranslate,
@@ -21,13 +22,82 @@ type ContactRecord = Contact & Ownership;
 
 const PAGE_SIZE = 50;
 
+const normalizeText = (value: string) => value.trim() || null;
+
+/**
+ * "a@x.org, b@y.org" -> entries. An address already on the card keeps its
+ * type; a new one is "Work".
+ */
+const parseEntries =
+  <K extends "email" | "number">(
+    key: K,
+    existing: ({ type: string } & Record<K, string>)[] = [],
+  ) =>
+  (text: string) =>
+    text
+      .split(/[,;\n]/)
+      .map((part) => part.trim())
+      .filter(Boolean)
+      .map((value) => ({
+        [key]: value,
+        type: existing.find((e) => e[key] === value)?.type ?? "Work",
+      }));
+
+/**
+ * A text input bound to the form, flat (underline only): the container carries
+ * the focus ring. It keeps what the person typed as text and hands the parsed
+ * value to the form, so a trailing comma or space survives while typing.
+ */
+const FlatInput = ({
+  source,
+  label,
+  inputMode,
+  hint,
+  format = (value) => value ?? "",
+  parse = (text) => text,
+}: {
+  source: string;
+  label: string;
+  inputMode?: "email" | "tel";
+  hint?: string;
+  format?: (value: any) => string;
+  parse?: (text: string) => any;
+}) => {
+  const id = useId();
+  const { field } = useInput({ source });
+  const [text, setText] = useState(() => format(field.value));
+  return (
+    <>
+      <label htmlFor={id} className="text-muted-foreground self-center">
+        {label}
+      </label>
+      <input
+        id={id}
+        name={field.name}
+        ref={field.ref}
+        onBlur={field.onBlur}
+        type="text"
+        inputMode={inputMode}
+        value={text}
+        title={hint}
+        onChange={(event) => {
+          setText(event.target.value);
+          field.onChange(parse(event.target.value));
+        }}
+        className="w-full bg-transparent text-sm outline-none border-0 border-b py-1"
+      />
+    </>
+  );
+};
+
 const fullName = (c: Pick<Contact, "first_name" | "last_name">) =>
   [c.first_name, c.last_name].filter(Boolean).join(" ") || "-";
 
 /**
  * Contacts module: list, search and card of the shared address book. It reads
  * and writes through the same `contacts` resource as the CRM contact screens,
- * so both always show the same card.
+ * so both always show the same card. Names, e-mails and phones are saved to
+ * Stalwart first (C3); owner and organization stay in the CRM.
  */
 export const ContactsModule = () => {
   const translate = useTranslate();
@@ -129,6 +199,10 @@ const ContactCard = ({ id }: { id: Identifier }) => {
       {
         id,
         data: {
+          first_name: normalizeText(values.first_name ?? ""),
+          last_name: normalizeText(values.last_name ?? ""),
+          email_jsonb: values.email_jsonb ?? [],
+          phone_jsonb: values.phone_jsonb ?? [],
           owner_id: values.owner_id ?? null,
           organization_id: values.organization_id ?? null,
         },
@@ -163,20 +237,6 @@ const ContactCard = ({ id }: { id: Identifier }) => {
           {translate("crm.contacts_module.open_in_crm")}
         </Link>
       </div>
-      <dl className="grid grid-cols-[8rem_1fr] gap-y-1 text-sm">
-        <dt className="text-muted-foreground">
-          {translate("crm.contacts_module.email")}
-        </dt>
-        <dd>
-          {(contact.email_jsonb ?? []).map((e) => e.email).join(", ") || "-"}
-        </dd>
-        <dt className="text-muted-foreground">
-          {translate("crm.contacts_module.phone")}
-        </dt>
-        <dd>
-          {(contact.phone_jsonb ?? []).map((p) => p.number).join(", ") || "-"}
-        </dd>
-      </dl>
       <Form
         record={contact}
         onSubmit={(values: FieldValues) =>
@@ -184,6 +244,36 @@ const ContactCard = ({ id }: { id: Identifier }) => {
         }
         className="flex flex-col gap-3 max-w-md [&_[role=combobox]]:rounded-none [&_[role=combobox]]:border-0 [&_[role=combobox]]:border-b [&_[role=combobox]]:bg-transparent [&_[role=combobox]]:shadow-none [&_[role=combobox]]:ring-0 dark:[&_[role=combobox]]:bg-transparent focus-within:ring-2 focus-within:ring-ring"
       >
+        <div className="grid grid-cols-[8rem_1fr] gap-x-3 gap-y-2 text-sm">
+          <FlatInput
+            source="first_name"
+            label={translate("crm.contacts_module.first_name")}
+          />
+          <FlatInput
+            source="last_name"
+            label={translate("crm.contacts_module.last_name")}
+          />
+          <FlatInput
+            source="email_jsonb"
+            inputMode="email"
+            label={translate("crm.contacts_module.email")}
+            hint={translate("crm.contacts_module.list_hint")}
+            format={(list: ContactRecord["email_jsonb"] = []) =>
+              (list ?? []).map((e) => e.email).join(", ")
+            }
+            parse={parseEntries("email", contact.email_jsonb ?? [])}
+          />
+          <FlatInput
+            source="phone_jsonb"
+            inputMode="tel"
+            label={translate("crm.contacts_module.phone")}
+            hint={translate("crm.contacts_module.list_hint")}
+            format={(list: ContactRecord["phone_jsonb"] = []) =>
+              (list ?? []).map((p) => p.number).join(", ")
+            }
+            parse={parseEntries("number", contact.phone_jsonb ?? [])}
+          />
+        </div>
         <OrganizationInput />
         <OwnerInput />
         <div>
