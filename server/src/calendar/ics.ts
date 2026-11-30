@@ -39,8 +39,22 @@ const STATUS_TO_ICS: Record<IcsStatus, string> = {
   cancelled: "CANCELLED",
 };
 
+/** Drop control characters other than tab and line breaks (NUL, C1 such as U+0085). */
+const stripControl = (text: string) =>
+  [...text]
+    .filter((c) => {
+      const n = c.charCodeAt(0);
+      return (
+        c === "\t" ||
+        c === "\n" ||
+        c === "\r" ||
+        !(n < 32 || (n >= 127 && n <= 159))
+      );
+    })
+    .join("");
+
 const escapeText = (text: string) =>
-  text
+  stripControl(text)
     .replace(/\\/g, "\\\\")
     .replace(/\r\n|\r|\n/g, "\\n")
     .replace(/;/g, "\\;")

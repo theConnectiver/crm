@@ -14,6 +14,8 @@ import { randomUUID } from "node:crypto";
 import type { Db } from "../db/open.ts";
 import { HttpError } from "../errors.ts";
 import type { StalwartAdminClient } from "../stalwart/admin/index.ts";
+import { isUnsafeDavPath } from "../stalwart/admin/client.ts";
+import { JmapHttpError, JmapTimeoutError } from "../stalwart/errors.ts";
 import {
   buildIcs,
   parseIcs,
@@ -98,7 +100,11 @@ async function findCollection(
       ...listing.text.matchAll(/<[A-Za-z0-9:]*href>([^<]+)</g),
     ].map((m) => m[1]!);
     const collections = hrefs.filter(
-      (h) => h.startsWith(home) && h !== home && h.endsWith("/"),
+      (h) =>
+        h.startsWith(home) &&
+        h !== home &&
+        h.endsWith("/") &&
+        !isUnsafeDavPath(h),
     );
     const chosen =
       collections.find((h) => h.endsWith("/default/")) ?? collections[0];
@@ -161,10 +167,18 @@ export function createAppointments(db: Db, admin: StalwartAdminClient) {
     })),
   });
 
+  // The stored href must still lie in the organizer's own calendar home:
+  // a row edited to point at another account is never fetched or written.
+  const hrefAllowed = (link: Link): boolean =>
+    link.resourceHref.startsWith(
+      homeOf(organizerEmail(link.organizerAccountId)),
+    ) && !isUnsafeDavPath(link.resourceHref);
+
   async function read(link: Link): Promise<{
     event: IcsEvent;
     etag: string | null;
   } | null> {
+    if (!hrefAllowed(link)) return null;
     const res = await admin.dav({ method: "GET", path: link.resourceHref });
     if (res.status === 404) return null;
     if (res.status !== 200) throw unavailable("read", res.status);
@@ -179,6 +193,7 @@ export function createAppointments(db: Db, admin: StalwartAdminClient) {
     condition: Record<string, string>,
     what: string,
   ): Promise<void> {
+    if (!hrefAllowed(link)) throw new HttpError(404, "Appointment not found.");
     const res = await admin.dav({
       method: "PUT",
       path: link.resourceHref,
@@ -244,7 +259,11 @@ export function createAppointments(db: Db, admin: StalwartAdminClient) {
       try {
         await write(link, event, { "if-none-match": "*" }, "appointment");
       } catch (error) {
-        if (error instanceof HttpError) {
+        // Kept only when the event may exist: a timeout or a 5xx answer.
+        if (
+          !(error instanceof JmapTimeoutError) &&
+          !(error instanceof JmapHttpError)
+        ) {
           db.prepare("delete from appointments where uid = ?").run(uid);
         }
         throw error;

@@ -66,6 +66,35 @@ export type DavResponse = {
 const DAV_BASE = "/dav/cal/";
 const DAV_TEXT_MAX = 1024 * 1024;
 
+/**
+ * A raw CalDAV path the transport must never send: an encoded dot, slash or
+ * backslash (`%2e`, `%2f`, `%5c`, any case), a literal `..`, a double slash,
+ * a space or a query or fragment mark. `new URL` would decode some of these
+ * into a climb (`/dav/cal/%2e%2e/x` becomes `/dav/x`).
+ */
+export const isUnsafeDavPath = (path: string): boolean =>
+  /%2e|%2f|%5c/i.test(path) ||
+  path.includes("..") ||
+  path.includes("//") ||
+  /[\s?#\\]/.test(path);
+
+/** Read at most `max` bytes of the body, then stop the stream. */
+async function readCapped(response: Response, max: number): Promise<string> {
+  if (!response.body) return "";
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  while (size < max) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    chunks.push(value);
+    size += value.byteLength;
+  }
+  await reader.cancel().catch(() => undefined);
+  const bytes = Buffer.concat(chunks).subarray(0, max);
+  return bytes.toString("utf8");
+}
+
 export type AdminSettings = {
   internalUrl: string;
   key: AdminKey;
@@ -215,16 +244,19 @@ export function createAdminTransport(
   const dav = (request: DavRequest): Promise<DavResponse> =>
     guarded(async () => {
       const { path } = request;
+      if (!path.startsWith(DAV_BASE) || isUnsafeDavPath(path)) {
+        throw new JmapProtocolError("Refused CalDAV path");
+      }
+      const target = new URL(path, internalUrl);
       if (
-        !path.startsWith(DAV_BASE) ||
-        path.includes("..") ||
-        path.includes("//") ||
-        /[\s?#\\]/.test(path)
+        target.origin !== new URL(internalUrl).origin ||
+        !target.pathname.startsWith(DAV_BASE) ||
+        target.pathname !== path
       ) {
         throw new JmapProtocolError("Refused CalDAV path");
       }
       try {
-        const response = await egressFetch(new URL(path, internalUrl), {
+        const response = await egressFetch(target, {
           method: request.method,
           headers: {
             ...request.headers,
@@ -237,7 +269,12 @@ export function createAdminTransport(
           await response.body?.cancel();
           throw new JmapAuthError(response.status);
         }
-        const text = (await response.text()).slice(0, DAV_TEXT_MAX);
+        const declared = Number(response.headers.get("content-length"));
+        if (declared > DAV_TEXT_MAX) {
+          await response.body?.cancel();
+          throw new JmapProtocolError("CalDAV answer too large");
+        }
+        const text = await readCapped(response, DAV_TEXT_MAX);
         if (response.status >= 500) throw new JmapHttpError(response.status);
         return {
           status: response.status,
@@ -248,6 +285,7 @@ export function createAdminTransport(
         if (
           error instanceof JmapAuthError ||
           error instanceof JmapHttpError ||
+          error instanceof JmapProtocolError ||
           error instanceof EgressBlockedError
         ) {
           throw error;

@@ -56,6 +56,13 @@ describe("administration client: CalDAV requests", () => {
       "/dav/cal//x",
       "/dav/cal/a b/",
       "/dav/cal/a?x=1",
+      "/dav/cal/%2e%2e/x",
+      "/dav/cal/%2E%2E/x",
+      "/dav/cal/a%2Fb/",
+      "/dav/cal/a%2fb/",
+      "/dav/cal/a%5Cb/",
+      "/dav/cal/a%5cb/",
+      "/dav/cal/./x",
       "https://evil.test/dav/cal/a/",
     ]) {
       await expect(
@@ -94,5 +101,39 @@ describe("administration client: CalDAV requests", () => {
       admin.dav({ method: "GET", path: "/dav/cal/a%40example.test/" }),
     ).rejects.toBeInstanceOf(EgressBlockedError);
     expect(calls).toHaveLength(1);
+  });
+
+  it("refuses a declared answer over the bound and cuts a streamed one at the bound", async () => {
+    const big = "x".repeat(2 * 1024 * 1024);
+    const declared = await transport({
+      fetchImpl: async () =>
+        new Response("ok", {
+          headers: { "content-length": String(big.length) },
+        }),
+    });
+    await expect(
+      declared.dav({ method: "GET", path: "/dav/cal/a%40example.test/" }),
+    ).rejects.toBeInstanceOf(JmapProtocolError);
+    await server!.close();
+
+    let pulled = 0;
+    const streamed = await transport({
+      fetchImpl: async () =>
+        new Response(
+          new ReadableStream({
+            pull(controller) {
+              pulled += 64 * 1024;
+              controller.enqueue(new Uint8Array(64 * 1024).fill(120));
+              if (pulled > 8 * 1024 * 1024) controller.close();
+            },
+          }),
+        ),
+    });
+    const res = await streamed.dav({
+      method: "GET",
+      path: "/dav/cal/a%40example.test/",
+    });
+    expect(res.text.length).toBe(1024 * 1024);
+    expect(pulled).toBeLessThan(2 * 1024 * 1024);
   });
 });

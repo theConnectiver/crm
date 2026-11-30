@@ -230,6 +230,20 @@ describe("appointments: creation (ADR-013)", () => {
     expect(links(db)).toHaveLength(1);
   });
 
+  it("drops the link when the call fails before anything was written (401, network)", async () => {
+    const { app, a, db, server } = await setup();
+    const url = `${base("acc-a")}/appointments`;
+    server.refuse("PUT", 401);
+    const res = await app.inject({
+      method: "POST",
+      url,
+      headers: a.headers,
+      payload: meeting,
+    });
+    expect(res.statusCode).toBeGreaterThanOrEqual(400);
+    expect(links(db)).toEqual([]);
+  });
+
   it("stops at the first 401 of the administration key and does not retry", async () => {
     ctx = await makeCalendarApp({ adminKey: "wrong-key-value-123456789" });
     const { app, a, server } = ctx;
@@ -461,6 +475,37 @@ describe("appointments: status, update and cancellation", () => {
     expect(listB.json()).toEqual([]);
     expect(asRoot.statusCode).toBe(200);
     expect(a.accountId).toBe("acc-a");
+  });
+});
+
+describe("appointments: stored href guard", () => {
+  it("answers 404 without any call when the stored href points at another account", async () => {
+    const { app, a, db, server } = await setup();
+    const made = await app.inject({
+      method: "POST",
+      url: `${base("acc-a")}/appointments`,
+      headers: a.headers,
+      payload: meeting,
+    });
+    const uid = made.json().uid as string;
+    db.prepare(
+      "update appointments set resource_href = '/dav/cal/b%40example.test/default/x.ics'",
+    ).run();
+    const before = server.davRequests().length;
+
+    const get = await app.inject({
+      url: `${base("acc-a")}/appointments/${uid}`,
+      headers: a.headers,
+    });
+    const put = await app.inject({
+      method: "PATCH",
+      url: `${base("acc-a")}/appointments/${uid}`,
+      headers: a.headers,
+      payload: { title: "x" },
+    });
+
+    expect([get.statusCode, put.statusCode]).toEqual([404, 404]);
+    expect(server.davRequests()).toHaveLength(before);
   });
 });
 

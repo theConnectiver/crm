@@ -42,3 +42,4 @@ Open risk, to be closed before CA3: if Stalwart also mails an external attendee 
 - Reading back: the event created by CalDAV is read by `GET` of its `.ics` (the participants' answers are the `PARTSTAT` of the organizer's copy), not through JMAP. This is proven only against the fixture; OP8 checks it on the real server.
 - Updates send `If-Match` with the entity tag read just before, so an answer recorded by Stalwart in between is not overwritten (the update answers 409).
 - Cancellation re-writes the event with `STATUS:CANCELLED` and a higher `SEQUENCE`. Whether Stalwart turns this into a `CANCEL` for the participants is checked in OP8.
+- An update re-writes the whole VEVENT from the fields the CRM manages. Properties it does not manage (VALARM, X-* properties, an RRULE set by another client) are lost on the first update.
