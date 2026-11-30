@@ -207,6 +207,49 @@ describe.each([
   });
 });
 
+describe("server screens guard", () => {
+  beforeEach(async () => {
+    await page.viewport(1440, 900);
+  });
+
+  for (const { path, title } of [
+    { path: "/system", title: "Antispam and system" },
+    { path: "/ai-access", title: "AI access" },
+    { path: "/administration", title: "Administration" },
+  ]) {
+    it(`sends a plain user from ${path} back to the dashboard`, async () => {
+      const screen = await render(<App email="bob@example.test" path={path} />);
+      await expect
+        .element(screen.getByRole("link", { name: "Tasks" }))
+        .toBeVisible();
+      await expect
+        .element(screen.getByRole("heading", { name: title, exact: true }))
+        .not.toBeInTheDocument();
+    });
+
+    it(`shows ${path} to the super-admin`, async () => {
+      const screen = await render(
+        <App email="root@example.test" path={path} />,
+      );
+      await expect
+        .element(screen.getByRole("heading", { name: title, exact: true }))
+        .toBeVisible();
+    });
+  }
+});
+
+describe("search on a phone", () => {
+  it("has a single search entry, in the top bar, on a page with its own header", async () => {
+    await page.viewport(390, 844);
+    const screen = await render(
+      <App email="root@example.test" path="/contacts" />,
+    );
+    await expect
+      .element(screen.getByRole("button", { name: "Search", exact: true }))
+      .toBeVisible();
+  });
+});
+
 describe("command palette", () => {
   it("opens with Ctrl+K and navigates to a screen", async () => {
     await page.viewport(1440, 900);

@@ -246,9 +246,6 @@ describe("ContactList", () => {
 
       await expect.element(screen.getByText("Ada Lovelace")).toBeVisible();
       await expect
-        .element(screen.getByRole("button", { name: "Search", exact: true }))
-        .toBeVisible();
-      await expect
         .element(screen.getByRole("button", { name: "Add filter" }))
         .toBeVisible();
       await expect.element(screen.getByRole("textbox")).not.toBeInTheDocument();

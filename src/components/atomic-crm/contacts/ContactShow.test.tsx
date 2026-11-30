@@ -41,12 +41,12 @@ describe("ContactShow", () => {
       .toBe(false);
   });
 
-  it("offers search but no refresh in the header of a contact page", async () => {
+  it("offers no refresh in the header of a contact page (search lives in the shell's top bar)", async () => {
     const screen = await render(<MobileSuccess />);
 
     await expect
       .element(screen.getByRole("button", { name: "Search", exact: true }))
-      .toBeVisible();
+      .not.toBeInTheDocument();
     await expect
       .element(screen.getByRole("button", { name: "Refresh" }))
       .not.toBeInTheDocument();

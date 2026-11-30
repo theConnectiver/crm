@@ -1,4 +1,8 @@
 import { useTranslate } from "ra-core";
+import type { ReactNode } from "react";
+import { Navigate } from "react-router";
+
+import { useAdminAccess } from "../admin/useIsSuperAdmin";
 
 /**
  * Stand-in for a screen whose real page belongs to a later parcel (Antispam et
@@ -16,12 +20,24 @@ export const ScreenPlaceholder = ({ labelKey }: { labelKey: string }) => {
   );
 };
 
+/** The server screens are super-admin only; anyone else goes back to the dashboard. */
+const SuperAdminOnly = ({ children }: { children: ReactNode }) => {
+  const access = useAdminAccess();
+  if (access === "pending") return null;
+  if (access === "denied") return <Navigate to="/" replace />;
+  return children;
+};
+
 export const SystemPage = () => (
-  <ScreenPlaceholder labelKey="crm.shell.items.system" />
+  <SuperAdminOnly>
+    <ScreenPlaceholder labelKey="crm.shell.items.system" />
+  </SuperAdminOnly>
 );
 SystemPage.path = "/system";
 
 export const AiAccessPage = () => (
-  <ScreenPlaceholder labelKey="crm.shell.items.ai_access" />
+  <SuperAdminOnly>
+    <ScreenPlaceholder labelKey="crm.shell.items.ai_access" />
+  </SuperAdminOnly>
 );
 AiAccessPage.path = "/ai-access";
