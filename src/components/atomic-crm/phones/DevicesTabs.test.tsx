@@ -58,9 +58,9 @@ const renderAt = (entry: string, provider = testI18nProvider) =>
   );
 
 describe("devices screen tabs", () => {
-  it("offers the four sections and shows the content of each one", async () => {
+  it("offers the three sections and shows the content of each one", async () => {
     const screen = await renderAt("/devices");
-    await expect.element(page.getByRole("tab")).toHaveLength(4);
+    await expect.element(page.getByRole("tab")).toHaveLength(3);
 
     await expect.element(screen.getByText("iPhone and iPad")).toBeVisible();
 
@@ -69,17 +69,16 @@ describe("devices screen tabs", () => {
       .element(screen.getByText("Active app passwords"))
       .toBeVisible();
 
-    await page.getByRole("tab", { name: "Connected devices" }).click();
-    await expect.element(screen.getByText("Authorized")).toBeVisible();
-
     await page.getByRole("tab", { name: "Calendar subscription" }).click();
     await expect.element(screen.getByText("No active link.")).toBeVisible();
   });
 
-  it("lists each active app password as an authorized device", async () => {
-    const screen = await renderAt("/devices?tab=connected");
+  it("lists each active app password in the app passwords tab", async () => {
+    const screen = await renderAt("/devices?tab=passwords");
+    await expect
+      .element(screen.getByText("Active app passwords"))
+      .toBeVisible();
     await expect.element(screen.getByText("Marie's iPhone")).toBeVisible();
-    await expect.element(screen.getByText("Authorized")).toBeVisible();
   });
 
   it("opens the calendar subscription tab from the address", async () => {
@@ -103,7 +102,7 @@ describe("devices screen tabs", () => {
     await page.getByRole("button", { name: "Create app password" }).click();
     await expect.element(screen.getByText("secret-9-abc")).toBeVisible();
 
-    await page.getByRole("tab", { name: "Connected devices" }).click();
+    await page.getByRole("tab", { name: "Calendar subscription" }).click();
     await page.getByRole("tab", { name: "App passwords" }).click();
 
     await expect
@@ -132,9 +131,6 @@ describe("devices screen tabs", () => {
       const screen = await renderAt("/devices", i18nProvider);
       await expect
         .element(screen.getByRole("heading", { name: "Appareils" }))
-        .toBeVisible();
-      await expect
-        .element(page.getByRole("tab", { name: "Appareils connectés" }))
         .toBeVisible();
       await expect
         .element(page.getByRole("tab", { name: "Abonnement à l'agenda" }))

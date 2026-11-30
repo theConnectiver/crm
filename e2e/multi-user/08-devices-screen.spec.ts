@@ -36,7 +36,7 @@ test.afterAll(async () => {
   await context.close();
 });
 
-test("the four tabs are reachable at 390 px without a horizontal page scroll", async () => {
+test("the three tabs are reachable at 390 px without a horizontal page scroll", async () => {
   await page.goto("/#/devices");
   await expect(
     page.getByRole("heading", { name: "Appareils", level: 1 }),
@@ -44,7 +44,6 @@ test("the four tabs are reachable at 390 px without a horizontal page scroll", a
 
   for (const tab of [
     "Mots de passe d'application",
-    "Appareils connectés",
     "Abonnement à l'agenda",
     "Guide Apple",
   ]) {

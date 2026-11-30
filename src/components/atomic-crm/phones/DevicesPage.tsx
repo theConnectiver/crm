@@ -6,7 +6,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 import { IcsFeedPanel } from "../calendar/ics/IcsFeedPanel";
 import type { IcsFeedApi } from "../calendar/ics/icsFeedApi";
-import { ConnectedPanel } from "./ConnectedPanel";
 import { PasswordsPanel } from "./PasswordsPanel";
 import { PhoneGuide } from "./PhoneGuide";
 import {
@@ -18,7 +17,7 @@ import {
 
 const defaultApi = createPhonesApi();
 
-export const DEVICE_TABS = ["guide", "passwords", "connected", "ics"] as const;
+export const DEVICE_TABS = ["guide", "passwords", "ics"] as const;
 export type DeviceTab = (typeof DEVICE_TABS)[number];
 
 const asTab = (value: string | null): DeviceTab =>
@@ -120,9 +119,6 @@ const DevicesTabs = ({
             act={act}
           />
         </TabsContent>
-        <TabsContent value="connected" className="pt-5">
-          <ConnectedPanel devices={devices} />
-        </TabsContent>
         <TabsContent value="ics" className="pt-5">
           <IcsFeedPanel api={icsApi} origin={origin} />
         </TabsContent>
@@ -148,7 +144,7 @@ const LocalTabs = (props: Omit<Props, "tab" | "onTab">) => {
   return <DevicesTabs {...props} tab={tab} onTab={setTab} />;
 };
 
-/** The Appareils screen: phone guide, app passwords, connected devices, calendar link. */
+/** The Appareils screen: phone guide, app passwords, calendar link. */
 export const DevicesPage = (props: Omit<Props, "tab" | "onTab">) =>
   useInRouterContext() ? <RoutedTabs {...props} /> : <LocalTabs {...props} />;
 

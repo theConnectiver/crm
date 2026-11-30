@@ -11,19 +11,11 @@ export default {
       tabs: {
         guide: "Guide Apple",
         passwords: "Mots de passe d'application",
-        connected: "Appareils connectés",
         ics: "Abonnement à l'agenda",
       },
       passwords: {
         active_title: "Mots de passe actifs",
         empty: "Aucun mot de passe d'application.",
-      },
-      connected: {
-        intro:
-          "Les appareils autorisés à se synchroniser avec votre compte : un par mot de passe d'application actif.",
-        empty: "Aucun appareil connecté.",
-        authorized: "Autorisé",
-        expires_on: "Expire le %{date}",
       },
     },
   },

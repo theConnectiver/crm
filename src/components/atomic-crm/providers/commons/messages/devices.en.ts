@@ -9,19 +9,11 @@ export default {
       tabs: {
         guide: "Apple guide",
         passwords: "App passwords",
-        connected: "Connected devices",
         ics: "Calendar subscription",
       },
       passwords: {
         active_title: "Active app passwords",
         empty: "No app password.",
-      },
-      connected: {
-        intro:
-          "Devices allowed to sync with your account: one per active app password.",
-        empty: "No connected device.",
-        authorized: "Authorized",
-        expires_on: "Expires on %{date}",
       },
     },
   },
