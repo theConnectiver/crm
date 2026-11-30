@@ -1,4 +1,5 @@
 import { useTranslate } from "ra-core";
+import type { Ref } from "react";
 import type { MessageAction } from "../mailbox-switch/mailApi";
 import type { FolderNode } from "../folders/folderTree";
 
@@ -16,12 +17,15 @@ export const MessageActions = ({
   currentFolderId,
   disabled,
   onAction,
+  toolbarRef,
 }: {
   count: number;
   folders: FolderNode[];
   currentFolderId: string | undefined;
   disabled: boolean;
   onAction: (action: MessageAction, mailboxId?: string) => void;
+  /** Receives focus after an action, since the pressed button is disabled meanwhile. */
+  toolbarRef?: Ref<HTMLDivElement>;
 }) => {
   const translate = useTranslate();
   const off = disabled || count === 0;
@@ -37,8 +41,10 @@ export const MessageActions = ({
   return (
     <div
       role="toolbar"
+      ref={toolbarRef}
+      tabIndex={-1}
       aria-label={translate("crm.mail.actions.label")}
-      className="flex flex-wrap items-center gap-1 px-3 py-2 border-b"
+      className="flex flex-wrap items-center gap-1 px-3 py-2 border-b outline-none"
     >
       <span role="status" className="text-xs text-muted-foreground mr-2">
         {translate("crm.mail.actions.selected", { smart_count: count })}
@@ -68,7 +74,7 @@ export const MessageActions = ({
           .filter((f) => f.id !== currentFolderId)
           .map((f) => (
             <option key={f.id} value={f.id}>
-              {`${"  ".repeat(f.depth)}${f.name}`}
+              {`${"— ".repeat(f.depth)}${f.name}`}
             </option>
           ))}
       </select>

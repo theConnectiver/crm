@@ -5,7 +5,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { useTranslate } from "ra-core";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { MessageActions } from "./actions/MessageActions";
 import { FolderAdmin } from "./folder-admin/FolderAdmin";
@@ -103,10 +103,12 @@ export const MailModule = ({ api = defaultApi }: { api?: MailApi }) => {
     setNotice(null);
   };
 
+  const toolbar = useRef<HTMLDivElement>(null);
   const act = useMutation({
     mutationFn: (input: { action: MessageAction; mailboxId?: string }) =>
       api.act(accountId!, { ids: [...selected], ...input }),
     onSuccess: (result: ActionResult) => {
+      toolbar.current?.focus();
       setSelected(new Set());
       setNotice(
         result.failed.length > 0
@@ -204,6 +206,7 @@ export const MailModule = ({ api = defaultApi }: { api?: MailApi }) => {
           folders={folders}
           currentFolderId={folderId}
           disabled={act.isPending}
+          toolbarRef={toolbar}
           onAction={(action, mailboxId) => act.mutate({ action, mailboxId })}
         />
         {notice ? (

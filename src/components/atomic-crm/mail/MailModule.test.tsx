@@ -144,6 +144,7 @@ describe("Mail module", () => {
     await page.getByRole("button", { name: "Read", exact: true }).click();
 
     await expect.element(screen.getByText("(unread)")).not.toBeInTheDocument();
+    await expect.element(screen.getByRole("toolbar")).toHaveFocus();
     await expect
       .element(screen.getByRole("button", { name: /Inbox.*0 unread of 1/ }))
       .toBeVisible();

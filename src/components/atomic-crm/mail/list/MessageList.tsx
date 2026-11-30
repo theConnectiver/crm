@@ -58,8 +58,8 @@ export const MessageList = ({
           return (
             <li
               key={m.id}
-              className="flex items-start gap-3 px-4 py-2 border-b hover:bg-muted/50 aria-[selected=true]:bg-muted"
-              aria-selected={selected.has(m.id)}
+              className="flex items-start gap-3 px-4 py-2 border-b hover:bg-muted/50 data-[selected=true]:bg-muted"
+              data-selected={selected.has(m.id)}
             >
               <input
                 type="checkbox"
