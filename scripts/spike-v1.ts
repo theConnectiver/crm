@@ -12,7 +12,7 @@
 //
 // The output is one line per check: RESULT|<id>|<proven|not proven>|<request>|<observed>
 
-import { createHmac, randomBytes } from "node:crypto";
+import { createHash, createHmac, randomBytes } from "node:crypto";
 import { Socket } from "node:net";
 
 const required = (name: string): string => {
@@ -283,6 +283,166 @@ const sessionCheck = async (user: string, pass: string) => {
     body: short(reply.text, 420),
     www: reply.headers["www-authenticate"] ?? "",
   };
+};
+
+// ---------- internal sign-in endpoint (POST /api/auth, used by Stalwart's own login page) ----------
+const OAUTH_REDIRECT = "http://127.0.0.1:9/spike-v1";
+let oauthClientId = "";
+const ensureOauthClient = async (): Promise<string> => {
+  if (oauthClientId) return oauthClientId;
+  const clientId = `${PREFIX}client-${randomWord(3)}`;
+  const reply = await adminSet([
+    [
+      "x:OAuthClient/set",
+      {
+        create: {
+          c: {
+            clientId,
+            description: DESCRIPTION,
+            redirectUris: { [OAUTH_REDIRECT]: true },
+            grantTypes: { authorizationCode: true },
+          },
+        },
+      },
+      "c",
+    ],
+  ]);
+  const made = (first(reply).created as Record<string, unknown> | undefined)?.c;
+  if (!made)
+    throw new Error(
+      `oauth client creation failed: ${short(reply.raw.text, 300)}`,
+    );
+  oauthClientId = clientId;
+  return clientId;
+};
+
+// Verifies a credential through the sign-in endpoint. Only the response type is
+// kept: the redirect location carries an authorization code and is never logged.
+const signIn = async (user: string, secret: string, mfaToken?: string) => {
+  const clientId = await ensureOauthClient();
+  const verifier = randomBytes(32).toString("base64url");
+  const challenge = createHash("sha256").update(verifier).digest("base64url");
+  const query = new URLSearchParams({
+    response_type: "code",
+    client_id: clientId,
+    redirect_uri: OAUTH_REDIRECT,
+    scope: "openid",
+    state: randomWord(4),
+    nonce: randomWord(4),
+    code_challenge: challenge,
+    code_challenge_method: "S256",
+  }).toString();
+  const reply = await http("POST", `${BASE}/api/auth`, {
+    headers: { "content-type": "application/json", accept: "application/json" },
+    body: JSON.stringify({
+      type: "authCode",
+      accountName: user,
+      accountSecret: secret,
+      query,
+      ...(mfaToken ? { mfaToken } : {}),
+    }),
+  });
+  let type = "";
+  let description = "";
+  try {
+    const doc = JSON.parse(reply.text) as {
+      type?: string;
+      description?: string;
+    };
+    type = doc.type ?? "";
+    description = doc.description ?? "";
+  } catch {
+    /* not JSON */
+  }
+  return { status: reply.status, type, description, error: reply.error };
+};
+
+const sectionAuth = async (plain: Account, otp: Account, otpApp: string) => {
+  const show = (r: {
+    status: number;
+    type: string;
+    description: string;
+    error?: string;
+  }) =>
+    `HTTP ${r.status} type=${r.type || "?"}${r.description ? ` description=${short(r.description, 120)}` : ""}${r.error ? ` ${r.error}` : ""}`;
+  const accepted = (type: string) =>
+    type === "authenticated" || type === "redirect";
+  const totpSecret = otp.totpSecret as string;
+
+  const ok = await signIn(plain.email, plain.password);
+  record(
+    "A16",
+    accepted(ok.type) ? "proven" : "not proven",
+    "POST /api/auth {type:authCode, accountName, accountSecret, query} (password-only account, correct password)",
+    show(ok),
+  );
+  const bad = await signIn(plain.email, `${plain.password}x`);
+  record(
+    "A17",
+    bad.type === "invalid" ? "proven" : "not proven",
+    "POST /api/auth, wrong password",
+    show(bad),
+  );
+  const unknown = await signIn(
+    `${PREFIX}nobody-${randomWord(3)}@${DOMAIN}`,
+    "whatever-12345",
+  );
+  record(
+    "A18",
+    unknown.type === "invalid" && unknown.description === bad.description
+      ? "proven"
+      : "not proven",
+    "POST /api/auth, unknown account (same answer as a wrong password?)",
+    show(unknown),
+  );
+  const noCode = await signIn(otp.email, otp.password);
+  record(
+    "A19",
+    noCode.type === "mfaRequired" ? "proven" : "not proven",
+    "POST /api/auth, TOTP account, correct password, no mfaToken",
+    show(noCode),
+  );
+  const wrongPassTotp = await signIn(
+    otp.email,
+    `${otp.password}x`,
+    totp(totpSecret),
+  );
+  record(
+    "A20",
+    wrongPassTotp.type === "invalid" ? "proven" : "not proven",
+    "POST /api/auth, TOTP account, wrong password with a valid code",
+    show(wrongPassTotp),
+  );
+  const good = await signIn(otp.email, otp.password, totp(totpSecret));
+  record(
+    "A21",
+    accepted(good.type) ? "proven" : "not proven",
+    "POST /api/auth, TOTP account, correct password + mfaToken (current code)",
+    show(good),
+  );
+  const wrongCode = await signIn(otp.email, otp.password, totp(totpSecret, 7));
+  record(
+    "A22",
+    wrongCode.type !== "" && !accepted(wrongCode.type)
+      ? "proven"
+      : "not proven",
+    "POST /api/auth, TOTP account, correct password + wrong mfaToken",
+    show(wrongCode),
+  );
+  const replay = await signIn(otp.email, otp.password, totp(totpSecret));
+  record(
+    "A23",
+    "proven",
+    "POST /api/auth, TOTP account, same code replayed (informational: is a used code refused?)",
+    show(replay),
+  );
+  const viaApp = await signIn(otp.email, otpApp);
+  record(
+    "A24",
+    viaApp.type !== "" && !accepted(viaApp.type) ? "proven" : "not proven",
+    "POST /api/auth, TOTP account, an app password as accountSecret (must not sign in)",
+    show(viaApp),
+  );
 };
 
 const sectionA = async (plain: Account, otp: Account, otpApp: string) => {
@@ -1101,6 +1261,21 @@ const sectionBb = async (
       dsnBefore,
     );
   }
+
+  // Late failure notices: the outbound attempts may only be reported after a while.
+  await sleep(20_000);
+  const notices = (await mailboxOf(org)).mails.filter((m) =>
+    /failed to deliver|undeliver|delivery status/i.test(m.subject ?? ""),
+  );
+  record(
+    "B(b)-outbound-total",
+    notices.length > 0 ? "proven" : "not proven",
+    "failure notices in the organizer mailbox 20 s after the last send (CalDAV and iMIP both addressed the .invalid participant)",
+    `${notices.length} notice(s): ${short(
+      notices.map((m) => (m.preview ?? "").slice(0, 140)),
+      500,
+    )}`,
+  );
 };
 
 const sectionBd = async (org: Account, peer: Account, peerApp: string) => {
@@ -1300,6 +1475,32 @@ const cleanup = async () => {
       [["x:Account/set", { destroy: ids }, "d"]],
       [USING[0], USING[1]],
     );
+  const clients = await jmap(
+    adminAuth,
+    [
+      [
+        "x:OAuthClient/get",
+        { ids: null, properties: ["clientId", "description"] },
+        "c",
+      ],
+    ],
+    [USING[0], USING[1]],
+  );
+  const clientIds = (
+    (first(clients, "c").list as
+      | Array<{ id: string; clientId: string; description: string | null }>
+      | undefined) ?? []
+  )
+    .filter(
+      (c) => c.clientId.startsWith(PREFIX) && c.description === DESCRIPTION,
+    )
+    .map((c) => c.id);
+  if (clientIds.length)
+    await jmap(
+      adminAuth,
+      [["x:OAuthClient/set", { destroy: clientIds }, "d"]],
+      [USING[0], USING[1]],
+    );
   const queued = await listQueue("spike-v1");
   if (queued.length)
     await jmap(
@@ -1315,10 +1516,21 @@ const cleanup = async () => {
   const gone =
     ((first(check, "a").notFound as string[] | undefined) ?? []).length ===
     ids.length;
+  const clientCheck = clientIds.length
+    ? await jmap(
+        adminAuth,
+        [["x:OAuthClient/get", { ids: clientIds }, "c"]],
+        [USING[0], USING[1]],
+      )
+    : undefined;
+  const clientsGone = clientCheck
+    ? ((first(clientCheck, "c").notFound as string[] | undefined) ?? [])
+        .length === clientIds.length
+    : true;
   say(
-    `CLEANUP ${gone ? "OK" : "INCOMPLETE"}: destroyed ${ids.length} disposable account(s) [${ids.join(",")}], get returns notFound for all: ${gone}`,
+    `CLEANUP ${gone && clientsGone ? "OK" : "INCOMPLETE"}: destroyed ${ids.length} disposable account(s) [${ids.join(",")}] and ${clientIds.length} OAuth client(s); get returns notFound for all: ${gone && clientsGone}`,
   );
-  if (!gone) process.exitCode = 1;
+  if (!gone || !clientsGone) process.exitCode = 1;
 };
 
 // ---------- main ----------
@@ -1344,6 +1556,7 @@ const main = async () => {
 
   const steps: Array<[string, () => Promise<void>]> = [
     ["A", () => sectionA(plain, otp, otpApp)],
+    ["A-auth", () => sectionAuth(plain, otp, otpApp)],
     ["B(a)", () => sectionBa(plain, otp, otpApp)],
     ["B(b)", () => sectionBb(plain, otp, guest, plainApp)],
     ["B(d)", () => sectionBd(plain, otp, otpApp)],
