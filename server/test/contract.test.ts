@@ -44,6 +44,7 @@ describe("OpenAPI document", () => {
       "/api/activity",
       "/api/attachments",
       "/api/attachments/{id}",
+      "/api/auth/login",
       "/api/meta/entities",
       "/api/meta/entities/{id}",
       "/api/meta/fields",
@@ -85,6 +86,7 @@ describe("OpenAPI document", () => {
 describe("declared security", () => {
   type Operation = { security?: Record<string, unknown>[] };
   const PUBLIC = [
+    "/api/auth/login",
     "/auth/callback",
     "/auth/login",
     "/auth/logout",
@@ -127,7 +129,9 @@ describe("declared security", () => {
 
   it("accepts a bearer token on /api and only the cookie on token management", async () => {
     const { ops } = await operations();
-    for (const o of ops.filter((o) => o.path.startsWith("/api"))) {
+    for (const o of ops.filter(
+      (o) => o.path.startsWith("/api") && o.path !== "/api/auth/login",
+    )) {
       expect(o.security.sort(), `${o.method} ${o.path}`).toEqual([
         "bearerAuth",
         "cookieAuth",
