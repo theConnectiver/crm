@@ -7,7 +7,7 @@
 //                                                 from a full schema file
 //
 // The full schema is 1.5 MB and describes about 170 objects; the CRM needs
-// ten. `--reduce` keeps those roots and what they reference, so the committed
+// about twenty. `--reduce` keeps those roots and what they reference, so the committed
 // schema stays reviewable. The types are a pure function of the committed
 // schema: running the generator again must give no diff (tested).
 
@@ -22,11 +22,25 @@ export const STALWART_VERSION = "1.2.1";
 export const ROOT_OBJECTS = [
   "x:Account",
   "x:ApiKey",
+  "x:AcmeProvider",
+  "x:AllowedIp",
   "x:AppPassword",
+  "x:BlockedIp",
+  "x:BlockedSender",
+  "x:Certificate",
   "x:DkimSignature",
+  "x:DmarcExternalReport",
+  "x:DmarcInternalReport",
   "x:Domain",
+  "x:Log",
   "x:MailingList",
   "x:QueuedMessage",
+  "x:SafeSender",
+  "x:SpamClassifier",
+  "x:SpamSettings",
+  "x:SpamTrainingSample",
+  "x:TlsExternalReport",
+  "x:TlsInternalReport",
 ] as const;
 
 type FieldType = {

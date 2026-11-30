@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach } from "vitest";
-import type { DnsResolver } from "../src/admin/dns.ts";
+import type { DnsResolver } from "../src/net/dnsEgress.ts";
 import { buildApp } from "../src/app.ts";
 import { loadConfig, type Config } from "../src/config.ts";
 import { migrate } from "../src/db/migrate.ts";

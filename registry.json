@@ -404,6 +404,14 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/providers/commons/messages/mail.fr.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/providers/commons/messages/mail.en.ts",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/providers/commons/messages/index.ts",
           "type": "registry:component"
         },
@@ -644,6 +652,10 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/mail/search/AdvancedSearch.tsx",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/mail/reader/readerApi.ts",
           "type": "registry:component"
         },
@@ -652,7 +664,15 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/mail/reader/ReaderActions.tsx",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/mail/reader/MessageReader.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/mail/reader/AddSenderToContacts.tsx",
           "type": "registry:component"
         },
         {
@@ -668,7 +688,15 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/mail/list/filterMessages.ts",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/mail/list/MessageList.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/mail/list/ListPane.tsx",
           "type": "registry:component"
         },
         {
@@ -684,7 +712,19 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/mail/folders/folderLabel.ts",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/mail/folders/FolderTree.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/mail/folders/FolderPane.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/mail/folder-admin/useFolderJob.ts",
           "type": "registry:component"
         },
         {
@@ -729,6 +769,10 @@
         },
         {
           "path": "src/components/atomic-crm/mail/compose/Composer.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/mail/compose/ComposeWindow.tsx",
           "type": "registry:component"
         },
         {

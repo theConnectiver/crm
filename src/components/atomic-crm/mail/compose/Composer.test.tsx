@@ -367,7 +367,7 @@ describe("draft", () => {
   const Where = () => <p data-testid="where">{useLocation().search}</p>;
 
   it("survives a reload: the address names the saved draft, and reopening it restores the message", async () => {
-    const { api } = fakeApi();
+    const { api, drafts } = fakeApi();
     const first = await render(
       wrap(
         <>
@@ -380,7 +380,18 @@ describe("draft", () => {
     await page.getByRole("textbox", { name: "Objet" }).fill("Travail en cours");
     await recipients().fill("bob@example.test");
     await userEvent.keyboard("{Enter}");
+    // The first autosave (subject only) may land before the recipient is typed:
+    // wait for the save that holds both before reloading.
+    await vi.waitFor(() =>
+      expect(drafts.get("draft1")?.to.map((r) => r.email)).toEqual([
+        "bob@example.test",
+      ]),
+    );
     await expect.element(page.getByText("Brouillon enregistré")).toBeVisible();
+    // The status shows a render before the address is written: wait for the address.
+    await expect
+      .element(page.getByTestId("where"))
+      .toHaveTextContent("?compose=draft%3Adraft1");
     const search = (await page.getByTestId("where").element()).textContent!;
     expect(decodeURIComponent(search)).toBe("?compose=draft:draft1");
     await first.unmount();

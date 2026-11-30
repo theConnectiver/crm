@@ -8,6 +8,64 @@ One container (`Dockerfile`): the Fastify + SQLite server, which also serves the
 built front. It runs as the non-root `node` user, listens on port 3000, keeps
 all state in `/data` (SQLite file `/data/crm.db`) and answers `GET /healthz`.
 
+## CI and release regime
+
+Decisions E8 to E13 and O25 to O27 of `docs/PRD.md` (section 13) and the rows CI1 to CI5 of
+`docs/MISSION.md` (Domain 20) define this regime.
+
+Target regime (PRD E9, O26; MISSION CI1): a pull request into `dev` and a push to `dev` both run the
+CircleCI light gate, scoped to the files changed (E10, E13). A fresh Haiku 5.5 test session checks each
+pull request and is the fallback when CircleCI credits or minutes run out.
+
+Known gap: `.circleci/config.yml` currently filters on the `dev` branch only, so pull requests get no
+CircleCI run until parcel CI1b fixes the trigger.
+
+### Lanes
+
+| Lane | Where | What it runs | When it runs | Scope |
+|---|---|---|---|---|
+| Light | CircleCI, `.circleci/config.yml` (jobs `root`, `server`) | Lint, typecheck, unit tests, build, server typecheck and tests | Pull request into `dev` and push to `dev` (target; the trigger still filters on `dev`, see the known gap) | Files changed by the push (`scripts/ci/affected.ts`): the tests of those files and the tests that import them. A lockfile or configuration change runs typecheck and build only. A change under `docs/` only selects nothing and stays green |
+| Heavy | GitHub Actions, `.github/workflows/heavy.yml` (CI4) | Docker build and smoke test, end-to-end suite | Manual `workflow_dispatch` only, never on push or pull request | Input `zone`: `docker`, `e2e` or `all`. Timeout 30 minutes or less, read-only permissions, actions pinned by SHA |
+| Test session | Claude Code session, model Haiku 5.5, a new session for each pull request | Checks of the affected files, with a verdict in the pull request | Each pull request into `dev`. It is the fallback when CircleCI credits or minutes run out | Declared in the pull request body (see below) |
+
+No secret is used by the light lane: CircleCI holds no context, and builds of forks are off.
+
+### Who does what
+
+Pull request into `dev`:
+
+1. The author branches from `origin/dev`, runs the checks of the affected files, and opens the
+   pull request into `dev`. The body lists the acceptance criteria with the test that proves each one,
+   and a "Security review" section when external content was read or reused.
+2. CircleCI runs the light gate on the pull request (target regime; see the known gap above). A fresh
+   Haiku 5.5 test session (one session per pull request, never the session that wrote the change)
+   checks the affected files and gives a verdict in the pull request. A red verdict blocks the merge.
+3. The pull request body declares the test session: its verdict, the commands it ran, and, when
+   CircleCI credits or minutes are exhausted, the reason.
+
+Push to `dev`:
+
+1. CircleCI runs the light gate on the pushed head, scoped to the files the push changed.
+2. A red run is fixed by a new commit or pull request into `dev`. Force-pushing `dev` is not allowed.
+
+Heavy run:
+
+1. A person or the orchestrator dispatches `heavy.yml` with `zone` set (`docker`, `e2e` or `all`), on
+   `dev`. Before a promotion, the full end-to-end suite runs on demand, because scoping to modified
+   files can miss a regression in an untouched module (risk R16).
+2. The run ends by itself (30 minutes at most). A failed run blocks the promotion until it is fixed.
+
+Promotion `dev` to `main`:
+
+1. Only the principal orchestrator promotes, and only when the light lane is green on the `dev` head
+   and any heavy run required above is green.
+2. Before the promotion reaches production, the database is backed up on the production host:
+   `docker compose exec crm node src/ops/backup.ts backup` (see "Backup on demand"), and the
+   attachments folder is copied with it (see "Attachments").
+3. Production is deployed from `main` only. The Dokploy application tracks `main`. Merges into `dev`
+   deploy nothing.
+4. After the deploy, check `GET /healthz` and run the smoke test (see "Deploy with Dokploy").
+
 ## Deploy with Dokploy
 
 1. Create a Dokploy application of type Compose from this repository, branch `main`
@@ -54,6 +112,7 @@ Names are read by `server/src/config.ts`. Secrets are set only in Dokploy.
 | `STALWART_AUTH_FAILURE_CAP` | no | no | Failed sign-ins the CRM may send to Stalwart per sliding 24 h (40; Stalwart bans at 100) |
 | `STALWART_NETWORK` | no | no | Name of the external Docker network that joins the CRM to Stalwart (default `compose-program-online-driver-noyjjt_stal-net`) |
 | `STALWART_URL`, `EGRESS_ALLOWED_HOSTS` | no | no | Stalwart base URL and the only hosts the server may call |
+| (none: fixed in code, `server/src/net/dnsEgress.ts`) | no | no | The only non-HTTP egress: the administration DNS check queries the system resolver for MX and TXT records of names inside a managed domain, 3 s timeout, one try. Open UDP and TCP 53 to the resolver for it; without it the check reports `error` and nothing else fails |
 | `SESSION_IDLE_MINUTES`, `SESSION_MAX_HOURS` | no | no | Session limits (30 and 12) |
 | `BACKUP_INTERVAL_HOURS`, `BACKUP_KEEP`, `BACKUP_DIR` | no | no | Backup schedule in hours (24; `0` disables), backups kept (7), folder (`backups` next to the database, `/data/backups`) |
 | `ATTACHMENTS_DIR`, `ATTACHMENTS_MAX_BYTES` | no | no | Folder of uploaded files (`/data/attachments`, created 0700, files 0600) and the largest accepted upload in bytes (26214400, 25 MiB) |

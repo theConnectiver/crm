@@ -20,6 +20,9 @@ export const htmlContentSecurityPolicy = (nonce: string) =>
     "img-src 'self' data:",
     "connect-src 'self'",
     "font-src 'self'",
+    // Only this app's own documents may be framed (the mail body renderer, which
+    // carries its own CSP); no script or style rule of the app is relaxed for it.
+    "frame-src 'self'",
     "manifest-src 'self'",
     "frame-ancestors 'none'",
     "base-uri 'none'",
@@ -51,12 +54,16 @@ export function registerSecurityHeaders(app: FastifyInstance): void {
   });
   app.addHook("onSend", async (request, reply, payload) => {
     const type = String(reply.getHeader("content-type") ?? "");
-    void reply.header(
-      "content-security-policy",
-      type.startsWith("text/html")
-        ? htmlContentSecurityPolicy(request.cspNonce)
-        : dataContentSecurityPolicy,
-    );
+    // A route that serves a document with its own strict policy (the mail
+    // body renderer) sets it itself; every other answer gets one of the two below.
+    if (reply.getHeader("content-security-policy") === undefined) {
+      void reply.header(
+        "content-security-policy",
+        type.startsWith("text/html")
+          ? htmlContentSecurityPolicy(request.cspNonce)
+          : dataContentSecurityPolicy,
+      );
+    }
     // Responses carry personal data: nothing is cached unless a route said so.
     if (reply.getHeader("cache-control") === undefined) {
       void reply.header("cache-control", "no-store");

@@ -67,7 +67,15 @@ mode). Validation reflects that:
   run typecheck` / `npm test`) when `server/` exists. The former `unit-fn` step for
   `supabase/functions` is gone, and `harness.config.json` has no `deploy` block, so
   the deploy-time migration gate stays off.
-- `.github/workflows/check.yml` is the only workflow: root job (lint, typecheck,
-  vitest `app`, `claude` and `scripts` projects, build) and `server` job (typecheck,
-  test). It runs on pull requests and pushes to `dev` with read-only permissions.
-  The Playwright e2e specs are not run there until they target `server/`.
+- CircleCI carries the light lane (`.circleci/config.yml`): lint, typecheck, the
+  unit projects (`app`, `provider`, `claude`, `scripts`) and build for the root, then
+  typecheck and tests for `server/`, scoped to the files a push changed. It runs on
+  pushes to `dev` only.
+- `.github/workflows/heavy.yml` is the only GitHub workflow and the heavy lane. It
+  starts on `workflow_dispatch` only (never on push or pull request), takes the input
+  `zone` (`docker`, `e2e`, `all`), has read-only permissions, pins every action by
+  full commit SHA, and caps each job at 30 minutes. The `docker` job builds the image,
+  checks it runs as non-root and runs the compose smoke test; the `e2e` job runs the
+  multi-user Playwright suite on the image with the Stalwart fixture and checks the
+  image log. No agent dispatches it by itself: a person or the orchestrator starts it
+  by hand when a heavy zone changed.

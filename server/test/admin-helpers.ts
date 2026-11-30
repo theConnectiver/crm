@@ -2,7 +2,7 @@ import { afterEach } from "vitest";
 import type { FastifyInstance } from "fastify";
 import { SESSION_COOKIE } from "../src/auth/session.ts";
 import type { Db } from "../src/db/open.ts";
-import type { DnsResolver } from "../src/admin/dns.ts";
+import type { DnsResolver } from "../src/net/dnsEgress.ts";
 import { makeBareApp } from "./helpers.ts";
 import {
   startFakeAdminServer,

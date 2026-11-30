@@ -1,8 +1,12 @@
-import { Resolver } from "node:dns/promises";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { applyPolicy } from "../auth/policy.ts";
+import {
+  createDnsResolver,
+  guardDnsResolver,
+  type DnsResolver,
+} from "../net/dnsEgress.ts";
 import type { Domain, WithId } from "../stalwart/admin/index.ts";
 import { adminErrors, stalwartId } from "./domains.ts";
 import { adminClient, notFound, viaStalwart } from "./shared.ts";
@@ -11,6 +15,7 @@ import { adminClient, notFound, viaStalwart } from "./shared.ts";
 // (`Domain.dnsZoneFile`, server-set); this module reads it, sorts the records
 // by purpose and, on request, compares each with what the public DNS answers.
 
+export type { DnsResolver };
 export const DNS_KINDS = [
   "mx",
   "spf",
@@ -110,21 +115,6 @@ export function parseZone(zone: string, origin: string): ZoneRecord[] {
 
 // ---- Live check ----------------------------------------------------------
 
-/** The two lookups the check needs: a plain subset of `node:dns/promises`. */
-export type DnsResolver = {
-  resolveTxt(name: string): Promise<string[][]>;
-  resolveMx(name: string): Promise<{ exchange: string; priority: number }[]>;
-};
-
-/** System resolver, short timeout, one attempt: the check must not hang a request. */
-export const createDnsResolver = (): DnsResolver => {
-  const resolver = new Resolver({ timeout: 3000, tries: 1 });
-  return {
-    resolveTxt: (name) => resolver.resolveTxt(name),
-    resolveMx: (name) => resolver.resolveMx(name),
-  };
-};
-
 const CHECKED_KINDS: readonly DnsKind[] = [
   "mx",
   "spf",
@@ -186,6 +176,8 @@ export async function checkRecords(
   const wanted = records
     .filter((r) => CHECKED_KINDS.includes(r.kind))
     .slice(0, MAX_CHECKED_RECORDS);
+  // Names outside the domain are refused by the guard (reported as "error").
+  const guarded = guardDnsResolver(resolver, domainName);
   return Promise.all(
     wanted.map(async (record): Promise<CheckResult> => {
       const base = {
@@ -194,13 +186,7 @@ export async function checkRecords(
         type: record.type,
         expected: record.value,
       };
-      // Only names inside the domain are looked up: the zone text comes from
-      // Stalwart, but nothing outside the domain is ever queried.
-      const inside =
-        record.name === `${domainName}.` ||
-        record.name.endsWith(`.${domainName}.`);
-      if (!inside) return { ...base, status: "error", found: [] };
-      const answer = await lookup(resolver, record);
+      const answer = await lookup(guarded, record);
       if ("error" in answer) return { ...base, status: "error", found: [] };
       const expected = normalize(record.kind, record.value);
       const found = answer.found.map((v) => normalize(record.kind, v));

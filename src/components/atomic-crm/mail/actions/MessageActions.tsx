@@ -1,15 +1,16 @@
 import { useTranslate } from "ra-core";
 import type { Ref } from "react";
+import { Button } from "@/components/ui/button";
 import type { MessageAction } from "../mailbox-switch/mailApi";
 import type { FolderNode } from "../folders/folderTree";
-
-const buttonClass =
-  "px-2 py-1 text-sm rounded hover:bg-muted disabled:opacity-50 disabled:hover:bg-transparent outline-none focus-visible:underline";
+import { folderLabel } from "../folders/folderLabel";
+import { paneControlFocus } from "../paneFocus";
 
 /**
  * Actions on the selected messages. Each one runs at once, with no
- * confirmation: read and unread, flag, move, archive, delete. In the Trash,
- * delete is final; elsewhere it moves to the Trash.
+ * confirmation: read and unread, flag, move, archive, junk, delete. In the
+ * Trash, delete is final; elsewhere it moves to the Trash. The bar always
+ * shows the count; the buttons appear once something is selected.
  */
 export const MessageActions = ({
   count,
@@ -28,68 +29,86 @@ export const MessageActions = ({
   toolbarRef?: Ref<HTMLDivElement>;
 }) => {
   const translate = useTranslate();
-  const off = disabled || count === 0;
   const simple: [MessageAction, string][] = [
+    ["archive", "crm.mail.actions.archive"],
     ["markRead", "crm.mail.actions.mark_read"],
     ["markUnread", "crm.mail.actions.mark_unread"],
     ["flag", "crm.mail.actions.flag"],
     ["unflag", "crm.mail.actions.unflag"],
-    ["archive", "crm.mail.actions.archive"],
   ];
-  const inTrash =
-    folders.find((f) => f.id === currentFolderId)?.role === "trash";
+  const current = folders.find((f) => f.id === currentFolderId);
+  const inTrash = current?.role === "trash";
+  const junk = folders.find((f) => f.role === "junk");
+  const button = "min-h-8 px-2.5 text-xs max-md:min-h-11";
   return (
     <div
       role="toolbar"
       ref={toolbarRef}
       tabIndex={-1}
       aria-label={translate("crm.mail.actions.label")}
-      className="flex flex-wrap items-center gap-1 px-3 py-2 border-b outline-none"
+      className={`flex flex-wrap items-center gap-1.5 border-b px-3 py-2 outline-none ${count > 0 ? "bg-sub" : ""}`}
     >
-      <span role="status" className="text-xs text-muted-foreground mr-2">
+      <span role="status" className="px-1.5 text-xs font-semibold">
         {translate("crm.mail.actions.selected", { smart_count: count })}
       </span>
-      {simple.map(([action, key]) => (
-        <button
-          key={action}
-          type="button"
-          disabled={off}
-          className={buttonClass}
-          onClick={() => onAction(action)}
-        >
-          {translate(key)}
-        </button>
-      ))}
-      <select
-        aria-label={translate("crm.mail.actions.move")}
-        disabled={off}
-        value=""
-        className="bg-transparent text-sm px-1 py-1 disabled:opacity-50 outline-none focus-visible:underline"
-        onChange={(event) =>
-          event.target.value && onAction("move", event.target.value)
-        }
-      >
-        <option value="">{translate("crm.mail.actions.move")}</option>
-        {folders
-          .filter((f) => f.id !== currentFolderId)
-          .map((f) => (
-            <option key={f.id} value={f.id}>
-              {`${"— ".repeat(f.depth)}${f.name}`}
-            </option>
+      {count > 0 ? (
+        <>
+          {simple.map(([action, key]) => (
+            <Button
+              key={action}
+              type="button"
+              variant="outline"
+              disabled={disabled}
+              className={`${button} ${paneControlFocus}`}
+              onClick={() => onAction(action)}
+            >
+              {translate(key)}
+            </Button>
           ))}
-      </select>
-      <button
-        type="button"
-        disabled={off}
-        className={buttonClass}
-        onClick={() => onAction(inTrash ? "destroy" : "trash")}
-      >
-        {translate(
-          inTrash
-            ? "crm.mail.actions.delete_forever"
-            : "crm.mail.actions.delete",
-        )}
-      </button>
+          {junk && junk.id !== currentFolderId ? (
+            <Button
+              type="button"
+              variant="outline"
+              disabled={disabled}
+              className={`${button} ${paneControlFocus}`}
+              onClick={() => onAction("move", junk.id)}
+            >
+              {translate("crm.mail.actions.junk")}
+            </Button>
+          ) : null}
+          <select
+            aria-label={translate("crm.mail.actions.move")}
+            disabled={disabled}
+            value=""
+            className="min-h-8 rounded-md border bg-background px-2 text-xs outline-none focus-visible:underline disabled:opacity-50 max-md:min-h-11"
+            onChange={(event) =>
+              event.target.value && onAction("move", event.target.value)
+            }
+          >
+            <option value="">{translate("crm.mail.actions.move")}</option>
+            {folders
+              .filter((f) => f.id !== currentFolderId)
+              .map((f) => (
+                <option key={f.id} value={f.id}>
+                  {`${"— ".repeat(f.depth)}${folderLabel(f, translate)}`}
+                </option>
+              ))}
+          </select>
+          <Button
+            type="button"
+            variant="destructive"
+            disabled={disabled}
+            className={`${button} ${paneControlFocus}`}
+            onClick={() => onAction(inTrash ? "destroy" : "trash")}
+          >
+            {translate(
+              inTrash
+                ? "crm.mail.actions.delete_forever"
+                : "crm.mail.actions.delete",
+            )}
+          </Button>
+        </>
+      ) : null}
     </div>
   );
 };
