@@ -1,4 +1,6 @@
-import type { FastifyInstance } from "fastify";
+import type { FastifyInstance, FastifyRequest } from "fastify";
+import type { Db } from "../db/open.ts";
+import { aiAccessRoutes } from "../admin/aiAccess.ts";
 import { applyPolicy } from "./policy.ts";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
@@ -24,12 +26,22 @@ const security = [{ cookieAuth: [] }];
 const tags = ["tokens"];
 
 /**
- * Token management. Reserved to the UI session (policy "session"): `app.authenticate` reads the
+ * Token management. Reserved to the super-admin session (policy "super-admin"): `app.authenticate` reads the
  * cookie only, so an API token, whatever its scope, cannot reach these routes.
  * Register after `setupAuth`.
  */
-export async function tokenRoutes(app: FastifyInstance): Promise<void> {
-  applyPolicy(app, "session");
+export async function tokenRoutes(
+  app: FastifyInstance,
+  deps: {
+    db: Db;
+    actorOf: (request: FastifyRequest) => string | null;
+    apiPublicUrl: string | null;
+  },
+): Promise<void> {
+  // AI access (SV-AIAccess): super-admin routes on the same store; they set
+  // their own policy, so they are mounted before the "super-admin" default.
+  await app.register(aiAccessRoutes, deps);
+  applyPolicy(app, "super-admin");
   const r = app.withTypeProvider<ZodTypeProvider>();
 
   r.post(

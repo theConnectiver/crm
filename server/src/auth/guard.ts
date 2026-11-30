@@ -20,7 +20,12 @@ import type { FeedTokenStore } from "./feed-tokens.ts";
 
 export type Principal =
   | { kind: "session"; subject: string; email: string }
-  | { kind: "token"; id: number; scope: TokenScope }
+  | {
+      kind: "token";
+      id: number;
+      scope: TokenScope;
+      domains: string[] | null;
+    }
   | { kind: "feed"; accountId: string };
 
 declare module "fastify" {
@@ -66,6 +71,19 @@ export function actorOf(request: FastifyRequest): string | null {
   if (!p) return null;
   if (p.kind === "feed") return `feed:${p.accountId}`;
   return p.kind === "session" ? `session:${p.email}` : `token:${p.id}`;
+}
+
+/**
+ * Domain of an /api route: the entity of /api/:entity, else the first segment
+ * after /api. A key limited to some domains reaches nothing else.
+ */
+function domainOf(request: FastifyRequest): string | undefined {
+  const url = request.routeOptions.url ?? "";
+  if (url.startsWith("/api/:entity")) {
+    const entity = (request.params as { entity?: unknown } | undefined)?.entity;
+    return typeof entity === "string" ? entity : undefined;
+  }
+  return /^\/api\/([^/]+)/.exec(url)?.[1];
 }
 
 const BEARER = /^Bearer ([^\s]+)$/i;
@@ -169,6 +187,12 @@ export function registerGuard(
         request.method !== "HEAD"
       ) {
         throw new HttpError(403, "This token is read-only.");
+      }
+      if (token.domains !== null) {
+        const domain = domainOf(request);
+        if (domain === undefined || !token.domains.includes(domain)) {
+          throw new HttpError(403, "This token has no right on this domain.");
+        }
       }
       return;
     }
