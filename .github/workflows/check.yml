@@ -106,3 +106,57 @@ jobs:
       - name: Stop the stack
         if: always()
         run: docker compose down --volumes
+
+  e2e:
+    name: e2e (multi-user on the image, Stalwart fixture)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      # Throwaway values for this job only; no real secret exists here.
+      SESSION_SECRET: ci-only-session-secret-0123456789abcdef
+      E2E_ADMIN_KEY: ci-only-admin-key-0123456789abcdef
+      E2E_PASSWORD: ci-only-account-password-0123456789
+      # The image builds from the repository; the fixture joins it on the
+      # Stalwart network, as the real Stalwart does in production.
+      STALWART_NETWORK: compose-program-online-driver-noyjjt_stal-net
+      COMPOSE_FILE: compose.yml:e2e/multi-user/compose.e2e.yml
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install chromium-headless-shell
+      - run: docker compose config --quiet
+      - name: Create the external Stalwart network stand-in
+        run: docker network inspect "$STALWART_NETWORK" >/dev/null 2>&1 || docker network create "$STALWART_NETWORK"
+      # The app image is built from the Dockerfile, as in the docker job; the
+      # fixture runs the same pinned Node base image on the checked-out files.
+      - name: Start the image and the Stalwart fixture
+        run: docker compose up --detach --build --wait --wait-timeout 240
+      - name: Smoke test
+        run: node scripts/smoke.ts http://127.0.0.1:3000
+      - name: Multi-user suite
+        run: CI=1 npx playwright test --config playwright.multiuser.config.ts
+      # Nothing in the image's log may show a refused outbound call, the
+      # administration key or an account password.
+      - name: Image log is clean
+        run: |
+          docker compose logs --no-color crm > crm.log
+          if grep -Ei 'EgressBlockedError|Outbound request to .* blocked' crm.log; then
+            echo "the image tried to reach a host outside its allow-list"
+            exit 1
+          fi
+          if grep -F -e "$E2E_ADMIN_KEY" -e "$E2E_PASSWORD" crm.log; then
+            echo "a secret reached the image log"
+            exit 1
+          fi
+      - name: Container logs
+        if: failure()
+        run: docker compose logs --no-color
+      - name: Stop the stack
+        if: always()
+        run: docker compose down --volumes

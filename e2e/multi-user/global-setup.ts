@@ -1,0 +1,33 @@
+import { ACCOUNTS } from "./fixture/accounts.ts";
+import {
+  account,
+  anonymous,
+  login,
+  saveSessions,
+  type ActorKey,
+} from "./support.ts";
+
+// Runs once before the specs: the super-admin signs in (the CRM creates its
+// row from configuration), adopts the two Stalwart accounts through
+// Administration, then each account signs in. The image keeps one session per
+// user, so these cookies are the ones every spec file uses.
+export default async function globalSetup(): Promise<void> {
+  const health = await anonymous.get("/healthz");
+  if (health.status !== 200) {
+    throw new Error(
+      `the image is not healthy: /healthz answered ${health.status}`,
+    );
+  }
+  const root = await login(account("root"));
+  const adopt = await root.post("/api/admin/accounts/adopt", {
+    accountIds: ACCOUNTS.filter((a) => a.key !== "root").map((a) => a.id),
+  });
+  if (adopt.status !== 200) {
+    throw new Error(`adopting the accounts answered ${adopt.status}`);
+  }
+  const cookies = { root: root.cookie! } as Record<ActorKey, string>;
+  for (const who of ACCOUNTS.filter((a) => a.key !== "root")) {
+    cookies[who.key] = (await login(who)).cookie!;
+  }
+  saveSessions(cookies);
+}
