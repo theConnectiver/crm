@@ -285,6 +285,7 @@ describe("authorization matrix: contacts module (CT1)", () => {
     expect(doc.paths["/api/{entity}"].get).toBeDefined();
     expect(doc.paths["/api/{entity}/{id}"].patch).toBeDefined();
   });
+});
 
 describe("authorization matrix: calendar (CA1)", () => {
   let cal: Awaited<ReturnType<typeof makeCalendarApp>> | undefined;
