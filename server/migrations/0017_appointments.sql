@@ -5,7 +5,7 @@
 
 create table appointments (
     uid text primary key,
-    organizer_account_id text not null references users(stalwart_account_id),
+    organizer_account_id text not null references users(stalwart_account_id) on delete cascade,
     contact_id integer references contact_refs(id) on delete set null,
     deal_id integer references deals(id) on delete set null,
     resource_href text not null,
