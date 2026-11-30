@@ -2,10 +2,11 @@ import { useState } from "react";
 import { useTranslate } from "ra-core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 
 import { useAdminApi } from "./adminApi";
 import { useAccountsApi, type AdminAccount } from "./accountsApi";
+import { formatBytes } from "./serverFormat";
+import { TextField, SelectField } from "./serverUi";
 
 /** Same minimum as the server (access-control review). */
 const MIN_PASSWORD = 15;
@@ -76,6 +77,16 @@ const AccountRow = ({ account }: { account: AdminAccount }) => {
             ]
               .filter(Boolean)
               .join(" · ")}
+          </div>
+          <div className="text-xs text-muted-foreground">
+            {account.quotaBytes
+              ? translate("crm.server.accounts.usage_of", {
+                  used: formatBytes(account.usedBytes),
+                  quota: formatBytes(account.quotaBytes),
+                })
+              : translate("crm.server.accounts.usage", {
+                  used: formatBytes(account.usedBytes),
+                })}
           </div>
         </div>
         <div className="flex items-center gap-1">
@@ -152,7 +163,7 @@ const AccountRow = ({ account }: { account: AdminAccount }) => {
         >
           <label className="flex flex-col gap-1 text-sm">
             {translate("crm.admin.accounts.new_password")}
-            <Input
+            <TextField
               type="password"
               autoComplete="new-password"
               value={password}
@@ -263,12 +274,11 @@ export const AccountsPanel = () => {
       >
         <label className="flex flex-col gap-1 text-sm">
           {translate("crm.admin.accounts.name")}
-          <Input value={name} onChange={(e) => setName(e.target.value)} />
+          <TextField value={name} onChange={(e) => setName(e.target.value)} />
         </label>
         <label className="flex flex-col gap-1 text-sm">
           {translate("crm.admin.accounts.domain")}
-          <select
-            className="h-9 rounded-md bg-transparent px-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          <SelectField
             value={chosenDomain}
             onChange={(e) => setDomainId(e.target.value)}
           >
@@ -277,11 +287,11 @@ export const AccountsPanel = () => {
                 {d.name}
               </option>
             ))}
-          </select>
+          </SelectField>
         </label>
         <label className="flex flex-col gap-1 text-sm">
           {translate("crm.admin.accounts.quota")}
-          <Input
+          <TextField
             type="number"
             min="0"
             value={quota}
@@ -290,7 +300,7 @@ export const AccountsPanel = () => {
         </label>
         <label className="flex flex-col gap-1 text-sm">
           {translate("crm.admin.accounts.initial_password")}
-          <Input
+          <TextField
             type="password"
             autoComplete="new-password"
             value={password}
