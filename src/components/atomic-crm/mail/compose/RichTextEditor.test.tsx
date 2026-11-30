@@ -54,6 +54,28 @@ describe("RichTextEditor", () => {
     expect(surfaceElement().querySelector("*")).toBeNull();
   });
 
+  it("keeps only the text of HTML pasted into the message", async () => {
+    renderEditor();
+    await page.getByRole("textbox", { name: "Message" }).click();
+
+    surfaceElement().dispatchEvent(
+      new InputEvent("beforeinput", {
+        inputType: "insertFromPaste",
+        dataTransfer: transferOf({
+          "text/html": HTML_FROM_A_PAGE,
+          "text/plain": "Hello link",
+        }),
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+
+    await expect
+      .element(page.getByRole("textbox", { name: "Message" }))
+      .toHaveTextContent("Hello link");
+    expect(surfaceElement().querySelector("*")).toBeNull();
+  });
+
   it("keeps only the text of HTML inserted by a drop the browser reports as input", async () => {
     renderEditor();
     await page.getByRole("textbox", { name: "Message" }).click();

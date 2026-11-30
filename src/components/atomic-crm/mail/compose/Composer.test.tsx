@@ -311,6 +311,19 @@ describe("attachments", () => {
     ]);
   });
 
+  it("shows the size of a file under 1 MB in kilobytes", async () => {
+    const { api } = fakeApi();
+    await open(api);
+
+    await userEvent.upload(
+      page.getByTestId("attachment-input"),
+      file("note.txt", 300 * 1024),
+    );
+
+    await expect.element(page.getByText(/note\.txt/)).toBeVisible();
+    await expect.element(page.getByText("(300 Ko)")).toBeVisible();
+  });
+
   it("refuses a file over the limit with a clear message, without uploading it", async () => {
     const upload = vi.fn();
     const { api } = fakeApi({ upload });
