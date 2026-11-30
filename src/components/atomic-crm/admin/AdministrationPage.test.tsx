@@ -1,0 +1,173 @@
+import { render } from "vitest-browser-react";
+import { page } from "vitest/browser";
+import { StoryWrapper } from "@/test/StoryWrapper";
+import type { Db } from "../providers/fakerest/dataGenerator/types";
+import Header from "../layout/Header";
+import {
+  AdminApiContext,
+  type AdminApi,
+  type AdminDomain,
+  type DkimKey,
+} from "./adminApi";
+import { AdministrationPage } from "./AdministrationPage";
+
+const data = {
+  users: [
+    { id: 1, email: "root@example.test", role: "super-admin" },
+    { id: 2, email: "bob@example.test", role: "user" },
+  ],
+} as unknown as Partial<Db>;
+
+const signedInAs = (email: string) => ({
+  getIdentity: async () => ({ id: email, fullName: email }),
+});
+
+/** An in-memory stand-in for the server routes: the real ones are tested in server/test. */
+const fakeApi = (): AdminApi & { deleted: string[] } => {
+  let domains: AdminDomain[] = [
+    {
+      id: "b",
+      name: "cosmohpi.com",
+      description: "Domaine principal",
+      enabled: true,
+      aliases: [],
+      createdAt: "2026-11-01T08:00:00Z",
+    },
+  ];
+  let keys: DkimKey[] = [];
+  const deleted: string[] = [];
+  return {
+    deleted,
+    listDomains: async () => domains,
+    createDomain: async ({ name, description }) => {
+      const domain = {
+        id: `n${domains.length}`,
+        name,
+        description: description ?? null,
+        enabled: true,
+        aliases: [],
+        createdAt: "2026-11-30T08:00:00Z",
+      };
+      domains = [...domains, domain];
+      return domain;
+    },
+    updateDomain: async (id, patch) => {
+      domains = domains.map((d) =>
+        d.id === id
+          ? {
+              ...d,
+              ...(patch.description !== undefined
+                ? { description: patch.description }
+                : {}),
+              ...(patch.enabled !== undefined
+                ? { enabled: patch.enabled }
+                : {}),
+            }
+          : d,
+      );
+      return domains.find((d) => d.id === id)!;
+    },
+    deleteDomain: async (id) => {
+      deleted.push(id);
+      domains = domains.filter((d) => d.id !== id);
+      return null;
+    },
+    listDkim: async (domainId) => keys.filter((k) => k.domainId === domainId),
+    createDkim: async (domainId, { algorithm, selector }) => {
+      const key: DkimKey = {
+        id: "k1",
+        domainId,
+        selector: selector ?? "auto",
+        algorithm:
+          algorithm === "rsa" ? "Dkim1RsaSha256" : "Dkim1Ed25519Sha256",
+        stage: "active",
+        createdAt: "2026-11-30T08:00:00Z",
+        dnsRecord: {
+          name: `${selector}._domainkey.cosmohpi.com.`,
+          type: "TXT",
+          value: "v=DKIM1; k=rsa; p=ABC",
+          text: `${selector}._domainkey.cosmohpi.com. IN TXT "v=DKIM1; k=rsa; p=ABC"`,
+        },
+      };
+      keys = [...keys, key];
+      return key;
+    },
+    deleteDkim: async (_domainId, keyId) => {
+      keys = keys.filter((k) => k.id !== keyId);
+      return null;
+    },
+  };
+};
+
+const Screen = ({ email, api }: { email: string; api: AdminApi }) => (
+  <StoryWrapper data={data} authProvider={signedInAs(email)}>
+    <AdminApiContext.Provider value={api}>
+      <Header />
+      <AdministrationPage />
+    </AdminApiContext.Provider>
+  </StoryWrapper>
+);
+
+describe("Administration module", () => {
+  it("shows the menu entry and the domains to the super-admin", async () => {
+    const screen = await render(
+      <Screen email="root@example.test" api={fakeApi()} />,
+    );
+    await expect
+      .element(screen.getByRole("link", { name: "Administration" }))
+      .toBeVisible();
+    await expect.element(screen.getByText("cosmohpi.com")).toBeVisible();
+  });
+
+  it("shows neither the menu entry nor the page to a plain user", async () => {
+    const screen = await render(
+      <Screen email="bob@example.test" api={fakeApi()} />,
+    );
+    await expect
+      .element(screen.getByRole("link", { name: "Contacts" }))
+      .toBeVisible();
+    await expect
+      .element(screen.getByRole("link", { name: "Administration" }))
+      .not.toBeInTheDocument();
+    await expect
+      .element(screen.getByRole("heading", { name: "Domains" }))
+      .not.toBeInTheDocument();
+  });
+
+  it("adds a domain to the list", async () => {
+    const screen = await render(
+      <Screen email="root@example.test" api={fakeApi()} />,
+    );
+    await page.getByLabelText("Domain name").fill("exemple.fr");
+    await page.getByRole("button", { name: "Add domain" }).click();
+    await expect.element(screen.getByText("exemple.fr")).toBeVisible();
+  });
+
+  it("generates a DKIM key and shows the DNS record to publish", async () => {
+    const screen = await render(
+      <Screen email="root@example.test" api={fakeApi()} />,
+    );
+    await page
+      .getByRole("button", { name: "DKIM keys of cosmohpi.com" })
+      .click();
+    await page.getByLabelText("Selector").fill("crm1");
+    await page.getByRole("button", { name: "Generate a key" }).click();
+    await expect
+      .element(
+        screen.getByText(
+          'crm1._domainkey.cosmohpi.com. IN TXT "v=DKIM1; k=rsa; p=ABC"',
+        ),
+      )
+      .toBeVisible();
+    await page.getByRole("button", { name: "Delete key crm1" }).click();
+    await expect.element(screen.getByText("No DKIM keys.")).toBeVisible();
+  });
+
+  it("deletes a domain with one click, without a confirmation screen", async () => {
+    const api = fakeApi();
+    const screen = await render(<Screen email="root@example.test" api={api} />);
+    await page.getByRole("button", { name: "Delete cosmohpi.com" }).click();
+    await expect.element(screen.getByText("No domains.")).toBeVisible();
+    expect(api.deleted).toEqual(["b"]);
+  });
+});

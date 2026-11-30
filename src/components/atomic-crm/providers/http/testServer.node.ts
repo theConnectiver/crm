@@ -15,7 +15,12 @@ const SESSION_COOKIE = "__Host-crm_session";
  * a fetch that behaves like a browser on the same origin: it keeps the
  * session cookie the server sets and sends Sec-Fetch-Site: same-origin.
  */
-export async function startTestServer(extraEnv: Record<string, string> = {}) {
+export async function startTestServer(
+  options: {
+    stalwartAdmin?: { url: string; key: string };
+    extraEnv?: Record<string, string>;
+  } = {},
+) {
   // The server refuses WAL mode on :memory:, so the database is a temp file.
   const dir = mkdtempSync(join(tmpdir(), "crm-http-provider-"));
   const config = loadConfig({
@@ -24,7 +29,13 @@ export async function startTestServer(extraEnv: Record<string, string> = {}) {
     SESSION_SECRET: "test-session-secret-0123456789abcdef",
     ATTACHMENTS_DIR: join(dir, "attachments"),
     ATTACHMENTS_MAX_BYTES: String(MAX_ATTACHMENT_BYTES),
-    ...extraEnv,
+    ...options.extraEnv,
+    ...(options.stalwartAdmin
+      ? {
+          STALWART_INTERNAL_URL: options.stalwartAdmin.url,
+          STALWART_ADMIN_KEY: options.stalwartAdmin.key,
+        }
+      : {}),
   });
   const db = openDatabase(config.databasePath);
   migrate(db);
@@ -52,6 +63,11 @@ export async function startTestServer(extraEnv: Record<string, string> = {}) {
   return {
     baseUrl,
     fetchImpl: browserFetch,
+    /** A session for another user, as a finished login would give. */
+    logInAs(email: string) {
+      const token = app.sessions.create({ subject: `sub-${email}`, email });
+      cookie = `${SESSION_COOKIE}=${token}`;
+    },
     /** Gives the "browser" a valid session, as a finished login would. */
     logIn(
       who: { subject: string; email: string } = {
@@ -63,11 +79,26 @@ export async function startTestServer(extraEnv: Record<string, string> = {}) {
       cookie = `${SESSION_COOKIE}=${token}`;
     },
     /** Contacts mirror Stalwart and are read-only in the API: tests seed one directly. */
-    seedContact: () =>
+    seedContact: (
+      card: {
+        firstName?: string;
+        lastName?: string;
+        email?: string;
+      } = {},
+    ) =>
       Number(
         db
-          .prepare("insert into contact_refs (stalwart_id) values (?)")
-          .run(`seed-${Math.random()}`).lastInsertRowid,
+          .prepare(
+            "insert into contact_refs (stalwart_id, first_name, last_name, email_jsonb) values (?, ?, ?, ?)",
+          )
+          .run(
+            `seed-${Math.random()}`,
+            card.firstName ?? null,
+            card.lastName ?? null,
+            card.email
+              ? JSON.stringify([{ email: card.email, type: "Work" }])
+              : null,
+          ).lastInsertRowid,
       ),
     /** A CRM user row, for tests of ownership (the session user is `admin@cosmohpi.com`). */
     seedUser: (email: string, role: "super-admin" | "user" = "user") =>

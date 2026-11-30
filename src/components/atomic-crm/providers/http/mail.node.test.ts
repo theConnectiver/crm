@@ -17,8 +17,7 @@ let api: ReturnType<typeof createMailApi>;
 beforeAll(async () => {
   mail = await startFakeMailServer();
   server = await startTestServer({
-    STALWART_INTERNAL_URL: mail.origin,
-    STALWART_ADMIN_KEY: mail.key,
+    stalwartAdmin: { url: mail.origin, key: mail.key },
   });
   server.seedUser("a");
   server.seedUser("b");

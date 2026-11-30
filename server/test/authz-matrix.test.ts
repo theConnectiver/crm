@@ -1,26 +1,34 @@
 import { afterEach, describe, expect, it } from "vitest";
 import type { FastifyInstance } from "fastify";
-import { isMintedActor } from "../src/auth/actor.ts";
 import { ALLOWLIST } from "../src/auth/allowlist.ts";
 import { SESSION_COOKIE } from "../src/auth/session.ts";
 import type { Db } from "../src/db/open.ts";
 import { makeCalendarApp } from "./calendar-helpers.ts";
 import { makeBareApp } from "./helpers.ts";
 import { startFakeMailServer } from "./fixtures/jmap-mail-server.ts";
+import { makePhonesApp } from "./phones-helpers.ts";
+import {
+  startFakeAdminServer,
+  type FakeAdminServer,
+} from "./fixtures/stalwart-admin-server.ts";
 
 // Authorization matrix. Each module parcel (ML1, CA1, CT1, AP1, AD1) extends
 // it with its own routes. Today: the routes that exist.
 
 let current: { app: FastifyInstance; db: Db } | undefined;
+let fake: FakeAdminServer | undefined;
 afterEach(async () => {
   await current?.app.close();
   current?.db.close();
   current = undefined;
+  await fake?.close();
+  fake = undefined;
 });
 
 async function setup() {
+  fake = await startFakeAdminServer();
   const { app, db } = await makeBareApp(
-    {},
+    { STALWART_INTERNAL_URL: fake.origin, STALWART_ADMIN_KEY: fake.key },
     { requestsPerMinute: 10_000, authFailuresPerMinute: 10_000 },
   );
   current = { app, db };
@@ -35,17 +43,8 @@ async function setup() {
   const a = addUser("a", "user");
   const b = addUser("b", "user");
   const root = addUser("root", "super-admin");
-  let seen: unknown;
-  app.get(
-    "/api/admin/probe",
-    { config: { policy: "super-admin" } },
-    async (request) => {
-      seen = request.actor;
-      return { role: request.actor?.role ?? null };
-    },
-  );
   await app.ready();
-  return { app, a, b, root, actor: () => seen };
+  return { app, a, b, root, fake: fake! };
 }
 
 describe("authorization matrix", () => {
@@ -66,6 +65,9 @@ describe("authorization matrix", () => {
     expect(checked).toContain("POST /auth/logout");
     expect(checked).toContain("GET /auth/session");
     expect(checked).toContain("GET /auth/tokens");
+    expect(checked).toContain("GET /api/admin/domains");
+    expect(checked).toContain("DELETE /api/admin/domains/:id");
+    expect(checked).toContain("POST /api/admin/domains/:id/dkim");
   });
 
   it("serves the allowlisted routes without credentials", async () => {
@@ -94,23 +96,61 @@ describe("authorization matrix", () => {
     expect((await as(b)).statusCode).toBe(200);
   });
 
-  it("refuses a user on an administration route (403) and lets the super-admin in (200)", async () => {
-    const { app, a, root, actor } = await setup();
-    const call = (headers: Record<string, string>) =>
-      app.inject({ url: "/api/admin/probe", headers });
-    expect((await call(a.headers)).statusCode).toBe(403);
-    expect(actor()).toBeUndefined();
-    const ok = await call(root.headers);
-    expect(ok.statusCode).toBe(200);
-    expect(ok.json()).toEqual({ role: "super-admin" });
-    expect(isMintedActor(actor())).toBe(true);
+  // Every administration route of AD1, with a body where it takes one.
+  const SAME_ORIGIN = {
+    origin: "http://localhost:80",
+    "sec-fetch-site": "same-origin",
+  };
+  // In this order: the DKIM key created by the POST is the next fixture id (n101).
+  const ADMIN_ROUTES = [
+    ["GET", "/api/admin/domains"],
+    ["POST", "/api/admin/domains", { name: "new.example" }],
+    ["GET", "/api/admin/domains/b"],
+    ["PATCH", "/api/admin/domains/b", { enabled: false }],
+    ["POST", "/api/admin/domains/b/dkim", { algorithm: "rsa" }],
+    ["GET", "/api/admin/domains/b/dkim"],
+    ["GET", "/api/admin/domains/b/dkim/n101"],
+    ["DELETE", "/api/admin/domains/b/dkim/n101"],
+    ["DELETE", "/api/admin/domains/b"],
+  ] as const;
+
+  it("refuses a user on every administration route (403) and reaches Stalwart for none of them", async () => {
+    const { app, a, b, fake } = await setup();
+    for (const who of [a, b]) {
+      for (const [method, url, payload] of ADMIN_ROUTES) {
+        const res = await app.inject({
+          method,
+          url,
+          headers: { ...who.headers, ...SAME_ORIGIN },
+          payload,
+        });
+        expect(res.statusCode, `${method} ${url}`).toBe(403);
+      }
+    }
+    expect(fake.requests).toEqual([]);
+  });
+
+  it("lets the super-admin through on every administration route (2xx)", async () => {
+    const { app, root, fake } = await setup();
+    for (const [method, url, payload] of ADMIN_ROUTES) {
+      const res = await app.inject({
+        method,
+        url,
+        headers: { ...root.headers, ...SAME_ORIGIN },
+        payload,
+      });
+      expect(res.statusCode, `${method} ${url}`).toBeLessThan(300);
+    }
+    // Stalwart was called with the administration key, by the CRM, for the super-admin.
+    expect(fake.requests.length).toBeGreaterThan(0);
+    expect(fake.authFailures).toBe(0);
   });
 
   it("refuses an API token on a session-only or administration route", async () => {
     const { app } = await setup();
     const { token } = app.tokens.create("t", "write");
     const headers = { authorization: `Bearer ${token}` };
-    for (const url of ["/auth/session", "/auth/tokens", "/api/admin/probe"]) {
+    for (const url of ["/auth/session", "/auth/tokens", "/api/admin/domains"]) {
       expect((await app.inject({ url, headers })).statusCode, url).toBe(401);
     }
     expect(
@@ -188,6 +228,103 @@ describe("authorization matrix", () => {
         url,
       ).toBe(200);
     }
+  });
+});
+
+describe("authorization matrix: contacts module (CT1)", () => {
+  // Contacts are one shared address book (PRD D4, D5): any signed-in user reads
+  // and edits the same cards, so there is no user-against-user refusal here.
+  const routes = [
+    ["GET", "/api/contacts"],
+    ["GET", "/api/contacts/1"],
+    ["PATCH", "/api/contacts/1"],
+  ] as const;
+  const sameOrigin = {
+    origin: "http://localhost:80",
+    "sec-fetch-site": "same-origin",
+  };
+
+  it("answers 401 without a session on every contacts route", async () => {
+    const { app } = await setup();
+    for (const [method, url] of routes) {
+      const res = await app.inject({
+        method,
+        url,
+        headers: sameOrigin,
+        payload: method === "PATCH" ? { organization_id: null } : undefined,
+      });
+      expect(res.statusCode, `${method} ${url}`).toBe(401);
+    }
+  });
+
+  it("serves the same card to user A, user B and the super-admin, and lets any of them edit it", async () => {
+    const { app, a, b, root } = await setup();
+    current!.db
+      .prepare(
+        "insert into contact_refs (id, stalwart_id, first_name) values (1, 'c1', 'Ada')",
+      )
+      .run();
+    for (const who of [a, b, root]) {
+      const read = await app.inject({
+        url: "/api/contacts/1",
+        headers: who.headers,
+      });
+      expect(read.statusCode, who.email).toBe(200);
+      expect(read.json()).toMatchObject({ first_name: "Ada" });
+      const edit = await app.inject({
+        method: "PATCH",
+        url: "/api/contacts/1",
+        headers: { ...who.headers, ...sameOrigin },
+        payload: { owner_id: null },
+      });
+      expect(edit.statusCode, who.email).toBe(200);
+    }
+  });
+
+  it("answers 404 for a contact id that does not exist", async () => {
+    const { app, a } = await setup();
+    const read = await app.inject({
+      url: "/api/contacts/999",
+      headers: a.headers,
+    });
+    expect(read.statusCode).toBe(404);
+    const edit = await app.inject({
+      method: "PATCH",
+      url: "/api/contacts/999",
+      headers: { ...a.headers, ...sameOrigin },
+      payload: { owner_id: null },
+    });
+    expect(edit.statusCode).toBe(404);
+  });
+
+  it("refuses to PATCH a field that is not editable (first_name)", async () => {
+    const { app, a } = await setup();
+    current!.db
+      .prepare(
+        "insert into contact_refs (id, stalwart_id, first_name) values (1, 'c1', 'Ada')",
+      )
+      .run();
+    const edit = await app.inject({
+      method: "PATCH",
+      url: "/api/contacts/1",
+      headers: { ...a.headers, ...sameOrigin },
+      payload: { first_name: "Grace" },
+    });
+    expect(edit.statusCode).toBe(405);
+    const read = await app.inject({
+      url: "/api/contacts/1",
+      headers: a.headers,
+    });
+    expect(read.json()).toMatchObject({ first_name: "Ada" });
+  });
+
+  it("describes the contacts routes in OpenAPI", async () => {
+    const { app, a } = await setup();
+    const doc = (
+      await app.inject({ url: "/openapi.json", headers: a.headers })
+    ).json();
+    expect(doc.paths["/api/{entity}"].get).toBeDefined();
+    expect(doc.paths["/api/{entity}/{id}"].patch).toBeDefined();
   });
 });
 
@@ -504,5 +641,140 @@ describe("authorization matrix: mail routes (ML1)", () => {
       .map(({ method, url }) => `${method} ${url}`);
     expect(registered).toEqual(["GET /api/mail/accounts/:accountId/mailboxes"]);
     await server.close();
+  });
+});
+
+describe("authorization matrix: app passwords (AP1)", () => {
+  let phones: Awaited<ReturnType<typeof makePhonesApp>> | undefined;
+  afterEach(async () => {
+    await phones?.close();
+    phones = undefined;
+  });
+
+  type Probe = {
+    method: "GET" | "POST" | "DELETE";
+    url: string;
+    payload?: object;
+  };
+  const routes = (acc: string): Probe[] => [
+    { method: "GET", url: `/api/phones/app-passwords/${acc}` },
+    {
+      method: "POST",
+      url: `/api/phones/app-passwords/${acc}`,
+      payload: { description: "Probe" },
+    },
+    { method: "DELETE", url: `/api/phones/app-passwords/${acc}/p1` },
+  ];
+
+  it("lists every app password route in the test, so a new one cannot slip by", async () => {
+    phones = await makePhonesApp();
+    const registered = phones.app.routeTable
+      .filter(
+        ({ url, method }) =>
+          method !== "HEAD" && url.startsWith("/api/phones/app-passwords/"),
+      )
+      .map(({ method, url }) => `${method} ${url}`)
+      .sort();
+    const tested = routes(":accountId")
+      .map(
+        ({ method, url }) => `${method} ${url.replace("/p1", "/:passwordId")}`,
+      )
+      .sort();
+    expect(tested).toEqual(registered);
+  });
+
+  it("answers 401 without a session on every app password route", async () => {
+    phones = await makePhonesApp();
+    for (const { method, url, payload } of [
+      ...routes("acc-a"),
+      { method: "GET" as const, url: "/api/phones/account" },
+    ]) {
+      const res = await phones.app.inject({ method, url, payload });
+      expect(res.statusCode, `${method} ${url}`).toBe(401);
+    }
+  });
+
+  it("answers 403 to user A on B's account and to B on A's, without reaching Stalwart", async () => {
+    phones = await makePhonesApp();
+    const { app, a, b, server } = phones;
+    const before = server.requests.length;
+    for (const [who, other] of [
+      [a, "acc-b"],
+      [b, "acc-a"],
+    ] as const) {
+      for (const { method, url, payload } of routes(other)) {
+        const res = await app.inject({
+          method,
+          url,
+          headers: who.headers,
+          payload,
+        });
+        expect(res.statusCode, `${method} ${url}`).toBe(403);
+      }
+    }
+    expect(server.requests.length).toBe(before);
+  });
+
+  it("lets the super-admin reach any account (200 or 201, 204 on delete)", async () => {
+    phones = await makePhonesApp();
+    const { app, a, root } = phones;
+    const [get, post] = routes(a.accountId);
+    expect(
+      (await app.inject({ ...get!, headers: root.headers })).statusCode,
+    ).toBe(200);
+    const made = await app.inject({ ...post!, headers: root.headers });
+    expect(made.statusCode).toBe(201);
+    const del = await app.inject({
+      method: "DELETE",
+      url: `/api/phones/app-passwords/${a.accountId}/${made.json().id}`,
+      headers: root.headers,
+    });
+    expect(del.statusCode).toBe(204);
+  });
+  it("refuses look-alike forms of B's account id (case, %2D, trailing slash, duplicated parameter) without reaching Stalwart for users", async () => {
+    phones = await makePhonesApp();
+    const { app, a, b, root, server } = phones;
+    const before = server.requests.length;
+    const forms = [
+      "ACC-B",
+      "acc%2Db",
+      "acc-b/",
+      "acc-b%2F",
+      "acc-b?accountId=acc-a",
+      "acc-b/..%2Facc-a",
+    ];
+    for (const form of forms) {
+      for (const { method, url, payload } of routes(form)) {
+        const res = await app.inject({
+          method,
+          url,
+          headers: a.headers,
+          payload,
+        });
+        expect([403, 404], `${method} ${url}`).toContain(res.statusCode);
+        expect(res.statusCode, `${method} ${url}`).not.toBeLessThan(400);
+      }
+    }
+    expect(server.requests.length).toBe(before);
+
+    // The super-admin may address any account (god mode, ADR-010), but a
+    // look-alike id (the decoded `%2D` form is B itself, so it is left out) is just
+    // another unknown account: it never reaches B's data.
+    for (const form of ["ACC-B"]) {
+      for (const { method, url, payload } of routes(form)) {
+        const res = await app.inject({
+          method,
+          url,
+          headers: root.headers,
+          payload,
+        });
+        expect([200, 201, 404], `${method} ${url}`).toContain(res.statusCode);
+      }
+    }
+    const theirs = await app.inject({
+      url: `/api/phones/app-passwords/${b.accountId}`,
+      headers: b.headers,
+    });
+    expect(theirs.json()).toEqual([]);
   });
 });
