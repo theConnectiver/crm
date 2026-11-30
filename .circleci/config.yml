@@ -49,7 +49,7 @@ jobs:
           fi
       # The provider tests start the server app from server/.
       - run: |
-          if node scripts/ci/affected.ts has root.related; then
+          if node scripts/ci/affected.ts has root.tests; then
             npm ci --prefix server
           fi
       - save_cache:
@@ -72,7 +72,7 @@ jobs:
       # .github/workflows/check.yml. --with-deps adds the system libraries the
       # slim Node image lacks.
       - run: |
-          if node scripts/ci/affected.ts has root.related; then
+          if node scripts/ci/affected.ts has root.tests; then
             npx playwright install --with-deps chromium-headless-shell
           fi
       - save_cache:
@@ -84,6 +84,9 @@ jobs:
       - run: |
           if node scripts/ci/affected.ts has root.related; then
             node scripts/ci/affected.ts list root.related | CI=1 xargs -d '\n' npx vitest related --run --passWithNoTests --config vitest.config.ts --project app --project provider --project claude --project scripts
+          fi
+          if node scripts/ci/affected.ts has root.providerAll; then
+            CI=1 npx vitest run --config vitest.config.ts --project provider
           fi
       - run: |
           if node scripts/ci/affected.ts has root.build; then
@@ -123,6 +126,9 @@ jobs:
           command: |
             if node ../scripts/ci/affected.ts has server.related --plan ../affected-plan.json; then
               node ../scripts/ci/affected.ts list server.related --plan ../affected-plan.json | xargs -d '\n' npx vitest related --run --passWithNoTests
+            fi
+            if node ../scripts/ci/affected.ts has server.all --plan ../affected-plan.json; then
+              npx vitest run
             fi
           working_directory: server
 

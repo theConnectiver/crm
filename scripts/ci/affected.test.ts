@@ -13,6 +13,10 @@ import {
   type Change,
 } from "./affected.ts";
 
+// The message must tell that moving cases to a new file does not pass the gate.
+const NO_MOVE =
+  "moving cases to a new file in the same push still fails the gate (no test may be removed)";
+
 const modified = (...paths: string[]): Change[] =>
   paths.map((path) => ({ status: "M", path }));
 
@@ -48,16 +52,84 @@ describe("selectChecks", () => {
 
     expect(plan.server.related).toEqual(["src/auth/session.ts"]);
     expect(plan.server.typecheck).toBe(true);
-    expect(plan.root.related).toEqual([]);
+    // The server source is passed to the root related run so the provider tests
+    // that import it run; no front file, hence no `app` project test.
+    expect(plan.root.related).toEqual(["server/src/auth/session.ts"]);
     expect(plan.root.typecheck).toBe(false);
     expect(plan.root.build).toBe(false);
     expect(plan.root.lint).toEqual([]);
   });
 
+  it("passes a modified server source, but not a server test, to the root related run", () => {
+    const plan = selectChecks(
+      modified("server/src/auth/session.ts", "server/test/auth.test.ts"),
+    );
+
+    expect(plan.root.related).toEqual(["server/src/auth/session.ts"]);
+    expect(plan.root.tests).toBe(true);
+    expect(plan.server.related).toEqual([
+      "src/auth/session.ts",
+      "test/auth.test.ts",
+    ]);
+  });
+
+  it("keeps a server lockfile or config change out of the root related run", () => {
+    const plan = selectChecks(
+      modified("server/package-lock.json", "server/tsconfig.json"),
+    );
+
+    expect(plan.root.related).toEqual([]);
+    expect(plan.root.tests).toBe(false);
+  });
+
+  it("runs the whole provider project and the whole server suite for a migration change", () => {
+    const plan = selectChecks(modified("server/migrations/0007_mail.sql"));
+
+    expect(plan.root.providerAll).toBe(true);
+    expect(plan.root.tests).toBe(true);
+    expect(plan.root.related).toEqual([]);
+    expect(plan.server.all).toBe(true);
+    expect(plan.server.related).toEqual([]);
+    expect(hasWork(plan, "root")).toBe(true);
+    expect(hasWork(plan, "server")).toBe(true);
+  });
+
+  it("does not run the whole suites for an ordinary server change", () => {
+    const plan = selectChecks(modified("server/src/a.ts"));
+
+    expect(plan.root.providerAll).toBe(false);
+    expect(plan.server.all).toBe(false);
+  });
+
+  it.each([".circleci/config.yml", "scripts/ci/affected.ts"])(
+    "adds the CI test files to the root related run for a change in %s",
+    (path) => {
+      const plan = selectChecks(modified(path), {
+        ciTests: ["scripts/ci/affected.test.ts", "scripts/ci/ciConfig.test.ts"],
+      });
+
+      expect(plan.root.related).toEqual(
+        expect.arrayContaining([
+          "scripts/ci/affected.test.ts",
+          "scripts/ci/ciConfig.test.ts",
+        ]),
+      );
+      expect(plan.root.tests).toBe(true);
+    },
+  );
+
+  it("does not add the CI test files for an unrelated change", () => {
+    const plan = selectChecks(modified("src/a.ts"), {
+      ciTests: ["scripts/ci/ciConfig.test.ts"],
+    });
+
+    expect(plan.root.related).toEqual(["src/a.ts"]);
+  });
+
   it("runs no server check when only the front changed", () => {
     const plan = selectChecks(modified("src/components/atomic-crm/App.tsx"));
 
-    expect(plan.server).toEqual({ typecheck: false, related: [] });
+    expect(plan.server).toEqual({ all: false, typecheck: false, related: [] });
   });
 
   it("selects nothing, and the gate stays green, for a documentation change", () => {
@@ -91,7 +163,7 @@ describe("selectChecks", () => {
   it("runs the server typecheck only for a server lockfile change", () => {
     const plan = selectChecks(modified("server/package-lock.json"));
 
-    expect(plan.server).toEqual({ typecheck: true, related: [] });
+    expect(plan.server).toEqual({ all: false, typecheck: true, related: [] });
     expect(plan.root.typecheck).toBe(false);
     expect(plan.root.build).toBe(false);
   });
@@ -146,7 +218,23 @@ describe("findWeakenedTests", () => {
       { change: { status: "D", path: "src/a.test.ts" }, before: cases(2) },
     ]);
 
-    expect(violations).toEqual(["src/a.test.ts: test file removed"]);
+    expect(violations).toEqual([
+      `src/a.test.ts: test file removed; ${NO_MOVE}`,
+    ]);
+  });
+
+  it("says that moving cases to a new file in the same push still fails the gate", () => {
+    const violations = findWeakenedTests([
+      {
+        change: { status: "M", path: "src/a.test.ts" },
+        before: cases(3),
+        after: cases(1),
+      },
+      { change: { status: "A", path: "src/b.test.ts" }, after: cases(2) },
+    ]);
+
+    expect(violations).toHaveLength(1);
+    expect(violations[0]).toContain("moving cases to a new file");
   });
 
   it("fails the gate when a test file loses test cases", () => {
@@ -159,7 +247,7 @@ describe("findWeakenedTests", () => {
     ]);
 
     expect(violations).toEqual([
-      "server/test/auth.test.ts: test cases reduced from 3 to 2",
+      `server/test/auth.test.ts: test cases reduced from 3 to 2; ${NO_MOVE}`,
     ]);
   });
 
@@ -343,7 +431,7 @@ describe("planFromGit", () => {
     const plan = planFromGit(undefined);
 
     expect(plan.violations).toEqual([
-      "src/a.test.ts: test cases reduced from 2 to 1",
+      `src/a.test.ts: test cases reduced from 2 to 1; ${NO_MOVE}`,
     ]);
   });
 
@@ -352,7 +440,7 @@ describe("planFromGit", () => {
     commit("delete test");
 
     expect(planFromGit(undefined).violations).toEqual([
-      "src/a.test.ts: test file removed",
+      `src/a.test.ts: test file removed; ${NO_MOVE}`,
     ]);
   });
 });

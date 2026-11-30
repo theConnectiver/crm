@@ -105,10 +105,22 @@ describe("CircleCI light lane configuration", () => {
       "--project claude",
       "--project scripts",
       "npm run build",
-      "npx vitest related --run",
     ]) {
       expect(active).toContain(command);
     }
+  });
+
+  it("runs vitest related in the root job and in the server job itself", () => {
+    const rootJob = active.slice(
+      active.indexOf("\n  root:"),
+      active.indexOf("\n  server:"),
+    );
+    const serverJob = active.slice(
+      active.indexOf("\n  server:"),
+      active.indexOf("\nworkflows:"),
+    );
+    expect(rootJob).toContain("npx vitest related --run");
+    expect(serverJob).toContain("npx vitest related --run");
   });
 
   it("keys the caches on the lockfiles", () => {
@@ -154,7 +166,23 @@ describe("CircleCI light lane configuration", () => {
   });
 
   it("never runs the whole unit suite", () => {
-    expect(active).not.toMatch(/vitest run\b(?! *--passWithNoTests)/);
+    // A bare `vitest run` / `vitest --run` (no `related`) is a whole run. Only
+    // the two guarded ones are allowed: the provider project and the server
+    // suite, both for a change in server/migrations/.
+    const wholeRuns = active
+      .split("\n")
+      .map((line) => line.trim())
+      .filter((line) => /\bvitest\s+(?:run\b|--run\b)/.test(line));
+    expect(wholeRuns).toEqual([
+      "CI=1 npx vitest run --config vitest.config.ts --project provider",
+      "npx vitest run",
+    ]);
+    expect(active).toContain(
+      "affected.ts has root.providerAll; then\n            CI=1 npx vitest run",
+    );
+    expect(active).toContain(
+      "affected.ts has server.all --plan ../affected-plan.json; then\n              npx vitest run",
+    );
     expect(active).not.toMatch(/^\s*(- run: )?npm test\s*$/m);
   });
 });

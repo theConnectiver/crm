@@ -11,12 +11,19 @@
 //   - lockfile or configuration change: typecheck and build, never the suite;
 //   - modified test files plus the tests importing a modified source file
 //     (the CI runs `vitest related` on the files listed under `related`);
+//   - a modified server source file is also passed to the root `vitest related`
+//     (the provider tests import the server app); the `app` project runs no
+//     test for a server-only change. A change in server/migrations/ (read by
+//     fs, not imported) runs the whole provider project and the whole server
+//     suite;
+//   - a change under .circleci/ or scripts/ci/ adds scripts/ci/*.test.ts to
+//     the root related run;
 //   - server tests only when server/ changed;
 //   - a test file removed, or with fewer test cases, or with newly disabled
 //     cases, fails the gate (no test weakened).
 
 import { execFileSync } from "node:child_process";
-import { readFileSync, writeFileSync } from "node:fs";
+import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 
 export type Status = "A" | "M" | "D" | "R" | "C" | "T";
 export type Change = { status: Status; path: string; oldPath?: string };
@@ -32,12 +39,18 @@ export type Plan = {
     typecheck: boolean;
     // Files for `vitest related` at the repository root.
     related: string[];
+    // Run the whole `provider` project (server/migrations/ changed).
+    providerAll: boolean;
+    // True when any root test runs: related files or the whole provider project.
+    tests: boolean;
     build: boolean;
   };
   server: {
     typecheck: boolean;
     // Files for `vitest related` run from server/, relative to server/.
     related: string[];
+    // Run the whole server suite (server/migrations/ changed).
+    all: boolean;
   };
 };
 
@@ -67,6 +80,9 @@ const SERVER_CONFIG = [
   /^server\/vitest[^/]*\.config\.[cm]?[jt]s$/,
 ];
 
+const SERVER_MIGRATIONS = /^server\/migrations\//;
+const CI_FILES = /^(\.circleci\/|scripts\/ci\/)/;
+
 const APP_SURFACE = [/^src\//, /^public\//, /^index\.html$/];
 const TEST_FILE = /\.(test|spec)\.[cm]?[jt]sx?$/;
 const LINTABLE = /\.(mjs|ts|tsx)$/;
@@ -95,6 +111,10 @@ export const parseNameStatus = (output: string): Change[] => {
   return changes;
 };
 
+const NO_MOVE =
+  "moving cases to a new file in the same push still fails the gate (no test may be removed)";
+
+// Limitation: a table row of it.each / test.each is not counted as a case.
 const TEST_CASE = /^\s*(?:it|test)(?:\.\w+)*\s*\(/;
 const DISABLED_CASE =
   /^\s*(?:(?:it|test|describe)\.(?:skip|todo|fixme)\b|x(?:it|describe)\s*\()/;
@@ -113,7 +133,7 @@ export const findWeakenedTests = (versions: TestVersions[]): string[] => {
       continue;
     }
     if (change.status === "D") {
-      violations.push(`${origin}: test file removed`);
+      violations.push(`${origin}: test file removed; ${NO_MOVE}`);
     } else if (!isTestFile(change.path)) {
       violations.push(`${origin}: test file renamed to a non-test file`);
     } else if (before !== undefined && after !== undefined) {
@@ -121,7 +141,7 @@ export const findWeakenedTests = (versions: TestVersions[]): string[] => {
       const casesAfter = countLines(after, TEST_CASE);
       if (casesAfter < casesBefore) {
         violations.push(
-          `${change.path}: test cases reduced from ${casesBefore} to ${casesAfter}`,
+          `${change.path}: test cases reduced from ${casesBefore} to ${casesAfter}; ${NO_MOVE}`,
         );
       }
       const disabledBefore = countLines(before, DISABLED_CASE);
@@ -138,7 +158,7 @@ export const findWeakenedTests = (versions: TestVersions[]): string[] => {
 
 export const selectChecks = (
   changes: Change[],
-  options: { base?: string; violations?: string[] } = {},
+  options: { base?: string; violations?: string[]; ciTests?: string[] } = {},
 ): Plan => {
   const live = changes.filter((change) => change.status !== "D");
   const livePaths = live.map((change) => change.path);
@@ -150,6 +170,24 @@ export const selectChecks = (
   const root = relevant.filter((path) => !path.startsWith("server/"));
   const rootConfig = root.filter((path) => matches(ROOT_CONFIG, path));
   const rootCode = root.filter((path) => !matches(ROOT_CONFIG, path));
+
+  const migrations = server.some((path) => SERVER_MIGRATIONS.test(path));
+  // Server sources the root provider tests may import (not tests, not data).
+  const serverSources = serverCode.filter(
+    (path) =>
+      livePaths.includes(path) &&
+      !isTestFile(path) &&
+      !SERVER_MIGRATIONS.test(path) &&
+      !path.startsWith("server/test/"),
+  );
+  const ciTests = touched.some((path) => CI_FILES.test(path))
+    ? (options.ciTests ?? [])
+    : [];
+  const rootRelated = unique([
+    ...rootCode.filter((path) => livePaths.includes(path)),
+    ...serverSources,
+    ...ciTests,
+  ]);
 
   const buildsApp =
     rootConfig.length > 0 ||
@@ -165,13 +203,18 @@ export const selectChecks = (
         (path) => livePaths.includes(path) && LINTABLE.test(path),
       ),
       typecheck: buildsApp,
-      related: rootCode.filter((path) => livePaths.includes(path)),
+      related: rootRelated,
+      providerAll: migrations,
+      tests: rootRelated.length > 0 || migrations,
       build: buildsApp,
     },
     server: {
+      all: migrations,
       typecheck: server.length > 0,
       related: serverCode
-        .filter((path) => livePaths.includes(path))
+        .filter(
+          (path) => livePaths.includes(path) && !SERVER_MIGRATIONS.test(path),
+        )
         .map((path) => path.slice("server/".length)),
     },
   };
@@ -183,9 +226,10 @@ export const hasWork = (plan: Plan, scope?: "root" | "server") => {
     plan.root.registry ||
     plan.root.lint.length > 0 ||
     plan.root.typecheck ||
-    plan.root.related.length > 0 ||
+    plan.root.tests ||
     plan.root.build;
-  const server = plan.server.typecheck || plan.server.related.length > 0;
+  const server =
+    plan.server.typecheck || plan.server.related.length > 0 || plan.server.all;
   return scope === "root" ? root : scope === "server" ? server : root || server;
 };
 
@@ -228,6 +272,17 @@ const show = (revision: string, path: string): string | undefined => {
   }
 };
 
+const listCiTests = (): string[] => {
+  try {
+    return readdirSync("scripts/ci")
+      .filter(isTestFile)
+      .sort()
+      .map((name) => `scripts/ci/${name}`);
+  } catch {
+    return [];
+  }
+};
+
 export const planFromGit = (candidate?: string): Plan => {
   const base = resolveBase(candidate);
   const changes = parseNameStatus(
@@ -243,6 +298,7 @@ export const planFromGit = (candidate?: string): Plan => {
   return selectChecks(changes, {
     base,
     violations: findWeakenedTests(versions),
+    ciTests: listCiTests(),
   });
 };
 
