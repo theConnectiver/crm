@@ -38,6 +38,9 @@ once, copy the `sub` from the `login refused` log line, then set it for real.
 | ------------------------ | ---------------------------------------- | ---------------------------------------------------------------- |
 | `STALWART_SERVICE_TOKEN` | for contact sync                         | Bearer token of the service account; never logged                |
 | `STALWART_URL`           | no (default `https://mail.cosmohpi.com`) | Base URL of Stalwart; its host must be in `EGRESS_ALLOWED_HOSTS` |
+| `STALWART_INTERNAL_URL`  | with the key                             | Internal address of Stalwart for the administration client (Docker name, private IP, loopback); a public host name is refused unless listed below |
+| `STALWART_ADMIN_KEY`     | with the URL                             | Stalwart administration API key (16 characters or more); never exported, logged or stored |
+| `STALWART_INTERNAL_ALLOW_PUBLIC_HOSTS` | no                         | Comma-separated public host names the internal URL may use (default none) |
 
 The client lives in `src/stalwart/` and sends every request through the egress
 guard. The JSContact mapping is described in `docs/stalwart-jscontact-mapping.md`.

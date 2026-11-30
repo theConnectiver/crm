@@ -1,0 +1,211 @@
+import http from "node:http";
+import type { AddressInfo } from "node:net";
+import {
+  accountFixture,
+  domainFixture,
+  queuedMessageFixture,
+} from "./stalwart-admin/objects.ts";
+
+// In-memory fake of the Stalwart 1.2.1 administration API as the CRM uses it:
+// `GET /jmap/session` and `POST /jmap` with `x:<Object>/get|query|set`.
+// Authentication is a Bearer key. It never talks to a real server.
+
+type Obj = Record<string, unknown> & { id: string };
+
+export type AdminRequest = {
+  method: string;
+  url: string;
+  hasAuthorization: boolean;
+  body: unknown;
+};
+
+export const FAKE_ADMIN_KEY = "adm-key-Qx7.v2_Lm9+secretvalue/Zz=";
+
+export async function startFakeAdminServer(
+  options: { key?: string; hostname?: string; echoKeyInErrors?: boolean } = {},
+) {
+  const key = options.key ?? FAKE_ADMIN_KEY;
+  const store = new Map<string, Map<string, Obj>>([
+    ["x:Domain", new Map([[domainFixture.id, structuredClone(domainFixture)]])],
+    [
+      "x:Account",
+      new Map([[accountFixture.id, structuredClone(accountFixture)]]),
+    ],
+    [
+      "x:QueuedMessage",
+      new Map([
+        [queuedMessageFixture.id, structuredClone(queuedMessageFixture)],
+      ]),
+    ],
+  ]);
+  const requests: AdminRequest[] = [];
+  let authFailures = 0;
+  let nextId = 100;
+  // Fault injection, consumed one request at a time.
+  const faults: number[] = [];
+
+  const collection = (name: string) => {
+    let c = store.get(name);
+    if (!c) store.set(name, (c = new Map()));
+    return c;
+  };
+
+  function call(method: string, args: Record<string, unknown>) {
+    const [name, op] = method.split("/") as [string, string];
+    const objects = collection(name);
+    if (op === "get") {
+      const ids = args.ids as string[] | null;
+      const wanted = ids ?? [...objects.keys()];
+      const props = args.properties as string[] | undefined;
+      const list: Obj[] = [];
+      const notFound: string[] = [];
+      for (const id of wanted) {
+        const found = objects.get(id);
+        if (!found) notFound.push(id);
+        else if (props) {
+          list.push(
+            Object.fromEntries(
+              Object.entries(found).filter(
+                ([k]) => k === "id" || props.includes(k),
+              ),
+            ) as Obj,
+          );
+        } else list.push(found);
+      }
+      return [method, { accountId: "a", state: "s1", list, notFound }];
+    }
+    if (op === "query") {
+      const ids = [...objects.keys()];
+      return [
+        method,
+        {
+          accountId: "a",
+          queryState: "q1",
+          canCalculateChanges: false,
+          position: 0,
+          ids,
+          total: ids.length,
+        },
+      ];
+    }
+    if (op === "set") {
+      const created: Record<string, Obj> = {};
+      const notCreated: Record<string, unknown> = {};
+      for (const [cid, value] of Object.entries(
+        (args.create ?? {}) as Record<string, Record<string, unknown>>,
+      )) {
+        if (value.name === "invalid") {
+          notCreated[cid] = {
+            type: "invalidProperties",
+            properties: ["name"],
+            description: "Invalid name",
+          };
+          continue;
+        }
+        const id = `n${nextId++}`;
+        objects.set(id, { ...value, id });
+        created[cid] = { id };
+      }
+      const destroyed: string[] = [];
+      const notDestroyed: Record<string, unknown> = {};
+      for (const id of (args.destroy ?? []) as string[]) {
+        if (objects.delete(id)) destroyed.push(id);
+        else notDestroyed[id] = { type: "notFound" };
+      }
+      return [
+        method,
+        {
+          accountId: "a",
+          oldState: "s1",
+          newState: "s2",
+          created,
+          notCreated,
+          destroyed,
+          notDestroyed,
+        },
+      ];
+    }
+    return ["error", { type: "unknownMethod", description: method }];
+  }
+
+  const server = http.createServer((req, res) => {
+    const chunks: Buffer[] = [];
+    req.on("data", (c: Buffer) => chunks.push(c));
+    req.on("end", () => {
+      const text = Buffer.concat(chunks).toString("utf8");
+      const body = text ? (JSON.parse(text) as Record<string, unknown>) : null;
+      const given = req.headers.authorization;
+      requests.push({
+        method: req.method ?? "",
+        url: req.url ?? "",
+        hasAuthorization: given !== undefined,
+        body,
+      });
+      const send = (status: number, payload: unknown) => {
+        res.writeHead(status, { "content-type": "application/json" });
+        res.end(JSON.stringify(payload));
+      };
+      const fault = faults.shift();
+      if (fault !== undefined) return send(fault, { error: "injected" });
+      if (given !== `Bearer ${key}`) {
+        authFailures += 1;
+        // A badly behaved server that echoes the credential it was given.
+        return send(
+          401,
+          options.echoKeyInErrors ? { detail: `bad credentials ${given}` } : {},
+        );
+      }
+      if (req.method === "GET" && req.url === "/jmap/session") {
+        return send(200, {
+          capabilities: { "urn:ietf:params:jmap:core": {} },
+          accounts: { a: { name: "admin" } },
+          primaryAccounts: {},
+          // The public address: the client must not follow it.
+          apiUrl: "https://mail.cosmohpi.com/jmap/",
+          state: "st1",
+        });
+      }
+      if (req.method === "POST" && req.url === "/jmap" && body) {
+        const calls = body.methodCalls as [
+          string,
+          Record<string, unknown>,
+          string,
+        ][];
+        const [method, args, id] = calls[0]!;
+        const [name, answer] = call(method, args) as [string, unknown];
+        return send(200, {
+          sessionState: "st1",
+          methodResponses: [[name, answer, id]],
+        });
+      }
+      return send(404, {});
+    });
+  });
+
+  await new Promise<void>((resolve) =>
+    server.listen(0, options.hostname ?? "127.0.0.1", resolve),
+  );
+  const { port } = server.address() as AddressInfo;
+  const host = options.hostname ?? "127.0.0.1";
+
+  return {
+    key,
+    host,
+    origin: `http://${host}:${port}`,
+    requests,
+    get authFailures() {
+      return authFailures;
+    },
+    /** Answer the next requests with these HTTP statuses. */
+    fail(...statuses: number[]) {
+      faults.push(...statuses);
+    },
+    close: () =>
+      new Promise<void>((resolve) => {
+        server.closeAllConnections();
+        server.close(() => resolve());
+      }),
+  };
+}
+
+export type FakeAdminServer = Awaited<ReturnType<typeof startFakeAdminServer>>;
