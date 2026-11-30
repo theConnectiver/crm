@@ -114,3 +114,19 @@ describe("third-party calls", () => {
     expect(hits).toEqual([]);
   });
 });
+
+describe("Atomail provenance record", () => {
+  const provenance = read("docs/provenance.md");
+
+  it("names the pinned Atomail commit", () => {
+    expect(provenance).toContain("daaffef12b44e051f9f586d469d08f7f6ebcc590");
+  });
+
+  it("states the licence status", () => {
+    expect(provenance).toMatch(/licen[cs]e status/i);
+  });
+
+  it("states that nothing has been copied yet", () => {
+    expect(provenance).toMatch(/nothing copied yet/i);
+  });
+});
