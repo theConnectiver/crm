@@ -259,6 +259,7 @@ export async function submitRoutes(
           request.params.accountId,
           request.body,
           limits,
+          request.log,
         ),
       ),
   );

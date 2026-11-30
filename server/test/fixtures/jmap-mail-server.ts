@@ -196,7 +196,13 @@ export async function startFakeMailServer(
   const submissionFailures: string[] = [];
   const uploadsByAccount = new Map<string, number>();
 
+  /** Methods that fail (a JMAP method error) once a submission has gone through. */
+  const failAfterSubmission = new Set<string>();
+
   function call(method: string, args: Json): [string, Json] {
+    if (submissions.length > 0 && failAfterSubmission.has(method)) {
+      return ["error", { type: "serverFail", description: "injected" }];
+    }
     const account = accounts[args.accountId as string];
     if (!account) return ["error", { type: "accountNotFound" }];
     if (method === "Mailbox/get") {
@@ -675,6 +681,10 @@ export async function startFakeMailServer(
     },
     get uploads() {
       return uploadsByAccount;
+    },
+    /** After the first submission, answer these methods with a method error. */
+    failAfterSubmission(...methods: string[]) {
+      for (const method of methods) failAfterSubmission.add(method);
     },
     fail(...statuses: number[]) {
       faults.push(...statuses);

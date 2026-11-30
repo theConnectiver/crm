@@ -11,7 +11,8 @@ import {
 } from "./fixtures/jmap-mail-server.ts";
 
 let current:
-  { app: FastifyInstance; db: Db; server: FakeMailServer } | undefined;
+  | { app: FastifyInstance; db: Db; server: FakeMailServer }
+  | undefined;
 afterEach(async () => {
   await current?.app.close();
   current?.db.close();
@@ -201,6 +202,22 @@ describe("sender", () => {
       message({ identityId: "a-id1" }),
     );
     expect(foreign.statusCode).toBe(403);
+  });
+
+  it("answers success when the steps after the submission fail: the message left, a retry would send it twice", async () => {
+    const { a, post, base, server, message } = await setup();
+    server.failAfterSubmission("Email/get", "Email/set");
+    const res = await post(
+      a,
+      `${base("acc-a")}/send`,
+      message({
+        to: [{ email: "zoe@example.test" }],
+        reply: { emailId: "a-m1", mode: "reply" },
+      }),
+    );
+    expect(res.statusCode).toBe(200);
+    expect(res.json().submissionId).toBeTruthy();
+    expect(server.submissions).toHaveLength(1);
   });
 
   it("keeps the failed attempt out of the mailbox when the submission is refused", async () => {
@@ -461,6 +478,32 @@ describe("attachments", () => {
       400,
     );
     expect(server.submissions).toEqual([]);
+  });
+
+  it("measures the attachment total on the real blobs, not on the declared sizes", async () => {
+    const { app, a, post, base, message, server, sentOf } = await setup();
+    const big = Buffer.alloc(14 * 1024 * 1024, 1);
+    const one = await upload(a, app, "acc-a", big);
+    const two = await upload(a, app, "acc-a", big);
+    const lying = (blobId: string) => ({
+      blobId,
+      name: "x.bin",
+      type: "application/octet-stream",
+      size: 0,
+    });
+    const attachments = [lying(one.json().blobId), lying(two.json().blobId)];
+    for (const route of ["send", "drafts"]) {
+      const res = await post(
+        a,
+        `${base("acc-a")}/${route}`,
+        message({ attachments }),
+      );
+      expect(res.statusCode, route).toBe(413);
+    }
+    expect(server.submissions).toEqual([]);
+    // The refused copies are not left behind in Drafts or Sent.
+    expect(server.account("acc-a").emails).toHaveLength(2);
+    expect(sentOf("acc-a", "a-sent")).toHaveLength(0);
   });
 
   it("answers a blob that does not belong to the account as unavailable", async () => {
