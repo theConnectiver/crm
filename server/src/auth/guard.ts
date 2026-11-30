@@ -182,8 +182,9 @@ export function registerGuard(
     request.session = session;
     request.principal = { kind: "session", ...session };
     const user = findUserByEmail(db, session.email);
-    if (user?.disabled) return fail(request, reply);
-    const role = user?.role ?? "user";
+    // A session is only valid for a CRM user that exists and is not disabled.
+    if (!user || user.disabled) return fail(request, reply);
+    const { role } = user;
     if ("role" in policy && policy.role !== role) {
       throw new HttpError(403, "This route is reserved to the super-admin.");
     }
@@ -191,7 +192,7 @@ export function registerGuard(
     if (accountParam !== undefined && role !== "super-admin") {
       const params = request.params as Record<string, unknown> | undefined;
       const wanted = params?.[accountParam];
-      if (typeof wanted !== "string" || wanted !== user?.stalwartAccountId) {
+      if (typeof wanted !== "string" || wanted !== user.stalwartAccountId) {
         throw new HttpError(403, "This account is not yours.");
       }
     }

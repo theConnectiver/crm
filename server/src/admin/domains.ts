@@ -207,7 +207,7 @@ export async function domainRoutes(
     },
     async (request, reply) => {
       const { id } = request.params;
-      const snapshot = await load(request, id);
+      const snapshot = toDomainView(await load(request, id));
       const actor = actorOf(request);
       // The audit entry comes first: if it cannot be written, nothing is destroyed.
       writeAudit(db, {

@@ -13,7 +13,7 @@ type Email = Json & { id: string; mailboxIds: Record<string, boolean> };
 export type MailAccountSeed = {
   mailboxes: Mailbox[];
   emails: Email[];
-  blobs?: Record<string, { type: string; body: string }>;
+  blobs?: Record<string, { type: string; body: string; status?: number }>;
 };
 
 export const FAKE_MAIL_KEY = "mail-key-Pq4.v8_Wn2+secretvalue/Yy=";
@@ -124,6 +124,7 @@ export async function startFakeMailServer(
   const accounts = structuredClone(options.accounts ?? defaultMailAccounts());
   const requests: MailRequest[] = [];
   let authFailures = 0;
+  let nextFolder = 1;
   const faults: number[] = [];
 
   function call(method: string, args: Json): [string, Json] {
@@ -131,7 +132,17 @@ export async function startFakeMailServer(
     if (!account) return ["error", { type: "accountNotFound" }];
     if (method === "Mailbox/get") {
       const props = args.properties as string[] | undefined;
-      const list = account.mailboxes.map((m) =>
+      const counted = account.mailboxes.map((m) => {
+        const inBox = account.emails.filter((e) => e.mailboxIds[m.id]);
+        return {
+          ...m,
+          totalEmails: inBox.length,
+          unreadEmails: inBox.filter(
+            (e) => !(e.keywords as Record<string, boolean>)?.$seen,
+          ).length,
+        };
+      });
+      const list = counted.map((m) =>
         props
           ? (Object.fromEntries(
               Object.entries(m).filter(([k]) => props.includes(k)),
@@ -154,9 +165,20 @@ export async function startFakeMailServer(
           String(e.subject).toLowerCase().includes(needle),
         );
       }
-      found = [...found].sort((x, y) =>
-        String(y.receivedAt).localeCompare(String(x.receivedAt)),
-      );
+      const [sort] = (args.sort as Json[] | undefined) ?? [];
+      const property = (sort?.property as string | undefined) ?? "receivedAt";
+      const dir = sort?.isAscending === true ? 1 : -1;
+      const key = (e: Email) =>
+        property === "from"
+          ? String(((e.from as Json[] | undefined)?.[0]?.email as string) ?? "")
+          : property === "size"
+            ? Number(e.size ?? 0)
+            : String(e[property] ?? "");
+      found = [...found].sort((x, y) => {
+        const a = key(x);
+        const b = key(y);
+        return (a < b ? -1 : a > b ? 1 : 0) * dir;
+      });
       const position = (args.position as number | undefined) ?? 0;
       const limit = (args.limit as number | undefined) ?? 50;
       return [
@@ -207,6 +229,19 @@ export async function startFakeMailServer(
           notUpdated[id] = { type: "notFound" };
           continue;
         }
+        const unknownBox = Object.keys(patch).find(
+          (path) =>
+            path.startsWith("mailboxIds/") &&
+            patch[path] === true &&
+            !account.mailboxes.some((m) => m.id === path.split("/")[1]),
+        );
+        if (unknownBox) {
+          notUpdated[id] = {
+            type: "invalidProperties",
+            properties: [unknownBox],
+          };
+          continue;
+        }
         for (const [path, value] of Object.entries(patch)) {
           const [root, leaf] = path.split("/") as [string, string | undefined];
           const bag = e[root] as Record<string, unknown>;
@@ -216,6 +251,16 @@ export async function startFakeMailServer(
         }
         updated[id] = null;
       }
+      const destroyed: string[] = [];
+      const notDestroyed: Record<string, Json> = {};
+      for (const id of (args.destroy ?? []) as string[]) {
+        const at = account.emails.findIndex((x) => x.id === id);
+        if (at < 0) notDestroyed[id] = { type: "notFound" };
+        else {
+          account.emails.splice(at, 1);
+          destroyed.push(id);
+        }
+      }
       return [
         method,
         {
@@ -224,6 +269,83 @@ export async function startFakeMailServer(
           newState: "e2",
           updated,
           notUpdated,
+          destroyed,
+          notDestroyed,
+        },
+      ];
+    }
+    if (method === "Mailbox/set") {
+      const created: Record<string, Json> = {};
+      const notCreated: Record<string, Json> = {};
+      const updated: Record<string, null> = {};
+      const notUpdated: Record<string, Json> = {};
+      const destroyed: string[] = [];
+      const notDestroyed: Record<string, Json> = {};
+      const taken = (name: string, parentId: unknown, except?: string) =>
+        account.mailboxes.some(
+          (m) =>
+            m.id !== except &&
+            m.name === name &&
+            (m.parentId ?? null) === (parentId ?? null),
+        );
+      for (const [key, raw] of Object.entries(
+        (args.create ?? {}) as Record<string, Json>,
+      )) {
+        if (typeof raw.name !== "string" || raw.name === "") {
+          notCreated[key] = { type: "invalidProperties", properties: ["name"] };
+        } else if (taken(raw.name, raw.parentId)) {
+          notCreated[key] = {
+            type: "invalidProperties",
+            description: "A folder with this name already exists.",
+          };
+        } else {
+          const id = `${args.accountId}-f${nextFolder++}`;
+          account.mailboxes.push({
+            id,
+            name: raw.name,
+            parentId: (raw.parentId as string | null) ?? null,
+            role: null,
+            sortOrder: 10,
+            isSubscribed: true,
+          });
+          created[key] = { id };
+        }
+      }
+      for (const [id, patch] of Object.entries(
+        (args.update ?? {}) as Record<string, Json>,
+      )) {
+        const box = account.mailboxes.find((m) => m.id === id);
+        if (!box) notUpdated[id] = { type: "notFound" };
+        else {
+          Object.assign(box, patch);
+          updated[id] = null;
+        }
+      }
+      for (const id of (args.destroy ?? []) as string[]) {
+        const at = account.mailboxes.findIndex((m) => m.id === id);
+        if (at < 0) notDestroyed[id] = { type: "notFound" };
+        else if (account.emails.some((e) => e.mailboxIds[id])) {
+          notDestroyed[id] = {
+            type: "mailboxHasEmail",
+            description: "Mailbox is not empty.",
+          };
+        } else {
+          account.mailboxes.splice(at, 1);
+          destroyed.push(id);
+        }
+      }
+      return [
+        method,
+        {
+          accountId: args.accountId,
+          oldState: "m1",
+          newState: "m2",
+          created,
+          notCreated,
+          updated,
+          notUpdated,
+          destroyed,
+          notDestroyed,
         },
       ];
     }
@@ -285,6 +407,7 @@ export async function startFakeMailServer(
       if (req.method === "GET" && download) {
         const blob = accounts[download[1]!]?.blobs?.[download[2]!];
         if (!blob) return send(404, {});
+        if (blob.status) return send(blob.status, {});
         return send(200, blob.body, blob.type);
       }
       return send(404, {});
