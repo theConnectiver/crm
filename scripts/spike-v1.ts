@@ -280,7 +280,7 @@ const sessionCheck = async (user: string, pass: string) => {
     status: reply.status,
     username,
     error: reply.error,
-    body: short(reply.text, 160),
+    body: short(reply.text, 420),
     www: reply.headers["www-authenticate"] ?? "",
   };
 };
@@ -399,6 +399,40 @@ const sectionA = async (plain: Account, otp: Account, otpApp: string) => {
     });
   } catch {
     endpoints = `HTTP ${meta.status}`;
+  }
+  const wrongOnTotp = await sessionCheck(otp.email, `${otp.password}x`);
+  record(
+    "A13",
+    wrongOnTotp.status === 401 ? "proven" : "not proven",
+    "GET /jmap/session, Basic email:wrong password on the TOTP account (does 402 only follow a correct password?)",
+    `${show(wrongOnTotp)}`,
+  );
+  for (const [method, path, body] of [
+    ["GET", "/login", ""],
+    ["GET", "/auth", ""],
+    ["GET", "/auth/code", ""],
+    [
+      "POST",
+      "/auth/code",
+      JSON.stringify({
+        type: "authenticate",
+        client_id: "spike",
+        redirect_uri: "urn:ietf:wg:oauth:2.0:oob",
+        username: plain.email,
+        password: plain.password,
+      }),
+    ],
+  ] as Array<[string, string, string]>) {
+    const r = await http(method, `${BASE}${path}`, {
+      headers: { "content-type": "application/json" },
+      body: body || undefined,
+    });
+    record(
+      `A14-${method}${path}`,
+      "proven",
+      `${method} ${path} (internal endpoint discovery, informational)`,
+      `HTTP ${r.status} content-type=${r.headers["content-type"] ?? ""} body=${short(r.text, 260)}`,
+    );
   }
   record(
     "A8",
@@ -725,7 +759,24 @@ const sectionBb = async (org: Account, peer: Account, orgApp: string) => {
       if (cal.includes(title)) event = cal;
     }
     const queued = await listQueue("spike-v1.invalid");
-    return { mail, event, queued };
+    const orgMail = await adminJmap(org.id, [
+      ["Email/query", {}, "q"],
+      [
+        "Email/get",
+        {
+          "#ids": { resultOf: "q", name: "Email/query", path: "/ids" },
+          properties: ["subject"],
+        },
+        "g",
+      ],
+    ]);
+    const dsn = (
+      (first(orgMail, "g").list as Array<{ subject?: string }> | undefined) ??
+      []
+    )
+      .map((m) => m.subject ?? "")
+      .filter((subject) => /deliver|failure|undeliv|bounce/i.test(subject));
+    return { mail, event, queued, dsn };
   };
 
   const report = async (
@@ -745,18 +796,20 @@ const sectionBb = async (org: Account, peer: Account, orgApp: string) => {
     );
     record(
       `B(b)-${id}-external`,
-      got.queued.length ? "proven" : "not proven",
-      `${sentVia}; outbound queue (participant at an unresolvable .invalid address, nothing leaves)`,
-      got.queued.length
-        ? short(
-            got.queued.map((m) => ({
-              status: m.status,
-              size: m.size,
-              retries: m.retryNum ?? m.nextRetry,
-            })),
-            300,
-          )
-        : "no queued message for the external participant",
+      got.queued.length || got.dsn.length ? "proven" : "not proven",
+      `${sentVia}; outbound queue or delivery-failure notice (participant at an unresolvable .invalid address, nothing leaves)`,
+      got.dsn.length
+        ? `failure notice in the organizer mailbox: ${short(got.dsn, 200)}`
+        : got.queued.length
+          ? short(
+              got.queued.map((m) => ({
+                status: m.status,
+                size: m.size,
+                retries: m.retryNum ?? m.nextRetry,
+              })),
+              300,
+            )
+          : "no queued message for the external participant",
     );
     const leftovers = await listQueue("spike-v1.invalid");
     if (leftovers.length)
@@ -774,6 +827,7 @@ const sectionBb = async (org: Account, peer: Account, orgApp: string) => {
     name: string,
     owner: boolean,
     withSendTo: boolean,
+    withCalendarAddress = false,
   ) => {
     const email = typeof who === "string" ? who : who.email;
     return {
@@ -782,6 +836,7 @@ const sectionBb = async (org: Account, peer: Account, orgApp: string) => {
       email,
       roles: owner ? { owner: true, attendee: true } : { attendee: true },
       ...(withSendTo ? { sendTo: { imip: `mailto:${email}` } } : {}),
+      ...(withCalendarAddress ? { calendarAddress: `mailto:${email}` } : {}),
       participationStatus: owner ? "accepted" : "needs-action",
       ...(owner ? {} : { expectReply: true }),
     };
@@ -819,6 +874,29 @@ const sectionBb = async (org: Account, peer: Account, orgApp: string) => {
           o: person(org, "Organizer", true, true),
           p: person(peer, "Internal", false, true),
           x: person(ext, "External", false, true),
+        },
+      },
+    ],
+    [
+      "v4 calendarAddress + sendTo + replyTo",
+      {},
+      {
+        replyTo: { imip: `mailto:${org.email}` },
+        participants: {
+          o: person(org, "Organizer", true, true, true),
+          p: person(peer, "Internal", false, true, true),
+          x: person(ext, "External", false, true, true),
+        },
+      },
+    ],
+    [
+      "v5 calendarAddress only",
+      {},
+      {
+        participants: {
+          o: person(org, "Organizer", true, false, true),
+          p: person(peer, "Internal", false, false, true),
+          x: person(ext, "External", false, false, true),
         },
       },
     ],
@@ -964,7 +1042,6 @@ const sectionBb = async (org: Account, peer: Account, orgApp: string) => {
               bodyStructure: {
                 type: "text/calendar",
                 partId: "1",
-                charset: "utf-8",
               },
               bodyValues: { "1": { value: ics } },
             },
