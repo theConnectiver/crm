@@ -374,7 +374,7 @@ force a new canary at the next start: `delete from stalwart_login_canary;`.
 `GET /api/feeds/ics/:token/calendar.ics` serves one account's events as read-only
 iCalendar for a Google Calendar subscription. The token in the URL is the only
 credential: one live token per account, stored as a SHA-256 digest (migration
-`0018_ics_feed.sql`), shown once, revoked by replacing it or by the revoke button.
+`0019_ics_feed.sql`), shown once, revoked by replacing it or by the revoke button.
 
 Known exposure, accepted for this feature:
 
