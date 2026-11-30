@@ -1,4 +1,7 @@
-import { readFileSync } from "node:fs";
+import { execFileSync, spawnSync } from "node:child_process";
+import { chmodSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const config = readFileSync(".circleci/config.yml", "utf8");
@@ -151,6 +154,75 @@ describe("CircleCI light lane configuration", () => {
       // The gate precedes checkout, so a branch without a pull request stays cheap.
       expect(steps, `job ${name}`).toMatch(/- trigger-gate\n\s+- checkout/);
     }
+  });
+
+  it("runs the real gate command: halts only off dev without a pull request", () => {
+    const gate =
+      /name: Stop unless[^\n]*\n\s+command: \|\n((?:\s{12}.*\n)+)/.exec(config);
+    expect(gate).not.toBeNull();
+    const dir = mkdtempSync(join(tmpdir(), "gate-"));
+    writeFileSync(join(dir, "circleci-agent"), "#!/bin/sh\necho HALT\n");
+    chmodSync(join(dir, "circleci-agent"), 0o755);
+    const run = (branch: string, pr: string) =>
+      spawnSync("sh", ["-c", gate![1]], {
+        encoding: "utf8",
+        env: {
+          PATH: `${dir}:${process.env.PATH}`,
+          CIRCLE_BRANCH: branch,
+          CIRCLE_PULL_REQUEST: pr,
+        },
+      }).stdout;
+    expect(run("dev", "")).not.toContain("HALT");
+    expect(run("feature", "https://github.com/o/r/pull/1")).not.toContain(
+      "HALT",
+    );
+    expect(run("feature", "")).toContain("HALT");
+  });
+
+  it("compares a pull request with the merge base with origin/dev, a push to dev with the pipeline base", () => {
+    expect(active.match(/--base "\$\(scripts\/ci\/base\.sh\)"/g)).toHaveLength(
+      2,
+    );
+    expect(active).not.toMatch(/--base "<< /);
+    const root = mkdtempSync(join(tmpdir(), "base-"));
+    const git = (cwd: string, ...args: string[]) =>
+      execFileSync("git", args, { cwd, encoding: "utf8" }).trim();
+    const origin = join(root, "origin");
+    git(root, "init", "-q", "-b", "dev", origin);
+    for (const [k, v] of [
+      ["user.name", "t"],
+      ["user.email", "t@t"],
+    ]) {
+      git(origin, "config", k, v);
+    }
+    git(origin, "commit", "-q", "--allow-empty", "-m", "a");
+    const fork = git(origin, "rev-parse", "HEAD");
+    git(origin, "commit", "-q", "--allow-empty", "-m", "b");
+    const clone = join(root, "clone");
+    git(root, "clone", "-q", origin, clone);
+    for (const [k, v] of [
+      ["user.name", "t"],
+      ["user.email", "t@t"],
+    ]) {
+      git(clone, "config", k, v);
+    }
+    git(clone, "checkout", "-q", "-b", "feature", fork);
+    git(clone, "commit", "-q", "--allow-empty", "-m", "c");
+    git(clone, "commit", "-q", "--allow-empty", "-m", "d");
+    const script = join(process.cwd(), "scripts/ci/base.sh");
+    const base = (branch: string, pr: string) =>
+      execFileSync("sh", [script], {
+        cwd: clone,
+        encoding: "utf8",
+        env: {
+          PATH: process.env.PATH,
+          CIRCLE_BRANCH: branch,
+          CIRCLE_PULL_REQUEST: pr,
+          PIPELINE_BASE: "pipelinebase",
+        },
+      }).trim();
+    expect(base("feature", "https://github.com/o/r/pull/1")).toBe(fork);
+    expect(base("dev", "")).toBe("pipelinebase");
   });
 
   it("checks that the generated registry.json is up to date in the root job", () => {
