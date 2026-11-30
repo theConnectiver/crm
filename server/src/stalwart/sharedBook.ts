@@ -137,12 +137,37 @@ export async function ensureSharedBook(options: {
   return { book: getSharedBook(db)!, created };
 }
 
+// Calls run one after the other inside this process: two overlapping calls
+// would each read the same `shareWith` map and the second write would drop
+// the account added by the first.
+let shareChain: Promise<unknown> = Promise.resolve();
+
 /**
  * Share the book with an account (read and write by default). The whole
  * `shareWith` map is read, completed and written back, so the other accounts
  * keep their rights; granting the same rights twice changes nothing.
+ *
+ * Not proven: this read-then-rewrite of the full `shareWith` map as an UPDATE
+ * of an existing book is untested on Stalwart 1.2.1 (the V1 spike only tested
+ * `shareWith` at creation). Calls are serialised in this process only, not
+ * across processes. Check the result on the real server before relying on it.
  */
-export async function shareBookWith(options: {
+export function shareBookWith(options: {
+  admin: StalwartAdminClient;
+  accountId: string;
+  addressBookId: string;
+  withAccountId: string;
+  rights?: BookRights;
+}): Promise<void> {
+  const run = shareChain.then(
+    () => shareBookNow(options),
+    () => shareBookNow(options),
+  );
+  shareChain = run.catch(() => undefined);
+  return run;
+}
+
+async function shareBookNow(options: {
   admin: StalwartAdminClient;
   accountId: string;
   addressBookId: string;

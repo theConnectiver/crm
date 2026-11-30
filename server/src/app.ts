@@ -192,7 +192,7 @@ export async function buildApp({
   await app.register(recordsRoutes, { db, actorOf, attachmentsDir });
   await app.register(viewsRoutes, { db });
   await app.register(metaRoutes, { db, actorOf });
-  await app.register(syncRoutes, { mirror, db });
+  await app.register(syncRoutes, { mirror });
   registerOpenApi(app);
   if (config.staticDir)
     await app.register(staticRoutes, { root: config.staticDir });

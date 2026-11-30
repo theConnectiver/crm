@@ -71,6 +71,11 @@ export default tseslint.config(
               message:
                 "stalwart/admin/key is only importable from server/src/stalwart/admin/ and config.ts.",
             },
+            {
+              regex: "(^|/)(auth/)?operator(\\.[cm]?[jt]s)?$",
+              message:
+                "auth/operator is only importable from server/src/stalwart/book-cli.ts.",
+            },
           ],
         },
       ],
@@ -80,9 +85,9 @@ export default tseslint.config(
         "error",
         {
           selector:
-            "ImportExpression[source.value=/(^|\\/)(auth\\/actor|admin\\/key)(\\.[cm]?[jt]s)?$/]",
+            "ImportExpression[source.value=/(^|\\/)(auth\\/actor|admin\\/key|(auth\\/)?operator)(\\.[cm]?[jt]s)?$/]",
           message:
-            "auth/actor and stalwart/admin/key cannot be imported dynamically outside their folders.",
+            "auth/actor, auth/operator and stalwart/admin/key cannot be imported dynamically outside their folders.",
         },
         {
           selector: "ImportExpression:not([source.type='Literal'])",
@@ -111,6 +116,11 @@ export default tseslint.config(
               regex: "(^|/)admin/key(\\.[cm]?[jt]s)?$",
               message: "server/src/auth/ cannot import the admin key box.",
             },
+            {
+              regex: "(^|/)(auth/)?operator(\\.[cm]?[jt]s)?$",
+              message:
+                "auth/operator is only importable from server/src/stalwart/book-cli.ts.",
+            },
           ],
         },
       ],
@@ -119,7 +129,20 @@ export default tseslint.config(
   {
     // stalwart/admin/**: owns the key box and checks minted actors.
     files: ["server/src/stalwart/admin/**/*.ts"],
-    rules: { "no-restricted-imports": "off" },
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              regex: "(^|/)(auth/)?operator(\\.[cm]?[jt]s)?$",
+              message:
+                "auth/operator is only importable from server/src/stalwart/book-cli.ts.",
+            },
+          ],
+        },
+      ],
+    },
   },
   {
     // config.ts: boxes and redacts the key, never unwraps it, never sees actors.
@@ -139,7 +162,47 @@ export default tseslint.config(
               message:
                 "config.ts may import only AdminKey and redactAdminKey from the key box.",
             },
+            {
+              regex: "(^|/)(auth/)?operator(\\.[cm]?[jt]s)?$",
+              message:
+                "auth/operator is only importable from server/src/stalwart/book-cli.ts.",
+            },
           ],
+        },
+      ],
+    },
+  },
+  {
+    // The operator command is the only importer of auth/operator. It keeps the
+    // other placement rules (actor, key box), static and dynamic.
+    files: ["server/src/stalwart/book-cli.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              regex: "(^|/)auth/actor(\\.[cm]?[jt]s)?$",
+              message: "book-cli.ts cannot import auth/actor.",
+            },
+            {
+              regex: "(^|/)admin/key(\\.[cm]?[jt]s)?$",
+              message: "book-cli.ts cannot import the admin key box.",
+            },
+          ],
+        },
+      ],
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector:
+            "ImportExpression[source.value=/(^|\\/)(auth\\/actor|admin\\/key)(\\.[cm]?[jt]s)?$/]",
+          message:
+            "auth/actor and stalwart/admin/key cannot be imported dynamically.",
+        },
+        {
+          selector: "ImportExpression:not([source.type='Literal'])",
+          message: "Computed dynamic import specifiers are not allowed here.",
         },
       ],
     },

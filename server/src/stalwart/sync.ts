@@ -1,3 +1,4 @@
+import { BOOK_MIGRATION_LOCK, isLockHeld } from "../db/lock.ts";
 import type { Db } from "../db/open.ts";
 import type { ContactCard, JmapClient } from "./client.ts";
 import { JmapCannotCalculateChangesError } from "./errors.ts";
@@ -212,6 +213,11 @@ export function createMirror(options: MirrorOptions) {
   }
 
   async function pass(): Promise<void> {
+    // The book migration rewires the mirror: leave it alone until it is done.
+    if (isLockHeld(db, BOOK_MIGRATION_LOCK, new Date(now()))) {
+      log?.info({}, "contact sync skipped: the book migration is running");
+      return;
+    }
     const token = read().state_token;
     patch({ last_attempt_at: iso() });
     try {

@@ -4,6 +4,12 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { mintActor } from "../src/auth/actor.ts";
 import { migrate } from "../src/db/migrate.ts";
+import {
+  BOOK_MIGRATION_LOCK,
+  isLockHeld,
+  releaseLock,
+  tryAcquireLock,
+} from "../src/db/lock.ts";
 import { openDatabase, type Db } from "../src/db/open.ts";
 import {
   initStalwartAdmin,
@@ -12,7 +18,10 @@ import {
 } from "../src/stalwart/admin/index.ts";
 import { AdminKey } from "../src/stalwart/admin/key.ts";
 import { JmapClient } from "../src/stalwart/client.ts";
-import { migrateToSharedBook } from "../src/stalwart/migrateBook.ts";
+import {
+  MigrationLockedError,
+  migrateToSharedBook,
+} from "../src/stalwart/migrateBook.ts";
 import {
   activeSharedBookId,
   ensureSharedBook,
@@ -273,7 +282,7 @@ describe("migration to the shared book", () => {
       sourceCards: 500,
       toCopy: 500,
       toRewire: 500,
-      duplicatesMerged: 0,
+      mergeCandidates: [],
     });
     expect(after).toHaveLength(before.length);
     expect(after.map((r) => [r.id, r.notes, r.tasks])).toEqual(
@@ -344,8 +353,9 @@ describe("migration to the shared book", () => {
       toCopy: 25,
       alreadyCopied: 0,
       toRewire: 25,
-      duplicatesMerged: 0,
+      mergeCandidates: [],
       unmatchedRows: 0,
+      unmatchedRowIds: [],
     });
     expect(contactsOf(db)).toEqual(rows);
     expect(n(db, "select count(*) as n from audit_log")).toBe(audit);
@@ -355,56 +365,112 @@ describe("migration to the shared book", () => {
     expect(server.count()).toBe(25);
   });
 
-  it("merges two contacts with the same e-mail into one card and keeps both notes", async () => {
+  it("lists contacts with the same e-mail as merge candidates and merges none", async () => {
     const { server, db, mirror, migrateBook } = await setup();
     server.seed(card(1, "same@x.example"));
     server.seed(card(2, "SAME@x.example"));
     server.seed(card(3));
     await mirror.tick();
-    const [a, b] = db
-      .prepare("select id from contact_refs order by id")
-      .all() as { id: number }[];
-    db.prepare(
-      "insert into contact_notes (contact_id, text) values (?, 'from a')",
-    ).run(a!.id);
+    const ids = (
+      db.prepare("select id from contact_refs order by id").all() as {
+        id: number;
+      }[]
+    ).map((r) => r.id);
     db.prepare(
       "insert into contact_notes (contact_id, text) values (?, 'from b')",
-    ).run(b!.id);
-    db.prepare("insert into tasks (contact_id, text) values (?, 'task b')").run(
-      b!.id,
-    );
-    db.prepare(
-      "insert into deals (name, stage, contact_ids) values ('D', 'won', ?)",
-    ).run(JSON.stringify([b!.id, a!.id]));
+    ).run(ids[1]);
 
+    const dry = await migrateBook(true);
     const report = await migrateBook(false);
 
+    expect(dry.mergeCandidates).toEqual([[ids[0], ids[1]]]);
     expect(report).toMatchObject({
-      toCopy: 2,
-      duplicatesMerged: 1,
-      toRewire: 2,
-    });
-    expect(n(db, "select count(*) as n from contact_refs")).toBe(2);
-    expect(
-      db
-        .prepare(
-          "select text from contact_notes where contact_id = ? order by text",
-        )
-        .all(a!.id),
-    ).toEqual([{ text: "from a" }, { text: "from b" }]);
-    expect(db.prepare("select contact_id from tasks").get()).toEqual({
-      contact_id: a!.id,
-    });
-    expect(db.prepare("select contact_ids from deals").get()).toEqual({
-      contact_ids: JSON.stringify([a!.id]),
+      toCopy: 3,
+      toRewire: 3,
+      mergeCandidates: [[ids[0], ids[1]]],
     });
     expect(
-      db
-        .prepare(
-          "select cause from audit_log where entity = 'contacts' and action = 'delete'",
-        )
-        .get(),
-    ).toEqual({ cause: `book-migration:merged-into:${a!.id}` });
+      (
+        db.prepare("select id from contact_refs order by id").all() as {
+          id: number;
+        }[]
+      ).map((r) => r.id),
+    ).toEqual(ids);
+    expect(db.prepare("select contact_id from contact_notes").get()).toEqual({
+      contact_id: ids[1],
+    });
+    expect(
+      n(db, "select count(*) as n from audit_log where action = 'delete'"),
+    ).toBe(0);
+    expect(server.count()).toBe(6);
+  });
+
+  it("refuses to apply while mirror rows have no card, lists their ids, and goes on with allowUnmatched", async () => {
+    const { server, db, mirror, client } = await setup(3);
+    await mirror.tick();
+    // A mirror row whose card is not in the source book.
+    const orphanRow = db
+      .prepare("select id from contact_refs order by id limit 1")
+      .get() as { id: number };
+    db.prepare("update contact_refs set stalwart_id = 'gone' where id = ?").run(
+      orphanRow.id,
+    );
+    const run = (allowUnmatched?: boolean) =>
+      migrateToSharedBook({
+        db,
+        client,
+        admin: admin(),
+        dryRun: false,
+        allowUnmatched,
+      });
+    server.requests.length = 0;
+
+    await expect(run()).rejects.toThrow(new RegExp(`ids: ${orphanRow.id}\\)`));
+    expect(server.apiCalls("AddressBook/set")).toHaveLength(0);
+    expect(server.apiCalls("ContactCard/set")).toHaveLength(0);
+    expect(activeSharedBookId(db)).toBeNull();
+
+    const report = await run(true);
+    expect(report).toMatchObject({
+      status: "migrated",
+      unmatchedRows: 1,
+      unmatchedRowIds: [orphanRow.id],
+    });
+  });
+
+  it("skips the sync pass and refuses a second run while the lock is held", async () => {
+    const { server, db, mirror, migrateBook } = await setup(3);
+    await mirror.tick();
+    // Lock taken: the pass does nothing, no failure counted.
+    const calls = server.requests.length;
+    tryAcquireLock(db, BOOK_MIGRATION_LOCK, new Date());
+    await mirror.tick();
+    expect(server.requests.length).toBe(calls);
+    expect(mirror.status().consecutiveFailures).toBe(0);
+    // A migration cannot start either.
+    await expect(migrateBook(false)).rejects.toBeInstanceOf(
+      MigrationLockedError,
+    );
+    // Released (or expired): everything works again.
+    releaseLock(db, BOOK_MIGRATION_LOCK);
+    await expect(migrateBook(false)).resolves.toMatchObject({
+      status: "migrated",
+    });
+    expect(isLockHeld(db, BOOK_MIGRATION_LOCK, new Date())).toBe(false);
+    await mirror.tick();
+    expect(server.requests.length).toBeGreaterThan(calls);
+  });
+
+  it("takes over an expired lock", async () => {
+    const { db } = await setup();
+    const t = new Date("2026-01-01T00:00:00Z");
+    expect(tryAcquireLock(db, BOOK_MIGRATION_LOCK, t, 1000)).toBe(true);
+    expect(tryAcquireLock(db, BOOK_MIGRATION_LOCK, new Date(+t + 500))).toBe(
+      false,
+    );
+    expect(tryAcquireLock(db, BOOK_MIGRATION_LOCK, new Date(+t + 2000))).toBe(
+      true,
+    );
   });
 
   it("writes the audit entry before the first card is copied and before the rewire", async () => {

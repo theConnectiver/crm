@@ -9,11 +9,20 @@ import { migrateToSharedBook } from "./migrateBook.ts";
 
 // Operator command: `node src/stalwart/book-cli.ts --dry-run` counts what the
 // move to the shared address book would do and changes nothing; `--apply` does
-// it. Output is counts only. Exit 0 on success, 1 on an error.
+// it, and refuses to start when mirror rows have no card unless
+// `--allow-unmatched` is given. Output is counts and row ids only. Exit 0 on
+// success, 1 on an error. This file is the only importer of `auth/operator`.
 
-const flag = process.argv[2];
-if (process.argv.length !== 3 || (flag !== "--dry-run" && flag !== "--apply")) {
-  console.error("Usage: node src/stalwart/book-cli.ts --dry-run | --apply");
+const [flag, extra, ...more] = process.argv.slice(2);
+const usage =
+  "Usage: node src/stalwart/book-cli.ts --dry-run | --apply [--allow-unmatched]";
+if (
+  more.length > 0 ||
+  (flag !== "--dry-run" && flag !== "--apply") ||
+  (extra !== undefined &&
+    !(flag === "--apply" && extra === "--allow-unmatched"))
+) {
+  console.error(usage);
   process.exit(64);
 }
 
@@ -30,6 +39,7 @@ try {
     }),
     admin: stalwartAs(operatorActor()),
     dryRun: flag === "--dry-run",
+    allowUnmatched: extra === "--allow-unmatched",
   });
   process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
 } catch (error) {
