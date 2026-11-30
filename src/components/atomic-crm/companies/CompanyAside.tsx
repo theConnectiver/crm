@@ -30,7 +30,7 @@ export const CompanyAside = ({ link = "edit" }: CompanyAsideProps) => {
   if (!record) return null;
 
   return (
-    <div className="hidden sm:block w-92 min-w-92 space-y-4">
+    <div className="hidden w-full space-y-4 sm:block lg:w-80 lg:min-w-80">
       <div className="flex flex-row space-x-1">
         {link === "edit" ? (
           <EditButton label={translate("resources.companies.action.edit")} />

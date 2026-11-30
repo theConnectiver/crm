@@ -1,15 +1,15 @@
 import { useGetIdentity, useListContext, useTranslate } from "ra-core";
-import { CreateButton } from "@/components/admin/create-button";
 import { ExportButton } from "@/components/admin/export-button";
 import { List } from "@/components/admin/list";
 import { ListPagination } from "@/components/admin/list-pagination";
-import { SortButton } from "@/components/admin/sort-button";
 
 import { DataImportButton } from "../dataImport/DataImportButton";
-import { TopToolbar } from "../layout/TopToolbar";
 import { CompanyEmpty } from "./CompanyEmpty";
 import { CompanyListFilter } from "./CompanyListFilter";
-import { ImageList } from "./GridList";
+import { CompanyTable } from "./CompanyTable";
+
+// The whole 200-row fixture fits one page; the API caps a page at 1000.
+const PER_PAGE = 200;
 
 export const CompanyList = () => {
   const { identity } = useGetIdentity();
@@ -17,10 +17,11 @@ export const CompanyList = () => {
   return (
     <List
       title={false}
-      perPage={25}
+      perPage={PER_PAGE}
       sort={{ field: "name", order: "ASC" }}
-      actions={<CompanyListActions />}
-      pagination={<ListPagination rowsPerPageOptions={[10, 25, 50, 100]} />}
+      actions={false}
+      pagination={<ListPagination rowsPerPageOptions={[25, 50, 100, 200]} />}
+      className="gap-0"
     >
       <CompanyListLayout />
     </List>
@@ -28,34 +29,39 @@ export const CompanyList = () => {
 };
 
 const CompanyListLayout = () => {
-  const { data, isPending, filterValues } = useListContext();
+  const translate = useTranslate();
+  const { data, isPending, filterValues, total } = useListContext();
   const hasFilters = filterValues && Object.keys(filterValues).length > 0;
 
   if (isPending) return null;
   if (!data?.length && !hasFilters) return <CompanyEmpty />;
 
   return (
-    <div className="w-full flex flex-row gap-8">
-      <CompanyListFilter />
-      <div className="flex flex-col flex-1 gap-4">
-        <ImageList />
+    <section className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="text-[22px] font-semibold">
+          {translate("crm.companies.title")}
+          <span className="ml-2 text-sm font-normal text-muted-foreground">
+            {total}
+          </span>
+        </h1>
+        <div className="flex items-center gap-2">
+          <DataImportButton resource="companies" />
+          <ExportButton />
+        </div>
       </div>
-    </div>
-  );
-};
-
-const CompanyListActions = () => {
-  const translate = useTranslate();
-  return (
-    <TopToolbar>
-      <SortButton fields={["name", "created_at", "nb_contacts"]} />
-      <DataImportButton resource="companies" />
-      <ExportButton />
-      <CreateButton
-        label={translate("resources.companies.action.new", {
-          _: "New Company",
-        })}
-      />
-    </TopToolbar>
+      <div className="flex flex-col gap-6 md:flex-row">
+        <CompanyListFilter />
+        <div className="min-w-0 flex-1">
+          {!data?.length ? (
+            <p className="py-8 text-center text-[13px] text-muted-foreground">
+              {translate("crm.companies.empty_filtered")}
+            </p>
+          ) : (
+            <CompanyTable />
+          )}
+        </div>
+      </div>
+    </section>
   );
 };
