@@ -50,7 +50,10 @@ describe("selectChecks", () => {
   it("selects server tests only, and no front test, for a server change", () => {
     const plan = selectChecks(modified("server/src/auth/session.ts"));
 
-    expect(plan.server.related).toEqual(["src/auth/session.ts"]);
+    expect(plan.server.related).toEqual([
+      "src/auth/session.ts",
+      "test/egress.test.ts",
+    ]);
     expect(plan.server.typecheck).toBe(true);
     // The server source is passed to the root related run so the provider tests
     // that import it run; no front file, hence no `app` project test.
@@ -70,6 +73,7 @@ describe("selectChecks", () => {
     expect(plan.server.related).toEqual([
       "src/auth/session.ts",
       "test/auth.test.ts",
+      "test/egress.test.ts",
     ]);
   });
 
@@ -397,7 +401,10 @@ describe("planFromGit", () => {
     const plan = planFromGit(base);
 
     expect(plan.changed.sort()).toEqual(["docs/x.md", "server/src/auth/s.ts"]);
-    expect(plan.server.related).toEqual(["src/auth/s.ts"]);
+    expect(plan.server.related).toEqual([
+      "src/auth/s.ts",
+      "test/egress.test.ts",
+    ]);
   });
 
   it("compares a doc-only commit against HEAD~1 and finds no work", () => {

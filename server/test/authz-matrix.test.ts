@@ -515,6 +515,12 @@ describe("authorization matrix: calendar (CA1)", () => {
       url: `/api/calendar/accounts/${acc}/events/ev1`,
       payload: { title: "Probe" },
     },
+    // UX-Calendar: answer an invitation in the account's own copy.
+    {
+      method: "POST",
+      url: `/api/calendar/accounts/${acc}/events/ev1/reply`,
+      payload: { status: "accepted" },
+    },
     { method: "DELETE", url: `/api/calendar/accounts/${acc}/events/ev1` },
     // CA6: the read-only ICS feed token of the account.
     { method: "GET", url: `/api/calendar/accounts/${acc}/ics-feed` },
@@ -650,6 +656,10 @@ describe("authorization matrix: calendar (CA1)", () => {
         title: "Seed",
         start: "2026-12-01T09:00:00",
         calendarIds: { [`${acc}-cal`]: true },
+        // The account is invited, so that answering is possible.
+        participants: {
+          p1: { email: `${acc.replace("acc-", "")}@example.test` },
+        },
       });
     }
     for (const acc of ["acc-a", "acc-b"]) {
