@@ -11,16 +11,17 @@ const ALL_ORGANIZATIONS = 1000;
 const buttonClass = "w-auto md:w-full max-w-full justify-between h-10 md:h-8";
 
 /** Owner filter: "Me" first, then the other users. Narrows the list; hides nothing by default. */
-export const OwnerFilter = () => {
+export const OwnerFilter = ({
+  label = "crm.ownership.owner",
+}: {
+  label?: string;
+}) => {
   const isMobile = useIsMobile();
   const me = useCurrentUser();
   const { users } = useUsers();
   if (users.length === 0) return null;
   return (
-    <FilterCategory
-      icon={<UserRound className="h-4 w-4" />}
-      label="crm.ownership.owner"
-    >
+    <FilterCategory icon={<UserRound className="h-4 w-4" />} label={label}>
       {me && (
         <ToggleFilterButton
           className={buttonClass}
@@ -88,19 +89,19 @@ export const OwnershipLine = ({
   organizationName,
   isDraft = false,
   className = "text-sm text-muted-foreground",
+  ownedByKey = "crm.ownership.owned_by",
 }: {
   ownerEmail?: string | null;
   organizationName?: string | null;
   isDraft?: boolean;
   className?: string;
+  ownedByKey?: string;
 }) => {
   const translate = useTranslate();
   const parts = [
     organizationName ??
       (isDraft ? translate("crm.ownership.draft") : undefined),
-    ownerEmail
-      ? translate("crm.ownership.owned_by", { owner: ownerEmail })
-      : undefined,
+    ownerEmail ? translate(ownedByKey, { owner: ownerEmail }) : undefined,
   ].filter(Boolean);
   if (parts.length === 0) return null;
   return <div className={className}>{parts.join(" · ")}</div>;

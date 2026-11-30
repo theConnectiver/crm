@@ -1,4 +1,3 @@
-import { Card, CardContent } from "@/components/ui/card";
 import { EditBase, Form, useEditContext, type MutationMode } from "ra-core";
 
 import type { Contact } from "../types";
@@ -42,17 +41,13 @@ const ContactEditContent = () => {
   const { isPending, record } = useEditContext<Contact>();
   if (isPending || !record) return null;
   return (
-    <div className="mt-2 flex gap-8">
+    <div className="mt-2 flex gap-8 border-t pt-5">
       <Form
         className="flex flex-1 flex-col gap-4"
         record={normalizeContactArrayFields(record)}
       >
-        <Card>
-          <CardContent>
-            <ContactInputs />
-            <FormToolbar />
-          </CardContent>
-        </Card>
+        <ContactInputs />
+        <FormToolbar />
       </Form>
 
       <ContactAside link="show" />

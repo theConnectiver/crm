@@ -191,7 +191,9 @@ describe("ContactList", () => {
       await expect.element(screen.getByText("Ada Lovelace")).toBeVisible();
       await expect.element(screen.getByText("Grace Hopper")).toBeVisible();
 
-      await screen.getByRole("button", { name: "Marie Curie" }).click();
+      await screen
+        .getByRole("button", { name: "mariecurie@atomic.dev" })
+        .click();
 
       await expect.element(screen.getByText("Grace Hopper")).toBeVisible();
       await expect
@@ -202,12 +204,16 @@ describe("ContactList", () => {
     it("brings every contact back when the admin untoggles the account manager", async () => {
       const screen = await render(<AdminAccountManagerFilter />);
 
-      await screen.getByRole("button", { name: "Marie Curie" }).click();
+      await screen
+        .getByRole("button", { name: "mariecurie@atomic.dev" })
+        .click();
       await expect
         .element(screen.getByText("Ada Lovelace"))
         .not.toBeInTheDocument();
 
-      await screen.getByRole("button", { name: "Marie Curie" }).click();
+      await screen
+        .getByRole("button", { name: "mariecurie@atomic.dev" })
+        .click();
 
       await expect.element(screen.getByText("Ada Lovelace")).toBeVisible();
       await expect.element(screen.getByText("Grace Hopper")).toBeVisible();
@@ -220,19 +226,19 @@ describe("ContactList", () => {
         .element(screen.getByRole("button", { name: "Me" }))
         .toBeVisible();
       await expect
-        .element(screen.getByRole("button", { name: "Jane Doe" }))
+        .element(screen.getByRole("button", { name: "jane@atomic.dev" }))
         .not.toBeInTheDocument();
     });
 
-    it("offers no account manager list to a user who is not an admin", async () => {
+    it("offers the other users to a user who is not an admin too, since everyone sees everything (D4)", async () => {
       const screen = await render(<NonAdminAccountManagerFilter />);
 
       await expect
         .element(screen.getByRole("button", { name: "Me" }))
         .toBeVisible();
       await expect
-        .element(screen.getByRole("button", { name: "Marie Curie" }))
-        .not.toBeInTheDocument();
+        .element(screen.getByRole("button", { name: "mariecurie@atomic.dev" }))
+        .toBeVisible();
     });
   });
 
@@ -274,7 +280,9 @@ describe("ContactList", () => {
       await expect.element(screen.getByText("Ada Lovelace")).toBeVisible();
 
       await screen.getByRole("button", { name: "Add filter" }).click();
-      await screen.getByRole("button", { name: "Marie Curie" }).click();
+      await screen
+        .getByRole("button", { name: "mariecurie@atomic.dev" })
+        .click();
       await screen.getByRole("button", { name: "Confirm" }).click();
 
       await expect.element(screen.getByText("Grace Hopper")).toBeVisible();
@@ -289,3 +297,37 @@ const getSelectionCheckboxes = (container: HTMLElement) =>
   Array.from(container.querySelectorAll('[data-slot="checkbox"]')).map(
     (element) => element as HTMLElement,
   );
+
+describe("ContactList one-surface rule (UA 3)", () => {
+  it("shows the focus outline on the search container, never on the native field", async () => {
+    const screen = await render(<DesktopSuccess />);
+    const search = screen.getByRole("searchbox", {
+      name: "Search for a contact",
+    });
+    await expect.element(search).toBeVisible();
+    const container = screen
+      .getByTestId("contact-search")
+      .element() as HTMLElement;
+    const input = search.element() as HTMLInputElement;
+
+    expect(parseFloat(getComputedStyle(container).outlineWidth)).toBe(0);
+
+    input.focus();
+
+    expect(
+      parseFloat(getComputedStyle(container).outlineWidth),
+    ).toBeGreaterThanOrEqual(2);
+    expect(getComputedStyle(input).outlineStyle).toBe("none");
+    expect(getComputedStyle(input).boxShadow).toBe("none");
+  });
+
+  it("lists contacts as table rows without a frame around the table", async () => {
+    const screen = await render(<DesktopSuccess />);
+    const table = screen.getByRole("table", { name: "Contact list" });
+    await expect.element(table).toBeVisible();
+    const element = table.element() as HTMLElement;
+    expect(getComputedStyle(element).boxShadow).toBe("none");
+    expect(getComputedStyle(element).borderTopWidth).toBe("0px");
+    expect(element.closest('[data-slot="card"]')).toBeNull();
+  });
+});
