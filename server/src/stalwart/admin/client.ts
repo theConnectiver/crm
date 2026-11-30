@@ -1,0 +1,233 @@
+// Transport for the Stalwart administration API (`x:*` objects over JMAP,
+// Stalwart 1.2.1). It reuses the C1 transport (`../client.ts`: timeouts,
+// retries on 5xx and 429, typed errors, egress-guarded fetch) with an
+// administration profile, and adds three rules:
+//
+// - a 401 is never retried and stops every later call (see
+//   StalwartAdminKeyRefusedError): Stalwart bans an address after 100 failed
+//   authentications in 24 h, administration calls included;
+// - the internal URL must be an internal host (see ./internal-host.ts);
+// - the key is read from its box here and nowhere else.
+
+import { createEgressFetch } from "../../net/egress.ts";
+import {
+  JmapClient,
+  parseSetFailures,
+  throwOnSetFailures,
+  type GetResult,
+  type JmapLogger,
+  type QueryResult,
+  type SetResult,
+} from "../client.ts";
+import { JmapAuthError, JmapProtocolError } from "../errors.ts";
+import {
+  StalwartAdminConfigError,
+  StalwartAdminKeyRefusedError,
+} from "./errors.ts";
+import type {
+  AdminObjectInputs,
+  AdminObjectName,
+  AdminObjects,
+} from "./generated/types.ts";
+import { internalUrlProblem } from "./internal-host.ts";
+import { unwrapAdminKey, type AdminKey } from "./key.ts";
+
+export const STALWART_CAPABILITY = "urn:stalwart:jmap";
+const JMAP_CORE = "urn:ietf:params:jmap:core";
+
+type Json = Record<string, unknown>;
+
+/** JMAP PatchObject: top-level properties or `a/b` paths mapped to new values. */
+export type AdminPatch = Record<string, unknown>;
+
+export type AdminSettings = {
+  internalUrl: string;
+  key: AdminKey;
+  allowedPublicHosts: readonly string[];
+};
+
+export type AdminTransportOptions = {
+  settings: AdminSettings;
+  /** Underlying fetch, replaceable in tests. Wrapped by the egress guard. */
+  fetchImpl?: typeof fetch;
+  logger?: JmapLogger;
+  timeoutMs?: number;
+  maxRetries?: number;
+  sleep?: (ms: number) => Promise<void>;
+};
+
+export type AdminTransport = {
+  get<K extends AdminObjectName>(
+    name: K,
+    ids: readonly string[] | null,
+    options?: { accountId?: string },
+  ): Promise<GetResult<AdminObjects[K]>>;
+  get<K extends AdminObjectName>(
+    name: K,
+    ids: readonly string[] | null,
+    options: { accountId?: string; properties: string[] },
+  ): Promise<GetResult<Partial<AdminObjects[K]> & { id: string }>>;
+  query(
+    name: AdminObjectName,
+    options?: {
+      accountId?: string;
+      filter?: Json;
+      sort?: Json[];
+      position?: number;
+      limit?: number;
+    },
+  ): Promise<QueryResult>;
+  /** Failures in the answer throw `JmapSetError`. A create is never retried. */
+  set<K extends AdminObjectName>(
+    name: K,
+    request: {
+      accountId?: string;
+      create?: Record<string, AdminObjectInputs[K]>;
+      update?: Record<string, AdminPatch>;
+      destroy?: string[];
+    },
+  ): Promise<SetResult>;
+};
+
+const isObject = (value: unknown): value is Json =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+const stringList = (value: unknown, what: string): string[] => {
+  if (!Array.isArray(value) || value.some((v) => typeof v !== "string")) {
+    throw new JmapProtocolError(
+      `Invalid JMAP answer: ${what} is not a string list`,
+    );
+  }
+  return value as string[];
+};
+
+/** Build the transport. Throws StalwartAdminConfigError for a refused URL. */
+export function createAdminTransport(
+  options: AdminTransportOptions,
+): AdminTransport {
+  const { internalUrl, key, allowedPublicHosts } = options.settings;
+  const problem = internalUrlProblem(internalUrl, allowedPublicHosts);
+  if (problem) {
+    throw new StalwartAdminConfigError(`STALWART_INTERNAL_URL ${problem}`);
+  }
+  const host = new URL(internalUrl).hostname;
+  const client = new JmapClient({
+    baseUrl: internalUrl,
+    token: unwrapAdminKey(key),
+    // The only host this client may reach, whatever the app-wide allow-list.
+    fetchImpl: createEgressFetch({
+      allowedHosts: [host],
+      fetchImpl: options.fetchImpl,
+    }),
+    logger: options.logger,
+    timeoutMs: options.timeoutMs,
+    maxRetries: options.maxRetries,
+    sleep: options.sleep,
+    profile: {
+      using: [JMAP_CORE, STALWART_CAPABILITY],
+      required: [JMAP_CORE],
+      accountCapability: null,
+      paths: { session: "/jmap/session", api: "/jmap" },
+    },
+  });
+
+  let refused = false;
+  const guarded = async <T>(run: () => Promise<T>): Promise<T> => {
+    if (refused) throw new StalwartAdminKeyRefusedError();
+    try {
+      return await run();
+    } catch (error) {
+      if (error instanceof JmapAuthError && error.status === 401) {
+        refused = true;
+        options.logger?.warn(
+          { status: 401 },
+          "Stalwart refused the administration key; administration calls stopped",
+        );
+      }
+      throw error;
+    }
+  };
+
+  const withAccount = (args: Json, accountId?: string): Json =>
+    accountId === undefined ? args : { accountId, ...args };
+
+  const parseGet = (r: Json): GetResult<never> => {
+    const list = Array.isArray(r.list) ? r.list : [];
+    for (const item of list) {
+      if (!isObject(item) || typeof item.id !== "string") {
+        throw new JmapProtocolError("Invalid JMAP answer: object without id");
+      }
+    }
+    return {
+      state: typeof r.state === "string" ? r.state : "",
+      list: list as never[],
+      notFound:
+        r.notFound === undefined ? [] : stringList(r.notFound, "notFound"),
+    };
+  };
+
+  return {
+    get: ((
+      name: AdminObjectName,
+      ids: readonly string[] | null,
+      opts: { accountId?: string; properties?: string[] } = {},
+    ) =>
+      guarded(async () =>
+        parseGet(
+          await client.call(
+            `${name}/get`,
+            withAccount({ ids, properties: opts.properties }, opts.accountId),
+          ),
+        ),
+      )) as AdminTransport["get"],
+
+    query: (name, opts = {}) =>
+      guarded(async () => {
+        const { accountId, ...rest } = opts;
+        const r = await client.call(
+          `${name}/query`,
+          withAccount({ ...rest, calculateTotal: true }, accountId),
+        );
+        return {
+          queryState: typeof r.queryState === "string" ? r.queryState : "",
+          canCalculateChanges: r.canCalculateChanges === true,
+          position: typeof r.position === "number" ? r.position : 0,
+          ids: stringList(r.ids, "ids"),
+          total: typeof r.total === "number" ? r.total : undefined,
+        };
+      }),
+
+    set: (name, request) =>
+      guarded(async () => {
+        const { accountId, ...rest } = request;
+        const creates = Object.keys(rest.create ?? {}).length > 0;
+        const r = await client.call(
+          `${name}/set`,
+          withAccount({ ...rest }, accountId),
+          // A create answered by a 5xx may have been applied: never retried.
+          { retryServerErrors: !creates },
+        );
+        const updated: Record<string, Json | null> = {};
+        if (isObject(r.updated)) {
+          for (const [id, value] of Object.entries(r.updated)) {
+            updated[id] = isObject(value) ? value : null;
+          }
+        }
+        return throwOnSetFailures({
+          oldState: typeof r.oldState === "string" ? r.oldState : "",
+          newState: typeof r.newState === "string" ? r.newState : "",
+          created: isObject(r.created)
+            ? (r.created as SetResult["created"])
+            : {},
+          updated,
+          destroyed:
+            r.destroyed === undefined
+              ? []
+              : stringList(r.destroyed, "destroyed"),
+          notCreated: parseSetFailures(r.notCreated),
+          notUpdated: parseSetFailures(r.notUpdated),
+          notDestroyed: parseSetFailures(r.notDestroyed),
+        });
+      }),
+  };
+}

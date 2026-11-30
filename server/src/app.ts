@@ -31,6 +31,7 @@ import { recordsRoutes } from "./records/routes.ts";
 import { metaRoutes } from "./meta/routes.ts";
 import { staticRoutes } from "./static.ts";
 import { viewsRoutes } from "./records/views-routes.ts";
+import { initStalwartAdmin } from "./stalwart/admin/index.ts";
 import { createStalwartClient } from "./stalwart/client.ts";
 import { registerContactWriteGate, syncRoutes } from "./stalwart/routes.ts";
 import {
@@ -73,6 +74,7 @@ export async function buildApp({
   const stream: LogDestination = createMaskingStream(
     config.secretValues,
     logSink,
+    config.stalwartAdmin ? [config.stalwartAdmin.mask] : [],
   );
   const app = Fastify({
     // Trust `config.trustProxy` hops: the socket peer, then that many minus one
@@ -140,6 +142,12 @@ export async function buildApp({
 
   const { autoStart = config.nodeEnv !== "test", ...mirrorRest } =
     mirrorOptions;
+  // Administration client: one process-wide instance, its own allow-list
+  // (the internal host only). Reached through `stalwartAs(actor)`.
+  initStalwartAdmin(config.stalwartAdmin, {
+    logger: { warn: (fields, message) => app.log.warn(fields, message) },
+  });
+  app.addHook("onClose", async () => initStalwartAdmin(undefined));
   const mirror = config.stalwartServiceToken
     ? createMirror({
         db,

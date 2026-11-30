@@ -52,6 +52,103 @@ export default tseslint.config(
     },
   },
   {
+    // Placement rules for the Stalwart administration boundary. Regexes cover
+    // relative paths with .ts, .js, .mjs or no extension. Static imports,
+    // dynamic import() and re-exports are all checked by this rule.
+    files: ["server/**/*.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              regex: "(^|/)auth/actor(\\.[cm]?[jt]s)?$",
+              message:
+                "auth/actor is only importable from server/src/auth/ and server/src/stalwart/admin/.",
+            },
+            {
+              regex: "(^|/)admin/key(\\.[cm]?[jt]s)?$",
+              message:
+                "stalwart/admin/key is only importable from server/src/stalwart/admin/ and config.ts.",
+            },
+          ],
+        },
+      ],
+      // import() is not covered by no-restricted-imports: same paths, plus any
+      // computed specifier (it could name either module).
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector:
+            "ImportExpression[source.value=/(^|\\/)(auth\\/actor|admin\\/key)(\\.[cm]?[jt]s)?$/]",
+          message:
+            "auth/actor and stalwart/admin/key cannot be imported dynamically outside their folders.",
+        },
+        {
+          selector: "ImportExpression:not([source.type='Literal'])",
+          message: "Computed dynamic import specifiers are not allowed here.",
+        },
+      ],
+    },
+  },
+  {
+    // server/src: inline config comments cannot switch the rules above off.
+    // Only server/src/auth/routes.ts uses one (an unused-vars disable), and it
+    // is not a rule this section depends on, so it is excluded.
+    files: ["server/src/**/*.ts"],
+    ignores: ["server/src/auth/routes.ts"],
+    linterOptions: { noInlineConfig: true },
+  },
+  {
+    // auth/**: may import actor, never the key box.
+    files: ["server/src/auth/**/*.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              regex: "(^|/)admin/key(\\.[cm]?[jt]s)?$",
+              message: "server/src/auth/ cannot import the admin key box.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    // stalwart/admin/**: owns the key box and checks minted actors.
+    files: ["server/src/stalwart/admin/**/*.ts"],
+    rules: { "no-restricted-imports": "off" },
+  },
+  {
+    // config.ts: boxes and redacts the key, never unwraps it, never sees actors.
+    files: ["server/src/config.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              regex: "(^|/)auth/actor(\\.[cm]?[jt]s)?$",
+              message: "config.ts cannot import auth/actor.",
+            },
+            {
+              regex: "(^|/)admin/key(\\.[cm]?[jt]s)?$",
+              allowImportNames: ["AdminKey", "redactAdminKey"],
+              message:
+                "config.ts may import only AdminKey and redactAdminKey from the key box.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ["server/test/**/*.ts"],
+    rules: { "no-restricted-imports": "off", "no-restricted-syntax": "off" },
+  },
+  {
     // Node scripts and Claude Code hooks. TypeScript files rely on the
     // compiler for undefined identifiers; plain JS needs no-undef back on.
     files: ["**/*.mjs"],

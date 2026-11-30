@@ -58,6 +58,8 @@ files is `fetch("http://localhost:54321")` in `.claude/scripts/apply-migrations.
 | `renderRuntimeConfig.ts` and its test | Kept | Renders `config.js` from `VITE_*` variables; local file output; reworked in U1 and U2 |
 | `generate-registry.mjs` | Kept | Generates `registry.json` locally for the pre-commit hook; no network |
 | `smoke.ts` | Kept | Added by D1: post-deploy smoke check of `/healthz` and `/openapi.json` on the deployed service; reads only the target URL given to it |
+| `gen-stalwart.ts` | Added | Added by K1: generates the Stalwart administration types from the committed schema file; reads and writes local files only, no network |
+
 | `spike-v1.ts` | Kept | throwaway spike script of parcel V1, see docs/spikes/V1-internal-auth-access.md |
 | `ghpages-deploy.mjs` | Removed | Pushes a build to GitHub Pages: a deploy path to a third party that the project drops (PRD); `ghpages:deploy` script and `prod-deploy` target removed with it |
 | `supabase-remote-init.mjs` | Removed | Creates and links a remote Supabase project and writes tokens and keys to files; Supabase is removed (O3); `supabase:remote:init` script and make target removed with it |

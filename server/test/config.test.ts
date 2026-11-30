@@ -123,3 +123,64 @@ describe("config: OIDC scope", () => {
     );
   });
 });
+
+describe("config: Stalwart administration client", () => {
+  const base = {
+    DATABASE_PATH: "/tmp/x.db",
+    SESSION_SECRET: "s3cret-session-value-0123456789abcdef",
+    OIDC_ADMIN_SUB: "admin-sub-1",
+    NODE_ENV: "test",
+  };
+  const KEY = "admin-key-0123456789-abcdef";
+
+  it("is unset by default", () => {
+    expect(loadConfig(base).stalwartAdmin).toBeUndefined();
+  });
+
+  it("accepts an internal address and keeps the key out of secretValues", () => {
+    const config = loadConfig({
+      ...base,
+      STALWART_INTERNAL_URL: "http://172.30.251.10:8080/",
+      STALWART_ADMIN_KEY: KEY,
+    });
+
+    expect(config.stalwartAdmin?.internalUrl).toBe("http://172.30.251.10:8080");
+    expect(config.secretValues).not.toContain(KEY);
+  });
+
+  it("requires the URL and the key together, and never echoes the key", () => {
+    const urlOnly = () =>
+      loadConfig({ ...base, STALWART_INTERNAL_URL: "http://stalwart:8080" });
+    const keyOnly = () => loadConfig({ ...base, STALWART_ADMIN_KEY: KEY });
+
+    expect(urlOnly).toThrow(/STALWART_ADMIN_KEY/);
+    expect(keyOnly).toThrow(/STALWART_INTERNAL_URL/);
+    expect(keyOnly).not.toThrow(new RegExp(KEY));
+  });
+
+  it("refuses a short key", () => {
+    expect(() =>
+      loadConfig({
+        ...base,
+        STALWART_INTERNAL_URL: "http://stalwart:8080",
+        STALWART_ADMIN_KEY: "short",
+      }),
+    ).toThrow(/STALWART_ADMIN_KEY: must be at least 16/);
+  });
+
+  it("refuses a public host name unless STALWART_INTERNAL_ALLOW_PUBLIC_HOSTS lists it", () => {
+    const env = {
+      ...base,
+      STALWART_INTERNAL_URL: "https://mail.cosmohpi.com",
+      STALWART_ADMIN_KEY: KEY,
+    };
+
+    expect(() => loadConfig(env)).toThrow(/STALWART_INTERNAL_URL: host/);
+    expect(
+      loadConfig({
+        ...env,
+        STALWART_INTERNAL_ALLOW_PUBLIC_HOSTS: "mail.cosmohpi.com",
+      }).stalwartAdmin?.internalUrl,
+    ).toBe("https://mail.cosmohpi.com");
+  });
+});

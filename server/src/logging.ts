@@ -16,6 +16,8 @@ export const REDACT_PATHS = [
 export function createMaskingStream(
   secrets: readonly string[],
   sink: (line: string) => void = (line) => process.stdout.write(line),
+  /** Maskers for boxed secrets (the administration key). */
+  masks: readonly ((text: string) => string)[] = [],
 ): LogDestination {
   const values = secrets.filter((secret) => secret.length > 0);
   return {
@@ -27,6 +29,7 @@ export function createMaskingStream(
         const escaped = JSON.stringify(secret).slice(1, -1);
         if (escaped !== secret) out = out.split(escaped).join(REDACTED);
       }
+      for (const mask of masks) out = mask(out);
       sink(out);
     },
   };

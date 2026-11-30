@@ -10,6 +10,8 @@ import {
   toBackupSettings,
   type BackupSettings,
 } from "./ops/settings.ts";
+import { AdminKey, redactAdminKey } from "./stalwart/admin/key.ts";
+import { internalUrlProblem } from "./stalwart/admin/internal-host.ts";
 
 // Names of the variables whose values must never reach a log line.
 export const SECRET_ENV_KEYS = [
@@ -65,6 +67,17 @@ const envSchema = z
     // Base URL of Stalwart (JMAP session and API). Its host must be in
     // EGRESS_ALLOWED_HOSTS.
     STALWART_URL: z.url().default("https://mail.cosmohpi.com"),
+    // Administration client (K1). Internal address of Stalwart, reached over
+    // the server's own network only; never the public URL. Both variables or
+    // neither. The key is boxed in Config (never a plain string) and is not
+    // part of `secretValues`: the log masker gets the box instead.
+    STALWART_INTERNAL_URL: z.url().optional(),
+    STALWART_ADMIN_KEY: z
+      .string()
+      .min(16, "must be at least 16 characters")
+      .optional(),
+    // Public host names the internal URL may use (default: none).
+    STALWART_INTERNAL_ALLOW_PUBLIC_HOSTS: hostList.default(() => []),
     OIDC_CLIENT_SECRET: z.string().min(1).optional(),
     EGRESS_ALLOWED_HOSTS: hostList.default(() => ["mail.cosmohpi.com"]),
     OIDC_ISSUER: z.url().default("https://mail.cosmohpi.com"),
@@ -113,6 +126,32 @@ const envSchema = z
         message: "is required (the admin account's exact `sub` at Stalwart)",
       });
     }
+    if (
+      Boolean(env.STALWART_INTERNAL_URL) !== Boolean(env.STALWART_ADMIN_KEY)
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: [
+          env.STALWART_INTERNAL_URL
+            ? "STALWART_ADMIN_KEY"
+            : "STALWART_INTERNAL_URL",
+        ],
+        message: "STALWART_INTERNAL_URL and STALWART_ADMIN_KEY go together",
+      });
+    }
+    if (env.STALWART_INTERNAL_URL) {
+      const problem = internalUrlProblem(
+        env.STALWART_INTERNAL_URL,
+        env.STALWART_INTERNAL_ALLOW_PUBLIC_HOSTS,
+      );
+      if (problem) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["STALWART_INTERNAL_URL"],
+          message: problem,
+        });
+      }
+    }
     // Tokens and codes travel over this URL: plain http only in tests.
     for (const key of [
       "OIDC_ISSUER",
@@ -144,6 +183,15 @@ export type Config = {
   sessionSecretPath?: string;
   stalwartServiceToken?: string;
   stalwartUrl: string;
+  /** Unset: the administration client is not configured. */
+  stalwartAdmin?: {
+    internalUrl: string;
+    /** Boxed: prints as [REDACTED]; only server/src/stalwart/admin/ unwraps it. */
+    key: AdminKey;
+    /** Masks the key in a text; handed to the log masker. */
+    mask: (text: string) => string;
+    allowedPublicHosts: string[];
+  };
   oidcClientSecret?: string;
   egressAllowedHosts: string[];
   oidc: {
@@ -197,6 +245,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     STALWART_SERVICE_TOKEN: e.STALWART_SERVICE_TOKEN,
     OIDC_CLIENT_SECRET: e.OIDC_CLIENT_SECRET,
   };
+  const adminKey =
+    e.STALWART_INTERNAL_URL && e.STALWART_ADMIN_KEY
+      ? new AdminKey(e.STALWART_ADMIN_KEY)
+      : undefined;
   return {
     nodeEnv: e.NODE_ENV,
     host: e.HOST,
@@ -209,6 +261,14 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     sessionSecretPath: secret.path,
     stalwartServiceToken: e.STALWART_SERVICE_TOKEN,
     stalwartUrl: e.STALWART_URL.replace(/\/+$/, ""),
+    stalwartAdmin: adminKey
+      ? {
+          internalUrl: e.STALWART_INTERNAL_URL!.replace(/\/+$/, ""),
+          key: adminKey,
+          mask: (text: string) => redactAdminKey(adminKey, text),
+          allowedPublicHosts: e.STALWART_INTERNAL_ALLOW_PUBLIC_HOSTS,
+        }
+      : undefined,
     oidcClientSecret: e.OIDC_CLIENT_SECRET,
     egressAllowedHosts: e.EGRESS_ALLOWED_HOSTS,
     oidc: {

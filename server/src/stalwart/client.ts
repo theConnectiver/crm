@@ -41,6 +41,32 @@ export type JmapClientOptions = {
   /** Returns a number in [0, 1); replaceable in tests. */
   random?: () => number;
   logger?: JmapLogger;
+  /**
+   * Another JMAP profile than Contacts (the administration client). Defaults
+   * keep the Contacts behavior: capabilities core and contacts, account taken
+   * from the primary contacts account, session found through `.well-known`.
+   */
+  profile?: JmapProfile;
+};
+
+export type JmapProfile = {
+  /** Capability URNs sent in `using`. */
+  using: readonly string[];
+  /** Capabilities the session must advertise (subset of `using` or empty). */
+  required: readonly string[];
+  /** Capability whose primary account is the default account; null for none. */
+  accountCapability: string | null;
+  /**
+   * Fixed paths on the configured base URL. When set, the advertised `apiUrl`
+   * is ignored: behind an internal address it names the public host.
+   */
+  paths?: { session: string; api: string };
+};
+
+const CONTACTS_PROFILE: JmapProfile = {
+  using: [JMAP_CORE, JMAP_CONTACTS],
+  required: [JMAP_CORE, JMAP_CONTACTS],
+  accountCapability: JMAP_CONTACTS,
 };
 
 export type JmapSession = {
@@ -115,7 +141,7 @@ const asStringList = (value: unknown, what: string): string[] => {
   return value as string[];
 };
 
-function parseSetFailures(value: unknown): Record<string, SetFailure> {
+export function parseSetFailures(value: unknown): Record<string, SetFailure> {
   const out: Record<string, SetFailure> = {};
   if (!isObject(value)) return out;
   for (const [id, raw] of Object.entries(value)) {
@@ -162,6 +188,7 @@ export class JmapClient {
   readonly #sleep: (ms: number) => Promise<void>;
   readonly #random: () => number;
   readonly #logger?: JmapLogger;
+  readonly #profile: JmapProfile;
   #session?: Promise<JmapSession>;
 
   constructor(options: JmapClientOptions) {
@@ -180,6 +207,7 @@ export class JmapClient {
       ((ms) => new Promise((resolve) => setTimeout(resolve, ms)));
     this.#random = options.random ?? Math.random;
     this.#logger = options.logger;
+    this.#profile = options.profile ?? CONTACTS_PROFILE;
   }
 
   // ---- transport ---------------------------------------------------------
@@ -284,17 +312,24 @@ export class JmapClient {
 
   async #loadSession(): Promise<JmapSession> {
     const base = this.#baseUrl.origin;
+    const paths = this.#profile.paths;
     let raw: JsonObject;
-    try {
-      raw = await this.#fetchJson(`${base}/.well-known/jmap`, {
-        method: "GET",
-      });
-    } catch (error) {
-      if (!(error instanceof JmapHttpError) || error.status !== 404)
-        throw error;
-      raw = await this.#fetchJson(`${base}/jmap/session`, { method: "GET" });
+    if (paths) {
+      raw = await this.#fetchJson(`${base}${paths.session}`, { method: "GET" });
+    } else {
+      try {
+        raw = await this.#fetchJson(`${base}/.well-known/jmap`, {
+          method: "GET",
+        });
+      } catch (error) {
+        if (!(error instanceof JmapHttpError) || error.status !== 404)
+          throw error;
+        raw = await this.#fetchJson(`${base}/jmap/session`, { method: "GET" });
+      }
     }
-    const apiUrl = new URL(asString(raw.apiUrl, "apiUrl"));
+    const apiUrl = paths
+      ? new URL(`${base}${paths.api}`)
+      : new URL(asString(raw.apiUrl, "apiUrl"));
     // The token is only ever sent to the configured host, over its scheme.
     if (
       apiUrl.host !== this.#baseUrl.host ||
@@ -305,7 +340,7 @@ export class JmapClient {
       );
     }
     const capabilities = isObject(raw.capabilities) ? raw.capabilities : {};
-    for (const capability of [JMAP_CORE, JMAP_CONTACTS]) {
+    for (const capability of this.#profile.required) {
       if (!(capability in capabilities)) {
         throw new JmapProtocolError(`Stalwart lacks capability ${capability}`);
       }
@@ -320,15 +355,35 @@ export class JmapClient {
         : DEFAULT_GET_CHUNK;
     return {
       apiUrl: apiUrl.toString(),
-      accountId: asString(primary[JMAP_CONTACTS], "primaryAccounts contacts"),
+      accountId:
+        this.#profile.accountCapability === null
+          ? ""
+          : asString(
+              primary[this.#profile.accountCapability],
+              `primaryAccounts ${this.#profile.accountCapability}`,
+            ),
       state: typeof raw.state === "string" ? raw.state : "",
       capabilities,
       maxObjectsInGet: maxGet,
     };
   }
 
-  /** Call one JMAP method and return its arguments, or throw its method error. */
+  /** Call one JMAP method on the default account and return its arguments, or throw its method error. */
   async invoke(
+    method: string,
+    args: JsonObject,
+    options: { retryServerErrors?: boolean } = {},
+  ): Promise<JsonObject> {
+    const session = await this.getSession();
+    return this.call(
+      method,
+      { accountId: session.accountId, ...args },
+      options,
+    );
+  }
+
+  /** Call one JMAP method with exactly the given arguments (no account added). */
+  async call(
     method: string,
     args: JsonObject,
     options: { retryServerErrors?: boolean } = {},
@@ -340,10 +395,8 @@ export class JmapClient {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
-          using: [JMAP_CORE, JMAP_CONTACTS],
-          methodCalls: [
-            [method, { accountId: session.accountId, ...args }, "c0"],
-          ],
+          using: this.#profile.using,
+          methodCalls: [[method, args, "c0"]],
         }),
       },
       options.retryServerErrors,
