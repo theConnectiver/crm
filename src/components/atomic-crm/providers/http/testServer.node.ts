@@ -73,11 +73,26 @@ export async function startTestServer(
       cookie = `${SESSION_COOKIE}=${token}`;
     },
     /** Contacts mirror Stalwart and are read-only in the API: tests seed one directly. */
-    seedContact: () =>
+    seedContact: (
+      card: {
+        firstName?: string;
+        lastName?: string;
+        email?: string;
+      } = {},
+    ) =>
       Number(
         db
-          .prepare("insert into contact_refs (stalwart_id) values (?)")
-          .run(`seed-${Math.random()}`).lastInsertRowid,
+          .prepare(
+            "insert into contact_refs (stalwart_id, first_name, last_name, email_jsonb) values (?, ?, ?, ?)",
+          )
+          .run(
+            `seed-${Math.random()}`,
+            card.firstName ?? null,
+            card.lastName ?? null,
+            card.email
+              ? JSON.stringify([{ email: card.email, type: "Work" }])
+              : null,
+          ).lastInsertRowid,
       ),
     /** A CRM user row, for tests of ownership (the session user is `admin@cosmohpi.com`). */
     seedUser: (email: string, role: "super-admin" | "user" = "user") =>
