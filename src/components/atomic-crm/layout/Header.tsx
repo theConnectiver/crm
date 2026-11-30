@@ -1,5 +1,6 @@
 import { FileText, Import, Settings, User, Users } from "lucide-react";
 import { CanAccess, useTranslate, useUserMenu } from "ra-core";
+import { CALENDAR_PATH } from "../calendar/views/route";
 import { CONTACTS_MODULE_PATH } from "../contactsModule/route";
 import { Link, matchPath, useLocation } from "react-router";
 import { RefreshButton } from "@/components/admin/refresh-button";
@@ -74,6 +75,11 @@ const Header = () => {
                     label={translate("crm.contacts_module.nav")}
                     to={CONTACTS_MODULE_PATH}
                     isActive={currentPath === CONTACTS_MODULE_PATH}
+                  />
+                  <NavigationTab
+                    label={translate("crm.calendar.nav")}
+                    to={CALENDAR_PATH}
+                    isActive={currentPath === CALENDAR_PATH}
                   />
                   <NavigationTab
                     label={translate("resources.companies.name", {
