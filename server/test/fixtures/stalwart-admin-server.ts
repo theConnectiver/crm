@@ -52,15 +52,24 @@ function setPath(
   path: string,
   value: unknown,
 ) {
-  const keys = path.split("/");
+  // JSON-pointer escapes (RFC 6901), as in a JMAP patch path.
+  const keys = path
+    .split("/")
+    .map((k) => k.replaceAll("~1", "/").replaceAll("~0", "~"));
   let node = target;
   for (const key of keys.slice(0, -1)) {
     const next = node[key];
     node = node[key] =
       typeof next === "object" && next !== null ? { ...next } : {};
   }
-  // A null on a credential entry removes it, as in a JMAP patch.
-  if (value === null && keys[0] === "credentials" && keys.length === 2) {
+  // A null on a member of a keyed map removes it, as in a JMAP patch.
+  if (
+    value === null &&
+    keys.length === 2 &&
+    ["credentials", "aliases", "recipients", "memberGroupIds"].includes(
+      keys[0]!,
+    )
+  ) {
     delete node[keys[1]!];
     return;
   }
@@ -160,6 +169,15 @@ export async function startFakeAdminServer(
         credentials: {},
         quotas: {},
         usedDiskQuota: 0,
+        emailAddress: `${String(value.name)}@${String(domain?.name ?? "unknown.test")}`,
+      };
+    }
+    if (name === "x:MailingList") {
+      const domain = collection("x:Domain").get(String(value.domainId));
+      return {
+        aliases: {},
+        description: null,
+        recipients: {},
         emailAddress: `${String(value.name)}@${String(domain?.name ?? "unknown.test")}`,
       };
     }
