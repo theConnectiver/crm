@@ -188,3 +188,63 @@ describe("authorization matrix", () => {
     }
   });
 });
+
+describe("authorization matrix: contacts module (CT1)", () => {
+  // Contacts are one shared address book (PRD D4, D5): any signed-in user reads
+  // and edits the same cards, so there is no user-against-user refusal here.
+  const routes = [
+    ["GET", "/api/contacts"],
+    ["GET", "/api/contacts/1"],
+    ["PATCH", "/api/contacts/1"],
+  ] as const;
+  const sameOrigin = {
+    origin: "http://localhost:80",
+    "sec-fetch-site": "same-origin",
+  };
+
+  it("answers 401 without a session on every contacts route", async () => {
+    const { app } = await setup();
+    for (const [method, url] of routes) {
+      const res = await app.inject({
+        method,
+        url,
+        headers: sameOrigin,
+        payload: method === "PATCH" ? { organization_id: null } : undefined,
+      });
+      expect(res.statusCode, `${method} ${url}`).toBe(401);
+    }
+  });
+
+  it("serves the same card to user A, user B and the super-admin, and lets any of them edit it", async () => {
+    const { app, a, b, root } = await setup();
+    current!.db
+      .prepare(
+        "insert into contact_refs (id, stalwart_id, first_name) values (1, 'c1', 'Ada')",
+      )
+      .run();
+    for (const who of [a, b, root]) {
+      const read = await app.inject({
+        url: "/api/contacts/1",
+        headers: who.headers,
+      });
+      expect(read.statusCode, who.email).toBe(200);
+      expect(read.json()).toMatchObject({ first_name: "Ada" });
+      const edit = await app.inject({
+        method: "PATCH",
+        url: "/api/contacts/1",
+        headers: { ...who.headers, ...sameOrigin },
+        payload: { owner_id: null },
+      });
+      expect(edit.statusCode, who.email).toBe(200);
+    }
+  });
+
+  it("describes the contacts routes in OpenAPI", async () => {
+    const { app, a } = await setup();
+    const doc = (
+      await app.inject({ url: "/openapi.json", headers: a.headers })
+    ).json();
+    expect(doc.paths["/api/{entity}"].get).toBeDefined();
+    expect(doc.paths["/api/{entity}/{id}"].patch).toBeDefined();
+  });
+});

@@ -375,6 +375,17 @@ export const frenchCrmMessages = {
     },
   },
   crm: {
+    contacts_module: {
+      nav: "Carnet",
+      search: "Rechercher par nom ou e-mail",
+      no_result: "Aucun contact trouvé",
+      pick: "Choisissez un contact dans la liste.",
+      open_in_crm: "Ouvrir la fiche CRM",
+      email: "E-mail",
+      phone: "Téléphone",
+      saved: "Contact enregistré",
+      save_error: "Impossible d'enregistrer le contact",
+    },
     ownership: {
       owner: "Propriétaire",
       organization: "Organisation",
