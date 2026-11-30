@@ -56,7 +56,7 @@ export function registerContactWriteGate(
   });
 }
 
-/** Sync state and the operator commands. Protected by the guard like any /api route. */
+/** Sync state and the reconcile and repair commands. Protected by the guard like any /api route. */
 export async function syncRoutes(
   app: FastifyInstance,
   { mirror }: { mirror: Mirror | null },

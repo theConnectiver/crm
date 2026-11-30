@@ -386,7 +386,11 @@ export class JmapClient {
   async call(
     method: string,
     args: JsonObject,
-    options: { retryServerErrors?: boolean } = {},
+    options: {
+      retryServerErrors?: boolean;
+      /** Capabilities added to the profile's `using` for this call only. */
+      using?: readonly string[];
+    } = {},
   ): Promise<JsonObject> {
     const session = await this.getSession();
     const answer = await this.#fetchJson(
@@ -395,7 +399,7 @@ export class JmapClient {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
-          using: this.#profile.using,
+          using: [...this.#profile.using, ...(options.using ?? [])],
           methodCalls: [[method, args, "c0"]],
         }),
       },

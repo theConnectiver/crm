@@ -31,7 +31,15 @@ export type FakeJmapOptions = {
   apiUrl?: string;
   /** Leave the contacts capability out of the session. */
   noContactsCapability?: boolean;
+  /** Administration key: may call any method on the account, like the real one. */
+  adminKey?: string;
+  /** A second account. It sees account `g` only through address book shares. */
+  peer?: { token: string; accountId: string };
+  /** Called with the method name before each JMAP method runs (call order tests). */
+  onMethod?: (method: string, args: Record<string, any>) => void;
 };
+
+type Principal = "owner" | "admin" | "peer";
 
 export const FAKE_TOKEN = "svc-token-Zk3.Q9_x/7+secret=";
 
@@ -45,6 +53,19 @@ export async function startFakeJmapServer(options: FakeJmapOptions = {}) {
     { id: "ab1", name: "Contacts", isDefault: true, sortOrder: 0 },
     { id: "ab2", name: "Clients", isDefault: false, sortOrder: 1 },
   ];
+  let nextBook = 3;
+
+  type Rights = Record<string, boolean>;
+  const sharedWithPeer = (book: Card): Rights | undefined => {
+    const shares = book.shareWith as Record<string, Rights> | undefined;
+    return options.peer ? shares?.[options.peer.accountId] : undefined;
+  };
+  const visibleToPeer = (card: Card) => {
+    const books = card.addressBookIds as Record<string, boolean> | undefined;
+    return addressBooks.some(
+      (b) => books?.[b.id] && sharedWithPeer(b)?.mayRead === true,
+    );
+  };
   let state = 0;
   let nextId = 1;
   let origin = "";
@@ -52,6 +73,8 @@ export async function startFakeJmapServer(options: FakeJmapOptions = {}) {
   const faults: { status: number; headers?: Record<string, string> }[] = [];
   let delayMs = 0;
   let dropGet = 0;
+  // Cards that may still be created before creates fail; null means no limit.
+  let createsLeft: number | null = null;
 
   const stateName = (n: number) => `s${n}`;
   const bump = (id: string, kind: LogEntry["kind"]) => {
@@ -91,12 +114,22 @@ export async function startFakeJmapServer(options: FakeJmapOptions = {}) {
     return true;
   }
 
-  function handle(method: string, a: Record<string, any>): [string, unknown] {
+  function handle(
+    method: string,
+    a: Record<string, any>,
+    who: Principal,
+  ): [string, unknown] {
     if (a.accountId !== accountId)
       return ["error", { type: "accountNotFound" }];
+    options.onMethod?.(method, a);
+    if (who === "peer" && !/\/(get|query)$/.test(method)) {
+      return ["error", { type: "forbidden" }];
+    }
     switch (method) {
       case "ContactCard/query": {
-        const all = [...cards.values()].filter((c) => matches(c, a.filter));
+        const all = [...cards.values()]
+          .filter((c) => who !== "peer" || visibleToPeer(c))
+          .filter((c) => matches(c, a.filter));
         const position = a.position ?? 0;
         const limit = Math.min(a.limit ?? 1000, options.maxQueryLimit ?? 1000);
         return [
@@ -117,9 +150,10 @@ export async function startFakeJmapServer(options: FakeJmapOptions = {}) {
         if (ids.length > (options.maxObjectsInGet ?? 500)) {
           return ["error", { type: "requestTooLarge" }];
         }
-        const list = ids.flatMap((id) =>
-          cards.has(id) ? [cards.get(id)] : [],
-        );
+        const list = ids.flatMap((id) => {
+          const c = cards.get(id);
+          return c && (who !== "peer" || visibleToPeer(c)) ? [c] : [];
+        });
         // Fault: silently leave cards out, without reporting them in notFound.
         if (dropGet > 0 && list.length > 0) list.splice(0, dropGet);
         return [
@@ -128,7 +162,10 @@ export async function startFakeJmapServer(options: FakeJmapOptions = {}) {
             accountId,
             state: stateName(state),
             list,
-            notFound: ids.filter((id) => !cards.has(id)),
+            notFound: ids.filter((id) => {
+              const c = cards.get(id);
+              return !c || (who === "peer" && !visibleToPeer(c));
+            }),
           },
         ];
       }
@@ -161,10 +198,18 @@ export async function startFakeJmapServer(options: FakeJmapOptions = {}) {
             };
             continue;
           }
+          if (createsLeft !== null) {
+            if (createsLeft === 0) {
+              out.notCreated[cid] = { type: "serverFail" };
+              continue;
+            }
+            createsLeft -= 1;
+          }
           const id = `c${nextId++}`;
-          cards.set(id, { ...obj, id, uid: `uid-${id}` });
+          const uid = typeof obj.uid === "string" ? obj.uid : `uid-${id}`;
+          cards.set(id, { ...obj, id, uid });
           bump(id, "create");
-          out.created[cid] = { id, uid: `uid-${id}` };
+          out.created[cid] = { id, uid };
         }
         for (const [id, patch] of Object.entries<Record<string, unknown>>(
           a.update ?? {},
@@ -237,9 +282,12 @@ export async function startFakeJmapServer(options: FakeJmapOptions = {}) {
       }
       case "AddressBook/get": {
         const ids: string[] | null = a.ids;
-        const list = ids
-          ? addressBooks.filter((b) => ids.includes(b.id))
-          : addressBooks;
+        const visible = addressBooks
+          .filter((b) => who !== "peer" || sharedWithPeer(b)?.mayRead === true)
+          .map((b) =>
+            who === "peer" ? { ...b, myRights: sharedWithPeer(b) } : b,
+          );
+        const list = ids ? visible.filter((b) => ids.includes(b.id)) : visible;
         return [
           method,
           {
@@ -247,10 +295,48 @@ export async function startFakeJmapServer(options: FakeJmapOptions = {}) {
             state: "ab-s0",
             list,
             notFound: (ids ?? []).filter(
-              (id) => !addressBooks.some((b) => b.id === id),
+              (id) => !list.some((b) => b.id === id),
             ),
           },
         ];
+      }
+      case "AddressBook/set": {
+        const out: Record<string, any> = {
+          accountId,
+          oldState: "ab-s0",
+          newState: "ab-s0",
+          created: {},
+          updated: {},
+          destroyed: [],
+          notCreated: {},
+          notUpdated: {},
+          notDestroyed: {},
+        };
+        for (const [cid, obj] of Object.entries<Record<string, any>>(
+          a.create ?? {},
+        )) {
+          if (typeof obj.name !== "string") {
+            out.notCreated[cid] = {
+              type: "invalidProperties",
+              properties: ["name"],
+            };
+            continue;
+          }
+          const id = `ab${nextBook++}`;
+          addressBooks.push({ isDefault: false, sortOrder: 0, ...obj, id });
+          out.created[cid] = { id };
+        }
+        for (const [id, patch] of Object.entries<Record<string, unknown>>(
+          a.update ?? {},
+        )) {
+          const i = addressBooks.findIndex((b) => b.id === id);
+          if (i < 0) out.notUpdated[id] = { type: "notFound" };
+          else {
+            addressBooks[i] = { ...addressBooks[i]!, ...patch } as Card;
+            out.updated[id] = null;
+          }
+        }
+        return [method, out];
       }
       default:
         return ["error", { type: "unknownMethod" }];
@@ -278,7 +364,16 @@ export async function startFakeJmapServer(options: FakeJmapOptions = {}) {
           res.end("fault");
           return;
         }
-        if (req.headers.authorization !== `Bearer ${token}`) {
+        const bearer = req.headers.authorization;
+        const who: Principal | undefined =
+          bearer === `Bearer ${token}`
+            ? "owner"
+            : options.adminKey && bearer === `Bearer ${options.adminKey}`
+              ? "admin"
+              : options.peer && bearer === `Bearer ${options.peer.token}`
+                ? "peer"
+                : undefined;
+        if (!who) {
           res.writeHead(401, { "content-type": "application/problem+json" });
           res.end(JSON.stringify({ type: "about:blank", status: 401 }));
           return;
@@ -315,13 +410,17 @@ export async function startFakeJmapServer(options: FakeJmapOptions = {}) {
           });
           return;
         }
-        if (req.url === "/jmap/api" && req.method === "POST") {
+        // `/jmap` is the path the administration client uses.
+        if (
+          (req.url === "/jmap/api" || req.url === "/jmap") &&
+          req.method === "POST"
+        ) {
           const body = JSON.parse(raw) as {
             methodCalls: [string, any, string][];
           };
           json({
             methodResponses: body.methodCalls.map(([m, args, id]) => {
-              const [name, result] = handle(m, args);
+              const [name, result] = handle(m, args, who);
               return [name, result, id];
             }),
             sessionState: "sess-1",
@@ -345,7 +444,7 @@ export async function startFakeJmapServer(options: FakeJmapOptions = {}) {
     /** Requests that reached the JMAP API (not the session). */
     apiCalls: (name?: string) =>
       requests.filter((r) => {
-        if (r.url !== "/jmap/api") return false;
+        if (r.url !== "/jmap/api" && r.url !== "/jmap") return false;
         const calls = (r.body as { methodCalls: [string][] }).methodCalls;
         return name === undefined || calls.some((c) => c[0] === name);
       }),
@@ -374,6 +473,10 @@ export async function startFakeJmapServer(options: FakeJmapOptions = {}) {
     /** The next card reads silently omit this many cards (a partial read). */
     setDropGet(n: number) {
       dropGet = n;
+    },
+    /** Only `n` more cards can be created; the others fail (null lifts the limit). */
+    limitCreates(n: number | null) {
+      createsLeft = n;
     },
     setDelay(ms: number) {
       delayMs = ms;

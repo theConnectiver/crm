@@ -277,6 +277,76 @@ How to lift it:
 The owner decides the permanent ban setting (a finite `authBanPeriod`, a higher
 `authBanRate`). Until then, this procedure is the only way out.
 
+## Shared address book migration (C4, ADR-012)
+
+One-time move of the CRM contacts from the service account's own address book
+(account `g`) to the shared book "CRM contacts". It runs in production once,
+after the C4 release is deployed, started by the operator. Never run it against
+a Stalwart that is not the one the CRM is configured for. It needs
+`STALWART_SERVICE_TOKEN`, `STALWART_INTERNAL_URL` and `STALWART_ADMIN_KEY`; it
+calls only the internal Stalwart address and the configured Stalwart host.
+
+What it does:
+
+1. Counts, or (apply) creates the shared book with the administration key.
+2. Copies each card of the account's own book into the shared book. A copy gets
+   a deterministic `uid` derived from the source card id, so a rerun finds the
+   copies and creates none twice.
+3. Writes an audit entry (`entity` `contact_book`, cause `book-migration:start`
+   with the old `stalwart_id` of every contact), then, in one transaction, a
+   second entry (`book-migration:rewire`, old and new ids) before it rewires
+   `contact_refs` (`stalwart_id`, `address_book_id`).
+4. Merges nothing. Contacts that share the same first e-mail address (case
+   ignored) are only listed (`mergeCandidates`, row ids) so a human decides.
+   The only deduplication is "no card copied twice" (same source card, same
+   `uid`).
+5. Marks the migration complete and clears the sync state, so the next sync pass
+   is a full read of the shared book. From then on the sync reads only that book
+   and the write-through creates cards in it (`activeSharedBookId`).
+
+The cards in the account's own book are not deleted. They are the way back and
+the owner removes them later by hand. Contacts, notes, tasks and deals of the CRM
+are never deleted by the migration.
+
+Dry-run first: it only counts and writes nothing, on Stalwart or in the database.
+
+```sh
+# Inside the CRM container. The command line is the only entry point:
+# there is no HTTP route for the migration.
+node src/stalwart/book-cli.ts --dry-run
+node src/stalwart/book-cli.ts --apply
+node src/stalwart/book-cli.ts --apply --allow-unmatched   # see unmatchedRows below
+```
+
+The answer is counts only: `status` (`dry-run`, `migrated`, `already-migrated`),
+`sourceCards`, `toCopy`, `alreadyCopied`, `toRewire`, `mergeCandidates`,
+`unmatchedRows`, `unmatchedRowIds`. A rerun after a complete run does nothing (`already-migrated`);
+a rerun after an interrupted one finishes the job without copying a card twice.
+A failure stops the run before the rewire: the mirror is unchanged. Back up the
+database first (see "Backup on demand").
+
+`--apply` refuses to start when `unmatchedRows` is above 0 and lists the ids; it
+changes nothing then. Pass `--allow-unmatched` to go on after checking them.
+
+Concurrency: a real run takes the lock `book-migration` (table
+`operation_lock`, with an expiry of 30 minutes). While it is held the sync pass
+skips its turn (it does not count as a failure) and a second migration is
+refused. A run that died leaves the lock until it expires; the sync resumes by
+itself after that.
+
+`unmatchedRows` are mirror rows whose card is no longer in the account's own
+book. The migration leaves them as they are; the next full sync removes them like
+any contact that Stalwart no longer has (audited, held back above the safety
+threshold). Check the count in the dry-run.
+
+Sharing the book with a user account is not part of the migration: the helper
+`shareBookWith` (`server/src/stalwart/sharedBook.ts`) grants read and write, and
+the Administration module calls it when an account is created (AD1, AD3).
+Warning: it reads the whole `shareWith` map of the book and writes it back. That
+read-then-rewrite as an update of an existing book is not proven on Stalwart
+1.2.1 (V1 tested `shareWith` only at creation): check the result on the real
+server. Calls are serialised inside one process only.
+
 ### Login check and its failure budget (R1)
 
 `POST /api/auth/login` (email, password, `totp` when asked) checks the credentials

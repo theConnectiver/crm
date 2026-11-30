@@ -101,6 +101,42 @@ describe("no export gives access to the administration key (import test)", () =>
         undefined,
         syntax,
       ],
+      // auth/operator: nobody but book-cli.ts
+      [
+        'import { operatorActor } from "../auth/operator.ts";',
+        undefined,
+        imports,
+      ],
+      [
+        'import { operatorActor } from "../auth/operator";',
+        "server/src/stalwart/probe.ts",
+        imports,
+      ],
+      [
+        'export { operatorActor } from "../auth/operator.js";',
+        undefined,
+        imports,
+      ],
+      [
+        'import { operatorActor } from "./operator.ts";',
+        "server/src/auth/probe.ts",
+        imports,
+      ],
+      [
+        'import { operatorActor } from "../auth/operator.ts";',
+        "server/src/stalwart/admin/probe.ts",
+        imports,
+      ],
+      [
+        'import { operatorActor } from "./auth/operator.ts";',
+        "server/src/config.ts",
+        imports,
+      ],
+      [
+        'const o = await import("../auth/operator.ts"); console.error(o);',
+        undefined,
+        syntax,
+      ],
       // auth cannot import the key box
       [
         'import { AdminKey } from "../stalwart/admin/key.ts"; console.error(AdminKey);',
@@ -123,6 +159,20 @@ describe("no export gives access to the administration key (import test)", () =>
       const ids = await lint(code, file);
       expect(ids, code).toContain(ruleId);
     }
+    // book-cli.ts is the one file allowed to import it, and keeps the other rules.
+    const cli = "server/src/stalwart/book-cli.ts";
+    expect(
+      await lint(
+        'import { operatorActor } from "../auth/operator.ts"; console.error(operatorActor);',
+        cli,
+      ),
+    ).toEqual([]);
+    expect(
+      await lint(
+        'import { mintActor } from "../auth/actor.ts"; console.error(mintActor);',
+        cli,
+      ),
+    ).toContain(imports);
     // An inline disable comment has no effect in server/src.
     expect(
       await lint(
@@ -152,6 +202,12 @@ describe("no export gives access to the administration key (import test)", () =>
 
   it("only config.ts reads the key variable", () => {
     expect(filesMatching(/STALWART_ADMIN_KEY/)).toEqual(["config.ts"]);
+  });
+
+  it("only book-cli.ts imports auth/operator", () => {
+    expect(filesMatching(/auth\/operator(\.ts)?"/)).toEqual([
+      "stalwart/book-cli.ts",
+    ]);
   });
 
   it("only the auth folder produces an Actor", () => {

@@ -11,6 +11,7 @@
 
 import { createEgressFetch } from "../../net/egress.ts";
 import {
+  JMAP_CONTACTS,
   JmapClient,
   parseSetFailures,
   throwOnSetFailures,
@@ -77,6 +78,12 @@ export type AdminTransport = {
       limit?: number;
     },
   ): Promise<QueryResult>;
+  /**
+   * One JMAP method of the Contacts capability (address books and cards, with
+   * an explicit `accountId` in `args`). The raw answer is returned: the caller
+   * reads `created`, `notCreated` and the like. A create is never retried.
+   */
+  contacts(method: string, args: Json): Promise<Json>;
   /** Failures in the answer throw `JmapSetError`. A create is never retried. */
   set<K extends AdminObjectName>(
     name: K,
@@ -167,6 +174,15 @@ export function createAdminTransport(
   };
 
   return {
+    contacts: (method, args) =>
+      guarded(() =>
+        client.call(method, args, {
+          using: [JMAP_CONTACTS],
+          retryServerErrors:
+            Object.keys((args.create as Json) ?? {}).length === 0,
+        }),
+      ),
+
     get: ((
       name: AdminObjectName,
       ids: readonly string[] | null,
