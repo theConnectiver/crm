@@ -20,12 +20,13 @@ async function fresh() {
 
 // Shared policy: every per-account route is `own-account`, so the guard (not
 // the handler) keeps a user on their own account. Add a prefix here when a
-// module joins; ML1 adds "/api/mail/" once aligned.
-const OWN_ACCOUNT_PREFIXES = ["/api/calendar/"];
+// module joins.
+const OWN_ACCOUNT_PREFIXES = ["/api/calendar/", "/api/mail/"];
 // Routes under those prefixes that legitimately use another policy.
 const OWN_ACCOUNT_EXCEPTIONS = new Map([
   // No :accountId in the URL: the answer is limited to the accounts the user may open.
   ["GET /api/calendar/accounts", "session"],
+  ["GET /api/mail/accounts", "session"],
 ]);
 
 describe("shared policy: own-account", () => {
