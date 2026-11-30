@@ -18,7 +18,8 @@
 //     suite;
 //   - a change under .circleci/ or scripts/ci/ adds scripts/ci/*.test.ts to
 //     the root related run;
-//   - server tests only when server/ changed;
+//   - server tests only when server/ changed; any live server code change
+//     also runs test/egress.test.ts;
 //   - a test file removed, or with fewer test cases, or with newly disabled
 //     cases, fails the gate (no test weakened).
 
@@ -81,6 +82,10 @@ const SERVER_CONFIG = [
 ];
 
 const SERVER_MIGRATIONS = /^server\/migrations\//;
+// Run for any live server code change: the secret-leak guarantee (no outbound
+// call outside the configured Stalwart address) must hold after every change,
+// even when no test imports the changed file.
+const EGRESS_TEST = "test/egress.test.ts";
 const CI_FILES = /^(\.circleci\/|scripts\/ci\/)/;
 
 const APP_SURFACE = [/^src\//, /^public\//, /^index\.html$/];
@@ -180,6 +185,10 @@ export const selectChecks = (
       !SERVER_MIGRATIONS.test(path) &&
       !path.startsWith("server/test/"),
   );
+  // Live server code: not config, not migrations, not deleted.
+  const serverLive = serverCode.some(
+    (path) => livePaths.includes(path) && !SERVER_MIGRATIONS.test(path),
+  );
   const ciTests = touched.some((path) => CI_FILES.test(path))
     ? (options.ciTests ?? [])
     : [];
@@ -211,11 +220,14 @@ export const selectChecks = (
     server: {
       all: migrations,
       typecheck: server.length > 0,
-      related: serverCode
-        .filter(
-          (path) => livePaths.includes(path) && !SERVER_MIGRATIONS.test(path),
-        )
-        .map((path) => path.slice("server/".length)),
+      related: unique([
+        ...serverCode
+          .filter(
+            (path) => livePaths.includes(path) && !SERVER_MIGRATIONS.test(path),
+          )
+          .map((path) => path.slice("server/".length)),
+        ...(serverLive ? [EGRESS_TEST] : []),
+      ]),
     },
   };
 };
