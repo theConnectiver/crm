@@ -5,7 +5,6 @@
 
 import type { StalwartAdminClient } from "../../stalwart/admin/index.ts";
 import { parseSetFailures, type JsonObject } from "../../stalwart/client.ts";
-import { JmapProtocolError } from "../../stalwart/errors.ts";
 import { HttpError } from "../../errors.ts";
 import { getEmails } from "./email.ts";
 import { listMailboxes } from "./mailbox.ts";
@@ -162,9 +161,6 @@ export async function applyMessageAction(
   if (Object.keys(update).length === 0) return { updated: [], failed };
 
   const answer = await admin.mail("Email/set", { accountId, update });
-  if (typeof answer !== "object" || answer === null) {
-    throw new JmapProtocolError("Invalid JMAP answer: Email/set");
-  }
   const result = readSetAnswer(answer, "updated");
   return { updated: result.updated, failed: [...failed, ...result.failed] };
 }
