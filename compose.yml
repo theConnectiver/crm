@@ -24,6 +24,9 @@ services:
       OIDC_ADMIN_EMAIL: ${OIDC_ADMIN_EMAIL:-admin@cosmohpi.com}
       STALWART_URL: ${STALWART_URL:-https://mail.cosmohpi.com}
       STALWART_SERVICE_TOKEN:
+      # Stalwart internal access (ADR-010). Both optional for now; passed through only when set.
+      STALWART_INTERNAL_URL:
+      STALWART_ADMIN_KEY:
       EGRESS_ALLOWED_HOSTS: ${EGRESS_ALLOWED_HOSTS:-mail.cosmohpi.com}
       SESSION_IDLE_MINUTES: ${SESSION_IDLE_MINUTES:-30}
       SESSION_MAX_HOURS: ${SESSION_MAX_HOURS:-12}
@@ -42,6 +45,15 @@ services:
       - ALL
     security_opt:
       - no-new-privileges:true
+    # The Stalwart network is the external Docker network of the Stalwart stack; `default` keeps the CRM's own network.
+    networks:
+      - default
+      - stalwart
+
+networks:
+  stalwart:
+    external: true
+    name: ${STALWART_NETWORK:-compose-program-online-driver-noyjjt_stal-net}
 
 volumes:
   crm-data:

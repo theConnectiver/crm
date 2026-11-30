@@ -91,6 +91,9 @@ jobs:
           test "$uid" != "0"
           test "$(docker image inspect --format '{{.Config.User}}' crm:ci)" = "node"
       - run: docker compose config --quiet
+      # compose.yml joins the external Stalwart network; the runner has none, so create an empty stand-in.
+      - name: Create the external Stalwart network stand-in
+        run: docker network inspect compose-program-online-driver-noyjjt_stal-net >/dev/null 2>&1 || docker network create compose-program-online-driver-noyjjt_stal-net
       - name: Start the stack
         run: docker compose up --detach --wait --wait-timeout 90
       - name: Smoke test
