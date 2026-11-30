@@ -10,11 +10,16 @@
 // disposable accounts named "spike-v1-*" and deletes them in `finally`.
 // Never point it at real accounts: it only touches accounts it created.
 //
+// Limits: one run sends about a dozen wrong passwords. Stalwart bans an address
+// permanently after 100 failed sign-ins per day (x:Security authBanRate), so do not
+// run it many times a day from the same address. The B(c) checks need a temporary
+// Traefik route to Stalwart for /dav/ and /.well-known/caldav|carddav on
+// SPIKE_DAV_HOST; without it they report "not proven".
+//
 // The output is one line per check: RESULT|<id>|<proven|not proven>|<request>|<observed>
 
 import { createHash, createHmac, randomBytes } from "node:crypto";
 import { Socket } from "node:net";
-import { networkInterfaces } from "node:os";
 
 const required = (name: string): string => {
   const value = process.env[name];
@@ -489,8 +494,8 @@ const sectionA = async (plain: Account, otp: Account, otpApp: string) => {
   );
 
   const code = totp(otp.totpSecret as string);
-  // Each wrong attempt counts toward Stalwart's ban threshold (see the allow-list step), so only
-  // the two usual separators are tried here; the exploratory run covered more.
+  // Each wrong attempt counts toward Stalwart's ban threshold (100 failures per day and per
+  // address, permanent ban, see the report), so only the two usual separators are tried here.
   const forms: Array<[string, string]> = [
     ["password$code", `${otp.password}$${code}`],
     ["password:code", `${otp.password}:${code}`],
@@ -1456,53 +1461,6 @@ const sectionBc = async (peer: Account, peerApp: string) => {
   }
 };
 
-// ---------- own address: allow-list and ban probe ----------
-// Stalwart bans an address permanently after 100 failed sign-ins per day
-// (x:Security authBanRate, no authBanPeriod). The CRM calls Stalwart from one address, so
-// a ban would lock out the whole CRM, administration calls included.
-let ownIp = "";
-const allowOwnIp = async () => {
-  const prefix = new URL(BASE).hostname.split(".").slice(0, 3).join(".");
-  ownIp =
-    Object.values(networkInterfaces())
-      .flat()
-      .find((i) => i?.family === "IPv4" && i.address.startsWith(`${prefix}.`))
-      ?.address ?? "";
-  if (!ownIp) {
-    say("allow-list: own address not found, skipped");
-    return;
-  }
-  const reply = await adminSet([
-    [
-      "x:AllowedIp/set",
-      { create: { a: { address: ownIp, reason: DESCRIPTION } } },
-      "a",
-    ],
-  ]);
-  const made = (first(reply).created as Record<string, unknown> | undefined)?.a;
-  say(`allow-list: ${made ? `added ${ownIp}` : short(reply.raw.text, 300)}`);
-};
-
-const banProbe = async () => {
-  if (!ownIp) return;
-  const user = `${PREFIX}ban-probe-${randomWord(3)}@${DOMAIN}`;
-  let banned = 0;
-  let status = 401;
-  for (let attempt = 1; attempt <= 120 && !banned; attempt++) {
-    const r = await sessionCheck(user, `wrong-${randomWord(6)}`);
-    status = r.status;
-    if (r.status !== 401) banned = attempt;
-  }
-  record(
-    "A25",
-    banned ? "not proven" : "proven",
-    "120 consecutive wrong passwords (unknown account) from the allow-listed address, GET /jmap/session",
-    banned
-      ? `attempt ${banned} answered HTTP ${status}: the allow-list does not protect against the ban`
-      : "all 401, no ban (the default threshold is 100 failures per day)",
-  );
-};
-
 // ---------- cleanup ----------
 const cleanup = async () => {
   const swept = await jmap(
@@ -1556,42 +1514,6 @@ const cleanup = async () => {
       [["x:OAuthClient/set", { destroy: clientIds }, "d"]],
       [USING[0], USING[1]],
     );
-  const allowed = await jmap(
-    adminAuth,
-    [["x:AllowedIp/get", { ids: null }, "a"]],
-    [USING[0], USING[1]],
-  );
-  const allowedIds = (
-    (first(allowed, "a").list as
-      Array<{ id: string; reason: string | null }> | undefined) ?? []
-  )
-    .filter((a) => a.reason === DESCRIPTION)
-    .map((a) => a.id);
-  if (allowedIds.length)
-    await jmap(
-      adminAuth,
-      [["x:AllowedIp/set", { destroy: allowedIds }, "d"]],
-      [USING[0], USING[1]],
-    );
-  if (ownIp) {
-    const blocked = await jmap(
-      adminAuth,
-      [["x:BlockedIp/get", { ids: null }, "b"]],
-      [USING[0], USING[1]],
-    );
-    const blockedIds = (
-      (first(blocked, "b").list as
-        Array<{ id: string; address: string }> | undefined) ?? []
-    )
-      .filter((b) => b.address === ownIp)
-      .map((b) => b.id);
-    if (blockedIds.length)
-      await jmap(
-        adminAuth,
-        [["x:BlockedIp/set", { destroy: blockedIds }, "d"]],
-        [USING[0], USING[1]],
-      );
-  }
   const queued = await listQueue("spike-v1");
   if (queued.length)
     await jmap(
@@ -1638,7 +1560,6 @@ const main = async () => {
       `domain ${DOMAIN} not found (admin key rejected? HTTP ${domains.status})`,
     );
 
-  await allowOwnIp();
   const plain = await createAccount(domainId, "plain", false);
   const otp = await createAccount(domainId, "totp", true);
   const guest = await createAccount(domainId, "guest", false);
@@ -1653,7 +1574,6 @@ const main = async () => {
     ["B(b)", () => sectionBb(plain, otp, guest, plainApp)],
     ["B(d)", () => sectionBd(plain, otp, otpApp)],
     ["B(c)", () => sectionBc(plain, plainApp)],
-    ["A-ban", banProbe],
   ];
   for (const [name, run] of steps) {
     try {
