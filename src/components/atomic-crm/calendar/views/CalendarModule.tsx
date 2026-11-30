@@ -215,7 +215,7 @@ export const CalendarModule = ({ initialDay }: { initialDay?: string }) => {
             id={zoneLabel}
             value={zone}
             onChange={(event) => setZone(event.target.value)}
-            className="ml-2 bg-transparent text-sm outline-none"
+            className="ml-2 bg-transparent text-sm outline-none focus-visible:bg-accent focus-visible:underline"
           >
             {zoneChoices(zone).map((name) => (
               <option key={name} value={name}>
@@ -235,7 +235,7 @@ export const CalendarModule = ({ initialDay }: { initialDay?: string }) => {
               id={accountLabel}
               value={accountId ?? ""}
               onChange={(event) => setAccountId(event.target.value)}
-              className="ml-2 bg-transparent outline-none"
+              className="ml-2 bg-transparent outline-none focus-visible:bg-accent focus-visible:underline"
             >
               {accounts.map((account) => (
                 <option key={account.accountId} value={account.accountId}>
@@ -250,7 +250,10 @@ export const CalendarModule = ({ initialDay }: { initialDay?: string }) => {
             {translate("crm.calendar.calendars")}
           </legend>
           {ready?.calendars.map((calendar) => (
-            <label key={calendar.id} className="flex items-center gap-1">
+            <label
+              key={calendar.id}
+              className="flex items-center gap-1 has-[:focus-visible]:bg-accent has-[:focus-visible]:underline"
+            >
               <input
                 type="checkbox"
                 checked={!hidden.has(calendar.id)}

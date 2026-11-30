@@ -32,8 +32,9 @@ type RecurrenceRule = {
   interval?: number;
   count?: number;
   until?: string;
-  byDay?: { day?: string }[];
+  byDay?: { day?: string; nthOfPeriod?: number }[];
   byMonthDay?: number[];
+  bySetPosition?: number[];
 };
 
 /** One shown occurrence of an event. Times are instants (ms since epoch). */
@@ -52,11 +53,124 @@ export type Occurrence = {
 const DAYS = ["mo", "tu", "we", "th", "fr", "sa", "su"];
 const MAX_STEPS = 5000;
 
-/** Naive start of every occurrence, in order, up to `untilNaive`. */
+const DAY_MS = 86_400_000;
+
+/** Rule parts this expander understands, per frequency. */
+const SUPPORTED_PARTS: Record<string, string[]> = {
+  daily: [],
+  weekly: ["byDay"],
+  monthly: ["byDay", "byMonthDay", "bySetPosition"],
+  yearly: ["byDay", "bySetPosition"],
+};
+const IGNORED_PARTS = [
+  "@type",
+  "frequency",
+  "interval",
+  "count",
+  "until",
+  "firstDayOfWeek",
+];
+
+/** True when every part of the rule is one the expander handles. */
+function isSupported(rule: RecurrenceRule): boolean {
+  const allowed = SUPPORTED_PARTS[rule.frequency ?? ""];
+  if (!allowed) return false;
+  const used = Object.entries(rule as Record<string, unknown>).filter(
+    ([name, value]) =>
+      !IGNORED_PARTS.includes(name) &&
+      value != null &&
+      !(Array.isArray(value) && value.length === 0),
+  );
+  if (used.some(([name]) => !allowed.includes(name))) return false;
+  const first = (rule as { firstDayOfWeek?: string }).firstDayOfWeek;
+  if (first && first !== "mo" && rule.frequency === "weekly") return false;
+  // An n-th weekday only means something in a month or a year.
+  if (
+    rule.frequency === "weekly" &&
+    rule.byDay?.some((entry) => entry.nthOfPeriod)
+  )
+    return false;
+  return true;
+}
+
+/** Days of a month (or of a whole year when `month` is null), as day keys. */
+function periodKeys(year: number, month: number | null): string[] {
+  const first = Date.UTC(year, month === null ? 0 : month - 1, 1);
+  const last =
+    month === null ? Date.UTC(year, 11, 31) : Date.UTC(year, month, 0);
+  const keys: string[] = [];
+  for (let ms = first; ms <= last; ms += DAY_MS)
+    keys.push(dayKey(fromNaiveMs(ms)));
+  return keys;
+}
+
+const pick = <T>(list: T[], position: number): T | undefined =>
+  position > 0 ? list[position - 1] : list[list.length + position];
+
+/**
+ * Days of one month (or year) that a monthly or yearly rule selects: weekdays
+ * with their n-th (positive or negative), month days (negative counts from
+ * the end), then `bySetPosition` over the sorted set.
+ */
+function periodDays(
+  year: number,
+  month: number | null,
+  rule: RecurrenceRule,
+  fallback: string | null,
+): string[] {
+  const all = periodKeys(year, month);
+  let chosen: string[];
+  if (rule.byDay?.length) {
+    const found = new Set<string>();
+    for (const entry of rule.byDay) {
+      const weekday = DAYS.indexOf(String(entry.day));
+      if (weekday < 0) continue;
+      const same = all.filter((key) => weekdayOf(key) === weekday);
+      if (entry.nthOfPeriod) {
+        const one = pick(same, entry.nthOfPeriod);
+        if (one) found.add(one);
+      } else same.forEach((key) => found.add(key));
+    }
+    chosen = [...found];
+    if (rule.byMonthDay?.length) {
+      const wanted = new Set(
+        rule.byMonthDay.map((d) => pick(all, d)).filter(Boolean),
+      );
+      chosen = chosen.filter((key) => wanted.has(key));
+    }
+  } else if (rule.byMonthDay?.length) {
+    chosen = rule.byMonthDay
+      .filter((d) => d !== 0)
+      .map((d) => pick(all, d))
+      .filter((key): key is string => Boolean(key));
+  } else {
+    chosen = fallback && all.includes(fallback) ? [fallback] : [];
+  }
+  chosen = [...new Set(chosen)].sort();
+  if (rule.bySetPosition?.length) {
+    chosen = [
+      ...new Set(
+        rule.bySetPosition
+          .filter((p) => p !== 0)
+          .map((p) => pick(chosen, p))
+          .filter((key): key is string => Boolean(key)),
+      ),
+    ].sort();
+  }
+  return chosen;
+}
+
+/**
+ * Naive start of every occurrence, in order, up to `untilNaive`. Daily and
+ * weekly series jump straight to the first step near `fromNaive`, counting the
+ * occurrences they skip so `count` stays exact. A rule with a part we do not
+ * handle yields the start alone, never a wrong date.
+ */
 function* naiveStarts(
   start: Fields,
   rule: RecurrenceRule,
   untilNaive: number,
+  fromNaive: number,
 ): Generator<Fields> {
   const interval = Math.max(1, rule.interval ?? 1);
   const limit = Math.min(
@@ -70,10 +184,45 @@ function* naiveStarts(
     mi: start.mi,
     s: start.s,
   });
+  if (!isSupported(rule)) {
+    yield start;
+    return;
+  }
   let produced = 0;
   const max = rule.count ?? Infinity;
+  const dayNumber = (key: string) => naiveMs(parseDayKey(key)) / DAY_MS;
+  const fromDay = Math.floor(fromNaive / DAY_MS);
+  const wanted = Array.from(
+    new Set(
+      (rule.byDay?.length ? rule.byDay : [{ day: DAYS[weekdayOf(startKey)] }])
+        .map((d) => DAYS.indexOf(String(d.day)))
+        .filter((i) => i >= 0),
+    ),
+  ).sort((a, b) => a - b);
+  const weekDays = (step: number) => {
+    const week = addDays(startOfWeek(startKey), step * interval * 7);
+    return { week, days: wanted.map((index) => addDays(week, index)) };
+  };
 
-  for (let step = 0; step < MAX_STEPS; step++) {
+  let first = 0;
+  if (rule.frequency === "daily") {
+    first = Math.max(
+      0,
+      Math.floor((fromDay - dayNumber(startKey)) / interval) - 1,
+    );
+    produced = first;
+  } else if (rule.frequency === "weekly") {
+    const gap = fromDay - dayNumber(startOfWeek(startKey));
+    first = Math.max(0, Math.floor(gap / (7 * interval)) - 1);
+    if (first > 0) {
+      const inFirstWeek = weekDays(0).days.filter(
+        (key) => naiveMs(at(key)) >= naiveMs(start),
+      ).length;
+      produced = inFirstWeek + (first - 1) * wanted.length;
+    }
+  }
+
+  for (let step = first; step < first + MAX_STEPS; step++) {
     const days: string[] = [];
     let anchor: number;
     switch (rule.frequency) {
@@ -84,15 +233,9 @@ function* naiveStarts(
         break;
       }
       case "weekly": {
-        const week = addDays(startOfWeek(startKey), step * interval * 7);
+        const { week, days: inWeek } = weekDays(step);
         anchor = naiveMs(at(week));
-        const wanted = (
-          rule.byDay?.length ? rule.byDay : [{ day: DAYS[weekdayOf(startKey)] }]
-        )
-          .map((d) => DAYS.indexOf(String(d.day)))
-          .filter((i) => i >= 0)
-          .sort((a, b) => a - b);
-        for (const index of wanted) days.push(addDays(week, index));
+        days.push(...inWeek);
         break;
       }
       case "monthly": {
@@ -100,24 +243,27 @@ function* naiveStarts(
         const y = Math.floor(total / 12);
         const m = (total % 12) + 1;
         anchor = naiveMs({ ...start, y, m, d: 1 });
-        const wanted = rule.byMonthDay?.length ? rule.byMonthDay : [start.d];
-        for (const d of [...wanted].sort((a, b) => a - b)) {
-          const real = fromNaiveMs(Date.UTC(y, m - 1, d));
-          if (real.m === m && d > 0) days.push(dayKey(real));
-        }
+        days.push(...periodDays(y, m, rule, dayKey({ y, m, d: start.d })));
         break;
       }
       case "yearly": {
         const y = start.y + step * interval;
-        anchor = naiveMs({ ...start, y, d: 1 });
-        const real = fromNaiveMs(Date.UTC(y, start.m - 1, start.d));
-        if (real.m === start.m) days.push(dayKey(real));
+        anchor = naiveMs({ ...start, y, m: 1, d: 1 });
+        const inMonthOnly = !rule.byDay?.length;
+        days.push(
+          ...periodDays(
+            y,
+            inMonthOnly ? start.m : null,
+            rule,
+            dayKey({ y, m: start.m, d: start.d }),
+          ),
+        );
         break;
       }
       default:
         return;
     }
-    if (anchor > limit + 40 * 86_400_000) return;
+    if (anchor > limit + 40 * DAY_MS) return;
     for (const key of days) {
       const f = at(key);
       if (naiveMs(f) < naiveMs(start)) continue;
@@ -184,8 +330,15 @@ export function expandEvent(
   const found: Occurrence[] = [];
   // Slack of two days covers any zone difference between event and viewer.
   const untilNaive = toMs + 2 * 86_400_000;
+  // An override may move an occurrence into the window, so then skip nothing.
+  const movesStart = Object.values(overrides).some(
+    (patch) => typeof patch?.start === "string",
+  );
+  const fromNaive = movesStart
+    ? -Infinity
+    : fromMs - 2 * 86_400_000 - baseDuration;
   for (const rule of rules) {
-    for (const local of naiveStarts(start, rule, untilNaive)) {
+    for (const local of naiveStarts(start, rule, untilNaive, fromNaive)) {
       const id = formatLocal(local);
       if (seen.has(id)) continue;
       seen.add(id);

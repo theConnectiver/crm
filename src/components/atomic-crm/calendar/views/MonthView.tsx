@@ -46,7 +46,7 @@ export const MonthView = ({
             <li
               key={day}
               className={cn(
-                "h-28 min-w-0 overflow-y-auto border-b border-r px-1 py-1 text-xs",
+                "min-h-28 min-w-0 border-b border-r px-1 py-1 text-xs",
                 !day.startsWith(month) && "text-muted-foreground",
               )}
             >

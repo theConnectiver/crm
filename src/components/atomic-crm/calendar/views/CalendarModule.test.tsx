@@ -1,5 +1,5 @@
 import { render } from "vitest-browser-react";
-import { page } from "vitest/browser";
+import { page, userEvent } from "vitest/browser";
 import { StoryWrapper } from "@/test/StoryWrapper";
 import {
   CalendarApiContext,
@@ -177,5 +177,29 @@ describe("Calendar views", () => {
     await expect
       .element(screen.getByRole("alert"))
       .toHaveTextContent("Calendar unavailable");
+  });
+
+  it("lets a busy day cell grow instead of scrolling inside itself", async () => {
+    const screen = await render(<Screen />);
+    await expect.element(screen.getByText("Event 009")).toBeInTheDocument();
+    const cell = screen
+      .getByText("Event 009")
+      .element()
+      .closest("li > ul")!.parentElement!;
+    expect(getComputedStyle(cell).overflowY).toBe("visible");
+    expect(cell.scrollHeight).toBeLessThanOrEqual(cell.clientHeight + 1);
+  });
+
+  it("marks the focused checkbox and select without a second frame", async () => {
+    const screen = await render(<Screen />);
+    await expect.element(screen.getByText("Event 000")).toBeInTheDocument();
+    const checkbox = page.getByRole("checkbox", { name: "Work" }).element();
+    for (let i = 0; i < 20 && document.activeElement !== checkbox; i++)
+      await userEvent.keyboard("{Tab}");
+    expect(document.activeElement).toBe(checkbox);
+    const label = checkbox.closest("label")!;
+    expect(getComputedStyle(label).textDecorationLine).toBe("underline");
+    expect(getComputedStyle(checkbox).outlineStyle).toBe("none");
+    expect(getComputedStyle(label).boxShadow).toBe("none");
   });
 });

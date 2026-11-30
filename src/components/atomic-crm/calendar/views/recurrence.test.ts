@@ -125,4 +125,154 @@ describe("recurring events", () => {
     );
     expect(utcTimes(tokyo)).toEqual(["2026-12-10T00:00:00.000Z"]);
   });
+
+  describe("monthly and yearly rules with n-th days", () => {
+    const wide = (event: CalendarEvent, to = "2027-03-01") =>
+      utcTimes(expandEvent(event, at("2026-11-01"), at(to), "UTC"));
+
+    it("shows the 2nd Tuesday of each month", () => {
+      const event = {
+        ...base,
+        start: "2026-11-10T09:00:00",
+        recurrenceRules: [
+          { frequency: "monthly", byDay: [{ day: "tu", nthOfPeriod: 2 }] },
+        ],
+      };
+      expect(wide(event)).toEqual([
+        "2026-11-10T09:00:00.000Z",
+        "2026-12-08T09:00:00.000Z",
+        "2027-01-12T09:00:00.000Z",
+        "2027-02-09T09:00:00.000Z",
+      ]);
+    });
+
+    it("shows the last Friday of each month", () => {
+      const event = {
+        ...base,
+        start: "2026-11-27T09:00:00",
+        recurrenceRules: [
+          { frequency: "monthly", byDay: [{ day: "fr", nthOfPeriod: -1 }] },
+        ],
+      };
+      expect(wide(event)).toEqual([
+        "2026-11-27T09:00:00.000Z",
+        "2026-12-25T09:00:00.000Z",
+        "2027-01-29T09:00:00.000Z",
+        "2027-02-26T09:00:00.000Z",
+      ]);
+    });
+
+    it("shows the last working day with bySetPosition -1", () => {
+      const event = {
+        ...base,
+        start: "2026-11-30T09:00:00",
+        recurrenceRules: [
+          {
+            frequency: "monthly",
+            byDay: ["mo", "tu", "we", "th", "fr"].map((day) => ({ day })),
+            bySetPosition: [-1],
+          },
+        ],
+      };
+      expect(wide(event)).toEqual([
+        "2026-11-30T09:00:00.000Z",
+        "2026-12-31T09:00:00.000Z",
+        "2027-01-29T09:00:00.000Z",
+        "2027-02-26T09:00:00.000Z",
+      ]);
+    });
+
+    it("counts a negative month day from the end of the month", () => {
+      const event = {
+        ...base,
+        start: "2026-11-30T09:00:00",
+        recurrenceRules: [{ frequency: "monthly", byMonthDay: [-1] }],
+      };
+      expect(wide(event, "2027-03-01").slice(-2)).toEqual([
+        "2027-01-31T09:00:00.000Z",
+        "2027-02-28T09:00:00.000Z",
+      ]);
+    });
+
+    it("counts a yearly n-th weekday over the whole year", () => {
+      const event = {
+        ...base,
+        start: "2026-01-13T09:00:00",
+        recurrenceRules: [
+          { frequency: "yearly", byDay: [{ day: "tu", nthOfPeriod: 2 }] },
+        ],
+      };
+      expect(wide(event, "2028-01-01")).toEqual(["2027-01-12T09:00:00.000Z"]);
+    });
+
+    it("shows the start alone when a rule part is not handled", () => {
+      const rules = [
+        { frequency: "yearly", byMonth: ["3"] },
+        { frequency: "monthly", byHour: [10] },
+        { frequency: "hourly" },
+      ];
+      for (const rule of rules) {
+        const event = {
+          ...base,
+          start: "2026-11-10T09:00:00",
+          recurrenceRules: [rule],
+        };
+        expect(wide(event, "2028-01-01")).toEqual(["2026-11-10T09:00:00.000Z"]);
+      }
+    });
+  });
+
+  describe("long series", () => {
+    it("shows a daily series started 20 years ago", () => {
+      const event = {
+        ...base,
+        start: "2006-12-01T09:00:00",
+        recurrenceRules: [{ frequency: "daily" }],
+      };
+      const found = expandEvent(
+        event,
+        at("2026-12-01"),
+        at("2026-12-04"),
+        "UTC",
+      );
+      expect(utcTimes(found)).toEqual([
+        "2026-12-01T09:00:00.000Z",
+        "2026-12-02T09:00:00.000Z",
+        "2026-12-03T09:00:00.000Z",
+      ]);
+    });
+
+    it("counts the skipped daily occurrences against count", () => {
+      const event = {
+        ...base,
+        start: "2006-12-01T09:00:00",
+        recurrenceRules: [{ frequency: "daily", count: 7310 }],
+      };
+      const found = expandEvent(
+        event,
+        at("2026-12-01"),
+        at("2027-01-01"),
+        "UTC",
+      );
+      expect(found).toHaveLength(5);
+    });
+
+    it("counts the skipped weekly occurrences against count", () => {
+      const event = {
+        ...base,
+        start: "2006-12-04T09:00:00",
+        recurrenceRules: [{ frequency: "weekly", count: 1046 }],
+      };
+      const found = expandEvent(
+        event,
+        at("2026-12-01"),
+        at("2027-01-01"),
+        "UTC",
+      );
+      expect(utcTimes(found)).toEqual([
+        "2026-12-07T09:00:00.000Z",
+        "2026-12-14T09:00:00.000Z",
+      ]);
+    });
+  });
 });
