@@ -35,3 +35,10 @@ Open risk, to be closed before CA3: if Stalwart also mails an external attendee 
 - JMAP Calendars is still an IETF draft (risk R10 in docs/PRD.md §12.6), so writing through JMAP is not the chosen path.
 - External participants depend on the iMIP path, whose duplicate question is open. Until it is answered, the CRM must not send iMIP to external participants by default.
 - The administration key writes into every user's calendar. A bug in the CRM guard would let one user write an event in another user's calendar. Mitigation: the guard of A3 checks the organizer's `accountId` before every write.
+
+## Implementation note (CA4)
+
+- Participants outside the server: the CRM sends no iMIP mail. The question of a double invitation stays open until recipe OP8 (one real external mailbox). If Stalwart does not mail external attendees after the `PUT`, the CRM needs an explicit iMIP step, to be added behind that answer.
+- Reading back: the event created by CalDAV is read by `GET` of its `.ics` (the participants' answers are the `PARTSTAT` of the organizer's copy), not through JMAP. This is proven only against the fixture; OP8 checks it on the real server.
+- Updates send `If-Match` with the entity tag read just before, so an answer recorded by Stalwart in between is not overwritten (the update answers 409).
+- Cancellation re-writes the event with `STATUS:CANCELLED` and a higher `SEQUENCE`. Whether Stalwart turns this into a `CANCEL` for the participants is checked in OP8.

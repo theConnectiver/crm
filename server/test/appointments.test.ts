@@ -137,7 +137,7 @@ describe("appointments: creation (ADR-013)", () => {
   });
 
   it("keeps text safe in the event: commas, line breaks and long lines survive a round trip", async () => {
-    const { app, a } = await setup();
+    const { app, a, server } = await setup();
     const title = `Review; plan, "quotes" and a very long title ${"x".repeat(120)}`;
 
     const res = await app.inject({
@@ -156,6 +156,11 @@ describe("appointments: creation (ADR-013)", () => {
       headers: a.headers,
     });
 
+    const written = server
+      .davEvent("acc-a", res.json().uid)!
+      .replace(/\r\n /g, "");
+    expect(written).toContain("SUMMARY:Review\\; plan\\, ");
+    expect(written).not.toContain("\r\nEND:VEVENT\r\nEND:VEVENT");
     expect(read.json()).toMatchObject({
       title,
       description: "Line 1\nLine 2\nEND:VEVENT",

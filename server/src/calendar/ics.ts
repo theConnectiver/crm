@@ -43,18 +43,17 @@ const escapeText = (text: string) =>
   text
     .replace(/\\/g, "\\\\")
     .replace(/\r\n|\r|\n/g, "\\n")
-    .replace(/;/g, "\;")
+    .replace(/;/g, "\\;")
     .replace(/,/g, "\\,");
 
 const unescapeText = (text: string) =>
-  text.replace(/\\([nN\;,])/g, (_, c: string) =>
+  text.replace(/\\([nN\\;,])/g, (_, c: string) =>
     c === "n" || c === "N" ? "\n" : c,
   );
 
 /** A parameter value in double quotes: no quote, no control character. */
-// eslint-disable-next-line no-control-regex
 const quoteParam = (text: string) =>
-  `"${text.replace(/["\u0000-\u001f]/g, "")}"`;
+  `"${[...text].filter((c) => c !== '"' && c.charCodeAt(0) >= 32).join("")}"`;
 
 /** Fold a content line at 75 octets, continuation lines start with a space. */
 function fold(line: string): string {
