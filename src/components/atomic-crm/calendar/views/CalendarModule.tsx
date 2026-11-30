@@ -90,7 +90,11 @@ export const CalendarModule = ({ initialDay }: { initialDay?: string }) => {
   const zoneLabel = useId();
 
   const range = rangeOf(view, anchor);
-  const loadUntil = addDays(range.to, 2);
+  // A year ahead at least, so that an invitation for next spring is listed
+  // whatever month is on screen.
+  const horizon = addDays(dayKey(fieldsIn(Date.now(), browserZone())), 366);
+  const viewEnd = addDays(range.to, 2);
+  const loadUntil = viewEnd > horizon ? viewEnd : horizon;
 
   useEffect(() => {
     let live = true;
@@ -181,14 +185,21 @@ export const CalendarModule = ({ initialDay }: { initialDay?: string }) => {
 
   const ctx: ViewContext = { zone, locale, tones };
   const today = dayKey(fieldsIn(Date.now(), zone));
-  const title = new Intl.DateTimeFormat(locale, {
-    timeZone: "UTC",
-    ...(view === "day"
-      ? { dateStyle: "full" }
-      : view === "week"
-        ? { day: "numeric", month: "short", year: "numeric" }
-        : { month: "long", year: "numeric" }),
-  }).format(naiveMs(parseDayKey(view === "week" ? range.from : anchor)));
+  const titleFormat = (options: Intl.DateTimeFormatOptions) =>
+    new Intl.DateTimeFormat(locale, { timeZone: "UTC", ...options });
+  const dayMs = (key: string) => naiveMs(parseDayKey(key));
+  const title =
+    view === "week"
+      ? titleFormat({
+          day: "numeric",
+          month: "short",
+          year: "numeric",
+        }).formatRange(dayMs(range.from), dayMs(addDays(range.from, 6)))
+      : titleFormat(
+          view === "day"
+            ? { dateStyle: "full" }
+            : { month: "long", year: "numeric" },
+        ).format(dayMs(anchor));
   const weekDays = Array.from({ length: 7 }, (_, i) => addDays(range.from, i));
 
   const move = (direction: -1 | 1) => setAnchor(shift(view, anchor, direction));
@@ -214,7 +225,7 @@ export const CalendarModule = ({ initialDay }: { initialDay?: string }) => {
     <div className="flex flex-wrap gap-x-6 gap-y-4">
       <aside
         aria-label={translate("crm.calendar.sidebar")}
-        className="flex flex-[0_0_15.5rem] flex-col gap-4 border-r pr-6 max-[759px]:flex-[1_1_100%] max-[759px]:border-r-0 max-[759px]:border-b max-[759px]:pr-0 max-[759px]:pb-4"
+        className="flex flex-[0_0_17rem] flex-col gap-4 border-r pr-6 max-[759px]:order-2 max-[759px]:flex-[1_1_100%] max-[759px]:border-t max-[759px]:border-r-0 max-[759px]:pr-0 max-[759px]:pt-4"
       >
         {accounts && accounts.length > 1 ? (
           <div className="flex flex-col gap-1 text-xs">
@@ -301,7 +312,7 @@ export const CalendarModule = ({ initialDay }: { initialDay?: string }) => {
               id={zoneLabel}
               value={zone}
               onChange={(event) => setZone(event.target.value)}
-              className={cn(select, "max-w-56")}
+              className={cn(select, "max-w-72")}
             >
               {zoneChoices(zone, locale).map(({ value, label }) => (
                 <option key={value} value={value}>
@@ -352,7 +363,7 @@ export const CalendarModule = ({ initialDay }: { initialDay?: string }) => {
             </Button>
             <h1
               aria-live="polite"
-              className="ml-2 text-[22px] leading-tight font-semibold capitalize"
+              className="ml-2 text-[22px] leading-tight font-semibold first-letter:uppercase"
             >
               {title}
             </h1>

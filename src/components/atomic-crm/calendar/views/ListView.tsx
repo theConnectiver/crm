@@ -40,7 +40,7 @@ export const ListView = ({
         }).format(naiveMs(parseDayKey(day)));
         return (
           <section key={day} aria-label={label} className="border-b">
-            <h3 className="px-2 pt-3 pb-1 text-sm font-semibold capitalize">
+            <h3 className="px-2 pt-3 pb-1 text-sm font-semibold first-letter:uppercase">
               {label}
             </h3>
             <ul>
@@ -49,7 +49,7 @@ export const ListView = ({
                   key={`${segment.occ.key}/${day}`}
                   className="flex gap-3 px-2 py-1.5 text-sm"
                 >
-                  <span className="w-24 shrink-0 tabular-nums text-muted-foreground">
+                  <span className="w-28 shrink-0 whitespace-nowrap tabular-nums text-muted-foreground">
                     {segment.occ.allDay
                       ? translate("crm.calendar.all_day")
                       : `${timeText(segment.occ.startMs, ctx)} - ${timeText(segment.occ.endMs, ctx)}`}

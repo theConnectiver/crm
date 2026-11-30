@@ -87,7 +87,7 @@ export const PendingInvitations = ({
                     size="sm"
                     variant={primary ? "default" : "outline"}
                     disabled={busy === invitation.eventId}
-                    className="max-[759px]:h-11"
+                    className="px-2 max-[759px]:h-11"
                     onClick={() => void answer(invitation.eventId, status)}
                   >
                     {translate(`crm.calendar.${key}`)}
