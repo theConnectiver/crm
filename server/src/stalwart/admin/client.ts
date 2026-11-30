@@ -13,6 +13,7 @@ import { createEgressFetch } from "../../net/egress.ts";
 import {
   JMAP_CALENDARS,
   JMAP_CONTACTS,
+  JMAP_MAIL,
   JmapClient,
   parseSetFailures,
   throwOnSetFailures,
@@ -85,6 +86,18 @@ export type AdminTransport = {
    * reads `created`, `notCreated` and the like. A create is never retried.
    */
   contacts(method: string, args: Json): Promise<Json>;
+  /**
+   * One JMAP method of the Mail capability (`Mailbox/*`, `Email/*`), with an
+   * explicit `accountId` in `args`. The raw answer is returned. A create is
+   * never retried.
+   */
+  mail(method: string, args: Json): Promise<Json>;
+  /** Download a blob of one account (`/jmap/download/...`), at most `maxBytes`. */
+  downloadBlob(
+    accountId: string,
+    blobId: string,
+    maxBytes: number,
+  ): Promise<{ bytes: Uint8Array; contentType: string }>;
   /**
    * One JMAP method of the Calendars capability (calendars and events, with an
    * explicit `accountId` in `args`). Same contract as `contacts`.
@@ -189,6 +202,15 @@ export function createAdminTransport(
         }),
       ),
 
+    mail: (method, args) =>
+      guarded(() =>
+        client.call(method, args, {
+          using: [JMAP_MAIL],
+          retryServerErrors:
+            Object.keys((args.create as Json) ?? {}).length === 0,
+        }),
+      ),
+
     calendars: (method, args) =>
       guarded(() =>
         client.call(method, args, {
@@ -196,6 +218,14 @@ export function createAdminTransport(
           retryServerErrors:
             Object.keys((args.create as Json) ?? {}).length === 0,
         }),
+      ),
+
+    downloadBlob: (accountId, blobId, maxBytes) =>
+      guarded(() =>
+        client.download(
+          `/jmap/download/${encodeURIComponent(accountId)}/${encodeURIComponent(blobId)}/blob`,
+          maxBytes,
+        ),
       ),
 
     get: ((

@@ -375,6 +375,11 @@ export const frenchCrmMessages = {
     },
   },
   crm: {
+    mail: {
+      mailbox_switch: {
+        label: "Boîte aux lettres",
+      },
+    },
     contacts_module: {
       nav: "Carnet",
       search: "Rechercher un contact",

@@ -370,6 +370,11 @@ export const englishCrmMessages = {
     },
   },
   crm: {
+    mail: {
+      mailbox_switch: {
+        label: "Mailbox",
+      },
+    },
     contacts_module: {
       nav: "Address book",
       search: "Search for a contact",

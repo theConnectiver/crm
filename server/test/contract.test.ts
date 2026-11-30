@@ -53,6 +53,8 @@ describe("OpenAPI document", () => {
       "/api/calendar/accounts/{accountId}/calendars",
       "/api/calendar/accounts/{accountId}/events",
       "/api/calendar/accounts/{accountId}/events/{eventId}",
+      "/api/mail/accounts",
+      "/api/mail/accounts/{accountId}/mailboxes",
       "/api/meta/entities",
       "/api/meta/entities/{id}",
       "/api/meta/fields",
