@@ -1,11 +1,14 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { I18nContextProvider } from "ra-core";
 import { useState } from "react";
+import { MemoryRouter } from "react-router";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
 
+import { StoryWrapper, buildContact } from "@/test/StoryWrapper";
+import type { Db } from "../../providers/fakerest/dataGenerator/types";
 import { testI18nProvider } from "../../providers/commons/i18nProvider";
-import { MessageReader } from "./MessageReader";
+import { FRAME_SANDBOX, MessageReader } from "./MessageReader";
 import { ThreadView } from "./ThreadView";
 import type { MessageContent, ReaderApi } from "./readerApi";
 
@@ -72,7 +75,9 @@ function fakeApi(over: Partial<MessageContent> = {}) {
 
 const wrap = (ui: React.ReactNode) => (
   <QueryClientProvider client={new QueryClient()}>
-    <I18nContextProvider value={testI18nProvider}>{ui}</I18nContextProvider>
+    <MemoryRouter>
+      <I18nContextProvider value={testI18nProvider}>{ui}</I18nContextProvider>
+    </MemoryRouter>
   </QueryClientProvider>
 );
 
@@ -89,21 +94,32 @@ describe("message reader", () => {
     const tokens = el.sandbox.value.split(" ");
     expect(tokens).not.toContain("allow-scripts");
     expect(tokens).not.toContain("allow-same-origin");
-    expect(el.srcdoc).toContain("blocked");
   });
 
-  it("runs no script of a hostile document placed in the frame", async () => {
+  it("loads the body from the render route of this message, with its own CSP, not from srcdoc", async () => {
+    const { api } = fakeApi();
+    const screen = await render(
+      wrap(<MessageReader accountId="acc/a" messageId="m1" api={api} />),
+    );
+    const frame = screen.getByTitle("Message content");
+    await expect.element(frame).toBeVisible();
+    const el = (await frame.element()) as HTMLIFrameElement;
+    expect(el.getAttribute("src")).toBe(
+      "/api/mail/accounts/acc%2Fa/messages/m1/render?images=false",
+    );
+    expect(el.hasAttribute("srcdoc")).toBe(false);
+  });
+
+  it("runs no script of a hostile document placed in a frame with the reader's sandbox", async () => {
     const received: unknown[] = [];
     const listen = (e: MessageEvent) => received.push(e.data);
     window.addEventListener("message", listen);
-    const { api } = fakeApi({
-      document:
-        "<!doctype html><body><script>parent.postMessage('executed','*')</script><img src=x onerror=\"parent.postMessage('onerror','*')\"><svg onload=\"parent.postMessage('svg','*')\"></svg></body>",
-    });
+    const hostile =
+      "<!doctype html><body><script>parent.postMessage('executed','*')</script><img src=x onerror=\"parent.postMessage('onerror','*')\"><svg onload=\"parent.postMessage('svg','*')\"></svg></body>";
     await render(
-      wrap(<MessageReader accountId="acc-a" messageId="m1" api={api} />),
+      <iframe title="hostile" sandbox={FRAME_SANDBOX} srcDoc={hostile} />,
     );
-    await expect.element(page.getByTitle("Message content")).toBeVisible();
+    await expect.element(page.getByTitle("hostile")).toBeVisible();
     // Give a script the chance it should never have.
     await new Promise((r) => setTimeout(r, 300));
     window.removeEventListener("message", listen);
@@ -130,15 +146,14 @@ describe("message reader", () => {
 
     await page.getByRole("button", { name: "Show images" }).click();
     await expect
-      .poll(
-        async () =>
-          (
-            (await screen
-              .getByTitle("Message content")
-              .element()) as HTMLIFrameElement
-          ).srcdoc,
+      .poll(async () =>
+        (
+          (await screen
+            .getByTitle("Message content")
+            .element()) as HTMLIFrameElement
+        ).getAttribute("src"),
       )
-      .toContain("shown");
+      .toBe("/api/mail/accounts/acc-a/messages/m1/render?images=true");
     expect(calls.at(-1)).toEqual({ id: "m1", showImages: true });
     await expect
       .element(page.getByRole("button", { name: "Show images" }))
@@ -163,13 +178,19 @@ describe("message reader", () => {
       .not.toBeInTheDocument();
   });
 
-  it("lists attachments as downloads, without the inline images", async () => {
+  it("lists attachments under a heading with name, size and a download button, without the inline images", async () => {
     const { api } = fakeApi();
     await render(
       wrap(<MessageReader accountId="acc-a" messageId="m1" api={api} />),
     );
-    const link = page.getByRole("link", { name: "quote.pdf" });
+    await expect
+      .element(page.getByRole("heading", { name: "Attachments" }))
+      .toBeVisible();
+    await expect.element(page.getByText("quote.pdf")).toBeVisible();
+    await expect.element(page.getByText("2 Ko")).toBeVisible();
+    const link = page.getByRole("link", { name: "Download quote.pdf" });
     await expect.element(link).toBeVisible();
+    await expect.element(link).toHaveTextContent("Download");
     await expect
       .element(link)
       .toHaveAttribute(
@@ -177,9 +198,17 @@ describe("message reader", () => {
         "/api/mail/accounts/acc-a/blobs/b1?name=quote.pdf",
       );
     await expect.element(link).toHaveAttribute("download", "quote.pdf");
-    await expect.element(page.getByText("(2 Ko)")).toBeVisible();
+    await expect.element(page.getByText("logo.png")).not.toBeInTheDocument();
+  });
+
+  it("draws no attachments heading for a message without attachments", async () => {
+    const { api } = fakeApi({ attachments: [] });
+    await render(
+      wrap(<MessageReader accountId="acc-a" messageId="m1" api={api} />),
+    );
+    await expect.element(page.getByTitle("Message content")).toBeVisible();
     await expect
-      .element(page.getByRole("link", { name: "logo.png" }))
+      .element(page.getByRole("heading", { name: "Attachments" }))
       .not.toBeInTheDocument();
   });
 
@@ -205,8 +234,8 @@ describe("thread view", () => {
       wrap(<ThreadView accountId="acc-a" threadId="t1" api={api} />),
     );
 
-    const first = page.getByRole("button", { name: /Zoe/ });
-    const last = page.getByRole("button", { name: /Adam/ });
+    const first = page.getByRole("button", { name: /^Zoe/ });
+    const last = page.getByRole("button", { name: /^Adam/ });
     await expect.element(last).toHaveAttribute("aria-expanded", "true");
     await expect.element(first).toHaveAttribute("aria-expanded", "false");
 
@@ -218,5 +247,102 @@ describe("thread view", () => {
     await expect
       .element(page.getByText("Conversation of 2 messages"))
       .not.toBeInTheDocument();
+  });
+
+  describe("add the sender to the contacts", () => {
+    const stored = {
+      users: [],
+      organizations: [],
+      contacts: [
+        {
+          ...buildContact({
+            id: 1,
+            first_name: "Zoe",
+            last_name: "Known",
+            email_jsonb: [{ email: "known@example.test", type: "Work" }],
+          }),
+          owner_id: null,
+          owner_email: null,
+          organization_id: null,
+          organization_name: null,
+          is_draft: 0,
+        },
+      ],
+    } as unknown as Partial<Db>;
+
+    const reader = (
+      from: { name: string | null; email: string },
+      dataProvider?: Parameters<typeof StoryWrapper>[0]["dataProvider"],
+    ) => (
+      <StoryWrapper data={stored} dataProvider={dataProvider}>
+        <MessageReader
+          accountId="acc-a"
+          messageId="m1"
+          api={fakeApi({ from: [from] }).api}
+        />
+      </StoryWrapper>
+    );
+    const button = () =>
+      page.getByRole("button", { name: "Add Zoe Unknown to contacts" });
+
+    it("offers the button when no card holds the sender address", async () => {
+      await render(reader({ name: "Zoe Unknown", email: "new@example.test" }));
+      await expect.element(button()).toBeVisible();
+    });
+
+    it("does not draw the button when the sender already has a card", async () => {
+      const create = vi.fn();
+      await render(
+        reader(
+          { name: "Zoe Unknown", email: "KNOWN@example.test" },
+          { create },
+        ),
+      );
+      await expect.element(page.getByTitle("Message content")).toBeVisible();
+      await expect.element(button()).not.toBeInTheDocument();
+      expect(create).not.toHaveBeenCalled();
+    });
+
+    it("creates one card from the sender name and address, then hides the button", async () => {
+      const create = vi.fn().mockResolvedValue({ data: { id: 99 } });
+      await render(
+        reader({ name: "Zoe Unknown", email: "new@example.test" }, { create }),
+      );
+      await button().click();
+
+      await expect.poll(() => create.mock.calls.length).toBe(1);
+      expect(create.mock.calls[0]![0]).toBe("contacts");
+      expect(create.mock.calls[0]![1].data).toMatchObject({
+        first_name: "Zoe",
+        last_name: "Unknown",
+        email_jsonb: [{ email: "new@example.test", type: "Work" }],
+      });
+      await expect.element(button()).not.toBeInTheDocument();
+    });
+
+    it("creates exactly one card when the button is clicked twice", async () => {
+      let release: () => void = () => undefined;
+      const create = vi.fn(
+        () =>
+          new Promise<{ data: { id: number } }>((resolve) => {
+            release = () => resolve({ data: { id: 99 } });
+          }),
+      );
+      await render(
+        reader(
+          { name: "Zoe Unknown", email: "new@example.test" },
+          { create: create as never },
+        ),
+      );
+      await button().click();
+      await button()
+        .click({ force: true })
+        .catch(() => undefined);
+      await expect.poll(() => create.mock.calls.length).toBe(1);
+      release();
+
+      await expect.element(button()).not.toBeInTheDocument();
+      expect(create).toHaveBeenCalledTimes(1);
+    });
   });
 });

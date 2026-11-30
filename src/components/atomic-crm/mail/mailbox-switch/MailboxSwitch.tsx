@@ -6,6 +6,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { paneControlFocus } from "../paneFocus";
 import type { MailAccount } from "./mailApi";
 
 /**
@@ -39,7 +40,7 @@ export const MailboxSwitch = ({
     >
       <SelectTrigger
         aria-label={translate("crm.mail.mailbox_switch.label")}
-        className="w-full"
+        className={`w-full ${paneControlFocus}`}
       >
         <SelectValue />
       </SelectTrigger>

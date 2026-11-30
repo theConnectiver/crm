@@ -1,4 +1,8 @@
+import { Paperclip, Star } from "lucide-react";
 import { useLocale, useTranslate } from "ra-core";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { paneControlFocus } from "../paneFocus";
 import type { MailMessage } from "../mailbox-switch/mailApi";
 
 const sender = (m: MailMessage, unknown: string): string => {
@@ -23,25 +27,33 @@ const formatDate = (iso: string | null, locale: string): string => {
 };
 
 /**
- * Messages of a folder: sender, subject, text preview and date. The preview
- * is plain text rendered as text; reading a message in full is the reader's job.
+ * Messages of a folder: sender, subject, text preview and date, one row each
+ * separated by a rule. The preview is plain text rendered as text; reading a
+ * message in full is the reader's job. The subject button opens the message and
+ * spreads over the whole row; the checkbox and the star stay above it.
  */
 export const MessageList = ({
   messages,
   selected,
   onToggle,
   onToggleAll,
+  onFlag,
   openId,
   onOpen,
+  boxName,
 }: {
   messages: MailMessage[];
   selected: ReadonlySet<string>;
   onToggle: (id: string) => void;
   onToggleAll: (all: boolean) => void;
+  /** Flags or unflags one message. */
+  onFlag?: (id: string, flagged: boolean) => void;
   /** The message shown in the reader, marked in the list. */
   openId?: string | null;
   /** Called with the id of the message whose subject is pressed. */
   onOpen?: (id: string) => void;
+  /** Name of the folder a message sits in, shown as a badge (a search crosses folders). */
+  boxName?: (message: MailMessage) => string | null;
 }) => {
   const translate = useTranslate();
   const locale = useLocale();
@@ -49,9 +61,10 @@ export const MessageList = ({
     messages.length > 0 && messages.every((m) => selected.has(m.id));
   return (
     <div>
-      <label className="flex items-center gap-3 px-4 py-2 text-xs text-muted-foreground border-b">
+      <label className="flex min-h-11 cursor-pointer items-center gap-2.5 border-b px-4 text-[13px]">
         <input
           type="checkbox"
+          className="size-5 accent-primary"
           checked={allSelected}
           onChange={(event) => onToggleAll(event.target.checked)}
         />
@@ -60,25 +73,35 @@ export const MessageList = ({
       <ul aria-label={translate("crm.mail.list.label")}>
         {messages.map((m) => {
           const unread = m.keywords.$seen !== true;
+          const flagged = m.keywords.$flagged === true;
           const subject = m.subject || translate("crm.mail.list.no_subject");
+          const box = boxName?.(m) ?? null;
           return (
             <li
               key={m.id}
-              className="flex items-start gap-3 px-4 py-2 border-b hover:bg-muted/50 data-[selected=true]:bg-muted data-[open=true]:bg-muted"
+              className="relative flex items-start border-b px-1 hover:bg-sub data-[selected=true]:bg-sub data-[open=true]:bg-sub"
               data-selected={selected.has(m.id)}
               data-open={m.id === openId}
             >
-              <input
-                type="checkbox"
-                className="mt-1"
-                checked={selected.has(m.id)}
-                onChange={() => onToggle(m.id)}
-                aria-label={translate("crm.mail.list.select", { subject })}
-              />
-              <div className="min-w-0 grow">
-                <div className="flex items-baseline justify-between gap-3">
+              <label className="relative z-10 mt-1.5 flex min-h-11 w-10 shrink-0 cursor-pointer items-center justify-center">
+                <input
+                  type="checkbox"
+                  className="size-[18px] accent-primary"
+                  checked={selected.has(m.id)}
+                  onChange={() => onToggle(m.id)}
+                  aria-label={translate("crm.mail.list.select", { subject })}
+                />
+              </label>
+              <div className="flex min-w-0 grow flex-col gap-0.5 py-2.5 pl-1 text-[13px]">
+                <div className="flex items-center gap-2">
+                  {unread ? (
+                    <span
+                      className="size-2 shrink-0 rounded-full bg-link"
+                      aria-hidden="true"
+                    />
+                  ) : null}
                   <span
-                    className={`truncate text-sm ${unread ? "font-semibold" : ""}`}
+                    className={`min-w-0 flex-1 truncate text-sm ${unread ? "font-semibold" : ""}`}
                   >
                     {sender(m, translate("crm.mail.list.unknown_sender"))}
                     {unread ? (
@@ -86,27 +109,17 @@ export const MessageList = ({
                     ) : null}
                   </span>
                   <span className="shrink-0 text-xs text-muted-foreground">
-                    {m.keywords.$flagged === true ? (
-                      <span title={translate("crm.mail.list.flagged")}>
-                        <span aria-hidden="true">★ </span>
-                        <span className="sr-only">
-                          {translate("crm.mail.list.flagged")}
-                        </span>
-                      </span>
-                    ) : null}
                     {formatDate(m.receivedAt, locale)}
                   </span>
                 </div>
-                <div
-                  className={`truncate text-sm ${unread ? "font-medium" : ""}`}
-                >
+                <div className={`truncate ${unread ? "font-semibold" : ""}`}>
                   {onOpen ? (
                     <button
                       type="button"
                       data-focus-key={`message:${m.id}`}
                       aria-current={m.id === openId ? "true" : undefined}
                       onClick={() => onOpen(m.id)}
-                      className="max-w-full truncate text-left outline-none hover:underline aria-[current=true]:underline"
+                      className="max-w-full truncate text-left outline-none after:absolute after:inset-0 focus-visible:underline aria-[current=true]:underline"
                     >
                       {subject}
                     </button>
@@ -114,10 +127,40 @@ export const MessageList = ({
                     subject
                   )}
                 </div>
-                <div className="truncate text-xs text-muted-foreground">
+                <div className="truncate text-muted-foreground">
                   {m.preview}
                 </div>
+                {box || m.hasAttachment ? (
+                  <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                    {box ? <Badge variant="outline">{box}</Badge> : null}
+                    {m.hasAttachment ? (
+                      <Badge variant="outline">
+                        <Paperclip aria-hidden="true" />
+                        <span className="sr-only">
+                          {translate("crm.mail.list.attachment")}
+                        </span>
+                      </Badge>
+                    ) : null}
+                  </div>
+                ) : null}
               </div>
+              {onFlag ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  aria-pressed={flagged}
+                  aria-label={translate("crm.mail.list.follow")}
+                  title={translate("crm.mail.list.follow")}
+                  className={`relative z-10 mt-1.5 max-md:size-11 ${paneControlFocus}`}
+                  onClick={() => onFlag(m.id, !flagged)}
+                >
+                  <Star
+                    aria-hidden="true"
+                    className={flagged ? "fill-current" : ""}
+                  />
+                </Button>
+              ) : null}
             </li>
           );
         })}

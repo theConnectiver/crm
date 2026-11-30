@@ -5,6 +5,17 @@ import {
   domainFixture,
   queuedMessageFixture,
 } from "./stalwart-admin/objects.ts";
+import {
+  acmeFixture,
+  certificateFixtures,
+  dmarcExternalFixture,
+  dmarcInternalFixture,
+  logFixtures,
+  spamClassifierFixture,
+  spamSettingsFixture,
+  tlsExternalFixture,
+  tlsInternalFixture,
+} from "./stalwart-admin/system-objects.ts";
 
 // In-memory fake of the Stalwart 1.2.1 administration API as the CRM uses it:
 // `GET /jmap/session` and `POST /jmap` with `x:<Object>/get|query|set`.
@@ -84,6 +95,23 @@ export async function startFakeAdminServer(
       ]),
     ],
   ]);
+  // SV-System objects: settings are singletons, reports and logs are seeded.
+  const seeded = (name: string, objects: Obj[]) =>
+    store.set(name, new Map(objects.map((o) => [o.id, structuredClone(o)])));
+  seeded("x:SpamSettings", [spamSettingsFixture]);
+  seeded("x:SpamClassifier", [spamClassifierFixture as unknown as Obj]);
+  seeded("x:DmarcExternalReport", [dmarcExternalFixture]);
+  seeded("x:DmarcInternalReport", [dmarcInternalFixture]);
+  seeded("x:TlsExternalReport", [tlsExternalFixture]);
+  seeded("x:TlsInternalReport", [tlsInternalFixture]);
+  seeded("x:Log", logFixtures as unknown as Obj[]);
+  seeded("x:Certificate", certificateFixtures(Date.now()) as unknown as Obj[]);
+  seeded("x:AcmeProvider", [acmeFixture]);
+  seeded("x:SpamTrainingSample", [
+    { id: "ts1", isSpam: true },
+    { id: "ts2", isSpam: false },
+    { id: "ts3", isSpam: true },
+  ]);
   const requests: AdminRequest[] = [];
   // Plain-text passwords by account name: only to answer the sign-in endpoint below.
   const passwords = new Map<string, string>();
@@ -93,10 +121,13 @@ export async function startFakeAdminServer(
   const faults: number[] = [];
   const destroyFaults: number[] = [];
 
-  // App passwords belong to one account: one collection per account id.
+  // App passwords and safe or blocked senders belong to one account: one
+  // collection per account id.
+  const PER_ACCOUNT = ["x:AppPassword", "x:SafeSender", "x:BlockedSender"];
   const collection = (name: string, accountId?: unknown) => {
-    const key =
-      name === "x:AppPassword" ? `${name}@${String(accountId)}` : name;
+    const key = PER_ACCOUNT.includes(name)
+      ? `${name}@${String(accountId)}`
+      : name;
     let c = store.get(key);
     if (!c) store.set(key, (c = new Map()));
     return c;
@@ -148,6 +179,9 @@ export async function startFakeAdminServer(
         },
       };
     }
+    if (name === "x:BlockedIp" || name === "x:AllowedIp") {
+      return { createdAt, expiresAt: null, reason: null };
+    }
     return {};
   }
 
@@ -194,16 +228,36 @@ export async function startFakeAdminServer(
       return [method, { accountId: "a", state: "s1", list, notFound }];
     }
     if (op === "query") {
-      const ids = [...objects.keys()];
+      // Like the real server, sorting is by id only (descending on request).
+      const sort = (args.sort ?? []) as {
+        property: string;
+        isAscending?: boolean;
+      }[];
+      if (sort.some((x) => x.property !== "id")) {
+        return [
+          "error",
+          {
+            type: "unsupportedSort",
+            description: "Only sorting by 'id' is supported",
+          },
+        ];
+      }
+      const all = [...objects.keys()];
+      if (sort[0]?.isAscending === false) all.reverse();
+      const position = Number(args.position ?? 0);
+      const ids = all.slice(
+        position,
+        args.limit === undefined ? undefined : position + Number(args.limit),
+      );
       return [
         method,
         {
           accountId: "a",
           queryState: "q1",
           canCalculateChanges: false,
-          position: 0,
+          position,
           ids,
-          total: ids.length,
+          total: all.length,
         },
       ];
     }
@@ -240,6 +294,19 @@ export async function startFakeAdminServer(
           notCreated[cid] = {
             type: "alreadyExists",
             description: "Account already exists",
+          };
+          continue;
+        }
+        if (
+          (name === "x:SafeSender" ||
+            name === "x:BlockedSender" ||
+            name === "x:AllowedIp" ||
+            name === "x:BlockedIp") &&
+          [...objects.values()].some((o) => o.address === value.address)
+        ) {
+          notCreated[cid] = {
+            type: "alreadyExists",
+            description: "Entry already exists",
           };
           continue;
         }
