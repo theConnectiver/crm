@@ -224,6 +224,10 @@ describe("CircleCI light lane configuration", () => {
       }).trim();
     expect(base("feature", "https://github.com/o/r/pull/1")).toBe(fork);
     expect(base("dev", "")).toBe("pipelinebase");
+    // A pull request from a branch named dev still takes the merge-base path.
+    git(clone, "checkout", "-q", "-B", "dev", "feature");
+    expect(base("dev", "https://github.com/o/r/pull/2")).toBe(fork);
+    git(clone, "checkout", "-q", "feature");
     // Failures must be loud, never an empty base.
     const failing = (cwd: string, pr = "https://github.com/o/r/pull/1") =>
       spawnSync("sh", [script], {

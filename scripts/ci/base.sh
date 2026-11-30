@@ -1,12 +1,12 @@
 #!/bin/sh
 # Prints the revision scripts/ci/affected.ts compares against; never prints an
 # empty value, and exits non-zero (with a message) when it cannot find one.
-# Pull request (CIRCLE_PULL_REQUEST set, not on dev): the merge base with
+# Pull request (CIRCLE_PULL_REQUEST set, whatever the branch name): the merge base with
 # origin/dev, so the whole branch is checked, not only the last push.
 # Push to dev: PIPELINE_BASE (pipeline.git.base_revision); when it is empty or
 # all zeros (first push), HEAD~1, else the empty tree.
 set -eu
-if [ "${CIRCLE_BRANCH:-}" != "dev" ] && [ -n "${CIRCLE_PULL_REQUEST:-}" ]; then
+if [ -n "${CIRCLE_PULL_REQUEST:-}" ]; then
   if ! git fetch --quiet origin dev; then
     echo "base.sh: cannot fetch origin/dev" >&2
     exit 1
