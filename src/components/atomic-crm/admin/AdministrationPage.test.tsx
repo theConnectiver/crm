@@ -3,6 +3,7 @@ import { page } from "vitest/browser";
 import { StoryWrapper } from "@/test/StoryWrapper";
 import type { Db } from "../providers/fakerest/dataGenerator/types";
 import Header from "../layout/Header";
+import { AccountsApiContext, type AccountsApi } from "./accountsApi";
 import {
   AdminApiContext,
   type AdminApi,
@@ -99,11 +100,16 @@ const fakeApi = (): AdminApi & { deleted: string[] } => {
   };
 };
 
+// The accounts panel (AD3) is tested in AccountsPanel.test.tsx.
+const noAccounts = { list: async () => [] } as unknown as AccountsApi;
+
 const Screen = ({ email, api }: { email: string; api: AdminApi }) => (
   <StoryWrapper data={data} authProvider={signedInAs(email)}>
     <AdminApiContext.Provider value={api}>
-      <Header />
-      <AdministrationPage />
+      <AccountsApiContext.Provider value={noAccounts}>
+        <Header />
+        <AdministrationPage />
+      </AccountsApiContext.Provider>
     </AdminApiContext.Provider>
   </StoryWrapper>
 );
@@ -116,7 +122,7 @@ describe("Administration module", () => {
     await expect
       .element(screen.getByRole("link", { name: "Administration" }))
       .toBeVisible();
-    await expect.element(screen.getByText("cosmohpi.com")).toBeVisible();
+    await expect.element(screen.getByText("cosmohpi.com").last()).toBeVisible();
   });
 
   it("shows neither the menu entry nor the page to a plain user", async () => {
@@ -140,7 +146,7 @@ describe("Administration module", () => {
     );
     await page.getByLabelText("Domain name").fill("exemple.fr");
     await page.getByRole("button", { name: "Add domain" }).click();
-    await expect.element(screen.getByText("exemple.fr")).toBeVisible();
+    await expect.element(screen.getByText("exemple.fr").last()).toBeVisible();
   });
 
   it("generates a DKIM key and shows the DNS record to publish", async () => {

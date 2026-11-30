@@ -22,6 +22,10 @@ import { adminClient, notFound, viaStalwart } from "./shared.ts";
 const ENTITY = "stalwart_account";
 const LOCAL_PART = /^[a-z0-9]([a-z0-9._+-]{0,62}[a-z0-9])?$/;
 
+/** A credential key that no credential of the account uses. */
+const nextKey = (keys: string[]): number =>
+  Math.max(-1, ...keys.map(Number).filter(Number.isInteger)) + 1;
+
 const idParams = z.object({ id: stalwartId });
 const quota = z.number().int().min(0).max(Number.MAX_SAFE_INTEGER);
 const createBody = z.object({
@@ -322,7 +326,7 @@ export async function accountRoutes(
       const patch = existing
         ? { [`credentials/${existing[0]}/secret`]: request.body.password }
         : {
-            [`credentials/${credentials.length}`]: {
+            [`credentials/${nextKey(credentials.map(([k]) => k))}`]: {
               "@type": "Password",
               secret: request.body.password,
             },
