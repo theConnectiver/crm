@@ -66,6 +66,10 @@ describe("authorization matrix", () => {
     expect(checked).toContain("GET /api/admin/domains");
     expect(checked).toContain("DELETE /api/admin/domains/:id");
     expect(checked).toContain("POST /api/admin/domains/:id/dkim");
+    expect(checked).toContain("GET /api/admin/accounts");
+    expect(checked).toContain("POST /api/admin/accounts/adopt");
+    expect(checked).toContain("POST /api/admin/accounts/:id/password");
+    expect(checked).toContain("DELETE /api/admin/accounts/:id");
   });
 
   it("serves the allowlisted routes without credentials", async () => {
@@ -109,6 +113,22 @@ describe("authorization matrix", () => {
     ["GET", "/api/admin/domains/b/dkim"],
     ["GET", "/api/admin/domains/b/dkim/n101"],
     ["DELETE", "/api/admin/domains/b/dkim/n101"],
+    // AD3: accounts (the fixture account "d" is Alice).
+    ["GET", "/api/admin/accounts"],
+    ["GET", "/api/admin/accounts/d"],
+    ["POST", "/api/admin/accounts/adopt", {}],
+    [
+      "POST",
+      "/api/admin/accounts",
+      { name: "zed", domainId: "b", password: "Initial-Pass-9f3k!Zq2" },
+    ],
+    ["PATCH", "/api/admin/accounts/d", { description: "x" }],
+    [
+      "POST",
+      "/api/admin/accounts/d/password",
+      { password: "Reset-Pass-7w1m!Xy8" },
+    ],
+    ["DELETE", "/api/admin/accounts/d"],
     ["DELETE", "/api/admin/domains/b"],
   ] as const;
 
@@ -148,7 +168,12 @@ describe("authorization matrix", () => {
     const { app } = await setup();
     const { token } = app.tokens.create("t", "write");
     const headers = { authorization: `Bearer ${token}` };
-    for (const url of ["/auth/session", "/auth/tokens", "/api/admin/domains"]) {
+    for (const url of [
+      "/auth/session",
+      "/auth/tokens",
+      "/api/admin/domains",
+      "/api/admin/accounts",
+    ]) {
       expect((await app.inject({ url, headers })).statusCode, url).toBe(401);
     }
     expect(

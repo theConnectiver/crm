@@ -1,20 +1,33 @@
 import type { Db } from "../db/open.ts";
 
 export type UserRole = "super-admin" | "user";
-export type User = { stalwartAccountId: string; email: string; role: UserRole };
+export type User = {
+  stalwartAccountId: string;
+  email: string;
+  role: UserRole;
+  /** Set when the super-admin disabled the account (AD3). */
+  disabled: boolean;
+};
 
 export function findUserByEmail(db: Db, email: string): User | undefined {
   const row = db
     .prepare(
-      "select stalwart_account_id, email, role from users where email = ?",
+      "select stalwart_account_id, email, role, disabled_at from users where email = ?",
     )
     .get(email.trim().toLowerCase()) as
-    { stalwart_account_id: string; email: string; role: UserRole } | undefined;
+    | {
+        stalwart_account_id: string;
+        email: string;
+        role: UserRole;
+        disabled_at: number | null;
+      }
+    | undefined;
   return (
     row && {
       stalwartAccountId: row.stalwart_account_id,
       email: row.email,
       role: row.role,
+      disabled: row.disabled_at !== null,
     }
   );
 }
