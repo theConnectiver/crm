@@ -2,7 +2,8 @@ import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
 import { StoryWrapper } from "@/test/StoryWrapper";
 import type { Db } from "../providers/fakerest/dataGenerator/types";
-import Header from "../layout/Header";
+import { Sidebar } from "../layout/Sidebar";
+import { WithShellMessages } from "../layout/withShellMessages";
 import { AccountsApiContext, type AccountsApi } from "./accountsApi";
 import {
   AdminApiContext,
@@ -107,8 +108,10 @@ const Screen = ({ email, api }: { email: string; api: AdminApi }) => (
   <StoryWrapper data={data} authProvider={signedInAs(email)}>
     <AdminApiContext.Provider value={api}>
       <AccountsApiContext.Provider value={noAccounts}>
-        <Header />
-        <AdministrationPage />
+        <WithShellMessages>
+          <Sidebar />
+          <AdministrationPage />
+        </WithShellMessages>
       </AccountsApiContext.Provider>
     </AdminApiContext.Provider>
   </StoryWrapper>
@@ -120,7 +123,7 @@ describe("Administration module", () => {
       <Screen email="root@example.test" api={fakeApi()} />,
     );
     await expect
-      .element(screen.getByRole("link", { name: "Administration" }))
+      .element(screen.getByRole("link", { name: "Domains and accounts" }))
       .toBeVisible();
     await expect.element(screen.getByText("cosmohpi.com").last()).toBeVisible();
   });
@@ -133,7 +136,7 @@ describe("Administration module", () => {
       .element(screen.getByRole("link", { name: "Contacts" }))
       .toBeVisible();
     await expect
-      .element(screen.getByRole("link", { name: "Administration" }))
+      .element(screen.getByRole("link", { name: "Domains and accounts" }))
       .not.toBeInTheDocument();
     await expect
       .element(screen.getByRole("heading", { name: "Domains" }))

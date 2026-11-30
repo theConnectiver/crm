@@ -1,4 +1,4 @@
-import { useGetList, useTimeout } from "ra-core";
+import { useGetList, useTimeout, useTranslate } from "ra-core";
 import { Skeleton } from "@/components/ui/skeleton";
 
 import type { Contact, ContactNote } from "../types";
@@ -7,27 +7,16 @@ import { DashboardStepper } from "./DashboardStepper";
 import { Welcome } from "./Welcome";
 import MobileHeader from "../layout/MobileHeader";
 import { MobileContent } from "../layout/MobileContent";
-import { useConfigurationContext } from "../root/ConfigurationContext";
 import { config } from "../root/config";
 
 const Wrapper = ({ children }: { children: React.ReactNode }) => {
-  const { darkModeLogo, lightModeLogo, title } = useConfigurationContext();
+  const translate = useTranslate();
   return (
     <>
       <MobileHeader>
-        <div className="flex items-center gap-2 text-secondary-foreground no-underline py-3">
-          <img
-            className="[.light_&]:hidden h-6"
-            src={darkModeLogo}
-            alt={title}
-          />
-          <img
-            className="[.dark_&]:hidden h-6"
-            src={lightModeLogo}
-            alt={title}
-          />
-          <h1 className="text-xl font-semibold">{title}</h1>
-        </div>
+        <h1 className="py-3 text-xl font-semibold">
+          {translate("crm.shell.brand")}
+        </h1>
       </MobileHeader>
       <MobileContent>{children}</MobileContent>
     </>
