@@ -398,6 +398,21 @@ export const frenchCrmMessages = {
       error: "Agenda indisponible",
       no_account: "Aucun agenda accessible",
     },
+    mail_reader: {
+      loading: "Chargement du message…",
+      error: "Impossible d'afficher ce message.",
+      no_subject: "(sans objet)",
+      from: "De",
+      to: "À",
+      cc: "Cc",
+      images_blocked:
+        "%{smart_count} image distante bloquée. |||| %{smart_count} images distantes bloquées.",
+      show_images: "Afficher les images",
+      frame_title: "Contenu du message",
+      attachments: "Pièces jointes",
+      thread:
+        "Conversation de %{smart_count} message |||| Conversation de %{smart_count} messages",
+    },
     mail: {
       nav: "Messagerie",
       mailbox_switch: {

@@ -584,6 +584,18 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/mail/reader/readerApi.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/mail/reader/ThreadView.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/mail/reader/MessageReader.tsx",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/mail/mailbox-switch/useMailAccounts.ts",
           "type": "registry:component"
         },

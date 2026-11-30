@@ -1,0 +1,148 @@
+import type { FastifyInstance } from "fastify";
+import type { ZodTypeProvider } from "fastify-type-provider-zod";
+import { z } from "zod";
+import { applyPolicy } from "../../auth/policy.ts";
+import { HttpError } from "../../errors.ts";
+import { stalwartAs } from "../../stalwart/admin/index.ts";
+import { getEmails, MAX_PAGE } from "../jmap/email.ts";
+import {
+  accountIdSchema,
+  actorOf,
+  errors,
+  viaStalwart,
+} from "../routes/mailboxes.ts";
+import { getMessageContent, getThreadEmailIds } from "./content.ts";
+
+const idSchema = z.string().regex(/^[A-Za-z0-9_-]{1,64}$/, "Invalid id");
+
+const addressSchema = z.object({
+  name: z.string().nullable(),
+  email: z.string(),
+});
+
+const contentSchema = z.object({
+  id: z.string(),
+  threadId: z.string().nullable(),
+  subject: z.string(),
+  from: z.array(addressSchema),
+  to: z.array(addressSchema),
+  cc: z.array(addressSchema),
+  replyTo: z.array(addressSchema),
+  receivedAt: z.string().nullable(),
+  document: z
+    .string()
+    .describe(
+      "Sanitized HTML document with its own CSP, for an iframe `srcdoc` with `sandbox` and no `allow-scripts`, no `allow-same-origin`",
+    ),
+  text: z.string().describe("Plain-text body"),
+  remoteImages: z.number().describe("Remote images found in the body"),
+  imagesShown: z.boolean(),
+  attachments: z.array(
+    z.object({
+      blobId: z.string(),
+      name: z.string(),
+      type: z.string(),
+      size: z.number(),
+      inline: z.boolean(),
+    }),
+  ),
+});
+
+const str = (v: unknown): string => (typeof v === "string" ? v : "");
+
+/** Safe reading of one message and its thread (guard policy `own-account`). */
+export async function readerRoutes(app: FastifyInstance): Promise<void> {
+  applyPolicy(app, "own-account");
+  const r = app.withTypeProvider<ZodTypeProvider>();
+  const tags = ["mail"];
+
+  r.get(
+    "/api/mail/accounts/:accountId/messages/:messageId/content",
+    {
+      schema: {
+        tags,
+        summary:
+          "Read one message: headers, sanitized HTML document (no script, no remote image unless `images=true`), text body, attachment list",
+        params: z.object({ accountId: accountIdSchema, messageId: idSchema }),
+        querystring: z.object({
+          images: z
+            .enum(["true", "false"])
+            .default("false")
+            .describe("Load the remote images of this message only"),
+        }),
+        response: { 200: contentSchema, ...errors },
+      },
+    },
+    async (request, reply) => {
+      const { accountId, messageId } = request.params;
+      const content = await viaStalwart(() =>
+        getMessageContent(stalwartAs(actorOf(request)), accountId, messageId, {
+          showImages: request.query.images === "true",
+        }),
+      );
+      if (!content) throw new HttpError(404, "Not found.");
+      return reply.header("cache-control", "private, no-store").send(content);
+    },
+  );
+
+  r.get(
+    "/api/mail/accounts/:accountId/threads/:threadId",
+    {
+      schema: {
+        tags,
+        summary:
+          "Messages of one thread, oldest first (no body: read each with `content`)",
+        params: z.object({ accountId: accountIdSchema, threadId: idSchema }),
+        response: {
+          200: z.object({
+            threadId: z.string(),
+            items: z.array(
+              z.object({
+                id: z.string(),
+                from: z.array(addressSchema),
+                subject: z.string(),
+                preview: z.string(),
+                receivedAt: z.string().nullable(),
+                keywords: z.record(z.string(), z.boolean()),
+                hasAttachment: z.boolean(),
+              }),
+            ),
+          }),
+          ...errors,
+        },
+      },
+    },
+    async (request) => {
+      const { accountId, threadId } = request.params;
+      const admin = stalwartAs(actorOf(request));
+      return viaStalwart(async () => {
+        const ids = await getThreadEmailIds(admin, accountId, threadId);
+        if (!ids) throw new HttpError(404, "Not found.");
+        const rows = await getEmails(admin, accountId, ids.slice(0, MAX_PAGE));
+        const items = rows
+          .map((e) => ({
+            id: str(e.id),
+            from: Array.isArray(e.from)
+              ? (e.from as Record<string, unknown>[]).map((a) => ({
+                  name: typeof a.name === "string" ? a.name : null,
+                  email: str(a.email),
+                }))
+              : [],
+            subject: str(e.subject),
+            preview: str(e.preview),
+            receivedAt: typeof e.receivedAt === "string" ? e.receivedAt : null,
+            keywords: Object.fromEntries(
+              Object.entries((e.keywords ?? {}) as Record<string, unknown>).map(
+                ([k, v]) => [k, v === true],
+              ),
+            ),
+            hasAttachment: e.hasAttachment === true,
+          }))
+          .sort((x, y) =>
+            (x.receivedAt ?? "").localeCompare(y.receivedAt ?? ""),
+          );
+        return { threadId, items };
+      });
+    },
+  );
+}

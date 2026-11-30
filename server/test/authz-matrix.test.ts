@@ -807,7 +807,7 @@ describe("authorization matrix: mail routes (ML1)", () => {
         "GET /api/mail/accounts/:accountId/mailboxes",
         ...ML2_PROBES(":accountId").map(
           ({ method, url }) =>
-            `${method} ${url.replace("/box1", "/:mailboxId").replace("/blob1", "/:blobId")}`,
+            `${method} ${url.replace("/box1", "/:mailboxId").replace("/blob1", "/:blobId").replace("/messages/m1/content", "/messages/:messageId/content").replace("/threads/t1", "/threads/:threadId")}`,
         ),
       ].sort(),
     );
@@ -895,6 +895,9 @@ function ML2_PROBES(account: string): {
       payload: { ids: ["m1"], action: "markRead" },
     },
     { method: "GET", url: `${base}/blobs/blob1` },
+    // ML3: safe reading and threads.
+    { method: "GET", url: `${base}/messages/m1/content` },
+    { method: "GET", url: `${base}/threads/t1` },
     { method: "POST", url: `${base}/mailboxes`, payload: { name: "Probe" } },
     {
       method: "PATCH",

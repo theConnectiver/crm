@@ -13,7 +13,16 @@ type Email = Json & { id: string; mailboxIds: Record<string, boolean> };
 export type MailAccountSeed = {
   mailboxes: Mailbox[];
   emails: Email[];
-  blobs?: Record<string, { type: string; body: string; status?: number }>;
+  blobs?: Record<
+    string,
+    {
+      type: string;
+      body: string;
+      /** Binary content (base64); wins over `body`. */
+      base64?: string;
+      status?: number;
+    }
+  >;
 };
 
 export const FAKE_MAIL_KEY = "mail-key-Pq4.v8_Wn2+secretvalue/Yy=";
@@ -218,6 +227,21 @@ export async function startFakeMailServer(
         { accountId: args.accountId, state: "e1", list, notFound },
       ];
     }
+    if (method === "Thread/get") {
+      const list: Json[] = [];
+      const notFound: string[] = [];
+      for (const id of args.ids as string[]) {
+        const emailIds = account.emails
+          .filter((e) => e.threadId === id)
+          .map((e) => e.id);
+        if (emailIds.length === 0) notFound.push(id);
+        else list.push({ id, emailIds });
+      }
+      return [
+        method,
+        { accountId: args.accountId, state: "t1", list, notFound },
+      ];
+    }
     if (method === "Email/set") {
       const updated: Record<string, null> = {};
       const notUpdated: Record<string, Json> = {};
@@ -370,7 +394,9 @@ export async function startFakeMailServer(
           "content-type": type ?? "application/json",
         });
         res.end(
-          typeof payload === "string" ? payload : JSON.stringify(payload),
+          typeof payload === "string" || Buffer.isBuffer(payload)
+            ? payload
+            : JSON.stringify(payload),
         );
       };
       const fault = faults.shift();
@@ -408,7 +434,13 @@ export async function startFakeMailServer(
         const blob = accounts[download[1]!]?.blobs?.[download[2]!];
         if (!blob) return send(404, {});
         if (blob.status) return send(blob.status, {});
-        return send(200, blob.body, blob.type);
+        return send(
+          200,
+          blob.base64 !== undefined
+            ? Buffer.from(blob.base64, "base64")
+            : blob.body,
+          blob.type,
+        );
       }
       return send(404, {});
     });

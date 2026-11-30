@@ -393,6 +393,21 @@ export const englishCrmMessages = {
       error: "Calendar unavailable",
       no_account: "No calendar available",
     },
+    mail_reader: {
+      loading: "Loading the message…",
+      error: "This message cannot be displayed.",
+      no_subject: "(no subject)",
+      from: "From",
+      to: "To",
+      cc: "Cc",
+      images_blocked:
+        "%{smart_count} remote image blocked. |||| %{smart_count} remote images blocked.",
+      show_images: "Show images",
+      frame_title: "Message content",
+      attachments: "Attachments",
+      thread:
+        "Conversation of %{smart_count} message |||| Conversation of %{smart_count} messages",
+    },
     mail: {
       nav: "Mail",
       mailbox_switch: {
