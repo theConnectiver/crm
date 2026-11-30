@@ -166,7 +166,11 @@ export async function buildApp({
     loginCanary,
     loginTimeoutMs,
   });
-  await app.register(tokenRoutes);
+  await app.register(tokenRoutes, {
+    db,
+    actorOf,
+    apiPublicUrl: config.apiPublicUrl ?? null,
+  });
 
   const { autoStart = config.nodeEnv !== "test", ...mirrorRest } =
     mirrorOptions;

@@ -75,6 +75,8 @@ const envSchema = z
       .string()
       .min(16, "must be at least 16 characters")
       .optional(),
+    // Public address of this API, shown on the AI access page (SV-AIAccess).
+    API_PUBLIC_URL: z.url().optional(),
     // Public host names the internal URL may use (default: none).
     STALWART_INTERNAL_ALLOW_PUBLIC_HOSTS: hostList.default(() => []),
     // Server-side login (R1). The super admin comes from configuration.
@@ -187,6 +189,8 @@ export type Config = {
     failureCap: number;
   };
   egressAllowedHosts: string[];
+  /** Public address of the API, or undefined when not configured. */
+  apiPublicUrl: string | undefined;
   sessionIdleMs: number;
   sessionMaxMs: number;
   backup: BackupSettings;
@@ -257,6 +261,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
       failureCap: e.STALWART_AUTH_FAILURE_CAP,
     },
     egressAllowedHosts: e.EGRESS_ALLOWED_HOSTS,
+    apiPublicUrl: e.API_PUBLIC_URL?.replace(/\/+$/, ""),
     backup: toBackupSettings(e, e.DATABASE_PATH),
     attachments: { dir: e.ATTACHMENTS_DIR, maxBytes: e.ATTACHMENTS_MAX_BYTES },
     mail: {
