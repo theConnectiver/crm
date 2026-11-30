@@ -141,6 +141,15 @@ describe("administration: domains", () => {
       id: "b",
       name: "cosmohpi.com",
     });
+    // The snapshot is the explicit view, not the raw Stalwart object.
+    expect(Object.keys(JSON.parse(entry!.before_json!)).sort()).toEqual([
+      "aliases",
+      "createdAt",
+      "description",
+      "enabled",
+      "id",
+      "name",
+    ]);
     const list = await app.inject({
       url: "/api/admin/domains",
       headers: root.headers,

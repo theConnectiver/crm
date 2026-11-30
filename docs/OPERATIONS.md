@@ -14,6 +14,7 @@ all state in `/data` (SQLite file `/data/crm.db`) and answers `GET /healthz`.
    compose file `compose.yml`.
 2. Set the environment variables below in Dokploy (never in the repository).
 3. Deploy. The container is healthy when `/healthz` answers `{"status":"ok"}`.
+   Monitoring must use `GET /healthz`: `HEAD /healthz` answers 401.
 4. Run the smoke test from the host: `node scripts/smoke.ts http://127.0.0.1:3000`.
 
 `compose.yml` publishes only `127.0.0.1:${CRM_PORT:-3000}:3000` and carries no
