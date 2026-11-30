@@ -396,6 +396,22 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/providers/commons/messages/shell.fr.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/providers/commons/messages/shell.en.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/providers/commons/messages/mail.fr.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/providers/commons/messages/mail.en.ts",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/providers/commons/messages/index.ts",
           "type": "registry:component"
         },
@@ -604,11 +620,19 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/mail/search/AdvancedSearch.tsx",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/mail/reader/readerApi.ts",
           "type": "registry:component"
         },
         {
           "path": "src/components/atomic-crm/mail/reader/ThreadView.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/mail/reader/ReaderActions.tsx",
           "type": "registry:component"
         },
         {
@@ -628,7 +652,15 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/mail/list/filterMessages.ts",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/mail/list/MessageList.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/mail/list/ListPane.tsx",
           "type": "registry:component"
         },
         {
@@ -644,7 +676,19 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/mail/folders/folderLabel.ts",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/mail/folders/FolderTree.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/mail/folders/FolderPane.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/mail/folder-admin/useFolderJob.ts",
           "type": "registry:component"
         },
         {
@@ -692,6 +736,10 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/mail/compose/ComposeWindow.tsx",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/mail/compose/ComposeHost.tsx",
           "type": "registry:component"
         },
@@ -736,7 +784,27 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/layout/withShellMessages.tsx",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/layout/useRefreshData.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/layout/primaryAction.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/layout/paletteDestinations.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/layout/navModel.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/layout/accountIdentity.ts",
           "type": "registry:component"
         },
         {
@@ -744,15 +812,31 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/layout/TopBar.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/layout/TasksPage.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/layout/TagsPage.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/layout/Sidebar.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/layout/ScreenPlaceholder.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/layout/ResponsiveScreens.tsx",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/layout/PullToRefresh.tsx",
-          "type": "registry:component"
-        },
-        {
-          "path": "src/components/atomic-crm/layout/MobileNavigation.tsx",
-          "type": "registry:component"
-        },
-        {
-          "path": "src/components/atomic-crm/layout/MobileLayout.tsx",
           "type": "registry:component"
         },
         {
@@ -765,10 +849,6 @@
         },
         {
           "path": "src/components/atomic-crm/layout/Layout.tsx",
-          "type": "registry:component"
-        },
-        {
-          "path": "src/components/atomic-crm/layout/Header.tsx",
           "type": "registry:component"
         },
         {
