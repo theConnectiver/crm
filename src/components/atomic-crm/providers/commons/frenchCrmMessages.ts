@@ -375,6 +375,11 @@ export const frenchCrmMessages = {
     },
   },
   crm: {
+    mail: {
+      mailbox_switch: {
+        label: "Boîte aux lettres",
+      },
+    },
     ownership: {
       owner: "Propriétaire",
       organization: "Organisation",

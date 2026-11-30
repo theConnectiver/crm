@@ -1,0 +1,62 @@
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { createHttpClient } from "./httpClient";
+import { startTestServer } from "./testServer.node";
+import { createMailApi } from "../../mail/mailbox-switch/mailApi";
+import {
+  startFakeMailServer,
+  type FakeMailServer,
+} from "../../../../../server/test/fixtures/jmap-mail-server";
+
+// The mail client against the real server app and the JMAP Mail fixture.
+// The test server names a user's Stalwart account `acc-<email>`, and the
+// fixture holds the accounts `acc-a` and `acc-b`.
+let mail: FakeMailServer;
+let server: Awaited<ReturnType<typeof startTestServer>>;
+let api: ReturnType<typeof createMailApi>;
+
+beforeAll(async () => {
+  mail = await startFakeMailServer();
+  server = await startTestServer({
+    STALWART_INTERNAL_URL: mail.origin,
+    STALWART_ADMIN_KEY: mail.key,
+  });
+  server.seedUser("a");
+  server.seedUser("b");
+  server.seedUser("root", "super-admin");
+  api = createMailApi(
+    createHttpClient({ baseUrl: server.baseUrl, fetchImpl: server.fetchImpl }),
+  );
+});
+afterAll(async () => {
+  await server.close();
+  await mail.close();
+});
+
+describe("mail API client against the real server", () => {
+  it("gives a plain user their own mailbox only, and a 403 on another one", async () => {
+    server.logIn({ subject: "acc-a", email: "a" });
+
+    expect(await api.listAccounts()).toEqual([
+      { accountId: "acc-a", email: "a" },
+    ]);
+    const own = await api.listMailboxes();
+    expect(own.map((m) => m.id)).toEqual(["a-inbox", "a-sent"]);
+    await expect(api.listMailboxes("acc-b")).rejects.toMatchObject({
+      status: 403,
+    });
+  });
+
+  it("lets the super-admin list every account and open another user's folders", async () => {
+    server.logIn({ subject: "acc-root", email: "root" });
+
+    const accounts = await api.listAccounts();
+    const folders = await api.listMailboxes("acc-b");
+
+    expect(accounts.map((a) => a.accountId)).toEqual([
+      "acc-a",
+      "acc-b",
+      "acc-root",
+    ]);
+    expect(folders.map((m) => m.id)).toEqual(["b-inbox", "b-clients"]);
+  });
+});

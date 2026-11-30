@@ -370,6 +370,11 @@ export const englishCrmMessages = {
     },
   },
   crm: {
+    mail: {
+      mailbox_switch: {
+        label: "Mailbox",
+      },
+    },
     ownership: {
       owner: "Owner",
       organization: "Organization",

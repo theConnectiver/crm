@@ -396,6 +396,18 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/ownership/useOwnership.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/ownership/OwnershipFilters.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/ownership/OwnerInput.tsx",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/notes/utils.ts",
           "type": "registry:component"
         },
@@ -537,6 +549,18 @@
         },
         {
           "path": "src/components/atomic-crm/misc/ActiveFilterButton.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/mail/mailbox-switch/useMailAccounts.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/mail/mailbox-switch/mailApi.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/mail/mailbox-switch/MailboxSwitch.tsx",
           "type": "registry:component"
         },
         {
