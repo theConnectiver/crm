@@ -393,6 +393,21 @@ export const englishCrmMessages = {
       error: "Calendar unavailable",
       no_account: "No calendar available",
     },
+    mail_reader: {
+      loading: "Loading the message…",
+      error: "This message cannot be displayed.",
+      no_subject: "(no subject)",
+      from: "From",
+      to: "To",
+      cc: "Cc",
+      images_blocked:
+        "%{smart_count} remote image blocked. |||| %{smart_count} remote images blocked.",
+      show_images: "Show images",
+      frame_title: "Message content",
+      attachments: "Attachments",
+      thread:
+        "Conversation of %{smart_count} message |||| Conversation of %{smart_count} messages",
+    },
     mail: {
       nav: "Mail",
       mailbox_switch: {
@@ -764,6 +779,39 @@ export const englishCrmMessages = {
       title: "Profile",
       updated: "Your profile has been updated",
       update_error: "An error occurred. Please try again",
+    },
+    ics_feed: {
+      title: "Calendar subscription",
+      intro:
+        "Show your appointments in Google Calendar with a read-only link. Anyone who has the link can read your appointments: keep it private, and revoke it if it leaks.",
+      create: "Create the subscription link",
+      replace: "Create a new link",
+      revoke: "Revoke the link",
+      link_title: "Your subscription link",
+      copy: "Copy",
+      copied: "Copied",
+      copy_failed: "Copy failed. Select the link and copy it by hand.",
+      link_notice:
+        "Copy it now: it will not be shown again. A new link cancels this one.",
+      link_warning:
+        "Anyone who has this link can see your whole calendar, including private appointments. Do not share it.",
+      error: "The request failed. Try again.",
+      active_since: "A link is active, created on %{date}.",
+      last_read: "Last read on %{date}.",
+      inactive: "No active link.",
+      guide: {
+        title: "Subscribe from Google Calendar",
+        step_open: "Open Google Calendar on a computer.",
+        step_add: "Next to Other calendars, click the + button, then From URL.",
+        step_paste: "Paste the subscription link you copied here.",
+        step_confirm: "Click Add calendar.",
+        note_read_only:
+          "The calendar is read-only in Google: change your appointments in the CRM.",
+        note_delay:
+          "Google refreshes a subscribed calendar every few hours, sometimes up to a day. New appointments do not appear at once.",
+        note_phone:
+          "The Google Calendar app on a phone does not add a calendar from a URL: do it on a computer, it then shows on the phone.",
+      },
     },
     phones: {
       title: "My devices",

@@ -1,0 +1,222 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { I18nContextProvider } from "ra-core";
+import { useState } from "react";
+import { render } from "vitest-browser-react";
+import { page } from "vitest/browser";
+
+import { testI18nProvider } from "../../providers/commons/i18nProvider";
+import { MessageReader } from "./MessageReader";
+import { ThreadView } from "./ThreadView";
+import type { MessageContent, ReaderApi } from "./readerApi";
+
+const base: MessageContent = {
+  id: "m1",
+  threadId: "t1",
+  subject: "Quote",
+  from: [{ name: "Zoe", email: "zoe@example.test" }],
+  to: [{ name: null, email: "a@example.test" }],
+  cc: [],
+  replyTo: [],
+  receivedAt: "2026-11-20T10:00:00Z",
+  document: "<!doctype html><body><p>blocked</p></body>",
+  text: "",
+  remoteImages: 2,
+  imagesShown: false,
+  attachments: [
+    {
+      blobId: "b1",
+      name: "quote.pdf",
+      type: "application/pdf",
+      size: 2048,
+      inline: false,
+    },
+    {
+      blobId: "b2",
+      name: "logo.png",
+      type: "image/png",
+      size: 10,
+      inline: true,
+    },
+  ],
+};
+
+/** An API that answers like the server: blocked unless the call asks for the images. */
+function fakeApi(over: Partial<MessageContent> = {}) {
+  const calls: { id: string; showImages: boolean }[] = [];
+  const api = {
+    async getContent(_a: string, id: string, o: { showImages?: boolean } = {}) {
+      calls.push({ id, showImages: o.showImages === true });
+      return o.showImages
+        ? { ...base, ...over, id, document: "<p>shown</p>", imagesShown: true }
+        : { ...base, ...over, id };
+    },
+    async getThread(_a: string, threadId: string) {
+      return {
+        threadId,
+        items: ["m1", "m2"].map((id) => ({
+          id,
+          from: [
+            { name: id === "m1" ? "Zoe" : "Adam", email: `${id}@example.test` },
+          ],
+          subject: "Quote",
+          preview: `preview ${id}`,
+          receivedAt: `2026-11-2${id === "m1" ? 0 : 1}T10:00:00Z`,
+          keywords: {},
+          hasAttachment: false,
+        })),
+      };
+    },
+  } as unknown as ReaderApi;
+  return { api, calls };
+}
+
+const wrap = (ui: React.ReactNode) => (
+  <QueryClientProvider client={new QueryClient()}>
+    <I18nContextProvider value={testI18nProvider}>{ui}</I18nContextProvider>
+  </QueryClientProvider>
+);
+
+describe("message reader", () => {
+  it("shows the message in a frame that cannot run script or reach the page", async () => {
+    const { api } = fakeApi();
+    const screen = await render(
+      wrap(<MessageReader accountId="acc-a" messageId="m1" api={api} />),
+    );
+    const frame = screen.getByTitle("Message content");
+    await expect.element(frame).toBeVisible();
+
+    const el = (await frame.element()) as HTMLIFrameElement;
+    const tokens = el.sandbox.value.split(" ");
+    expect(tokens).not.toContain("allow-scripts");
+    expect(tokens).not.toContain("allow-same-origin");
+    expect(el.srcdoc).toContain("blocked");
+  });
+
+  it("runs no script of a hostile document placed in the frame", async () => {
+    const received: unknown[] = [];
+    const listen = (e: MessageEvent) => received.push(e.data);
+    window.addEventListener("message", listen);
+    const { api } = fakeApi({
+      document:
+        "<!doctype html><body><script>parent.postMessage('executed','*')</script><img src=x onerror=\"parent.postMessage('onerror','*')\"><svg onload=\"parent.postMessage('svg','*')\"></svg></body>",
+    });
+    await render(
+      wrap(<MessageReader accountId="acc-a" messageId="m1" api={api} />),
+    );
+    await expect.element(page.getByTitle("Message content")).toBeVisible();
+    // Give a script the chance it should never have.
+    await new Promise((r) => setTimeout(r, 300));
+    window.removeEventListener("message", listen);
+
+    expect(received).toEqual([]);
+  });
+
+  it("says that remote images are blocked and loads them only after the button, for this message", async () => {
+    const { api, calls } = fakeApi();
+    const Both = () => {
+      const [id, setId] = useState("m1");
+      return (
+        <>
+          <button onClick={() => setId("m2")}>next</button>
+          <MessageReader key={id} accountId="acc-a" messageId={id} api={api} />
+        </>
+      );
+    };
+    const screen = await render(wrap(<Both />));
+    await expect
+      .element(screen.getByText(/2 remote images blocked\./))
+      .toBeVisible();
+    expect(calls).toEqual([{ id: "m1", showImages: false }]);
+
+    await page.getByRole("button", { name: "Show images" }).click();
+    await expect
+      .poll(
+        async () =>
+          (
+            (await screen
+              .getByTitle("Message content")
+              .element()) as HTMLIFrameElement
+          ).srcdoc,
+      )
+      .toContain("shown");
+    expect(calls.at(-1)).toEqual({ id: "m1", showImages: true });
+    await expect
+      .element(page.getByRole("button", { name: "Show images" }))
+      .not.toBeInTheDocument();
+
+    // The next message starts blocked again.
+    await page.getByRole("button", { name: "next" }).click();
+    await expect
+      .element(page.getByRole("button", { name: "Show images" }))
+      .toBeVisible();
+    expect(calls.at(-1)).toEqual({ id: "m2", showImages: false });
+  });
+
+  it("offers no image button when the message has no remote image", async () => {
+    const { api } = fakeApi({ remoteImages: 0 });
+    await render(
+      wrap(<MessageReader accountId="acc-a" messageId="m1" api={api} />),
+    );
+    await expect.element(page.getByTitle("Message content")).toBeVisible();
+    await expect
+      .element(page.getByRole("button", { name: "Show images" }))
+      .not.toBeInTheDocument();
+  });
+
+  it("lists attachments as downloads, without the inline images", async () => {
+    const { api } = fakeApi();
+    await render(
+      wrap(<MessageReader accountId="acc-a" messageId="m1" api={api} />),
+    );
+    const link = page.getByRole("link", { name: "quote.pdf" });
+    await expect.element(link).toBeVisible();
+    await expect
+      .element(link)
+      .toHaveAttribute(
+        "href",
+        "/api/mail/accounts/acc-a/blobs/b1?name=quote.pdf",
+      );
+    await expect.element(link).toHaveAttribute("download", "quote.pdf");
+    await expect.element(page.getByText("(2 Ko)")).toBeVisible();
+    await expect
+      .element(page.getByRole("link", { name: "logo.png" }))
+      .not.toBeInTheDocument();
+  });
+
+  it("shows an error line, not a half-rendered message, when the server refuses", async () => {
+    const api = {
+      getContent: async () => {
+        throw new Error("403");
+      },
+    } as unknown as ReaderApi;
+    await render(
+      wrap(<MessageReader accountId="acc-b" messageId="m1" api={api} />),
+    );
+    await expect
+      .element(page.getByRole("alert"))
+      .toHaveTextContent("This message cannot be displayed.");
+  });
+});
+
+describe("thread view", () => {
+  it("opens the latest message and lets the reader open an earlier one", async () => {
+    const { api } = fakeApi({ remoteImages: 0 });
+    await render(
+      wrap(<ThreadView accountId="acc-a" threadId="t1" api={api} />),
+    );
+
+    const first = page.getByRole("button", { name: /Zoe/ });
+    const last = page.getByRole("button", { name: /Adam/ });
+    await expect.element(last).toHaveAttribute("aria-expanded", "true");
+    await expect.element(first).toHaveAttribute("aria-expanded", "false");
+
+    await first.click();
+    await expect.element(first).toHaveAttribute("aria-expanded", "true");
+    await expect
+      .element(page.getByTitle("Message content").first())
+      .toBeVisible();
+    await expect
+      .element(page.getByText("Conversation of 2 messages"))
+      .not.toBeInTheDocument();
+  });
+});

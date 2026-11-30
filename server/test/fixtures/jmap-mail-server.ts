@@ -15,7 +15,14 @@ export type MailAccountSeed = {
   emails: Email[];
   blobs?: Record<
     string,
-    { type: string; body: string; status?: number; bytes?: Buffer }
+    {
+      type: string;
+      body: string;
+      /** Binary content (base64); wins over `body`. */
+      base64?: string;
+      bytes?: Buffer;
+      status?: number;
+    }
   >;
   /** JMAP identities (`Identity/get`): the addresses the account may send from. */
   identities?: Json[];
@@ -392,6 +399,21 @@ export async function startFakeMailServer(
         },
       ];
     }
+    if (method === "Thread/get") {
+      const list: Json[] = [];
+      const notFound: string[] = [];
+      for (const id of args.ids as string[]) {
+        const emailIds = account.emails
+          .filter((e) => e.threadId === id)
+          .map((e) => e.id);
+        if (emailIds.length === 0) notFound.push(id);
+        else list.push({ id, emailIds });
+      }
+      return [
+        method,
+        { accountId: args.accountId, state: "t1", list, notFound },
+      ];
+    }
     if (method === "Email/set") {
       const created: Record<string, Json> = {};
       const notCreated: Record<string, Json> = {};
@@ -581,7 +603,9 @@ export async function startFakeMailServer(
           "content-type": type ?? "application/json",
         });
         res.end(
-          typeof payload === "string" ? payload : JSON.stringify(payload),
+          typeof payload === "string" || Buffer.isBuffer(payload)
+            ? payload
+            : JSON.stringify(payload),
         );
       };
       const fault = faults.shift();
@@ -646,7 +670,13 @@ export async function startFakeMailServer(
           res.writeHead(200, { "content-type": blob.type });
           return res.end(blob.bytes);
         }
-        return send(200, blob.body, blob.type);
+        return send(
+          200,
+          blob.base64 !== undefined
+            ? Buffer.from(blob.base64, "base64")
+            : blob.body,
+          blob.type,
+        );
       }
       return send(404, {});
     });

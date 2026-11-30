@@ -55,6 +55,9 @@ describe("authorization matrix", () => {
     for (const { method, url, config } of app.routeTable) {
       if (method === "HEAD" || method === "OPTIONS") continue;
       if (ALLOWLIST.has(`${method} ${url}`) || config?.public) continue;
+      // The ICS feed (CA6) has its own policy: the token in the URL is the
+      // credential and a wrong one is a 404 (test/ics-feed.test.ts).
+      if (config?.policy === "ics-feed-token") continue;
       const res = await app.inject({
         method: method as "GET",
         url: url.replace(/:\w+/g, "1"),
@@ -513,6 +516,10 @@ describe("authorization matrix: calendar (CA1)", () => {
       payload: { title: "Probe" },
     },
     { method: "DELETE", url: `/api/calendar/accounts/${acc}/events/ev1` },
+    // CA6: the read-only ICS feed token of the account.
+    { method: "GET", url: `/api/calendar/accounts/${acc}/ics-feed` },
+    { method: "POST", url: `/api/calendar/accounts/${acc}/ics-feed` },
+    { method: "DELETE", url: `/api/calendar/accounts/${acc}/ics-feed` },
   ];
 
   it("lists every calendar route in the test, so a new one cannot slip by", async () => {
@@ -805,7 +812,9 @@ describe("authorization matrix: mail routes (ML1)", () => {
               .replace("/box1", "/:mailboxId")
               .replace("/blob1", "/:blobId")
               .replace("/msg1/reply", "/:emailId/reply")
-              .replace("/drafts/draft1", "/drafts/:emailId")}`,
+              .replace("/drafts/draft1", "/drafts/:emailId")
+              .replace("/messages/m1/content", "/messages/:messageId/content")
+              .replace("/threads/t1", "/threads/:threadId")}`,
         ),
       ].sort(),
     );
@@ -937,6 +946,9 @@ function ML2_PROBES(account: string): {
       payload: { ids: ["m1"], action: "markRead" },
     },
     { method: "GET", url: `${base}/blobs/blob1` },
+    // ML3: safe reading and threads.
+    { method: "GET", url: `${base}/messages/m1/content` },
+    { method: "GET", url: `${base}/threads/t1` },
     { method: "POST", url: `${base}/mailboxes`, payload: { name: "Probe" } },
     {
       method: "PATCH",
