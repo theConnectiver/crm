@@ -1,4 +1,5 @@
 import type { CrmMessages } from "./englishCrmMessages";
+import { composeFr } from "../../mail/compose/composeMessages";
 
 export const frenchCrmMessages = {
   resources: {
@@ -375,6 +376,7 @@ export const frenchCrmMessages = {
     },
   },
   crm: {
+    mail_compose: composeFr,
     calendar: {
       nav: "Agenda",
       title: "Agenda",

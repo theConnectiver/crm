@@ -1,3 +1,4 @@
+import { composeEn } from "../../mail/compose/composeMessages";
 export const englishCrmMessages = {
   resources: {
     companies: {
@@ -370,6 +371,7 @@ export const englishCrmMessages = {
     },
   },
   crm: {
+    mail_compose: composeEn,
     calendar: {
       nav: "Calendar",
       title: "Calendar",
