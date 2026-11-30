@@ -724,6 +724,8 @@ export const englishCrmMessages = {
       copy_failed: "Copy failed. Select the link and copy it by hand.",
       link_notice:
         "Copy it now: it will not be shown again. A new link cancels this one.",
+      link_warning:
+        "Anyone who has this link can see your whole calendar, including private appointments. Do not share it.",
       error: "The request failed. Try again.",
       active_since: "A link is active, created on %{date}.",
       last_read: "Last read on %{date}.",

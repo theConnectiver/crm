@@ -736,6 +736,8 @@ export const frenchCrmMessages = {
         "La copie a échoué. Sélectionnez le lien et copiez-le à la main.",
       link_notice:
         "Copiez-le maintenant : il ne sera plus affiché. Un nouveau lien annule celui-ci.",
+      link_warning:
+        "Toute personne qui a ce lien voit tout votre agenda, y compris les rendez-vous privés. Ne le partagez pas.",
       error: "La requête a échoué. Réessayez.",
       active_since: "Un lien est actif, créé le %{date}.",
       last_read: "Dernière lecture le %{date}.",

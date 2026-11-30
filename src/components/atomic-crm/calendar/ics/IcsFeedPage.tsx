@@ -160,6 +160,12 @@ export const IcsFeedPage = ({
                     )}
                   </p>
                 )}
+                <p role="note" className="text-sm font-medium">
+                  {t(
+                    "link_warning",
+                    "Anyone who has this link can see your whole calendar, including private appointments. Do not share it.",
+                  )}
+                </p>
                 <p className="text-sm text-muted-foreground">
                   {t(
                     "link_notice",
