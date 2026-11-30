@@ -1,0 +1,100 @@
+import { CoreAdminContext } from "ra-core";
+import fakeDataProvider from "ra-data-fakerest";
+import { MemoryRouter } from "react-router";
+import { describe, expect, it } from "vitest";
+import { render } from "vitest-browser-react";
+
+import { i18nProvider } from "../providers/commons/i18nProvider";
+import { NAV_ITEMS } from "../layout/navModel";
+import { Dashboard } from "./Dashboard";
+
+const dueSoon = new Date(Date.now() + 3600_000).toISOString();
+
+const renderHome = (tasks: object[] = []) =>
+  render(
+    <MemoryRouter>
+      <CoreAdminContext
+        dataProvider={fakeDataProvider({
+          tasks,
+          contacts: [{ id: 1, first_name: "Alice", last_name: "Martin" }],
+          sales: [],
+          activity_log: [],
+        })}
+        i18nProvider={i18nProvider}
+        authProvider={{
+          login: async () => {},
+          logout: async () => {},
+          checkAuth: async () => {},
+          checkError: async () => {},
+          getPermissions: async () => ({}),
+          getIdentity: async () => ({ id: 1, fullName: "Test" }),
+        }}
+      >
+        <Dashboard />
+      </CoreAdminContext>
+    </MemoryRouter>,
+  );
+
+describe("Home page", () => {
+  it("has no installation assistant and speaks the shell language", async () => {
+    const screen = await renderHome();
+
+    await expect
+      .element(screen.getByRole("heading", { name: "Accueil", level: 1 }))
+      .toBeVisible();
+    await expect
+      .element(screen.getByRole("heading", { name: "Prochaines tâches" }))
+      .toBeVisible();
+    await expect
+      .element(screen.getByRole("heading", { name: "Dernière activité" }))
+      .toBeVisible();
+    const text = document.body.textContent ?? "";
+    expect(text).not.toContain("Installer Atomic CRM");
+    expect(text).not.toContain("Et ensuite ?");
+    expect(text).not.toContain("Install Atomic CRM");
+    expect(text).not.toContain("undefined");
+  });
+
+  it("links every shortcut to a route of the shell", async () => {
+    const screen = await renderHome();
+
+    const links = screen
+      .getByTestId("home-shortcuts")
+      .element()
+      .querySelectorAll("a");
+    const paths = NAV_ITEMS.map((entry) => entry.to);
+    expect(links.length).toBeGreaterThan(0);
+    for (const link of links) {
+      expect(paths).toContain(link.getAttribute("href"));
+    }
+  });
+
+  it("shows the user's real tasks, not placeholders", async () => {
+    const screen = await renderHome([
+      {
+        id: 1,
+        text: "Rappeler Alice",
+        due_date: dueSoon,
+        done_date: null,
+        contact_id: 1,
+        sales_id: null,
+        type: "Call",
+      },
+    ]);
+
+    await expect.element(screen.getByText(/Rappeler Alice/)).toBeVisible();
+  });
+
+  it("carries the focus outline on the shortcuts container, not on the link", async () => {
+    const screen = await renderHome();
+
+    (
+      screen.getByRole("link", { name: "Agenda" }).element() as HTMLElement
+    ).focus();
+
+    const container = screen.getByTestId("home-shortcuts").element();
+    const link = container.querySelector("a")!;
+    expect(getComputedStyle(container).outlineWidth).toBe("2px");
+    expect(getComputedStyle(link).outlineWidth).toBe("0px");
+  });
+});

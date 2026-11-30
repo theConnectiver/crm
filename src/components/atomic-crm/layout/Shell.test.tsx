@@ -227,7 +227,9 @@ describe("server screens guard", () => {
       await expect
         .element(screen.getByTestId("location"))
         .toHaveAttribute("data-path", "/");
-      await expect.element(screen.getByText("What's next?")).toBeVisible();
+      await expect
+        .element(screen.getByRole("heading", { name: "Home", level: 1 }))
+        .toBeVisible();
       await expect
         .element(screen.getByRole("heading", { name: title, exact: true }))
         .not.toBeInTheDocument();

@@ -1,0 +1,12 @@
+// Texts of the start page.
+export default {
+  crm: {
+    home: {
+      no_tasks: "Aucune tâche à venir.",
+      all_tasks: "Toutes les tâches",
+      shortcuts: "Raccourcis",
+      next_tasks: "Prochaines tâches",
+      latest_activity: "Dernière activité",
+    },
+  },
+};
