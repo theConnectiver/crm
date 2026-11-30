@@ -363,7 +363,7 @@ describe("Stalwart credentials", () => {
         })
       : undefined;
     // 3. A contact sync pass: the service token goes to Stalwart.
-    
+
     await app.mirror?.tick().catch(() => undefined);
     // 4. A client presenting the service token to the CRM is refused.
     const bearer = await call({
