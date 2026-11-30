@@ -112,7 +112,10 @@ test("the super-admin sees the Administration entry and page", async ({
 }) => {
   await context.setExtraHTTPHeaders({ "x-forwarded-for": freshAddress() });
   await signInThroughPage(page, account("root"));
-  const entry = page.getByRole("link", { name: "Administration" });
+  const entry = page.getByRole("link", {
+    name: "Domaines et comptes",
+    exact: true,
+  });
   await expect(entry).toBeVisible();
   await entry.click();
   await expect(
@@ -127,11 +130,11 @@ test("a user has no Administration entry and is sent back from its address", asy
   await context.setExtraHTTPHeaders({ "x-forwarded-for": freshAddress() });
   await signInThroughPage(page, account("a"));
   await expect(
-    page.getByRole("link", { name: /^(Mail|Messagerie)$/ }),
+    page.getByRole("link", { name: "Courrier", exact: true }),
   ).toBeVisible();
-  await expect(page.getByRole("link", { name: "Administration" })).toHaveCount(
-    0,
-  );
+  await expect(
+    page.getByRole("link", { name: "Domaines et comptes", exact: true }),
+  ).toHaveCount(0);
 
   await page.goto("/#/administration");
   await expect(page).not.toHaveURL(/administration/);
