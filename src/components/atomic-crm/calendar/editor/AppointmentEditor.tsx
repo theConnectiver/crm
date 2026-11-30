@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { InvitationStatus } from "../invitations/InvitationStatus";
 import {
   createAppointmentsApi,
@@ -11,11 +12,6 @@ import {
 import { parseForm, toLocalInput, type FormValues } from "./appointmentForm";
 
 const defaultApi = createAppointmentsApi();
-
-// One surface: the fields sit on the page with an underline, and the single
-// focus ring is carried by the form (`focus-within`), not by each field.
-const field =
-  "rounded-none border-0 border-b bg-transparent px-0 shadow-none focus-visible:ring-0 dark:bg-transparent";
 
 const initial = (appointment?: Appointment): FormValues => ({
   title: appointment?.title ?? "",
@@ -96,29 +92,23 @@ export const AppointmentEditor = ({
   };
 
   return (
-    <form
-      onSubmit={submit}
-      noValidate
-      className="flex max-w-md flex-col gap-3 focus-within:ring-2 focus-within:ring-ring"
-    >
+    <form onSubmit={submit} noValidate className="flex w-full flex-col gap-3.5">
       <div className="flex flex-col gap-1">
         <Label htmlFor="rdv-titre">Titre</Label>
         <Input
           id="rdv-titre"
-          className={field}
           value={values.title}
           onChange={set("title")}
           disabled={cancelled}
           required
         />
       </div>
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(14rem,100%),1fr))] gap-3">
         <div className="flex flex-col gap-1">
           <Label htmlFor="rdv-debut">Début</Label>
           <Input
             id="rdv-debut"
             type="datetime-local"
-            className={field}
             value={values.start}
             onChange={set("start")}
             disabled={cancelled}
@@ -130,7 +120,6 @@ export const AppointmentEditor = ({
           <Input
             id="rdv-fin"
             type="datetime-local"
-            className={field}
             value={values.end}
             onChange={set("end")}
             disabled={cancelled}
@@ -142,7 +131,6 @@ export const AppointmentEditor = ({
         <Label htmlFor="rdv-lieu">Lieu</Label>
         <Input
           id="rdv-lieu"
-          className={field}
           value={values.location}
           onChange={set("location")}
           disabled={cancelled}
@@ -150,9 +138,9 @@ export const AppointmentEditor = ({
       </div>
       <div className="flex flex-col gap-1">
         <Label htmlFor="rdv-invites">Invités</Label>
-        <textarea
+        <Textarea
           id="rdv-invites"
-          className={`${field} min-h-16 w-full text-sm outline-none`}
+          rows={3}
           value={values.participants}
           onChange={set("participants")}
           disabled={cancelled}
@@ -180,14 +168,14 @@ export const AppointmentEditor = ({
           Ce rendez-vous est annulé.
         </p>
       ) : (
-        <div className="flex gap-2">
+        <div className="flex flex-wrap justify-end gap-2">
           <Button type="submit" disabled={busy}>
             {appointment ? "Enregistrer" : "Créer le rendez-vous"}
           </Button>
           {appointment && (
             <Button
               type="button"
-              variant="ghost"
+              variant="outline"
               disabled={busy}
               onClick={() =>
                 void run(() => api.cancel(accountId, appointment.uid))

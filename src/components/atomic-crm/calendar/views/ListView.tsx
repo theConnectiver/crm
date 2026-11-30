@@ -23,13 +23,16 @@ export const ListView = ({
   }
   if (days.length === 0) {
     return (
-      <p role="status" className="p-6 text-sm text-muted-foreground">
+      <p
+        role="status"
+        className="border-t px-4 py-10 text-center text-[13px] text-muted-foreground"
+      >
         {translate("crm.calendar.empty")}
       </p>
     );
   }
   return (
-    <div>
+    <div className="border-t">
       {days.map((day) => {
         const label = new Intl.DateTimeFormat(ctx.locale, {
           timeZone: "UTC",
@@ -37,14 +40,16 @@ export const ListView = ({
         }).format(naiveMs(parseDayKey(day)));
         return (
           <section key={day} aria-label={label} className="border-b">
-            <h3 className="px-4 py-2 text-sm font-semibold">{label}</h3>
+            <h3 className="px-2 pt-3 pb-1 text-sm font-semibold first-letter:uppercase">
+              {label}
+            </h3>
             <ul>
               {byDay.get(day)!.map((segment) => (
                 <li
                   key={`${segment.occ.key}/${day}`}
-                  className="flex gap-3 px-4 py-1 text-sm"
+                  className="flex gap-3 px-2 py-1.5 text-sm"
                 >
-                  <span className="w-24 shrink-0 tabular-nums text-muted-foreground">
+                  <span className="w-28 shrink-0 whitespace-nowrap tabular-nums text-muted-foreground">
                     {segment.occ.allDay
                       ? translate("crm.calendar.all_day")
                       : `${timeText(segment.occ.startMs, ctx)} - ${timeText(segment.occ.endMs, ctx)}`}

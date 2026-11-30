@@ -397,10 +397,75 @@ describe("calendar client: OpenAPI (O20)", () => {
       "/api/calendar/accounts/{accountId}/calendars",
       "/api/calendar/accounts/{accountId}/events",
       "/api/calendar/accounts/{accountId}/events/{eventId}",
+      "/api/calendar/accounts/{accountId}/events/{eventId}/reply",
       "/api/calendar/accounts/{accountId}/ics-feed",
     ]);
     const item =
       res.json().paths["/api/calendar/accounts/{accountId}/events/{eventId}"];
     expect(Object.keys(item).sort()).toEqual(["delete", "get", "patch"]);
+  });
+});
+
+describe("calendar client: answering an invitation", () => {
+  const invited = (email: string) => ({
+    title: "Planning",
+    start: "2026-12-03T09:00:00",
+    duration: "PT1H",
+    calendarIds: { "acc-b-cal": true },
+    participants: {
+      o: { email: "a@example.test", roles: { owner: true } },
+      "p/1": {
+        email,
+        roles: { attendee: true },
+        participationStatus: "needs-action",
+      },
+    },
+  });
+
+  it("stores the answer of the invited account in its own copy", async () => {
+    const { app, b, server } = await setup();
+    const id = server.seed("acc-b", invited("B@example.test"));
+
+    const answered = await app.inject({
+      method: "POST",
+      url: `${base("acc-b")}/events/${id}/reply`,
+      headers: b.headers,
+      payload: { status: "tentative" },
+    });
+
+    expect(answered.statusCode).toBe(200);
+    const participants = answered.json().participants;
+    expect(participants["p/1"].participationStatus).toBe("tentative");
+    expect(participants.o).not.toHaveProperty("participationStatus");
+    const read = await app.inject({
+      url: `${base("acc-b")}/events/${id}`,
+      headers: b.headers,
+    });
+    expect(read.json().participants["p/1"].participationStatus).toBe(
+      "tentative",
+    );
+  });
+
+  it("refuses an account that is not invited, a bad answer and another user's account", async () => {
+    const { app, a, b, server } = await setup();
+    const id = server.seed("acc-b", invited("someone@example.test"));
+    const reply = (headers: typeof a.headers, status: string, acc = "acc-b") =>
+      app.inject({
+        method: "POST",
+        url: `${base(acc)}/events/${id}/reply`,
+        headers,
+        payload: { status },
+      });
+
+    expect((await reply(b.headers, "accepted")).statusCode).toBe(422);
+    expect((await reply(b.headers, "maybe")).statusCode).toBe(400);
+    expect((await reply(a.headers, "accepted")).statusCode).toBe(403);
+    const missing = await app.inject({
+      method: "POST",
+      url: `${base("acc-b")}/events/nope/reply`,
+      headers: b.headers,
+      payload: { status: "accepted" },
+    });
+    expect(missing.statusCode).toBe(404);
   });
 });

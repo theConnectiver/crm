@@ -219,6 +219,18 @@ export async function startStalwartFixture(options: FixtureOptions) {
       );
       return json(res, { text: text ?? null });
     }
+    if (req.method === "POST" && path === "/__fixture/seed-event") {
+      // An event placed straight in an account's calendar, as an invitation
+      // from another account would be once Stalwart has delivered it.
+      void readBody(req).then((raw) => {
+        const { account, event } = JSON.parse(raw.toString("utf8")) as {
+          account: string;
+          event: Record<string, unknown>;
+        };
+        json(res, { id: calendar.seed(account, event) });
+      });
+      return;
+    }
     if (path === "/__fixture/app-password-accepted") {
       return json(res, {
         accepted: admin.appPasswordAccepted(

@@ -128,6 +128,13 @@ const eventQuery = z.object({
   limit: z.coerce.number().int().min(1).max(200).default(50),
 });
 
+const replyBody = z
+  .object({
+    status: z.enum(["accepted", "tentative", "declined"]),
+  })
+  .strict()
+  .describe("The answer of the invited person");
+
 const item = z.record(z.string(), z.unknown());
 const event = item.describe("A JSCalendar event plus id and calendarIds");
 
@@ -142,6 +149,28 @@ export function fail(request: FastifyRequest, error: unknown): never {
   if (httpStatus === 422) throw new HttpError(422, message);
   request.log.warn({ code }, "calendar call failed");
   throw new HttpError(httpStatus, `The calendar is unavailable (${code}).`);
+}
+
+const isObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+/** The id of the participant who has this address (`email`, else an iMIP address). */
+function participantIdOf(
+  event: Record<string, unknown>,
+  email: string,
+): string | undefined {
+  const wanted = email.toLowerCase();
+  const participants = isObject(event.participants) ? event.participants : {};
+  return Object.entries(participants).find(([, p]) => {
+    if (!isObject(p)) return false;
+    const imip = isObject(p.sendTo) ? p.sendTo.imip : undefined;
+    return [
+      p.email,
+      typeof imip === "string" ? imip.replace(/^mailto:/i, "") : "",
+    ]
+      .filter((v): v is string => typeof v === "string")
+      .some((v) => v.toLowerCase() === wanted);
+  })?.[0];
 }
 
 /** The calendar must belong to the account of the URL, else 422. */
@@ -336,6 +365,47 @@ export async function calendarRoutes(
           request.params.eventId,
           patch,
         );
+        if (!changed) throw new HttpError(404, "Event not found.");
+        return changed;
+      } catch (error) {
+        return fail(request, error);
+      }
+    },
+  );
+
+  r.post(
+    "/api/calendar/accounts/:accountId/events/:eventId/reply",
+    {
+      schema: {
+        tags,
+        summary:
+          "Answer an invitation (accepted, tentative or declined) in the account's own copy of the event",
+        params: accountAndEvent,
+        body: replyBody,
+        response: { 200: event, ...errors },
+      },
+    },
+    async (request) => {
+      const { accountId, eventId } = request.params;
+      const row = db
+        .prepare("select email from users where stalwart_account_id = ?")
+        .get(accountId) as { email: string } | undefined;
+      if (!row) throw new HttpError(404, "Account not found.");
+      try {
+        const found = await getEvent(admin(request), accountId, eventId);
+        if (!found) throw new HttpError(404, "Event not found.");
+        const participantId = participantIdOf(found, row.email);
+        if (participantId === undefined) {
+          throw new HttpError(
+            422,
+            "This account is not invited to this event.",
+          );
+        }
+        // JSON pointer escaping (RFC 6901) of the participant id.
+        const pointer = participantId.replace(/~/g, "~0").replace(/\//g, "~1");
+        const changed = await updateEvent(admin(request), accountId, eventId, {
+          [`participants/${pointer}/participationStatus`]: request.body.status,
+        });
         if (!changed) throw new HttpError(404, "Event not found.");
         return changed;
       } catch (error) {

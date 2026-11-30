@@ -432,6 +432,14 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/providers/commons/messages/calendar.fr.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/providers/commons/messages/calendar.en.ts",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/providers/commons/messages/addressbook.fr.ts",
           "type": "registry:component"
         },
@@ -1244,7 +1252,15 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/calendar/views/zoneChoices.ts",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/calendar/views/viewContext.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/calendar/views/tones.ts",
           "type": "registry:component"
         },
         {
@@ -1261,6 +1277,10 @@
         },
         {
           "path": "src/components/atomic-crm/calendar/views/layout.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/calendar/views/calendarNames.ts",
           "type": "registry:component"
         },
         {
@@ -1292,7 +1312,19 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/calendar/invitations/pendingInvitations.ts",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/calendar/invitations/participantStatus.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/calendar/invitations/invitationsApi.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/calendar/invitations/PendingInvitations.tsx",
           "type": "registry:component"
         },
         {
@@ -1321,6 +1353,10 @@
         },
         {
           "path": "src/components/atomic-crm/calendar/editor/appointmentForm.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/calendar/editor/NewEventDialog.tsx",
           "type": "registry:component"
         },
         {
