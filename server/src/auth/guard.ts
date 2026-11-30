@@ -9,7 +9,12 @@ import { isMutation, isSameSiteMutation } from "../security/csrf.ts";
 import type { RateLimiter } from "../security/rate-limit.ts";
 import { issueActor, type Actor } from "./actor.ts";
 import { isAllowlisted } from "./allowlist.ts";
-import { POLICIES, isPolicyName, type PolicyName } from "./policy.ts";
+import {
+  POLICIES,
+  isPolicyName,
+  type Policy,
+  type PolicyName,
+} from "./policy.ts";
 import { findUserByEmail } from "./users.ts";
 
 export type Principal =
@@ -150,9 +155,18 @@ export function registerGuard(
     if (!policy.session) return fail(request, reply);
     request.session = session;
     request.principal = { kind: "session", ...session };
-    const role = findUserByEmail(db, session.email)?.role ?? "user";
+    const user = findUserByEmail(db, session.email);
+    const role = user?.role ?? "user";
     if ("role" in policy && policy.role !== role) {
       throw new HttpError(403, "This route is reserved to the super-admin.");
+    }
+    const { accountParam } = policy as Policy;
+    if (accountParam !== undefined && role !== "super-admin") {
+      const params = request.params as Record<string, unknown> | undefined;
+      const wanted = params?.[accountParam];
+      if (typeof wanted !== "string" || wanted !== user?.stalwartAccountId) {
+        throw new HttpError(403, "This account is not yours.");
+      }
     }
     request.actor = issueActor({ subject: session.subject, role });
   });
