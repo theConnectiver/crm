@@ -207,9 +207,11 @@ export async function registerLogin(
       }
       const user =
         answer === "success" ? findUserByEmail(db, email) : undefined;
-      if (!user) {
+      if (!user || user.disabled) {
         if (answer === "success") {
-          request.log.info("login refused: no CRM user for this account");
+          request.log.info(
+            "login refused: no active CRM user for this account",
+          );
         }
         return refuse(
           reply,

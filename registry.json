@@ -992,6 +992,10 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/admin/accountsApi.ts",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/admin/DomainsPanel.tsx",
           "type": "registry:component"
         },
@@ -1001,6 +1005,10 @@
         },
         {
           "path": "src/components/atomic-crm/admin/AdministrationPage.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/admin/AccountsPanel.tsx",
           "type": "registry:component"
         },
         {
