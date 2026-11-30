@@ -17,7 +17,6 @@ import { internalUrlProblem } from "./stalwart/admin/internal-host.ts";
 export const SECRET_ENV_KEYS = [
   "SESSION_SECRET",
   "STALWART_SERVICE_TOKEN",
-  "OIDC_CLIENT_SECRET",
 ] as const;
 
 const hostList = z
@@ -88,26 +87,7 @@ const envSchema = z
       .default("http://127.0.0.1:9/crm-login"),
     // Cap on failed sign-ins sent to Stalwart per sliding 24 h (it bans at 100).
     STALWART_AUTH_FAILURE_CAP: z.coerce.number().int().min(1).default(40),
-    OIDC_CLIENT_SECRET: z.string().min(1).optional(),
     EGRESS_ALLOWED_HOSTS: hostList.default(() => ["mail.cosmohpi.com"]),
-    OIDC_ISSUER: z.url().default("https://mail.cosmohpi.com"),
-    OIDC_CLIENT_ID: z.string().min(1).default("crm"),
-    // Scopes requested at login. Stalwart does not advertise "email" in
-    // scopes_supported, and the email claim is not needed (sub is the anchor).
-    OIDC_SCOPE: z
-      .string()
-      .default("openid")
-      .refine(
-        (scope) => scope.trim().split(/\s+/).includes("openid"),
-        "must include the openid scope",
-      ),
-    OIDC_REDIRECT_URI: z.url().optional(),
-    // Exact `sub` claim of the admin account at Stalwart. Required (fail
-    // closed) outside tests. To get it: set any placeholder, sign in once, and
-    // read the `sub` logged on the refused login (info level, "login refused").
-    // Then set that exact value here; see docs/OPERATIONS.md.
-    OIDC_ADMIN_SUB: z.string().min(1).optional(),
-    OIDC_ADMIN_EMAIL: z.string().min(3).default("admin@cosmohpi.com"),
     // Folder of the uploaded files (kept 0700, files 0600).
     ATTACHMENTS_DIR: z.string().min(1).default("/data/attachments"),
     ATTACHMENTS_MAX_BYTES: z.coerce
@@ -129,13 +109,6 @@ const envSchema = z
       .optional(),
   })
   .superRefine((env, ctx) => {
-    if (!env.OIDC_ADMIN_SUB && env.NODE_ENV !== "test") {
-      ctx.addIssue({
-        code: "custom",
-        path: ["OIDC_ADMIN_SUB"],
-        message: "is required (the admin account's exact `sub` at Stalwart)",
-      });
-    }
     if (
       Boolean(env.STALWART_INTERNAL_URL) !== Boolean(env.STALWART_ADMIN_KEY)
     ) {
@@ -163,11 +136,7 @@ const envSchema = z
       }
     }
     // Tokens and codes travel over this URL: plain http only in tests.
-    for (const key of [
-      "OIDC_ISSUER",
-      "OIDC_REDIRECT_URI",
-      "STALWART_URL",
-    ] as const) {
+    for (const key of ["STALWART_URL"] as const) {
       const value = env[key];
       if (value && env.NODE_ENV !== "test" && !value.startsWith("https://")) {
         ctx.addIssue({
@@ -209,21 +178,7 @@ export type Config = {
     redirectUri: string;
     failureCap: number;
   };
-  oidcClientSecret?: string;
   egressAllowedHosts: string[];
-  oidc: {
-    issuer: string;
-    clientId: string;
-    /** Space-separated scopes requested at login; always includes openid. */
-    scope: string;
-    /** Optional: the flow is public (PKCE only) without it. */
-    clientSecret?: string;
-    /** Unset means login is not configured and answers 503. */
-    redirectUri?: string;
-    /** Unset only in tests: then no identity is ever accepted. */
-    adminSub?: string;
-    adminEmail: string;
-  };
   sessionIdleMs: number;
   sessionMaxMs: number;
   backup: BackupSettings;
@@ -260,7 +215,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   > = {
     SESSION_SECRET: secret.value,
     STALWART_SERVICE_TOKEN: e.STALWART_SERVICE_TOKEN,
-    OIDC_CLIENT_SECRET: e.OIDC_CLIENT_SECRET,
   };
   const adminKey =
     e.STALWART_INTERNAL_URL && e.STALWART_ADMIN_KEY
@@ -293,17 +247,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
       redirectUri: e.STALWART_LOGIN_REDIRECT_URI,
       failureCap: e.STALWART_AUTH_FAILURE_CAP,
     },
-    oidcClientSecret: e.OIDC_CLIENT_SECRET,
     egressAllowedHosts: e.EGRESS_ALLOWED_HOSTS,
-    oidc: {
-      issuer: e.OIDC_ISSUER.replace(/\/+$/, ""),
-      clientId: e.OIDC_CLIENT_ID,
-      scope: e.OIDC_SCOPE.trim(),
-      clientSecret: e.OIDC_CLIENT_SECRET,
-      redirectUri: e.OIDC_REDIRECT_URI,
-      adminSub: e.OIDC_ADMIN_SUB,
-      adminEmail: e.OIDC_ADMIN_EMAIL.toLowerCase(),
-    },
     backup: toBackupSettings(e, e.DATABASE_PATH),
     attachments: { dir: e.ATTACHMENTS_DIR, maxBytes: e.ATTACHMENTS_MAX_BYTES },
     sessionIdleMs: e.SESSION_IDLE_MINUTES * 60_000,

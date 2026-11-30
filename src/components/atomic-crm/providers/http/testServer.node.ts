@@ -22,7 +22,6 @@ export async function startTestServer() {
     NODE_ENV: "test",
     DATABASE_PATH: join(dir, "crm.db"),
     SESSION_SECRET: "test-session-secret-0123456789abcdef",
-    OIDC_ADMIN_SUB: "admin-sub-1",
     ATTACHMENTS_DIR: join(dir, "attachments"),
     ATTACHMENTS_MAX_BYTES: String(MAX_ATTACHMENT_BYTES),
   });
@@ -52,7 +51,7 @@ export async function startTestServer() {
   return {
     baseUrl,
     fetchImpl: browserFetch,
-    /** Gives the "browser" a valid session, as a finished OIDC login would. */
+    /** Gives the "browser" a valid session, as a finished login would. */
     logIn() {
       const token = app.sessions.create({
         subject: "admin-sub-1",

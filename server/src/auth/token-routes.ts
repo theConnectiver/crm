@@ -23,7 +23,7 @@ const security = [{ cookieAuth: [] }];
 const tags = ["tokens"];
 
 /**
- * Token management. Reserved to the OIDC session: `app.authenticate` reads the
+ * Token management. Reserved to the login session: `app.authenticate` reads the
  * cookie only, so an API token, whatever its scope, cannot reach these routes.
  * Register after `setupAuth`.
  */

@@ -2,31 +2,39 @@ import type { AuthProvider } from "ra-core";
 import { canAccess } from "../commons/canAccess";
 import { createHttpClient, type FetchLike } from "./httpClient";
 
-export const LOGIN_PATH = "/auth/login";
+export const LOGIN_PATH = "/api/auth/login";
 
 /**
- * Login is a full-page redirect to the server, which starts the OIDC flow
- * with Stalwart and sets the HttpOnly session cookie. The browser keeps the
- * cookie: nothing about the session is read or stored by this code, so there
- * is no credential in localStorage or sessionStorage.
+ * Login posts the e-mail, the password and, when the server asked for it, the
+ * authenticator code. The server sets the HttpOnly session cookie: nothing
+ * about the session is read or stored by this code, so there is no credential
+ * in localStorage or sessionStorage. A refusal rejects with the HTTP error
+ * (`status`, `body.code`) for the login page to explain.
  */
 export const createHttpAuthProvider = ({
   baseUrl = "",
   fetchImpl,
-  navigate = (url) => window.location.assign(url),
 }: {
   baseUrl?: string;
   fetchImpl?: FetchLike;
-  navigate?: (url: string) => void;
 } = {}): AuthProvider => {
   const http = createHttpClient({ baseUrl, fetchImpl });
   const getSession = () => http.request<{ email: string }>("/auth/session");
 
   return {
-    login: async () => {
-      navigate(`${baseUrl}${LOGIN_PATH}`);
-      // The page is leaving: do not let ra-core navigate in the meantime.
-      return { redirectTo: false };
+    login: async ({
+      email,
+      password,
+      totp,
+    }: {
+      email: string;
+      password: string;
+      totp?: string;
+    }) => {
+      await http.request(LOGIN_PATH, {
+        method: "POST",
+        json: { email, password, ...(totp ? { totp } : {}) },
+      });
     },
     checkAuth: async () => {
       try {

@@ -6,7 +6,7 @@
  * index.html loads before the app, rendered by scripts/renderRuntimeConfig.ts.
  */
 export interface RuntimeConfig {
-  /** "http": the CRM's own API and OIDC login. Unset: Supabase. */
+  /** "http": the CRM's own API and login. Unset: Supabase. */
   backend?: "http" | "supabase";
   supabaseUrl?: string;
   supabasePublishableKey?: string;

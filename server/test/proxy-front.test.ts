@@ -44,19 +44,12 @@ describe("TRUST_PROXY", () => {
     loadConfig({
       DATABASE_PATH: "/tmp/x.db",
       SESSION_SECRET: "s3cret-session-value-0123456789abcdef",
-      OIDC_ADMIN_SUB: "a",
-      OIDC_ISSUER: "https://issuer.test",
       STALWART_URL: "https://mail.test",
       ...env,
     }).trustProxy;
 
   it("defaults to 1 hop in production and 0 elsewhere", () => {
-    expect(
-      hops({
-        NODE_ENV: "production",
-        OIDC_REDIRECT_URI: "https://crm.test/auth/callback",
-      }),
-    ).toBe(1);
+    expect(hops({ NODE_ENV: "production" })).toBe(1);
     expect(hops({ NODE_ENV: "development" })).toBe(0);
   });
 

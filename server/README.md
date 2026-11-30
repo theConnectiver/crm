@@ -1,23 +1,14 @@
 # CRM server: login configuration
 
-Login is delegated to Stalwart through OIDC. After the flow the server accepts
-only the admin account, failing closed.
+Login is checked server-side against Stalwart (`POST /api/auth/login`: email,
+password, and `totp` when asked). Only accounts with a row in the `users` table
+get a session. See `docs/OPERATIONS.md` ("Login check and its failure budget").
 
-| Variable               | Required                                                         | Meaning                                            |
-| ---------------------- | ---------------------------------------------------------------- | -------------------------------------------------- |
-| `OIDC_ADMIN_SUB`       | yes (server refuses to start without it, except `NODE_ENV=test`) | Exact `sub` claim of the admin account at Stalwart |
-| `OIDC_ADMIN_EMAIL`     | no (default `admin@cosmohpi.com`)                                | Admin email, compared case-insensitively when sent |
-| `OIDC_SCOPE`           | no (default `openid`)                                            | Scopes requested at login; must include `openid`   |
-| `SESSION_SECRET`       | no (default: `session-secret` file next to the database)         | Signing secret, at least 32 characters             |
-| `SESSION_IDLE_MINUTES` | no (default 30)                                                  | Idle timeout, slides on use                        |
-| `SESSION_MAX_HOURS`    | no (default 12)                                                  | Absolute session lifetime, whatever the activity   |
-
-A login is accepted only if `sub === OIDC_ADMIN_SUB`. When the provider sends an
-`email` claim it must match `OIDC_ADMIN_EMAIL` and `email_verified` must not be
-`false`; when no email claim is sent, the exact `sub` alone decides. `accountId` /
-`account_id`, when present, must equal `"g"`. Anything else answers 403 and logs
-the refused `sub` and the reason. The client is public (PKCE): `OIDC_CLIENT_SECRET`
-is optional.
+| Variable               | Required                                                 | Meaning                                          |
+| ---------------------- | -------------------------------------------------------- | ------------------------------------------------ |
+| `SESSION_SECRET`       | no (default: `session-secret` file next to the database) | Signing secret, at least 32 characters           |
+| `SESSION_IDLE_MINUTES` | no (default 30)                                          | Idle timeout, slides on use                      |
+| `SESSION_MAX_HOURS`    | no (default 12)                                          | Absolute session lifetime, whatever the activity |
 
 ### Session secret
 
@@ -26,11 +17,6 @@ folder, or creates it on first start (32 random bytes, hex, mode `0600`). The fi
 is reused on restart. A file that is too short or corrupt stops the server with a
 message naming the file; its content is never printed. See `docs/OPERATIONS.md`
 ("Session secret").
-
-## How to obtain `OIDC_ADMIN_SUB`
-
-See `docs/OPERATIONS.md` ("Setting OIDC_ADMIN_SUB"): set a placeholder, sign in
-once, copy the `sub` from the `login refused` log line, then set it for real.
 
 ## Stalwart JMAP client
 
@@ -96,7 +82,7 @@ of credential are accepted on `/api/*`, and they are not interchangeable:
 
 | Credential         | Sent as                         | Notes                                                                                                        |
 | ------------------ | ------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| OIDC login session | `__Host-crm_session` cookie     | Mutations must be same-origin (`Sec-Fetch-Site: same-origin`, or an `Origin` matching `Host`), otherwise 403 |
+| Login session      | `__Host-crm_session` cookie     | Mutations must be same-origin (`Sec-Fetch-Site: same-origin`, or an `Origin` matching `Host`), otherwise 403 |
 | Sluice API token   | `Authorization: Bearer crm_...` | `read` scope: GET and HEAD only (403 otherwise); `write` scope: everything                                   |
 
 A session cookie value is not a valid bearer, an API token cannot open or

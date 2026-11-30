@@ -1,6 +1,6 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { HttpError } from "../errors.ts";
-import { safeEqual } from "../auth/oidc.ts";
+import { safeEqual } from "../auth/secrets.ts";
 import { SESSION_COOKIE, readCookie } from "../auth/session.ts";
 import type { TokenScope } from "../auth/tokens.ts";
 import type { Config } from "../config.ts";
@@ -32,9 +32,7 @@ declare module "fastify" {
 export const PUBLIC_ROUTES: ReadonlySet<string> = new Set([
   "/healthz",
   "/openapi.json",
-  "/auth/login",
   "/api/auth/login",
-  "/auth/callback",
   "/auth/logout",
   "/auth/session",
   "/auth/tokens",

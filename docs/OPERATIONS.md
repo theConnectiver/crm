@@ -43,15 +43,7 @@ Names are read by `server/src/config.ts`. Secrets are set only in Dokploy.
 | Variable | Required | Secret | Meaning |
 |---|---|---|---|
 | `SESSION_SECRET` | no | yes | At least 32 characters. Unset: read or created in `session-secret` next to the database (see below) |
-| `OIDC_ADMIN_SUB` | yes | no | Exact `sub` of the admin account at Stalwart (procedure below) |
-| `OIDC_REDIRECT_URI` | yes | no | Public https callback URL of the CRM |
-| `OIDC_CLIENT_SECRET` | no | yes | Public PKCE flow when unset |
 | `STALWART_SERVICE_TOKEN` | no | yes | JMAP service token |
-| `OIDC_ISSUER` | no | no | `https://mail.cosmohpi.com` (default) |
-| `OIDC_CLIENT_ID` | no | no | `crm` (default), a public client at Stalwart |
-| `OIDC_REDIRECT_URI` | yes | no | `https://crm.cosmohpi.com/auth/callback` |
-| `OIDC_SCOPE` | no | no | `openid` (default). Must include `openid`; Stalwart does not advertise `email` |
-| `OIDC_ADMIN_EMAIL` | no | no | Default `admin@cosmohpi.com`, compared case-insensitively when the provider sends an email |
 | `STALWART_INTERNAL_URL` | no (required once the Stalwart client ships) | no | Internal base URL of Stalwart on the external network, for example `http://172.30.251.10:8080`. Never the public URL |
 | `STALWART_ADMIN_KEY` | no (required once the Stalwart client ships) | yes | Administration API key of Stalwart, restricted to `172.30.251.0/24`. Held in Dokploy only (see below) |
 | `SUPER_ADMIN_EMAIL` | no | no | Email of the super admin, `admin@cosmohpi.com` by default. Set in the `users` table at the first successful login of any user (any other holder of the role loses it) |
@@ -193,28 +185,6 @@ a backup under concurrent writes, a restore into a new file, equal row counts,
 a real restore into a scratch path after each deployment change that touches
 the database.
 
-## Setting OIDC_ADMIN_SUB (first login)
-
-The admin's `sub` is only known once Stalwart has issued it, so it is learned
-from the first refused login:
-
-1. Set `OIDC_ADMIN_SUB` to any non-empty placeholder (for example `pending`) in
-   Dokploy and deploy. The server refuses to start with it unset.
-2. Sign in with the Stalwart admin account. The login is refused (403), which
-   is expected.
-3. Read the server log (level `info`) for the line `login refused: identity is
-   not the configured admin`. Its `sub` field is the admin's exact `sub`; its
-   `reason` is `sub-mismatch` for this first login. The log never holds the
-   code, the state or the token.
-4. Set that exact `sub` as `OIDC_ADMIN_SUB` in Dokploy and redeploy. Copy it
-   from the log, never from an untrusted source.
-
-Rules applied at login (`server/src/auth/oidc.ts`): the `sub` must equal
-`OIDC_ADMIN_SUB` exactly. If the provider sends an `email` claim it must equal
-`OIDC_ADMIN_EMAIL` (case-insensitive) and must not be flagged
-`email_verified: false`. If the provider sends no `email` claim, the exact `sub`
-alone decides. An `accountId` / `account_id` claim, when present, must be `g`.
-
 ## Stalwart internal access
 
 The CRM reaches Stalwart over Docker's internal network only, never through the
@@ -351,8 +321,7 @@ server. Calls are serialised inside one process only.
 
 `POST /api/auth/login` (email, password, `totp` when asked) checks the credentials
 with `POST /api/auth` on `STALWART_INTERNAL_URL`, then opens a CRM session for the
-matching row of the `users` table. The old OIDC login (`/auth/login`,
-`/auth/callback`) stays until parcel R2 removes it. The endpoint is the one
+matching row of the `users` table. The former single sign-on login is removed (R2). The endpoint is the one
 Stalwart's own sign-in page uses, not a documented API; the checks were made on
 Stalwart 1.2.1 (V1).
 

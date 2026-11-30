@@ -127,7 +127,7 @@ export async function buildApp({
             type: "apiKey",
             in: "cookie",
             name: SESSION_COOKIE,
-            description: "OIDC login session; mutations must be same-origin.",
+            description: "Login session; mutations must be same-origin.",
           },
         },
       },

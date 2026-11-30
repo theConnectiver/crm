@@ -28,7 +28,7 @@ async function boot(
 const SAME_SITE = { "sec-fetch-site": "same-origin" };
 const bearer = (token: string) => ({ authorization: `Bearer ${token}` });
 
-/** A live UI session, as the OIDC callback would leave it. */
+/** A live UI session, as a login leaves it. */
 function sessionCookie() {
   const token = app.sessions.create({ subject: "admin-sub-1", email: "a@b.c" });
   return `${SESSION}=${token}`;
@@ -336,7 +336,6 @@ describe("route protection", () => {
     for (const [url, status] of [
       ["/healthz", 200],
       ["/openapi.json", 200],
-      ["/auth/login", 503], // login is not configured in this test
     ] as const) {
       const res = await app.inject({ method: "GET", url });
       expect(res.statusCode, url).toBe(status);
@@ -479,10 +478,17 @@ describe("rate limiting", () => {
     const codes = [];
     for (let i = 0; i < 3; i++) {
       codes.push(
-        (await app.inject({ method: "GET", url: "/auth/login" })).statusCode,
+        (
+          await app.inject({
+            method: "POST",
+            url: "/api/auth/login",
+            payload: {},
+          })
+        ).statusCode,
       );
     }
-    expect(codes).toEqual([503, 503, 429]);
+    expect(codes[0]).not.toBe(429);
+    expect(codes[2]).toBe(429);
   });
 });
 
@@ -547,7 +553,11 @@ describe("security headers", () => {
         { method: "GET", url: "/api/companies/999", headers: auth },
       ],
       ["404 no route", 404, { method: "GET", url: "/nowhere", headers: auth }],
-      ["503 login", 503, { method: "GET", url: "/auth/login" }],
+      [
+        "400 login",
+        400,
+        { method: "POST", url: "/api/auth/login", payload: {} },
+      ],
     ];
     for (const [label, status, request] of cases) {
       const res = await app.inject(request);

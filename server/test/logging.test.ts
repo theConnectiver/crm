@@ -11,14 +11,13 @@ describe("structured logs", () => {
   it("never contain a value configured as secret", async () => {
     const config = testConfig({
       STALWART_SERVICE_TOKEN: TOKEN,
-      OIDC_CLIENT_SECRET: 'quote"and\\slash-secret-value',
     });
     db = openDatabase(config.databasePath);
     const lines: string[] = [];
     const app = await buildApp({ config, db, logSink: (l) => lines.push(l) });
 
     app.log.info(
-      { leaked: TOKEN, nested: { v: config.oidcClientSecret } },
+      { leaked: TOKEN, nested: { v: config.stalwartServiceToken } },
       `x ${config.sessionSecret}`,
     );
     app.log.error(new Error(`failed with ${TOKEN}`));

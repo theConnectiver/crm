@@ -1,10 +1,8 @@
 import { createHmac } from "node:crypto";
 import type { Db } from "../db/open.ts";
-import { randomToken } from "./oidc.ts";
+import { randomToken } from "./secrets.ts";
 
 export const SESSION_COOKIE = "__Host-crm_session";
-export const FLOW_COOKIE = "__Host-crm_login";
-const FLOW_TTL_MS = 10 * 60_000;
 
 export type Session = { subject: string; email: string };
 
@@ -47,30 +45,6 @@ export function createSessionStore(opts: {
 
   return {
     idleSeconds: Math.floor(idleMs / 1000),
-    flowTtlSeconds: FLOW_TTL_MS / 1000,
-
-    saveFlow(state: string, nonce: string, codeVerifier: string) {
-      db.prepare("delete from oidc_flows where created_at < ?").run(
-        now() - FLOW_TTL_MS,
-      );
-      db.prepare(
-        "insert into oidc_flows (state_hash, nonce, code_verifier, created_at) values (?, ?, ?, ?)",
-      ).run(digest(state), nonce, codeVerifier, now());
-    },
-
-    /** Single use: the row is gone after the first call, valid or not. */
-    takeFlow(state: string) {
-      const row = db
-        .prepare(
-          "delete from oidc_flows where state_hash = ? returning nonce, code_verifier, created_at",
-        )
-        .get(digest(state)) as
-        | { nonce: string; code_verifier: string; created_at: number }
-        | undefined;
-      if (!row || row.created_at < now() - FLOW_TTL_MS) return undefined;
-      return { nonce: row.nonce, codeVerifier: row.code_verifier };
-    },
-
     /** `onePerUser`: signing in again ends the user's previous session. */
     create(identity: Session, options: { onePerUser?: boolean } = {}): string {
       db.prepare(
