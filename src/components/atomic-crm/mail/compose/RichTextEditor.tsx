@@ -32,9 +32,9 @@ const COMMANDS = [
 
 /**
  * The message body. HTML in, HTML out; the server sanitizes what is sent, and
- * what is loaded here goes through DOMPurify too. Pasting keeps the text only,
- * so a page's markup never enters the message. One border and one focus ring,
- * on the container.
+ * what is loaded here goes through DOMPurify too. Pasting and dropping keep
+ * the text only, so a page's markup never enters the message. One border and
+ * one focus ring, on the container.
  */
 export const RichTextEditor = ({
   label,
@@ -58,6 +58,41 @@ export const RichTextEditor = ({
   }, []);
 
   const emit = () => onChange(surface.current?.innerHTML ?? "");
+
+  const insertText = (text: string) => {
+    surface.current?.focus();
+    document.execCommand("insertText", false, text);
+    emit();
+  };
+
+  // Native listeners: React's onBeforeInput is a synthetic event, not the DOM one.
+  useEffect(() => {
+    const element = surface.current;
+    if (!element) return;
+    const onDrop = (event: DragEvent) => {
+      // Drops from another page carry HTML; only the plain text goes in.
+      event.preventDefault();
+      insertText(event.dataTransfer?.getData("text/plain") ?? "");
+    };
+    const onBeforeInput = (event: InputEvent) => {
+      if (
+        event.inputType !== "insertFromDrop" &&
+        event.inputType !== "insertFromPaste"
+      ) {
+        return;
+      }
+      event.preventDefault();
+      insertText(event.dataTransfer?.getData("text/plain") ?? "");
+    };
+    element.addEventListener("drop", onDrop);
+    element.addEventListener("beforeinput", onBeforeInput);
+    return () => {
+      element.removeEventListener("drop", onDrop);
+      element.removeEventListener("beforeinput", onBeforeInput);
+    };
+    // Rebound when onChange changes, so emit always calls the latest handler.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [onChange]);
 
   return (
     <div className="rounded-md border border-input focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50">
@@ -104,11 +139,7 @@ export const RichTextEditor = ({
         onInput={emit}
         onPaste={(event) => {
           event.preventDefault();
-          document.execCommand(
-            "insertText",
-            false,
-            event.clipboardData.getData("text/plain"),
-          );
+          insertText(event.clipboardData.getData("text/plain"));
         }}
       />
     </div>
