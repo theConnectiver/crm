@@ -15,7 +15,9 @@ const SESSION_COOKIE = "__Host-crm_session";
  * a fetch that behaves like a browser on the same origin: it keeps the
  * session cookie the server sets and sends Sec-Fetch-Site: same-origin.
  */
-export async function startTestServer() {
+export async function startTestServer(
+  options: { stalwartAdmin?: { url: string; key: string } } = {},
+) {
   // The server refuses WAL mode on :memory:, so the database is a temp file.
   const dir = mkdtempSync(join(tmpdir(), "crm-http-provider-"));
   const config = loadConfig({
@@ -24,6 +26,12 @@ export async function startTestServer() {
     SESSION_SECRET: "test-session-secret-0123456789abcdef",
     ATTACHMENTS_DIR: join(dir, "attachments"),
     ATTACHMENTS_MAX_BYTES: String(MAX_ATTACHMENT_BYTES),
+    ...(options.stalwartAdmin
+      ? {
+          STALWART_INTERNAL_URL: options.stalwartAdmin.url,
+          STALWART_ADMIN_KEY: options.stalwartAdmin.key,
+        }
+      : {}),
   });
   const db = openDatabase(config.databasePath);
   migrate(db);
@@ -51,6 +59,11 @@ export async function startTestServer() {
   return {
     baseUrl,
     fetchImpl: browserFetch,
+    /** A session for another user, as a finished login would give. */
+    logInAs(email: string) {
+      const token = app.sessions.create({ subject: `sub-${email}`, email });
+      cookie = `${SESSION_COOKIE}=${token}`;
+    },
     /** Gives the "browser" a valid session, as a finished login would. */
     logIn() {
       const token = app.sessions.create({
