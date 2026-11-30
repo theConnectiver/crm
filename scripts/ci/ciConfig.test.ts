@@ -180,9 +180,10 @@ describe("CircleCI light lane configuration", () => {
   });
 
   it("compares a pull request with the merge base with origin/dev, a push to dev with the pipeline base", () => {
-    expect(active.match(/--base "\$\(scripts\/ci\/base\.sh\)"/g)).toHaveLength(
-      2,
-    );
+    expect(
+      active.match(/base="\$\(scripts\/ci\/base\.sh\)" \|\| exit 1/g),
+    ).toHaveLength(2);
+    expect(active.match(/plan --base "\$base"/g)).toHaveLength(2);
     expect(active).not.toMatch(/--base "<< /);
     const root = mkdtempSync(join(tmpdir(), "base-"));
     const git = (cwd: string, ...args: string[]) =>
@@ -223,6 +224,45 @@ describe("CircleCI light lane configuration", () => {
       }).trim();
     expect(base("feature", "https://github.com/o/r/pull/1")).toBe(fork);
     expect(base("dev", "")).toBe("pipelinebase");
+    // Failures must be loud, never an empty base.
+    const failing = (cwd: string, pr = "https://github.com/o/r/pull/1") =>
+      spawnSync("sh", [script], {
+        cwd,
+        encoding: "utf8",
+        env: {
+          PATH: process.env.PATH,
+          CIRCLE_BRANCH: "feature",
+          CIRCLE_PULL_REQUEST: pr,
+        },
+      });
+    git(clone, "remote", "set-url", "origin", join(root, "missing"));
+    expect(failing(clone).status).not.toBe(0);
+    // No common ancestor: an orphan branch against a dev with unrelated history.
+    git(clone, "remote", "set-url", "origin", origin);
+    git(clone, "checkout", "-q", "--orphan", "unrelated");
+    git(clone, "commit", "-q", "--allow-empty", "-m", "x");
+    const orphan = failing(clone);
+    expect(orphan.status).not.toBe(0);
+    expect(orphan.stderr).toContain("no merge base");
+    // First push to dev: no pipeline base falls back to HEAD~1, never empty.
+    git(clone, "checkout", "-q", "feature");
+    const first = spawnSync("sh", [script], {
+      cwd: clone,
+      encoding: "utf8",
+      env: { PATH: process.env.PATH, CIRCLE_BRANCH: "dev", PIPELINE_BASE: "" },
+    });
+    expect(first.status).toBe(0);
+    expect(first.stdout.trim()).toBe("HEAD~1");
+  });
+
+  it("makes affected.ts refuse an explicitly empty --base", () => {
+    const run = (...args: string[]) =>
+      spawnSync("node", ["scripts/ci/affected.ts", "plan", ...args], {
+        encoding: "utf8",
+      });
+    const empty = run("--base", "");
+    expect(empty.status).not.toBe(0);
+    expect(empty.stderr).toContain("empty revision");
   });
 
   it("checks that the generated registry.json is up to date in the root job", () => {

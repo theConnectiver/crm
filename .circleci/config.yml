@@ -55,7 +55,9 @@ jobs:
           name: Select affected checks
           environment:
             PIPELINE_BASE: << pipeline.git.base_revision >>
-          command: node scripts/ci/affected.ts plan --base "$(scripts/ci/base.sh)"
+          command: |
+            base="$(scripts/ci/base.sh)" || exit 1
+            node scripts/ci/affected.ts plan --base "$base"
       - run:
           name: Stop when no root check applies
           command: node scripts/ci/affected.ts work root || circleci-agent step halt
@@ -125,7 +127,9 @@ jobs:
           name: Select affected checks
           environment:
             PIPELINE_BASE: << pipeline.git.base_revision >>
-          command: node scripts/ci/affected.ts plan --base "$(scripts/ci/base.sh)"
+          command: |
+            base="$(scripts/ci/base.sh)" || exit 1
+            node scripts/ci/affected.ts plan --base "$base"
       - run:
           name: Stop when server/ did not change
           command: node scripts/ci/affected.ts work server || circleci-agent step halt
