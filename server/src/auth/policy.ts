@@ -14,6 +14,11 @@ export type Policy = {
   token: boolean;
   /** Role the session user must hold. */
   role?: ActorRole;
+  /**
+   * Name of the URL parameter that holds a Stalwart account id. A user may
+   * only name their own account; the super-admin may name any.
+   */
+  accountParam?: string;
   /** No HTTP route may use it: it is for command-line tools. */
   noRoute?: boolean;
 };
@@ -25,6 +30,11 @@ export const POLICIES = {
   "session-or-token": { session: true, token: true },
   /** Administration: a session of the super-admin. */
   "super-admin": { session: true, token: false, role: "super-admin" },
+  /**
+   * Per-account data (calendar, mail): a session, and `:accountId` must be the
+   * user's own account unless the user is the super-admin.
+   */
+  "own-account": { session: true, token: false, accountParam: "accountId" },
   /** Operator commands (book-cli): an Actor with no request, no HTTP route. */
   operator: {
     session: false,
