@@ -1,0 +1,18 @@
+import { initials } from "./contactName";
+
+/** Round initials badge; decorative, the name is always written beside it. */
+export const Avatar = ({
+  name,
+  size = 32,
+}: {
+  name: string;
+  size?: number;
+}) => (
+  <span
+    aria-hidden="true"
+    style={{ width: size, height: size, fontSize: size > 40 ? 18 : 12 }}
+    className="inline-flex flex-none items-center justify-center rounded-full bg-muted font-semibold"
+  >
+    {initials(name)}
+  </span>
+);

@@ -37,10 +37,15 @@ const renderPage = (api: PhonesApi) =>
     </I18nContextProvider>,
   );
 
+// The screen opens on the phone guide; the app passwords are one tab away.
+const openPasswords = () =>
+  page.getByRole("tab", { name: "App passwords" }).click();
+
 describe("devices page", () => {
   it("shows the secret once after creation, then the device in the list with its name and date", async () => {
     const screen = await renderPage(memoryApi());
-    await expect.element(screen.getByText("No device yet.")).toBeVisible();
+    await openPasswords();
+    await expect.element(screen.getByText("No app password.")).toBeVisible();
 
     await page.getByLabelText("Device name").fill("Marie's iPhone");
     await page.getByRole("button", { name: "Create app password" }).click();
@@ -59,6 +64,7 @@ describe("devices page", () => {
 
   it("replaces the secret when another device is created, so an old one is not shown again", async () => {
     const screen = await renderPage(memoryApi());
+    await openPasswords();
     for (const name of ["One", "Two"]) {
       await page.getByLabelText("Device name").fill(name);
       await page.getByRole("button", { name: "Create app password" }).click();
@@ -83,6 +89,7 @@ describe("devices page", () => {
         },
       ]),
     );
+    await openPasswords();
     await expect.element(screen.getByText("Old tablet")).toBeVisible();
 
     await page.getByRole("button", { name: "Revoke Old tablet" }).click();
@@ -90,11 +97,12 @@ describe("devices page", () => {
     await expect
       .element(screen.getByText("Old tablet"))
       .not.toBeInTheDocument();
-    await expect.element(screen.getByText("No device yet.")).toBeVisible();
+    await expect.element(screen.getByText("No app password.")).toBeVisible();
   });
 
   it("does not offer to create a device without a name", async () => {
     await renderPage(memoryApi());
+    await openPasswords();
     await expect
       .element(page.getByRole("button", { name: "Create app password" }))
       .toBeDisabled();
@@ -131,6 +139,7 @@ describe("devices page", () => {
       .mockRejectedValue(new Error("denied"));
     try {
       const screen = await renderPage(memoryApi());
+      await openPasswords();
       await page.getByLabelText("Device name").fill("Phone");
       await page.getByRole("button", { name: "Create app password" }).click();
       await expect.element(screen.getByText("secret-1-abc")).toBeVisible();
