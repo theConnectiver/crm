@@ -6,7 +6,8 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { FilterCategory } from "../filters/FilterCategory";
 import { useCurrentUser, useUsers, type Organization } from "./useOwnership";
 
-const MAX_ORGANIZATIONS = 10;
+// The API's maximum page size: every organization is listed, no cap of our own.
+const ALL_ORGANIZATIONS = 1000;
 const buttonClass = "w-auto md:w-full max-w-full justify-between h-10 md:h-8";
 
 /** Owner filter: "Me" first, then the other users. Narrows the list; hides nothing by default. */
@@ -51,7 +52,7 @@ export const OrganizationFilter = ({
 }) => {
   const isMobile = useIsMobile();
   const { data } = useGetList<Organization>("organizations", {
-    pagination: { page: 1, perPage: MAX_ORGANIZATIONS },
+    pagination: { page: 1, perPage: ALL_ORGANIZATIONS },
     sort: { field: "name", order: "ASC" },
   });
   if (!drafts && !data?.length) return null;

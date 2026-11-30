@@ -2,6 +2,7 @@ import { copyFileSync, mkdirSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import type { FastifyInstance } from "fastify";
+import { applyCard } from "../src/stalwart/reconcile.ts";
 import { ensureSuperAdmin } from "../src/auth/users.ts";
 import { SESSION_COOKIE } from "../src/auth/session.ts";
 import { defaultMigrationsDir, migrate } from "../src/db/migrate.ts";
@@ -168,6 +169,59 @@ describe("ownership through the API", () => {
       owner_id: 9999,
     });
     expect(patch.statusCode).toBe(400);
+  });
+
+  it("refuses an unknown organization with a 400, on create and on update", async () => {
+    const { a, call } = await setup();
+    const bad = await call(a, "POST", "/api/companies", {
+      name: "X",
+      organization_id: 9999,
+    });
+    expect(bad.statusCode).toBe(400);
+    expect(bad.json().message).toContain("organization_id");
+    const company = await call(a, "POST", "/api/companies", { name: "Y" });
+    const patch = await call(
+      a,
+      "PATCH",
+      `/api/companies/${company.json().id}`,
+      {
+        organization_id: 9999,
+      },
+    );
+    expect(patch.statusCode).toBe(400);
+  });
+
+  it("accepts an explicit null owner: a record may have an organization only", async () => {
+    const { a, call } = await setup();
+    const created = await call(a, "POST", "/api/companies", {
+      name: "No owner",
+      owner_id: null,
+    });
+    expect(created.statusCode).toBe(201);
+    expect(created.json().owner_id).toBeNull();
+    const mine = await call(a, "POST", "/api/companies", { name: "Mine" });
+    const cleared = await call(a, "PATCH", `/api/companies/${mine.json().id}`, {
+      owner_id: null,
+    });
+    expect(cleared.statusCode).toBe(200);
+    expect(cleared.json().owner_id).toBeNull();
+  });
+
+  it("keeps owner and organization when Stalwart updates an existing card", async () => {
+    const { db, a, call } = await setup();
+    const org = (
+      await call(a, "POST", "/api/organizations", { name: "Initech" })
+    ).json();
+    applyCard(db, { id: "c1", name: { full: "Ada" } }, "s1", "t1");
+    await call(a, "PATCH", "/api/contacts/1", {
+      owner_id: a.id,
+      organization_id: org.id,
+    });
+    applyCard(db, { id: "c1", name: { full: "Ada Lovelace" } }, "s2", "t2");
+    const row = db
+      .prepare("select owner_id, organization_id from contact_refs")
+      .get();
+    expect(row).toEqual({ owner_id: a.id, organization_id: org.id });
   });
 
   it("gives an API token's records to the super-admin", async () => {

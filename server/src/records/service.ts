@@ -103,25 +103,42 @@ function fetchRow(db: Db, entity: Entity, id: number): RecordData | undefined {
 }
 
 function requireWritable(entity: NamedEntity, updateBody?: unknown): void {
+  if (!entity.readOnly) return;
   // A read-only entity still takes an update that touches only its CRM-only columns.
-  const crmOnly =
-    updateBody !== undefined &&
-    entity.writableColumns !== undefined &&
+  if (
     typeof updateBody === "object" &&
-    Object.keys(updateBody ?? {}).length > 0 &&
     updateBody !== null &&
-    Object.keys(updateBody).every((k) => entity.writableColumns?.includes(k));
-  if (entity.readOnly && !crmOnly) {
-    throw new HttpError(405, `${entity.name} is read-only in this API`);
+    entity.writableColumns !== undefined
+  ) {
+    const keys = Object.keys(updateBody);
+    const writable = entity.writableColumns;
+    if (keys.length > 0 && keys.every((k) => writable.includes(k))) return;
   }
+  throw new HttpError(405, `${entity.name} is read-only in this API`);
 }
 
-/** An owner is a CRM user: a made-up id is a client error, not a constraint failure. */
+/**
+ * An owner is a CRM user: a made-up id is a client error, not a constraint
+ * failure. An explicit `owner_id: null` is accepted on purpose (PRD D4: a
+ * record has an owner and/or an organization); only an omitted owner on
+ * create defaults to the current user.
+ */
 function requireKnownOwner(db: Db, data: RecordData): void {
   const owner = data["owner_id"];
   if (typeof owner !== "number") return;
   if (!db.prepare("select 1 from users where id = ?").get(owner)) {
     throw new HttpError(400, "owner_id: no such user");
+  }
+}
+
+/** Same rule for the organization: an unknown id is a 400, not a 409. */
+function requireKnownOrganization(db: Db, data: RecordData): void {
+  const organization = data["organization_id"];
+  if (typeof organization !== "number") return;
+  if (
+    !db.prepare("select 1 from organizations where id = ?").get(organization)
+  ) {
+    throw new HttpError(400, "organization_id: no such organization");
   }
 }
 
@@ -169,6 +186,7 @@ export function createRecord(
     if (currentUserId !== null) data["owner_id"] = currentUserId;
   }
   requireKnownOwner(db, data);
+  requireKnownOrganization(db, data);
   if ("custom_data" in entity.columns) {
     validateCustom(db, entity.name, (data["custom_data"] ?? {}) as RecordData);
   }
@@ -209,6 +227,7 @@ export function updateRecord(
   requireWritable(entity, body ?? {});
   const data = parseBody(entity, true, body);
   requireKnownOwner(db, data);
+  requireKnownOrganization(db, data);
   if (data["custom_data"] !== undefined) {
     validateCustom(db, entity.name, data["custom_data"] as RecordData);
   }
