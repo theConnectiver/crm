@@ -203,6 +203,61 @@ describe("HTTP data provider against the records API", () => {
     expect(await provider.getConfiguration()).toEqual({});
   });
 
+  describe("legacy resources of the old backend", () => {
+    const spied = () => {
+      const urls: string[] = [];
+      const spy = createHttpDataProvider({
+        baseUrl: server.baseUrl,
+        fetchImpl: ((input: any, init?: any) => {
+          urls.push(String(input));
+          return server.fetchImpl(input, init);
+        }) as typeof server.fetchImpl,
+      });
+      return { spy, urls };
+    };
+
+    it("lists the users as sales, named by e-mail, for the owner picker", async () => {
+      const { spy, urls } = spied();
+      const { data, total } = await spy.getList("sales", {
+        pagination: page(10),
+        sort: { field: "last_name", order: "ASC" },
+        filter: { "disabled@neq": true },
+      });
+      expect(data.map((u: any) => u.email)).toContain("admin@cosmohpi.com");
+      expect(data[0]).toMatchObject({
+        first_name: data[0].email,
+        last_name: "",
+        disabled: false,
+      });
+      expect(total).toBe(data.length);
+      expect(urls.some((u) => u.includes("/api/sales"))).toBe(false);
+    });
+
+    it("reads one sale and several sales from the users", async () => {
+      const { data: users } = await provider.getList("users", {
+        pagination: page(),
+        sort: { field: "id", order: "ASC" },
+        filter: {},
+      });
+      const { data: one } = await provider.getOne("sales", { id: users[0].id });
+      expect(one.email).toBe(users[0].email);
+      const { data: many } = await provider.getMany("sales", {
+        ids: users.map((u: any) => u.id),
+      });
+      expect(many.map((u: any) => u.email).sort()).toEqual(
+        users.map((u: any) => u.email).sort(),
+      );
+    });
+
+    it("serves the configuration record without calling the server", async () => {
+      const { spy, urls } = spied();
+      const { data } = await spy.getOne("configuration", { id: 1 });
+      expect(data).toMatchObject({ id: 1, config: {} });
+      await spy.getConfiguration();
+      expect(urls.filter((u) => u.includes("/api/configuration"))).toEqual([]);
+    });
+  });
+
   it("refuses what depends on future parcels with a clear error", async () => {
     await expect(
       provider.getList("tags", {

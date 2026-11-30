@@ -11,6 +11,24 @@ const SUMMARY_VIEWS: Record<string, string> = {
   contacts: "contacts_summary",
 };
 
+/**
+ * Resources the UI still names the old way. The owner picker and the "Responsable"
+ * fields read `sales`; the server only has `users` (Stalwart accounts).
+ */
+const RESOURCE_ALIASES: Record<string, string> = { sales: "users" };
+
+/** Shape a user like the Sale record the pickers expect: the e-mail is the display name. */
+const userAsSale = (user: Record<string, any>) => ({
+  ...user,
+  first_name: user.email,
+  last_name: "",
+  administrator: user.role === "admin",
+  disabled: false,
+});
+
+/** The settings store has no server entity: the app runs on its built-in defaults. */
+const DEFAULT_CONFIGURATION_RECORD = { id: 1, config: {} };
+
 const MAX_PAGE = 1000;
 const DEFAULT_PAGINATION = { page: 1, perPage: 25 };
 const MAX_IN_VALUES = 100;
@@ -117,7 +135,33 @@ export const createHttpDataProvider = ({
     };
   };
 
+  /** `users` has no `disabled` or name columns: drop that filter, sort names by e-mail. */
+  const salesQuery = (
+    filter: Record<string, unknown> = {},
+    sort?: SortPayload,
+  ) => ({
+    filter: Object.fromEntries(
+      Object.entries(filter).filter(([key]) => key !== "disabled@neq"),
+    ),
+    sort:
+      sort?.field === "first_name" || sort?.field === "last_name"
+        ? { ...sort, field: "email" }
+        : sort,
+  });
+
   const getList: DataProvider["getList"] = async (resource, params) => {
+    if (resource === "sales") {
+      const { page, perPage } = params.pagination ?? DEFAULT_PAGINATION;
+      const { filter, sort } = salesQuery(params.filter, params.sort);
+      const { data, total } = await list(
+        RESOURCE_ALIASES.sales,
+        filter,
+        sort,
+        perPage,
+        (page - 1) * perPage,
+      );
+      return { data: data.map(userAsSale), total };
+    }
     if (resource === "activity_log") {
       const { page, perPage } = params.pagination ?? DEFAULT_PAGINATION;
       const offset = (page - 1) * perPage;
@@ -156,12 +200,25 @@ export const createHttpDataProvider = ({
   };
 
   const getOne: DataProvider["getOne"] = async (resource, { id }) => {
+    if (resource === "configuration") {
+      return { data: { ...DEFAULT_CONFIGURATION_RECORD, id } as any };
+    }
+    if (resource === "sales") {
+      const { data } = await http.request<any>(
+        `/api/${RESOURCE_ALIASES.sales}/${id}`,
+      );
+      return { data: userAsSale(data) as any };
+    }
     const target = SUMMARY_VIEWS[resource] ?? resource;
     const { data } = await http.request(`/api/${target}/${id}`);
     return { data: data as any };
   };
 
   const getMany: DataProvider["getMany"] = async (resource, { ids }) => {
+    if (resource === "sales") {
+      const { data } = await getMany("users", { ids });
+      return { data: data.map(userAsSale) };
+    }
     const rows: any[] = [];
     for (let i = 0; i < ids.length; i += MAX_IN_VALUES) {
       const chunk = ids.slice(i, i + MAX_IN_VALUES);
@@ -287,17 +344,9 @@ export const createHttpDataProvider = ({
       return data ?? [];
     },
     // The settings store is a metadata parcel (S2/U4): until its entity
-    // exists the app starts from its built-in defaults.
+    // exists the app starts from its built-in defaults, with no request.
     async getConfiguration(): Promise<ConfigurationContextValue> {
-      try {
-        const { data } = await http.request<any>("/api/configuration/1");
-        return (data?.config as ConfigurationContextValue) ?? {};
-      } catch (error) {
-        if (error instanceof HttpError && [400, 404].includes(error.status)) {
-          return {} as ConfigurationContextValue;
-        }
-        throw error;
-      }
+      return {} as ConfigurationContextValue;
     },
     updateConfiguration: notAvailable("saving the configuration (S2/U4)"),
     signUp: notAvailable("sign-up (the owner logs in through Stalwart)"),

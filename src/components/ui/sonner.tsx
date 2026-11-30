@@ -2,6 +2,8 @@
 
 import { useTheme } from "next-themes"
 import { Toaster as Sonner, type ToasterProps } from "sonner"
+// Served from 'self': the CSP blocks the unnonced <style> Sonner would inject.
+import "sonner/dist/styles.css"
 
 import {
   CircleCheckIcon,
