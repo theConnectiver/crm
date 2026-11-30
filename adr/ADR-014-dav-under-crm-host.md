@@ -25,7 +25,7 @@ Spike V1 section B(c) tested DAV under the CRM host. A temporary Traefik file ro
 ## Alternatives
 
 - A DAV proxy inside the CRM: rejected, the CRM would carry a second HTTP surface to Stalwart and its own authentication for DAV.
-- A separate DAV host (for example `dav.cosmohpi.com`): rejected, the PRD notes that a separate DAV host would reopen a public Stalwart surface.
+- A separate DAV host (for example `dav.cosmohpi.com`): rejected, kept as the fallback named in risk R11 of docs/PRD.md §12.6 if links or Host headers fail; not needed since V1 B(c) passed.
 - Phones use the Stalwart host for DAV directly: not chosen. The Stalwart host is public for IMAP and SMTP, and the route under the CRM host keeps DAV on the one host the CRM already answers, with every other Stalwart path returning 404.
 
 ## Negative

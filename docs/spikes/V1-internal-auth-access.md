@@ -166,7 +166,7 @@ Observed: the second account's session lists the owner's account; the shared boo
 - Settle the `x:Security` ban settings and the unban procedure before R1 ships (A.5).
 - Register the OAuth client used by `/api/auth` (A.3), and decide whether the CRM keeps one (OP4 or R1).
 - Run one CalDAV test with a real external mailbox owned by the owner, to know whether Stalwart mails external attendees by itself (B(b)).
-- ADR-010 points 7 and 8 and the "Negative" list (ban risk, undocumented endpoint, no replay protection) are updated from this report once ADR-010 is on `dev`.
+- ADR-010 points 7 and 8 and the "Negative" list (ban risk, undocumented endpoint, no replay protection) are updated from this report in parcel F3.
 
 ## Cleanup
 

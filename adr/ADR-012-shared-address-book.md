@@ -20,8 +20,8 @@ Spike V1 section B(d) proved the second design: with the administration key and 
 ## Alternatives
 
 - Per-user address books copied by the CRM: rejected. It duplicates every contact and needs a sync that can drift. The owner decided against per-user copies (rule D5 in the amendment).
-- Contacts only in the CRM database: rejected. The phones must read the same contacts through CardDAV (ADR-014), and Stalwart is the only server that speaks CardDAV.
-- A share granted per card: not offered by Stalwart at card level, so the rights are set on the whole book.
+- Contacts only in the CRM database: rejected. The phones must read the same contacts through CardDAV (ADR-014), and Stalwart already serves CardDAV (proven in V1 B(c)).
+- A share granted per card: not tested by V1; V1 only shared a whole book (B(d)), so the rights are set on the whole book.
 
 ## Negative
 

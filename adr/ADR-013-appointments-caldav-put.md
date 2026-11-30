@@ -7,7 +7,7 @@
 
 ## Context
 
-The amendment planned to write appointments with JMAP `CalendarEvent/set` and to let Stalwart send the invitations (iTIP). Spike V1 section B(b) tested this on Stalwart 1.2.1 with an organizer, an internal participant, an external participant and an address that does not resolve:
+The amendment planned to write appointments with JMAP `CalendarEvent/set` and to let Stalwart send the invitations (iTIP). Spike V1 section B(b) tested this on Stalwart 1.2.1 with an organizer, an internal participant, an external participant (a disposable non-user account on mail.theconnective.fr; no real third party was contacted) and an address that does not resolve:
 
 - JMAP `CalendarEvent/set` stored the event but sent nothing, in all three ways tried (`replyTo` and `sendTo`, `calendarAddress` with `sendTo`, `calendarAddress` alone). Neither the internal nor the external participant received anything.
 - CalDAV `PUT` of an event with `ORGANIZER` and `ATTENDEE` lines sent the invitation to the local participants and added the event to their calendars. It worked with the organizer's app password and with the administration key as Bearer on the organizer's calendar.
@@ -18,7 +18,7 @@ Whether Stalwart also mails an external attendee after a CalDAV `PUT` was not ob
 ## Decision
 
 1. Appointments are written with CalDAV `PUT` on the organizer's calendar, using the administration key, with the organizer's `ORGANIZER` and the `ATTENDEE` lines. Stalwart sends the invitation to participants hosted on the server and adds the event to their calendars.
-2. The CRM keeps only a link to the event (its uid, the contact and the deal), not a copy of the event. JMAP `CalendarEvent/get` reads the event back.
+2. The CRM keeps only a link to the event (its uid, the contact and the deal), not a copy of the event. Reading the event back (JMAP or CalDAV) for an event created by CalDAV was not tested by V1.
 3. Participants outside the server get an iMIP `REQUEST` mail sent by the CRM from the organizer's account (`Email/set` and `EmailSubmission/set` with the administration key). This is sent only after the owner has answered the duplicate question (below).
 
 Open risk, to be closed before CA3: if Stalwart also mails an external attendee after a CalDAV `PUT`, the iMIP mail of point 3 duplicates the invitation. Test with one real external mailbox owned by the owner.
