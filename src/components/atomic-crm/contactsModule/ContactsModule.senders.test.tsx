@@ -114,6 +114,92 @@ describe("Contacts module, senders without a card", () => {
       email_jsonb: [{ email: "grace@navy.example", type: "Work" }],
     });
     await expect.element(screen.getByText("Contact added")).toBeVisible();
+    await expect
+      .element(
+        screen
+          .getByRole("list", { name: "Senders without a card" })
+          .getByText("grace@navy.example"),
+      )
+      .not.toBeInTheDocument();
+  });
+
+  it("creates exactly one card when the button is clicked twice", async () => {
+    let release: () => void = () => undefined;
+    const create = vi.fn(
+      () =>
+        new Promise<{ data: { id: number } }>((resolve) => {
+          release = () => resolve({ data: { id: 99 } });
+        }),
+    );
+    await render(
+      <Module api={mailApi()} dataProvider={{ create: create as never }} />,
+    );
+    await page.getByRole("tab", { name: /Senders without a card/ }).click();
+    const add = page.getByRole("button", { name: "Add Grace Brewster Hopper" });
+
+    await add.click();
+    await add.click({ force: true }).catch(() => undefined);
+    await expect.poll(() => create.mock.calls.length).toBe(1);
+    release();
+
+    await expect
+      .element(page.getByText("grace@navy.example"))
+      .not.toBeInTheDocument();
+    expect(create).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not recreate a sender whose card sits beyond the loaded page", async () => {
+    const grace = {
+      ...buildContact({
+        id: 2,
+        first_name: "Grace",
+        last_name: "Hopper",
+        email_jsonb: [{ email: "grace@navy.example", type: "Work" }],
+      }),
+    };
+    const create = vi.fn().mockResolvedValue({ data: { id: 99 } });
+    const getList = vi.fn(async (_: string, params: any) =>
+      params.filter?.["email_fts@ilike"]
+        ? { data: [grace], total: 1 }
+        : { data: data.contacts as any[], total: 1500 },
+    );
+    await render(<Module api={mailApi()} dataProvider={{ create, getList }} />);
+
+    // 1500 cards: the loaded page is not enough, so filed senders are looked up.
+    await page.getByRole("tab", { name: /Senders without a card/ }).click();
+    const noreply = page.getByRole("button", {
+      name: "Add noreply@shop.example",
+    });
+    await expect.element(noreply).toBeVisible();
+    await expect
+      .element(page.getByText("grace@navy.example"))
+      .not.toBeInTheDocument();
+  });
+
+  it("drops the row without creating a card when the address was filed meanwhile", async () => {
+    const grace = buildContact({
+      id: 2,
+      first_name: "Grace",
+      last_name: "Hopper",
+      email_jsonb: [{ email: "grace@navy.example", type: "Work" }],
+    });
+    const create = vi.fn().mockResolvedValue({ data: { id: 99 } });
+    const getList = vi.fn(async (_: string, params: any) =>
+      params.filter?.["email_fts@ilike"]
+        ? { data: [grace], total: 1 }
+        : { data: data.contacts as any[], total: 1 },
+    );
+    await render(<Module api={mailApi()} dataProvider={{ create, getList }} />);
+    await page.getByRole("tab", { name: /Senders without a card/ }).click();
+
+    await page
+      .getByRole("button", { name: "Add Grace Brewster Hopper" })
+      .click();
+
+    await expect
+      .element(page.getByText("grace@navy.example"))
+      .not.toBeInTheDocument();
+    expect(create).not.toHaveBeenCalled();
   });
 
   it("does not draw the tab when the mailbox cannot be read", async () => {
@@ -161,7 +247,7 @@ describe("splitSenderName", () => {
 });
 
 describe("Contacts module, link with the CRM record", () => {
-  it("saves a card to the resource and id that the CRM record link opens", async () => {
+  it("saves the edited card as contacts/1 while the CRM record link targets contacts/1", async () => {
     const update = vi.fn().mockResolvedValue({ data: { id: 1 } });
     const screen = await render(
       <Module api={mailApi()} dataProvider={{ update }} />,
