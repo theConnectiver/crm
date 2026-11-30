@@ -1,11 +1,13 @@
-// HTML allow-list for outgoing mail (ML5). The output is REBUILT from parsed
-// tokens, never filtered in place: only the tags and attributes below survive,
-// every text node is escaped, every other tag is dropped (its text is kept,
-// except for tags whose content is code, which goes with the tag).
+// HTML allow-list for outgoing mail (ML5). The output is REBUILT by the
+// `sanitize-html` parser (pinned version, linear time): only the tags and
+// attributes below survive, text nodes are decoded then re-escaped once (so
+// `&nbsp;` and `&amp;` round-trip), and every other tag is dropped (its text is
+// kept, except for tags whose content is code, which goes with the tag).
 //
-// This is the minimal common list: ML3 (safe reading) reuses it and may widen
-// it for display. Widening it here widens what the composer may send, so a
-// change needs the same review on both sides.
+// The reading side (ML3) has its own configuration; widening this list widens
+// what the composer may send and needs its own review.
+
+import sanitize from "sanitize-html";
 
 /** Tags the composer may send. No `img`, `style`, form control or script. */
 export const ALLOWED_TAGS: ReadonlySet<string> = new Set([
@@ -33,8 +35,6 @@ export const ALLOWED_TAGS: ReadonlySet<string> = new Set([
   "ul",
 ]);
 
-const VOID_TAGS: ReadonlySet<string> = new Set(["br", "hr"]);
-
 /** Tags whose whole content (not only the tag) is dropped. */
 const DROP_WITH_CONTENT: ReadonlySet<string> = new Set([
   "script",
@@ -55,10 +55,7 @@ const DROP_WITH_CONTENT: ReadonlySet<string> = new Set([
 /** Class of the signature block; the only class value a tag may keep. */
 export const SIGNATURE_CLASS = "crm-signature";
 
-const MAX_DEPTH = 50;
 const TAG = /<(\/?)([a-zA-Z][a-zA-Z0-9-]*)((?:[^>"']|"[^"]*"|'[^']*')*)>/y;
-const ATTRIBUTE =
-  /([^\s"'<>/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g;
 
 const NAMED: Record<string, string> = {
   amp: "&",
@@ -92,9 +89,6 @@ export function decodeEntities(text: string): string {
 export const escapeText = (text: string): string =>
   text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
-const escapeAttribute = (text: string): string =>
-  escapeText(text).replace(/"/g, "&quot;");
-
 /** A link target the composer keeps: http, https or mailto, nothing else. */
 function safeHref(raw: string): string | null {
   const decoded = decodeEntities(raw);
@@ -109,83 +103,46 @@ function safeHref(raw: string): string | null {
   return probe.length > 2000 ? null : decoded.trim();
 }
 
-function keptAttributes(tag: string, rawAttributes: string): string {
-  let out = "";
-  let hasHref = false;
-  for (const match of rawAttributes.matchAll(ATTRIBUTE)) {
-    const name = (match[1] ?? "").toLowerCase();
-    const value = match[2] ?? match[3] ?? match[4] ?? "";
-    if (tag === "a" && name === "href" && !hasHref) {
-      const href = safeHref(value);
-      if (href !== null) {
-        hasHref = true;
-        out += ` href="${escapeAttribute(href)}"`;
-      }
-    } else if (
-      tag === "div" &&
-      name === "class" &&
-      value.trim() === SIGNATURE_CLASS
-    ) {
-      out += ` class="${SIGNATURE_CLASS}"`;
-    }
+const OPTIONS: sanitize.IOptions = {
+  allowedTags: [...ALLOWED_TAGS],
+  allowedAttributes: { a: ["href", "rel"] },
+  allowedClasses: { div: [SIGNATURE_CLASS] },
+  allowedSchemes: ["http", "https", "mailto"],
+  allowedSchemesByTag: {},
+  allowProtocolRelative: false,
+  nonTextTags: [...DROP_WITH_CONTENT, "option"],
+  transformTags: {
+    // A link keeps its target only when it passes `safeHref`, and then always
+    // carries rel; a refused target leaves a bare <a>.
+    a: (tagName, given) => {
+      const href = safeHref(given.href ?? "");
+      const attribs: Record<string, string> =
+        href === null ? {} : { href, rel: "noopener noreferrer" };
+      return { tagName, attribs };
+    },
+  },
+};
+
+/**
+ * Most markup openers (`<`) read from one body. The parser is linear, but the
+ * rebuilt tag stack of a body made of tens of thousands of nested tags is not,
+ * so a body past the cap is cut there (an honest message has a few hundred).
+ */
+export const MAX_MARKUP_OPENERS = 10_000;
+
+function capMarkup(input: string): string {
+  let at = -1;
+  for (let n = 0; n < MAX_MARKUP_OPENERS; n++) {
+    at = input.indexOf("<", at + 1);
+    if (at === -1) return input;
   }
-  return tag === "a" && hasHref ? `${out} rel="noopener noreferrer"` : out;
+  const next = input.indexOf("<", at + 1);
+  return next === -1 ? input : input.slice(0, next);
 }
 
 /** The sanitized HTML: allow-listed tags rebuilt, all text escaped, balanced. */
 export function sanitizeHtml(input: string): string {
-  let out = "";
-  const open: string[] = [];
-  let i = 0;
-  while (i < input.length) {
-    const lt = input.indexOf("<", i);
-    if (lt === -1) {
-      out += escapeText(input.slice(i));
-      break;
-    }
-    out += escapeText(input.slice(i, lt));
-    i = lt;
-    if (input.startsWith("<!--", i)) {
-      const end = input.indexOf("-->", i + 4);
-      i = end === -1 ? input.length : end + 3;
-      continue;
-    }
-    if (input[i + 1] === "!" || input[i + 1] === "?") {
-      const end = input.indexOf(">", i);
-      i = end === -1 ? input.length : end + 1;
-      continue;
-    }
-    TAG.lastIndex = i;
-    const match = TAG.exec(input);
-    if (!match) {
-      out += "&lt;";
-      i += 1;
-      continue;
-    }
-    i += match[0].length;
-    const closing = match[1] === "/";
-    const tag = (match[2] ?? "").toLowerCase();
-    if (DROP_WITH_CONTENT.has(tag)) {
-      if (!closing) {
-        const rest = input.slice(i);
-        const end = new RegExp(`</${tag}\\s*>`, "i").exec(rest);
-        i = end ? i + end.index + end[0].length : input.length;
-      }
-      continue;
-    }
-    if (!ALLOWED_TAGS.has(tag)) continue;
-    if (closing) {
-      const at = open.lastIndexOf(tag);
-      if (at === -1) continue;
-      while (open.length > at) out += `</${open.pop()}>`;
-      continue;
-    }
-    if (open.length >= MAX_DEPTH) continue;
-    out += `<${tag}${keptAttributes(tag, match[3] ?? "")}>`;
-    if (!VOID_TAGS.has(tag)) open.push(tag);
-  }
-  while (open.length > 0) out += `</${open.pop()}>`;
-  return out;
+  return sanitize(capMarkup(input), OPTIONS);
 }
 
 /** Plain text as HTML: escaped, line breaks kept. */
@@ -215,7 +172,9 @@ export function htmlToText(sanitized: string): string {
   while (i < sanitized.length) {
     const lt = sanitized.indexOf("<", i);
     const end = lt === -1 ? sanitized.length : lt;
-    if (end > i) write(decodeEntities(sanitized.slice(i, end)));
+    if (end > i) {
+      write(decodeEntities(sanitized.slice(i, end)).replace(/\u00a0/g, " "));
+    }
     if (lt === -1) break;
     TAG.lastIndex = lt;
     const match = TAG.exec(sanitized);

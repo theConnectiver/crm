@@ -85,6 +85,7 @@ async function createEmail(
   admin: StalwartAdminClient,
   accountId: string,
   email: JsonObject,
+  attachmentMaxBytes: number,
 ): Promise<string> {
   const answer = await admin.mail("Email/set", {
     accountId,
@@ -98,7 +99,45 @@ async function createEmail(
   if (!created || typeof created.id !== "string") {
     throw new JmapProtocolError("Invalid JMAP answer: Email/set created");
   }
+  await assertRealAttachmentTotal(
+    admin,
+    accountId,
+    created.id,
+    attachmentMaxBytes,
+  );
   return created.id;
+}
+
+/**
+ * The attachment total is measured on the stored message (sizes Stalwart
+ * computed from the blobs), never on the sizes the browser declared: a message
+ * over the limit is destroyed and refused.
+ */
+async function assertRealAttachmentTotal(
+  admin: StalwartAdminClient,
+  accountId: string,
+  emailId: string,
+  limit: number,
+): Promise<void> {
+  const answer = await admin.mail("Email/get", {
+    accountId,
+    ids: [emailId],
+    properties: ["attachments"],
+  });
+  const email = Array.isArray(answer.list)
+    ? (answer.list as JsonObject[])[0]
+    : undefined;
+  const parts = Array.isArray(email?.attachments)
+    ? (email.attachments as { size?: unknown }[])
+    : [];
+  const total = parts.reduce(
+    (sum, p) => sum + (typeof p.size === "number" ? p.size : 0),
+    0,
+  );
+  if (total > limit) {
+    await destroyEmails(admin, accountId, [emailId]).catch(() => undefined);
+    throw attachmentTooLarge(limit);
+  }
 }
 
 function createFailure(failure: SetFailure): HttpError {
@@ -157,6 +196,8 @@ async function prepare(
   assertHeaderText(input.subject, "The subject");
   const identity = await requireIdentity(admin, accountId, input.identityId);
   const recipients = checkRecipients(input, limits.maxRecipients);
+  // Early refusal from the declared sizes (a courtesy); the authoritative
+  // total is measured on the stored message in `createEmail`.
   const total = input.attachments.reduce((sum, a) => sum + a.size, 0);
   if (input.attachments.length > MAX_ATTACHMENTS) {
     throw new HttpError(
@@ -216,6 +257,7 @@ export async function saveDraft(
     admin,
     accountId,
     buildEmail(toMessage(input, prepared), draftsId, true),
+    limits.attachmentMaxBytes,
   );
   // The new version exists: the old one can go.
   if (input.draftId) await destroyEmails(admin, accountId, [input.draftId]);
@@ -229,6 +271,9 @@ const SUBMISSION_FAILURES: Record<string, [number, string]> = {
   invalidEmail: [400, "The message cannot be sent."],
 };
 
+/** The part of the request logger a send needs (pino-compatible). */
+export type SendLog = { error(fields: object, message: string): void };
+
 export type SendResult = { id: string; submissionId: string };
 
 export async function sendMessage(
@@ -236,6 +281,7 @@ export async function sendMessage(
   accountId: string,
   input: ComposeInput,
   limits: ComposeLimits,
+  log: SendLog = { error: () => undefined },
 ): Promise<SendResult> {
   const { drafts, sent } = await folders(admin, accountId);
   const draftsId = need(drafts, "Drafts");
@@ -252,6 +298,7 @@ export async function sendMessage(
     admin,
     accountId,
     buildEmail(toMessage(input, prepared), draftsId, false),
+    limits.attachmentMaxBytes,
   );
   const everyone = [
     ...prepared.recipients.to,
@@ -300,14 +347,33 @@ export async function sendMessage(
     await destroyEmails(admin, accountId, [emailId]).catch(() => undefined);
     throw error;
   }
-  await ensureInSent(admin, accountId, emailId, draftsId, sentId);
-  await destroyEmails(
-    admin,
-    accountId,
-    input.draftId ? [input.draftId] : [],
-  ).catch(() => undefined);
-  if (input.reply) await markAnswered(admin, accountId, input.reply);
+  // The message has left: nothing below may turn this into an error (a retry
+  // would send it twice). A failed step is logged without any secret.
+  await afterSend(log, "ensureInSent", () =>
+    ensureInSent(admin, accountId, emailId, draftsId, sentId),
+  );
+  await afterSend(log, "destroyDraft", () =>
+    destroyEmails(admin, accountId, input.draftId ? [input.draftId] : []),
+  );
+  if (input.reply) {
+    const reply = input.reply;
+    await afterSend(log, "markAnswered", () =>
+      markAnswered(admin, accountId, reply),
+    );
+  }
   return { id: emailId, submissionId };
+}
+
+/** A post-send step that must never fail the send: its error is logged (class only, no message text, no secret). */
+async function afterSend(log: SendLog, step: string, run: () => Promise<void>) {
+  try {
+    await run();
+  } catch (error) {
+    log.error(
+      { step, kind: error instanceof Error ? error.name : "unknown" },
+      "post-send step failed; the message was sent",
+    );
+  }
 }
 
 /** The server applies `onSuccessUpdateEmail`; if it did not, do it here so Sent always holds the copy. */

@@ -15,7 +15,14 @@ export type MailAccountSeed = {
   emails: Email[];
   blobs?: Record<
     string,
-    { type: string; body: string; status?: number; bytes?: Buffer }
+    {
+      type: string;
+      body: string;
+      /** Binary content (base64); wins over `body`. */
+      base64?: string;
+      bytes?: Buffer;
+      status?: number;
+    }
   >;
   /** JMAP identities (`Identity/get`): the addresses the account may send from. */
   identities?: Json[];
@@ -196,7 +203,13 @@ export async function startFakeMailServer(
   const submissionFailures: string[] = [];
   const uploadsByAccount = new Map<string, number>();
 
+  /** Methods that fail (a JMAP method error) once a submission has gone through. */
+  const failAfterSubmission = new Set<string>();
+
   function call(method: string, args: Json): [string, Json] {
+    if (submissions.length > 0 && failAfterSubmission.has(method)) {
+      return ["error", { type: "serverFail", description: "injected" }];
+    }
     const account = accounts[args.accountId as string];
     if (!account) return ["error", { type: "accountNotFound" }];
     if (method === "Mailbox/get") {
@@ -384,6 +397,21 @@ export async function startFakeMailServer(
           created,
           notCreated,
         },
+      ];
+    }
+    if (method === "Thread/get") {
+      const list: Json[] = [];
+      const notFound: string[] = [];
+      for (const id of args.ids as string[]) {
+        const emailIds = account.emails
+          .filter((e) => e.threadId === id)
+          .map((e) => e.id);
+        if (emailIds.length === 0) notFound.push(id);
+        else list.push({ id, emailIds });
+      }
+      return [
+        method,
+        { accountId: args.accountId, state: "t1", list, notFound },
       ];
     }
     if (method === "Email/set") {
@@ -575,7 +603,9 @@ export async function startFakeMailServer(
           "content-type": type ?? "application/json",
         });
         res.end(
-          typeof payload === "string" ? payload : JSON.stringify(payload),
+          typeof payload === "string" || Buffer.isBuffer(payload)
+            ? payload
+            : JSON.stringify(payload),
         );
       };
       const fault = faults.shift();
@@ -640,7 +670,13 @@ export async function startFakeMailServer(
           res.writeHead(200, { "content-type": blob.type });
           return res.end(blob.bytes);
         }
-        return send(200, blob.body, blob.type);
+        return send(
+          200,
+          blob.base64 !== undefined
+            ? Buffer.from(blob.base64, "base64")
+            : blob.body,
+          blob.type,
+        );
       }
       return send(404, {});
     });
@@ -675,6 +711,10 @@ export async function startFakeMailServer(
     },
     get uploads() {
       return uploadsByAccount;
+    },
+    /** After the first submission, answer these methods with a method error. */
+    failAfterSubmission(...methods: string[]) {
+      for (const method of methods) failAfterSubmission.add(method);
     },
     fail(...statuses: number[]) {
       faults.push(...statuses);

@@ -400,6 +400,21 @@ export const frenchCrmMessages = {
       error: "Agenda indisponible",
       no_account: "Aucun agenda accessible",
     },
+    mail_reader: {
+      loading: "Chargement du message…",
+      error: "Impossible d'afficher ce message.",
+      no_subject: "(sans objet)",
+      from: "De",
+      to: "À",
+      cc: "Cc",
+      images_blocked:
+        "%{smart_count} image distante bloquée. |||| %{smart_count} images distantes bloquées.",
+      show_images: "Afficher les images",
+      frame_title: "Contenu du message",
+      attachments: "Pièces jointes",
+      thread:
+        "Conversation de %{smart_count} message |||| Conversation de %{smart_count} messages",
+    },
     mail: {
       nav: "Messagerie",
       mailbox_switch: {
@@ -777,6 +792,41 @@ export const frenchCrmMessages = {
       title: "Profil",
       updated: "Votre profil a été mis à jour",
       update_error: "Une erreur s'est produite. Veuillez réessayer",
+    },
+    ics_feed: {
+      title: "Abonnement à l'agenda",
+      intro:
+        "Affichez vos rendez-vous dans Google Agenda grâce à un lien en lecture seule. Toute personne qui possède ce lien peut lire vos rendez-vous : gardez-le pour vous et révoquez-le s'il fuite.",
+      create: "Créer le lien d'abonnement",
+      replace: "Créer un nouveau lien",
+      revoke: "Révoquer le lien",
+      link_title: "Votre lien d'abonnement",
+      copy: "Copier",
+      copied: "Copié",
+      copy_failed:
+        "La copie a échoué. Sélectionnez le lien et copiez-le à la main.",
+      link_notice:
+        "Copiez-le maintenant : il ne sera plus affiché. Un nouveau lien annule celui-ci.",
+      link_warning:
+        "Toute personne qui a ce lien voit tout votre agenda, y compris les rendez-vous privés. Ne le partagez pas.",
+      error: "La requête a échoué. Réessayez.",
+      active_since: "Un lien est actif, créé le %{date}.",
+      last_read: "Dernière lecture le %{date}.",
+      inactive: "Aucun lien actif.",
+      guide: {
+        title: "S'abonner depuis Google Agenda",
+        step_open: "Ouvrez Google Agenda sur un ordinateur.",
+        step_add:
+          "À côté de Autres agendas, cliquez sur le bouton +, puis sur À partir de l'URL.",
+        step_paste: "Collez le lien d'abonnement que vous avez copié ici.",
+        step_confirm: "Cliquez sur Ajouter l'agenda.",
+        note_read_only:
+          "L'agenda est en lecture seule dans Google : modifiez vos rendez-vous dans le CRM.",
+        note_delay:
+          "Google actualise un agenda auquel on s'abonne toutes les quelques heures, parfois jusqu'à un jour. Un nouveau rendez-vous n'apparaît pas tout de suite.",
+        note_phone:
+          "L'application Google Agenda d'un téléphone n'ajoute pas d'agenda à partir d'une URL : faites-le sur un ordinateur, il s'affichera ensuite sur le téléphone.",
+      },
     },
     phones: {
       title: "Mes appareils",

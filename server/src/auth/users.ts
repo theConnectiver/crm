@@ -10,11 +10,26 @@ export type User = {
 };
 
 export function findUserByEmail(db: Db, email: string): User | undefined {
+  return findUser(db, "email", email.trim().toLowerCase());
+}
+
+export function findUserByAccountId(
+  db: Db,
+  accountId: string,
+): User | undefined {
+  return findUser(db, "stalwart_account_id", accountId);
+}
+
+function findUser(
+  db: Db,
+  column: "email" | "stalwart_account_id",
+  value: string,
+): User | undefined {
   const row = db
     .prepare(
-      "select stalwart_account_id, email, role, disabled_at from users where email = ?",
+      `select stalwart_account_id, email, role, disabled_at from users where ${column} = ?`,
     )
-    .get(email.trim().toLowerCase()) as
+    .get(value) as
     | {
         stalwart_account_id: string;
         email: string;

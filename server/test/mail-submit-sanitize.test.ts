@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  MAX_MARKUP_OPENERS,
   htmlToText,
   sanitizeHtml,
   textToHtml,
@@ -57,6 +58,38 @@ describe("outgoing HTML allow-list", () => {
     );
     expect(sanitizeHtml("</div>text</b>")).toBe("text");
     expect(sanitizeHtml("<!-- hidden --><b>x</b><!-- open")).toBe("<b>x</b>");
+  });
+
+  it("keeps entities as the composer produces them, without double escaping", () => {
+    const out = sanitizeHtml("<p>a&nbsp;b &amp; c &lt;x&gt; d</p>");
+    expect(out).not.toContain("&amp;nbsp;");
+    expect(out).not.toContain("&amp;amp;");
+    expect(out).not.toContain("&amp;lt;");
+    expect(out).toBe("<p>a\u00a0b &amp; c &lt;x&gt; d</p>");
+    // Applying it twice changes nothing (a draft is sanitized again when reopened).
+    expect(sanitizeHtml(out)).toBe(out);
+    expect(htmlToText(out)).toBe("a b & c <x> d");
+  });
+
+  it("handles pathological input in one pass: unclosed tags, quotes, deep nesting", () => {
+    const hostile = [
+      '<a "'.repeat(100_000),
+      '<a href="'.repeat(50_000),
+      "<".repeat(400_000),
+      "<!--".repeat(100_000),
+      "<script>".repeat(100_000),
+      "<div>".repeat(100_000),
+    ];
+    for (const input of hostile) {
+      const out = sanitizeHtml(input);
+      expect(out).not.toMatch(/<a[ >]/);
+      expect(out).not.toContain("<script");
+      // Markup is capped: the output cannot grow past a small multiple of the cap.
+      expect(out.length).toBeLessThan(MAX_MARKUP_OPENERS * 40);
+      expect((out.match(/<div>/g) ?? []).length).toBeLessThanOrEqual(
+        MAX_MARKUP_OPENERS,
+      );
+    }
   });
 
   it("keeps the signature class only on a div", () => {
