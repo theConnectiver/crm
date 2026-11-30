@@ -2,8 +2,8 @@ import { useState } from "react";
 import { useTranslate } from "ra-core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 
+import { TextField, SelectField } from "./serverUi";
 import { useAdminApi, type AdminDomain } from "./adminApi";
 
 const messageOf = (error: unknown) =>
@@ -98,18 +98,17 @@ export const DkimPanel = ({ domain }: { domain: AdminDomain }) => {
       >
         <label className="flex flex-col gap-1 text-sm">
           {translate("crm.admin.dkim.algorithm")}
-          <select
-            className="h-9 rounded-md border bg-transparent px-2 text-sm"
+          <SelectField
             value={algorithm}
             onChange={(e) => setAlgorithm(e.target.value as "rsa" | "ed25519")}
           >
             <option value="rsa">RSA</option>
             <option value="ed25519">Ed25519</option>
-          </select>
+          </SelectField>
         </label>
         <label className="flex flex-col gap-1 text-sm">
           {translate("crm.admin.dkim.selector")}
-          <Input
+          <TextField
             value={selector}
             placeholder={translate("crm.admin.dkim.selector_placeholder")}
             onChange={(e) => setSelector(e.target.value)}
