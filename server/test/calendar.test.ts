@@ -205,6 +205,109 @@ describe("calendar client: events of an account", () => {
   });
 });
 
+describe("calendar client: ownership on the server", () => {
+  it("refuses (422) a calendar of another account, on create and on move, and stores nothing", async () => {
+    const { app, a, server } = await setup();
+    const created = await app.inject({
+      method: "POST",
+      url: `${base("acc-a")}/events`,
+      headers: a.headers,
+      payload: meeting,
+    });
+    const id = created.json().id;
+    const foreign = await app.inject({
+      method: "POST",
+      url: `${base("acc-a")}/events`,
+      headers: a.headers,
+      payload: { ...meeting, calendarId: "acc-b-cal" },
+    });
+    expect(foreign.statusCode).toBe(422);
+    const move = await app.inject({
+      method: "PATCH",
+      url: `${base("acc-a")}/events/${id}`,
+      headers: a.headers,
+      payload: { calendarId: "acc-b-cal" },
+    });
+    expect(move.statusCode).toBe(422);
+    expect(server.events("acc-a")).toHaveLength(1);
+    expect(server.events("acc-a")[0]!.calendarIds).toEqual({
+      "acc-a-cal": true,
+    });
+    expect(server.events("acc-b")).toEqual([]);
+  });
+
+  it("answers 404 for an event of another account, on read, update and delete", async () => {
+    const { app, a, server } = await setup();
+    const id = server.seed("acc-b", {
+      title: "B's event",
+      start: "2026-12-01T09:00:00",
+      calendarIds: { "acc-b-cal": true },
+    });
+    const url = `${base("acc-a")}/events/${id}`;
+    expect((await app.inject({ url, headers: a.headers })).statusCode).toBe(
+      404,
+    );
+    const patch = await app.inject({
+      method: "PATCH",
+      url,
+      headers: a.headers,
+      payload: { title: "hijacked" },
+    });
+    expect(patch.statusCode).toBe(404);
+    const del = await app.inject({
+      method: "DELETE",
+      url,
+      headers: a.headers,
+    });
+    expect(del.statusCode).toBe(404);
+    expect(server.events("acc-b")).toMatchObject([{ title: "B's event" }]);
+  });
+});
+
+describe("calendar client: bounds", () => {
+  it("refuses (400) too many or too large locations and recurrence rules", async () => {
+    const { app, a } = await setup();
+    const post = (extra: object) =>
+      app.inject({
+        method: "POST",
+        url: `${base("acc-a")}/events`,
+        headers: a.headers,
+        payload: { ...meeting, ...extra },
+      });
+    const many = Object.fromEntries(
+      Array.from({ length: 21 }, (_, i) => [`l${i}`, { name: "x" }]),
+    );
+    const fat = { l1: { name: "x".repeat(9000) } };
+    const rules = Array.from({ length: 21 }, () => ({ frequency: "daily" }));
+    const fatRules = [{ frequency: "daily", note: "x".repeat(9000) }];
+    for (const extra of [
+      { locations: many },
+      { locations: fat },
+      { recurrenceRules: rules },
+      { recurrenceRules: fatRules },
+    ]) {
+      expect(
+        (await post(extra)).statusCode,
+        JSON.stringify(extra).slice(0, 40),
+      ).toBe(400);
+    }
+    const ok = await post({
+      locations: { l1: { name: "Room" } },
+      recurrenceRules: [{ frequency: "daily" }],
+    });
+    expect(ok.statusCode).toBe(201);
+  });
+
+  it("refuses (400) a range whose from is after its to", async () => {
+    const { app, a } = await setup();
+    const res = await app.inject({
+      url: `${base("acc-a")}/events?from=2026-12-02T00:00:00Z&to=2026-12-01T00:00:00Z`,
+      headers: a.headers,
+    });
+    expect(res.statusCode).toBe(400);
+  });
+});
+
 describe("calendar client: whose calendar", () => {
   it("lets the super-admin read and write the calendar of any account", async () => {
     const { app, root, server } = await setup();

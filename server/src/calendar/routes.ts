@@ -10,6 +10,7 @@ import {
   toAdminErrorEnvelope,
 } from "../stalwart/admin/index.ts";
 import {
+  calendarExists,
   createEvent,
   deleteEvent,
   getEvent,
@@ -54,6 +55,13 @@ const duration = z
   .describe("ISO 8601 duration, e.g. PT1H");
 const free = z.record(z.string(), z.unknown());
 
+// Free-form JSCalendar parts are bounded: entries and serialized size.
+const MAX_ENTRIES = 20;
+const MAX_BYTES = 8 * 1024;
+const small = (value: unknown) =>
+  Buffer.byteLength(JSON.stringify(value)) <= MAX_BYTES;
+const tooBig = `At most ${MAX_ENTRIES} entries and ${MAX_BYTES} bytes`;
+
 // An event without participants: CA1 stores events, it sends no invitation
 // (JMAP does not on Stalwart 1.2.1; appointments are CA4). Unknown keys,
 // `participants` included, are refused.
@@ -64,8 +72,14 @@ const fields = {
   timeZone: z.string().min(1).max(100).nullable(),
   showWithoutTime: z.boolean(),
   description: z.string().max(20_000).nullable(),
-  locations: z.record(z.string(), free).nullable(),
-  recurrenceRules: z.array(free).nullable(),
+  locations: z
+    .record(z.string(), free)
+    .refine((v) => Object.keys(v).length <= MAX_ENTRIES && small(v), tooBig)
+    .nullable(),
+  recurrenceRules: z
+    .array(free)
+    .refine((v) => v.length <= MAX_ENTRIES && small(v), tooBig)
+    .nullable(),
   status: z.enum(["confirmed", "tentative", "cancelled"]),
   privacy: z.enum(["public", "private", "secret"]),
   freeBusyStatus: z.enum(["free", "busy"]),
@@ -128,6 +142,17 @@ function fail(request: FastifyRequest, error: unknown): never {
   if (httpStatus === 422) throw new HttpError(422, message);
   request.log.warn({ code }, "calendar call failed");
   throw new HttpError(httpStatus, `The calendar is unavailable (${code}).`);
+}
+
+/** The calendar must belong to the account of the URL, else 422. */
+async function requireCalendar(
+  request: FastifyRequest<{ Params: { accountId: string } }>,
+  calendarId: string,
+  admin: ReturnType<typeof stalwartAs>,
+): Promise<void> {
+  if (!(await calendarExists(admin, request.params.accountId, calendarId))) {
+    throw new HttpError(422, "This calendar does not belong to the account.");
+  }
 }
 
 /**
@@ -211,6 +236,13 @@ export async function calendarRoutes(
     },
     async (request) => {
       const { calendarId, from, to, position, limit } = request.query;
+      if (
+        from !== undefined &&
+        to !== undefined &&
+        Date.parse(from) > Date.parse(to)
+      ) {
+        throw new HttpError(400, "`from` must not be after `to`.");
+      }
       try {
         return await listEvents(admin(request), request.params.accountId, {
           calendarId,
@@ -264,6 +296,7 @@ export async function calendarRoutes(
     async (request, reply) => {
       const { calendarId, ...rest } = request.body;
       try {
+        await requireCalendar(request, calendarId, admin(request));
         const created = await createEvent(
           admin(request),
           request.params.accountId,
@@ -294,6 +327,9 @@ export async function calendarRoutes(
           ? rest
           : { ...rest, calendarIds: { [calendarId]: true } };
       try {
+        if (calendarId !== undefined) {
+          await requireCalendar(request, calendarId, admin(request));
+        }
         const changed = await updateEvent(
           admin(request),
           request.params.accountId,

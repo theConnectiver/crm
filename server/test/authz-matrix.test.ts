@@ -259,6 +259,75 @@ describe("authorization matrix: calendar (CA1)", () => {
     expect(server.requests).toEqual([]);
   });
 
+  it("answers 403 to A when B's account id is disguised: other case, percent-encoded, in the query", async () => {
+    cal = await makeCalendarApp();
+    const { app, a, server } = cal;
+    for (const url of [
+      "/api/calendar/accounts/ACC-B/calendars",
+      "/api/calendar/accounts/Acc-B/events",
+      "/api/calendar/accounts/acc%2Db/calendars",
+      "/api/calendar/accounts/acc%2dB/events",
+      "/api/calendar/accounts/%61cc-b/calendars",
+      "/api/calendar/accounts/acc-b%20/calendars",
+      "/api/calendar/accounts/acc-b/events?accountId=acc-a",
+      "/api/calendar/accounts/acc-b/calendars?accountId=acc-a",
+    ]) {
+      const res = await app.inject({ url, headers: a.headers });
+      expect(res.statusCode, url).toBe(403);
+    }
+    expect(server.requests).toEqual([]);
+  });
+
+  it("ignores an accountId in the query: the account is the one of the URL", async () => {
+    cal = await makeCalendarApp();
+    const { app, a, server } = cal;
+    server.seed("acc-b", {
+      title: "B's secret",
+      start: "2026-12-01T09:00:00",
+      calendarIds: { "acc-b-cal": true },
+    });
+    const res = await app.inject({
+      url: "/api/calendar/accounts/acc-a/events?accountId=acc-b",
+      headers: a.headers,
+    });
+    expect(res.statusCode).toBe(200);
+    expect(res.json().events).toEqual([]);
+  });
+
+  it("answers 400 to an accountId in the body, and 403 when the URL is B's", async () => {
+    cal = await makeCalendarApp();
+    const { app, a, server } = cal;
+    const payload = {
+      calendarId: "acc-a-cal",
+      title: "Probe",
+      start: "2026-12-01T09:00:00",
+      accountId: "acc-b",
+    };
+    const own = await app.inject({
+      method: "POST",
+      url: "/api/calendar/accounts/acc-a/events",
+      headers: a.headers,
+      payload,
+    });
+    expect(own.statusCode).toBe(400);
+    const patch = await app.inject({
+      method: "PATCH",
+      url: "/api/calendar/accounts/acc-a/events/ev1",
+      headers: a.headers,
+      payload: { accountId: "acc-b" },
+    });
+    expect(patch.statusCode).toBe(400);
+    const other = await app.inject({
+      method: "POST",
+      url: "/api/calendar/accounts/acc-b/events",
+      headers: a.headers,
+      payload,
+    });
+    expect(other.statusCode).toBe(403);
+    expect(server.requests).toEqual([]);
+    expect(server.events("acc-b")).toEqual([]);
+  });
+
   it("answers 403 to a user whose account is unknown to the CRM", async () => {
     cal = await makeCalendarApp();
     const { app } = cal;

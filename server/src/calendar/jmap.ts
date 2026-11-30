@@ -57,6 +57,21 @@ export async function listCalendars(
   return withId(objects(answer, "Calendar"), "Calendar");
 }
 
+/** True when the calendar exists in this account (`Calendar/get` on it). */
+export async function calendarExists(
+  admin: StalwartAdminClient,
+  accountId: string,
+  calendarId: string,
+): Promise<boolean> {
+  const answer = await admin.calendars("Calendar/get", {
+    accountId,
+    ids: [calendarId],
+  });
+  return withId(objects(answer, "Calendar"), "Calendar").some(
+    (c) => c.id === calendarId,
+  );
+}
+
 export type EventQuery = {
   calendarId?: string;
   /** UTC date-time: events that end after it. */
