@@ -2,6 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslate } from "ra-core";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { paneControlFocus } from "../paneFocus";
 import { IdentityPicker } from "../identities/IdentityPicker";
 import { useIdentities } from "../identities/useIdentities";
 import { AttachmentList } from "./AttachmentList";
@@ -288,7 +289,12 @@ const ComposerForm = ({
         <p role="status" className="text-sm">
           {translate("crm.mail_compose.sent")}
         </p>
-        <Button type="button" variant="ghost" onClick={onClose}>
+        <Button
+          type="button"
+          variant="ghost"
+          className={paneControlFocus}
+          onClick={onClose}
+        >
           {translate("crm.mail_compose.close")}
         </Button>
       </div>
@@ -342,6 +348,7 @@ const ComposerForm = ({
               type="button"
               variant="ghost"
               size="xs"
+              className={paneControlFocus}
               onClick={() => setShowCc(true)}
             >
               {translate("crm.mail_compose.show_cc")}
@@ -352,6 +359,7 @@ const ComposerForm = ({
               type="button"
               variant="ghost"
               size="xs"
+              className={paneControlFocus}
               onClick={() => setShowBcc(true)}
             >
               {translate("crm.mail_compose.show_bcc")}
@@ -394,10 +402,19 @@ const ComposerForm = ({
             : translate(`crm.mail_compose.draft.${status}`)}
         </p>
         <div className="flex gap-2">
-          <Button type="button" variant="ghost" onClick={() => void close()}>
+          <Button
+            type="button"
+            variant="ghost"
+            className={paneControlFocus}
+            onClick={() => void close()}
+          >
             {translate("crm.mail_compose.close")}
           </Button>
-          <Button type="submit" disabled={sending || uploading.length > 0}>
+          <Button
+            type="submit"
+            className={paneControlFocus}
+            disabled={sending || uploading.length > 0}
+          >
             {translate(
               sending ? "crm.mail_compose.sending" : "crm.mail_compose.send",
             )}

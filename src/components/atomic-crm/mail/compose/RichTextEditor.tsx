@@ -10,6 +10,7 @@ import {
 import { useTranslate } from "ra-core";
 import { useEffect, useRef, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
+import { paneControlFocus } from "../paneFocus";
 
 const COMMANDS = [
   { key: "bold", command: "bold", icon: <Bold /> },
@@ -109,6 +110,7 @@ export const RichTextEditor = ({
               type="button"
               variant="ghost"
               size="icon-sm"
+              className={paneControlFocus}
               aria-label={label}
               title={label}
               // Keep the selection in the text while the button is pressed.

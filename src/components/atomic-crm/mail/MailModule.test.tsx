@@ -156,6 +156,18 @@ const threadedReader = (): ReaderApi => ({
   }),
 });
 
+// Ring width classes on any control inside the pane. The pane carries the one
+// focus outline, so a control may only zero its ring (`focus-visible:ring-0`).
+function visibleRingTokens(pane: Element): string[] {
+  return [...pane.querySelectorAll("*")].flatMap((el) =>
+    [...el.classList].filter(
+      (token) =>
+        /^focus-visible:ring(-\d+)?$/.test(token) &&
+        token !== "focus-visible:ring-0",
+    ),
+  );
+}
+
 function fakeCompose() {
   const drafts: DraftView[] = [];
   const sends: ComposeBody[] = [];
@@ -618,11 +630,33 @@ describe("Mail module", () => {
     it("keeps one focus outline in the detail pane, on the pane, for a thread and for the composer", async () => {
       const nestedRing =
         '[class*="focus-within:ring"], input[class*="focus-visible:ring"]';
+      const base = fakeCompose().api;
+      // Two identities, so the sender picker renders as a Select trigger.
+      const composeApi: ComposeApi = {
+        ...base,
+        identities: async (accountId) => ({
+          ...(await base.identities(accountId)),
+          identities: [
+            {
+              id: "i1",
+              name: "Me",
+              email: "me@example.test",
+              signatureHtml: "",
+            },
+            {
+              id: "i2",
+              name: "Team",
+              email: "team@example.test",
+              signatureHtml: "",
+            },
+          ],
+        }),
+      };
       const screen = await render(
         <Module
           api={inbox()}
           readerApi={threadedReader()}
-          composeApi={fakeCompose().api}
+          composeApi={composeApi}
         />,
       );
       await page.getByRole("button", { name: "Quote", exact: true }).click();
@@ -634,12 +668,17 @@ describe("Mail module", () => {
         .element();
       await expect.element(screen.getByText("Thread preview m0")).toBeVisible();
       expect(pane.querySelectorAll(nestedRing)).toHaveLength(0);
+      expect(visibleRingTokens(pane)).toEqual([]);
 
       await page.getByRole("button", { name: "Reply", exact: true }).click();
       await expect
         .element(screen.getByRole("textbox", { name: "Subject" }))
         .toBeVisible();
+      await expect
+        .element(page.getByRole("combobox", { name: "From" }))
+        .toBeVisible();
       expect(pane.querySelectorAll(nestedRing)).toHaveLength(0);
+      expect(visibleRingTokens(pane)).toEqual([]);
     });
   });
 });
