@@ -74,38 +74,32 @@ export const LogPanel = ({ api, keys, version }: Props) => {
       )}
       {rows?.length === 0 && <EmptyState>{t("log_empty")}</EmptyState>}
       {rows && rows.length > 0 && (
-        <div className="overflow-x-auto">
-          <table className="w-full text-[13px]">
-            <thead>
-              <tr className="text-left text-xs font-semibold text-muted-foreground">
-                {["log_time", "log_key", "log_action", "log_target"].map(
-                  (head) => (
-                    <th
-                      key={head}
-                      scope="col"
-                      className="px-3 py-2 whitespace-nowrap"
-                    >
-                      {t(head)}
-                    </th>
-                  ),
-                )}
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row) => (
-                <tr key={row.id} className="border-b">
-                  <td className="px-3 py-2.5 text-muted-foreground whitespace-nowrap">
-                    {when(row.at)}
-                  </td>
-                  <td className="px-3 py-2.5">{nameOf(row.keyId)}</td>
-                  <td className="px-3 py-2.5">{action(row.action)}</td>
-                  <td className="px-3 py-2.5 font-mono text-[12.5px]">
-                    {row.entity} #{row.recordId}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div>
+          <div
+            aria-hidden
+            className="hidden md:grid grid-cols-[11rem_12rem_9rem_1fr] gap-x-3 px-1 py-2 text-xs font-semibold text-muted-foreground"
+          >
+            {["log_time", "log_key", "log_action", "log_target"].map((head) => (
+              <span key={head}>{t(head)}</span>
+            ))}
+          </div>
+          <ul>
+            {rows.map((row) => (
+              <li
+                key={row.id}
+                className="grid grid-cols-1 gap-y-0.5 border-b px-1 py-2.5 text-[13px] md:grid-cols-[11rem_12rem_9rem_1fr] md:gap-x-3"
+              >
+                <span className="text-muted-foreground">{when(row.at)}</span>
+                <span className="font-medium md:font-normal">
+                  {nameOf(row.keyId)}
+                </span>
+                <span>{action(row.action)}</span>
+                <span className="font-mono text-[12.5px] break-all">
+                  {row.entity} #{row.recordId}
+                </span>
+              </li>
+            ))}
+          </ul>
         </div>
       )}
     </div>

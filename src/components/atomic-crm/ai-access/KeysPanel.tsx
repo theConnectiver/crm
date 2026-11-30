@@ -123,13 +123,19 @@ export const KeysPanel = ({ api, info, keys, act }: Props) => {
         <h2 className="text-base font-semibold">{t("new_key")}</h2>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="key-name">{t("key_name")}</Label>
-          <Input
-            id="key-name"
-            value={name}
-            maxLength={80}
-            placeholder={t("key_placeholder")}
-            onChange={(e) => setName(e.target.value)}
-          />
+          <div
+            data-testid="key-name-field"
+            className="rounded-md border border-input outline-0 focus-within:outline-2 focus-within:outline-ring"
+          >
+            <Input
+              id="key-name"
+              value={name}
+              maxLength={80}
+              placeholder={t("key_placeholder")}
+              className="h-10 border-0 bg-transparent px-3 outline-0 focus-visible:outline-0"
+              onChange={(e) => setName(e.target.value)}
+            />
+          </div>
         </div>
         <fieldset className="flex flex-col">
           <legend className="text-xs font-semibold">{t("rights")}</legend>

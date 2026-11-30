@@ -139,4 +139,16 @@ describe("AI access screen", () => {
     await expect.element(screen.getByText("Creation")).toBeVisible();
     await expect.element(screen.getByText("api_tokens #1")).toBeVisible();
   });
+
+  it("carries the focus outline on the name field container, not on the input", async () => {
+    const screen = await renderScreen(memoryApi().api);
+
+    await page.getByLabelText("Name").click();
+
+    const field = screen.getByTestId("key-name-field").element();
+    const input = field.querySelector("input")!;
+    expect(getComputedStyle(field).outlineStyle).not.toBe("none");
+    expect(getComputedStyle(field).outlineWidth).toBe("2px");
+    expect(getComputedStyle(input).outlineWidth).toBe("0px");
+  });
 });

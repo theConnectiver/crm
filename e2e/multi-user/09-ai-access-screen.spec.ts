@@ -35,7 +35,21 @@ test.afterAll(async () => {
   await context.close();
 });
 
-test("the page never shows a broken API address", async () => {
+test("the page never shows a broken API address, and loads clean", async () => {
+  const problems: string[] = [];
+  page.on(
+    "console",
+    (m) => m.type() === "error" && problems.push(`console: ${m.text()}`),
+  );
+  page.on(
+    "response",
+    (r) => r.status() >= 400 && problems.push(`${r.status()} ${r.url()}`),
+  );
+  await page.addInitScript(() =>
+    document.addEventListener("securitypolicyviolation", (e) =>
+      console.error(`csp: ${e.violatedDirective} ${e.blockedURI}`),
+    ),
+  );
   await page.goto("/#/ai-access");
   await expect(
     page.getByRole("heading", { name: "Accès IA", level: 1 }),
@@ -44,6 +58,8 @@ test("the page never shows a broken API address", async () => {
   const text = (await page.locator("body").textContent()) ?? "";
   expect(text).not.toContain("undefined");
   expect(text).not.toContain("functions/v1/mcp");
+  await page.waitForLoadState("networkidle");
+  expect(problems).toEqual([]);
 });
 
 test("the secret is shown once, the key's actions reach the log, then it is revoked", async () => {
@@ -71,10 +87,8 @@ test("the secret is shown once, the key's actions reach the log, then it is revo
 
   await page.getByRole("tab", { name: "Journal" }).click();
   await page.getByLabel("Clé de test").check();
-  await expect(page.getByRole("cell", { name: "Création" })).toHaveCount(2);
-  await expect(
-    page.getByRole("cell", { name: /^companies #\d+$/ }),
-  ).toBeVisible();
+  await expect(page.getByText("Création", { exact: true })).toHaveCount(2);
+  await expect(page.getByText(/^companies #\d+$/)).toBeVisible();
 
   await page.getByRole("tab", { name: "Clés" }).click();
   await page.getByRole("button", { name: "Révoquer Clé de test" }).click();
