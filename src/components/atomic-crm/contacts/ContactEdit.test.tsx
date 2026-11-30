@@ -107,6 +107,25 @@ describe("ContactEdit", () => {
       );
     });
 
+    it("shows an error and no success message when Stalwart refuses the save", async () => {
+      const updateMock = vi
+        .fn()
+        .mockRejectedValue(new Error("Stalwart is unavailable (unreachable)."));
+      const screen = await render(
+        <ContactEditBasic dataProvider={{ update: updateMock }} />,
+      );
+      const emailInput = screen.getByPlaceholder("Email");
+      await expect.element(emailInput).toBeInTheDocument();
+      await emailInput.fill("ada@example.com");
+
+      await screen.getByRole("button", { name: /^save$/i }).click();
+
+      await expect
+        .element(screen.getByText("Stalwart is unavailable (unreachable)."))
+        .toBeVisible();
+      expect(screen.getByText("Element updated").query()).toBeNull();
+    });
+
     it("preserves existing email and phone entries on edit", async () => {
       const updateMock = vi.fn().mockResolvedValue({ data: {} });
       const screen = await render(
