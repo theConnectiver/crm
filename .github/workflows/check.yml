@@ -67,6 +67,8 @@ jobs:
       SESSION_SECRET: ci-only-session-secret-0123456789abcdef
       OIDC_ADMIN_SUB: ci-admin-sub
       OIDC_REDIRECT_URI: https://crm.example.test/auth/callback
+      # Same default as the external network name in compose.yml.
+      STALWART_NETWORK: compose-program-online-driver-noyjjt_stal-net
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -91,6 +93,9 @@ jobs:
           test "$uid" != "0"
           test "$(docker image inspect --format '{{.Config.User}}' crm:ci)" = "node"
       - run: docker compose config --quiet
+      # compose.yml joins the external Stalwart network; the runner has none, so create an empty stand-in.
+      - name: Create the external Stalwart network stand-in
+        run: docker network inspect "$STALWART_NETWORK" >/dev/null 2>&1 || docker network create "$STALWART_NETWORK"
       - name: Start the stack
         run: docker compose up --detach --wait --wait-timeout 90
       - name: Smoke test
