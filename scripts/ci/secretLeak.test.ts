@@ -147,12 +147,13 @@ describe("secrets planted in the server environment", () => {
     });
 
     const urls: string[] = [];
-    const headers: Record<string, string | string[] | undefined>[] = [];
+    const headers: Record<string, string | string[] | number | undefined>[] =
+      [];
     const bodies: string[] = [];
     const call = async (opts: {
       method: "GET" | "POST";
       url: string;
-      payload?: object;
+      payload?: object | string;
     }) => {
       const res = await app.inject(opts);
       urls.push(opts.url);

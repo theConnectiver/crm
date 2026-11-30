@@ -6,10 +6,12 @@
 
 import { randomBytes } from "node:crypto";
 
+type HeaderValue = string | string[] | number | undefined;
+
 export type Surfaces = {
   logs: readonly string[];
   urls: readonly string[];
-  headers: readonly Readonly<Record<string, string | string[] | undefined>>[];
+  headers: readonly Readonly<Record<string, HeaderValue>>[];
   bodies: readonly string[];
 };
 
@@ -84,7 +86,7 @@ export function describeLeaks(leaks: readonly Leak[]): string {
 export function emptySurfaces(): {
   logs: string[];
   urls: string[];
-  headers: Record<string, string | string[] | undefined>[];
+  headers: Record<string, HeaderValue>[];
   bodies: string[];
 } {
   return { logs: [], urls: [], headers: [], bodies: [] };
