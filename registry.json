@@ -396,6 +396,14 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/providers/commons/messages/shell.fr.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/providers/commons/messages/shell.en.ts",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/providers/commons/messages/index.ts",
           "type": "registry:component"
         },
@@ -405,6 +413,14 @@
         },
         {
           "path": "src/components/atomic-crm/providers/commons/messages/common.en.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/providers/commons/messages/addressbook.fr.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/providers/commons/messages/addressbook.en.ts",
           "type": "registry:component"
         },
         {
@@ -736,7 +752,27 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/layout/withShellMessages.tsx",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/layout/useRefreshData.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/layout/primaryAction.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/layout/paletteDestinations.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/layout/navModel.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/layout/accountIdentity.ts",
           "type": "registry:component"
         },
         {
@@ -744,15 +780,31 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/layout/TopBar.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/layout/TasksPage.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/layout/TagsPage.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/layout/Sidebar.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/layout/ScreenPlaceholder.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/layout/ResponsiveScreens.tsx",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/layout/PullToRefresh.tsx",
-          "type": "registry:component"
-        },
-        {
-          "path": "src/components/atomic-crm/layout/MobileNavigation.tsx",
-          "type": "registry:component"
-        },
-        {
-          "path": "src/components/atomic-crm/layout/MobileLayout.tsx",
           "type": "registry:component"
         },
         {
@@ -765,10 +817,6 @@
         },
         {
           "path": "src/components/atomic-crm/layout/Layout.tsx",
-          "type": "registry:component"
-        },
-        {
-          "path": "src/components/atomic-crm/layout/Header.tsx",
           "type": "registry:component"
         },
         {
@@ -928,7 +976,23 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/contactsModule/useUnknownSenders.ts",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/contactsModule/route.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/contactsModule/contactName.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/contactsModule/SendersList.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/contactsModule/FieldRow.tsx",
           "type": "registry:component"
         },
         {
@@ -937,6 +1001,14 @@
         },
         {
           "path": "src/components/atomic-crm/contactsModule/ContactsModule.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/contactsModule/ContactCard.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/contactsModule/Avatar.tsx",
           "type": "registry:component"
         },
         {
