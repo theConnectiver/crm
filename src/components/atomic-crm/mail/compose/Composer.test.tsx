@@ -222,6 +222,23 @@ describe("recipient suggestions", () => {
       .element(page.getByRole("alert"))
       .toHaveTextContent("« not an address » n'est pas une adresse valide.");
   });
+
+  it("refuses an address the server would refuse, inline, and does not add it", async () => {
+    const { api } = fakeApi();
+    await open(api);
+
+    await recipients().fill("ann..lee@acme.test");
+    await userEvent.keyboard("{Enter}");
+
+    await expect
+      .element(page.getByRole("alert"))
+      .toHaveTextContent(
+        "« ann..lee@acme.test » n'est pas une adresse valide.",
+      );
+    await expect
+      .element(page.getByRole("button", { name: "Retirer ann..lee@acme.test" }))
+      .not.toBeInTheDocument();
+  });
 });
 
 describe("reply and forward", () => {

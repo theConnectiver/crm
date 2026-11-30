@@ -24,6 +24,19 @@ describe("parseAddress", () => {
       expect(parseAddress(bad), bad).toBeNull();
     }
   });
+
+  it("refuses what the server refuses: consecutive dots, non-ASCII, quotes", () => {
+    for (const bad of [
+      "a..b@x.test",
+      "a.@x.test",
+      "a@x..test",
+      "josé@x.test",
+      "a@exämple.test",
+      '"ann lee"@x.test',
+    ]) {
+      expect(parseAddress(bad), bad).toBeNull();
+    }
+  });
 });
 
 describe("issueOf", () => {
