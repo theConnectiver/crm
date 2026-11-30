@@ -34,7 +34,7 @@ export const AttachmentList = ({
   const translate = useTranslate();
   const input = useRef<HTMLInputElement>(null);
   return (
-    <div className="flex flex-col gap-1.5">
+    <div className="flex flex-col gap-1.5 px-3 py-1">
       <div>
         <input
           ref={input}

@@ -1,161 +1,208 @@
+import { EllipsisVertical, Plus } from "lucide-react";
 import { useTranslate } from "ra-core";
-import { useId, useState } from "react";
+import { useState, type FormEvent } from "react";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Input } from "@/components/ui/input";
+import { paneControlFocus } from "../paneFocus";
+import { folderLabel } from "../folders/folderLabel";
 import type { MailApi, Mailbox } from "../mailbox-switch/mailApi";
+import type { FolderJob } from "./useFolderJob";
 
-const buttonClass =
-  "px-2 py-1 text-sm rounded hover:bg-muted disabled:opacity-50 outline-none focus-visible:underline";
+/** A dialog with one name field: the name of a new folder, or the new name of one. */
+const NameDialog = ({
+  title,
+  initial,
+  submitLabel,
+  busy,
+  onSubmit,
+  onClose,
+}: {
+  title: string;
+  initial: string;
+  submitLabel: string;
+  busy: boolean;
+  onSubmit: (name: string) => void;
+  onClose: () => void;
+}) => {
+  const translate = useTranslate();
+  const [name, setName] = useState(initial);
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    const trimmed = name.trim();
+    if (trimmed) onSubmit(trimmed);
+  };
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="max-w-sm">
+        <form onSubmit={submit} className="grid gap-4">
+          <DialogHeader>
+            <DialogTitle>{title}</DialogTitle>
+          </DialogHeader>
+          <label className="grid gap-1.5 text-sm font-medium">
+            {translate("crm.mail.folder_menu.name_label")}
+            <Input
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+            />
+          </label>
+          <DialogFooter>
+            <Button type="button" variant="ghost" onClick={onClose}>
+              {translate("crm.mail.folder_menu.cancel")}
+            </Button>
+            <Button type="submit" disabled={busy || name.trim() === ""}>
+              {submitLabel}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+};
 
-const messageOf = (error: unknown): string =>
-  error instanceof Error && error.message ? error.message : String(error);
+/** The "+" of the Dossiers heading: creates a folder at the top level. */
+export const NewFolderButton = ({
+  api,
+  accountId,
+  run,
+  busy,
+}: {
+  api: MailApi;
+  accountId: string;
+  run: FolderJob;
+  busy: boolean;
+}) => {
+  const translate = useTranslate();
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon-sm"
+        aria-label={translate("crm.mail.folder_admin.new")}
+        className={`max-md:size-11 ${paneControlFocus}`}
+        onClick={() => setOpen(true)}
+      >
+        <Plus aria-hidden="true" />
+      </Button>
+      {open ? (
+        <NameDialog
+          title={translate("crm.mail.folder_menu.new_title")}
+          initial=""
+          submitLabel={translate("crm.mail.folder_admin.create")}
+          busy={busy}
+          onClose={() => setOpen(false)}
+          onSubmit={(name) => {
+            setOpen(false);
+            void run(async () => {
+              await api.createFolder(accountId, { name, parentId: null });
+            });
+          }}
+        />
+      ) : null}
+    </>
+  );
+};
 
 /**
- * Folder management of the open mailbox: create, rename, subscribe, delete.
- * Each action runs at once. A refusal (for example Stalwart refusing to delete
- * a folder that still holds messages) is shown as it comes.
+ * The menu of one folder: rename, subscribe or not, delete. Each action runs at
+ * once, with no confirmation; a refusal is shown by the folder pane.
  */
-export const FolderAdmin = ({
+export const FolderMenu = ({
   api,
   accountId,
   folder,
-  onChanged,
+  run,
+  busy,
   onDeleted,
 }: {
   api: MailApi;
   accountId: string;
-  /** The folder open in the tree, if any. */
-  folder: Mailbox | undefined;
-  onChanged: () => void;
-  onDeleted: () => void;
+  folder: Mailbox;
+  run: FolderJob;
+  busy: boolean;
+  onDeleted: (id: string) => void;
 }) => {
   const translate = useTranslate();
-  const newId = useId();
-  const renameId = useId();
-  const [newName, setNewName] = useState("");
-  const [renameDraft, setRenameDraft] = useState<{
-    id: string;
-    name: string;
-  } | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-
-  const run = async (job: () => Promise<void>) => {
-    setBusy(true);
-    setError(null);
-    try {
-      await job();
-      onChanged();
-    } catch (e) {
-      setError(messageOf(e));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const renameValue =
-    renameDraft && renameDraft.id === folder?.id
-      ? renameDraft.name
-      : (folder?.name ?? "");
-
+  const [renaming, setRenaming] = useState(false);
+  const label = folderLabel(folder, translate);
   return (
-    <section
-      aria-label={translate("crm.mail.folder_admin.label")}
-      className="flex flex-col gap-3 p-3 border-t"
-    >
-      <form
-        className="flex flex-col gap-1"
-        onSubmit={(event) => {
-          event.preventDefault();
-          const name = newName.trim();
-          if (!name) return;
-          void run(async () => {
-            await api.createFolder(accountId, { name, parentId: null });
-            setNewName("");
-          });
-        }}
-      >
-        <label htmlFor={newId} className="text-sm font-medium">
-          {translate("crm.mail.folder_admin.new")}
-        </label>
-        <div className="flex gap-1">
-          <input
-            id={newId}
-            value={newName}
-            onChange={(event) => setNewName(event.target.value)}
-            className="min-w-0 grow bg-transparent text-sm outline-none"
-          />
-          <button
-            type="submit"
-            disabled={busy || newName.trim() === ""}
-            className={buttonClass}
-          >
-            {translate("crm.mail.folder_admin.create")}
-          </button>
-        </div>
-      </form>
-
-      {folder ? (
-        <>
-          <form
-            className="flex flex-col gap-1"
-            onSubmit={(event) => {
-              event.preventDefault();
-              const name = renameValue.trim();
-              if (!name || name === folder.name) return;
-              void run(() => api.updateFolder(accountId, folder.id, { name }));
-            }}
-          >
-            <label htmlFor={renameId} className="text-sm font-medium">
-              {translate("crm.mail.folder_admin.rename", { name: folder.name })}
-            </label>
-            <div className="flex gap-1">
-              <input
-                id={renameId}
-                value={renameValue}
-                onChange={(event) =>
-                  setRenameDraft({ id: folder.id, name: event.target.value })
-                }
-                className="min-w-0 grow bg-transparent text-sm outline-none"
-              />
-              <button type="submit" disabled={busy} className={buttonClass}>
-                {translate("crm.mail.folder_admin.rename_button")}
-              </button>
-            </div>
-          </form>
-          <label className="flex items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              checked={folder.isSubscribed}
-              disabled={busy}
-              onChange={(event) =>
-                void run(() =>
-                  api.updateFolder(accountId, folder.id, {
-                    isSubscribed: event.target.checked,
-                  }),
-                )
-              }
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          render={
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              aria-label={translate("crm.mail.folder_menu.actions", {
+                name: label,
+              })}
+              className={`shrink-0 max-md:size-11 md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100 md:aria-expanded:opacity-100 ${paneControlFocus}`}
             />
-            {translate("crm.mail.folder_admin.subscribed")}
-          </label>
-          <button
-            type="button"
+          }
+        >
+          <EllipsisVertical aria-hidden="true" />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          <DropdownMenuItem onClick={() => setRenaming(true)}>
+            {translate("crm.mail.folder_admin.rename_button")}
+          </DropdownMenuItem>
+          <DropdownMenuCheckboxItem
+            checked={folder.isSubscribed}
             disabled={busy}
-            className={`${buttonClass} self-start`}
+            onCheckedChange={(checked) =>
+              void run(() =>
+                api.updateFolder(accountId, folder.id, {
+                  isSubscribed: checked,
+                }),
+              )
+            }
+          >
+            {translate("crm.mail.folder_admin.subscribed")}
+          </DropdownMenuCheckboxItem>
+          <DropdownMenuItem
+            variant="destructive"
+            disabled={busy}
             onClick={() =>
               void run(async () => {
                 await api.deleteFolder(accountId, folder.id);
-                onDeleted();
+                onDeleted(folder.id);
               })
             }
           >
-            {translate("crm.mail.folder_admin.delete", { name: folder.name })}
-          </button>
-        </>
+            {translate("crm.mail.folder_admin.delete", { name: label })}
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+      {renaming ? (
+        <NameDialog
+          title={translate("crm.mail.folder_admin.rename", { name: label })}
+          initial={folder.name}
+          submitLabel={translate("crm.mail.folder_admin.rename_button")}
+          busy={busy}
+          onClose={() => setRenaming(false)}
+          onSubmit={(name) => {
+            setRenaming(false);
+            if (name !== folder.name)
+              void run(() => api.updateFolder(accountId, folder.id, { name }));
+          }}
+        />
       ) : null}
-      {error ? (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
-        </p>
-      ) : null}
-    </section>
+    </>
   );
 };

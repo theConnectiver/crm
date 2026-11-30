@@ -9,6 +9,14 @@ const defaultApi = createReaderApi();
 const sender = ({ name, email }: { name: string | null; email: string }) =>
   name || email;
 
+const initials = (name: string): string =>
+  name
+    .split(/[\s@.]+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]!.toUpperCase())
+    .join("");
+
 /**
  * The messages of one conversation, oldest first. The latest one is open; a
  * click opens or closes another. A single message shows directly, no list.
@@ -76,13 +84,21 @@ export const ThreadView = ({
               type="button"
               aria-expanded={isOpen(item.id)}
               onClick={() => toggle(item.id)}
-              className="flex w-full items-baseline gap-2 text-left text-sm outline-none focus-visible:underline"
+              className="flex min-h-11 w-full items-center gap-3 text-left text-sm outline-none focus-visible:underline"
             >
-              <span className="font-medium">
-                {item.from[0] ? sender(item.from[0]) : ""}
+              <span
+                aria-hidden="true"
+                className="flex size-8 shrink-0 items-center justify-center rounded-full bg-act text-xs font-semibold"
+              >
+                {initials(item.from[0] ? sender(item.from[0]) : "")}
               </span>
-              <span className="truncate text-muted-foreground">
-                {item.preview}
+              <span className="min-w-0 flex-1">
+                <span className="block truncate font-semibold">
+                  {item.from[0] ? sender(item.from[0]) : ""}
+                </span>
+                <span className="block truncate text-xs text-muted-foreground">
+                  {item.preview}
+                </span>
               </span>
             </button>
             {isOpen(item.id) ? (

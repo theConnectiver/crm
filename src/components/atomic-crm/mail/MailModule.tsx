@@ -7,16 +7,18 @@ import {
 import { useTranslate } from "ra-core";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
-import { Card } from "@/components/ui/card";
-import { MessageActions } from "./actions/MessageActions";
-import { FolderAdmin } from "./folder-admin/FolderAdmin";
+import { FolderMenu, NewFolderButton } from "./folder-admin/FolderAdmin";
+import { useFolderJob } from "./folder-admin/useFolderJob";
+import { FolderPane } from "./folders/FolderPane";
 import { FolderTree } from "./folders/FolderTree";
+import { folderLabel } from "./folders/folderLabel";
 import { defaultFolder, flattenFolders } from "./folders/folderTree";
 import { ComposeHost } from "./compose/ComposeHost";
 import type { ComposeApi } from "./compose/composeApi";
 import { composeParam, parseComposeParam } from "./compose/composeParam";
-import { MessageList } from "./list/MessageList";
-import { MailboxSwitch } from "./mailbox-switch/MailboxSwitch";
+import { ComposeWindow } from "./compose/ComposeWindow";
+import { NO_FILTERS, type ListFilters } from "./list/filterMessages";
+import { ListPane, type SortKey } from "./list/ListPane";
 import {
   createMailApi,
   type ActionResult,
@@ -25,35 +27,32 @@ import {
   type MessageQuery,
 } from "./mailbox-switch/mailApi";
 import { OpenMessage } from "./OpenMessage";
+import { paneFocusOutline } from "./paneFocus";
+import { ReaderActions } from "./reader/ReaderActions";
 import type { ReaderApi } from "./reader/readerApi";
-import { SearchBox } from "./search/SearchBox";
 
 const PAGE_SIZE = 50;
 
-const SORTS = {
+const SORTS: Record<SortKey, Pick<MessageQuery, "sort" | "order">> = {
   newest: { sort: "receivedAt", order: "desc" },
   oldest: { sort: "receivedAt", order: "asc" },
   sender: { sort: "from", order: "asc" },
   subject: { sort: "subject", order: "asc" },
   size: { sort: "size", order: "desc" },
-} as const satisfies Record<string, Pick<MessageQuery, "sort" | "order">>;
-type SortKey = keyof typeof SORTS;
+};
 
 /** Address parameter naming the message open in the reader (a reload keeps it). */
 const MESSAGE_PARAM = "message";
 
 const defaultApi = createMailApi();
 
-const linkButton =
-  "px-2 py-1 text-sm rounded hover:bg-muted disabled:opacity-50 outline-none focus-visible:underline";
-
 const messageOf = (error: unknown): string =>
   error instanceof Error && error.message ? error.message : String(error);
 
 /**
- * Mail module: mailbox switcher, folder tree with counters, message list
- * (paging, sort, search), actions and folder management. The server decides
- * which mailbox the user may open; nothing here widens that.
+ * Courrier: three panes separated by rules (folders, list, reading pane) and a
+ * floating composer. The server decides which mailbox the user may open;
+ * nothing here widens that.
  */
 export const MailModule = ({
   api = defaultApi,
@@ -69,7 +68,7 @@ export const MailModule = ({
   const [params, setParams] = useSearchParams();
   const openId = params.get(MESSAGE_PARAM);
   const composing = parseComposeParam(params.get("compose")) !== null;
-  const detailOpen = composing || openId !== null;
+  const detailOpen = openId !== null;
   // Changes one parameter and keeps the others; a new entry in the history,
   // so the browser's back button goes back to the list.
   const setParam = (name: string, value: string | null, replace = false) =>
@@ -82,20 +81,22 @@ export const MailModule = ({
       },
       { replace },
     );
-  // Focus follows the panes (on a phone only one shows at a time). `focusDetail`
-  // asks to move focus into the detail pane once it shows; `returnKey` names the
-  // control (`data-focus-key`) that gets focus back when the detail closes.
+  // Focus follows the panes (on a phone only one shows at a time). `focusPane`
+  // asks to move focus into the reading pane, or the composer, once it shows;
+  // `returnKey` names the control (`data-focus-key`) that gets focus back when
+  // it closes.
   const root = useRef<HTMLDivElement>(null);
   const detail = useRef<HTMLDivElement>(null);
-  const focusDetail = useRef(false);
+  const composer = useRef<HTMLDivElement>(null);
+  const focusPane = useRef(false);
   const returnKey = useRef<string | null>(null);
   const was = useRef({ detailOpen, composing });
   useEffect(() => {
     const before = was.current;
     was.current = { detailOpen, composing };
-    if (focusDetail.current && detailOpen) {
-      focusDetail.current = false;
-      detail.current?.focus();
+    if (focusPane.current && (composing || detailOpen)) {
+      focusPane.current = false;
+      (composing ? composer : detail).current?.focus();
       return;
     }
     const closed =
@@ -109,12 +110,12 @@ export const MailModule = ({
     }
   }, [detailOpen, composing, openId]);
   const openCompose = (value: string, key: string) => {
-    focusDetail.current = true;
+    focusPane.current = true;
     returnKey.current = key;
     setParam("compose", value);
   };
   const openMessage = (id: string) => {
-    focusDetail.current = true;
+    focusPane.current = true;
     returnKey.current = `message:${id}`;
     setParams((previous) => {
       const next = new URLSearchParams(previous);
@@ -146,6 +147,7 @@ export const MailModule = ({
   const [sortKey, setSortKey] = useState<SortKey>("newest");
   const [position, setPosition] = useState(0);
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
+  const [filters, setFilters] = useState<ListFilters>(NO_FILTERS);
   const [notice, setNotice] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
 
@@ -162,6 +164,7 @@ export const MailModule = ({
     folders.find((f) => f.id === chosenFolder) ??
     defaultFolder(foldersQuery.data ?? []);
   const folderId = folder?.id;
+  const junk = folders.find((f) => f.role === "junk");
 
   const messages = useQuery({
     queryKey: [
@@ -191,14 +194,16 @@ export const MailModule = ({
     setNotice(null);
     setSent(false);
   };
+  const folderJob = useFolderJob(() => void refresh());
 
   const toolbar = useRef<HTMLDivElement>(null);
   const act = useMutation({
-    mutationFn: (input: { action: MessageAction; mailboxId?: string }) =>
-      api.act(accountId!, { ids: [...selected], ...input }),
+    mutationFn: (input: {
+      ids: string[];
+      action: MessageAction;
+      mailboxId?: string;
+    }) => api.act(accountId!, input),
     onSuccess: (result: ActionResult) => {
-      toolbar.current?.focus();
-      setSelected(new Set());
       setNotice(
         result.failed.length > 0
           ? translate("crm.mail.actions.failed", {
@@ -211,47 +216,88 @@ export const MailModule = ({
     },
     onError: (error) => setNotice(messageOf(error)),
   });
+  const actOnSelection = (action: MessageAction, mailboxId?: string) =>
+    act.mutate(
+      { ids: [...selected], action, mailboxId },
+      {
+        onSuccess: () => {
+          toolbar.current?.focus();
+          setSelected(new Set());
+        },
+      },
+    );
+  const actOnOpen = (
+    action: MessageAction,
+    leaves: boolean,
+    mailboxId?: string,
+  ) =>
+    act.mutate(
+      { ids: [openId!], action, mailboxId },
+      { onSuccess: () => leaves && closeDetail() },
+    );
 
   const page = messages.data;
-  const first = page && page.items.length > 0 ? page.position + 1 : 0;
-  const last = page ? page.position + page.items.length : 0;
+  const boxLabels = useMemo(
+    () => new Map(folders.map((f) => [f.id, folderLabel(f, translate)])),
+    [folders, translate],
+  );
+  const title = q
+    ? translate("crm.mail.list.results", { q })
+    : folder
+      ? folderLabel(folder, translate)
+      : "";
+  const summary = q
+    ? page
+      ? translate("crm.mail.list.range", {
+          first: page.items.length > 0 ? page.position + 1 : 0,
+          last: page.position + page.items.length,
+          total: page.total,
+        })
+      : ""
+    : folder
+      ? translate("crm.mail.list.summary", {
+          total: folder.totalEmails,
+          unread: folder.unreadEmails,
+        })
+      : "";
 
   return (
-    <Card
+    <div
       ref={root}
-      className="flex-col md:flex-row gap-0 p-0 overflow-hidden min-h-96"
+      className="flex min-h-96 flex-col md:h-[calc(100dvh-4.0625rem)] md:flex-row"
     >
       <div
-        className={`${detailOpen ? "hidden md:flex" : "flex"} md:w-72 shrink-0 md:border-r flex-col focus-within:ring-2 focus-within:ring-inset focus-within:ring-ring`}
+        className={`${detailOpen ? "hidden md:block" : "block"} shrink-0 overflow-y-auto border-b md:w-56 md:border-r md:border-b-0 ${paneFocusOutline}`}
       >
-        <div className="p-3 border-b flex flex-col gap-3">
-          <MailboxSwitch
-            accounts={accounts.data ?? []}
-            value={accountId ?? ""}
-            onChange={(next) => {
-              setChosenAccount(next);
-              setChosenFolder(null);
-              setQ("");
-              resetView();
-              // The open message and composer belong to the previous mailbox.
-              returnKey.current = null;
-              closeDetail();
-            }}
-          />
-          <SearchBox
-            key={accountId ?? ""}
-            value={q}
-            onSearch={(next) => {
-              setQ(next);
-              resetView();
-            }}
-          />
-        </div>
-        {foldersQuery.isError ? (
-          <p role="alert" className="p-3 text-sm text-destructive">
-            {messageOf(foldersQuery.error)}
-          </p>
-        ) : (
+        <FolderPane
+          accounts={accounts.data ?? []}
+          accountId={accountId ?? ""}
+          onAccount={(next) => {
+            setChosenAccount(next);
+            setChosenFolder(null);
+            setQ("");
+            setFilters(NO_FILTERS);
+            resetView();
+            // The open message and composer belong to the previous mailbox.
+            returnKey.current = null;
+            closeDetail();
+          }}
+          error={
+            foldersQuery.isError
+              ? messageOf(foldersQuery.error)
+              : folderJob.error
+          }
+          newFolder={
+            accountId ? (
+              <NewFolderButton
+                api={api}
+                accountId={accountId}
+                run={folderJob.run}
+                busy={folderJob.busy}
+              />
+            ) : null
+          }
+        >
           <FolderTree
             folders={folders}
             selectedId={q ? undefined : folderId}
@@ -260,213 +306,139 @@ export const MailModule = ({
               setQ("");
               resetView();
             }}
+            menu={(f) =>
+              accountId ? (
+                <FolderMenu
+                  api={api}
+                  accountId={accountId}
+                  folder={f}
+                  run={folderJob.run}
+                  busy={folderJob.busy}
+                  onDeleted={(id) => {
+                    if (id === folderId) setChosenFolder(null);
+                    resetView();
+                  }}
+                />
+              ) : null
+            }
           />
-        )}
-        {accountId ? (
-          <FolderAdmin
-            api={api}
-            accountId={accountId}
-            folder={folder}
-            onChanged={() => void refresh()}
-            onDeleted={() => {
-              setChosenFolder(null);
-              resetView();
-            }}
-          />
-        ) : null}
+        </FolderPane>
       </div>
-      <div
-        className={`${detailOpen ? "hidden md:flex" : "flex"} grow min-w-0 flex-col focus-within:ring-2 focus-within:ring-inset focus-within:ring-ring`}
+      <section
+        aria-label={translate("crm.mail.list.label")}
+        className={`${detailOpen ? "hidden md:flex" : "flex"} min-w-0 flex-col md:w-[22rem] md:shrink-0 md:overflow-y-auto md:border-r lg:flex-1 lg:basis-[21rem] ${paneFocusOutline}`}
       >
-        <div className="flex items-center justify-between gap-3 px-4 py-2 border-b">
-          <h2 className="text-base font-semibold truncate">
-            {q
-              ? translate("crm.mail.list.results", { q })
-              : (folder?.name ?? "")}
-          </h2>
-          <button
-            type="button"
-            disabled={accountId === null}
-            data-focus-key="compose:new"
-            onClick={() => openCompose(composeParam.new, "compose:new")}
-            className={linkButton}
-          >
-            {translate("crm.mail_compose.title")}
-          </button>
-          <select
-            aria-label={translate("crm.mail.list.sort")}
-            value={sortKey}
-            onChange={(event) => {
-              setSortKey(event.target.value as SortKey);
-              resetView();
-            }}
-            className="bg-transparent text-sm outline-none focus-visible:underline"
-          >
-            {(Object.keys(SORTS) as SortKey[]).map((key) => (
-              <option key={key} value={key}>
-                {translate(`crm.mail.list.sort_${key}`)}
-              </option>
-            ))}
-          </select>
-        </div>
-        <MessageActions
-          count={selected.size}
+        <ListPane
+          title={title}
+          isSearch={q !== ""}
           folders={folders}
-          currentFolderId={folderId}
-          disabled={act.isPending}
+          folderId={folderId}
+          page={page}
+          error={messages.isError ? messages.error : null}
+          pageSize={PAGE_SIZE}
+          position={position}
+          accountKey={accountId ?? ""}
+          q={q}
+          filters={filters}
+          sortKey={sortKey}
+          selected={selected}
+          openId={openId}
+          notice={notice}
+          sent={sent}
+          acting={act.isPending}
           toolbarRef={toolbar}
-          onAction={(action, mailboxId) => act.mutate({ action, mailboxId })}
+          summary={summary}
+          boxName={(m) =>
+            q
+              ? (Object.keys(m.mailboxIds)
+                  .map((id) => boxLabels.get(id))
+                  .find(Boolean) ?? null)
+              : null
+          }
+          onSearch={(next) => {
+            setQ(next);
+            resetView();
+          }}
+          onFilters={(next) => {
+            setFilters(next);
+            setSelected(new Set());
+          }}
+          onSort={(key) => {
+            setSortKey(key);
+            resetView();
+          }}
+          onPosition={(next) => {
+            setPosition(next);
+            setSelected(new Set());
+          }}
+          onToggle={(id) =>
+            setSelected((prev) => {
+              const next = new Set(prev);
+              if (!next.delete(id)) next.add(id);
+              return next;
+            })
+          }
+          onToggleAll={(ids) => setSelected(new Set(ids ?? []))}
+          onAction={actOnSelection}
+          onFlag={(id, flagged) =>
+            act.mutate({ ids: [id], action: flagged ? "flag" : "unflag" })
+          }
+          onOpen={openMessage}
+          onCompose={() => openCompose(composeParam.new, "compose:new")}
         />
-        {notice ? (
-          <p role="alert" className="px-4 py-2 text-sm text-destructive">
-            {notice}
-          </p>
-        ) : null}
-        {sent ? (
-          <p role="status" className="px-4 py-2 text-sm">
-            {translate("crm.mail_compose.sent")}
-          </p>
-        ) : null}
-        {messages.isError ? (
-          <p role="alert" className="p-4 text-sm text-destructive">
-            {messageOf(messages.error)}
-          </p>
-        ) : page && page.items.length === 0 ? (
-          <p className="p-4 text-sm text-muted-foreground">
-            {translate(q ? "crm.mail.list.no_result" : "crm.mail.list.empty")}
-          </p>
-        ) : page ? (
-          <MessageList
-            messages={page.items}
-            selected={selected}
-            openId={openId}
-            onOpen={openMessage}
-            onToggle={(id) =>
-              setSelected((prev) => {
-                const next = new Set(prev);
-                if (!next.delete(id)) next.add(id);
-                return next;
-              })
-            }
-            onToggleAll={(all) =>
-              setSelected(
-                all ? new Set(page.items.map((m) => m.id)) : new Set(),
-              )
-            }
-          />
-        ) : null}
-        {page && page.total > 0 ? (
-          <div className="mt-auto flex items-center justify-end gap-3 px-4 py-2 border-t text-sm">
-            <span
-              role="status"
-              aria-live="polite"
-              className="text-muted-foreground"
-            >
-              {translate("crm.mail.list.range", {
-                first,
-                last,
-                total: page.total,
-              })}
-            </span>
-            <button
-              type="button"
-              disabled={position === 0}
-              onClick={() => {
-                setPosition(Math.max(0, position - PAGE_SIZE));
-                setSelected(new Set());
-              }}
-              className="px-2 py-1 rounded hover:bg-muted disabled:opacity-50 outline-none focus-visible:underline"
-            >
-              {translate("crm.mail.list.previous")}
-            </button>
-            <button
-              type="button"
-              disabled={last >= page.total}
-              onClick={() => {
-                setPosition(position + PAGE_SIZE);
-                setSelected(new Set());
-              }}
-              className="px-2 py-1 rounded hover:bg-muted disabled:opacity-50 outline-none focus-visible:underline"
-            >
-              {translate("crm.mail.list.next")}
-            </button>
-          </div>
-        ) : null}
-      </div>
+      </section>
       {detailOpen && accountId ? (
         <div
           ref={detail}
           role="region"
           aria-label={translate("crm.mail.detail")}
           tabIndex={-1}
-          className="w-full md:w-[28rem] lg:w-1/2 shrink-0 md:border-l flex flex-col min-w-0 outline-none focus-within:ring-2 focus-within:ring-inset focus-within:ring-ring"
+          className={`flex min-w-0 flex-1 flex-col outline-none md:min-w-[22rem] md:overflow-y-auto ${paneFocusOutline}`}
         >
-          <div
-            role="group"
-            aria-label={translate("crm.mail.detail_actions")}
-            className="flex flex-wrap items-center gap-1 px-3 py-2 border-b"
-          >
-            <button
-              type="button"
-              onClick={() => {
-                // Back lands on the subject of the message that was open.
-                returnKey.current = openId
-                  ? `message:${openId}`
-                  : "compose:new";
-                closeDetail();
-              }}
-              className={`${linkButton} md:hidden`}
-            >
-              {translate("crm.mail.back")}
-            </button>
-            {openId && !composing
-              ? (
-                  [
-                    ["reply", "crm.mail_compose.reply"],
-                    ["replyAll", "crm.mail_compose.reply_all"],
-                    ["forward", "crm.mail_compose.forward"],
-                  ] as const
-                ).map(([mode, label]) => (
-                  <button
-                    key={mode}
-                    type="button"
-                    data-focus-key={`compose:${mode}`}
-                    onClick={() =>
-                      openCompose(
-                        composeParam.reply(mode, openId),
-                        `compose:${mode}`,
-                      )
-                    }
-                    className={linkButton}
-                  >
-                    {translate(label)}
-                  </button>
-                ))
-              : null}
-          </div>
-          <div className="p-4 overflow-auto">
-            {composing ? (
-              <ComposeHost
-                accountId={accountId}
-                api={composeApi}
-                onDraftSaved={() => void refresh()}
-                onSent={() => {
-                  // ComposeHost has already dropped `compose` from the address
-                  // (same path as Close), so focus returns to the opener.
-                  setSent(true);
-                  void refresh();
-                }}
-              />
-            ) : openId ? (
-              <OpenMessage
-                accountId={accountId}
-                messageId={openId}
-                api={readerApi}
-              />
-            ) : null}
+          <ReaderActions
+            openId={openId}
+            junkId={junk && junk.id !== folderId ? junk.id : null}
+            inTrash={folder?.role === "trash"}
+            disabled={act.isPending}
+            onBack={() => {
+              // Back lands on the subject of the message that was open.
+              returnKey.current = openId ? `message:${openId}` : null;
+              closeDetail();
+            }}
+            onReply={openCompose}
+            onAct={actOnOpen}
+          />
+          <div className="max-w-3xl p-4 md:p-6">
+            <OpenMessage
+              accountId={accountId}
+              messageId={openId}
+              api={readerApi}
+            />
           </div>
         </div>
+      ) : (
+        <div
+          aria-label={translate("crm.mail.panes.reading")}
+          className="hidden min-w-0 flex-1 items-center justify-center p-10 text-[13px] text-muted-foreground md:flex"
+        >
+          {translate("crm.mail.panes.reading_empty")}
+        </div>
+      )}
+      {composing && accountId ? (
+        <ComposeWindow windowRef={composer}>
+          <ComposeHost
+            accountId={accountId}
+            api={composeApi}
+            onDraftSaved={() => void refresh()}
+            onSent={() => {
+              // ComposeHost has already dropped `compose` from the address
+              // (same path as Close), so focus returns to the opener.
+              setSent(true);
+              void refresh();
+            }}
+          />
+        </ComposeWindow>
       ) : null}
-    </Card>
+    </div>
   );
 };

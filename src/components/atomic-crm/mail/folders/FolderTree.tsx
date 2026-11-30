@@ -1,66 +1,72 @@
 import { useTranslate } from "ra-core";
+import type { ReactNode } from "react";
+import { folderLabel } from "./folderLabel";
 import type { FolderNode } from "./folderTree";
 
-/** Folders of one mailbox with their counters. A pick opens the folder at once. */
+/**
+ * Folders of one mailbox with their counters. A pick opens the folder at once.
+ * `menu` draws the per-folder menu next to each row.
+ */
 export const FolderTree = ({
   folders,
   selectedId,
   onSelect,
+  menu,
 }: {
   folders: FolderNode[];
   selectedId: string | undefined;
   onSelect: (id: string) => void;
+  menu?: (folder: FolderNode) => ReactNode;
 }) => {
   const translate = useTranslate();
   return (
-    <nav aria-label={translate("crm.mail.folders.label")}>
-      <ul>
-        {folders.map((folder) => (
-          <li key={folder.id}>
-            <button
-              type="button"
-              onClick={() => onSelect(folder.id)}
-              aria-current={folder.id === selectedId ? "true" : undefined}
-              style={{ paddingLeft: `${1 + folder.depth}rem` }}
-              className="relative w-full flex items-baseline justify-between gap-2 text-left pr-4 py-2 text-sm hover:bg-muted/50 aria-[current=true]:bg-muted aria-[current=true]:font-semibold outline-none before:absolute before:inset-y-0 before:left-0 before:w-1 focus-visible:before:bg-foreground focus-visible:underline"
+    <ul>
+      {folders.map((folder) => (
+        <li key={folder.id} className="group flex items-center">
+          <button
+            type="button"
+            onClick={() => onSelect(folder.id)}
+            aria-current={folder.id === selectedId ? "true" : undefined}
+            style={{ paddingLeft: `${0.625 + folder.depth}rem` }}
+            className="flex min-h-10 min-w-0 grow items-center justify-between gap-2 rounded-md pr-2 text-left text-[13px] outline-none hover:bg-act aria-[current=true]:bg-act aria-[current=true]:font-semibold focus-visible:underline max-md:min-h-11"
+          >
+            <span
+              className={`truncate ${folder.isSubscribed ? "" : "text-muted-foreground"}`}
             >
-              <span
-                className={folder.isSubscribed ? "" : "text-muted-foreground"}
-              >
-                {folder.name}
-                {folder.isSubscribed ? null : (
-                  <span className="sr-only">
-                    {` (${translate("crm.mail.folders.not_subscribed")})`}
-                  </span>
-                )}
-              </span>
-              <span
-                className="text-xs text-muted-foreground whitespace-nowrap"
-                title={translate("crm.mail.folders.counters", {
+              {folderLabel(folder, translate)}
+              {folder.isSubscribed ? null : (
+                <span className="sr-only">
+                  {` (${translate("crm.mail.folders.not_subscribed")})`}
+                </span>
+              )}
+            </span>
+            <span
+              className="text-xs whitespace-nowrap text-muted-foreground"
+              title={translate("crm.mail.folders.counters", {
+                unread: folder.unreadEmails,
+                total: folder.totalEmails,
+              })}
+            >
+              <span className="sr-only">
+                {translate("crm.mail.folders.counters", {
                   unread: folder.unreadEmails,
                   total: folder.totalEmails,
                 })}
-              >
-                <span className="sr-only">
-                  {translate("crm.mail.folders.counters", {
-                    unread: folder.unreadEmails,
-                    total: folder.totalEmails,
-                  })}
-                </span>
-                <span aria-hidden="true">
-                  {folder.unreadEmails > 0 ? (
-                    <strong className="text-foreground">
-                      {folder.unreadEmails}
-                    </strong>
-                  ) : null}
-                  {folder.unreadEmails > 0 ? " / " : ""}
-                  {folder.totalEmails}
-                </span>
               </span>
-            </button>
-          </li>
-        ))}
-      </ul>
-    </nav>
+              <span aria-hidden="true">
+                {folder.unreadEmails > 0 ? (
+                  <strong className="text-foreground">
+                    {folder.unreadEmails}
+                  </strong>
+                ) : null}
+                {folder.unreadEmails > 0 ? " / " : ""}
+                {folder.totalEmails}
+              </span>
+            </span>
+          </button>
+          {menu?.(folder)}
+        </li>
+      ))}
+    </ul>
   );
 };

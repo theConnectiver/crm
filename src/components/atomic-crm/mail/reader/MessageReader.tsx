@@ -75,10 +75,10 @@ export const MessageReader = ({
   return (
     <article
       aria-label={message.subject || translate("crm.mail_reader.no_subject")}
-      className="flex flex-col gap-2"
+      className="flex flex-col gap-3"
     >
-      <header className="flex flex-col gap-0.5 text-sm">
-        <h2 className="text-base font-semibold">
+      <header className="flex flex-col gap-1 text-sm">
+        <h2 className="text-[22px] leading-tight font-semibold">
           {message.subject || translate("crm.mail_reader.no_subject")}
         </h2>
         <p>
@@ -115,7 +115,7 @@ export const MessageReader = ({
           })}{" "}
           <button
             type="button"
-            className="underline outline-none"
+            className="underline outline-none focus-visible:no-underline focus-visible:bg-sub"
             onClick={() => setShowImages(true)}
           >
             {translate("crm.mail_reader.show_images")}
@@ -134,7 +134,7 @@ export const MessageReader = ({
       {files.length > 0 ? (
         <ul
           aria-label={translate("crm.mail_reader.attachments")}
-          className="text-sm"
+          className="flex flex-col gap-1.5 border-t pt-3 text-sm"
         >
           {files.map((file) => (
             <li key={file.blobId}>
