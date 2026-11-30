@@ -4,7 +4,7 @@ import { inspect } from "node:util";
 import { ESLint } from "eslint";
 import { afterEach, describe, expect, it } from "vitest";
 import { buildApp } from "../src/app.ts";
-import { mintActor } from "../src/auth/actor.ts";
+import { authorizeOperator } from "../src/auth/guard.ts";
 import { migrate } from "../src/db/migrate.ts";
 import { openDatabase, type Db } from "../src/db/open.ts";
 import * as admin from "../src/stalwart/admin/index.ts";
@@ -81,10 +81,10 @@ describe("no export gives access to the administration key (import test)", () =>
     const imports = "no-restricted-imports";
     const syntax = "no-restricted-syntax";
     const cases: [string, string | undefined, string][] = [
-      ['import { mintActor } from "../auth/actor";', undefined, imports],
-      ['import { mintActor } from "../auth/actor.js";', undefined, imports],
-      ['import { mintActor } from "../auth/actor.ts";', undefined, imports],
-      ['export { mintActor } from "../auth/actor.ts";', undefined, imports],
+      ['import { isMintedActor } from "../auth/actor";', undefined, imports],
+      ['import { issueActor } from "../auth/actor.js";', undefined, imports],
+      ['import { issueActor } from "../auth/actor.ts";', undefined, imports],
+      ['export { issueActor } from "../auth/actor.ts";', undefined, imports],
       ['export * from "../stalwart/admin/key";', undefined, imports],
       [
         'import * as k from "../stalwart/admin/key.js"; console.error(k["unwrap" + "AdminKey"]);',
@@ -101,41 +101,52 @@ describe("no export gives access to the administration key (import test)", () =>
         undefined,
         syntax,
       ],
-      // auth/operator: nobody but book-cli.ts
+      // authorizeOperator (auth/guard): nobody but book-cli.ts
       [
-        'import { operatorActor } from "../auth/operator.ts";',
+        'import { authorizeOperator } from "../auth/guard.ts";',
         undefined,
         imports,
       ],
       [
-        'import { operatorActor } from "../auth/operator";',
+        'import { authorizeOperator } from "../auth/guard";',
         "server/src/stalwart/probe.ts",
         imports,
       ],
       [
-        'export { operatorActor } from "../auth/operator.js";',
+        'export { authorizeOperator } from "../auth/guard.js";',
         undefined,
         imports,
       ],
       [
-        'import { operatorActor } from "./operator.ts";',
+        'import { authorizeOperator } from "./guard.ts"; console.error(authorizeOperator);',
         "server/src/auth/probe.ts",
         imports,
       ],
       [
-        'import { operatorActor } from "../auth/operator.ts";',
+        'import { authorizeOperator } from "../../auth/guard.ts";',
         "server/src/stalwart/admin/probe.ts",
         imports,
       ],
       [
-        'import { operatorActor } from "./auth/operator.ts";',
+        'import { authorizeOperator } from "./auth/guard.ts";',
         "server/src/config.ts",
         imports,
       ],
       [
-        'const o = await import("../auth/operator.ts"); console.error(o);',
+        'const o = await import("../auth/guard.ts"); console.error(o);',
         undefined,
         syntax,
+      ],
+      // issueActor: nobody but auth/guard.ts
+      [
+        'import { issueActor } from "./actor.ts"; console.error(issueActor);',
+        "server/src/auth/probe.ts",
+        imports,
+      ],
+      [
+        'import { issueActor } from "../auth/actor.ts"; console.error(issueActor);',
+        "server/src/stalwart/admin/probe.ts",
+        imports,
       ],
       // auth cannot import the key box
       [
@@ -145,7 +156,7 @@ describe("no export gives access to the administration key (import test)", () =>
       ],
       // config cannot import actor, nor unwrap the key
       [
-        'import { mintActor } from "./auth/actor.ts"; console.error(mintActor);',
+        'import { issueActor } from "./auth/actor.ts"; console.error(issueActor);',
         "server/src/config.ts",
         imports,
       ],
@@ -163,20 +174,20 @@ describe("no export gives access to the administration key (import test)", () =>
     const cli = "server/src/stalwart/book-cli.ts";
     expect(
       await lint(
-        'import { operatorActor } from "../auth/operator.ts"; console.error(operatorActor);',
+        'import { authorizeOperator } from "../auth/guard.ts"; console.error(authorizeOperator);',
         cli,
       ),
     ).toEqual([]);
     expect(
       await lint(
-        'import { mintActor } from "../auth/actor.ts"; console.error(mintActor);',
+        'import { issueActor } from "../auth/actor.ts"; console.error(issueActor);',
         cli,
       ),
     ).toContain(imports);
     // An inline disable comment has no effect in server/src.
     expect(
       await lint(
-        '// eslint-disable-next-line no-restricted-imports\nimport { mintActor } from "../auth/actor.ts"; console.error(mintActor);',
+        '// eslint-disable-next-line no-restricted-imports\nimport { issueActor } from "../auth/actor.ts"; console.error(issueActor);',
       ),
     ).toContain(imports);
     // The owning folders may import them.
@@ -188,8 +199,15 @@ describe("no export gives access to the administration key (import test)", () =>
     ).toEqual([]);
     expect(
       await lint(
-        'import { mintActor } from "./actor.ts"; console.error(mintActor);',
+        'import { isMintedActor } from "./actor.ts"; console.error(isMintedActor);',
         "server/src/auth/probe.ts",
+      ),
+    ).toEqual([]);
+    // The guard itself may issue an Actor.
+    expect(
+      await lint(
+        'import { issueActor } from "./actor.ts"; console.error(issueActor);',
+        "server/src/auth/guard.ts",
       ),
     ).toEqual([]);
     expect(
@@ -204,17 +222,19 @@ describe("no export gives access to the administration key (import test)", () =>
     expect(filesMatching(/STALWART_ADMIN_KEY/)).toEqual(["config.ts"]);
   });
 
-  it("only book-cli.ts imports auth/operator", () => {
-    expect(filesMatching(/auth\/operator(\.ts)?"/)).toEqual([
-      "stalwart/book-cli.ts",
-    ]);
+  it("only book-cli.ts uses authorizeOperator", () => {
+    expect(
+      filesMatching(/\bauthorizeOperator\b/).filter(
+        (f) => f !== "auth/guard.ts",
+      ),
+    ).toEqual(["stalwart/book-cli.ts"]);
   });
 
-  it("only the auth folder produces an Actor", () => {
-    const users = filesMatching(/\bmintActor\b/).filter(
-      (f) => !f.startsWith("auth/"),
-    );
-    expect(users).toEqual([]);
+  it("only the guard produces an Actor", () => {
+    expect(filesMatching(/\bissueActor\b/)).toEqual([
+      "auth/actor.ts",
+      "auth/guard.ts",
+    ]);
   });
 
   it("the configured key prints as [REDACTED] in JSON, strings and inspect", () => {
@@ -249,9 +269,7 @@ describe("no export gives access to the administration key (type test)", () => {
     expect(call).toThrow();
     // @ts-expect-error the key is not an Actor either
     expect(() => stalwartAs(KEY)).toThrow();
-    expect(() => stalwartAs(mintActor({ subject: "u", role: "user" }))).toThrow(
-      /not configured/,
-    );
+    expect(() => stalwartAs(authorizeOperator())).toThrow(/not configured/);
   });
 });
 
@@ -279,17 +297,22 @@ describe("the administration key stays out of logs, responses and SQLite", () =>
       db,
       logSink: (line) => lines.push(line),
     });
-    app.get("/api/probe-admin", async (_request, reply) => {
-      try {
-        const { list } = await stalwartAs(
-          mintActor({ subject: "probe", role: "super-admin" }),
-        ).get("x:Domain", null);
-        return { count: list.length };
-      } catch (error) {
-        const envelope = toAdminErrorEnvelope(error);
-        return reply.code(envelope.error.httpStatus).send(envelope);
-      }
-    });
+    app.get(
+      "/api/probe-admin",
+      { config: { policy: "session-or-token" } },
+      async (_request, reply) => {
+        try {
+          const { list } = await stalwartAs(authorizeOperator()).get(
+            "x:Domain",
+            null,
+          );
+          return { count: list.length };
+        } catch (error) {
+          const envelope = toAdminErrorEnvelope(error);
+          return reply.code(envelope.error.httpStatus).send(envelope);
+        }
+      },
+    );
     const { token } = app.tokens.create("probe", "write");
     const headers = { authorization: `Bearer ${token}` };
     const bodies: string[] = [];

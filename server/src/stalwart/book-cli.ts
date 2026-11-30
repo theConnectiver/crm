@@ -1,4 +1,4 @@
-import { operatorActor } from "../auth/operator.ts";
+import { authorizeOperator } from "../auth/guard.ts";
 import { loadConfig } from "../config.ts";
 import { migrate } from "../db/migrate.ts";
 import { openDatabase } from "../db/open.ts";
@@ -11,7 +11,7 @@ import { migrateToSharedBook } from "./migrateBook.ts";
 // move to the shared address book would do and changes nothing; `--apply` does
 // it, and refuses to start when mirror rows have no card unless
 // `--allow-unmatched` is given. Output is counts and row ids only. Exit 0 on
-// success, 1 on an error. This file is the only importer of `auth/operator`.
+// success, 1 on an error. This file is the only importer of `authorizeOperator`.
 
 const [flag, extra, ...more] = process.argv.slice(2);
 const usage =
@@ -37,7 +37,7 @@ try {
       config,
       fetchImpl: createEgressFetch({ allowedHosts: config.egressAllowedHosts }),
     }),
-    admin: stalwartAs(operatorActor()),
+    admin: stalwartAs(authorizeOperator()),
     dryRun: flag === "--dry-run",
     allowUnmatched: extra === "--allow-unmatched",
   });

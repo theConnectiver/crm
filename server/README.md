@@ -89,9 +89,12 @@ company name (case-insensitive); otherwise it is left as it is.
 
 ## API access, tokens and hardening
 
-Every route except `/healthz`, `/openapi.json` and the login routes under
-`/auth/` needs credentials, and a route added later is protected by default
-(`PUBLIC_ROUTES` in `src/security/guard.ts` is the only allowlist). Two kinds
+Every route except `/healthz` and the login routes needs credentials and a
+named policy (`src/auth/policy.ts`), and a route added later is refused by
+default: `src/auth/guard.ts` is the only place that decides, and the only
+producer of the `Actor`; `src/auth/allowlist.ts` is the only allowlist
+(`/healthz`, `POST /api/auth/login`, and the legacy OIDC login routes until R2
+removes them). `test/route-registry.test.ts` fails when a route has neither. Two kinds
 of credential are accepted on `/api/*`, and they are not interchangeable:
 
 | Credential         | Sent as                         | Notes                                                                                                        |

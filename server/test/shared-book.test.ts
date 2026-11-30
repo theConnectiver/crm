@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { mintActor } from "../src/auth/actor.ts";
+import { authorizeOperator } from "../src/auth/guard.ts";
 import { migrate } from "../src/db/migrate.ts";
 import {
   BOOK_MIGRATION_LOCK,
@@ -37,8 +37,7 @@ import {
 
 const ADMIN_KEY = "adm-key-book-test.secret/=";
 const PEER = { token: "peer-token-xyz", accountId: "p" };
-const admin = () =>
-  stalwartAs(mintActor({ subject: "t", role: "super-admin" }));
+const admin = () => stalwartAs(authorizeOperator());
 
 const closers: (() => Promise<void> | void)[] = [];
 afterEach(async () => {

@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import { applyPolicy } from "../auth/policy.ts";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
 import type { Db } from "../db/open.ts";
@@ -49,6 +50,7 @@ export async function viewsRoutes(
   app: FastifyInstance,
   { db }: { db: Db },
 ): Promise<void> {
+  applyPolicy(app, "session-or-token");
   const r = app.withTypeProvider<ZodTypeProvider>();
 
   r.get(

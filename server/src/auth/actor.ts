@@ -2,9 +2,8 @@
 // Stalwart administration client takes an Actor and nothing else, so no code
 // path can reach Stalwart with the administration key without a decision.
 //
-// TEMPORARY: parcel A3 (auth/guard.ts) replaces `mintActor` and becomes the
-// only producer. Until then this factory is the stand-in, and only files in
-// server/src/auth/ may import it (enforced by test/stalwart-admin-key.test.ts).
+// The authorization guard (auth/guard.ts) is the only producer: only that file
+// may import `issueActor` (enforced by ESLint and test/stalwart-admin-key.test.ts).
 
 declare const actorBrand: unique symbol;
 
@@ -18,20 +17,20 @@ export type Actor = {
   readonly role: ActorRole;
 };
 
-const minted = new WeakSet<object>();
+const issued = new WeakSet<object>();
 
-/** Stand-in for the A3 guard. Do not import outside server/src/auth/. */
-export function mintActor(init: { subject: string; role: ActorRole }): Actor {
+/** Only auth/guard.ts calls this, once a policy has accepted the caller. */
+export function issueActor(init: { subject: string; role: ActorRole }): Actor {
   if (init.subject.length === 0) throw new TypeError("Actor needs a subject");
   const actor = Object.freeze({
     subject: init.subject,
     role: init.role,
   }) as unknown as Actor;
-  minted.add(actor);
+  issued.add(actor);
   return actor;
 }
 
-/** True only for an object returned by `mintActor` (and later by the guard). */
+/** True only for an object returned by `issueActor`. */
 export function isMintedActor(value: unknown): value is Actor {
-  return typeof value === "object" && value !== null && minted.has(value);
+  return typeof value === "object" && value !== null && issued.has(value);
 }

@@ -1,4 +1,5 @@
 import type { FastifyInstance, FastifyRequest } from "fastify";
+import { applyPolicy } from "../auth/policy.ts";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
 import type { Db } from "../db/open.ts";
@@ -40,6 +41,7 @@ export async function metaRoutes(
     actorOf = () => null,
   }: { db: Db; actorOf?: (r: FastifyRequest) => string | null },
 ): Promise<void> {
+  applyPolicy(app, "session-or-token");
   const r = app.withTypeProvider<ZodTypeProvider>();
   const tags = ["meta"];
 

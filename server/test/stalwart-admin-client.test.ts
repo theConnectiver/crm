@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { mintActor } from "../src/auth/actor.ts";
+import { authorizeOperator } from "../src/auth/guard.ts";
 import {
   initStalwartAdmin,
   JmapSetError,
@@ -23,7 +23,7 @@ import {
   queuedMessageFixture,
 } from "./fixtures/stalwart-admin/objects.ts";
 
-const actor = mintActor({ subject: "user-1", role: "super-admin" });
+const actor = authorizeOperator();
 
 let server: FakeAdminServer | undefined;
 afterEach(async () => {
