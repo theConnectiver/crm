@@ -375,6 +375,29 @@ export const frenchCrmMessages = {
     },
   },
   crm: {
+    calendar: {
+      nav: "Agenda",
+      title: "Agenda",
+      account: "Compte",
+      calendars: "Calendriers",
+      time_zone: "Fuseau horaire",
+      views: "Affichage",
+      view: {
+        month: "Mois",
+        list: "Liste",
+        week: "Semaine",
+        day: "Jour",
+      },
+      previous: "Précédent",
+      next: "Suivant",
+      today: "Aujourd'hui",
+      all_day: "Toute la journée",
+      untitled: "Sans titre",
+      empty: "Aucun événement sur cette période",
+      loading: "Chargement de l'agenda",
+      error: "Agenda indisponible",
+      no_account: "Aucun agenda accessible",
+    },
     mail: {
       mailbox_switch: {
         label: "Boîte aux lettres",
