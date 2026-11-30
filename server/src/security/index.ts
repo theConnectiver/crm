@@ -2,11 +2,11 @@ import type { FastifyInstance } from "fastify";
 import { createTokenStore, type TokenStore } from "../auth/tokens.ts";
 import type { Config } from "../config.ts";
 import type { Db } from "../db/open.ts";
-import { registerGuard, tooMany } from "./guard.ts";
+import { registerGuard, tooMany } from "../auth/guard.ts";
 import { registerSecurityHeaders } from "./headers.ts";
 import { createRateLimiter } from "./rate-limit.ts";
 
-export { actorOf } from "./guard.ts";
+export { actorOf } from "../auth/guard.ts";
 
 export type RateLimitSettings = {
   /** Requests per minute and client address, any route but /healthz. */
@@ -72,5 +72,5 @@ export function registerSecurity(
     if (over) tooMany(reply, over.retryAfterSeconds);
   });
 
-  registerGuard(app, { config: deps.config, failures });
+  registerGuard(app, { config: deps.config, db: deps.db, failures });
 }

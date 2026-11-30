@@ -331,11 +331,11 @@ describe("route protection", () => {
     }
   });
 
-  it("keeps /healthz, /openapi.json and the login routes public", async () => {
+  it("keeps only /healthz and the login routes public: /openapi.json needs credentials", async () => {
     await boot();
     for (const [url, status] of [
       ["/healthz", 200],
-      ["/openapi.json", 200],
+      ["/openapi.json", 401],
       ["/auth/login", 503], // login is not configured in this test
     ] as const) {
       const res = await app.inject({ method: "GET", url });
@@ -504,7 +504,11 @@ describe("security headers", () => {
     const auth = bearer(token);
     const cases: [string, number, InjectOptions][] = [
       ["200 public", 200, { method: "GET", url: "/healthz" }],
-      ["200 openapi", 200, { method: "GET", url: "/openapi.json" }],
+      [
+        "200 openapi",
+        200,
+        { method: "GET", url: "/openapi.json", headers: auth },
+      ],
       ["200 api", 200, { method: "GET", url: "/api/companies", headers: auth }],
       [
         "201 created",

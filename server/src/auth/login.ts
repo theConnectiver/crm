@@ -10,7 +10,7 @@ import { z } from "zod";
 import type { Config } from "../config.ts";
 import type { Db } from "../db/open.ts";
 import { errorBodySchema } from "../errors.ts";
-import { tooMany } from "../security/guard.ts";
+import { tooMany } from "./guard.ts";
 import { createRateLimiter } from "../security/rate-limit.ts";
 import { createFailureBudget } from "./login-budget.ts";
 import {

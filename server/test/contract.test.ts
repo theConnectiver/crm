@@ -89,9 +89,7 @@ describe("declared security", () => {
     "/api/auth/login",
     "/auth/callback",
     "/auth/login",
-    "/auth/logout",
     "/healthz",
-    "/openapi.json",
   ];
 
   async function operations() {

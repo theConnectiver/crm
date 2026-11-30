@@ -1,4 +1,5 @@
 import type { FastifyInstance, FastifyRequest } from "fastify";
+import { applyPolicy } from "../auth/policy.ts";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { auditMark, releaseAfter } from "../attachments/service.ts";
@@ -72,6 +73,7 @@ export async function recordsRoutes(
   app: FastifyInstance,
   { db, actorOf = () => null, attachmentsDir }: RecordsOptions,
 ): Promise<void> {
+  applyPolicy(app, "session-or-token");
   const r = app.withTypeProvider<ZodTypeProvider>();
   const tags = ["records"];
 
