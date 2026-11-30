@@ -912,35 +912,11 @@
           "type": "registry:component"
         },
         {
-          "path": "src/components/atomic-crm/login/authConfig.ts",
-          "type": "registry:component"
-        },
-        {
           "path": "src/components/atomic-crm/login/StartPage.tsx",
           "type": "registry:component"
         },
         {
-          "path": "src/components/atomic-crm/login/SignupPage.tsx",
-          "type": "registry:component"
-        },
-        {
-          "path": "src/components/atomic-crm/login/SSOAuthButton.tsx",
-          "type": "registry:component"
-        },
-        {
-          "path": "src/components/atomic-crm/login/PasswordLoginPage.tsx",
-          "type": "registry:component"
-        },
-        {
-          "path": "src/components/atomic-crm/login/LoginSkeleton.tsx",
-          "type": "registry:component"
-        },
-        {
           "path": "src/components/atomic-crm/login/LoginPage.tsx",
-          "type": "registry:component"
-        },
-        {
-          "path": "src/components/atomic-crm/login/ConfirmationRequired.tsx",
           "type": "registry:component"
         },
         {
@@ -1621,22 +1597,6 @@
         },
         {
           "path": "src/components/atomic-crm/activity/ActivityLog.tsx",
-          "type": "registry:component"
-        },
-        {
-          "path": "src/components/supabase/set-password-page.tsx",
-          "type": "registry:component"
-        },
-        {
-          "path": "src/components/supabase/oauth-consent-page.tsx",
-          "type": "registry:component"
-        },
-        {
-          "path": "src/components/supabase/layout.tsx",
-          "type": "registry:component"
-        },
-        {
-          "path": "src/components/supabase/forgot-password-page.tsx",
           "type": "registry:component"
         },
         {
