@@ -2,6 +2,7 @@ import {
   FileText,
   Import,
   Settings,
+  CalendarSync,
   Smartphone,
   User,
   Users,
@@ -118,6 +119,7 @@ const Header = () => {
                 <UserMenu>
                   <ProfileMenu />
                   <DevicesMenu />
+                  <IcsFeedMenu />
                   <CanAccess resource="sales" action="list">
                     <UsersMenu />
                   </CanAccess>
@@ -204,6 +206,23 @@ const DevicesMenu = () => {
     >
       <Smartphone />
       {translate("crm.phones.title")}
+    </DropdownMenuItem>
+  );
+};
+
+const IcsFeedMenu = () => {
+  const translate = useTranslate();
+  const userMenuContext = useUserMenu();
+  if (!userMenuContext) {
+    throw new Error("<IcsFeedMenu> must be used inside <UserMenu>");
+  }
+  return (
+    <DropdownMenuItem
+      onClick={userMenuContext.onClose}
+      render={<Link to="/calendar-feed" className="flex items-center gap-2" />}
+    >
+      <CalendarSync />
+      {translate("crm.ics_feed.title")}
     </DropdownMenuItem>
   );
 };

@@ -722,6 +722,39 @@ export const frenchCrmMessages = {
       updated: "Votre profil a été mis à jour",
       update_error: "Une erreur s'est produite. Veuillez réessayer",
     },
+    ics_feed: {
+      title: "Abonnement à l'agenda",
+      intro:
+        "Affichez vos rendez-vous dans Google Agenda grâce à un lien en lecture seule. Toute personne qui possède ce lien peut lire vos rendez-vous : gardez-le pour vous et révoquez-le s'il fuite.",
+      create: "Créer le lien d'abonnement",
+      replace: "Créer un nouveau lien",
+      revoke: "Révoquer le lien",
+      link_title: "Votre lien d'abonnement",
+      copy: "Copier",
+      copied: "Copié",
+      copy_failed:
+        "La copie a échoué. Sélectionnez le lien et copiez-le à la main.",
+      link_notice:
+        "Copiez-le maintenant : il ne sera plus affiché. Un nouveau lien annule celui-ci.",
+      error: "La requête a échoué. Réessayez.",
+      active_since: "Un lien est actif, créé le %{date}.",
+      last_read: "Dernière lecture le %{date}.",
+      inactive: "Aucun lien actif.",
+      guide: {
+        title: "S'abonner depuis Google Agenda",
+        step_open: "Ouvrez Google Agenda sur un ordinateur.",
+        step_add:
+          "À côté de Autres agendas, cliquez sur le bouton +, puis sur À partir de l'URL.",
+        step_paste: "Collez le lien d'abonnement que vous avez copié ici.",
+        step_confirm: "Cliquez sur Ajouter l'agenda.",
+        note_read_only:
+          "L'agenda est en lecture seule dans Google : modifiez vos rendez-vous dans le CRM.",
+        note_delay:
+          "Google actualise un agenda auquel on s'abonne toutes les quelques heures, parfois jusqu'à un jour. Un nouveau rendez-vous n'apparaît pas tout de suite.",
+        note_phone:
+          "L'application Google Agenda d'un téléphone n'ajoute pas d'agenda à partir d'une URL : faites-le sur un ordinateur, il s'affichera ensuite sur le téléphone.",
+      },
+    },
     phones: {
       title: "Mes appareils",
       intro:
