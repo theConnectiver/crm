@@ -396,6 +396,7 @@ describe("calendar client: OpenAPI (O20)", () => {
       "/api/calendar/accounts/{accountId}/calendars",
       "/api/calendar/accounts/{accountId}/events",
       "/api/calendar/accounts/{accountId}/events/{eventId}",
+      "/api/calendar/accounts/{accountId}/ics-feed",
     ]);
     const item =
       res.json().paths["/api/calendar/accounts/{accountId}/events/{eventId}"];

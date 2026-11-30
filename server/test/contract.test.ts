@@ -57,6 +57,8 @@ describe("OpenAPI document", () => {
       "/api/calendar/accounts/{accountId}/calendars",
       "/api/calendar/accounts/{accountId}/events",
       "/api/calendar/accounts/{accountId}/events/{eventId}",
+      "/api/calendar/accounts/{accountId}/ics-feed",
+      "/api/feeds/ics/{token}/calendar.ics",
       "/api/mail/accounts",
       "/api/mail/accounts/{accountId}/mailboxes",
       "/api/meta/entities",
@@ -100,7 +102,12 @@ describe("OpenAPI document", () => {
 
 describe("declared security", () => {
   type Operation = { security?: Record<string, unknown>[] };
-  const PUBLIC = ["/api/auth/login", "/healthz"];
+  // The ICS feed (CA6) is public: its secret token in the path is the credential.
+  const PUBLIC = [
+    "/api/auth/login",
+    "/api/feeds/ics/{token}/calendar.ics",
+    "/healthz",
+  ];
 
   async function operations() {
     const app = await fresh();
@@ -138,7 +145,7 @@ describe("declared security", () => {
   it("accepts a bearer token on /api and only the cookie on token management", async () => {
     const { ops } = await operations();
     for (const o of ops.filter(
-      (o) => o.path.startsWith("/api") && o.path !== "/api/auth/login",
+      (o) => !PUBLIC.includes(o.path) && o.path.startsWith("/api"),
     )) {
       expect(o.security.sort(), `${o.method} ${o.path}`).toEqual([
         "bearerAuth",
