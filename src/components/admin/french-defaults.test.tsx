@@ -37,7 +37,7 @@ describe("generic components in the default locale", () => {
   it("shows the empty list message in French", async () => {
     const screen = await render(wrap(<ListNoResults />));
 
-    await expect.element(screen.getByText("Aucun résultat")).toBeVisible();
+    await expect.element(screen.getByText("Aucun résultat.")).toBeVisible();
   });
 
   it("shows the pagination range and labels in French", async () => {
