@@ -17,6 +17,7 @@ import {
 } from "ra-core";
 import type { ReactElement, ReactNode } from "react";
 import { cn } from "@/lib/utils";
+import { EmptyState } from "@/components/ui/empty-state";
 import { CreateButton } from "@/components/admin/create-button";
 import { ExportButton } from "@/components/admin/export-button";
 import { ListPagination } from "@/components/admin/list-pagination";
@@ -143,9 +144,9 @@ export const ListView = <RecordType extends RaRecord = RaRecord>(
 
       <FilterContext.Provider value={filters}>
         <div className="flex justify-between items-start flex-wrap gap-2 my-2">
-          <h2 className="text-2xl font-bold tracking-tight mb-2">
+          <h1 className="text-[22px] leading-tight font-semibold mb-2">
             {finalTitle}
-          </h2>
+          </h1>
           {actions ?? (
             <div className="flex items-center gap-2">
               {filters && filters.length > 0 ? <FilterButton /> : null}
@@ -181,23 +182,19 @@ export const Empty = () => {
   const inviteMessage = translate("ra.page.invite");
 
   return (
-    <div className="flex min-h-[50vh] flex-col items-center justify-center gap-2 text-center">
-      <h2 className="text-2xl font-semibold">
-        {translate(`resources.${resource}.empty`, {
-          _: emptyMessage,
-        })}
-      </h2>
-      {hasCreate ? (
-        <>
-          <p className="text-muted-foreground">
-            {translate(`resources.${resource}.invite`, {
-              _: inviteMessage,
-            })}
-          </p>
-          <CreateButton />
-        </>
-      ) : null}
-    </div>
+    <EmptyState
+      className="min-h-[50vh]"
+      title={translate(`resources.${resource}.empty`, {
+        _: emptyMessage,
+      })}
+      action={hasCreate ? <CreateButton /> : undefined}
+    >
+      {hasCreate
+        ? translate(`resources.${resource}.invite`, {
+            _: inviteMessage,
+          })
+        : null}
+    </EmptyState>
   );
 };
 
