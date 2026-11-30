@@ -30,8 +30,19 @@ export const MAX_PAGE = 200;
 /** Largest blob the CRM downloads for one request. */
 export const MAX_BLOB_BYTES = 25 * 1024 * 1024;
 
+export const SORT_PROPERTIES = [
+  "receivedAt",
+  "from",
+  "subject",
+  "size",
+] as const;
+export type SortProperty = (typeof SORT_PROPERTIES)[number];
+
 export type EmailQuery = {
   mailboxId?: string;
+  /** Sort property; newest first (`receivedAt`, descending) by default. */
+  sortBy?: SortProperty;
+  ascending?: boolean;
   /** Full-text filter. */
   text?: string;
   position?: number;
@@ -55,7 +66,12 @@ export async function queryEmails(
   const answer = await admin.mail("Email/query", {
     accountId,
     filter,
-    sort: [{ property: "receivedAt", isAscending: false }],
+    sort: [
+      {
+        property: query.sortBy ?? "receivedAt",
+        isAscending: query.ascending ?? false,
+      },
+    ],
     position: query.position ?? 0,
     limit: Math.min(query.limit ?? DEFAULT_PAGE, MAX_PAGE),
     calculateTotal: true,

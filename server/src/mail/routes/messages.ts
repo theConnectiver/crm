@@ -1,0 +1,242 @@
+import type { FastifyInstance } from "fastify";
+import type { ZodTypeProvider } from "fastify-type-provider-zod";
+import { z } from "zod";
+import { applyPolicy } from "../../auth/policy.ts";
+import { HttpError } from "../../errors.ts";
+import { stalwartAs } from "../../stalwart/admin/index.ts";
+import { JmapHttpError } from "../../stalwart/errors.ts";
+import {
+  DEFAULT_PAGE,
+  MAX_PAGE,
+  SORT_PROPERTIES,
+  downloadBlob,
+  getEmails,
+  queryEmails,
+} from "../jmap/email.ts";
+import { MESSAGE_ACTIONS, applyMessageAction } from "../jmap/messageActions.ts";
+import { accountIdSchema, actorOf, errors, viaStalwart } from "./mailboxes.ts";
+
+const idSchema = z.string().regex(/^[A-Za-z0-9_-]{1,64}$/, "Invalid id");
+
+const addressSchema = z.object({
+  name: z.string().nullable(),
+  email: z.string(),
+});
+
+const messageSchema = z.object({
+  id: z.string(),
+  threadId: z.string().nullable(),
+  mailboxIds: z.record(z.string(), z.boolean()),
+  keywords: z.record(z.string(), z.boolean()),
+  from: z.array(addressSchema),
+  subject: z.string(),
+  /** Plain-text preview. The list never carries HTML. */
+  preview: z.string(),
+  receivedAt: z.string().nullable(),
+  size: z.number(),
+  hasAttachment: z.boolean(),
+});
+
+const pageSchema = z.object({
+  total: z.number(),
+  position: z.number(),
+  items: z.array(messageSchema),
+});
+
+const actionBody = z.object({
+  ids: z.array(idSchema).min(1).max(MAX_PAGE),
+  action: z.enum(MESSAGE_ACTIONS),
+  mailboxId: idSchema.optional().describe("Target folder, for `move` only"),
+});
+
+const actionResult = z.object({
+  updated: z.array(z.string()),
+  failed: z.array(
+    z.object({ id: z.string(), type: z.string(), message: z.string() }),
+  ),
+});
+
+const str = (v: unknown): string => (typeof v === "string" ? v : "");
+const bag = (v: unknown): Record<string, boolean> =>
+  v && typeof v === "object" && !Array.isArray(v)
+    ? Object.fromEntries(
+        Object.entries(v as Record<string, unknown>).map(([k, x]) => [
+          k,
+          x === true,
+        ]),
+      )
+    : {};
+const addresses = (v: unknown) =>
+  Array.isArray(v)
+    ? v
+        .filter(
+          (a): a is Record<string, unknown> => !!a && typeof a === "object",
+        )
+        .map((a) => ({
+          name: typeof a.name === "string" ? a.name : null,
+          email: str(a.email),
+        }))
+    : [];
+
+/** Content types an attachment may keep; anything else is sent as opaque bytes. */
+const SAFE_TYPES =
+  /^(image\/(png|jpeg|gif|webp)|application\/pdf|text\/plain|message\/rfc822)$/i;
+
+/** A file name safe inside a header: no path, no control, quote or non-ASCII byte in the plain form. */
+export function safeFileName(raw: string | undefined): string {
+  const base = (raw ?? "").split(/[\\/]/).pop() ?? "";
+  const clean = [...base]
+    .filter(
+      (c) => c.charCodeAt(0) > 0x1f && c.charCodeAt(0) !== 0x7f && c !== '"',
+    )
+    .join("")
+    .trim();
+  return clean === "" ? "attachment" : clean.slice(0, 200);
+}
+
+export function attachmentDisposition(name: string): string {
+  const ascii = name.replace(/[^\x20-\x7e]/g, "_").replace(/[;\\]/g, "_");
+  return `attachment; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(name)}`;
+}
+
+/** List, actions and blob download of one account's messages (guard policy `own-account`). */
+export async function messageRoutes(app: FastifyInstance): Promise<void> {
+  applyPolicy(app, "own-account");
+  const r = app.withTypeProvider<ZodTypeProvider>();
+  const tags = ["mail"];
+
+  r.get(
+    "/api/mail/accounts/:accountId/messages",
+    {
+      schema: {
+        tags,
+        summary:
+          "Messages of a folder: sender, subject, text preview, date; paged, sorted, optional full-text search",
+        params: z.object({ accountId: accountIdSchema }),
+        querystring: z.object({
+          mailboxId: idSchema.optional(),
+          q: z.string().max(200).optional().describe("Full-text search"),
+          position: z.coerce.number().int().min(0).default(0),
+          limit: z.coerce
+            .number()
+            .int()
+            .min(1)
+            .max(MAX_PAGE)
+            .default(DEFAULT_PAGE),
+          sort: z.enum(SORT_PROPERTIES).default("receivedAt"),
+          order: z.enum(["asc", "desc"]).default("desc"),
+        }),
+        response: { 200: pageSchema, ...errors },
+      },
+    },
+    async (request) => {
+      const { accountId } = request.params;
+      const { mailboxId, q, position, limit, sort, order } = request.query;
+      const admin = stalwartAs(actorOf(request));
+      return viaStalwart(async () => {
+        const page = await queryEmails(admin, accountId, {
+          mailboxId,
+          text: q,
+          position,
+          limit,
+          sortBy: sort,
+          ascending: order === "asc",
+        });
+        const rows = await getEmails(admin, accountId, page.ids);
+        const byId = new Map(rows.map((e) => [e.id as string, e]));
+        const items = page.ids.flatMap((id) => {
+          const e = byId.get(id);
+          if (!e) return [];
+          return [
+            {
+              id,
+              threadId: typeof e.threadId === "string" ? e.threadId : null,
+              mailboxIds: bag(e.mailboxIds),
+              keywords: bag(e.keywords),
+              from: addresses(e.from),
+              subject: str(e.subject),
+              preview: str(e.preview),
+              receivedAt:
+                typeof e.receivedAt === "string" ? e.receivedAt : null,
+              size: typeof e.size === "number" ? e.size : 0,
+              hasAttachment: e.hasAttachment === true,
+            },
+          ];
+        });
+        return { total: page.total, position: page.position, items };
+      });
+    },
+  );
+
+  r.post(
+    "/api/mail/accounts/:accountId/messages/actions",
+    {
+      schema: {
+        tags,
+        summary:
+          "Act on messages: markRead, markUnread, flag, unflag, move, archive, trash, destroy",
+        params: z.object({ accountId: accountIdSchema }),
+        body: actionBody,
+        response: { 200: actionResult, ...errors },
+      },
+    },
+    async (request) => {
+      const { ids, action, mailboxId } = request.body;
+      if (mailboxId !== undefined && action !== "move") {
+        throw new HttpError(400, "A folder is only valid for a move.");
+      }
+      return viaStalwart(() =>
+        applyMessageAction(
+          stalwartAs(actorOf(request)),
+          request.params.accountId,
+          action,
+          ids,
+          mailboxId,
+        ),
+      );
+    },
+  );
+
+  r.get(
+    "/api/mail/accounts/:accountId/blobs/:blobId",
+    {
+      schema: {
+        tags,
+        summary:
+          "Download a blob (attachment or raw message) of the account; always sent as an attachment, never displayed",
+        params: z.object({ accountId: accountIdSchema, blobId: idSchema }),
+        querystring: z.object({
+          name: z.string().max(255).optional().describe("File name to suggest"),
+        }),
+        response: { ...errors },
+      },
+    },
+    async (request, reply) => {
+      const admin = stalwartAs(actorOf(request));
+      const { accountId, blobId } = request.params;
+      const blob = await viaStalwart(async () => {
+        try {
+          return await downloadBlob(admin, accountId, blobId);
+        } catch (error) {
+          if (error instanceof JmapHttpError && error.status === 404) {
+            throw new HttpError(404, "Not found.");
+          }
+          throw error;
+        }
+      });
+      const type = blob.contentType.split(";")[0]?.trim() ?? "";
+      return reply
+        .header(
+          "content-type",
+          SAFE_TYPES.test(type) ? type : "application/octet-stream",
+        )
+        .header(
+          "content-disposition",
+          attachmentDisposition(safeFileName(request.query.name)),
+        )
+        .header("x-content-type-options", "nosniff")
+        .header("cache-control", "private, no-store")
+        .send(Buffer.from(blob.bytes) as never);
+    },
+  );
+}

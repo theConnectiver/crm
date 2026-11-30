@@ -11,7 +11,7 @@ import {
 import { listMailAccounts, type Actor } from "../access.ts";
 import { listMailboxes } from "../jmap/mailbox.ts";
 
-const errors = {
+export const errors = {
   401: errorBodySchema,
   403: errorBodySchema,
   400: errorBodySchema,
@@ -28,7 +28,12 @@ const accountSchema = z.object({
   email: z.string(),
 });
 
-const mailboxSchema = z.object({
+export const accountIdSchema = z
+  .string()
+  .regex(/^[A-Za-z0-9_-]{1,64}$/, "Invalid id")
+  .describe("Stalwart account id");
+
+export const mailboxSchema = z.object({
   id: z.string(),
   name: z.string(),
   parentId: z.string().nullable(),
@@ -91,12 +96,7 @@ export async function mailboxRoutes(
       schema: {
         tags,
         summary: "Folders of a mailbox account, with counters",
-        params: z.object({
-          accountId: z
-            .string()
-            .regex(/^[A-Za-z0-9_-]{1,64}$/, "Invalid id")
-            .describe("Stalwart account id"),
-        }),
+        params: z.object({ accountId: accountIdSchema }),
         response: { 200: z.array(mailboxSchema), ...errors },
       },
     },

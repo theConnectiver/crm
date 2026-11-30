@@ -1,0 +1,646 @@
+import { afterEach, describe, expect, it } from "vitest";
+import type { FastifyInstance } from "fastify";
+import { SESSION_COOKIE } from "../src/auth/session.ts";
+import type { Db } from "../src/db/open.ts";
+import {
+  ALLOWED_KEYWORDS,
+  assertClosedPatch,
+} from "../src/mail/jmap/messageActions.ts";
+import {
+  attachmentDisposition,
+  safeFileName,
+} from "../src/mail/routes/messages.ts";
+import { makeBareApp } from "./helpers.ts";
+import {
+  defaultMailAccounts,
+  startFakeMailServer,
+  type FakeMailServer,
+  type MailAccountSeed,
+} from "./fixtures/jmap-mail-server.ts";
+
+let current:
+  { app: FastifyInstance; db: Db; server: FakeMailServer } | undefined;
+afterEach(async () => {
+  await current?.app.close();
+  current?.db.close();
+  await current?.server.close();
+  current = undefined;
+});
+
+/** Account A with the usual folders plus Archive, Trash and a custom folder, and N messages. */
+function accounts(extraMessages = 0): Record<string, MailAccountSeed> {
+  const base = defaultMailAccounts();
+  const a = base["acc-a"]!;
+  a.mailboxes.push(
+    {
+      id: "a-archive",
+      name: "Archive",
+      parentId: null,
+      role: "archive",
+      sortOrder: 3,
+      isSubscribed: true,
+    },
+    {
+      id: "a-trash",
+      name: "Trash",
+      parentId: null,
+      role: "trash",
+      sortOrder: 4,
+      isSubscribed: true,
+    },
+    {
+      id: "a-clients",
+      name: "Clients",
+      parentId: null,
+      role: null,
+      sortOrder: 5,
+      isSubscribed: true,
+    },
+  );
+  a.emails[0]!.from = [{ name: "Zoe", email: "zoe@example.test" }];
+  a.emails[1]!.from = [{ name: "Adam", email: "adam@example.test" }];
+  for (let i = 0; i < extraMessages; i++) {
+    a.emails.push({
+      id: `a-bulk-${i}`,
+      mailboxIds: { "a-clients": true },
+      keywords: {},
+      subject: `Bulk ${i}`,
+      receivedAt: new Date(Date.UTC(2026, 0, 1, 0, 0, i)).toISOString(),
+      preview: `preview ${i}`,
+      blobId: "a-blob1",
+    });
+  }
+  return base;
+}
+
+async function setup(extraMessages = 0) {
+  const server = await startFakeMailServer({
+    accounts: accounts(extraMessages),
+  });
+  const { app, db } = await makeBareApp(
+    { STALWART_INTERNAL_URL: server.origin, STALWART_ADMIN_KEY: server.key },
+    { requestsPerMinute: 10_000, authFailuresPerMinute: 10_000 },
+  );
+  current = { app, db, server };
+  const addUser = (n: string, role: "user" | "super-admin") => {
+    const email = `${n}@example.test`;
+    db.prepare(
+      "insert into users (stalwart_account_id, email, role, created_at) values (?, ?, ?, 0)",
+    ).run(`acc-${n}`, email, role);
+    return {
+      headers: {
+        cookie: `${SESSION_COOKIE}=${app.sessions.create({ subject: `acc-${n}`, email })}`,
+        "sec-fetch-site": "same-origin",
+      },
+    };
+  };
+  const a = addUser("a", "user");
+  const b = addUser("b", "user");
+  const root = addUser("root", "super-admin");
+  await app.ready();
+  const act = (headers: { cookie: string }, account: string, body: unknown) =>
+    app.inject({
+      method: "POST",
+      url: `/api/mail/accounts/${account}/messages/actions`,
+      headers,
+      payload: body as object,
+    });
+  const list = (headers: { cookie: string }, account: string, query = "") =>
+    app.inject({
+      url: `/api/mail/accounts/${account}/messages${query}`,
+      headers,
+    });
+  return { app, server, a, b, root, act, list };
+}
+
+describe("message list", () => {
+  it("shows sender, subject, text preview and date of a folder, newest first", async () => {
+    const { a, list } = await setup();
+    const res = await list(a.headers, "acc-a", "?mailboxId=a-inbox");
+    expect(res.statusCode).toBe(200);
+    const body = res.json();
+    expect(body.total).toBe(2);
+    expect(body.items.map((m: { id: string }) => m.id)).toEqual([
+      "a-m2",
+      "a-m1",
+    ]);
+    expect(body.items[1]).toMatchObject({
+      subject: "Quote for A",
+      preview: "Hello from A",
+      receivedAt: "2026-11-20T10:00:00Z",
+      from: [{ name: "Zoe", email: "zoe@example.test" }],
+    });
+    expect(Object.keys(body.items[1]).sort()).toEqual([
+      "from",
+      "hasAttachment",
+      "id",
+      "keywords",
+      "mailboxIds",
+      "preview",
+      "receivedAt",
+      "size",
+      "subject",
+      "threadId",
+    ]);
+  });
+
+  it("pages 200 messages without error and without overlap", async () => {
+    const { a, list } = await setup(200);
+    const seen = new Set<string>();
+    let position = 0;
+    let total = 0;
+    for (;;) {
+      const res = await list(
+        a.headers,
+        "acc-a",
+        `?mailboxId=a-clients&limit=50&position=${position}`,
+      );
+      expect(res.statusCode).toBe(200);
+      const page = res.json();
+      total = page.total;
+      for (const m of page.items) seen.add(m.id);
+      if (page.items.length < 50) break;
+      position += 50;
+    }
+    expect(total).toBe(200);
+    expect(seen.size).toBe(200);
+  });
+
+  it("sorts by sender, ascending", async () => {
+    const { a, list } = await setup();
+    const res = await list(
+      a.headers,
+      "acc-a",
+      "?mailboxId=a-inbox&sort=from&order=asc",
+    );
+    expect(res.json().items.map((m: { id: string }) => m.id)).toEqual([
+      "a-m2",
+      "a-m1",
+    ]);
+  });
+
+  it("returns only the matches of a search", async () => {
+    const { a, list } = await setup();
+    const res = await list(a.headers, "acc-a", "?q=invoice");
+    expect(res.json().items.map((m: { id: string }) => m.id)).toEqual(["a-m2"]);
+  });
+
+  it("refuses a limit above the maximum", async () => {
+    const { a, list } = await setup();
+    expect((await list(a.headers, "acc-a", "?limit=5000")).statusCode).toBe(
+      400,
+    );
+  });
+});
+
+describe("message actions", () => {
+  const flags = async (
+    list: Awaited<ReturnType<typeof setup>>["list"],
+    h: { cookie: string },
+  ) =>
+    Object.fromEntries(
+      (await list(h, "acc-a"))
+        .json()
+        .items.map((m: { id: string; keywords: object }) => [m.id, m.keywords]),
+    );
+
+  it("marks read and unread, and the state persists on the next read", async () => {
+    const { a, act, list } = await setup();
+    expect(
+      (
+        await act(a.headers, "acc-a", { ids: ["a-m1"], action: "markRead" })
+      ).json(),
+    ).toEqual({ updated: ["a-m1"], failed: [] });
+    expect((await flags(list, a.headers))["a-m1"]).toEqual({ $seen: true });
+    await act(a.headers, "acc-a", {
+      ids: ["a-m1", "a-m2"],
+      action: "markUnread",
+    });
+    const after = await flags(list, a.headers);
+    expect(after["a-m1"]).toEqual({});
+    expect(after["a-m2"]).toEqual({});
+  });
+
+  it("flags and unflags several messages at once", async () => {
+    const { a, act, list } = await setup();
+    await act(a.headers, "acc-a", { ids: ["a-m1", "a-m2"], action: "flag" });
+    expect(await flags(list, a.headers)).toMatchObject({
+      "a-m1": { $flagged: true },
+      "a-m2": { $seen: true, $flagged: true },
+    });
+    await act(a.headers, "acc-a", { ids: ["a-m1"], action: "unflag" });
+    expect((await flags(list, a.headers))["a-m1"]).toEqual({});
+  });
+
+  it("moves, archives and trashes; the folder counters follow", async () => {
+    const { app, a, act } = await setup();
+    await act(a.headers, "acc-a", {
+      ids: ["a-m1"],
+      action: "move",
+      mailboxId: "a-clients",
+    });
+    await act(a.headers, "acc-a", { ids: ["a-m2"], action: "archive" });
+    const counters = async () =>
+      Object.fromEntries(
+        (
+          await app.inject({
+            url: "/api/mail/accounts/acc-a/mailboxes",
+            headers: a.headers,
+          })
+        )
+          .json()
+          .map((m: { id: string; totalEmails: number }) => [
+            m.id,
+            m.totalEmails,
+          ]),
+      );
+    expect(await counters()).toMatchObject({
+      "a-inbox": 0,
+      "a-clients": 1,
+      "a-archive": 1,
+    });
+    await act(a.headers, "acc-a", { ids: ["a-m1"], action: "trash" });
+    expect(await counters()).toMatchObject({ "a-clients": 0, "a-trash": 1 });
+  });
+
+  it("deletes for good", async () => {
+    const { a, act, list } = await setup();
+    const res = await act(a.headers, "acc-a", {
+      ids: ["a-m1"],
+      action: "destroy",
+    });
+    expect(res.json()).toEqual({ updated: ["a-m1"], failed: [] });
+    expect((await list(a.headers, "acc-a")).json().total).toBe(1);
+  });
+
+  it("reports a message that does not exist instead of failing the whole action", async () => {
+    const { a, act } = await setup();
+    const res = await act(a.headers, "acc-a", {
+      ids: ["a-m1", "a-nope"],
+      action: "archive",
+    });
+    expect(res.statusCode).toBe(200);
+    expect(res.json().updated).toEqual(["a-m1"]);
+    expect(res.json().failed).toEqual([
+      expect.objectContaining({ id: "a-nope", type: "notFound" }),
+    ]);
+  });
+
+  it("refuses a move to a folder of another account before any Email/set is sent", async () => {
+    const { a, act, server } = await setup();
+    const res = await act(a.headers, "acc-a", {
+      ids: ["a-m1"],
+      action: "move",
+      mailboxId: "b-inbox",
+    });
+    expect(res.statusCode).toBe(400);
+    const sent = server.requests.flatMap((r) =>
+      ((r.body as { methodCalls?: [string][] } | null)?.methodCalls ?? []).map(
+        (c) => c[0],
+      ),
+    );
+    expect(sent).not.toContain("Email/set");
+  });
+
+  it("refuses a move without a folder, and a folder given to another action", async () => {
+    const { a, act } = await setup();
+    expect(
+      (await act(a.headers, "acc-a", { ids: ["a-m1"], action: "move" }))
+        .statusCode,
+    ).toBe(400);
+    expect(
+      (
+        await act(a.headers, "acc-a", {
+          ids: ["a-m1"],
+          action: "flag",
+          mailboxId: "a-clients",
+        })
+      ).statusCode,
+    ).toBe(400);
+  });
+
+  it("refuses any action outside the closed list", async () => {
+    const { a, act, server } = await setup();
+    const before = server.requests.length;
+    for (const body of [
+      { ids: ["a-m1"], action: "setKeywords" },
+      { ids: [], action: "markRead" },
+      { ids: ["../x"], action: "markRead" },
+    ]) {
+      const res = await act(a.headers, "acc-a", body);
+      expect(res.statusCode, JSON.stringify(body)).toBe(400);
+    }
+    expect(server.requests.length).toBe(before);
+  });
+
+  it("ignores extra fields: only the patch built from the action is sent", async () => {
+    const { a, act, server } = await setup();
+    await act(a.headers, "acc-a", {
+      ids: ["a-m1"],
+      action: "markRead",
+      patch: { "keywords/$draft": true, subject: "x" },
+    });
+    const sets = server.requests.flatMap((r) =>
+      (
+        (r.body as { methodCalls?: [string, Record<string, unknown>][] } | null)
+          ?.methodCalls ?? []
+      ).filter(([m]) => m === "Email/set"),
+    );
+    expect(sets.map(([, args]) => args.update)).toEqual([
+      { "a-m1": { "keywords/$seen": true } },
+    ]);
+  });
+
+  it("answers an archive on a mailbox that has no Archive folder with a clear 409", async () => {
+    const { b, act } = await setup();
+    const res = await act(b.headers, "acc-b", {
+      ids: ["b-m1"],
+      action: "archive",
+    });
+    expect(res.statusCode).toBe(409);
+    expect(res.json().message).toMatch(/Archive/);
+  });
+});
+
+describe("closed patch list", () => {
+  it("accepts keyword and mailbox patches only", () => {
+    for (const k of ALLOWED_KEYWORDS) {
+      expect(() =>
+        assertClosedPatch({ [`keywords/${k}`]: true }),
+      ).not.toThrow();
+    }
+    expect(() =>
+      assertClosedPatch({
+        "mailboxIds/a-inbox": true,
+        "mailboxIds/a-sent": null,
+      }),
+    ).not.toThrow();
+    for (const bad of [
+      { "keywords/$draft": true },
+      { "keywords/custom": true },
+      { keywords: {} },
+      { mailboxIds: { x: true } },
+      { "mailboxIds/x/y": true },
+      { "mailboxIds/x": false },
+      { subject: "x" },
+      { "from/0/email": "x@y.z" },
+      { blobId: "x" },
+    ]) {
+      expect(() => assertClosedPatch(bad), JSON.stringify(bad)).toThrow();
+    }
+  });
+});
+
+describe("blob download", () => {
+  it("serves bytes as an attachment, never inline, with nosniff", async () => {
+    const { a, app } = await setup();
+    const res = await app.inject({
+      url: "/api/mail/accounts/acc-a/blobs/a-blob1?name=quote.eml",
+      headers: a.headers,
+    });
+    expect(res.statusCode).toBe(200);
+    expect(res.body).toBe("Subject: Quote\r\n");
+    expect(res.headers["content-disposition"]).toMatch(
+      /^attachment; filename="quote\.eml"/,
+    );
+    expect(res.headers["x-content-type-options"]).toBe("nosniff");
+    expect(res.headers["content-security-policy"]).toContain(
+      "default-src 'none'",
+    );
+  });
+
+  it("never sends html or svg as such, even when Stalwart says so", async () => {
+    const base = accounts();
+    base["acc-a"]!.blobs = {
+      h: {
+        type: "text/html; charset=utf-8",
+        body: "<script>alert(1)</script>",
+      },
+      s: { type: "image/svg+xml", body: "<svg onload=alert(1)/>" },
+      x: { type: "application/xhtml+xml", body: "<html/>" },
+      p: { type: "application/pdf", body: "%PDF" },
+    };
+    const server = await startFakeMailServer({ accounts: base });
+    const { app, db } = await makeBareApp(
+      { STALWART_INTERNAL_URL: server.origin, STALWART_ADMIN_KEY: server.key },
+      { requestsPerMinute: 10_000, authFailuresPerMinute: 10_000 },
+    );
+    current = { app, db, server };
+    db.prepare(
+      "insert into users (stalwart_account_id, email, role, created_at) values (?, ?, ?, 0)",
+    ).run("acc-a", "a@example.test", "user");
+    const headers = {
+      cookie: `${SESSION_COOKIE}=${app.sessions.create({ subject: "acc-a", email: "a@example.test" })}`,
+    };
+    await app.ready();
+    for (const [id, type] of [
+      ["h", "application/octet-stream"],
+      ["s", "application/octet-stream"],
+      ["x", "application/octet-stream"],
+      ["p", "application/pdf"],
+    ] as const) {
+      const res = await app.inject({
+        url: `/api/mail/accounts/acc-a/blobs/${id}`,
+        headers,
+      });
+      expect(res.headers["content-type"], id).toBe(type);
+      expect(res.headers["content-disposition"], id).toMatch(/^attachment;/);
+      expect(res.headers["x-content-type-options"], id).toBe("nosniff");
+    }
+  });
+
+  it("answers 404 for a blob of another account on this URL", async () => {
+    const { a, app } = await setup();
+    const res = await app.inject({
+      url: "/api/mail/accounts/acc-a/blobs/b-blob1",
+      headers: a.headers,
+    });
+    expect(res.statusCode).toBe(404);
+  });
+
+  it("keeps the file name safe inside the header", () => {
+    expect(safeFileName('..\\..\\evil".html\r\nSet-Cookie: x')).not.toMatch(
+      /[\r\n"]/,
+    );
+    expect(safeFileName("")).toBe("attachment");
+    const header = attachmentDisposition('a";b\r\n.pdf');
+    expect(header).not.toMatch(/[\r\n]/);
+    expect(header.startsWith("attachment;")).toBe(true);
+  });
+});
+
+describe("folder management", () => {
+  const url = (acc: string, id = "") =>
+    `/api/mail/accounts/${acc}/mailboxes${id ? `/${id}` : ""}`;
+
+  it("creates, renames, unsubscribes and deletes a folder, each visible in the list", async () => {
+    const { app, a } = await setup();
+    const names = async () =>
+      (await app.inject({ url: url("acc-a"), headers: a.headers })).json();
+    const created = await app.inject({
+      method: "POST",
+      url: url("acc-a"),
+      headers: a.headers,
+      payload: { name: "Projects" },
+    });
+    expect(created.statusCode).toBe(201);
+    const { id } = created.json();
+    expect(
+      (await names()).find((m: { id: string }) => m.id === id),
+    ).toMatchObject({ name: "Projects", isSubscribed: true });
+
+    expect(
+      (
+        await app.inject({
+          method: "PATCH",
+          url: url("acc-a", id),
+          headers: a.headers,
+          payload: { name: "Deals" },
+        })
+      ).statusCode,
+    ).toBe(204);
+    expect(
+      (
+        await app.inject({
+          method: "PATCH",
+          url: url("acc-a", id),
+          headers: a.headers,
+          payload: { isSubscribed: false },
+        })
+      ).statusCode,
+    ).toBe(204);
+    expect(
+      (await names()).find((m: { id: string }) => m.id === id),
+    ).toMatchObject({ name: "Deals", isSubscribed: false });
+
+    expect(
+      (
+        await app.inject({
+          method: "DELETE",
+          url: url("acc-a", id),
+          headers: a.headers,
+        })
+      ).statusCode,
+    ).toBe(204);
+    expect((await names()).some((m: { id: string }) => m.id === id)).toBe(
+      false,
+    );
+  });
+
+  it("refuses to delete a folder that holds messages, with Stalwart's message", async () => {
+    const { app, a } = await setup();
+    const res = await app.inject({
+      method: "DELETE",
+      url: url("acc-a", "a-inbox"),
+      headers: a.headers,
+    });
+    expect(res.statusCode).toBe(409);
+    expect(res.json().message).toBe("Mailbox is not empty.");
+  });
+
+  it("refuses a duplicate name and an empty name", async () => {
+    const { app, a } = await setup();
+    const dup = await app.inject({
+      method: "POST",
+      url: url("acc-a"),
+      headers: a.headers,
+      payload: { name: "Clients" },
+    });
+    expect(dup.statusCode).toBe(400);
+    expect(dup.json().message).toMatch(/already exists/);
+    const empty = await app.inject({
+      method: "POST",
+      url: url("acc-a"),
+      headers: a.headers,
+      payload: { name: "  " },
+    });
+    expect(empty.statusCode).toBe(400);
+  });
+
+  it("refuses a patch with no field and with a field outside rename and subscribe", async () => {
+    const { app, a } = await setup();
+    for (const payload of [{}, { role: "trash" }, { parentId: "a-inbox" }]) {
+      const res = await app.inject({
+        method: "PATCH",
+        url: url("acc-a", "a-clients"),
+        headers: a.headers,
+        payload,
+      });
+      expect(res.statusCode, JSON.stringify(payload)).toBe(400);
+    }
+  });
+
+  it("cannot touch a folder of another account through one's own URL", async () => {
+    const { app, a, server } = await setup();
+    const res = await app.inject({
+      method: "DELETE",
+      url: url("acc-a", "b-clients"),
+      headers: a.headers,
+    });
+    expect(res.statusCode).toBe(404);
+    expect(server.accountsAsked).not.toContain("acc-b");
+  });
+});
+
+describe("authorization on the new routes", () => {
+  it("never reaches Stalwart for user A on B's account, on every new route", async () => {
+    const { app, a, server } = await setup();
+    const calls: [string, string, object?][] = [
+      ["GET", "/api/mail/accounts/acc-b/messages"],
+      [
+        "POST",
+        "/api/mail/accounts/acc-b/messages/actions",
+        { ids: ["b-m1"], action: "markRead" },
+      ],
+      ["GET", "/api/mail/accounts/acc-b/blobs/b-blob1"],
+      ["POST", "/api/mail/accounts/acc-b/mailboxes", { name: "X" }],
+      ["PATCH", "/api/mail/accounts/acc-b/mailboxes/b-clients", { name: "X" }],
+      ["DELETE", "/api/mail/accounts/acc-b/mailboxes/b-clients"],
+    ];
+    for (const [method, url, payload] of calls) {
+      const res = await app.inject({
+        method: method as "GET",
+        url,
+        headers: a.headers,
+        payload,
+      });
+      expect(res.statusCode, `${method} ${url}`).toBe(403);
+    }
+    expect(server.requests).toEqual([]);
+  });
+
+  it("stops after a Stalwart 401 on an action, without a retry", async () => {
+    const { a, act, server } = await setup();
+    server.fail(401);
+    const res = await act(a.headers, "acc-a", {
+      ids: ["a-m1"],
+      action: "markRead",
+    });
+    expect(res.statusCode).toBe(503);
+    expect(server.requests).toHaveLength(1);
+  });
+
+  it("describes every new route in OpenAPI", async () => {
+    const { app, a } = await setup();
+    const paths = (
+      await app.inject({ url: "/openapi.json", headers: a.headers })
+    ).json().paths;
+    expect(
+      Object.keys(paths["/api/mail/accounts/{accountId}/messages"]),
+    ).toEqual(["get"]);
+    expect(
+      paths["/api/mail/accounts/{accountId}/messages/actions"].post,
+    ).toBeDefined();
+    expect(
+      paths["/api/mail/accounts/{accountId}/blobs/{blobId}"].get,
+    ).toBeDefined();
+    expect(
+      Object.keys(paths["/api/mail/accounts/{accountId}/mailboxes"]).sort(),
+    ).toEqual(["get", "post"]);
+    expect(
+      Object.keys(
+        paths["/api/mail/accounts/{accountId}/mailboxes/{mailboxId}"],
+      ).sort(),
+    ).toEqual(["delete", "patch"]);
+  });
+});
