@@ -2,6 +2,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach } from "vitest";
+import type { DnsResolver } from "../src/net/dnsEgress.ts";
 import { buildApp } from "../src/app.ts";
 import { loadConfig, type Config } from "../src/config.ts";
 import { migrate } from "../src/db/migrate.ts";
@@ -38,11 +39,18 @@ export function testConfig(overrides: Record<string, string> = {}): Config {
 export async function makeBareApp(
   overrides: Record<string, string> = {},
   rateLimits?: Partial<RateLimitSettings>,
+  extra: { dnsResolver?: DnsResolver } = {},
 ) {
   const config = testConfig(overrides);
   const db = openDatabase(config.databasePath);
   migrate(db);
-  const app = await buildApp({ config, db, logSink: () => {}, rateLimits });
+  const app = await buildApp({
+    config,
+    db,
+    logSink: () => {},
+    rateLimits,
+    ...extra,
+  });
   return { app, db, config };
 }
 
