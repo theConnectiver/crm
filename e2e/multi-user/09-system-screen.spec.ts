@@ -23,6 +23,40 @@ test.describe.configure({ mode: "serial" });
 const people = actors();
 const contexts: BrowserContext[] = [];
 
+// What a page reports about itself: console errors, uncaught errors, answers
+// of 400 and above, CSP violations. Every tab must load with none.
+const problems = new WeakMap<Page, string[]>();
+
+const watch = async (page: Page) => {
+  const list: string[] = [];
+  problems.set(page, list);
+  page.on("console", (m) => {
+    if (m.type() === "error") list.push(`console: ${m.text()}`);
+  });
+  page.on("pageerror", (e) => list.push(`pageerror: ${e.message}`));
+  page.on("response", (r) => {
+    if (r.status() >= 400) list.push(`${r.status()} ${r.url()}`);
+  });
+  await page.addInitScript(() => {
+    (window as unknown as { __csp: string[] }).__csp = [];
+    document.addEventListener("securitypolicyviolation", (e) =>
+      (window as unknown as { __csp: string[] }).__csp.push(
+        `${e.violatedDirective} ${e.blockedURI}`,
+      ),
+    );
+  });
+};
+
+const expectClean = async (page: Page) => {
+  const csp = await page.evaluate(
+    () => (window as unknown as { __csp: string[] }).__csp,
+  );
+  expect([
+    ...(problems.get(page) ?? []),
+    ...csp.map((c) => `csp: ${c}`),
+  ]).toEqual([]);
+};
+
 const pageAs = async (
   browser: Browser,
   who: ActorKey,
@@ -45,7 +79,9 @@ const pageAs = async (
       sameSite: "Strict",
     },
   ]);
-  return context.newPage();
+  const page = await context.newPage();
+  await watch(page);
+  return page;
 };
 
 test.afterAll(async () => {
@@ -89,6 +125,7 @@ test("reports: the DMARC and TLS-RPT reports of the fixture are listed with thei
 
   // Backups are not served by the server: no tab, no control.
   await expect(page.getByRole("tab", { name: /sauvegarde/i })).toHaveCount(0);
+  await expectClean(page);
 });
 
 test("thresholds: a saved score survives a reload", async ({ browser }) => {
@@ -110,6 +147,7 @@ test("thresholds: a saved score survives a reload", async ({ browser }) => {
     scoreSpam: number;
   }>();
   expect(stored.scoreSpam).toBe(next);
+  await expectClean(page);
 });
 
 test("allow and block lists: an IP and a sender are added then removed", async ({
@@ -143,6 +181,7 @@ test("allow and block lists: an IP and a sender are added then removed", async (
     await page.getByRole("button", { name: `Retirer ${entry}` }).click();
     await expect(page.getByText(entry, { exact: true })).toHaveCount(0);
   }
+  await expectClean(page);
 });
 
 test("learning: a saved option is read back from the server", async ({
@@ -162,6 +201,7 @@ test("learning: a saved option is read back from the server", async ({
     minHamSamples: number;
   }>();
   expect(stored.minHamSamples).toBe(321);
+  await expectClean(page);
 });
 
 test("logs: the level and the text filter return the matching lines only, secrets masked", async ({
@@ -182,6 +222,7 @@ test("logs: the level and the text filter return the matching lines only, secret
   await page.getByRole("button", { name: "Filtrer", exact: true }).click();
   await expect(page.getByText("imap.connection-start")).toBeVisible();
   await expect(page.getByText("auth.failed")).toHaveCount(0);
+  await expectClean(page);
 });
 
 test("certificates: the fixture certificates are listed with their state", async ({
@@ -191,6 +232,7 @@ test("certificates: the fixture certificates are listed with their state", async
   await page.goto("/#/system?tab=certificates");
   await expect(page.getByText("mail.cosmohpi.com").first()).toBeVisible();
   await expect(page.getByText("Valide", { exact: true }).first()).toBeVisible();
+  await expectClean(page);
 });
 
 test("the tabs are reachable at 390 px without a horizontal page scroll", async ({
@@ -204,8 +246,42 @@ test("the tabs are reachable at 390 px without a horizontal page scroll", async 
       page.getByRole("tab", { name: tab, exact: true }),
     ).toHaveAttribute("aria-selected", "true");
   }
+  // Tables stack on a phone: none is clipped or scrolls sideways.
+  for (const tab of ["reports", "certificates"]) {
+    await page.goto(`/#/system?tab=${tab}`);
+    await expect(page.locator("table").first()).toBeVisible();
+    const clipped = await page.evaluate(
+      () =>
+        [...document.querySelectorAll('[data-slot="table-container"]')].filter(
+          (el) => el.scrollWidth > el.clientWidth,
+        ).length,
+    );
+    expect(clipped, tab).toBe(0);
+  }
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - window.innerWidth,
   );
   expect(overflow).toBeLessThanOrEqual(0);
+});
+
+test("every tab loads without console error, page error, CSP violation or answer of 400 and above", async ({
+  browser,
+}) => {
+  for (const size of [
+    { width: 1440, height: 900 },
+    { width: 390, height: 844 },
+  ]) {
+    const page = await pageAs(browser, "root", size);
+    const loaded = {
+      reports: "Reporter Inc",
+      antispam: "Seuils",
+      logs: "auth.failed",
+      certificates: "mail.cosmohpi.com",
+    };
+    for (const [tab, text] of Object.entries(loaded)) {
+      await page.goto(`/#/system?tab=${tab}`);
+      await expect(page.getByText(text).first()).toBeVisible();
+      await expectClean(page);
+    }
+  }
 });

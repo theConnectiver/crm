@@ -11,7 +11,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 
-import { Failure, Loading, Section } from "./common";
+import { Failure, Loading, Section, STACKED_TABLE } from "./common";
 import { formatDay, useLoad, useSystemText } from "./hooks";
 import { useSystemApi, type Certificate } from "./systemApi";
 
@@ -45,7 +45,7 @@ export const CertificatesPanel = () => {
       {data.certificates.length === 0 ? (
         <EmptyState>{t("certs.empty", "No certificate.")}</EmptyState>
       ) : (
-        <Table>
+        <Table className={STACKED_TABLE}>
           <TableHeader>
             <TableRow>
               <TableHead>{t("certs.names", "Host names")}</TableHead>
@@ -57,11 +57,16 @@ export const CertificatesPanel = () => {
           <TableBody>
             {data.certificates.map((c) => (
               <TableRow key={c.id}>
-                <TableCell className="whitespace-normal break-all font-mono text-[12.5px]">
+                <TableCell
+                  data-label={t("certs.names", "Host names")}
+                  className="whitespace-normal break-all font-mono text-[12.5px]"
+                >
                   {c.names.join(", ") || "—"}
                 </TableCell>
-                <TableCell>{c.issuer}</TableCell>
-                <TableCell>
+                <TableCell data-label={t("certs.issuer", "Issuer")}>
+                  {c.issuer}
+                </TableCell>
+                <TableCell data-label={t("certs.expiry", "Expires")}>
                   {formatDay(c.notValidAfter)}
                   <span className="block text-xs text-muted-foreground">
                     {c.daysLeft >= 0
@@ -73,7 +78,7 @@ export const CertificatesPanel = () => {
                         })}
                   </span>
                 </TableCell>
-                <TableCell>
+                <TableCell data-label={t("certs.state", "State")}>
                   <StatusBadge status={c.status} />
                 </TableCell>
               </TableRow>

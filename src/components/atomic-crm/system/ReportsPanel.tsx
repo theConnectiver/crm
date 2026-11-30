@@ -11,7 +11,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 
-import { Failure, Loading, SubTabs } from "./common";
+import { Failure, Loading, STACKED_TABLE, SubTabs } from "./common";
 import { formatDay, useLoad, useSystemText } from "./hooks";
 import {
   useSystemApi,
@@ -48,7 +48,7 @@ const Detail = ({ report }: { report: ReportDetail }) => {
         {report.domain ? ` · ${report.domain}` : ""}
       </h3>
       {report.family === "dmarc" ? (
-        <Table>
+        <Table className={STACKED_TABLE}>
           <TableHeader>
             <TableRow>
               <TableHead>{t("reports.source", "Source address")}</TableHead>
@@ -61,23 +61,30 @@ const Detail = ({ report }: { report: ReportDetail }) => {
           <TableBody>
             {report.records.map((r, i) => (
               <TableRow key={`${r.sourceIp}-${i}`}>
-                <TableCell className="font-mono text-[12.5px]">
+                <TableCell
+                  data-label={t("reports.source", "Source address")}
+                  className="font-mono text-[12.5px]"
+                >
                   {r.sourceIp ?? "—"}
                 </TableCell>
-                <TableCell>{r.count}</TableCell>
-                <TableCell>
+                <TableCell data-label={t("reports.messages", "Messages")}>
+                  {r.count}
+                </TableCell>
+                <TableCell data-label={"SPF"}>
                   <Result value={r.spf} />
                 </TableCell>
-                <TableCell>
+                <TableCell data-label={"DKIM"}>
                   <Result value={r.dkim} />
                 </TableCell>
-                <TableCell>{r.disposition}</TableCell>
+                <TableCell data-label={t("reports.decision", "Decision")}>
+                  {r.disposition}
+                </TableCell>
               </TableRow>
             ))}
           </TableBody>
         </Table>
       ) : (
-        <Table>
+        <Table className={STACKED_TABLE}>
           <TableHeader>
             <TableRow>
               <TableHead>{t("reports.policy", "Policy")}</TableHead>
@@ -91,14 +98,23 @@ const Detail = ({ report }: { report: ReportDetail }) => {
           <TableBody>
             {report.policies.map((p, i) => (
               <TableRow key={`${p.domain}-${i}`}>
-                <TableCell>
+                <TableCell data-label={t("reports.policy", "Policy")}>
                   {p.domain} · {p.type}
                 </TableCell>
-                <TableCell className="font-mono text-[12.5px]">
+                <TableCell
+                  data-label={t("reports.mx", "Servers")}
+                  className="font-mono text-[12.5px]"
+                >
                   {p.mxHosts.join(", ") || "—"}
                 </TableCell>
-                <TableCell>{p.successful}</TableCell>
-                <TableCell>{p.failed}</TableCell>
+                <TableCell
+                  data-label={t("reports.successful", "Successful sessions")}
+                >
+                  {p.successful}
+                </TableCell>
+                <TableCell data-label={t("reports.failed", "Failed sessions")}>
+                  {p.failed}
+                </TableCell>
               </TableRow>
             ))}
           </TableBody>

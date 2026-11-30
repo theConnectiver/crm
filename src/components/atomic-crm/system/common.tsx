@@ -1,8 +1,8 @@
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
-import { fieldClass, useFailureText, useSystemText } from "./hooks";
+import { useFailureText, useSystemText } from "./hooks";
 
 export const Failure = ({ error }: { error: unknown }) => {
   const failure = useFailureText();
@@ -109,12 +109,39 @@ export const NumberField = ({
 }) => (
   <label className="flex min-w-0 flex-col gap-1.5 text-[13px] font-medium">
     {label}
-    <input
+    <InputBox
       type="number"
       step={step}
-      className={fieldClass}
       value={value}
       onChange={(event) => onChange(event.target.value)}
     />
   </label>
 );
+
+// One surface: the container carries the focus outline, the control inside
+// carries none.
+const boxClass =
+  "flex h-10 w-full min-w-0 items-center rounded-md border border-input bg-transparent focus-within:outline-2 focus-within:outline-ring";
+const innerClass =
+  "h-full w-full min-w-0 bg-transparent px-3 text-sm outline-0";
+
+export const InputBox = (props: ComponentProps<"input">) => (
+  <div data-slot="field" className={boxClass}>
+    <input {...props} className={innerClass} />
+  </div>
+);
+
+export const SelectBox = ({ children, ...props }: ComponentProps<"select">) => (
+  <div data-slot="field" className={boxClass}>
+    <select {...props} className={innerClass}>
+      {children}
+    </select>
+  </div>
+);
+
+/**
+ * Class for a table that becomes a stacked list below 768 px: each row is a
+ * block and each cell shows its column name (its `data-label`) before the value.
+ */
+export const STACKED_TABLE =
+  "max-md:block max-md:[&_tbody]:block max-md:[&_thead]:sr-only max-md:[&_tr]:block max-md:[&_tr]:border-b max-md:[&_tr]:py-2 max-md:[&_td]:flex max-md:[&_td]:justify-between max-md:[&_td]:gap-3 max-md:[&_td]:border-0 max-md:[&_td]:py-1 max-md:[&_td]:text-right max-md:[&_td]:before:shrink-0 max-md:[&_td]:before:text-left max-md:[&_td]:before:text-xs max-md:[&_td]:before:text-muted-foreground max-md:[&_td]:before:content-[attr(data-label)]";

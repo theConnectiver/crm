@@ -94,7 +94,10 @@ const fakeApi = (
     updateSettings: async (patch) => (settings = { ...settings, ...patch }),
     getLearning: async () => learning,
     updateLearning: async (patch) => (learning = { ...learning, ...patch }),
-    listAccounts: async () => [{ id: "acc-root", email: "root@example.test" }],
+    listAccounts: async () => [
+      { id: "acc-a", email: "a@example.test" },
+      { id: "acc-root", email: "root@example.test" },
+    ],
     listSenders: async (_a, list) => senders[list]!,
     addSender: async (_a, list, address) => {
       calls.senderAdds.push(`${list}:${address}`);
@@ -302,5 +305,27 @@ describe("Antispam and system screen", () => {
     await openTab("Certificates");
     await expect.element(screen.getByText("mail.cosmohpi.com")).toBeVisible();
     await expect.element(screen.getByText("Valid")).toBeVisible();
+  });
+
+  it("preselects the signed-in user's own account for sender entries", async () => {
+    await render(<Screen email="root@example.test" api={fakeApi()} />);
+    await openTab("Antispam");
+    await expect
+      .element(
+        page.getByRole("combobox", { name: /Account for sender entries/ }),
+      )
+      .toHaveValue("acc-root");
+  });
+
+  it("carries the focus outline on the field container, not on the control", async () => {
+    await render(<Screen email="root@example.test" api={fakeApi()} />);
+    await openTab("Antispam");
+    const field = page.getByLabelText("Mark as spam from a score of");
+    await expect.element(field).toBeVisible();
+    const control = field.element() as HTMLInputElement;
+    control.focus();
+    const box = control.closest('[data-slot="field"]') as HTMLElement;
+    await expect.poll(() => getComputedStyle(box).outlineWidth).toBe("2px");
+    expect(getComputedStyle(control).outlineWidth).toBe("0px");
   });
 });

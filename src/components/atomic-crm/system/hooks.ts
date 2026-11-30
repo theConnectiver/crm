@@ -69,6 +69,3 @@ const safe = (format: Intl.DateTimeFormat, iso: string) => {
 };
 export const formatDay = (iso: string) => safe(day, iso);
 export const formatDayTime = (iso: string) => safe(dayTime, iso);
-
-export const fieldClass =
-  "h-10 w-full min-w-0 rounded-md border border-input bg-transparent px-3 text-sm outline-0 focus-visible:outline-2 focus-visible:outline-ring";

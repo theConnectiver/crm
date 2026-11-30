@@ -1,10 +1,11 @@
 import { XIcon } from "lucide-react";
+import { useGetIdentity } from "ra-core";
 import { useCallback, useState, type FormEvent } from "react";
 
 import { Button } from "@/components/ui/button";
 
-import { Failure, Loading, Section } from "./common";
-import { fieldClass, useLoad, useSystemText } from "./hooks";
+import { Failure, InputBox, Loading, Section, SelectBox } from "./common";
+import { useLoad, useSystemText } from "./hooks";
 import { classifyEntry } from "./classifyEntry";
 import { useSystemApi, type ListKind } from "./systemApi";
 
@@ -81,10 +82,9 @@ const Column = ({
     <div className="flex min-w-0 flex-col gap-3">
       <h3 className="text-base font-semibold">{title}</h3>
       <form onSubmit={add} className="flex gap-2">
-        <input
+        <InputBox
           aria-label={inputLabel}
           placeholder={t("lists.placeholder", "address, domain or IP")}
-          className={fieldClass}
           value={entry}
           onChange={(event) => setEntry(event.target.value)}
         />
@@ -150,7 +150,10 @@ export const ListsSection = () => {
   const loadAccounts = useCallback(() => api.listAccounts(), [api]);
   const { data: accounts, error, pending } = useLoad(loadAccounts);
   const [chosen, setChosen] = useState<string>();
-  const accountId = chosen ?? accounts?.[0]?.id;
+  const { identity } = useGetIdentity();
+  // The signed-in user's own account first, the first of the list otherwise.
+  const own = accounts?.find((a) => a.email === identity?.id);
+  const accountId = chosen ?? own?.id ?? accounts?.[0]?.id;
 
   return (
     <Section title={t("lists.title", "Always allow and always block")}>
@@ -160,8 +163,7 @@ export const ListsSection = () => {
         <>
           <label className="flex max-w-[620px] flex-col gap-1.5 text-[13px] font-medium">
             {t("lists.account", "Account for sender entries")}
-            <select
-              className={fieldClass}
+            <SelectBox
               value={accountId ?? ""}
               onChange={(event) => setChosen(event.target.value)}
             >
@@ -170,7 +172,7 @@ export const ListsSection = () => {
                   {a.email}
                 </option>
               ))}
-            </select>
+            </SelectBox>
           </label>
           <p className="text-xs text-muted-foreground">
             {t(

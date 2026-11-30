@@ -4,8 +4,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 
-import { Loading, SubTabs } from "./common";
-import { fieldClass, formatDayTime, useLoad, useSystemText } from "./hooks";
+import { InputBox, Loading, SubTabs } from "./common";
+import { formatDayTime, useLoad, useSystemText } from "./hooks";
 import { useSystemApi, type LogLevel } from "./systemApi";
 
 type LevelChoice = "all" | LogLevel;
@@ -111,11 +111,10 @@ export const LogsPanel = () => {
           />
         </div>
         <form onSubmit={submit} className="flex flex-[1_1_240px] gap-2">
-          <input
+          <InputBox
             type="search"
             aria-label={t("logs.filter", "Filter the logs")}
             placeholder={t("logs.filter_placeholder", "Filter by text")}
-            className={fieldClass}
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
           />
