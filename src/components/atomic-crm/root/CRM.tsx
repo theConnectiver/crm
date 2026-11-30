@@ -26,6 +26,7 @@ import { MobileLayout } from "../layout/MobileLayout";
 import { SignupPage } from "../login/SignupPage";
 import { ConfirmationRequired } from "../login/ConfirmationRequired";
 import { ContactsModulePage } from "../contactsModule/ContactsModulePage";
+import { MailModulePage } from "../mail/MailModulePage";
 import { ImportPage } from "../misc/ImportPage";
 import { ChangelogPage } from "../misc/ChangelogPage";
 import {
@@ -253,6 +254,7 @@ const DesktopAdmin = (
           path={ContactsModulePage.path}
           element={<ContactsModulePage />}
         />
+        <Route path={MailModulePage.path} element={<MailModulePage />} />
         <Route
           path={AdministrationPage.path}
           element={<AdministrationPage />}
