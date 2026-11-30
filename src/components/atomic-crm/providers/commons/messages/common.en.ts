@@ -1,18 +1,24 @@
 export default {
   ra: {
-    action: { clear_search: "Clear search" },
+    action: {
+      clear_search: "Clear search",
+      toggle_theme: "Toggle theme",
+    },
     navigation: {
       breadcrumb_drawer_title: "Navigate to",
       breadcrumb_drawer_instructions: "Select a page to navigate to.",
+      no_results: "No results found.",
+    },
+    theme: {
+      light: "Light",
+      dark: "Dark",
+      system: "System",
     },
   },
   crm: {
     common: {
       file: "File",
-      toggle_theme: "Toggle theme",
-      no_results: "No results found.",
       no_filtered_results: "No results found with the current filters.",
-      clear_filters: "Clear filters",
       rows_per_page: "Rows per page",
       page_range: "%{offsetBegin}-%{offsetEnd} of %{total}",
       previous: "Previous",

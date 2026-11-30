@@ -2,19 +2,25 @@
 // own `<screen>.fr.ts` file next to this one; index.ts picks it up.
 export default {
   ra: {
-    action: { clear_search: "Effacer la recherche" },
+    action: {
+      clear_search: "Effacer la recherche",
+      toggle_theme: "Changer de thème",
+    },
     navigation: {
       breadcrumb_drawer_title: "Aller à",
       breadcrumb_drawer_instructions: "Choisissez une page.",
+      no_results: "Aucun résultat.",
+    },
+    theme: {
+      light: "Clair",
+      dark: "Sombre",
+      system: "Système",
     },
   },
   crm: {
     common: {
       file: "Fichier",
-      toggle_theme: "Changer de thème",
-      no_results: "Aucun résultat.",
       no_filtered_results: "Aucun résultat avec les filtres actuels.",
-      clear_filters: "Effacer les filtres",
       rows_per_page: "Lignes par page",
       page_range: "%{offsetBegin}-%{offsetEnd} sur %{total}",
       previous: "Précédent",

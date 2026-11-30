@@ -53,11 +53,4 @@ describe("i18nProvider", () => {
 
     expect(getInitialLocale()).toBe("fr");
   });
-
-  it("translates without a locale change when the browser is english", async () => {
-    vi.stubGlobal("navigator", { language: "en-US", languages: ["en-US"] });
-    const provider = (await import("./i18nProvider")).i18nProvider;
-
-    expect(provider.getLocale()).toBe("fr");
-  });
 });

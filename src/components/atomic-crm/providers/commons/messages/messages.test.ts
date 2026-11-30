@@ -36,7 +36,7 @@ describe("screen catalogue merge", () => {
     await i18nProvider.changeLocale("fr");
 
     expect(i18nProvider.translate("crm.common.file")).toBe("Fichier");
-    expect(i18nProvider.translate("crm.common.toggle_theme")).toBe(
+    expect(i18nProvider.translate("ra.action.toggle_theme")).toBe(
       "Changer de thème",
     );
     expect(
@@ -46,6 +46,20 @@ describe("screen catalogue merge", () => {
         total: 42,
       }),
     ).toBe("1-10 sur 42");
+  });
+
+  it("defines in french every key the theme toggle and empty table use", async () => {
+    await i18nProvider.changeLocale("fr");
+
+    expect(i18nProvider.translate("ra.navigation.no_results")).toBe(
+      "Aucun résultat.",
+    );
+    expect(i18nProvider.translate("ra.action.toggle_theme")).toBe(
+      "Changer de thème",
+    );
+    expect(i18nProvider.translate("ra.theme.light")).toBe("Clair");
+    expect(i18nProvider.translate("ra.theme.dark")).toBe("Sombre");
+    expect(i18nProvider.translate("ra.theme.system")).toBe("Système");
   });
 
   it("has no translation key used by src/ missing from the french catalogue", async () => {
