@@ -370,6 +370,11 @@ export const englishCrmMessages = {
     },
   },
   crm: {
+    mail: {
+      mailbox_switch: {
+        label: "Mailbox",
+      },
+    },
     contacts_module: {
       nav: "Address book",
       search: "Search for a contact",
@@ -679,6 +684,52 @@ export const englishCrmMessages = {
       title: "Profile",
       updated: "Your profile has been updated",
       update_error: "An error occurred. Please try again",
+    },
+    phones: {
+      title: "My devices",
+      intro:
+        "Create one app password per phone. You can revoke it at any time; the next sync of that phone is then refused.",
+      device_name: "Device name",
+      device_placeholder: "Marie's iPhone",
+      copy_failed: "Copy failed. Select the password and copy it by hand.",
+      create: "Create app password",
+      secret_title: "App password for %{device}",
+      copy: "Copy",
+      copied: "Copied",
+      secret_notice: "Copy it now: it will not be shown again.",
+      error: "The request failed. Try again.",
+      list_title: "Your devices",
+      empty: "No device yet.",
+      created_on: "Created on %{date}",
+      revoke: "Revoke",
+      revoke_device: "Revoke %{device}",
+      guide: {
+        title: "Set up a phone",
+        intro:
+          "Use your e-mail address as user name and an app password, never your usual password.",
+        your_email: "your e-mail address",
+        login_title: "Login for every account",
+        user_name: "User name",
+        password: "Password",
+        app_password: "the app password of this device",
+        apple_title: "iPhone and iPad",
+        apple_dav:
+          "Settings, Calendar (or Contacts), Accounts, Add Account, Other, then Add CalDAV Account (or CardDAV Account).",
+        server: "Server",
+        apple_mail:
+          "Settings, Mail, Accounts, Add Account, Other, then Add Mail Account, and choose IMAP.",
+        android_title: "Android",
+        android_dav:
+          "Android has no built-in CalDAV or CardDAV: install a sync app such as DAVx5 and add an account with a URL and user name.",
+        base_url: "Base URL",
+        android_mail: "In your mail app, add an account of type IMAP (Other).",
+        hosts_title: "Hosts and paths",
+        calendar: "Calendar (CalDAV)",
+        contacts: "Contacts (CardDAV)",
+        discovery: "Automatic discovery",
+        imap: "Incoming mail (IMAP, SSL/TLS)",
+        smtp: "Outgoing mail (SMTP, SSL/TLS)",
+      },
     },
     validation: {
       invalid_url: "Must be a valid URL",

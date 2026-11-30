@@ -31,6 +31,8 @@ import { removePartialUploads } from "./attachments/files.ts";
 import { recordsRoutes } from "./records/routes.ts";
 import { calendarRoutes } from "./calendar/routes.ts";
 import { metaRoutes } from "./meta/routes.ts";
+import { mailboxRoutes } from "./mail/routes/mailboxes.ts";
+import { appPasswordRoutes } from "./phones/appPasswords.ts";
 import { staticRoutes } from "./static.ts";
 import { viewsRoutes } from "./records/views-routes.ts";
 import { initStalwartAdmin } from "./stalwart/admin/index.ts";
@@ -208,6 +210,8 @@ export async function buildApp({
   await app.register(viewsRoutes, { db });
   await app.register(metaRoutes, { db, actorOf });
   await app.register(syncRoutes, { mirror });
+  await app.register(mailboxRoutes, { db });
+  await app.register(appPasswordRoutes, { db });
   await app.register(adminRoutes, {
     db,
     actorOf,
