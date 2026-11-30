@@ -13,10 +13,27 @@ const walk = (dir: string): string[] =>
   });
 
 describe("ADR files", () => {
-  const adrs = ["ADR-002", "ADR-003", "ADR-004", "ADR-006"].map((id) => {
+  const adrs = [
+    "ADR-002",
+    "ADR-003",
+    "ADR-004",
+    "ADR-006",
+    "ADR-010",
+    "ADR-011",
+    "ADR-012",
+    "ADR-013",
+    "ADR-014",
+  ].map((id) => {
     const file = readdirSync("adr").find((name) => name.startsWith(id));
     return { id, file };
   });
+
+  const REQUIRED_SECTIONS = [
+    "## Context",
+    "## Decision",
+    "## Alternatives",
+    "## Negative",
+  ];
 
   it.each(adrs)("$id exists", ({ file }) => {
     expect(file).toBeDefined();
@@ -26,16 +43,24 @@ describe("ADR files", () => {
     "$id has context, decision, alternatives and negative sections",
     ({ file }) => {
       const text = read(join("adr", file!));
-      for (const heading of [
-        "## Context",
-        "## Decision",
-        "## Alternatives",
-        "## Negative",
-      ]) {
+      for (const heading of REQUIRED_SECTIONS) {
         expect(text).toContain(heading);
       }
     },
   );
+
+  it("every ADR file in adr/ has context, decision, alternatives and negative sections", () => {
+    const files = readdirSync("adr").filter((name) =>
+      /^ADR-\d+.*\.md$/.test(name),
+    );
+    expect(files.length).toBeGreaterThan(0);
+    for (const file of files) {
+      const text = read(join("adr", file));
+      for (const heading of REQUIRED_SECTIONS) {
+        expect(text, `${file} misses ${heading}`).toContain(heading);
+      }
+    }
+  });
 
   it("ADR-006 states that login depends on Stalwart availability", () => {
     const file = adrs.find((adr) => adr.id === "ADR-006")!.file!;
@@ -87,5 +112,21 @@ describe("third-party calls", () => {
       /marmelab\.com\/[^\s"'`]*telemetry|-telemetry\.marmelab|favicon\.show|gravatar/i;
     const hits = sources.filter((path) => pattern.test(read(path)));
     expect(hits).toEqual([]);
+  });
+});
+
+describe("Atomail provenance record", () => {
+  const provenance = read("docs/provenance.md");
+
+  it("names the pinned Atomail commit", () => {
+    expect(provenance).toContain("daaffef12b44e051f9f586d469d08f7f6ebcc590");
+  });
+
+  it("states the licence status", () => {
+    expect(provenance).toMatch(/licen[cs]e status/i);
+  });
+
+  it("states that nothing has been copied yet", () => {
+    expect(provenance).toMatch(/nothing copied yet/i);
   });
 });

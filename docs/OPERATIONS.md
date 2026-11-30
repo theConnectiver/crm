@@ -52,6 +52,9 @@ Names are read by `server/src/config.ts`. Secrets are set only in Dokploy.
 | `OIDC_REDIRECT_URI` | yes | no | `https://crm.cosmohpi.com/auth/callback` |
 | `OIDC_SCOPE` | no | no | `openid` (default). Must include `openid`; Stalwart does not advertise `email` |
 | `OIDC_ADMIN_EMAIL` | no | no | Default `admin@cosmohpi.com`, compared case-insensitively when the provider sends an email |
+| `STALWART_INTERNAL_URL` | no (required once the Stalwart client ships) | no | Internal base URL of Stalwart on the external network, for example `http://172.30.251.10:8080`. Never the public URL |
+| `STALWART_ADMIN_KEY` | no (required once the Stalwart client ships) | yes | Administration API key of Stalwart, restricted to `172.30.251.0/24`. Held in Dokploy only (see below) |
+| `STALWART_NETWORK` | no | no | Name of the external Docker network that joins the CRM to Stalwart (default `compose-program-online-driver-noyjjt_stal-net`) |
 | `STALWART_URL`, `EGRESS_ALLOWED_HOSTS` | no | no | Stalwart base URL and the only hosts the server may call |
 | `SESSION_IDLE_MINUTES`, `SESSION_MAX_HOURS` | no | no | Session limits (30 and 12) |
 | `BACKUP_INTERVAL_HOURS`, `BACKUP_KEEP`, `BACKUP_DIR` | no | no | Backup schedule in hours (24; `0` disables), backups kept (7), folder (`backups` next to the database, `/data/backups`) |
@@ -207,3 +210,65 @@ Rules applied at login (`server/src/auth/oidc.ts`): the `sub` must equal
 `OIDC_ADMIN_EMAIL` (case-insensitive) and must not be flagged
 `email_verified: false`. If the provider sends no `email` claim, the exact `sub`
 alone decides. An `accountId` / `account_id` claim, when present, must be `g`.
+
+## Stalwart internal access
+
+The CRM reaches Stalwart over Docker's internal network only, never through the
+public address `https://mail.cosmohpi.com` (ADR-010).
+
+### Network
+
+`compose.yml` attaches the `crm` service to two networks: `default` (its own) and
+`stalwart`, the external Docker network of the Stalwart stack
+`compose-program-online-driver-noyjjt_stal-net`. The name comes from
+`STALWART_NETWORK`, with that value as default. Docker must already have the
+network before the stack starts; the stack does not create it.
+
+Check the address the CRM container gets on that network (it must lie in
+`172.30.251.0/24`, the range the administration key accepts):
+
+```sh
+docker inspect <crm-container> --format '{{json .NetworkSettings.Networks}}'
+```
+
+### Variables and the administration key
+
+- `STALWART_INTERNAL_URL`: the internal URL, for example `http://172.30.251.10:8080`.
+- `STALWART_ADMIN_KEY`: a key of the Stalwart administration account, created in
+  Stalwart by the owner and restricted to `172.30.251.0/24`. It is set in Dokploy
+  only: never in the repository, a commit, a log, a browser or a ticket. The
+  owner rotates it. The V1 spike used a 3-hour key; the production expiry is the
+  owner's decision.
+
+Both variables are optional in `compose.yml` for now: unset, they are not passed to
+the container, and the server does not use them yet.
+
+### Stalwart ban (100 failed sign-ins in 24 hours)
+
+Stalwart bans an address permanently after 100 failed sign-ins within 24 hours
+(`x:Security`, `authBanRate` 100 per day, no `authBanPeriod`). The ban covers every
+request from that address, administration calls included. The CRM calls Stalwart
+from one address, so wrong passwords typed on the CRM login page can lock the CRM
+out of Stalwart for every user (V1, A.5).
+
+How to spot it:
+
+- Stalwart answers 403, or drops connections, to every request from the CRM,
+  administration calls included. The first answer may be 429.
+- The CRM log shows Stalwart calls failing from every user at once.
+- In Stalwart, the object `x:BlockedIp` lists the CRM address with reason
+  `authFailure` and `expiresAt` null. `null` means the ban is permanent.
+
+How to lift it:
+
+1. Find the entry: list the `x:BlockedIp` objects (JMAP `x:BlockedIp/get`, or the
+   Security list of the Stalwart administration interface).
+2. Delete the entry for the CRM address only. Do not delete other addresses.
+3. Check that a request from the CRM now answers (the V1 spike removed its entries
+   by hand this way; the exact console path is to be confirmed on the server).
+4. Find the cause in the CRM log (a brute-force attempt on the login page is the
+   usual one) before the next attempt, and check the failure budget of the CRM
+   login (ADR-010).
+
+The owner decides the permanent ban setting (a finite `authBanPeriod`, a higher
+`authBanRate`). Until then, this procedure is the only way out.

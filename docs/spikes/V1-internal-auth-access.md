@@ -1,6 +1,6 @@
 # Spike V1: internal authentication and server-side access to Stalwart
 
-Date: 2026-11-30. Parcel: V1 (batch L8). Status: spike report, not a decision. ADR-010 (on `claude/avenant-fusion`, not yet on `dev`) is updated by the owner after reading this report.
+Date: 2026-11-30. Parcel: V1 (batch L8). Status: spike report, not a decision. ADR-010 is updated in parcel F3 (branch `claude/f3`) from this report; the owner accepts it afterwards.
 
 Environment: Stalwart 1.2.1 on the COSMO stack, internal URL `http://172.30.251.10:8080`, reached from a temporary container (`node:22-alpine`, pinned by digest, Node 22.23.5) attached to the Stalwart Docker network. The public URL `https://mail.cosmohpi.com` is not used as proof for any point of section A. Only disposable accounts named `spike-v1-*` were touched; the real accounts were never modified.
 
@@ -166,7 +166,7 @@ Observed: the second account's session lists the owner's account; the shared boo
 - Settle the `x:Security` ban settings and the unban procedure before R1 ships (A.5).
 - Register the OAuth client used by `/api/auth` (A.3), and decide whether the CRM keeps one (OP4 or R1).
 - Run one CalDAV test with a real external mailbox owned by the owner, to know whether Stalwart mails external attendees by itself (B(b)).
-- ADR-010 points 7 and 8 and the "Negative" list (ban risk, undocumented endpoint, no replay protection) are updated from this report once ADR-010 is on `dev`.
+- ADR-010 points 7 and 8 and the "Negative" list (ban risk, undocumented endpoint, no replay protection) are updated from this report in parcel F3.
 
 ## Cleanup
 
