@@ -1,5 +1,6 @@
 import { Authenticated, CoreAdminContext } from "ra-core";
 import { Route, Routes } from "react-router";
+import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { i18nProvider } from "../providers/commons/i18nProvider";
 import { createHttpAuthProvider } from "../providers/http/authProvider";
@@ -253,5 +254,35 @@ describe("HTTP backend login page", () => {
     expect(storedText()).not.toMatch(
       /token|session|cookie|password|secret|correct horse/i,
     );
+  });
+
+  it("carries the focus outline on the container, never on the native input", async () => {
+    const { authProvider } = setup(() => json(200));
+    const screen = await renderApp(authProvider);
+
+    await expect.element(screen.getByLabelText("Adresse e-mail")).toBeVisible();
+    await userEvent.click(screen.getByLabelText("Adresse e-mail").element());
+
+    const input = screen.getByLabelText("Adresse e-mail").element();
+    expect(document.activeElement).toBe(input);
+    const surface = getComputedStyle(
+      screen.getByTestId("login-surface").element(),
+    );
+    expect(surface.outlineStyle).toBe("solid");
+    expect(surface.outlineWidth).toBe("2px");
+    const field = getComputedStyle(input);
+    expect(field.outlineStyle === "none" || field.outlineWidth === "0px").toBe(
+      true,
+    );
+  });
+
+  it("shows the Cosmo brand and offers no sign-up or recovery link", async () => {
+    const { authProvider } = setup(() => json(200));
+    const screen = await renderApp(authProvider);
+
+    await expect
+      .element(screen.getByRole("heading", { name: "Cosmo", level: 1 }))
+      .toBeVisible();
+    expect(screen.getByRole("link").elements()).toHaveLength(0);
   });
 });

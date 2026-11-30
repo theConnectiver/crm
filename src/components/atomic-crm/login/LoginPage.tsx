@@ -1,10 +1,9 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { useLogin } from "ra-core";
+import { useLogin, useTranslate } from "ra-core";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Notification } from "@/components/admin/notification";
-import { useConfigurationContext } from "@/components/atomic-crm/root/ConfigurationContext.tsx";
 
 /** Code the server answers (401) when the account needs an authenticator code. */
 const TOTP_REQUIRED = "totp_required";
@@ -41,7 +40,8 @@ const isTotpRequired = (error: unknown) => {
  * of a single container, which carries the only focus ring.
  */
 export const LoginPage = (props: { redirectTo?: string }) => {
-  const { title } = useConfigurationContext();
+  const translate = useTranslate();
+  const brand = translate("crm.shell.brand");
   const login = useLogin();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -78,7 +78,7 @@ export const LoginPage = (props: { redirectTo?: string }) => {
   };
 
   const field =
-    "h-9 rounded-none border-0 bg-transparent px-3 pt-0 shadow-none focus-visible:ring-0 aria-invalid:border-0 aria-invalid:ring-0 dark:bg-transparent dark:aria-invalid:border-0 dark:aria-invalid:ring-0";
+    "h-10 rounded-none border-0 bg-transparent px-3 pt-0 shadow-none outline-0 focus-visible:outline-0 aria-invalid:border-0";
   const labelClass = "block px-3 pt-2 text-xs text-muted-foreground";
   const invalid = error ? true : undefined;
 
@@ -89,15 +89,23 @@ export const LoginPage = (props: { redirectTo?: string }) => {
         className="w-full max-w-sm space-y-4"
         aria-labelledby="login-title"
       >
-        <h1
-          id="login-title"
-          className="text-center text-2xl font-semibold tracking-tight"
-        >
-          {title}
-        </h1>
+        <div className="flex flex-col items-center gap-3">
+          <span
+            aria-hidden="true"
+            className="flex size-10 items-center justify-center rounded-lg bg-primary text-base font-semibold text-primary-foreground"
+          >
+            {brand.charAt(0)}
+          </span>
+          <h1
+            id="login-title"
+            className="text-2xl font-semibold tracking-tight"
+          >
+            {brand}
+          </h1>
+        </div>
         <div
           data-testid="login-surface"
-          className="divide-y divide-input rounded-md border border-input focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50 has-[[aria-invalid=true]]:border-destructive"
+          className="divide-y divide-input rounded-md border border-input focus-within:outline-2 focus-within:outline-ring has-[[aria-invalid=true]]:border-destructive"
         >
           <div>
             <Label htmlFor="login-email" className={labelClass}>
