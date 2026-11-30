@@ -107,13 +107,17 @@ export async function startTestServer(
           ).lastInsertRowid,
       ),
     /** A CRM user row, for tests of ownership (the session user is `admin@cosmohpi.com`). */
-    seedUser: (email: string, role: "super-admin" | "user" = "user") =>
+    seedUser: (
+      email: string,
+      role: "super-admin" | "user" = "user",
+      accountId = `acc-${email}`,
+    ) =>
       Number(
         db
           .prepare(
             "insert into users (stalwart_account_id, email, role, created_at) values (?, ?, ?, 0)",
           )
-          .run(`acc-${email}`, email, role).lastInsertRowid,
+          .run(accountId, email, role).lastInsertRowid,
       ),
     /** The shared address book (C4) as already migrated: contact writes need it. */
     seedSharedBook: (addressBookId: string, accountId: string) =>
