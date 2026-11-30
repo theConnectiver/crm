@@ -408,6 +408,9 @@ export const englishCrmMessages = {
       show_images: "Show images",
       frame_title: "Message content",
       attachments: "Attachments",
+      download: "Download",
+      download_named: "Download %{name}",
+      add_contact: "Add %{name} to contacts",
       thread:
         "Conversation of %{smart_count} message |||| Conversation of %{smart_count} messages",
     },
