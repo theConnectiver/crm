@@ -16,7 +16,10 @@ const SESSION_COOKIE = "__Host-crm_session";
  * session cookie the server sets and sends Sec-Fetch-Site: same-origin.
  */
 export async function startTestServer(
-  options: { stalwartAdmin?: { url: string; key: string } } = {},
+  options: {
+    stalwartAdmin?: { url: string; key: string };
+    extraEnv?: Record<string, string>;
+  } = {},
 ) {
   // The server refuses WAL mode on :memory:, so the database is a temp file.
   const dir = mkdtempSync(join(tmpdir(), "crm-http-provider-"));
@@ -26,6 +29,7 @@ export async function startTestServer(
     SESSION_SECRET: "test-session-secret-0123456789abcdef",
     ATTACHMENTS_DIR: join(dir, "attachments"),
     ATTACHMENTS_MAX_BYTES: String(MAX_ATTACHMENT_BYTES),
+    ...options.extraEnv,
     ...(options.stalwartAdmin
       ? {
           STALWART_INTERNAL_URL: options.stalwartAdmin.url,
@@ -65,11 +69,13 @@ export async function startTestServer(
       cookie = `${SESSION_COOKIE}=${token}`;
     },
     /** Gives the "browser" a valid session, as a finished login would. */
-    logIn() {
-      const token = app.sessions.create({
+    logIn(
+      who: { subject: string; email: string } = {
         subject: "admin-sub-1",
         email: "admin@cosmohpi.com",
-      });
+      },
+    ) {
+      const token = app.sessions.create(who);
       cookie = `${SESSION_COOKIE}=${token}`;
     },
     /** Contacts mirror Stalwart and are read-only in the API: tests seed one directly. */

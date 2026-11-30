@@ -396,6 +396,34 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/phones/phonesApi.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/phones/phoneSettings.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/phones/PhoneGuide.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/phones/DevicesPage.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/ownership/useOwnership.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/ownership/OwnershipFilters.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/ownership/OwnerInput.tsx",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/notes/utils.ts",
           "type": "registry:component"
         },
