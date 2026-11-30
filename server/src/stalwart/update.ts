@@ -14,7 +14,7 @@ import { applyMirror, diffCards, type MirrorInput } from "./mapping.ts";
  * Returns false when nothing needed to change.
  */
 export async function updateContact(
-  client: JmapClient,
+  client: Pick<JmapClient, "getContacts" | "setContacts">,
   id: string,
   input: MirrorInput,
 ): Promise<boolean> {

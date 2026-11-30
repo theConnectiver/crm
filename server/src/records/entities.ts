@@ -24,7 +24,7 @@ export type Child = {
 export type Entity = {
   table: string;
   columns: Record<string, Column>;
-  /** Contacts are owned by Stalwart; writes go through C3, not this API. */
+  /** Contacts are owned by Stalwart: the generic write is closed, contacts/writeThrough.ts opens it. */
   readOnly?: boolean;
   /** Columns a read-only entity still accepts on update (CRM-only fields). */
   writableColumns?: string[];
@@ -85,7 +85,20 @@ export const ENTITIES = {
   contacts: {
     table: "contact_refs",
     readOnly: true,
-    writableColumns: ["owner_id", "organization_id"],
+    // CRM-only columns: written locally. The Stalwart-owned ones (names, e-mails,
+    // phones, ...) go through contacts/writeThrough.ts.
+    writableColumns: [
+      "gender",
+      "first_seen",
+      "last_seen",
+      "has_newsletter",
+      "status",
+      "tags",
+      "sales_id",
+      "owner_id",
+      "organization_id",
+      "custom_data",
+    ],
     children: [
       { entity: "contact_notes", column: "contact_id" },
       { entity: "tasks", column: "contact_id" },

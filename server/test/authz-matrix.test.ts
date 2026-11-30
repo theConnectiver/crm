@@ -4,6 +4,7 @@ import { ALLOWLIST } from "../src/auth/allowlist.ts";
 import { SESSION_COOKIE } from "../src/auth/session.ts";
 import type { Db } from "../src/db/open.ts";
 import { makeCalendarApp } from "./calendar-helpers.ts";
+import { makeContactsApp } from "./contacts-helpers.ts";
 import { makeBareApp } from "./helpers.ts";
 import { startFakeMailServer } from "./fixtures/jmap-mail-server.ts";
 import { makePhonesApp } from "./phones-helpers.ts";
@@ -297,7 +298,7 @@ describe("authorization matrix: contacts module (CT1)", () => {
     expect(edit.statusCode).toBe(404);
   });
 
-  it("refuses to PATCH a field that is not editable (first_name)", async () => {
+  it("holds a card field (first_name) while the shared book is not ready: 503, card unchanged", async () => {
     const { app, a } = await setup();
     current!.db
       .prepare(
@@ -310,7 +311,7 @@ describe("authorization matrix: contacts module (CT1)", () => {
       headers: { ...a.headers, ...sameOrigin },
       payload: { first_name: "Grace" },
     });
-    expect(edit.statusCode).toBe(405);
+    expect(edit.statusCode).toBe(503);
     const read = await app.inject({
       url: "/api/contacts/1",
       headers: a.headers,
@@ -325,6 +326,98 @@ describe("authorization matrix: contacts module (CT1)", () => {
     ).json();
     expect(doc.paths["/api/{entity}"].get).toBeDefined();
     expect(doc.paths["/api/{entity}/{id}"].patch).toBeDefined();
+  });
+});
+
+describe("authorization matrix: contact writes (C3)", () => {
+  // One shared address book (ADR-012, PRD D4, D5): any signed-in user, and the
+  // super-admin, create, edit and delete the same cards. No session is 401.
+  let ct: Awaited<ReturnType<typeof makeContactsApp>> | undefined;
+  afterEach(async () => {
+    await ct?.close();
+    ct = undefined;
+  });
+  const sameOrigin = {
+    origin: "http://localhost:80",
+    "sec-fetch-site": "same-origin",
+  };
+
+  it("answers 401 without a session on create, update and delete", async () => {
+    ct = await makeContactsApp();
+    const { app, seedContact, server } = ct;
+    const { id } = seedContact("Ada", "Lovelace", "ada@x.example");
+    for (const [method, url, payload] of [
+      ["POST", "/api/contacts", { first_name: "Eve" }],
+      ["PATCH", `/api/contacts/${id}`, { first_name: "Eve" }],
+      ["DELETE", `/api/contacts/${id}`, undefined],
+    ] as const) {
+      const res = await app.inject({
+        method,
+        url,
+        headers: sameOrigin,
+        payload,
+      });
+      expect(res.statusCode, `${method} ${url}`).toBe(401);
+    }
+    expect(server.apiCalls("ContactCard/set")).toHaveLength(0);
+  });
+
+  it("lets user A, user B and the super-admin each create, edit and delete a shared contact", async () => {
+    ct = await makeContactsApp();
+    const { app, a, b, root } = ct;
+    const made = await app.inject({
+      method: "POST",
+      url: "/api/contacts",
+      headers: a.headers,
+      payload: { first_name: "Ada", last_name: "Lovelace" },
+    });
+    expect(made.statusCode).toBe(201);
+    const id = made.json().id as number;
+    for (const who of [b, root, a]) {
+      const edit = await app.inject({
+        method: "PATCH",
+        url: `/api/contacts/${id}`,
+        headers: who.headers,
+        payload: { title: `by ${who.email}` },
+      });
+      expect(edit.statusCode, who.email).toBe(200);
+      expect(edit.json().title).toBe(`by ${who.email}`);
+    }
+    const gone = await app.inject({
+      method: "DELETE",
+      url: `/api/contacts/${id}`,
+      headers: b.headers,
+    });
+    expect(gone.statusCode).toBe(200);
+    expect(
+      (
+        await app.inject({
+          url: `/api/contacts/${id}`,
+          headers: root.headers,
+        })
+      ).statusCode,
+    ).toBe(404);
+  });
+
+  it("refuses card details to a Sluice token, which has no actor, and keeps its CRM-only edits", async () => {
+    ct = await makeContactsApp();
+    const { app, tokenHeaders, seedContact, server } = ct;
+    const { id } = seedContact("Ada", "Lovelace", "ada@x.example");
+    const card = await app.inject({
+      method: "PATCH",
+      url: `/api/contacts/${id}`,
+      headers: tokenHeaders,
+      payload: { title: "CTO" },
+    });
+    expect(card.statusCode).toBe(403);
+    const local = await app.inject({
+      method: "PATCH",
+      url: `/api/contacts/${id}`,
+      headers: tokenHeaders,
+      payload: { status: "hot" },
+    });
+    expect(local.statusCode).toBe(200);
+    expect(server.apiCalls("ContactCard/set")).toHaveLength(0);
   });
 });
 

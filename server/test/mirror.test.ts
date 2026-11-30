@@ -382,14 +382,15 @@ describe("Stalwart down", () => {
 
     await app.mirror!.tick();
 
+    // The gate is lifted: an API token has no actor, so card details answer 403 (C3).
     expect(
       (await call("PATCH", "/api/contacts/1", { first_name: "x" })).statusCode,
-    ).toBe(405);
+    ).toBe(403);
   });
 });
 
 describe("configuration and access", () => {
-  it("does not start without STALWART_SERVICE_TOKEN and leaves contacts read-only", async () => {
+  it("does not start without STALWART_SERVICE_TOKEN and sends nothing to Stalwart for a contact", async () => {
     const server = await fixture(1);
     const { app, call } = await setup(server, {
       env: { STALWART_SERVICE_TOKEN: "" },
@@ -402,7 +403,7 @@ describe("configuration and access", () => {
     expect((await call("POST", "/api/sync/repair")).statusCode).toBe(503);
     expect(
       (await call("POST", "/api/contacts", { first_name: "x" })).statusCode,
-    ).toBe(405);
+    ).toBe(403);
     expect(server.requests).toHaveLength(0);
   });
 

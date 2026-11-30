@@ -12,6 +12,14 @@ import {
 } from "./contactModel";
 import type { Contact } from "../types";
 
+const isHttpsUrl = (value: unknown): value is string => {
+  try {
+    return typeof value === "string" && new URL(value).protocol === "https:";
+  } catch {
+    return false;
+  }
+};
+
 export const ContactPersonalInfo = () => {
   const record = useRecordContext<Contact>();
   const translate = useTranslate();
@@ -32,7 +40,7 @@ export const ContactPersonalInfo = () => {
         </p>
       )}
 
-      {record.linkedin_url && (
+      {isHttpsUrl(record.linkedin_url) && (
         <PersonalInfoRow
           icon={<Linkedin className="w-4 h-4 text-muted-foreground" />}
           primary={
