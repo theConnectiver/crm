@@ -89,19 +89,19 @@ export const OwnershipLine = ({
   organizationName,
   isDraft = false,
   className = "text-sm text-muted-foreground",
+  ownedByKey = "crm.ownership.owned_by",
 }: {
   ownerEmail?: string | null;
   organizationName?: string | null;
   isDraft?: boolean;
   className?: string;
+  ownedByKey?: string;
 }) => {
   const translate = useTranslate();
   const parts = [
     organizationName ??
       (isDraft ? translate("crm.ownership.draft") : undefined),
-    ownerEmail
-      ? translate("crm.ownership.owned_by", { owner: ownerEmail })
-      : undefined,
+    ownerEmail ? translate(ownedByKey, { owner: ownerEmail }) : undefined,
   ].filter(Boolean);
   if (parts.length === 0) return null;
   return <div className={className}>{parts.join(" · ")}</div>;

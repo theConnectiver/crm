@@ -326,6 +326,7 @@ const ContactItemContentMobile = ({ contact }: { contact: Contact }) => {
             organizationName={(contact as Ownership).organization_name}
             isDraft={(contact as Ownership).is_draft === 1}
             className="text-sm text-muted-foreground"
+            ownedByKey="crm.contact_records.managed_by"
           />
         </div>
       </div>

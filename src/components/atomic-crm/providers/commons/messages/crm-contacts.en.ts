@@ -8,6 +8,13 @@ export default {
       select_row: "Select %{name}",
       search_label: "Search for a contact",
       search_hint: "Name, e-mail or phone",
+      managed_by: "Account manager: %{owner}",
+      statuses: {
+        cold: "Cold",
+        warm: "Warm",
+        hot: "Hot",
+        "in-contract": "In contract",
+      },
       account_manager: "Account manager",
     },
   },

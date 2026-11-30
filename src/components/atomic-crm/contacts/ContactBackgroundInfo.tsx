@@ -32,6 +32,7 @@ export const ContactBackgroundInfo = () => {
         }
       />
       <OwnershipLine
+        ownedByKey="crm.contact_records.managed_by"
         className="text-sm text-muted-foreground md:py-0.5"
         ownerEmail={(record as Contact & Ownership).owner_email}
         organizationName={(record as Contact & Ownership).organization_name}

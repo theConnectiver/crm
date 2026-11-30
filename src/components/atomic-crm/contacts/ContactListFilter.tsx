@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 
 import { FilterCategory } from "../filters/FilterCategory";
 import { Status } from "../misc/Status";
+import { useStatusLabel } from "../misc/useStatusLabel";
 import { useConfigurationContext } from "../root/ConfigurationContext";
 import { ResponsiveFilters } from "../misc/ResponsiveFilters";
 import { useCurrentUser } from "../ownership/useOwnership";
@@ -15,6 +16,7 @@ import { OrganizationFilter, OwnerFilter } from "../ownership/OwnershipFilters";
 
 export const ContactListFilter = () => {
   const { noteStatuses } = useConfigurationContext();
+  const statusLabel = useStatusLabel();
   const isMobile = useIsMobile();
   const { data } = useGetList("tags", {
     pagination: { page: 1, perPage: 10 },
@@ -87,7 +89,7 @@ export const ContactListFilter = () => {
             className="w-auto md:w-full justify-between h-10 md:h-8"
             label={
               <span>
-                {status.label} <Status status={status.value} />
+                {statusLabel(status)} <Status status={status.value} />
               </span>
             }
             value={{ status: status.value }}
@@ -148,6 +150,7 @@ export const ContactListFilter = () => {
 
 export const ContactListFilterSummary = () => {
   const { noteStatuses } = useConfigurationContext();
+  const statusLabel = useStatusLabel();
   // The identity id is the session e-mail; the account manager is a user id.
   const me = useCurrentUser();
   const { data } = useGetList("tags", {
@@ -212,7 +215,7 @@ export const ContactListFilterSummary = () => {
           className="w-auto justify-between h-8"
           label={
             <span>
-              {status.label} <Status status={status.value} />
+              {statusLabel(status)} <Status status={status.value} />
             </span>
           }
           value={{ status: status.value }}
