@@ -396,6 +396,18 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/providers/commons/messages/index.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/providers/commons/messages/common.fr.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/providers/commons/messages/common.en.ts",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/phones/phonesApi.ts",
           "type": "registry:component"
         },
@@ -569,6 +581,14 @@
         },
         {
           "path": "src/components/atomic-crm/mail/route.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/mail/paneFocus.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/mail/OpenMessage.tsx",
           "type": "registry:component"
         },
         {
