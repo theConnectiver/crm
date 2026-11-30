@@ -65,9 +65,10 @@ describe("route registry (deny by default)", () => {
     ]);
   });
 
-  it("names the policies: session, Sluice token, super-admin and operator", () => {
+  it("names the policies: session, Sluice token, own account, super-admin and operator", () => {
     expect(Object.keys(POLICIES).sort()).toEqual([
       "operator",
+      "own-account",
       "session",
       "session-or-token",
       "super-admin",

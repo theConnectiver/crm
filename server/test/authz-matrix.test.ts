@@ -5,6 +5,7 @@ import { ALLOWLIST } from "../src/auth/allowlist.ts";
 import { SESSION_COOKIE } from "../src/auth/session.ts";
 import type { Db } from "../src/db/open.ts";
 import { makeBareApp } from "./helpers.ts";
+import { makePhonesApp } from "./phones-helpers.ts";
 
 // Authorization matrix. Each module parcel (ML1, CA1, CT1, AP1, AD1) extends
 // it with its own routes. Today: the routes that exist.
@@ -186,5 +187,94 @@ describe("authorization matrix", () => {
         url,
       ).toBe(200);
     }
+  });
+});
+
+describe("authorization matrix: app passwords (AP1)", () => {
+  let phones: Awaited<ReturnType<typeof makePhonesApp>> | undefined;
+  afterEach(async () => {
+    await phones?.close();
+    phones = undefined;
+  });
+
+  type Probe = {
+    method: "GET" | "POST" | "DELETE";
+    url: string;
+    payload?: object;
+  };
+  const routes = (acc: string): Probe[] => [
+    { method: "GET", url: `/api/phones/app-passwords/${acc}` },
+    {
+      method: "POST",
+      url: `/api/phones/app-passwords/${acc}`,
+      payload: { description: "Probe" },
+    },
+    { method: "DELETE", url: `/api/phones/app-passwords/${acc}/p1` },
+  ];
+
+  it("lists every app password route in the test, so a new one cannot slip by", async () => {
+    phones = await makePhonesApp();
+    const registered = phones.app.routeTable
+      .filter(
+        ({ url, method }) =>
+          method !== "HEAD" && url.startsWith("/api/phones/app-passwords/"),
+      )
+      .map(({ method, url }) => `${method} ${url}`)
+      .sort();
+    const tested = routes(":accountId")
+      .map(
+        ({ method, url }) => `${method} ${url.replace("/p1", "/:passwordId")}`,
+      )
+      .sort();
+    expect(tested).toEqual(registered);
+  });
+
+  it("answers 401 without a session on every app password route", async () => {
+    phones = await makePhonesApp();
+    for (const { method, url, payload } of [
+      ...routes("acc-a"),
+      { method: "GET" as const, url: "/api/phones/account" },
+    ]) {
+      const res = await phones.app.inject({ method, url, payload });
+      expect(res.statusCode, `${method} ${url}`).toBe(401);
+    }
+  });
+
+  it("answers 403 to user A on B's account and to B on A's, without reaching Stalwart", async () => {
+    phones = await makePhonesApp();
+    const { app, a, b, server } = phones;
+    const before = server.requests.length;
+    for (const [who, other] of [
+      [a, "acc-b"],
+      [b, "acc-a"],
+    ] as const) {
+      for (const { method, url, payload } of routes(other)) {
+        const res = await app.inject({
+          method,
+          url,
+          headers: who.headers,
+          payload,
+        });
+        expect(res.statusCode, `${method} ${url}`).toBe(403);
+      }
+    }
+    expect(server.requests.length).toBe(before);
+  });
+
+  it("lets the super-admin reach any account (200 or 201, 204 on delete)", async () => {
+    phones = await makePhonesApp();
+    const { app, a, root } = phones;
+    const [get, post] = routes(a.accountId);
+    expect(
+      (await app.inject({ ...get!, headers: root.headers })).statusCode,
+    ).toBe(200);
+    const made = await app.inject({ ...post!, headers: root.headers });
+    expect(made.statusCode).toBe(201);
+    const del = await app.inject({
+      method: "DELETE",
+      url: `/api/phones/app-passwords/${a.accountId}/${made.json().id}`,
+      headers: root.headers,
+    });
+    expect(del.statusCode).toBe(204);
   });
 });
