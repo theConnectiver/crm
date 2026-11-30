@@ -1,0 +1,101 @@
+import { useQuery } from "@tanstack/react-query";
+import { useTranslate } from "ra-core";
+import { useState } from "react";
+import { MessageReader } from "./MessageReader";
+import { createReaderApi, type ReaderApi } from "./readerApi";
+
+const defaultApi = createReaderApi();
+
+const sender = ({ name, email }: { name: string | null; email: string }) =>
+  name || email;
+
+/**
+ * The messages of one conversation, oldest first. The latest one is open; a
+ * click opens or closes another. A single message shows directly, no list.
+ * One surface: rows are separated by a thin line, never boxed. The focus ring
+ * belongs to the container, not to each button.
+ */
+export const ThreadView = ({
+  accountId,
+  threadId,
+  openId,
+  api = defaultApi,
+}: {
+  accountId: string;
+  threadId: string;
+  /** Message to open first (the one picked in the list); the latest by default. */
+  openId?: string;
+  api?: ReaderApi;
+}) => {
+  const translate = useTranslate();
+  const [toggled, setToggled] = useState<ReadonlySet<string>>(new Set());
+
+  const thread = useQuery({
+    queryKey: ["mail", accountId, "thread", threadId],
+    queryFn: () => api.getThread(accountId, threadId),
+  });
+
+  if (thread.isError) {
+    return <p role="alert">{translate("crm.mail_reader.error")}</p>;
+  }
+  if (!thread.data) {
+    return <p aria-busy="true">{translate("crm.mail_reader.loading")}</p>;
+  }
+  const items = thread.data.items;
+  const first = openId ?? items[items.length - 1]?.id;
+  const isOpen = (id: string) => (id === first) !== toggled.has(id);
+  const toggle = (id: string) =>
+    setToggled((now) => {
+      const next = new Set(now);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
+
+  if (items.length <= 1) {
+    return items[0] ? (
+      <MessageReader
+        key={items[0].id}
+        accountId={accountId}
+        messageId={items[0].id}
+        api={api}
+      />
+    ) : null;
+  }
+
+  return (
+    <section
+      aria-label={translate("crm.mail_reader.thread", {
+        smart_count: items.length,
+      })}
+      className="rounded-md focus-within:ring-2 focus-within:ring-ring/50"
+    >
+      <ol className="divide-y">
+        {items.map((item) => (
+          <li key={item.id} className="py-2">
+            <button
+              type="button"
+              aria-expanded={isOpen(item.id)}
+              onClick={() => toggle(item.id)}
+              className="flex w-full items-baseline gap-2 text-left text-sm outline-none"
+            >
+              <span className="font-medium">
+                {item.from[0] ? sender(item.from[0]) : ""}
+              </span>
+              <span className="truncate text-muted-foreground">
+                {item.preview}
+              </span>
+            </button>
+            {isOpen(item.id) ? (
+              <MessageReader
+                key={item.id}
+                accountId={accountId}
+                messageId={item.id}
+                api={api}
+              />
+            ) : null}
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+};
