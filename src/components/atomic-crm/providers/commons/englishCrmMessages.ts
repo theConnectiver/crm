@@ -624,11 +624,6 @@ export const englishCrmMessages = {
       latest_activity_error: "Error loading latest activity",
       latest_notes: "My Latest Notes",
       latest_notes_added_ago: "added %{timeAgo}",
-      stepper: {
-        install: "Install Atomic CRM",
-        progress: "%{step}/3 done",
-        whats_next: "What's next?",
-      },
       upcoming_tasks: "Upcoming Tasks",
     },
     data_import: {
