@@ -25,6 +25,16 @@ export type CalendarEvent = {
   calendarIds?: Record<string, boolean>;
   recurrenceRules?: RecurrenceRule[] | null;
   recurrenceOverrides?: Record<string, Record<string, unknown>> | null;
+  /** JSCalendar participants, by id: who is invited and what each answered. */
+  participants?: Record<string, EventParticipant> | null;
+};
+
+export type EventParticipant = {
+  name?: string;
+  email?: string;
+  roles?: Record<string, boolean>;
+  participationStatus?: string;
+  sendTo?: { imip?: string };
 };
 
 type RecurrenceRule = {

@@ -1,6 +1,7 @@
 import { useTranslate } from "ra-core";
+import { cn } from "@/lib/utils";
 import { EventLabel } from "./EventLabel";
-import type { ViewContext } from "./viewContext";
+import { toneOf, type ViewContext } from "./viewContext";
 import type { Segment } from "./layout";
 import { naiveMs, parseDayKey } from "./zonedTime";
 
@@ -12,11 +13,13 @@ export const TimeGridView = ({
   today,
   byDay,
   ctx,
+  onOpenDay,
 }: {
   days: string[];
   today: string;
   byDay: Map<string, Segment[]>;
   ctx: ViewContext;
+  onOpenDay?: (day: string) => void;
 }) => {
   const translate = useTranslate();
   const columns = `3rem repeat(${days.length}, minmax(0, 1fr))`;
@@ -25,7 +28,7 @@ export const TimeGridView = ({
       naiveMs(parseDayKey(day)),
     );
   return (
-    <div className="overflow-x-auto">
+    <div className="overflow-x-auto border-t">
       <div className="min-w-[36rem]">
         <div
           className="grid border-b text-xs"
@@ -35,22 +38,49 @@ export const TimeGridView = ({
           {days.map((day) => {
             const allDay = (byDay.get(day) ?? []).filter((s) => s.occ.allDay);
             return (
-              <div key={day} className="border-l px-1 py-1 min-w-0">
-                <time
-                  dateTime={day}
-                  className={day === today ? "font-bold underline" : undefined}
-                >
-                  {text(day, { weekday: "short", day: "numeric" })}
-                </time>
+              <div key={day} className="min-w-0 border-l p-2">
+                <div className="flex items-center gap-2">
+                  <span className="text-xs text-muted-foreground">
+                    {text(day, { weekday: "short" })}
+                  </span>
+                  {onOpenDay ? (
+                    <button
+                      type="button"
+                      aria-label={translate("crm.calendar.open_day", {
+                        day: text(day, { dateStyle: "full" }),
+                      })}
+                      aria-current={day === today ? "date" : undefined}
+                      onClick={() => onOpenDay(day)}
+                      className={cn(
+                        "inline-flex size-7 items-center justify-center rounded-full text-[13px] font-medium outline-0 hover:bg-act focus-visible:outline-2 focus-visible:outline-ring max-[759px]:size-9",
+                        day === today &&
+                          "bg-primary text-primary-foreground hover:bg-primary",
+                      )}
+                    >
+                      {Number(day.slice(8))}
+                    </button>
+                  ) : (
+                    <time dateTime={day} className="text-[13px] font-medium">
+                      {Number(day.slice(8))}
+                    </time>
+                  )}
+                </div>
                 {allDay.length > 0 ? (
                   <ul
                     aria-label={`${translate("crm.calendar.all_day")}, ${text(day, { dateStyle: "full" })}`}
                   >
                     {allDay.map((segment) => (
-                      <li key={segment.occ.key} className="py-0.5">
+                      <li
+                        key={segment.occ.key}
+                        className={cn(
+                          "mt-1 rounded px-1.5 py-0.5 text-xs",
+                          toneOf(ctx, segment.occ.calendarId).chip,
+                        )}
+                      >
                         <EventLabel
                           occ={segment.occ}
                           ctx={ctx}
+                          chip
                           untitled={translate("crm.calendar.untitled")}
                         />
                       </li>
@@ -91,9 +121,11 @@ export const TimeGridView = ({
                   <li
                     key={`${segment.occ.key}/${day}`}
                     title={segment.occ.title}
-                    className="absolute overflow-hidden border-l-4 px-1 text-xs"
+                    className={cn(
+                      "absolute overflow-hidden rounded px-1.5 py-0.5 text-xs",
+                      toneOf(ctx, segment.occ.calendarId).chip,
+                    )}
                     style={{
-                      borderLeftColor: ctx.colors[segment.occ.calendarId],
                       top: (segment.startMin / 60) * HOUR_PX,
                       height: Math.max(
                         14,
@@ -106,6 +138,7 @@ export const TimeGridView = ({
                     <EventLabel
                       occ={segment.occ}
                       ctx={ctx}
+                      chip
                       untitled={translate("crm.calendar.untitled")}
                     />
                   </li>
