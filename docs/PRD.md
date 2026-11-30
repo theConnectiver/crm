@@ -269,7 +269,7 @@ The interface inherited from Atomic CRM is rejected as a whole and rebuilt on th
 | Out of scope "Mobile-specific UI beyond what upstream already gives" | Replaced: one responsive shell, same routes on desktop and phone (O21) |
 | Out of scope (12.3) "mail filters and vacation editor (Sieve)" | Moved into scope: Réglages delivers signature, auto-reply and Sieve filters with real server functions |
 | Deferred AD7 (antispam and system settings) and AD4 (advanced administration) | Un-deferred and scheduled: the screens "Antispam et système" and "Domaines et comptes" need them |
-| Atomic CRM screens (dashboard stepper, users page, tags page, import and release-notes pages, Supabase sign-up, forgot-password and OAuth-consent pages) | Removed or rebuilt; see MISSION |
+| Atomic CRM screens (dashboard stepper, users page, import and release-notes pages, Supabase sign-up, forgot-password and OAuth-consent pages) | Removed or rebuilt; see MISSION. The tags page is rebuilt (E14), not removed |
 | Mockup lines "Connecté avec Pocket ID" and "Passkeys Pocket ID" | Not applied: login stays Stalwart (D3, ADR-010) |
 | CI regime "Haiku test session is the merge gate" (repository rule of 2026-11-09) | Replaced by 13.2: CircleCI and GitHub Actions lanes; Haiku sessions are the fallback |
 
@@ -283,12 +283,14 @@ The interface inherited from Atomic CRM is rejected as a whole and rebuilt on th
 | E4 | Mockup screens without a server API | Antispam and system, AI access, and Settings (signature, Sieve filters) are delivered with their real server functions; nothing fake is shown |
 | E5 | Navigation | Companies, Deals and Tasks sit in a "CRM" sidebar group next to Messaging, Server and Tools |
 | E6 | Acceptance of every UI parcel | Screenshots at 1440 and 390 px match the mockup and the spec; all text in French; one surface and a single focus outline carried by the container; existing behaviour tests stay green; the screenshots are compared before merge |
-| E7 | P0 breakages fixed first (lot L0) | `/sales` answers 400 (alias to users, then the resource is removed), `/configuration` answers 404 (settings), English by default (default locale becomes French), mobile routes missing, toasts blocked by the CSP |
+| E7 | P0 breakages fixed first (lot L0) | `/sales` answers 400 (alias to users, then the route is removed), the `/#/configuration` route answers 404 in the UI and the `/api/configuration/1` call answers 400 on the server (the app starts on its defaults), English by default (default locale becomes French), mobile routes missing, toasts blocked by the CSP |
 | E8 | CI lanes | CircleCI is the light lane (lint, types, unit, build, server); GitHub Actions is the heavy lane, on demand (Docker, e2e) |
 | E9 | CI target | The CI tests `dev` (it runs on `dev`: pushes to `dev` and pull requests into `dev`) |
 | E10 | CI scope | The CI tests only the files modified and nothing else (affected-files scoping) |
 | E11 | CI fallback | Haiku 5.5 test sessions are the fallback when CI minutes or credits run out. The earlier plan "20 pull requests of proof, then switch the gate" is dropped |
 | E12 | Deployment | Production deploys from `main` only. The Dokploy branch was switched from `dev` to `main` on 2026-11-30 at 16:36 UTC; before that, every merge into `dev` deployed automatically |
+| E13 | CI scope, exact rule (detail of E10, decided 2026-11-30) | The CI runs the modified test files plus the tests that import a modified source file, never the whole suite. A lockfile or configuration change runs the typecheck and the build only |
+| E14 | Tags page (decided 2026-11-30) | The Tags page is rebuilt on the Atomail language, not removed (parcel UX-Tags). Only the `/sales` route is removed |
 
 ### 13.3 Objectives (new)
 
@@ -299,12 +301,12 @@ The interface inherited from Atomic CRM is rejected as a whole and rebuilt on th
 | O23 | No error on load | On every route, a browser run records zero HTTP 4xx or 5xx on load, zero console error and zero CSP violation (toasts included) |
 | O24 | Visual conformity | For every UI parcel, screenshots at 1440 and 390 px are attached to the pull request and match the mockup or the spec; no nested frame and one focus outline (a test asserts the outline is on the container) |
 | O25 | Deployment from `main` only | The Dokploy application tracks `main`; a merge into `dev` deploys nothing; promotion `dev` to `main` is done by the principal orchestrator with a database backup before each production deploy (`docs/OPERATIONS.md`) |
-| O26 | Scoped light gate | A pull request into `dev` and a push to `dev` run the CircleCI light gate on the modified files only; a deliberately red change turns it red; a change that touches one module runs no test of an unrelated module (test of the scoping script) |
+| O26 | Scoped light gate | A pull request into `dev` and a push to `dev` run the CircleCI light gate on the modified test files and the tests that import a modified source file, never the whole suite (E13); a lockfile or configuration change runs typecheck and build only; a deliberately red change turns it red; a change that touches one module runs no test of an unrelated module (test of the scoping script) |
 | O27 | Heavy lane on demand | The GitHub Actions heavy workflow runs only by manual dispatch, with a zone input, a timeout of 30 minutes or less, pinned actions and read-only permissions |
 
 ### 13.4 Scope after the amendment
 
-In scope, added: the UI rebuild (shell, tokens, language, 15 screen parcels, final recette), the server functions behind Antispam et système, Domaines et comptes (aliases, lists, queues, DNS records, reports), Accès IA (keys, action log, rights per domain) and Réglages (signature, auto-reply, Sieve filters, sessions), the CircleCI light lane, the scoped heavy GitHub lane, the Haiku fallback, deployment from `main`.
+In scope, added: the UI rebuild (shell, tokens, language, 16 screen parcels, final recette), the server functions behind Antispam et système, Domaines et comptes (aliases, lists, queues, DNS records, reports), Accès IA (keys, action log, rights per domain) and Réglages (signature, auto-reply, Sieve filters, sessions), the CircleCI light lane, the scoped heavy GitHub lane, the Haiku fallback, deployment from `main`.
 Still out of scope: passkeys, Pocket ID, a second UI stack, CT2 (books and vCard import) unless the owner asks, Stalwart Enterprise features.
 Forbidden, added: copying the mockup HTML into the repository; a control, tab or table that the server cannot serve (nothing fake); `pull_request_target`; a secret in the CI configuration; a test removed or weakened to pass the scoped gate; a force-push.
 
@@ -322,7 +324,7 @@ Forbidden, added: copying the mockup HTML into the repository; a control, tab or
 | R13 | The mockup is incomplete as a source: its renders show placeholders, and eight screens do not cover the CRM | High | Medium | `docs/design/ui-spec.md` is the contract; derived screens follow it; screenshots are compared by the orchestrator before merge |
 | R14 | Antispam et système, AI access and Settings need Stalwart functions that may not be exposed by the Community edition or the internal URL (Sieve, reports, certificates, backups) | Medium | Medium | Each server parcel starts with a fixture round trip per function; a function Stalwart does not serve is reported to the owner and its control is not drawn |
 | R15 | CircleCI credits or GitHub minutes run out | Medium | Low | E11: Haiku 5.5 session fallback, declared in the pull request |
-| R16 | Scoping to modified files lets a regression in an untouched module through | Medium | Medium | Decision E10 is the owner's; the heavy lane can run the full e2e on demand before a promotion to `main` |
+| R16 | Scoping to modified files lets a regression in an untouched module through | Medium | Medium | Decisions E10 and E13 are the owner's; the heavy lane can run the full e2e on demand before a promotion to `main` |
 | R17 | The rebuild breaks the e2e selectors of U8 and the route-registry tests | Medium | Medium | Existing behaviour tests stay green in every UI parcel (E6); U8 specs use roles and labels; the recette parcel UX-Acceptance reruns them |
 | R18 | Parcels in flight touch the same files (shell, catalogues) | Medium | Medium | Disjoint file sets: only UL0-2 changes `root/CRM.tsx` and `layout/*`; only UL0-3 changes the i18n provider and the catalogues |
 
@@ -339,14 +341,13 @@ Forbidden, added: copying the mockup HTML into the repository; a control, tab or
 - CRM contact records (list, show, edit, ownership) are reached from the Contacts entry of the Messaging group; the address-book module and the CRM records show the same card (O17).
 - Books and vCard or CSV import in Contacts are drawn only once CT2 exists; until then no inert control is shown.
 - "Passkeys" are dropped; the Sessions block of Réglages lists the CRM sessions of the signed-in user, with revoke.
-- "Scoped to modified files" is implemented as: the modified test files, plus the tests that import a modified source file; a change to a file with no test (lockfile, configuration) runs the typecheck and the build that read it, never the whole suite.
 - The GitHub `check` workflow no longer runs on every pull request: its root and server jobs move to CircleCI; GitHub keeps only the heavy lane.
-- The production recette OP8 runs on the rebuilt interface, after the batch L22; its numbering stays L15.
-- The `/tags` and `/sales` routes are removed (accounts are in Domaines et comptes).
+- The production recette OP8 runs on the rebuilt interface, after the batch L22, as batch L23; its old L15 slot is superseded.
+- The `/sales` route is removed (accounts are in Domaines et comptes); the Tags page is rebuilt (E14).
 
 ### 13.9 Effort (honest estimate)
 
-29 agent parcels (13 S, 15 M, 1 L) and 2 operator parcels (S). Agent effort at 0.5 / 1.5 / 3.5 days: 6.5 + 22.5 + 3.5 = 32.5 agent-days; range 24 to 49 (-25% / +50%). The widest uncertainty is the set of Stalwart functions behind Antispam et système and Réglages (R14), then the Courrier and Agenda screens. Operator time about 2 hours (GitHub Actions diagnosis, CircleCI setup). Batches: L16 (UI L0 and CI L0), L17 (messaging screens and CI follow-up), L18 (server functions), L19 (server and tools screens), L20 (login, home, CRM records and companies), L21 (deals, tasks, misc), L22 (recette). With three parallel sessions, review and CI waits: 4 to 6 weeks calendar.
+30 agent parcels (14 S, 15 M, 1 L) and 2 operator parcels (S). Agent effort at 0.5 / 1.5 / 3.5 days: 7 + 22.5 + 3.5 = 33 agent-days; range 25 to 50 (-25% / +50%). The widest uncertainty is the set of Stalwart functions behind Antispam et système and Réglages (R14), then the Courrier and Agenda screens. Operator time about 2 hours (GitHub Actions diagnosis, CircleCI setup). Batches: L16 (UI L0 and CI L0), L17 (messaging screens and CI follow-up), L18 (server functions), L19 (server and tools screens), L20 (login, home, CRM records and companies), L21 (deals, tasks, tags, misc), L22 (recette), L23 (OP8, production recette). With three parallel sessions, review and CI waits: 4 to 6 weeks calendar.
 
 ### 13.10 Definition of done (added)
 

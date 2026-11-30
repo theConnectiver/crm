@@ -3,11 +3,11 @@
 - **Date**: 2026-11-30
 - **Status**: proposed (until the owner accepts it)
 - **Supersedes**: none (the visual part of the upstream Atomic CRM interface and of O7 is superseded)
-- **Source**: `docs/PRD.md` section 13 (decisions E1 to E7), `docs/design/ui-spec.md`
+- **Source**: `docs/PRD.md` section 13 (decisions E1 to E7 and E14), `docs/design/ui-spec.md`
 
 ## Context
 
-A UI audit of production `dev` (commit b4d20c5, 1440 and 390 px, French and English locales) found P0 breakages: `/sales` answers 400, `/configuration` answers 404, the interface is English for any non-French browser, the mobile shell serves only 7 routes, and toasts are blocked by the CSP. It also found nested frames, doubled focus rings, hard-coded English strings and Supabase leftovers. The owner rejected the Atomic CRM interface as a whole and approved the Atomail mockup (Claude design canvas, 8 screens).
+A UI audit of production `dev` (commit b4d20c5, 1440 and 390 px, French and English locales) found P0 breakages: `/sales` answers 400, the `/#/configuration` route answers 404 in the UI and the `/api/configuration/1` call answers 400 on the server, the interface is English for any non-French browser, the mobile shell serves only 7 routes, and toasts are blocked by the CSP. It also found nested frames, doubled focus rings, hard-coded English strings and Supabase leftovers. The owner rejected the Atomic CRM interface as a whole and approved the Atomail mockup (Claude design canvas, 8 screens).
 
 ## Decision
 

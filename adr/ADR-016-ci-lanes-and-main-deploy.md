@@ -3,7 +3,7 @@
 - **Date**: 2026-11-30
 - **Status**: proposed (until the owner accepts it)
 - **Supersedes**: the single `check` workflow of parcel F2 as the only gate; the Dokploy branch `dev` of OP2 and of objective O10
-- **Source**: `docs/PRD.md` section 13 (decisions E8 to E12), CI framing note of 2026-11-30
+- **Source**: `docs/PRD.md` section 13 (decisions E8 to E13), CI framing note of 2026-11-30
 
 ## Context
 
@@ -11,7 +11,7 @@ The GitHub `check` workflow produced no run after 2026-11-29 20:06 UTC (pull req
 
 ## Decision
 
-- CircleCI is the light lane: lint, types, unit tests, build, server typecheck and tests. It runs on pushes to `dev` and on pull requests into `dev`, and tests only the files modified (affected-files scoping): modified test files and tests that import a modified source file. Images are pinned by digest, no third-party orb, no secret, fork pull requests off.
+- CircleCI is the light lane: lint, types, unit tests, build, server typecheck and tests. It runs on pushes to `dev` and on pull requests into `dev`, and tests only the files modified (affected-files scoping): modified test files and tests that import a modified source file, never the whole suite; a lockfile or configuration change runs typecheck and build only (E13). Images are pinned by digest, no third-party orb, no secret, fork pull requests off.
 - GitHub Actions is the heavy lane, by manual dispatch only (Docker, e2e), with a zone input, a timeout of 30 minutes or less, read-only permissions and pinned actions.
 - Haiku 5.5 test sessions are the fallback when CircleCI credits or GitHub minutes run out; the pull request says so.
 - Production deploys from `main` only. The principal orchestrator promotes `dev` to `main`, with a database backup before each production deploy. The Dokploy application tracks `main` (switched on 2026-11-30 at 16:36 UTC).
@@ -22,7 +22,7 @@ The GitHub `check` workflow produced no run after 2026-11-29 20:06 UTC (pull req
 - Everything on CircleCI: rejected, Docker and e2e cost more credits and fit a manual lane.
 - Everything on GitHub Actions: rejected, the owner already runs CircleCI and Actions is currently stopped.
 - Keep the Haiku session as the only gate: rejected, it is slow and costly for every pull request.
-- Full suite on every change: rejected by the owner (decision E10).
+- Full suite on every change: rejected by the owner (decisions E10 and E13).
 
 ## Negative
 

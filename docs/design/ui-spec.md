@@ -8,7 +8,7 @@ Adaptations decided on 2026-11-30 (they override the mockup):
 
 - The brand shown in the app is "Cosmo" (the mockup says "Atomail"); the sub-title under it is the domain of the signed-in account.
 - Login stays Stalwart (email, password, 6-digit code) on the CRM page only. No Pocket ID, no passkeys. The mockup lines "Connecté avec Pocket ID" and "Passkeys Pocket ID" are not reproduced; the sidebar footer shows the avatar, the name and the account email.
-- The sidebar has four groups: Messaging, CRM, Server, Tools. The mockup has three; the CRM group (Companies, Deals, Tasks) is added.
+- The sidebar has four groups: Messaging, CRM, Server, Tools. The mockup has three; the CRM group (Companies, Deals, Tasks, Tags) is added.
 - Every mockup screen is delivered with its real server function. The mockup banner "... seront remplacés par ceux de Stalwart" (sample data notice) is not used: nothing is shown that the server cannot do.
 - All text is French (formal "vous"), whatever the browser language.
 
@@ -18,7 +18,7 @@ Adaptations decided on 2026-11-30 (they override the mockup):
 - Top of the sidebar: square logo 32 px, radius 8, background `--pr`; the name "Cosmo"; the domain as sub-title.
 - Groups with a 12 px / 600 grey title:
   - "Messagerie": Courrier, Agenda, Contacts, Appareils.
-  - "CRM": Entreprises, Affaires, Tâches.
+  - "CRM": Entreprises, Affaires, Tâches, Étiquettes (the CRM tags, route `/tags`).
   - "Serveur": Domaines et comptes, Antispam et système (super-admin only).
   - "Outils": Accès IA (super-admin only), Réglages.
 - Item: 40 px high, icon plus label 14 / 500; active item has background `--act` and weight 600.
@@ -78,4 +78,4 @@ Courrier, Agenda, Contacts, Appareils, Domaines et comptes, Antispam et système
 
 ## Screens the mockup does not have (derived in the same language)
 
-Login, home, contact records (CRM), companies, deals, tasks and notes, import, not-found page. Each follows the shell, grid, components and one-surface rule above. Deals keep a board whose columns come from the pipeline definition; lists are tables in the sense of the Components section.
+Login, home, contact records (CRM), companies, deals, tasks and notes, tags, import, not-found page. Each follows the shell, grid, components and one-surface rule above. Deals keep a board whose columns come from the pipeline definition; lists are tables in the sense of the Components section.
