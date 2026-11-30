@@ -64,7 +64,7 @@ export default tseslint.config(
             {
               regex: "(^|/)auth/actor(\\.[cm]?[jt]s)?$",
               message:
-                "auth/actor is only importable from server/src/auth/ and server/src/stalwart/admin/.",
+                "auth/actor is only importable from server/src/auth/ and server/src/stalwart/admin/; only auth/guard.ts may call issueActor.",
             },
             {
               regex: "(^|/)admin/key(\\.[cm]?[jt]s)?$",
@@ -72,9 +72,10 @@ export default tseslint.config(
                 "stalwart/admin/key is only importable from server/src/stalwart/admin/ and config.ts.",
             },
             {
-              regex: "(^|/)(auth/)?operator(\\.[cm]?[jt]s)?$",
+              regex: "(^|/)auth/guard(\\.[cm]?[jt]s)?$",
+              importNames: ["authorizeOperator"],
               message:
-                "auth/operator is only importable from server/src/stalwart/book-cli.ts.",
+                "authorizeOperator is only importable from server/src/stalwart/book-cli.ts.",
             },
           ],
         },
@@ -85,9 +86,9 @@ export default tseslint.config(
         "error",
         {
           selector:
-            "ImportExpression[source.value=/(^|\\/)(auth\\/actor|admin\\/key|(auth\\/)?operator)(\\.[cm]?[jt]s)?$/]",
+            "ImportExpression[source.value=/(^|\\/)(auth\\/actor|auth\\/guard|admin\\/key)(\\.[cm]?[jt]s)?$/]",
           message:
-            "auth/actor, auth/operator and stalwart/admin/key cannot be imported dynamically outside their folders.",
+            "auth/actor, auth/guard and stalwart/admin/key cannot be imported dynamically outside their folders.",
         },
         {
           selector: "ImportExpression:not([source.type='Literal'])",
@@ -105,8 +106,39 @@ export default tseslint.config(
     linterOptions: { noInlineConfig: true },
   },
   {
-    // auth/**: may import actor, never the key box.
+    // auth/**: may import the actor type, never the key box, and only
+    // guard.ts may produce an Actor.
     files: ["server/src/auth/**/*.ts"],
+    ignores: ["server/src/auth/guard.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              regex: "(^|/)(auth/)?actor(\\.[cm]?[jt]s)?$",
+              importNames: ["issueActor"],
+              message:
+                "issueActor is only importable from server/src/auth/guard.ts: the guard is the only producer of an Actor.",
+            },
+            {
+              regex: "(^|/)admin/key(\\.[cm]?[jt]s)?$",
+              message: "server/src/auth/ cannot import the admin key box.",
+            },
+            {
+              regex: "(^|/)(auth/)?guard(\\.[cm]?[jt]s)?$",
+              importNames: ["authorizeOperator"],
+              message:
+                "authorizeOperator is only importable from server/src/stalwart/book-cli.ts.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    // auth/guard.ts: the one producer of an Actor; still never the key box.
+    files: ["server/src/auth/guard.ts"],
     rules: {
       "no-restricted-imports": [
         "error",
@@ -115,11 +147,6 @@ export default tseslint.config(
             {
               regex: "(^|/)admin/key(\\.[cm]?[jt]s)?$",
               message: "server/src/auth/ cannot import the admin key box.",
-            },
-            {
-              regex: "(^|/)(auth/)?operator(\\.[cm]?[jt]s)?$",
-              message:
-                "auth/operator is only importable from server/src/stalwart/book-cli.ts.",
             },
           ],
         },
@@ -135,9 +162,16 @@ export default tseslint.config(
         {
           patterns: [
             {
-              regex: "(^|/)(auth/)?operator(\\.[cm]?[jt]s)?$",
+              regex: "(^|/)(auth/)?actor(\\.[cm]?[jt]s)?$",
+              importNames: ["issueActor"],
               message:
-                "auth/operator is only importable from server/src/stalwart/book-cli.ts.",
+                "issueActor is only importable from server/src/auth/guard.ts: the guard is the only producer of an Actor.",
+            },
+            {
+              regex: "(^|/)auth/guard(\\.[cm]?[jt]s)?$",
+              importNames: ["authorizeOperator"],
+              message:
+                "authorizeOperator is only importable from server/src/stalwart/book-cli.ts.",
             },
           ],
         },
@@ -163,9 +197,10 @@ export default tseslint.config(
                 "config.ts may import only AdminKey and redactAdminKey from the key box.",
             },
             {
-              regex: "(^|/)(auth/)?operator(\\.[cm]?[jt]s)?$",
+              regex: "(^|/)auth/guard(\\.[cm]?[jt]s)?$",
+              importNames: ["authorizeOperator"],
               message:
-                "auth/operator is only importable from server/src/stalwart/book-cli.ts.",
+                "authorizeOperator is only importable from server/src/stalwart/book-cli.ts.",
             },
           ],
         },
@@ -173,7 +208,7 @@ export default tseslint.config(
     },
   },
   {
-    // The operator command is the only importer of auth/operator. It keeps the
+    // The operator command is the only importer of authorizeOperator (auth/guard). It keeps the
     // other placement rules (actor, key box), static and dynamic.
     files: ["server/src/stalwart/book-cli.ts"],
     rules: {

@@ -1,4 +1,5 @@
 import { createReadStream } from "node:fs";
+import { applyPolicy } from "../auth/policy.ts";
 import { Readable } from "node:stream";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
@@ -69,6 +70,7 @@ export async function attachmentsRoutes(
   app.addContentTypeParser("*", (_request, payload, done) =>
     done(null, payload),
   );
+  applyPolicy(app, "session-or-token");
   const r = app.withTypeProvider<ZodTypeProvider>();
   const tags = ["attachments"];
 

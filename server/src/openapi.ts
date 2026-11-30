@@ -8,6 +8,8 @@ export type RouteRecord = {
   method: string;
   url: string;
   schema: RouteOptions["schema"];
+  /** Read when asked: a plugin hook may set it after this one ran. */
+  readonly config: RouteOptions["config"];
 };
 
 /**
@@ -18,7 +20,14 @@ export function trackRoutes(app: FastifyInstance): RouteRecord[] {
   const routes: RouteRecord[] = [];
   app.addHook("onRoute", (route) => {
     for (const method of [route.method].flat()) {
-      routes.push({ method, url: route.url, schema: route.schema });
+      routes.push({
+        method,
+        url: route.url,
+        schema: route.schema,
+        get config() {
+          return route.config;
+        },
+      });
     }
   });
   return routes;
@@ -53,8 +62,8 @@ export function registerOpenApi(app: FastifyInstance): void {
   app.get(
     "/openapi.json",
     {
+      config: { policy: "session-or-token" },
       schema: {
-        security: [],
         summary: "OpenAPI 3.1 description of this API",
         response: { 200: z.record(z.string(), z.unknown()) },
       },

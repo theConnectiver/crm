@@ -1,12 +1,16 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
-import { HttpError } from "../errors.ts";
-import { safeEqual } from "../auth/secrets.ts";
-import { SESSION_COOKIE, readCookie } from "../auth/session.ts";
-import type { TokenScope } from "../auth/tokens.ts";
+import { HttpError, isServerPath } from "../errors.ts";
+import { safeEqual } from "./secrets.ts";
+import { SESSION_COOKIE, readCookie } from "./session.ts";
+import type { TokenScope } from "./tokens.ts";
 import type { Config } from "../config.ts";
-import { isServerPath } from "../errors.ts";
-import { isMutation, isSameSiteMutation } from "./csrf.ts";
-import type { RateLimiter } from "./rate-limit.ts";
+import type { Db } from "../db/open.ts";
+import { isMutation, isSameSiteMutation } from "../security/csrf.ts";
+import type { RateLimiter } from "../security/rate-limit.ts";
+import { issueActor, type Actor } from "./actor.ts";
+import { isAllowlisted } from "./allowlist.ts";
+import { POLICIES, isPolicyName, type PolicyName } from "./policy.ts";
+import { findUserByEmail } from "./users.ts";
 
 export type Principal =
   | { kind: "session"; subject: string; email: string }
@@ -18,35 +22,32 @@ declare module "fastify" {
     public?: boolean;
   }
   interface FastifyRequest {
-    /** Who the guard let in. Unset on public routes. */
+    /** Who the guard let in. Unset on allowlisted routes. */
     principal?: Principal;
+    /** Produced by the guard for a session; unset for a token. */
+    actor?: Actor;
   }
 }
 
 /**
- * Routes reachable without credentials. Everything else is refused with 401
- * unless it carries a live session cookie or an API token, so a route added
- * later is protected by default. The `/auth/*` routes check the session
- * themselves where they need one.
+ * The Actor of an operator command (the book migration): a super-admin that
+ * is not a CRM user, accepted by the "operator" policy, which has no HTTP route.
  */
-export const PUBLIC_ROUTES: ReadonlySet<string> = new Set([
-  "/healthz",
-  "/openapi.json",
-  "/api/auth/login",
-  "/auth/logout",
-  "/auth/session",
-  "/auth/tokens",
-  "/auth/tokens/:id",
-]);
+export function authorizeOperator(): Actor {
+  void POLICIES.operator;
+  return issueActor({ subject: "operator", role: "super-admin" });
+}
 
 /**
- * Public by declaration (`config: { public: true }`, set on the front's
- * routes) or by being the front's own fallback: with the front served, an
- * unknown path outside /api and /auth gets the shell or a plain 404.
+ * Allowlisted by name (auth/allowlist.ts) or by being the front's own
+ * fallback: with the front served, an unknown path outside /api and /auth gets
+ * the shell or a plain 404.
  */
-function isPublic(app: FastifyInstance, request: FastifyRequest): boolean {
-  if (PUBLIC_ROUTES.has(request.routeOptions.url ?? "")) return true;
-  if (request.routeOptions.config?.public === true) return true;
+function isOpen(app: FastifyInstance, request: FastifyRequest): boolean {
+  const { method, routeOptions } = request;
+  if (isAllowlisted(method, routeOptions.url ?? "", routeOptions.config)) {
+    return true;
+  }
   return (
     request.is404 && app.hasDecorator("serveSpa") && !isServerPath(request.url)
   );
@@ -72,9 +73,9 @@ export function tooMany(reply: FastifyReply, retryAfterSeconds: number): never {
 
 export function registerGuard(
   app: FastifyInstance,
-  deps: { config: Config; failures: RateLimiter },
+  deps: { config: Config; db: Db; failures: RateLimiter },
 ): void {
-  const { config, failures } = deps;
+  const { config, db, failures } = deps;
 
   function fail(request: FastifyRequest, reply: FastifyReply): never {
     void reply.header("www-authenticate", "Bearer");
@@ -100,10 +101,23 @@ export function registerGuard(
   });
 
   app.addHook("onRequest", async (request, reply) => {
-    if (isPublic(app, request)) return;
+    if (isOpen(app, request)) return;
 
     const blocked = failures.blocked(request.ip);
     if (blocked) tooMany(reply, blocked.retryAfterSeconds);
+
+    // A route with no policy is a bug: refused after authentication, so an
+    // unknown path (404) behaves like any other and a missing policy is not a hole.
+    const declared = request.routeOptions.config?.policy;
+    const policyName: PolicyName | undefined = request.is404
+      ? "session-or-token"
+      : isPolicyName(declared)
+        ? declared
+        : undefined;
+    const policy = policyName ? POLICIES[policyName] : undefined;
+    const noPolicy = () => {
+      throw new HttpError(403, "This route has no access policy.");
+    };
 
     const authorization = request.headers.authorization;
     if (authorization !== undefined) {
@@ -115,6 +129,8 @@ export function registerGuard(
       }
       const token = secret ? app.tokens.verify(secret) : undefined;
       if (!token) return fail(request, reply);
+      if (!policy) return noPolicy();
+      if (!policy.token) return fail(request, reply);
       request.principal = { kind: "token", ...token };
       if (
         token.scope === "read" &&
@@ -130,7 +146,14 @@ export function registerGuard(
       readCookie(request.headers.cookie, SESSION_COOKIE),
     );
     if (!session) return fail(request, reply);
+    if (!policy) return noPolicy();
+    if (!policy.session) return fail(request, reply);
     request.session = session;
     request.principal = { kind: "session", ...session };
+    const role = findUserByEmail(db, session.email)?.role ?? "user";
+    if ("role" in policy && policy.role !== role) {
+      throw new HttpError(403, "This route is reserved to the super-admin.");
+    }
+    request.actor = issueActor({ subject: session.subject, role });
   });
 }

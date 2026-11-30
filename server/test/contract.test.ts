@@ -85,9 +85,7 @@ describe("declared security", () => {
   type Operation = { security?: Record<string, unknown>[] };
   const PUBLIC = [
     "/api/auth/login",
-    "/auth/logout",
     "/healthz",
-    "/openapi.json",
   ];
 
   async function operations() {

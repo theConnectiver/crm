@@ -80,6 +80,7 @@ export async function setupAuth(app: FastifyInstance, deps: AuthDeps) {
     "/auth/session",
     {
       preHandler: app.authenticate,
+      config: { policy: "session" },
       schema: {
         security: [{ cookieAuth: [] }],
         response: {
@@ -102,8 +103,9 @@ export async function setupAuth(app: FastifyInstance, deps: AuthDeps) {
   app.post(
     "/auth/logout",
     {
+      config: { policy: "session" },
       schema: {
-        security: [],
+        security: [{ cookieAuth: [] }],
         body: emptyBody,
         response: { 204: z.null() },
       },

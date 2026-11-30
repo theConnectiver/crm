@@ -1,4 +1,5 @@
 import type { FastifyInstance, FastifyReply } from "fastify";
+import { applyPolicy } from "../auth/policy.ts";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { errorBodySchema, HttpError } from "../errors.ts";
@@ -61,6 +62,7 @@ export async function syncRoutes(
   app: FastifyInstance,
   { mirror }: { mirror: Mirror | null },
 ): Promise<void> {
+  applyPolicy(app, "session-or-token");
   const r = app.withTypeProvider<ZodTypeProvider>();
   const tags = ["sync"];
 
