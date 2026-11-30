@@ -8,12 +8,13 @@ import {
   stalwartAs,
   toAdminErrorEnvelope,
 } from "../../stalwart/admin/index.ts";
-import { listMailAccounts, resolveMailAccount, type Actor } from "../access.ts";
+import { listMailAccounts, type Actor } from "../access.ts";
 import { listMailboxes } from "../jmap/mailbox.ts";
 
 const errors = {
   401: errorBodySchema,
   403: errorBodySchema,
+  400: errorBodySchema,
   404: errorBodySchema,
   429: errorBodySchema,
   500: errorBodySchema,
@@ -55,18 +56,25 @@ export async function viaStalwart<T>(run: () => Promise<T>): Promise<T> {
   }
 }
 
-/** Mailbox switcher data and the folder list of one account. Session only: a token has no user. */
+/**
+ * Mailbox switcher data and the folder list of one account. Session only: a
+ * token has no user. The folder list is `own-account`: the guard keeps a user
+ * on their own account (the super-admin may open any), the handler only uses
+ * the account named in the URL.
+ */
 export async function mailboxRoutes(
   app: FastifyInstance,
   { db }: { db: Db },
 ): Promise<void> {
-  applyPolicy(app, "session");
+  applyPolicy(app, "own-account");
   const r = app.withTypeProvider<ZodTypeProvider>();
   const tags = ["mail"];
 
   r.get(
     "/api/mail/accounts",
     {
+      // No :accountId in the URL: the answer is limited to the accounts the user may open.
+      config: { policy: "session" },
       schema: {
         tags,
         summary:
@@ -78,25 +86,23 @@ export async function mailboxRoutes(
   );
 
   r.get(
-    "/api/mail/mailboxes",
+    "/api/mail/accounts/:accountId/mailboxes",
     {
       schema: {
         tags,
         summary: "Folders of a mailbox account, with counters",
-        querystring: z.object({
-          account: z
+        params: z.object({
+          accountId: z
             .string()
-            .min(1)
-            .optional()
-            .describe("Stalwart account id; own account when absent"),
+            .regex(/^[A-Za-z0-9_-]{1,64}$/, "Invalid id")
+            .describe("Stalwart account id"),
         }),
         response: { 200: z.array(mailboxSchema), ...errors },
       },
     },
-    async (request) => {
-      const actor = actorOf(request);
-      const accountId = resolveMailAccount(db, actor, request.query.account);
-      return viaStalwart(() => listMailboxes(stalwartAs(actor), accountId));
-    },
+    async (request) =>
+      viaStalwart(() =>
+        listMailboxes(stalwartAs(actorOf(request)), request.params.accountId),
+      ),
   );
 }

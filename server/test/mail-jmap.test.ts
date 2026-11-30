@@ -51,12 +51,14 @@ async function setup() {
   return { app, server, a, b, root };
 }
 
+const boxes = (acc: string) => `/api/mail/accounts/${acc}/mailboxes`;
+
 describe("mailboxes route", () => {
   it("lists the caller's own folders with counters", async () => {
     const { app, a } = await setup();
 
     const res = await app.inject({
-      url: "/api/mail/mailboxes",
+      url: boxes("acc-a"),
       headers: a.headers,
     });
 
@@ -73,44 +75,11 @@ describe("mailboxes route", () => {
     ]);
   });
 
-  it("accepts a user naming their own account", async () => {
-    const { app, a } = await setup();
-    const res = await app.inject({
-      url: "/api/mail/mailboxes?account=acc-a",
-      headers: a.headers,
-    });
-    expect(res.statusCode).toBe(200);
-  });
-
-  it("refuses user A asking for B's folders (403) without calling Stalwart for B", async () => {
-    const { app, server, a } = await setup();
-
-    const res = await app.inject({
-      url: "/api/mail/mailboxes?account=acc-b",
-      headers: a.headers,
-    });
-
-    expect(res.statusCode).toBe(403);
-    expect(JSON.stringify(res.json())).not.toContain("b-inbox");
-    expect(server.accountsAsked).not.toContain("acc-b");
-  });
-
-  it("refuses a user asking for the super-admin's or an unknown account (403)", async () => {
-    const { app, a } = await setup();
-    for (const account of ["acc-root", "acc-nobody"]) {
-      const res = await app.inject({
-        url: `/api/mail/mailboxes?account=${account}`,
-        headers: a.headers,
-      });
-      expect(res.statusCode, account).toBe(403);
-    }
-  });
-
   it("lets the super-admin list B's folders (200)", async () => {
     const { app, root } = await setup();
 
     const res = await app.inject({
-      url: "/api/mail/mailboxes?account=acc-b",
+      url: boxes("acc-b"),
       headers: root.headers,
     });
 
@@ -121,20 +90,10 @@ describe("mailboxes route", () => {
     ]);
   });
 
-  it("answers 404 to the super-admin for an account that is not a CRM user, without calling Stalwart", async () => {
-    const { app, server, root } = await setup();
-    const res = await app.inject({
-      url: "/api/mail/mailboxes?account=acc-nobody",
-      headers: root.headers,
-    });
-    expect(res.statusCode).toBe(404);
-    expect(server.accountsAsked).toEqual([]);
-  });
-
   it("answers 401 without a session and with an API token", async () => {
     const { app } = await setup();
     const { token } = app.tokens.create("t", "write");
-    for (const url of ["/api/mail/mailboxes", "/api/mail/accounts"]) {
+    for (const url of [boxes("acc-a"), "/api/mail/accounts"]) {
       expect((await app.inject({ url })).statusCode, url).toBe(401);
       expect(
         (
@@ -153,11 +112,11 @@ describe("mailboxes route", () => {
     server.fail(401);
 
     const first = await app.inject({
-      url: "/api/mail/mailboxes",
+      url: boxes("acc-a"),
       headers: a.headers,
     });
     const second = await app.inject({
-      url: "/api/mail/mailboxes",
+      url: boxes("acc-a"),
       headers: a.headers,
     });
 
@@ -173,7 +132,7 @@ describe("mailboxes route", () => {
     const { app, a } = await setup();
     const res = await app.inject({ url: "/openapi.json", headers: a.headers });
     const paths = Object.keys(res.json().paths);
-    expect(paths).toContain("/api/mail/mailboxes");
+    expect(paths).toContain("/api/mail/accounts/{accountId}/mailboxes");
     expect(paths).toContain("/api/mail/accounts");
   });
 });

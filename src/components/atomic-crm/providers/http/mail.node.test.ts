@@ -39,7 +39,7 @@ describe("mail API client against the real server", () => {
     expect(await api.listAccounts()).toEqual([
       { accountId: "acc-a", email: "a" },
     ]);
-    const own = await api.listMailboxes();
+    const own = await api.listMailboxes("acc-a");
     expect(own.map((m) => m.id)).toEqual(["a-inbox", "a-sent"]);
     await expect(api.listMailboxes("acc-b")).rejects.toMatchObject({
       status: 403,

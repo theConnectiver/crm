@@ -1,0 +1,77 @@
+import { buildApp } from "../src/app.ts";
+import { SESSION_COOKIE } from "../src/auth/session.ts";
+import { migrate } from "../src/db/migrate.ts";
+import { openDatabase } from "../src/db/open.ts";
+import {
+  startFakeCalendarServer,
+  type FakeCalendarServer,
+} from "./fixtures/jmap-calendar-server.ts";
+import { testConfig } from "./helpers.ts";
+
+/** Same-origin headers: mutations that ride on a cookie must look like the site's own. */
+export const SAME_SITE = {
+  origin: "http://localhost:80",
+  "sec-fetch-site": "same-origin",
+};
+
+/**
+ * The real app wired to the fake calendar server: users A and B (accounts
+ * `acc-a`, `acc-b`) and the super-admin `root` (account `acc-root`).
+ */
+export async function makeCalendarApp(
+  options: {
+    rateLimits?: Parameters<typeof buildApp>[0]["rateLimits"];
+    /** Key the app is configured with (default: the one the fake server accepts). */
+    adminKey?: string;
+  } = {},
+) {
+  const server: FakeCalendarServer = await startFakeCalendarServer({
+    accounts: ["acc-a", "acc-b", "acc-root"],
+  });
+  const logs: string[] = [];
+  const config = testConfig({
+    STALWART_INTERNAL_URL: server.origin,
+    STALWART_ADMIN_KEY: options.adminKey ?? server.key,
+  });
+  const db = openDatabase(config.databasePath);
+  migrate(db);
+  const app = await buildApp({
+    config,
+    db,
+    logSink: (line) => logs.push(line),
+    rateLimits: {
+      requestsPerMinute: 10_000,
+      authFailuresPerMinute: 10_000,
+      ...options.rateLimits,
+    },
+  });
+  const addUser = (name: string, role: "user" | "super-admin") => {
+    const email = `${name}@example.test`;
+    db.prepare(
+      "insert into users (stalwart_account_id, email, role, created_at) values (?, ?, ?, 0)",
+    ).run(`acc-${name}`, email, role);
+    const cookie = `${SESSION_COOKIE}=${app.sessions.create({ subject: `acc-${name}`, email })}`;
+    return {
+      accountId: `acc-${name}`,
+      email,
+      headers: { cookie, ...SAME_SITE },
+    };
+  };
+  const a = addUser("a", "user");
+  const b = addUser("b", "user");
+  const root = addUser("root", "super-admin");
+  await app.ready();
+  return {
+    app,
+    server,
+    logs,
+    a,
+    b,
+    root,
+    close: async () => {
+      await app.close();
+      db.close();
+      await server.close();
+    },
+  };
+}

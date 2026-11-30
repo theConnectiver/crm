@@ -1,10 +1,8 @@
-// Who may reach which mailbox. The administration key can read any Stalwart
-// account (V1 B(a)), so this file is the barrier: a user reaches their own
-// account only; the super-admin reaches the accounts of CRM users.
+// Which mailboxes the switcher offers. The decision on a route is the guard's
+// (`own-account`, auth/policy.ts); this file only builds the list.
 
 import type { FastifyRequest } from "fastify";
 import type { Db } from "../db/open.ts";
-import { HttpError } from "../errors.ts";
 
 /** The guard's Actor, named through the request so no code imports auth/actor. */
 export type Actor = NonNullable<FastifyRequest["actor"]>;
@@ -33,26 +31,4 @@ export function listMailAccounts(db: Db, actor: Actor): MailAccount[] {
           )
           .all(actor.subject) as Row[]);
   return rows.map(toAccount);
-}
-
-/**
- * The account a request targets: its own when `requested` is absent. Another
- * account is 403 for a user, and 404 for the super-admin when it is not a CRM user.
- */
-export function resolveMailAccount(
-  db: Db,
-  actor: Actor,
-  requested?: string,
-): string {
-  if (requested === undefined || requested === actor.subject) {
-    return actor.subject;
-  }
-  if (actor.role !== "super-admin") {
-    throw new HttpError(403, "You can only open your own mailbox.");
-  }
-  const found = db
-    .prepare("select 1 from users where stalwart_account_id = ?")
-    .get(requested);
-  if (!found) throw new HttpError(404, "Unknown mailbox account.");
-  return requested;
 }

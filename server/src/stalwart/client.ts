@@ -16,6 +16,7 @@ import {
 export const JMAP_CORE = "urn:ietf:params:jmap:core";
 export const JMAP_CONTACTS = "urn:ietf:params:jmap:contacts";
 export const JMAP_MAIL = "urn:ietf:params:jmap:mail";
+export const JMAP_CALENDARS = "urn:ietf:params:jmap:calendars";
 
 export type JsonObject = Record<string, unknown>;
 

@@ -23,14 +23,10 @@ export const createMailApi = (client: HttpClient = createHttpClient()) => ({
     const { data } = await client.request<MailAccount[]>("/api/mail/accounts");
     return data;
   },
-  /** Folders of a mailbox account; the user's own when `accountId` is omitted. */
-  async listMailboxes(accountId?: string): Promise<Mailbox[]> {
-    const query =
-      accountId === undefined
-        ? ""
-        : `?account=${encodeURIComponent(accountId)}`;
+  /** Folders of a mailbox account; the server refuses an account the user may not open. */
+  async listMailboxes(accountId: string): Promise<Mailbox[]> {
     const { data } = await client.request<Mailbox[]>(
-      `/api/mail/mailboxes${query}`,
+      `/api/mail/accounts/${encodeURIComponent(accountId)}/mailboxes`,
     );
     return data;
   },

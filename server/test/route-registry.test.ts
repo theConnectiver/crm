@@ -18,6 +18,67 @@ async function fresh() {
   return app;
 }
 
+// Shared policy: every per-account route is `own-account`, so the guard (not
+// the handler) keeps a user on their own account. Add a prefix here when a
+// module joins.
+const OWN_ACCOUNT_PREFIXES = ["/api/calendar/", "/api/mail/"];
+// Routes under those prefixes that legitimately use another policy.
+const OWN_ACCOUNT_EXCEPTIONS = new Map([
+  // No :accountId in the URL: the answer is limited to the accounts the user may open.
+  ["GET /api/calendar/accounts", "session"],
+  ["GET /api/mail/accounts", "session"],
+]);
+
+describe("shared policy: own-account", () => {
+  async function violations(app: FastifyInstance) {
+    await app.ready();
+    return app.routeTable
+      .filter(
+        ({ method, url }) =>
+          method !== "HEAD" &&
+          method !== "OPTIONS" &&
+          OWN_ACCOUNT_PREFIXES.some((p) => url.startsWith(p)),
+      )
+      .filter(({ method, url, config }) => {
+        const expected =
+          OWN_ACCOUNT_EXCEPTIONS.get(`${method} ${url}`) ?? "own-account";
+        return config?.policy !== expected;
+      })
+      .map(({ method, url, config }) => `${method} ${url}: ${config?.policy}`);
+  }
+
+  it("has no /api/calendar/* route on session instead of own-account, except the account list", async () => {
+    const { makeCalendarApp } = await import("./calendar-helpers.ts");
+    const cal = await makeCalendarApp();
+    try {
+      const covered = cal.app.routeTable.filter(({ url }) =>
+        url.startsWith("/api/calendar/"),
+      );
+      expect(covered.length).toBeGreaterThan(5);
+      expect(await violations(cal.app)).toEqual([]);
+    } finally {
+      await cal.close();
+    }
+  });
+
+  it("fails when a calendar route is declared with the session policy (fixture)", async () => {
+    const app = await fresh();
+    app.get(
+      "/api/calendar/accounts/:accountId/oops",
+      { config: { policy: "session" } },
+      async () => ({}),
+    );
+    app.get(
+      "/api/calendar/accounts/:accountId/fine",
+      { config: { policy: "own-account" } },
+      async () => ({}),
+    );
+    expect(await violations(app)).toEqual([
+      "GET /api/calendar/accounts/:accountId/oops: session",
+    ]);
+  });
+});
+
 describe("route registry (deny by default)", () => {
   it("every registered route is on the allowlist or declares a policy", async () => {
     const app = await fresh();
@@ -65,9 +126,10 @@ describe("route registry (deny by default)", () => {
     ]);
   });
 
-  it("names the policies: session, Sluice token, super-admin and operator", () => {
+  it("names the policies: session, Sluice token, own account, super-admin and operator", () => {
     expect(Object.keys(POLICIES).sort()).toEqual([
       "operator",
+      "own-account",
       "session",
       "session-or-token",
       "super-admin",
