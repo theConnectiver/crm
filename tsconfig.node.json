@@ -29,6 +29,9 @@
     "scripts/renderRuntimeConfig.ts",
     "scripts/renderRuntimeConfig.test.ts",
     "scripts/sonnerStylesheet.ts",
-    "scripts/sonnerStylesheet.test.ts"
+    "scripts/sonnerStylesheet.test.ts",
+    "scripts/ci/affected.ts",
+    "scripts/ci/affected.test.ts",
+    "scripts/ci/ciConfig.test.ts"
   ]
 }
