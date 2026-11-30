@@ -26,15 +26,26 @@ const OBJECTS = {
   tls: { received: "x:TlsExternalReport", outgoing: "x:TlsInternalReport" },
 } as const;
 
-const params = z.object({
-  family: z.enum(["dmarc", "tls"]),
-  direction: z.enum(["received", "outgoing"]),
-});
-const itemParams = params.extend({ id: stalwartId });
-const listQuery = z.object({
-  limit: z.coerce.number().int().min(1).max(500).default(100),
-  position: z.coerce.number().int().min(0).default(0),
-});
+// Every input object is strict: an unknown key is a 400, never forwarded.
+const params = z
+  .object({
+    family: z.enum(["dmarc", "tls"]),
+    direction: z.enum(["received", "outgoing"]),
+  })
+  .strict();
+const itemParams = z
+  .object({
+    family: z.enum(["dmarc", "tls"]),
+    direction: z.enum(["received", "outgoing"]),
+    id: stalwartId,
+  })
+  .strict();
+const listQuery = z
+  .object({
+    limit: z.coerce.number().int().min(1).max(500).default(100),
+    position: z.coerce.number().int().min(0).default(0),
+  })
+  .strict();
 
 const summarySchema = z.object({
   id: z.string(),

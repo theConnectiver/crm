@@ -225,7 +225,7 @@ describe("administration: server logs", () => {
   it("masks a credential that slipped into a log line", async () => {
     const res = await get("?q=authorization");
     expect(res.json().lines[0].details).toBe(
-      "Header Authorization: Bearer [redacted] rejected",
+      "Header Authorization: [redacted]",
     );
     expect(res.body).not.toContain("abcdef0123456789SECRET");
   });

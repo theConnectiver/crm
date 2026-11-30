@@ -228,7 +228,22 @@ export async function startFakeAdminServer(
       return [method, { accountId: "a", state: "s1", list, notFound }];
     }
     if (op === "query") {
+      // Like the real server, sorting is by id only (descending on request).
+      const sort = (args.sort ?? []) as {
+        property: string;
+        isAscending?: boolean;
+      }[];
+      if (sort.some((x) => x.property !== "id")) {
+        return [
+          "error",
+          {
+            type: "unsupportedSort",
+            description: "Only sorting by 'id' is supported",
+          },
+        ];
+      }
       const all = [...objects.keys()];
+      if (sort[0]?.isAscending === false) all.reverse();
       const position = Number(args.position ?? 0);
       const ids = all.slice(
         position,

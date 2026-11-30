@@ -61,15 +61,23 @@ export const ipEntrySchema = z.object({
 });
 type IpEntry = z.infer<typeof ipEntrySchema>;
 
-const senderParams = z.object({ accountId: stalwartId, list: listParam });
-const senderItemParams = senderParams.extend({ id: stalwartId });
-const ipParams = z.object({ list: listParam });
-const ipItemParams = ipParams.extend({ id: stalwartId });
-const ipBody = z.object({
-  address: ipAddress,
-  expiresAt: z.iso.datetime().nullable().optional(),
-  reason: z.string().trim().max(200).optional(),
-});
+// Every input object is strict: an unknown key is a 400, never forwarded.
+const senderParams = z
+  .object({ accountId: stalwartId, list: listParam })
+  .strict();
+const senderItemParams = z
+  .object({ accountId: stalwartId, list: listParam, id: stalwartId })
+  .strict();
+const ipParams = z.object({ list: listParam }).strict();
+const ipItemParams = z.object({ list: listParam, id: stalwartId }).strict();
+const ipBody = z
+  .object({
+    address: ipAddress,
+    expiresAt: z.iso.datetime().nullable().optional(),
+    reason: z.string().trim().max(200).optional(),
+  })
+  .strict();
+const senderBody = z.object({ address: senderAddress }).strict();
 
 export async function spamListRoutes(
   app: FastifyInstance,
@@ -132,7 +140,7 @@ export async function spamListRoutes(
         tags,
         summary: "Add a sender to an always-allow or always-block list",
         params: senderParams,
-        body: z.object({ address: senderAddress }),
+        body: senderBody,
         response: { 201: senderSchema, ...adminErrors },
       },
     },

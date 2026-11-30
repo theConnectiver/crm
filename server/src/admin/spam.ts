@@ -63,6 +63,7 @@ const settingsPatch = z
     trustReplies: z.boolean(),
   })
   .partial()
+  .strict()
   .refine((v) => Object.keys(v).length > 0, "at least one field is required");
 
 export const toSettingsView = (s: Partial<SpamSettings>): SpamSettingsView =>
@@ -116,6 +117,7 @@ const learningPatch = z
     trainIntervalMs: durationMs.nullable(),
   })
   .partial()
+  .strict()
   .refine((v) => Object.keys(v).length > 0, "at least one field is required");
 
 export const toLearningView = (
