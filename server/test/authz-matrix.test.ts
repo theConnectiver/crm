@@ -1,25 +1,32 @@
 import { afterEach, describe, expect, it } from "vitest";
 import type { FastifyInstance } from "fastify";
-import { isMintedActor } from "../src/auth/actor.ts";
 import { ALLOWLIST } from "../src/auth/allowlist.ts";
 import { SESSION_COOKIE } from "../src/auth/session.ts";
 import type { Db } from "../src/db/open.ts";
 import { makeCalendarApp } from "./calendar-helpers.ts";
 import { makeBareApp } from "./helpers.ts";
+import {
+  startFakeAdminServer,
+  type FakeAdminServer,
+} from "./fixtures/stalwart-admin-server.ts";
 
 // Authorization matrix. Each module parcel (ML1, CA1, CT1, AP1, AD1) extends
 // it with its own routes. Today: the routes that exist.
 
 let current: { app: FastifyInstance; db: Db } | undefined;
+let fake: FakeAdminServer | undefined;
 afterEach(async () => {
   await current?.app.close();
   current?.db.close();
   current = undefined;
+  await fake?.close();
+  fake = undefined;
 });
 
 async function setup() {
+  fake = await startFakeAdminServer();
   const { app, db } = await makeBareApp(
-    {},
+    { STALWART_INTERNAL_URL: fake.origin, STALWART_ADMIN_KEY: fake.key },
     { requestsPerMinute: 10_000, authFailuresPerMinute: 10_000 },
   );
   current = { app, db };
@@ -34,17 +41,8 @@ async function setup() {
   const a = addUser("a", "user");
   const b = addUser("b", "user");
   const root = addUser("root", "super-admin");
-  let seen: unknown;
-  app.get(
-    "/api/admin/probe",
-    { config: { policy: "super-admin" } },
-    async (request) => {
-      seen = request.actor;
-      return { role: request.actor?.role ?? null };
-    },
-  );
   await app.ready();
-  return { app, a, b, root, actor: () => seen };
+  return { app, a, b, root, fake: fake! };
 }
 
 describe("authorization matrix", () => {
@@ -65,6 +63,9 @@ describe("authorization matrix", () => {
     expect(checked).toContain("POST /auth/logout");
     expect(checked).toContain("GET /auth/session");
     expect(checked).toContain("GET /auth/tokens");
+    expect(checked).toContain("GET /api/admin/domains");
+    expect(checked).toContain("DELETE /api/admin/domains/:id");
+    expect(checked).toContain("POST /api/admin/domains/:id/dkim");
   });
 
   it("serves the allowlisted routes without credentials", async () => {
@@ -93,23 +94,61 @@ describe("authorization matrix", () => {
     expect((await as(b)).statusCode).toBe(200);
   });
 
-  it("refuses a user on an administration route (403) and lets the super-admin in (200)", async () => {
-    const { app, a, root, actor } = await setup();
-    const call = (headers: Record<string, string>) =>
-      app.inject({ url: "/api/admin/probe", headers });
-    expect((await call(a.headers)).statusCode).toBe(403);
-    expect(actor()).toBeUndefined();
-    const ok = await call(root.headers);
-    expect(ok.statusCode).toBe(200);
-    expect(ok.json()).toEqual({ role: "super-admin" });
-    expect(isMintedActor(actor())).toBe(true);
+  // Every administration route of AD1, with a body where it takes one.
+  const SAME_ORIGIN = {
+    origin: "http://localhost:80",
+    "sec-fetch-site": "same-origin",
+  };
+  // In this order: the DKIM key created by the POST is the next fixture id (n101).
+  const ADMIN_ROUTES = [
+    ["GET", "/api/admin/domains"],
+    ["POST", "/api/admin/domains", { name: "new.example" }],
+    ["GET", "/api/admin/domains/b"],
+    ["PATCH", "/api/admin/domains/b", { enabled: false }],
+    ["POST", "/api/admin/domains/b/dkim", { algorithm: "rsa" }],
+    ["GET", "/api/admin/domains/b/dkim"],
+    ["GET", "/api/admin/domains/b/dkim/n101"],
+    ["DELETE", "/api/admin/domains/b/dkim/n101"],
+    ["DELETE", "/api/admin/domains/b"],
+  ] as const;
+
+  it("refuses a user on every administration route (403) and reaches Stalwart for none of them", async () => {
+    const { app, a, b, fake } = await setup();
+    for (const who of [a, b]) {
+      for (const [method, url, payload] of ADMIN_ROUTES) {
+        const res = await app.inject({
+          method,
+          url,
+          headers: { ...who.headers, ...SAME_ORIGIN },
+          payload,
+        });
+        expect(res.statusCode, `${method} ${url}`).toBe(403);
+      }
+    }
+    expect(fake.requests).toEqual([]);
+  });
+
+  it("lets the super-admin through on every administration route (2xx)", async () => {
+    const { app, root, fake } = await setup();
+    for (const [method, url, payload] of ADMIN_ROUTES) {
+      const res = await app.inject({
+        method,
+        url,
+        headers: { ...root.headers, ...SAME_ORIGIN },
+        payload,
+      });
+      expect(res.statusCode, `${method} ${url}`).toBeLessThan(300);
+    }
+    // Stalwart was called with the administration key, by the CRM, for the super-admin.
+    expect(fake.requests.length).toBeGreaterThan(0);
+    expect(fake.authFailures).toBe(0);
   });
 
   it("refuses an API token on a session-only or administration route", async () => {
     const { app } = await setup();
     const { token } = app.tokens.create("t", "write");
     const headers = { authorization: `Bearer ${token}` };
-    for (const url of ["/auth/session", "/auth/tokens", "/api/admin/probe"]) {
+    for (const url of ["/auth/session", "/auth/tokens", "/api/admin/domains"]) {
       expect((await app.inject({ url, headers })).statusCode, url).toBe(401);
     }
     expect(

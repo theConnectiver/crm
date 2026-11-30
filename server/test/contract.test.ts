@@ -42,6 +42,10 @@ describe("OpenAPI document", () => {
     ).json();
     expect(Object.keys(doc.paths).sort()).toEqual([
       "/api/activity",
+      "/api/admin/domains",
+      "/api/admin/domains/{id}",
+      "/api/admin/domains/{id}/dkim",
+      "/api/admin/domains/{id}/dkim/{keyId}",
       "/api/attachments",
       "/api/attachments/{id}",
       "/api/auth/login",
