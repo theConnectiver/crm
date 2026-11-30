@@ -19,7 +19,7 @@ Spike V1 section B(c) tested DAV under the CRM host. A temporary Traefik file ro
 ## Decision
 
 - Phone sync goes through the CRM host, `crm.cosmohpi.com`, on the DAV paths only: `/dav/`, `/.well-known/caldav` and `/.well-known/carddav`. A Traefik file route sends those paths to Stalwart and nothing else.
-- Phones authenticate with app passwords. App passwords are created through the Stalwart administration API (parcel AP1) and are never stored by the CRM.
+- Phones authenticate with app passwords. App passwords are planned to be created through the Stalwart administration API (planned in AP1, not tested by V1), and are never stored by the CRM.
 - No DAV proxy is written inside the CRM. Traefik carries the route.
 
 ## Alternatives

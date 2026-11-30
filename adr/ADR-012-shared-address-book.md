@@ -25,6 +25,6 @@ Spike V1 section B(d) proved the second design: with the administration key and 
 
 ## Negative
 
-- Sharing rights must be granted when an account is created. An account created without them does not see the shared book, so the Administration module must grant them (parcel AD1 and AD3).
+- Sharing rights must be granted when an account is created. Hypothesis, not tested by V1: an account created without them would not see the shared book, so the Administration module must grant them (parcel AD1 and AD3). V1 tested only `shareWith` on an address book that already existed.
 - Rights are only as fine as Stalwart sharing allows: the book is read and write for the shared accounts. Ownership of a contact (who may change it in the CRM) is a CRM field, not a Stalwart right, so the CRM guard must enforce it.
 - The shared book is visible to every account it is shared with, so a contact is not private to its owner. This is the intended behaviour of the shared book and must be explained to users.

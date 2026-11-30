@@ -1,6 +1,6 @@
 # Spike V1: internal authentication and server-side access to Stalwart
 
-Date: 2026-11-30. Parcel: V1 (batch L8). Status: spike report, not a decision. ADR-010 (on `claude/avenant-fusion`, not yet on `dev`) is updated by the owner after reading this report.
+Date: 2026-11-30. Parcel: V1 (batch L8). Status: spike report, not a decision. ADR-010 is updated in parcel F3 (branch `claude/f3`) from this report; the owner accepts it afterwards.
 
 Environment: Stalwart 1.2.1 on the COSMO stack, internal URL `http://172.30.251.10:8080`, reached from a temporary container (`node:22-alpine`, pinned by digest, Node 22.23.5) attached to the Stalwart Docker network. The public URL `https://mail.cosmohpi.com` is not used as proof for any point of section A. Only disposable accounts named `spike-v1-*` were touched; the real accounts were never modified.
 

@@ -32,6 +32,6 @@ Open risk, to be closed before CA3: if Stalwart also mails an external attendee 
 ## Negative
 
 - The choice rests on Stalwart 1.2.1 behaviour. A later version may change it: the fixture tests of CA1 and CA3 must fail if CalDAV `PUT` stops inviting local participants.
-- JMAP Calendars is still an IETF draft (risk R10 of the PRD), so writing through JMAP is not the chosen path.
+- JMAP Calendars is still an IETF draft (risk R10 in docs/PRD.md §12.6), so writing through JMAP is not the chosen path.
 - External participants depend on the iMIP path, whose duplicate question is open. Until it is answered, the CRM must not send iMIP to external participants by default.
 - The administration key writes into every user's calendar. A bug in the CRM guard would let one user write an event in another user's calendar. Mitigation: the guard of A3 checks the organizer's `accountId` before every write.
