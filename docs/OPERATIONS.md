@@ -8,6 +8,63 @@ One container (`Dockerfile`): the Fastify + SQLite server, which also serves the
 built front. It runs as the non-root `node` user, listens on port 3000, keeps
 all state in `/data` (SQLite file `/data/crm.db`) and answers `GET /healthz`.
 
+## CI and release regime
+
+Decisions E8 to E13 and O25 to O27 of `docs/PRD.md` (section 13) and the rows CI1 to CI5 of
+`docs/MISSION.md` (Domain 20) define this regime.
+
+Status: the target regime. Until the heavy lane (CI4) is merged, `.github/workflows/check.yml`
+still runs on pushes and pull requests into `dev`, and the light lane (`.circleci/config.yml`)
+runs only on pushes to `dev`.
+
+### Lanes
+
+| Lane | Where | What it runs | When it runs | Scope |
+|---|---|---|---|---|
+| Light | CircleCI, `.circleci/config.yml` (jobs `root`, `server`) | Lint, typecheck, unit tests, build, server typecheck and tests | Push to `dev` (branch filter `dev`) | Files changed by the push (`scripts/ci/affected.ts`): the tests of those files and the tests that import them. A lockfile or configuration change runs typecheck and build only. A change under `docs/` only selects nothing and stays green |
+| Heavy | GitHub Actions, `.github/workflows/heavy.yml` (CI4) | Docker build and smoke test, end-to-end suite | Manual `workflow_dispatch` only, never on push or pull request | Input `zone`: `docker`, `e2e` or `all`. Timeout 30 minutes or less, read-only permissions, actions pinned by SHA |
+| Fallback | Claude Code session, model Haiku 5.5, a new session for each pull request | The checks of the light lane for the affected files | Only when CircleCI credits or GitHub Actions minutes are exhausted | Declared in the pull request body (see below) |
+
+No secret is used by the light lane: CircleCI holds no context, and builds of forks are off.
+
+### Who does what
+
+Pull request into `dev`:
+
+1. The author branches from `origin/dev`, runs the checks of the affected files, and opens the
+   pull request into `dev`. The body lists the acceptance criteria with the test that proves each one,
+   and a "Security review" section when external content was read or reused.
+2. The checks run on the pull request (today `check.yml` on GitHub). A red check blocks the merge.
+   Known gap: `.circleci/config.yml` filters on the `dev` branch only, so a pull request branch gets
+   no CircleCI run. Once `check.yml` is removed by CI4, a pull request has no automatic check until
+   its commits reach `dev`; the fallback below then applies to it.
+3. If CircleCI credits or GitHub Actions minutes are exhausted, the author runs the fallback: a new
+   Haiku 5.5 session checks the affected files, and the pull request body declares it, with the reason,
+   the commands run and the verdict.
+
+Push to `dev`:
+
+1. The light lane runs on the pushed head, scoped to the files the push changed.
+2. A red run is fixed by a new commit or pull request into `dev`. Force-pushing `dev` is not allowed.
+
+Heavy run:
+
+1. A person or the orchestrator dispatches `heavy.yml` with `zone` set (`docker`, `e2e` or `all`), on
+   `dev`. Before a promotion, the full end-to-end suite runs on demand, because scoping to modified
+   files can miss a regression in an untouched module (risk R16).
+2. The run ends by itself (30 minutes at most). A failed run blocks the promotion until it is fixed.
+
+Promotion `dev` to `main`:
+
+1. Only the principal orchestrator promotes, and only when the light lane is green on the `dev` head
+   and any heavy run required above is green.
+2. Before the promotion reaches production, the database is backed up on the production host:
+   `docker compose exec crm node src/ops/backup.ts backup` (see "Backup on demand"), and the
+   attachments folder is copied with it (see "Attachments").
+3. Production is deployed from `main` only. The Dokploy application tracks `main`. Merges into `dev`
+   deploy nothing.
+4. After the deploy, check `GET /healthz` and run the smoke test (see "Deploy with Dokploy").
+
 ## Deploy with Dokploy
 
 1. Create a Dokploy application of type Compose from this repository, branch `main`
