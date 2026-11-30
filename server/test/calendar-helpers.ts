@@ -63,6 +63,7 @@ export async function makeCalendarApp(
   await app.ready();
   return {
     app,
+    db,
     server,
     logs,
     a,
