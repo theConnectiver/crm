@@ -107,3 +107,11 @@ export const CopyButton = ({
     </Button>
   );
 };
+
+/** Table class: below 768 px each row becomes a stacked block, cells labelled by `data-label`. */
+export const STACKED_TABLE =
+  "max-md:block max-md:[&_thead]:sr-only max-md:[&_tbody]:block max-md:[&_tr]:flex max-md:[&_tr]:flex-col max-md:[&_tr]:gap-1 max-md:[&_tr]:py-3 max-md:[&_td]:block max-md:[&_td]:p-0 max-md:[&_td]:whitespace-normal max-md:[&_td]:break-all max-md:[&_td]:before:mr-2 max-md:[&_td]:before:text-xs max-md:[&_td]:before:text-muted-foreground max-md:[&_td]:before:content-[attr(data-label)]";
+
+/** Tab bar that wraps onto several lines instead of scrolling or cutting a label. */
+export const WRAPPING_TABS =
+  "h-auto w-full flex-wrap justify-start group-data-horizontal/tabs:h-auto";

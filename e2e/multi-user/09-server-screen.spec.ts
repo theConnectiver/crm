@@ -40,9 +40,10 @@ const newRoutes: { method: string; path: string; json?: unknown }[] = [
 const open = async (
   browser: Browser,
   who: "root" | "a",
+  size = { width: 1440, height: 900 },
 ): Promise<{ context: BrowserContext; page: Page }> => {
   const context = await browser.newContext({
-    viewport: { width: 1440, height: 900 },
+    viewport: size,
     extraHTTPHeaders: { "x-forwarded-for": freshAddress() },
   });
   const [name, ...value] = sessionCookies()[who].split("=");
@@ -201,5 +202,64 @@ test("an account is created, disabled and deleted from the Comptes tab", async (
 
   await page.getByRole("button", { name: `Supprimer ${email}` }).click();
   await expect(page.getByText(email, { exact: true })).toHaveCount(0);
+  await context.close();
+});
+
+test("at 390 px the tabs are whole, the rows are stacked with their buttons and the page does not scroll sideways", async ({
+  browser,
+}) => {
+  const { context, page } = await open(browser, "root", {
+    width: 390,
+    height: 844,
+  });
+  const noSidewaysScroll = async () =>
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth - window.innerWidth,
+      ),
+    ).toBeLessThanOrEqual(0);
+  await page.goto("/#/administration");
+  const top = page.getByRole("tablist", { name: "Sections du serveur" });
+  for (const name of [
+    "Vue d'ensemble",
+    "Domaines",
+    "Comptes",
+    "Alias et listes",
+    "File d'attente",
+  ]) {
+    const tab = top.getByRole("tab", { name });
+    await expect(tab).toBeVisible();
+    // Whole label: the tab ends inside the window.
+    const box = (await tab.boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(390);
+  }
+  await noSidewaysScroll();
+
+  await top.getByRole("tab", { name: "Alias et listes" }).click();
+  await expect(
+    page.getByRole("button", {
+      name: "Désactiver l'alias postmaster@cosmohpi.com",
+    }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", {
+      name: "Supprimer l'alias postmaster@cosmohpi.com",
+    }),
+  ).toBeVisible();
+  await noSidewaysScroll();
+
+  await top.getByRole("tab", { name: "File d'attente" }).click();
+  await expect(
+    page.getByRole("button", {
+      name: "Avancer la prochaine tentative du message de alice@cosmohpi.com",
+    }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", {
+      name: "Supprimer le message de alice@cosmohpi.com",
+    }),
+  ).toBeVisible();
+  await noSidewaysScroll();
   await context.close();
 });

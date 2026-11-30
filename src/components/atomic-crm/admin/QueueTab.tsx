@@ -16,7 +16,7 @@ import {
 
 import { useServerApi, type QueueItem, type QueueState } from "./serverApi";
 import { formatDateTime } from "./serverFormat";
-import { ErrorLine, TextField, SelectField } from "./serverUi";
+import { ErrorLine, STACKED_TABLE, TextField, SelectField } from "./serverUi";
 import { KEYS } from "./useServerData";
 
 const BADGE = {
@@ -59,16 +59,28 @@ const QueueRow = ({ item }: { item: QueueItem }) => {
   const tries = Math.max(0, ...item.recipients.map((r) => r.retryCount));
   return (
     <TableRow>
-      <TableCell className="align-top font-mono text-[12.5px]">
+      <TableCell
+        data-label={translate("crm.server.queue.id")}
+        className="align-top font-mono text-[12.5px]"
+      >
         {item.id}
       </TableCell>
-      <TableCell className="align-top font-mono text-[12.5px]">
+      <TableCell
+        data-label={translate("crm.server.queue.from")}
+        className="align-top font-mono text-[12.5px]"
+      >
         {item.returnPath}
       </TableCell>
-      <TableCell className="align-top font-mono text-[12.5px] whitespace-normal">
+      <TableCell
+        data-label={translate("crm.server.queue.to")}
+        className="align-top font-mono text-[12.5px] whitespace-normal"
+      >
         {item.recipients.map((r) => r.address).join(", ")}
       </TableCell>
-      <TableCell className="align-top whitespace-normal">
+      <TableCell
+        data-label={translate("crm.server.queue.state")}
+        className="align-top whitespace-normal"
+      >
         <Badge variant={BADGE[item.state]}>
           {translate(`crm.server.queue.${item.state}`)}
         </Badge>
@@ -76,9 +88,14 @@ const QueueRow = ({ item }: { item: QueueItem }) => {
         <span className="text-xs text-muted-foreground">{why}</span>
         <ErrorLine error={advance.error ?? remove.error} />
       </TableCell>
-      <TableCell className="align-top">{tries}</TableCell>
+      <TableCell
+        data-label={translate("crm.server.queue.tries")}
+        className="align-top"
+      >
+        {tries}
+      </TableCell>
       <TableCell className="align-top">
-        <div className="flex gap-1">
+        <div className="flex flex-wrap gap-1">
           <Button
             type="button"
             variant="outline"
@@ -154,7 +171,7 @@ export const QueueTab = () => {
       {queue.data?.items.length === 0 ? (
         <EmptyState>{translate("crm.server.queue.empty")}</EmptyState>
       ) : (
-        <Table>
+        <Table className={STACKED_TABLE}>
           <TableHeader>
             <TableRow>
               <TableHead>{translate("crm.server.queue.id")}</TableHead>

@@ -11,6 +11,7 @@ import { GroupsSection } from "./GroupsSection";
 import { ListsSection } from "./ListsSection";
 import { OverviewTab } from "./OverviewTab";
 import { QueueTab } from "./QueueTab";
+import { WRAPPING_TABS } from "./serverUi";
 import { useAdminAccess } from "./useIsSuperAdmin";
 
 export const SERVER_TABS = [
@@ -60,7 +61,7 @@ export const AdministrationPage = () => {
       <Tabs value={tab} onValueChange={(value) => go({ tab: String(value) })}>
         <TabsList
           aria-label={translate("crm.server.sections")}
-          className="w-full justify-start overflow-x-auto"
+          className={WRAPPING_TABS}
         >
           {SERVER_TABS.map((value) => (
             <TabsTrigger key={value} value={value} className="flex-none">

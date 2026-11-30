@@ -14,7 +14,7 @@ import { asDomainTab, DOMAIN_TABS, type DomainTab } from "./domainTabs";
 import { useAdminApi, type AdminDomain } from "./adminApi";
 import { useServerApi, type DnsKind } from "./serverApi";
 import { formatDateTime } from "./serverFormat";
-import { ErrorLine, Section, TextField } from "./serverUi";
+import { ErrorLine, Section, TextField, WRAPPING_TABS } from "./serverUi";
 
 /** Description, enable and delete of one domain: the AD1 actions, one click each. */
 const DomainActions = ({
@@ -191,7 +191,7 @@ export const DomainDetail = ({
           aria-label={translate("crm.server.dns.sections", {
             domain: domain.name,
           })}
-          className="w-full justify-start overflow-x-auto"
+          className={WRAPPING_TABS}
         >
           {DOMAIN_TABS.map((value) => (
             <TabsTrigger key={value} value={value} className="flex-none">

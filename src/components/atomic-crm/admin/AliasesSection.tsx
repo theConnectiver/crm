@@ -15,7 +15,13 @@ import {
 } from "@/components/ui/table";
 
 import { useServerApi } from "./serverApi";
-import { ErrorLine, Section, TextField, SelectField } from "./serverUi";
+import {
+  ErrorLine,
+  Section,
+  TextField,
+  SelectField,
+  STACKED_TABLE,
+} from "./serverUi";
 import {
   KEYS,
   useAllAliases,
@@ -44,7 +50,10 @@ const AliasRow = ({ alias }: { alias: OwnedAlias }) => {
   const address = alias.address ?? alias.name;
   return (
     <TableRow>
-      <TableCell className="font-mono text-[12.5px]">
+      <TableCell
+        data-label={translate("crm.server.aliases.alias")}
+        className="font-mono text-[12.5px]"
+      >
         {address}{" "}
         {alias.enabled ? null : (
           <Badge variant="outline">
@@ -53,9 +62,11 @@ const AliasRow = ({ alias }: { alias: OwnedAlias }) => {
         )}
         <ErrorLine error={toggle.error ?? remove.error} />
       </TableCell>
-      <TableCell>{alias.ownerEmail}</TableCell>
+      <TableCell data-label={translate("crm.server.aliases.owner")}>
+        {alias.ownerEmail}
+      </TableCell>
       <TableCell>
-        <div className="flex gap-1">
+        <div className="flex flex-wrap gap-1">
           <Button
             type="button"
             variant="ghost"
@@ -120,7 +131,7 @@ export const AliasesSection = () => {
       {accounts && aliases.length === 0 ? (
         <EmptyState>{translate("crm.server.aliases.empty")}</EmptyState>
       ) : (
-        <Table>
+        <Table className={STACKED_TABLE}>
           <TableHeader>
             <TableRow>
               <TableHead>{translate("crm.server.aliases.alias")}</TableHead>
