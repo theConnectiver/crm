@@ -36,6 +36,7 @@ import {
 } from "../providers/default";
 import sales from "../sales";
 import { SettingsPageMobile } from "../settings/SettingsPageMobile";
+import { IcsFeedPage } from "../calendar/ics/IcsFeedPage";
 import { DevicesPage } from "../phones/DevicesPage";
 import { ProfilePage } from "../settings/ProfilePage";
 import { SettingsPage } from "../settings/SettingsPage";
@@ -248,6 +249,7 @@ const DesktopAdmin = (
       <CustomRoutes>
         <Route path={ProfilePage.path} element={<ProfilePage />} />
         <Route path={DevicesPage.path} element={<DevicesPage />} />
+        <Route path={IcsFeedPage.path} element={<IcsFeedPage />} />
         <Route path={SettingsPage.path} element={<SettingsPage />} />
         <Route path={ImportPage.path} element={<ImportPage />} />
         <Route path={ChangelogPage.path} element={<ChangelogPage />} />
@@ -336,6 +338,7 @@ const MobileAdmin = (
             element={<SettingsPageMobile />}
           />
           <Route path={DevicesPage.path} element={<DevicesPage />} />
+          <Route path={IcsFeedPage.path} element={<IcsFeedPage />} />
           <Route path={ChangelogPage.path} element={<ChangelogPage />} />
         </CustomRoutes>
         <Resource

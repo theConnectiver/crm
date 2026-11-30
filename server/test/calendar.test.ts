@@ -388,14 +388,16 @@ describe("calendar client: OpenAPI (O20)", () => {
   it("describes every calendar route", async () => {
     const { app, a } = await setup();
     const res = await app.inject({ url: "/openapi.json", headers: a.headers });
-    const paths = Object.keys(res.json().paths).filter((p) =>
-      p.startsWith("/api/calendar/"),
+    // Appointments (CA4) have their own OpenAPI test in appointments.test.ts.
+    const paths = Object.keys(res.json().paths).filter(
+      (p) => p.startsWith("/api/calendar/") && !p.includes("/appointments"),
     );
     expect(paths.sort()).toEqual([
       "/api/calendar/accounts",
       "/api/calendar/accounts/{accountId}/calendars",
       "/api/calendar/accounts/{accountId}/events",
       "/api/calendar/accounts/{accountId}/events/{eventId}",
+      "/api/calendar/accounts/{accountId}/ics-feed",
     ]);
     const item =
       res.json().paths["/api/calendar/accounts/{accountId}/events/{eventId}"];

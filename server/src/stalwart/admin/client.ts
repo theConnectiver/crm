@@ -22,7 +22,14 @@ import {
   type QueryResult,
   type SetResult,
 } from "../client.ts";
-import { JmapAuthError, JmapProtocolError } from "../errors.ts";
+import {
+  JmapAuthError,
+  JmapHttpError,
+  JmapNetworkError,
+  JmapProtocolError,
+  JmapTimeoutError,
+} from "../errors.ts";
+import { EgressBlockedError } from "../../net/egress.ts";
 import {
   StalwartAdminConfigError,
   StalwartAdminKeyRefusedError,
@@ -42,6 +49,52 @@ type Json = Record<string, unknown>;
 
 /** JMAP PatchObject: top-level properties or `a/b` paths mapped to new values. */
 export type AdminPatch = Record<string, unknown>;
+
+/** One CalDAV request on a calendar path (`/dav/cal/...`), never retried. */
+export type DavRequest = {
+  method: "PROPFIND" | "PUT" | "GET" | "DELETE";
+  /** Absolute path under `/dav/cal/`. */
+  path: string;
+  headers?: Record<string, string>;
+  body?: string;
+};
+export type DavResponse = {
+  status: number;
+  text: string;
+  etag: string | null;
+};
+
+const DAV_BASE = "/dav/cal/";
+const DAV_TEXT_MAX = 1024 * 1024;
+
+/**
+ * A raw CalDAV path the transport must never send: an encoded dot, slash or
+ * backslash (`%2e`, `%2f`, `%5c`, any case), a literal `..`, a double slash,
+ * a space or a query or fragment mark. `new URL` would decode some of these
+ * into a climb (`/dav/cal/%2e%2e/x` becomes `/dav/x`).
+ */
+export const isUnsafeDavPath = (path: string): boolean =>
+  /%2e|%2f|%5c/i.test(path) ||
+  path.includes("..") ||
+  path.includes("//") ||
+  /[\s?#\\]/.test(path);
+
+/** Read at most `max` bytes of the body, then stop the stream. */
+async function readCapped(response: Response, max: number): Promise<string> {
+  if (!response.body) return "";
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  while (size < max) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    chunks.push(value);
+    size += value.byteLength;
+  }
+  await reader.cancel().catch(() => undefined);
+  const bytes = Buffer.concat(chunks).subarray(0, max);
+  return bytes.toString("utf8");
+}
 
 export type AdminSettings = {
   internalUrl: string;
@@ -103,6 +156,13 @@ export type AdminTransport = {
    * explicit `accountId` in `args`). Same contract as `contacts`.
    */
   calendars(method: string, args: Json): Promise<Json>;
+  /**
+   * One CalDAV request on the internal Stalwart URL with the administration
+   * key as Bearer (spike V1, B(b)). Only paths under `/dav/cal/` are accepted.
+   * A 401 or 403 stops every later call like any administration call; any
+   * other status is returned for the caller to read (a 404 is data here).
+   */
+  dav(request: DavRequest): Promise<DavResponse>;
   /** Failures in the answer throw `JmapSetError`. A create is never retried. */
   set<K extends AdminObjectName>(
     name: K,
@@ -137,14 +197,15 @@ export function createAdminTransport(
     throw new StalwartAdminConfigError(`STALWART_INTERNAL_URL ${problem}`);
   }
   const host = new URL(internalUrl).hostname;
+  const egressFetch = createEgressFetch({
+    allowedHosts: [host],
+    fetchImpl: options.fetchImpl,
+  });
   const client = new JmapClient({
     baseUrl: internalUrl,
     token: unwrapAdminKey(key),
     // The only host this client may reach, whatever the app-wide allow-list.
-    fetchImpl: createEgressFetch({
-      allowedHosts: [host],
-      fetchImpl: options.fetchImpl,
-    }),
+    fetchImpl: egressFetch,
     logger: options.logger,
     timeoutMs: options.timeoutMs,
     maxRetries: options.maxRetries,
@@ -192,7 +253,67 @@ export function createAdminTransport(
     };
   };
 
+  const timeoutMs = options.timeoutMs ?? 15_000;
+  const dav = (request: DavRequest): Promise<DavResponse> =>
+    guarded(async () => {
+      const { path } = request;
+      if (!path.startsWith(DAV_BASE) || isUnsafeDavPath(path)) {
+        throw new JmapProtocolError("Refused CalDAV path");
+      }
+      const target = new URL(path, internalUrl);
+      if (
+        target.origin !== new URL(internalUrl).origin ||
+        !target.pathname.startsWith(DAV_BASE) ||
+        target.pathname !== path
+      ) {
+        throw new JmapProtocolError("Refused CalDAV path");
+      }
+      try {
+        const response = await egressFetch(target, {
+          method: request.method,
+          headers: {
+            ...request.headers,
+            authorization: `Bearer ${unwrapAdminKey(key)}`,
+          },
+          body: request.body,
+          signal: AbortSignal.timeout(timeoutMs),
+        });
+        if (response.status === 401 || response.status === 403) {
+          await response.body?.cancel();
+          throw new JmapAuthError(response.status);
+        }
+        const declared = Number(response.headers.get("content-length"));
+        if (declared > DAV_TEXT_MAX) {
+          await response.body?.cancel();
+          throw new JmapProtocolError("CalDAV answer too large");
+        }
+        const text = await readCapped(response, DAV_TEXT_MAX);
+        if (response.status >= 500) throw new JmapHttpError(response.status);
+        return {
+          status: response.status,
+          text,
+          etag: response.headers.get("etag"),
+        };
+      } catch (error) {
+        if (
+          error instanceof JmapAuthError ||
+          error instanceof JmapHttpError ||
+          error instanceof JmapProtocolError ||
+          error instanceof EgressBlockedError
+        ) {
+          throw error;
+        }
+        if (error instanceof Error && error.name === "TimeoutError") {
+          throw new JmapTimeoutError(timeoutMs);
+        }
+        throw new JmapNetworkError(
+          error instanceof Error ? error.name : "unknown error",
+        );
+      }
+    });
+
   return {
+    dav,
     contacts: (method, args) =>
       guarded(() =>
         client.call(method, args, {

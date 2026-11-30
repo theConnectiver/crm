@@ -8,6 +8,13 @@ import type { AddressInfo } from "node:net";
 //
 // Like the real server (spike V1, B(b)), `CalendarEvent/set` stores the event
 // and sends nothing: `sentInvitations` stays empty so a test can say so.
+//
+// CalDAV (CA4, ADR-013): `PROPFIND` on `/dav/cal/<email>/` lists one collection,
+// `default/`; `PUT` of an .ics stores it and, for each ATTENDEE whose address is
+// one of the fixture accounts, copies it into that account's collection and
+// records an invitation (a cancelled event records a cancellation). Addresses
+// that match no account are recorded in `externalAttendees`: what the real
+// server does for them is not observed yet (ADR-013 open question).
 
 type Obj = Record<string, unknown> & { id: string };
 type Account = { calendars: Map<string, Obj>; events: Map<string, Obj> };
@@ -33,8 +40,26 @@ const durationMs = (text: unknown): number => {
 // Local start times are read as UTC: enough for ordering and range tests.
 const startMs = (e: Obj) => Date.parse(`${String(e.start)}Z`);
 
+/** A CalDAV resource: the .ics text and its entity tag. */
+type DavResource = { text: string; etag: string };
+export type DavInvitation = {
+  to: string;
+  uid: string;
+  kind: "invite" | "cancel";
+};
+
+const icsValue = (text: string, name: string): string | undefined =>
+  new RegExp(`^${name}[:;][^\\r\\n]*`, "mi")
+    .exec(text.replace(/\r?\n[ \t]/g, ""))?.[0]
+    ?.replace(/^[^:]*:/, "");
+
 export async function startFakeCalendarServer(
-  options: { key?: string; accounts?: string[] } = {},
+  options: {
+    key?: string;
+    accounts?: string[];
+    /** Address of each account; default `<id without "acc-">@example.test`. */
+    emails?: Record<string, string>;
+  } = {},
 ) {
   const key = options.key ?? FAKE_CALENDAR_KEY;
   const accounts = new Map<string, Account>();
@@ -50,6 +75,21 @@ export async function startFakeCalendarServer(
       events: new Map(),
     });
   }
+  const emailOf = (id: string) =>
+    options.emails?.[id] ?? `${id.replace(/^acc-/, "")}@example.test`;
+  const accountOfEmail = new Map(
+    [...accounts.keys()].map((id) => [emailOf(id).toLowerCase(), id]),
+  );
+  // CalDAV store: collection path -> file name -> resource.
+  const dav = new Map<string, Map<string, DavResource>>();
+  const collectionOf = (id: string) =>
+    `/dav/cal/${encodeURIComponent(emailOf(id))}/default/`;
+  for (const id of accounts.keys()) dav.set(collectionOf(id), new Map());
+  const davInvitations: DavInvitation[] = [];
+  const externalAttendees: { uid: string; email: string }[] = [];
+  let etagCounter = 1;
+  // One-shot answers to a CalDAV method, e.g. a PUT refused with 400.
+  const refusals: { method: string; status: number }[] = [];
   const requests: CalendarRequest[] = [];
   const sentInvitations: unknown[] = [];
   let authFailures = 0;
@@ -208,12 +248,120 @@ export async function startFakeCalendarServer(
     return ["error", { type: "unknownMethod", description: method }];
   }
 
+  function putResource(
+    path: string,
+    textBody: string,
+    headers: http.IncomingHttpHeaders,
+    res: http.ServerResponse,
+  ) {
+    const slash = path.lastIndexOf("/") + 1;
+    const files = dav.get(path.slice(0, slash));
+    const name = decodeURIComponent(path.slice(slash));
+    if (!files || !name.endsWith(".ics")) {
+      res.writeHead(404).end();
+      return;
+    }
+    const existing = files.get(name);
+    if (headers["if-none-match"] === "*" && existing) {
+      res.writeHead(412).end();
+      return;
+    }
+    if (
+      headers["if-match"] !== undefined &&
+      existing?.etag !== headers["if-match"]
+    ) {
+      res.writeHead(412).end();
+      return;
+    }
+    const etag = `"e${etagCounter++}"`;
+    files.set(name, { text: textBody, etag });
+    // Scheduling, as Stalwart does for a PUT with an ORGANIZER (spike V1, B(b)).
+    const uid = icsValue(textBody, "UID") ?? "";
+    const cancelled = /^STATUS:CANCELLED/im.test(textBody);
+    const unfolded = textBody.replace(/\r?\n[ \t]/g, "");
+    const organizer = (/^ORGANIZER[:;].*mailto:(\S+)/im.exec(unfolded) ??
+      [])[1]?.toLowerCase();
+    for (const m of unfolded.matchAll(/^ATTENDEE[:;].*mailto:(\S+)/gim)) {
+      const email = m[1]!.toLowerCase();
+      if (email === organizer) continue;
+      const local = accountOfEmail.get(email);
+      if (!local) {
+        if (
+          !externalAttendees.some((e) => e.uid === uid && e.email === email)
+        ) {
+          externalAttendees.push({ uid, email });
+        }
+        continue;
+      }
+      dav.get(collectionOf(local))!.set(`${uid}.ics`, { text: textBody, etag });
+      davInvitations.push({
+        to: email,
+        uid,
+        kind: cancelled ? "cancel" : "invite",
+      });
+    }
+    res.writeHead(existing ? 204 : 201, { etag }).end();
+  }
+
+  function handleDav(
+    method: string,
+    url: string,
+    headers: http.IncomingHttpHeaders,
+    textBody: string,
+    res: http.ServerResponse,
+  ) {
+    const path = url.split("?")[0]!;
+    const refusal = refusals.findIndex((r) => r.method === method);
+    if (refusal >= 0) {
+      res.writeHead(refusals.splice(refusal, 1)[0]!.status).end();
+      return;
+    }
+    if (method === "PROPFIND") {
+      const home = [...dav.keys()].find(
+        (c) => c.startsWith(path) && c !== path,
+      );
+      if (!path.endsWith("/") || !home) {
+        res.writeHead(404).end();
+        return;
+      }
+      const collection = path.endsWith("/default/") ? [] : [home];
+      const hrefs = [path, ...collection];
+      res.writeHead(207, { "content-type": "application/xml" });
+      res.end(
+        `<?xml version="1.0"?><d:multistatus xmlns:d="DAV:">${hrefs
+          .map((h) => `<d:response><d:href>${h}</d:href></d:response>`)
+          .join("")}</d:multistatus>`,
+      );
+      return;
+    }
+    if (method === "PUT") return putResource(path, textBody, headers, res);
+    if (method === "GET") {
+      const slash = path.lastIndexOf("/") + 1;
+      const found = dav
+        .get(path.slice(0, slash))
+        ?.get(decodeURIComponent(path.slice(slash)));
+      if (!found) {
+        res.writeHead(404).end();
+        return;
+      }
+      res.writeHead(200, {
+        "content-type": "text/calendar; charset=utf-8",
+        etag: found.etag,
+      });
+      res.end(found.text);
+      return;
+    }
+    res.writeHead(405).end();
+  }
+
   const server = http.createServer((req, res) => {
     const chunks: Buffer[] = [];
     req.on("data", (c: Buffer) => chunks.push(c));
     req.on("end", () => {
       const text = Buffer.concat(chunks).toString("utf8");
-      const body = text ? (JSON.parse(text) as Record<string, unknown>) : null;
+      const isDav = (req.url ?? "").startsWith("/dav/");
+      const body =
+        text && !isDav ? (JSON.parse(text) as Record<string, unknown>) : null;
       const given = req.headers.authorization;
       requests.push({
         method: req.method ?? "",
@@ -230,6 +378,15 @@ export async function startFakeCalendarServer(
       if (given !== `Bearer ${key}`) {
         authFailures += 1;
         return send(401, {});
+      }
+      if (isDav) {
+        return handleDav(
+          req.method ?? "",
+          req.url ?? "",
+          req.headers,
+          text,
+          res,
+        );
       }
       if (req.method === "GET" && req.url === "/jmap/session") {
         return send(200, {
@@ -265,8 +422,42 @@ export async function startFakeCalendarServer(
     host: "127.0.0.1",
     origin: `http://127.0.0.1:${port}`,
     requests,
-    /** Invitations the server sent: always empty, as JMAP sends none. */
+    /** Invitations sent after a JMAP write: always empty, as JMAP sends none. */
     sentInvitations,
+    /** Invitations and cancellations Stalwart sends to local attendees after a CalDAV PUT. */
+    davInvitations,
+    /** Attendees at no fixture account: the fixture sends them nothing. */
+    externalAttendees,
+    emailOf,
+    /** Answer the next CalDAV request of this method with this status. */
+    refuse(method: string, status: number) {
+      refusals.push({ method, status });
+    },
+    /** CalDAV requests received. */
+    davRequests: () => requests.filter((r) => r.url.startsWith("/dav/")),
+    /** The .ics of an event in an account's calendar, or undefined. */
+    davEvent: (accountId: string, uid: string): string | undefined =>
+      dav.get(collectionOf(accountId))?.get(`${uid}.ics`)?.text,
+    /**
+     * An attendee answers an invitation: the organizer's copy gets the new
+     * PARTSTAT, as Stalwart does when the reply arrives.
+     */
+    reply(organizerId: string, uid: string, email: string, partstat: string) {
+      const files = dav.get(collectionOf(organizerId))!;
+      const found = files.get(`${uid}.ics`)!;
+      const lines = found.text
+        .split("\r\n")
+        .map((l) =>
+          l.toLowerCase().startsWith("attendee") &&
+          l.toLowerCase().includes(`mailto:${email.toLowerCase()}`)
+            ? l.replace(/PARTSTAT=[A-Z-]+/, `PARTSTAT=${partstat}`)
+            : l,
+        );
+      files.set(`${uid}.ics`, {
+        text: lines.join("\r\n"),
+        etag: `"e${etagCounter++}"`,
+      });
+    },
     get authFailures() {
       return authFailures;
     },

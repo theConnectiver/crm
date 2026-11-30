@@ -19,6 +19,11 @@ export type Policy = {
    * only name their own account; the super-admin may name any.
    */
   accountParam?: string;
+  /**
+   * No session and no Sluice token: the secret in the URL (`:token`) is the
+   * credential. The guard looks it up and answers 404 for a wrong or revoked one.
+   */
+  feedToken?: boolean;
   /** No HTTP route may use it: it is for command-line tools. */
   noRoute?: boolean;
 };
@@ -35,6 +40,11 @@ export const POLICIES = {
    * user's own account unless the user is the super-admin.
    */
   "own-account": { session: true, token: false, accountParam: "accountId" },
+  /**
+   * The public, read-only ICS feed (CA6): the secret token in the URL is the
+   * only credential. Not on the allowlist: the guard checks the token itself.
+   */
+  "ics-feed-token": { session: false, token: false, feedToken: true },
   /** Operator commands (book-cli): an Actor with no request, no HTTP route. */
   operator: {
     session: false,

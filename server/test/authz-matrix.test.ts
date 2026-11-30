@@ -55,6 +55,9 @@ describe("authorization matrix", () => {
     for (const { method, url, config } of app.routeTable) {
       if (method === "HEAD" || method === "OPTIONS") continue;
       if (ALLOWLIST.has(`${method} ${url}`) || config?.public) continue;
+      // The ICS feed (CA6) has its own policy: the token in the URL is the
+      // credential and a wrong one is a 404 (test/ics-feed.test.ts).
+      if (config?.policy === "ics-feed-token") continue;
       const res = await app.inject({
         method: method as "GET",
         url: url.replace(/:\w+/g, "1"),
@@ -513,6 +516,10 @@ describe("authorization matrix: calendar (CA1)", () => {
       payload: { title: "Probe" },
     },
     { method: "DELETE", url: `/api/calendar/accounts/${acc}/events/ev1` },
+    // CA6: the read-only ICS feed token of the account.
+    { method: "GET", url: `/api/calendar/accounts/${acc}/ics-feed` },
+    { method: "POST", url: `/api/calendar/accounts/${acc}/ics-feed` },
+    { method: "DELETE", url: `/api/calendar/accounts/${acc}/ics-feed` },
   ];
 
   it("lists every calendar route in the test, so a new one cannot slip by", async () => {
@@ -522,7 +529,9 @@ describe("authorization matrix: calendar (CA1)", () => {
         ({ url, method }) =>
           method !== "HEAD" &&
           url.startsWith("/api/calendar/") &&
-          url.includes("/accounts/:accountId/"),
+          url.includes("/accounts/:accountId/") &&
+          // Appointments (CA4) are listed in their own describe below.
+          !url.includes("/appointments"),
       )
       .map(({ method, url }) => `${method} ${url}`)
       .sort();
@@ -1031,5 +1040,148 @@ describe("authorization matrix: app passwords (AP1)", () => {
       headers: b.headers,
     });
     expect(theirs.json()).toEqual([]);
+  });
+});
+
+describe("authorization matrix: appointments (CA4)", () => {
+  let cal: Awaited<ReturnType<typeof makeCalendarApp>> | undefined;
+  afterEach(async () => {
+    await cal?.close();
+    cal = undefined;
+  });
+
+  type Probe = {
+    method: "GET" | "POST" | "PATCH";
+    url: string;
+    payload?: object;
+  };
+  // Every appointment route, written for an account `acc` and an appointment `uid`.
+  const routes = (acc: string, uid = "u1@crm"): Probe[] => [
+    { method: "GET", url: `/api/calendar/accounts/${acc}/appointments` },
+    {
+      method: "POST",
+      url: `/api/calendar/accounts/${acc}/appointments`,
+      payload: {
+        title: "Probe",
+        start: "2026-12-01T09:00:00Z",
+        end: "2026-12-01T10:00:00Z",
+      },
+    },
+    { method: "GET", url: `/api/calendar/accounts/${acc}/appointments/${uid}` },
+    {
+      method: "PATCH",
+      url: `/api/calendar/accounts/${acc}/appointments/${uid}`,
+      payload: { title: "Probe" },
+    },
+    {
+      method: "POST",
+      url: `/api/calendar/accounts/${acc}/appointments/${uid}/cancel`,
+    },
+  ];
+
+  it("lists every appointment route in the test, so a new one cannot slip by", async () => {
+    cal = await makeCalendarApp();
+    const registered = cal.app.routeTable
+      .filter(
+        ({ url, method }) => method !== "HEAD" && url.includes("/appointments"),
+      )
+      .map(({ method, url }) => `${method} ${url}`)
+      .sort();
+    const tested = routes(":accountId", ":uid")
+      .map(({ method, url }) => `${method} ${url}`)
+      .sort();
+    expect(tested).toEqual(registered);
+  });
+
+  it("answers 403 to user A on B's appointments and to B on A's, without reaching Stalwart", async () => {
+    cal = await makeCalendarApp();
+    const { app, a, b, server } = cal;
+    for (const [who, other] of [
+      [a, "acc-b"],
+      [b, "acc-a"],
+    ] as const) {
+      for (const { method, url, payload } of routes(other)) {
+        const res = await app.inject({
+          method,
+          url,
+          headers: who.headers,
+          payload,
+        });
+        expect(res.statusCode, `${who.email} ${method} ${url}`).toBe(403);
+      }
+    }
+    expect(server.requests).toEqual([]);
+  });
+
+  it("answers 403 when B's account id is disguised, and 400 to an accountId in the body", async () => {
+    cal = await makeCalendarApp();
+    const { app, a, server } = cal;
+    for (const url of [
+      "/api/calendar/accounts/ACC-B/appointments",
+      "/api/calendar/accounts/acc%2Db/appointments",
+      "/api/calendar/accounts/acc-b%20/appointments",
+    ]) {
+      const res = await app.inject({ url, headers: a.headers });
+      expect(res.statusCode, url).toBe(403);
+    }
+    const body = await app.inject({
+      method: "POST",
+      url: "/api/calendar/accounts/acc-a/appointments",
+      headers: a.headers,
+      payload: {
+        title: "Probe",
+        start: "2026-12-01T09:00:00Z",
+        end: "2026-12-01T10:00:00Z",
+        accountId: "acc-b",
+      },
+    });
+    expect(body.statusCode).toBe(400);
+    expect(server.requests).toEqual([]);
+  });
+
+  it("answers 200 or 201 to the super-admin on any account", async () => {
+    cal = await makeCalendarApp();
+    const { app, root } = cal;
+    for (const acc of ["acc-a", "acc-b"]) {
+      const made = await app.inject({
+        method: "POST",
+        url: `/api/calendar/accounts/${acc}/appointments`,
+        headers: root.headers,
+        payload: {
+          title: "Probe",
+          start: "2026-12-01T09:00:00Z",
+          end: "2026-12-01T10:00:00Z",
+        },
+      });
+      expect(made.statusCode, acc).toBe(201);
+      const uid = made.json().uid as string;
+      for (const { method, url, payload } of routes(acc, uid)) {
+        if (method === "POST" && url.endsWith("/appointments")) continue;
+        const res = await app.inject({
+          method,
+          url,
+          headers: root.headers,
+          payload,
+        });
+        expect(res.statusCode, `${method} ${url}`).toBe(200);
+      }
+    }
+  });
+
+  it("answers 401 without a session, and to an API token, on every appointment route", async () => {
+    cal = await makeCalendarApp();
+    const { app } = cal;
+    const { token } = app.tokens.create("t", "write");
+    for (const { method, url, payload } of routes("acc-a")) {
+      const anonymous = await app.inject({ method, url, payload });
+      expect(anonymous.statusCode, `${method} ${url}`).toBe(401);
+      const withToken = await app.inject({
+        method,
+        url,
+        payload,
+        headers: { authorization: `Bearer ${token}` },
+      });
+      expect(withToken.statusCode, `token ${method} ${url}`).toBe(401);
+    }
   });
 });

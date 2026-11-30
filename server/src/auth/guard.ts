@@ -15,11 +15,13 @@ import {
   type Policy,
   type PolicyName,
 } from "./policy.ts";
-import { findUserByEmail } from "./users.ts";
+import { findUserByAccountId, findUserByEmail } from "./users.ts";
+import type { FeedTokenStore } from "./feed-tokens.ts";
 
 export type Principal =
   | { kind: "session"; subject: string; email: string }
-  | { kind: "token"; id: number; scope: TokenScope };
+  | { kind: "token"; id: number; scope: TokenScope }
+  | { kind: "feed"; accountId: string };
 
 declare module "fastify" {
   interface FastifyContextConfig {
@@ -62,6 +64,7 @@ function isOpen(app: FastifyInstance, request: FastifyRequest): boolean {
 export function actorOf(request: FastifyRequest): string | null {
   const p = request.principal;
   if (!p) return null;
+  if (p.kind === "feed") return `feed:${p.accountId}`;
   return p.kind === "session" ? `session:${p.email}` : `token:${p.id}`;
 }
 
@@ -78,9 +81,14 @@ export function tooMany(reply: FastifyReply, retryAfterSeconds: number): never {
 
 export function registerGuard(
   app: FastifyInstance,
-  deps: { config: Config; db: Db; failures: RateLimiter },
+  deps: {
+    config: Config;
+    db: Db;
+    failures: RateLimiter;
+    feedTokens: FeedTokenStore;
+  },
 ): void {
-  const { config, db, failures } = deps;
+  const { config, db, failures, feedTokens } = deps;
 
   function fail(request: FastifyRequest, reply: FastifyReply): never {
     void reply.header("www-authenticate", "Bearer");
@@ -123,6 +131,24 @@ export function registerGuard(
     const noPolicy = () => {
       throw new HttpError(403, "This route has no access policy.");
     };
+
+    // "ics-feed-token": the secret in the URL decides alone; a cookie or a
+    // Bearer header sent along is ignored. Wrong, revoked or orphaned: 404.
+    if (policy && "feedToken" in policy && !request.is404) {
+      const params = request.params as Record<string, unknown> | undefined;
+      const secret = params?.token;
+      const accountId =
+        typeof secret === "string" ? feedTokens.verify(secret) : undefined;
+      const user = accountId && findUserByAccountId(db, accountId);
+      if (!accountId || !user || user.disabled) {
+        const { allowed, retryAfterSeconds } = failures.hit(request.ip);
+        if (!allowed) tooMany(reply, retryAfterSeconds);
+        throw new HttpError(404, "Not found.");
+      }
+      request.principal = { kind: "feed", accountId };
+      request.actor = issueActor({ subject: accountId, role: "user" });
+      return;
+    }
 
     const authorization = request.headers.authorization;
     if (authorization !== undefined) {

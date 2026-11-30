@@ -1,4 +1,8 @@
 import type { FastifyInstance } from "fastify";
+import {
+  createFeedTokenStore,
+  type FeedTokenStore,
+} from "../auth/feed-tokens.ts";
 import { createTokenStore, type TokenStore } from "../auth/tokens.ts";
 import type { Config } from "../config.ts";
 import type { Db } from "../db/open.ts";
@@ -32,6 +36,8 @@ const WINDOW_MS = 60_000;
 declare module "fastify" {
   interface FastifyInstance {
     tokens: TokenStore;
+    /** Secret tokens of the read-only ICS feed (CA6). */
+    feedTokens: FeedTokenStore;
   }
 }
 
@@ -56,6 +62,8 @@ export function registerSecurity(
   const failures = make(limits.authFailuresPerMinute);
 
   app.decorate("tokens", createTokenStore(deps.db, deps.now));
+  const feedTokens = createFeedTokenStore(deps.db, deps.now);
+  app.decorate("feedTokens", feedTokens);
 
   registerSecurityHeaders(app);
 
@@ -68,5 +76,10 @@ export function registerSecurity(
     if (over) tooMany(reply, over.retryAfterSeconds);
   });
 
-  registerGuard(app, { config: deps.config, db: deps.db, failures });
+  registerGuard(app, {
+    config: deps.config,
+    db: deps.db,
+    failures,
+    feedTokens,
+  });
 }
