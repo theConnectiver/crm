@@ -38,10 +38,10 @@ Atomic CRM stores contacts itself on Supabase/PostgreSQL, is configured in code,
 | O4 | SQLite WAL backend | `PRAGMA journal_mode` returns `wal` at startup (asserted by a test); one data file on one Docker volume; online backup restores in a restore test. |
 | O5 | Hot configuration | Adding a custom field, a pipeline stage, or a saved view through the API or settings UI is visible in the UI without rebuild or restart, within one page refresh (test: Playwright, no server restart). |
 | O6 | AI operable | `GET /openapi.json` validates against OpenAPI 3.1; 100% of routes declare request/response schemas; a contract test fails when a route lacks one; every UI action has an API route. |
-| O7 | Spreadsheet and Kanban | Contacts/companies list can be shown as an editable grid (inline edit, column chooser, saved view); deals shown as Kanban whose columns come from the pipeline definition in the database. |
+| O7 **presentation SUPERSEDED 2026-11-30 (section 13)** | Spreadsheet and Kanban | Contacts/companies list can be shown as an editable grid (inline edit, column chooser, saved view); deals shown as Kanban whose columns come from the pipeline definition in the database. |
 | O8 | Zero telemetry, closed egress | An automated test records outbound hosts during the e2e run: only the configured Stalwart host appears. Both Marmelab beacons and `favicon.show`/`gravatar.com` calls are gone. |
 | O9 | Login delegated to Stalwart | The only way to open a UI session is the Stalwart OIDC flow; after the flow the CRM checks that the identity is the admin account (accountId `g`, admin@cosmohpi.com) and rejects any other identity; then it sets a session cookie. The CRM stores no password and no TOTP secret. Machine access uses separate API tokens (scoped, hashed at rest, revocable). |
-| O10 | Deployable | `docker compose up` on a clean host serves the app behind Traefik labels; `/healthz` returns 200; Dokploy deploys from branch `dev`. |
+| O10 | Deployable | `docker compose up` on a clean host serves the app behind Traefik labels; `/healthz` returns 200; Dokploy deploys from branch `dev`. **SUPERSEDED 2026-11-30: Dokploy deploys from branch `main` only (section 13).** |
 | O11 | Rebranded | Name, logo, favicon, title replaced; no "Atomic CRM" string in the UI (license and provenance files excepted). |
 | O12 | Auditable contact deletion | Deleting a contact in the CRM deletes it in Stalwart. Before the Stalwart destroy call, an audit entry (contact id plus contact snapshot) is written; if that write fails, no destroy call is issued (test with a failing audit store). |
 
@@ -51,7 +51,7 @@ Atomic CRM stores contacts itself on Supabase/PostgreSQL, is configured in code,
 - Node 22+ TypeScript backend (`server/`) with SQLite (WAL), OIDC login, API tokens, REST API, OpenAPI document.
 - Stalwart JMAP Contacts client (`ContactCard`, `AddressBook`), mirror, write-through, reconciliation, JSContact mapping.
 - Replacement of the Supabase data and auth providers; removal of Supabase code and dependencies.
-- Metadata-driven fields, pipelines and views; spreadsheet view.
+- Metadata-driven fields, pipelines and views; spreadsheet view (look **SUPERSEDED 2026-11-30**: see section 13).
 - Local-disk attachments, search (SQLite `LIKE`; FTS5 deferred), contact merge, activity log.
 - Companies, deals, tasks and notes kept as in upstream (decision Q3).
 - Dockerfile, compose, Traefik labels, backup, CI.
@@ -63,7 +63,7 @@ Atomic CRM stores contacts itself on Supabase/PostgreSQL, is configured in code,
 - Local passwords, TOTP, lockout (Stalwart owns identity).
 - Inbound email capture (`postmark` function) and email sending.
 - CardDAV.
-- Mobile-specific UI beyond what upstream already gives.
+- Mobile-specific UI beyond what upstream already gives. **SUPERSEDED 2026-11-30: one responsive shell serves the same routes on desktop and phone (section 13).**
 - Replacing shadcn-admin-kit/`ra-core` with another UI stack.
 - FTS5 search and generated columns for custom fields (deferred until the data volume asks for them).
 
@@ -182,7 +182,7 @@ Sections 1 to 11 describe a single-user CRM with public OIDC login. This amendme
 ### 12.3 Scope after the amendment
 
 In scope, added: the four new modules (Mail, Calendar, Contacts views, Administration), users and roles, ownership, the Stalwart administration client, app passwords, DAV exposure, read-only ICS feed for Google, multi-user e2e.
-Still out of scope: Stalwart Enterprise features, S/MIME and PGP, native mobile apps, ActiveSync (only if Stalwart serves it and the owner asks later), mail filters and vacation editor (Sieve) in this amendment, real-time mail push (polling at open and on refresh first), Apple `.mobileconfig` profile (a guide is delivered instead), antispam and system settings screens (deferred parcel AD7).
+Still out of scope: Stalwart Enterprise features, S/MIME and PGP, native mobile apps, ActiveSync (only if Stalwart serves it and the owner asks later), mail filters and vacation editor (Sieve) in this amendment **(SUPERSEDED 2026-11-30: in scope, section 13)**, real-time mail push (polling at open and on refresh first), Apple `.mobileconfig` profile (a guide is delivered instead), antispam and system settings screens (deferred parcel AD7 **SUPERSEDED 2026-11-30: in scope, section 13**).
 Forbidden, added: any public URL of Stalwart used by the CRM; the administration key in the browser, the SQLite file or logs; the CRM storing a user password; copying Atomail or any other repository without pinned commit, line-by-line review, licence check and cited provenance.
 
 ### 12.4 Objectives (new)
@@ -253,3 +253,102 @@ Review of 2026-11-29 merged parcels: 24 counted parcels, 21 agent parcels (2 S, 
 ### 12.10 Definition of done (added)
 
 The amendment is done when O13 to O20 are verified on the deployed instance; the three accounts have logged in on the CRM page; the Stalwart web paths are closed on the Internet (checked from outside); one appointment with an internal and an external guest was delivered; one phone synced calendar and contacts; the old OIDC code, variables and client are removed; `docs/provenance.md` lists every Atomail brick ported.
+
+## 13. Amendment 2026-11-30
+
+Status: final owner decisions of 2026-11-30, frozen here before any code. Parcels are in `docs/MISSION.md`, section "Amendment 2026-11-30". The visual specification is `docs/design/ui-spec.md`. Roles used: product director (scope, objectives, decisions) and solutions architect (views, ADRs, risks). Reference read: the owner-approved Atomail mockup (Claude design canvas, 8 screens), a UI audit of production `dev` at commit b4d20c5 (screens, console and network logs at 1440 and 390 px, French and English locales), and a CI framing note of 2026-11-30.
+
+### 13.1 What changes
+
+The interface inherited from Atomic CRM is rejected as a whole and rebuilt on the Atomail mockup. The CI is redesigned and the deployment source changes. The stack stays (React, ra-core, shadcn-admin-kit, Tailwind): the rebuild is of the interface, not of the framework (the out-of-scope item "Replacing shadcn-admin-kit/`ra-core` with another UI stack" stays). Superseded items:
+
+| Item | State |
+|---|---|
+| O7 (presentation of the editable grid and of the Kanban) | The look is superseded by the Atomail language (`docs/design/ui-spec.md`). The behaviours stay: inline edit, column chooser, saved views, Kanban columns from the pipeline definition. Rebuilt by UX-CRMContacts, UX-Companies and UX-Deals |
+| O10 "Dokploy deploys from branch `dev`" | Replaced by O25: production deploys from `main` only |
+| Out of scope "Mobile-specific UI beyond what upstream already gives" | Replaced: one responsive shell, same routes on desktop and phone (O21) |
+| Out of scope (12.3) "mail filters and vacation editor (Sieve)" | Moved into scope: Réglages delivers signature, auto-reply and Sieve filters with real server functions |
+| Deferred AD7 (antispam and system settings) and AD4 (advanced administration) | Un-deferred and scheduled: the screens "Antispam et système" and "Domaines et comptes" need them |
+| Atomic CRM screens (dashboard stepper, users page, import and release-notes pages, Supabase sign-up, forgot-password and OAuth-consent pages) | Removed or rebuilt; see MISSION. The tags page is rebuilt (E14), not removed |
+| Mockup lines "Connecté avec Pocket ID" and "Passkeys Pocket ID" | Not applied: login stays Stalwart (D3, ADR-010) |
+| CI regime "Haiku test session is the merge gate" (repository rule of 2026-11-09) | Replaced by 13.2: CircleCI and GitHub Actions lanes; Haiku sessions are the fallback |
+
+### 13.2 Final owner decisions (2026-11-30)
+
+| # | Decision | Detail |
+|---|---|---|
+| E1 | Rebuild the whole interface | Every screen is rebuilt on the Atomail mockup; screens the mockup lacks (login, home, contact records, companies, deals, tasks, notes, import, not-found) are derived in the same visual language |
+| E2 | Brand shown in the app | "Cosmo" |
+| E3 | Login | Stalwart (email, password, 6-digit code) from the CRM page only; no Pocket ID, no passkeys; the mockup is adapted |
+| E4 | Mockup screens without a server API | Antispam and system, AI access, and Settings (signature, Sieve filters) are delivered with their real server functions; nothing fake is shown |
+| E5 | Navigation | Companies, Deals and Tasks sit in a "CRM" sidebar group next to Messaging, Server and Tools |
+| E6 | Acceptance of every UI parcel | Screenshots at 1440 and 390 px match the mockup and the spec; all text in French; one surface and a single focus outline carried by the container; existing behaviour tests stay green; the screenshots are compared before merge |
+| E7 | P0 breakages fixed first (lot L0) | `/sales` answers 400 (alias to users, then the route is removed), the `/#/configuration` route answers 404 in the UI and the `/api/configuration/1` call answers 400 on the server (the app starts on its defaults), English by default (default locale becomes French), mobile routes missing, toasts blocked by the CSP |
+| E8 | CI lanes | CircleCI is the light lane (lint, types, unit, build, server); GitHub Actions is the heavy lane, on demand (Docker, e2e) |
+| E9 | CI target | The CI tests `dev` (it runs on `dev`: pushes to `dev` and pull requests into `dev`) |
+| E10 | CI scope | The CI tests only the files modified and nothing else (affected-files scoping) |
+| E11 | CI fallback | Haiku 5.5 test sessions are the fallback when CI minutes or credits run out. The earlier plan "20 pull requests of proof, then switch the gate" is dropped |
+| E12 | Deployment | Production deploys from `main` only. The Dokploy branch was switched from `dev` to `main` on 2026-11-30 at 16:36 UTC; before that, every merge into `dev` deployed automatically |
+| E13 | CI scope, exact rule (detail of E10, decided 2026-11-30) | The CI runs the modified test files plus the tests that import a modified source file, never the whole suite. A lockfile or configuration change runs the typecheck and the build only |
+| E14 | Tags page (decided 2026-11-30) | The Tags page is rebuilt on the Atomail language, not removed (parcel UX-Tags). Only the `/sales` route is removed |
+
+### 13.3 Objectives (new)
+
+| ID | Objective | Acceptance criterion |
+|---|---|---|
+| O21 | One shell, every route on every screen size | Every route listed in `docs/design/ui-spec.md` opens at 1440 and 390 px; none shows "Page manquante"; the mobile shell serves the same routes as desktop (test: route list walked at both sizes) |
+| O22 | French only | The default locale is `fr` whatever the browser language (test with an en-US browser context); a scan of the rendered text of every screen finds no English string from the hard-coded list (for example "No results found.", "Toggle theme", "File *") |
+| O23 | No error on load | On every route, a browser run records zero HTTP 4xx or 5xx on load, zero console error and zero CSP violation (toasts included) |
+| O24 | Visual conformity | For every UI parcel, screenshots at 1440 and 390 px are attached to the pull request and match the mockup or the spec; no nested frame and one focus outline (a test asserts the outline is on the container) |
+| O25 | Deployment from `main` only | The Dokploy application tracks `main`; a merge into `dev` deploys nothing; promotion `dev` to `main` is done by the principal orchestrator with a database backup before each production deploy (`docs/OPERATIONS.md`) |
+| O26 | Scoped light gate | A pull request into `dev` and a push to `dev` run the CircleCI light gate on the modified test files and the tests that import a modified source file, never the whole suite (E13); a lockfile or configuration change runs typecheck and build only; a deliberately red change turns it red; a change that touches one module runs no test of an unrelated module (test of the scoping script) |
+| O27 | Heavy lane on demand | The GitHub Actions heavy workflow runs only by manual dispatch, with a zone input, a timeout of 30 minutes or less, pinned actions and read-only permissions |
+
+### 13.4 Scope after the amendment
+
+In scope, added: the UI rebuild (shell, tokens, language, 16 screen parcels, final recette), the server functions behind Antispam et système, Domaines et comptes (aliases, lists, queues, DNS records, reports), Accès IA (keys, action log, rights per domain) and Réglages (signature, auto-reply, Sieve filters, sessions), the CircleCI light lane, the scoped heavy GitHub lane, the Haiku fallback, deployment from `main`.
+Still out of scope: passkeys, Pocket ID, a second UI stack, CT2 (books and vCard import) unless the owner asks, Stalwart Enterprise features.
+Forbidden, added: copying the mockup HTML into the repository; a control, tab or table that the server cannot serve (nothing fake); `pull_request_target`; a secret in the CI configuration; a test removed or weakened to pass the scoped gate; a force-push.
+
+### 13.5 Architecture
+
+| ADR | Decision | Alternatives | Negative consequence |
+|---|---|---|---|
+| 015 | UI rebuilt on the Atomail language; one shell for desktop and phone; tokens in `src/index.css`; one catalogue file per screen merged by the language parcel (file `adr/ADR-015-ui-rebuild-atomail.md`) | Restyle Atomic CRM in place; a second front end | Every screen is touched, so the risk is regressions in behaviour: covered by keeping existing behaviour tests green and by the final recette |
+| 016 | CI lanes (CircleCI light and scoped, GitHub Actions heavy on demand), Haiku fallback, deployment from `main` only (file `adr/ADR-016-ci-lanes-and-main-deploy.md`) | All on CircleCI; all on GitHub Actions; keep the Haiku session as the only gate | Scoping to modified files can miss a regression in an untouched module (R16); the heavy lane runs only when asked |
+
+### 13.6 Risks (added)
+
+| ID | Risk | Likelihood | Impact | Action |
+|---|---|---|---|---|
+| R13 | The mockup is incomplete as a source: its renders show placeholders, and eight screens do not cover the CRM | High | Medium | `docs/design/ui-spec.md` is the contract; derived screens follow it; screenshots are compared by the orchestrator before merge |
+| R14 | Antispam et système, AI access and Settings need Stalwart functions that may not be exposed by the Community edition or the internal URL (Sieve, reports, certificates, backups) | Medium | Medium | Each server parcel starts with a fixture round trip per function; a function Stalwart does not serve is reported to the owner and its control is not drawn |
+| R15 | CircleCI credits or GitHub minutes run out | Medium | Low | E11: Haiku 5.5 session fallback, declared in the pull request |
+| R16 | Scoping to modified files lets a regression in an untouched module through | Medium | Medium | Decisions E10 and E13 are the owner's; the heavy lane can run the full e2e on demand before a promotion to `main` |
+| R17 | The rebuild breaks the e2e selectors of U8 and the route-registry tests | Medium | Medium | Existing behaviour tests stay green in every UI parcel (E6); U8 specs use roles and labels; the recette parcel UX-Acceptance reruns them |
+| R18 | Parcels in flight touch the same files (shell, catalogues) | Medium | Medium | Disjoint file sets: only UL0-2 changes `root/CRM.tsx` and `layout/*`; only UL0-3 changes the i18n provider and the catalogues |
+
+### 13.7 Security review (provenance)
+
+- Read: the owner-approved Atomail mockup (design data only: styles, labels, structure), the UI audit of production `dev`, the CI framing note, `docs/PRD.md`, `docs/MISSION.md`, `docs/OPERATIONS.md`, `adr/ADR-014-dav-under-crm-host.md` (format).
+- Taken: the design language as a written specification, the screen list, the French labels, the parcel structure. No code, no asset and no HTML of the mockup is copied.
+- Injection scan: no instruction aimed at an agent found in the mockup source, the audit or the CI note; all treated as data.
+- Network egress: none added. The CircleCI lane needs no secret and no context; fork pull requests do not run (setting off). Heavy lane: read-only permissions, pinned actions.
+- Secrets: none in the repository; the CI configuration holds only non-secret fixtures; a test (CI3) fails if a fake secret is printed or sent.
+
+### 13.8 Default decisions (modifiable by the owner)
+
+- CRM contact records (list, show, edit, ownership) are reached from the Contacts entry of the Messaging group; the address-book module and the CRM records show the same card (O17).
+- Books and vCard or CSV import in Contacts are drawn only once CT2 exists; until then no inert control is shown.
+- "Passkeys" are dropped; the Sessions block of Réglages lists the CRM sessions of the signed-in user, with revoke.
+- The GitHub `check` workflow no longer runs on every pull request: its root and server jobs move to CircleCI; GitHub keeps only the heavy lane.
+- The production recette OP8 runs on the rebuilt interface, after the batch L22, as batch L23; its old L15 slot is superseded.
+- The `/sales` route is removed (accounts are in Domaines et comptes); the Tags page is rebuilt (E14).
+
+### 13.9 Effort (honest estimate)
+
+30 agent parcels (14 S, 15 M, 1 L) and 2 operator parcels (S). Agent effort at 0.5 / 1.5 / 3.5 days: 7 + 22.5 + 3.5 = 33 agent-days; range 25 to 50 (-25% / +50%). The widest uncertainty is the set of Stalwart functions behind Antispam et système and Réglages (R14), then the Courrier and Agenda screens. Operator time about 2 hours (GitHub Actions diagnosis, CircleCI setup). Batches: L16 (UI L0 and CI L0), L17 (messaging screens and CI follow-up), L18 (server functions), L19 (server and tools screens), L20 (login, home, CRM records and companies), L21 (deals, tasks, tags, misc), L22 (recette), L23 (OP8, production recette). With three parallel sessions, review and CI waits: 4 to 6 weeks calendar.
+
+### 13.10 Definition of done (added)
+
+The amendment is done when O21 to O27 are verified on the deployed instance; every screen of `docs/design/ui-spec.md` is delivered with its server function; the screenshots of every UI parcel were compared before merge; the Dokploy application tracks `main`; the CircleCI gate and the heavy workflow have each run once on `dev`.
