@@ -159,6 +159,8 @@ export type FixtureState = {
   davInvitations: { to: string; uid: string; kind: "invite" | "cancel" }[];
   externalAttendees: { uid: string; email: string }[];
   mailSubmissions: number;
+  /** JSON of the last message submitted, or "null". */
+  lastSubmission: string;
 };
 export const fixtureState = () => fixtureGet<FixtureState>("/__fixture/state");
 
