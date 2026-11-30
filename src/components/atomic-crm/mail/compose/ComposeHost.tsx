@@ -15,10 +15,16 @@ export const ComposeHost = ({
   accountId,
   api = defaultApi,
   autosaveDelayMs,
+  onDraftSaved,
+  onSent,
 }: {
   accountId: string;
   api?: ComposeApi;
   autosaveDelayMs?: number;
+  /** Called after each draft save, so the host page can refresh its lists. */
+  onDraftSaved?: (draftId: string) => void;
+  /** Called after a send; the composer then closes. */
+  onSent?: () => void;
 }) => {
   const [params, setParams] = useSearchParams();
   const raw = params.get("compose");
@@ -56,7 +62,18 @@ export const ComposeHost = ({
       start={start}
       api={api}
       autosaveDelayMs={autosaveDelayMs}
-      onDraftSaved={(id) => write(composeParam.draft(id))}
+      onDraftSaved={(id) => {
+        write(composeParam.draft(id));
+        onDraftSaved?.(id);
+      }}
+      onSent={
+        onSent
+          ? () => {
+              write(null);
+              onSent();
+            }
+          : undefined
+      }
       onClose={() => write(null)}
     />
   );

@@ -412,6 +412,9 @@ export const englishCrmMessages = {
     },
     mail: {
       nav: "Mail",
+      back: "Back",
+      detail: "Message detail",
+      detail_actions: "Message actions",
       mailbox_switch: {
         label: "Mailbox",
       },

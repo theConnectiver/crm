@@ -2,6 +2,7 @@ import { Paperclip, X } from "lucide-react";
 import { useTranslate } from "ra-core";
 import { useRef } from "react";
 import { Button } from "@/components/ui/button";
+import { paneControlFocus } from "../paneFocus";
 import type { AttachmentRef } from "./composeApi";
 
 /** A size in the catalogue's units: megabytes from 1 MB, kilobytes below. */
@@ -52,6 +53,7 @@ export const AttachmentList = ({
           type="button"
           variant="ghost"
           size="sm"
+          className={paneControlFocus}
           onClick={() => input.current?.click()}
         >
           <Paperclip aria-hidden="true" />
@@ -73,7 +75,7 @@ export const AttachmentList = ({
               </span>
               <button
                 type="button"
-                className="rounded-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+                className="rounded-sm text-muted-foreground outline-none hover:text-foreground focus-visible:bg-muted"
                 aria-label={translate("crm.mail_compose.attachments.remove", {
                   name: file.name,
                 })}

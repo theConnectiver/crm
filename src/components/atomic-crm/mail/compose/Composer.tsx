@@ -2,6 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslate } from "ra-core";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { paneControlFocus } from "../paneFocus";
 import { IdentityPicker } from "../identities/IdentityPicker";
 import { useIdentities } from "../identities/useIdentities";
 import { AttachmentList } from "./AttachmentList";
@@ -47,6 +48,7 @@ export const Composer = ({
   start: requested,
   api = defaultApi,
   onDraftSaved,
+  onSent,
   onClose,
   autosaveDelayMs,
 }: {
@@ -57,6 +59,8 @@ export const Composer = ({
   autosaveDelayMs?: number;
   /** Called with the draft's id each time it is saved: put it in the address so a reload reopens it. */
   onDraftSaved?: (draftId: string) => void;
+  /** When given, called once the message is sent, instead of the composer's own "sent" panel. */
+  onSent?: () => void;
   onClose: () => void;
 }) => {
   const translate = useTranslate();
@@ -138,6 +142,7 @@ export const Composer = ({
       initialDraftId={loaded.draftId}
       reply={start.kind === "reply" ? start : undefined}
       onDraftSaved={onDraftSaved}
+      onSent={onSent}
       onClose={onClose}
       autosaveDelayMs={autosaveDelayMs}
     />
@@ -153,6 +158,7 @@ const ComposerForm = ({
   initialDraftId,
   reply,
   onDraftSaved,
+  onSent,
   onClose,
   autosaveDelayMs,
 }: {
@@ -164,6 +170,7 @@ const ComposerForm = ({
   initialDraftId: string | undefined;
   reply: { emailId: string; mode: ReplyMode } | undefined;
   onDraftSaved?: (draftId: string) => void;
+  onSent?: () => void;
   onClose: () => void;
   autosaveDelayMs?: number;
 }) => {
@@ -262,7 +269,8 @@ const ComposerForm = ({
       const id = await flush();
       await api.send(accountId, { ...body, ...(id ? { draftId: id } : {}) });
       await client.invalidateQueries({ queryKey: ["mail", accountId] });
-      setSent(true);
+      if (onSent) onSent();
+      else setSent(true);
     } catch (error) {
       setIssue(issueOf(error, limits));
     } finally {
@@ -281,7 +289,12 @@ const ComposerForm = ({
         <p role="status" className="text-sm">
           {translate("crm.mail_compose.sent")}
         </p>
-        <Button type="button" variant="ghost" onClick={onClose}>
+        <Button
+          type="button"
+          variant="ghost"
+          className={paneControlFocus}
+          onClick={onClose}
+        >
           {translate("crm.mail_compose.close")}
         </Button>
       </div>
@@ -335,6 +348,7 @@ const ComposerForm = ({
               type="button"
               variant="ghost"
               size="xs"
+              className={paneControlFocus}
               onClick={() => setShowCc(true)}
             >
               {translate("crm.mail_compose.show_cc")}
@@ -345,6 +359,7 @@ const ComposerForm = ({
               type="button"
               variant="ghost"
               size="xs"
+              className={paneControlFocus}
               onClick={() => setShowBcc(true)}
             >
               {translate("crm.mail_compose.show_bcc")}
@@ -355,7 +370,7 @@ const ComposerForm = ({
       <input
         aria-label={translate("crm.mail_compose.subject")}
         placeholder={translate("crm.mail_compose.subject")}
-        className="h-9 w-full rounded-md border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+        className="h-9 w-full rounded-md border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring"
         value={fields.subject}
         onChange={(event) => set("subject", event.target.value)}
       />
@@ -387,10 +402,19 @@ const ComposerForm = ({
             : translate(`crm.mail_compose.draft.${status}`)}
         </p>
         <div className="flex gap-2">
-          <Button type="button" variant="ghost" onClick={() => void close()}>
+          <Button
+            type="button"
+            variant="ghost"
+            className={paneControlFocus}
+            onClick={() => void close()}
+          >
             {translate("crm.mail_compose.close")}
           </Button>
-          <Button type="submit" disabled={sending || uploading.length > 0}>
+          <Button
+            type="submit"
+            className={paneControlFocus}
+            disabled={sending || uploading.length > 0}
+          >
             {translate(
               sending ? "crm.mail_compose.sending" : "crm.mail_compose.send",
             )}

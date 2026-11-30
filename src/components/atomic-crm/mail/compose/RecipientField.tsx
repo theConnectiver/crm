@@ -110,7 +110,7 @@ export const RecipientField = ({
         {label}
       </label>
       <div
-        className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-input px-2.5 py-1.5 text-sm focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50"
+        className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-input px-2.5 py-1.5 text-sm focus-within:border-ring"
         onClick={() => input.current?.focus()}
       >
         <span aria-hidden="true" className="text-muted-foreground">
@@ -124,7 +124,7 @@ export const RecipientField = ({
             {labelOf(recipient)}
             <button
               type="button"
-              className="rounded-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+              className="rounded-sm text-muted-foreground outline-none hover:text-foreground focus-visible:bg-muted"
               aria-label={translate("crm.mail_compose.recipients.remove", {
                 address: recipient.email,
               })}

@@ -12,8 +12,9 @@ const sender = ({ name, email }: { name: string | null; email: string }) =>
 /**
  * The messages of one conversation, oldest first. The latest one is open; a
  * click opens or closes another. A single message shows directly, no list.
- * One surface: rows are separated by a thin line, never boxed. The focus ring
- * belongs to the container, not to each button.
+ * One surface: rows are separated by a thin line, never boxed. The pane that
+ * holds the thread carries the single focus outline; a button here only
+ * underlines its text.
  */
 export const ThreadView = ({
   accountId,
@@ -67,7 +68,6 @@ export const ThreadView = ({
       aria-label={translate("crm.mail_reader.thread", {
         smart_count: items.length,
       })}
-      className="rounded-md focus-within:ring-2 focus-within:ring-ring/50"
     >
       <ol className="divide-y">
         {items.map((item) => (
@@ -76,7 +76,7 @@ export const ThreadView = ({
               type="button"
               aria-expanded={isOpen(item.id)}
               onClick={() => toggle(item.id)}
-              className="flex w-full items-baseline gap-2 text-left text-sm outline-none"
+              className="flex w-full items-baseline gap-2 text-left text-sm outline-none focus-visible:underline"
             >
               <span className="font-medium">
                 {item.from[0] ? sender(item.from[0]) : ""}

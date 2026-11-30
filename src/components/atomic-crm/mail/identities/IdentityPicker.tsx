@@ -7,6 +7,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import type { Identity } from "../compose/composeApi";
+import { paneControlFocus } from "../paneFocus";
 
 const labelOf = ({ name, email }: Identity): string =>
   name ? `${name} <${email}>` : email;
@@ -44,7 +45,10 @@ export const IdentityPicker = ({
       onValueChange={(next) => next && onChange(next)}
       items={items}
     >
-      <SelectTrigger aria-label={label} className="w-full">
+      <SelectTrigger
+        aria-label={label}
+        className={`w-full ${paneControlFocus}`}
+      >
         <SelectValue />
       </SelectTrigger>
       <SelectContent>

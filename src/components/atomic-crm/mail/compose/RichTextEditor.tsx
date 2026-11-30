@@ -10,6 +10,7 @@ import {
 import { useTranslate } from "ra-core";
 import { useEffect, useRef, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
+import { paneControlFocus } from "../paneFocus";
 
 const COMMANDS = [
   { key: "bold", command: "bold", icon: <Bold /> },
@@ -34,7 +35,7 @@ const COMMANDS = [
  * The message body. HTML in, HTML out; the server sanitizes what is sent, and
  * what is loaded here goes through DOMPurify too. Pasting and dropping keep
  * the text only, so a page's markup never enters the message. One border and
- * one focus ring, on the container.
+ * one focus marker (the border colour); the pane carries the outline.
  */
 export const RichTextEditor = ({
   label,
@@ -95,7 +96,7 @@ export const RichTextEditor = ({
   }, [onChange]);
 
   return (
-    <div className="rounded-md border border-input focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50">
+    <div className="rounded-md border border-input focus-within:border-ring">
       <div
         role="toolbar"
         aria-label={translate("crm.mail_compose.format.label")}
@@ -109,6 +110,7 @@ export const RichTextEditor = ({
               type="button"
               variant="ghost"
               size="icon-sm"
+              className={paneControlFocus}
               aria-label={label}
               title={label}
               // Keep the selection in the text while the button is pressed.

@@ -31,11 +31,17 @@ export const MessageList = ({
   selected,
   onToggle,
   onToggleAll,
+  openId,
+  onOpen,
 }: {
   messages: MailMessage[];
   selected: ReadonlySet<string>;
   onToggle: (id: string) => void;
   onToggleAll: (all: boolean) => void;
+  /** The message shown in the reader, marked in the list. */
+  openId?: string | null;
+  /** Called with the id of the message whose subject is pressed. */
+  onOpen?: (id: string) => void;
 }) => {
   const translate = useTranslate();
   const locale = useLocale();
@@ -58,8 +64,9 @@ export const MessageList = ({
           return (
             <li
               key={m.id}
-              className="flex items-start gap-3 px-4 py-2 border-b hover:bg-muted/50 data-[selected=true]:bg-muted"
+              className="flex items-start gap-3 px-4 py-2 border-b hover:bg-muted/50 data-[selected=true]:bg-muted data-[open=true]:bg-muted"
               data-selected={selected.has(m.id)}
+              data-open={m.id === openId}
             >
               <input
                 type="checkbox"
@@ -93,7 +100,19 @@ export const MessageList = ({
                 <div
                   className={`truncate text-sm ${unread ? "font-medium" : ""}`}
                 >
-                  {subject}
+                  {onOpen ? (
+                    <button
+                      type="button"
+                      data-focus-key={`message:${m.id}`}
+                      aria-current={m.id === openId ? "true" : undefined}
+                      onClick={() => onOpen(m.id)}
+                      className="max-w-full truncate text-left outline-none hover:underline aria-[current=true]:underline"
+                    >
+                      {subject}
+                    </button>
+                  ) : (
+                    subject
+                  )}
                 </div>
                 <div className="truncate text-xs text-muted-foreground">
                   {m.preview}
