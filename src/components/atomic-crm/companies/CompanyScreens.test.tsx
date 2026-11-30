@@ -1,0 +1,156 @@
+import { render } from "vitest-browser-react";
+import { page } from "vitest/browser";
+import { I18nContextProvider, ResourceContextProvider } from "ra-core";
+import { i18nProvider } from "../providers/commons/i18nProvider";
+
+import { buildCompany, StoryWrapper } from "@/test/StoryWrapper";
+import { CompanyCreate } from "./CompanyCreate";
+import { CompanyList } from "./CompanyList";
+
+describe("Companies screens", () => {
+  beforeAll(() => {
+    page.viewport(1440, 900);
+  });
+
+  it("lists every company as a table row with its sector and a link to its record", async () => {
+    const screen = await render(
+      <StoryWrapper
+        data={{
+          companies: [
+            buildCompany({ id: 1, name: "Acme", sector: "retail" }),
+            buildCompany({ id: 2, name: "Globex", sector: "technology" }),
+            buildCompany({ id: 3, name: "Initech", sector: "other" }),
+          ],
+        }}
+      >
+        <ResourceContextProvider value="companies">
+          <CompanyList />
+        </ResourceContextProvider>
+      </StoryWrapper>,
+    );
+
+    await expect
+      .element(screen.getByRole("heading", { name: /Companies/, level: 1 }))
+      .toBeVisible();
+    await expect
+      .element(screen.getByRole("link", { name: /Acme/ }))
+      .toHaveAttribute("href", "/companies/1/show");
+    await expect
+      .element(screen.getByRole("link", { name: /Globex/ }))
+      .toBeVisible();
+    await expect
+      .element(screen.getByRole("link", { name: /Initech/ }))
+      .toBeVisible();
+    // 3 rows plus the header row.
+    expect(document.querySelectorAll("table tr")).toHaveLength(4);
+  });
+
+  it("sorts the table when a column header is clicked", async () => {
+    const screen = await render(
+      <StoryWrapper
+        data={{
+          companies: [
+            buildCompany({ id: 1, name: "Acme" }),
+            buildCompany({ id: 2, name: "Zeta" }),
+          ],
+        }}
+      >
+        <ResourceContextProvider value="companies">
+          <CompanyList />
+        </ResourceContextProvider>
+      </StoryWrapper>,
+    );
+    await expect
+      .element(screen.getByRole("link", { name: /Zeta/ }))
+      .toBeVisible();
+
+    await page.getByRole("button", { name: "Sort by Name" }).click();
+
+    await expect
+      .poll(() => document.querySelector("tbody tr")?.textContent)
+      .toContain("Zeta");
+  });
+
+  it("creates a company from the form", async () => {
+    const create = vi.fn().mockResolvedValue({ data: { id: 9, name: "Nova" } });
+    const screen = await render(
+      <StoryWrapper dataProvider={{ create }}>
+        <ResourceContextProvider value="companies">
+          <CompanyCreate />
+        </ResourceContextProvider>
+      </StoryWrapper>,
+    );
+
+    await screen.getByLabelText(/Company name/).fill("Nova");
+    await screen.getByLabelText(/Website/).fill("nova.example.com");
+    await page.getByRole("button", { name: "Create Company" }).click();
+
+    await expect.poll(() => create.mock.calls.length).toBe(1);
+    expect(create.mock.calls[0][0]).toBe("companies");
+    expect(create.mock.calls[0][1].data).toMatchObject({
+      name: "Nova",
+      website: "https://nova.example.com",
+    });
+  });
+
+  it("carries the focus outline on the field container, not on the input", async () => {
+    const screen = await render(
+      <StoryWrapper>
+        <ResourceContextProvider value="companies">
+          <CompanyCreate />
+        </ResourceContextProvider>
+      </StoryWrapper>,
+    );
+
+    await screen.getByLabelText(/Company name/).click();
+
+    const field = document.querySelector<HTMLElement>('[data-field="name"]')!;
+    const input = field.querySelector("input")!;
+    expect(getComputedStyle(field).outlineWidth).toBe("2px");
+    expect(getComputedStyle(field).outlineStyle).not.toBe("none");
+    expect(getComputedStyle(input).outlineWidth).toBe("0px");
+  });
+
+  it("carries the focus outline of the search field on its container", async () => {
+    const screen = await render(
+      <StoryWrapper data={{ companies: [buildCompany({ id: 1 })] }}>
+        <ResourceContextProvider value="companies">
+          <CompanyList />
+        </ResourceContextProvider>
+      </StoryWrapper>,
+    );
+
+    await screen.getByLabelText("Search a company").click();
+
+    const input = document.activeElement as HTMLInputElement;
+    const container = input.closest<HTMLElement>(".focus-within\\:outline-2")!;
+    expect(getComputedStyle(container).outlineWidth).toBe("2px");
+    expect(getComputedStyle(input).outlineWidth).toBe("0px");
+  });
+
+  it("shows sectors in French in the list and in the filter", async () => {
+    const screen = await render(
+      <StoryWrapper
+        data={{
+          companies: [
+            buildCompany({ id: 1, name: "Acme", sector: "health-care" }),
+          ],
+        }}
+      >
+        <I18nContextProvider value={i18nProvider}>
+          <ResourceContextProvider value="companies">
+            <CompanyList />
+          </ResourceContextProvider>
+        </I18nContextProvider>
+      </StoryWrapper>,
+    );
+
+    await expect
+      .element(screen.getByRole("button", { name: "Santé" }))
+      .toBeVisible();
+    await expect
+      .element(screen.getByRole("cell", { name: "Santé" }))
+      .toBeVisible();
+    expect(document.body.textContent).not.toContain("Health Care");
+  });
+});

@@ -17,6 +17,7 @@ import { AsideSection } from "../misc/AsideSection";
 import { useConfigurationContext } from "../root/ConfigurationContext";
 import type { Company } from "../types";
 import { getTranslatedCompanySizeLabel } from "./getTranslatedCompanySizeLabel";
+import { useSectorLabel } from "./useSectorLabel";
 import { sizes } from "./sizes";
 import { useGetSalesName } from "../sales/useGetSalesName";
 
@@ -30,7 +31,7 @@ export const CompanyAside = ({ link = "edit" }: CompanyAsideProps) => {
   if (!record) return null;
 
   return (
-    <div className="hidden sm:block w-92 min-w-92 space-y-4">
+    <div className="hidden w-full space-y-4 sm:block lg:w-80 lg:min-w-80">
       <div className="flex flex-row space-x-1">
         {link === "edit" ? (
           <EditButton label={translate("resources.companies.action.edit")} />
@@ -108,13 +109,14 @@ export const CompanyInfo = ({ record }: { record: Company }) => {
 
 export const ContextInfo = ({ record }: { record: Company }) => {
   const { companySectors } = useConfigurationContext();
+  const labelOf = useSectorLabel();
   const translate = useTranslate();
   if (!record.revenue && !record.id) {
     return null;
   }
 
   const sector = companySectors.find((s) => s.value === record.sector);
-  const sectorLabel = sector?.label;
+  const sectorLabel = sector ? labelOf(sector) : undefined;
   const translatedSizes = sizes.map((size) => ({
     ...size,
     name: getTranslatedCompanySizeLabel(size, translate),
