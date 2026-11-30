@@ -45,6 +45,8 @@ describe("OpenAPI document", () => {
       "/api/attachments",
       "/api/attachments/{id}",
       "/api/auth/login",
+      "/api/mail/accounts",
+      "/api/mail/mailboxes",
       "/api/meta/entities",
       "/api/meta/entities/{id}",
       "/api/meta/fields",
@@ -83,10 +85,7 @@ describe("OpenAPI document", () => {
 
 describe("declared security", () => {
   type Operation = { security?: Record<string, unknown>[] };
-  const PUBLIC = [
-    "/api/auth/login",
-    "/healthz",
-  ];
+  const PUBLIC = ["/api/auth/login", "/healthz"];
 
   async function operations() {
     const app = await fresh();

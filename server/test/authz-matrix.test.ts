@@ -5,6 +5,7 @@ import { ALLOWLIST } from "../src/auth/allowlist.ts";
 import { SESSION_COOKIE } from "../src/auth/session.ts";
 import type { Db } from "../src/db/open.ts";
 import { makeBareApp } from "./helpers.ts";
+import { startFakeMailServer } from "./fixtures/jmap-mail-server.ts";
 
 // Authorization matrix. Each module parcel (ML1, CA1, CT1, AP1, AD1) extends
 // it with its own routes. Today: the routes that exist.
@@ -186,5 +187,54 @@ describe("authorization matrix", () => {
         url,
       ).toBe(200);
     }
+  });
+});
+
+describe("authorization matrix: mail routes (ML1)", () => {
+  async function mailSetup() {
+    const server = await startFakeMailServer();
+    const { app, db } = await makeBareApp(
+      { STALWART_INTERNAL_URL: server.origin, STALWART_ADMIN_KEY: server.key },
+      { requestsPerMinute: 10_000, authFailuresPerMinute: 10_000 },
+    );
+    current = { app, db };
+    const user = (n: string, role: "user" | "super-admin") => {
+      const email = `${n}@example.test`;
+      db.prepare(
+        "insert into users (stalwart_account_id, email, role, created_at) values (?, ?, ?, 0)",
+      ).run(`acc-${n}`, email, role);
+      const cookie = `${SESSION_COOKIE}=${app.sessions.create({ subject: `acc-${n}`, email })}`;
+      return { headers: { cookie } };
+    };
+    const who = {
+      a: user("a", "user"),
+      b: user("b", "user"),
+      root: user("root", "super-admin"),
+    };
+    await app.ready();
+    return { app, server, ...who };
+  }
+  const status = (
+    app: FastifyInstance,
+    url: string,
+    headers?: Record<string, string>,
+  ) => app.inject({ url, headers }).then((r) => r.statusCode);
+
+  it("answers 401 without a session on every mail route", async () => {
+    const { app, server } = await mailSetup();
+    for (const url of ["/api/mail/accounts", "/api/mail/mailboxes"]) {
+      expect(await status(app, url), url).toBe(401);
+    }
+    await server.close();
+  });
+
+  it("answers 403 to user A on B's mailbox and 200 to the super-admin", async () => {
+    const { app, server, a, b, root } = await mailSetup();
+    const url = "/api/mail/mailboxes?account=acc-b";
+    expect(await status(app, url, a.headers)).toBe(403);
+    expect(await status(app, url, b.headers)).toBe(200);
+    expect(await status(app, url, root.headers)).toBe(200);
+    expect(await status(app, "/api/mail/accounts", a.headers)).toBe(200);
+    await server.close();
   });
 });

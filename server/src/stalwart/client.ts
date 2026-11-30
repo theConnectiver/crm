@@ -15,6 +15,7 @@ import {
 
 export const JMAP_CORE = "urn:ietf:params:jmap:core";
 export const JMAP_CONTACTS = "urn:ietf:params:jmap:contacts";
+export const JMAP_MAIL = "urn:ietf:params:jmap:mail";
 
 export type JsonObject = Record<string, unknown>;
 
@@ -429,6 +430,48 @@ export class JmapClient {
       );
     }
     return result;
+  }
+
+  /**
+   * GET a path of the configured host (a blob download) and return the bytes.
+   * The bearer token goes only to the configured origin; 401 and 403 are
+   * JmapAuthError, any other failure a JmapHttpError. Never retried.
+   */
+  async download(
+    path: string,
+    maxBytes: number,
+  ): Promise<{ bytes: Uint8Array; contentType: string }> {
+    try {
+      const response = await this.#fetch(`${this.#baseUrl.origin}${path}`, {
+        method: "GET",
+        headers: { authorization: `Bearer ${this.#token}` },
+        signal: AbortSignal.timeout(this.#timeoutMs),
+      });
+      if (response.status === 401 || response.status === 403) {
+        await response.body?.cancel();
+        throw new JmapAuthError(response.status);
+      }
+      if (!response.ok) {
+        await response.body?.cancel();
+        throw new JmapHttpError(response.status);
+      }
+      const length = Number(response.headers.get("content-length"));
+      if (Number.isFinite(length) && length > maxBytes) {
+        await response.body?.cancel();
+        throw new JmapProtocolError("Blob is larger than the allowed size");
+      }
+      const bytes = new Uint8Array(await response.arrayBuffer());
+      if (bytes.byteLength > maxBytes) {
+        throw new JmapProtocolError("Blob is larger than the allowed size");
+      }
+      return {
+        bytes,
+        contentType:
+          response.headers.get("content-type") ?? "application/octet-stream",
+      };
+    } catch (error) {
+      throw this.#mapTransportError(error);
+    }
   }
 
   // ---- ContactCard/query -------------------------------------------------
