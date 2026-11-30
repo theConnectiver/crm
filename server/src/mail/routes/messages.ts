@@ -4,7 +4,7 @@ import { z } from "zod";
 import { applyPolicy } from "../../auth/policy.ts";
 import { HttpError } from "../../errors.ts";
 import { stalwartAs } from "../../stalwart/admin/index.ts";
-import { JmapHttpError } from "../../stalwart/errors.ts";
+import { JmapAuthError, JmapHttpError } from "../../stalwart/errors.ts";
 import {
   DEFAULT_PAGE,
   MAX_PAGE,
@@ -94,9 +94,16 @@ export function safeFileName(raw: string | undefined): string {
   return clean === "" ? "attachment" : clean.slice(0, 200);
 }
 
+/** encodeURIComponent leaves `'()*` bare; RFC 5987 attr-char does not allow them. */
+const rfc5987 = (s: string): string =>
+  encodeURIComponent(s).replace(
+    /['()*]/g,
+    (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`,
+  );
+
 export function attachmentDisposition(name: string): string {
   const ascii = name.replace(/[^\x20-\x7e]/g, "_").replace(/[;\\]/g, "_");
-  return `attachment; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(name)}`;
+  return `attachment; filename="${ascii}"; filename*=UTF-8''${rfc5987(name)}`;
 }
 
 /** List, actions and blob download of one account's messages (guard policy `own-account`). */
@@ -181,7 +188,8 @@ export async function messageRoutes(app: FastifyInstance): Promise<void> {
       },
     },
     async (request) => {
-      const { ids, action, mailboxId } = request.body;
+      const { action, mailboxId } = request.body;
+      const ids = [...new Set(request.body.ids)];
       if (mailboxId !== undefined && action !== "move") {
         throw new HttpError(400, "A folder is only valid for a move.");
       }
@@ -218,7 +226,11 @@ export async function messageRoutes(app: FastifyInstance): Promise<void> {
         try {
           return await downloadBlob(admin, accountId, blobId);
         } catch (error) {
-          if (error instanceof JmapHttpError && error.status === 404) {
+          // Stalwart answers 403 for a blob of another account: same as unknown.
+          if (
+            (error instanceof JmapHttpError && error.status === 404) ||
+            (error instanceof JmapAuthError && error.status === 403)
+          ) {
             throw new HttpError(404, "Not found.");
           }
           throw error;

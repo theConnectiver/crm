@@ -221,6 +221,15 @@ describe("message actions", () => {
     expect(after["a-m2"]).toEqual({});
   });
 
+  it("reports a repeated id once", async () => {
+    const { a, act } = await setup();
+    const res = await act(a.headers, "acc-a", {
+      ids: ["a-m1", "a-m1"],
+      action: "markRead",
+    });
+    expect(res.json()).toEqual({ updated: ["a-m1"], failed: [] });
+  });
+
   it("flags and unflags several messages at once", async () => {
     const { a, act, list } = await setup();
     await act(a.headers, "acc-a", { ids: ["a-m1", "a-m2"], action: "flag" });
@@ -466,6 +475,41 @@ describe("blob download", () => {
     const header = attachmentDisposition('a";b\r\n.pdf');
     expect(header).not.toMatch(/[\r\n]/);
     expect(header.startsWith("attachment;")).toBe(true);
+  });
+
+  it("escapes RFC 5987 reserved characters in filename*", () => {
+    const header = attachmentDisposition("it's (a)*.pdf");
+    expect(header).toContain("filename*=UTF-8''it%27s%20%28a%29%2A.pdf");
+  });
+
+  it("answers 404, not a service error, when Stalwart refuses a blob with 403", async () => {
+    const base = accounts();
+    base["acc-a"]!.blobs = {
+      f: { type: "text/plain", body: "x", status: 403 },
+    };
+    const server = await startFakeMailServer({ accounts: base });
+    const { app, db } = await makeBareApp(
+      { STALWART_INTERNAL_URL: server.origin, STALWART_ADMIN_KEY: server.key },
+      { requestsPerMinute: 10_000, authFailuresPerMinute: 10_000 },
+    );
+    current = { app, db, server };
+    db.prepare(
+      "insert into users (stalwart_account_id, email, role, created_at) values (?, ?, ?, 0)",
+    ).run("acc-a", "a@example.test", "user");
+    const headers = {
+      cookie: `${SESSION_COOKIE}=${app.sessions.create({ subject: "acc-a", email: "a@example.test" })}`,
+    };
+    await app.ready();
+    const res = await app.inject({
+      url: "/api/mail/accounts/acc-a/blobs/f",
+      headers,
+    });
+    expect(res.statusCode).toBe(404);
+    const next = await app.inject({
+      url: "/api/mail/accounts/acc-a/mailboxes",
+      headers,
+    });
+    expect(next.statusCode).toBe(200);
   });
 });
 

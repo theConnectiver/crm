@@ -13,7 +13,7 @@ type Email = Json & { id: string; mailboxIds: Record<string, boolean> };
 export type MailAccountSeed = {
   mailboxes: Mailbox[];
   emails: Email[];
-  blobs?: Record<string, { type: string; body: string }>;
+  blobs?: Record<string, { type: string; body: string; status?: number }>;
 };
 
 export const FAKE_MAIL_KEY = "mail-key-Pq4.v8_Wn2+secretvalue/Yy=";
@@ -407,6 +407,7 @@ export async function startFakeMailServer(
       if (req.method === "GET" && download) {
         const blob = accounts[download[1]!]?.blobs?.[download[2]!];
         if (!blob) return send(404, {});
+        if (blob.status) return send(blob.status, {});
         return send(200, blob.body, blob.type);
       }
       return send(404, {});
