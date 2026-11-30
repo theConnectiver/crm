@@ -52,7 +52,12 @@
         }
       }
     ],
-    "extraForbidden": ["build", "e2e"]
+    "extraForbidden": ["build", "e2e"],
+    "notes": [
+      "Light lane (lint, typecheck, unit projects, build, server tests) runs on CircleCI, scoped to the changed files; GitHub no longer runs it.",
+      "Heavy lane is .github/workflows/heavy.yml: workflow_dispatch only, input zone (docker, e2e, all), 30 minutes per job at most, never started by a hook or an agent on its own.",
+      "The e2e step stays outside validation.steps (see extraForbidden); the heavy lane and the feature-review hook are the only places the suite runs."
+    ]
   },
   "worktree": {
     "provision": "npm-link"
