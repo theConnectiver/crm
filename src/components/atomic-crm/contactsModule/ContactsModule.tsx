@@ -8,7 +8,7 @@ import {
   type Identifier,
 } from "ra-core";
 import type { FieldValues } from "react-hook-form";
-import { useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Link } from "react-router";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -17,7 +17,7 @@ import { OrganizationInput, OwnerInput } from "../ownership/OwnerInput";
 import { OwnershipLine } from "../ownership/OwnershipFilters";
 import type { Contact, Ownership } from "../types";
 
-type Card = Contact & Ownership;
+type ContactRecord = Contact & Ownership;
 
 const PAGE_SIZE = 50;
 
@@ -33,36 +33,61 @@ export const ContactsModule = () => {
   const translate = useTranslate();
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<Identifier | null>(null);
+  const searchId = useId();
   const q = search.trim();
-  const { data: contacts = [], isPending } = useGetList<Card>("contacts", {
-    pagination: { page: 1, perPage: PAGE_SIZE },
-    sort: { field: "last_name", order: "ASC" },
-    filter: q ? { q } : {},
-  });
+  const { data: contacts = [], isPending } = useGetList<ContactRecord>(
+    "contacts",
+    {
+      pagination: { page: 1, perPage: PAGE_SIZE },
+      sort: { field: "last_name", order: "ASC" },
+      filter: q ? { q } : {},
+    },
+  );
 
   return (
     <Card className="flex-row gap-0 p-0 overflow-hidden min-h-96">
-      <div className="w-80 shrink-0 border-r flex flex-col">
-        <div className="p-3 border-b">
+      <div className="w-80 shrink-0 border-r flex flex-col focus-within:ring-2 focus-within:ring-inset focus-within:ring-ring">
+        <div className="p-3 border-b flex flex-col gap-1">
+          <label htmlFor={searchId} className="text-sm font-medium">
+            {translate("crm.contacts_module.search")}
+          </label>
           <input
+            id={searchId}
             type="search"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            aria-label={translate("crm.contacts_module.search")}
-            placeholder={translate("crm.contacts_module.search")}
+            placeholder={translate("crm.contacts_module.search_hint")}
             className="w-full bg-transparent text-sm outline-none"
           />
+          <p
+            role="status"
+            aria-live="polite"
+            className="text-xs text-muted-foreground"
+          >
+            {isPending
+              ? ""
+              : contacts.length === 0
+                ? translate("crm.contacts_module.no_result")
+                : translate("crm.contacts_module.count", {
+                    smart_count: contacts.length,
+                  })}
+          </p>
         </div>
-        <ul className="overflow-y-auto">
+        <ul
+          aria-label={translate("crm.contacts_module.list")}
+          className="overflow-y-auto"
+        >
           {contacts.map((contact) => (
             <li key={contact.id}>
               <button
                 type="button"
                 onClick={() => setSelected(contact.id)}
                 aria-current={contact.id === selected ? "true" : undefined}
-                className="w-full text-left px-4 py-2 hover:bg-muted aria-[current=true]:bg-muted focus-visible:outline-none focus-visible:bg-muted"
+                className="relative w-full text-left px-4 py-2 hover:bg-muted/50 aria-[current=true]:bg-muted aria-[current=true]:[&_.name]:font-semibold outline-none before:absolute before:inset-y-0 before:left-0 before:w-1 focus-visible:before:bg-foreground focus-visible:[&_.name]:underline"
               >
-                <div className="text-sm font-medium">{fullName(contact)}</div>
+                <div className="name text-sm font-medium">
+                  {fullName(contact)}
+                </div>
                 <OwnershipLine
                   ownerEmail={contact.owner_email}
                   organizationName={contact.organization_name}
@@ -71,11 +96,6 @@ export const ContactsModule = () => {
               </button>
             </li>
           ))}
-          {!isPending && contacts.length === 0 && (
-            <li className="px-4 py-3 text-sm text-muted-foreground">
-              {translate("crm.contacts_module.no_result")}
-            </li>
-          )}
         </ul>
       </div>
       <div className="grow p-6">
@@ -94,11 +114,16 @@ export const ContactsModule = () => {
 const ContactCard = ({ id }: { id: Identifier }) => {
   const translate = useTranslate();
   const notify = useNotify();
-  const { data: contact } = useGetOne<Card>("contacts", { id });
+  const { data: contact } = useGetOne<ContactRecord>("contacts", { id });
   const [update, { isPending }] = useUpdate();
+  const heading = useRef<HTMLHeadingElement>(null);
+  const isLoaded = contact != null;
+  useEffect(() => {
+    if (isLoaded) heading.current?.focus();
+  }, [isLoaded]);
   if (!contact) return null;
 
-  const save = (values: Partial<Card>) =>
+  const save = (values: Partial<ContactRecord>) =>
     update(
       "contacts",
       {
@@ -120,7 +145,13 @@ const ContactCard = ({ id }: { id: Identifier }) => {
     <div className="flex flex-col gap-4">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h2 className="text-xl font-semibold">{fullName(contact)}</h2>
+          <h2
+            ref={heading}
+            tabIndex={-1}
+            className="text-xl font-semibold outline-none"
+          >
+            {fullName(contact)}
+          </h2>
           {contact.title && (
             <div className="text-sm text-muted-foreground">{contact.title}</div>
           )}
@@ -148,8 +179,10 @@ const ContactCard = ({ id }: { id: Identifier }) => {
       </dl>
       <Form
         record={contact}
-        onSubmit={(values: FieldValues) => void save(values as Partial<Card>)}
-        className="flex flex-col gap-3 max-w-md"
+        onSubmit={(values: FieldValues) =>
+          void save(values as Partial<ContactRecord>)
+        }
+        className="flex flex-col gap-3 max-w-md [&_[role=combobox]]:rounded-none [&_[role=combobox]]:border-0 [&_[role=combobox]]:border-b [&_[role=combobox]]:bg-transparent [&_[role=combobox]]:shadow-none [&_[role=combobox]]:ring-0 dark:[&_[role=combobox]]:bg-transparent focus-within:ring-2 focus-within:ring-ring"
       >
         <OrganizationInput />
         <OwnerInput />

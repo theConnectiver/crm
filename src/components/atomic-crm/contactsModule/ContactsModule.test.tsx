@@ -51,9 +51,9 @@ describe("Contacts module", () => {
 
     await page.getByRole("button", { name: /Ada Lovelace/ }).click();
 
-    await expect
-      .element(screen.getByRole("heading", { name: "Ada Lovelace" }))
-      .toBeVisible();
+    const heading = screen.getByRole("heading", { name: "Ada Lovelace" });
+    await expect.element(heading).toBeVisible();
+    await expect.element(heading).toHaveFocus();
     await expect
       .element(screen.getByText("ada@analytical.example"))
       .toBeVisible();
@@ -67,7 +67,7 @@ describe("Contacts module", () => {
     await expect.element(screen.getByText("Grace Hopper")).toBeVisible();
 
     await page
-      .getByRole("searchbox", { name: "Search by name or email" })
+      .getByRole("searchbox", { name: "Search for a contact" })
       .fill("hopper");
 
     await expect.element(screen.getByText("Grace Hopper")).toBeVisible();
@@ -79,8 +79,38 @@ describe("Contacts module", () => {
   it("says so when no contact matches", async () => {
     const screen = await render(<Module />);
     await page
-      .getByRole("searchbox", { name: "Search by name or email" })
+      .getByRole("searchbox", { name: "Search for a contact" })
       .fill("zzzz");
     await expect.element(screen.getByText("No contact found")).toBeVisible();
+  });
+
+  it("names the list and announces the result count politely", async () => {
+    const screen = await render(<Module />);
+    await expect
+      .element(screen.getByRole("list", { name: "Contacts" }))
+      .toBeVisible();
+    const status = screen.getByRole("status");
+    await expect.element(status).toHaveAttribute("aria-live", "polite");
+    await expect.element(status).toHaveTextContent("2 contacts found");
+  });
+
+  it("shows one focus outline on the list panel, carried by the container", async () => {
+    const screen = await render(<Module />);
+    const search = screen.getByRole("searchbox", {
+      name: "Search for a contact",
+    });
+    await expect.element(search).toBeVisible();
+    const row = screen.getByRole("button", { name: /Ada Lovelace/ });
+    await expect.element(row).toBeVisible();
+    const panel = search.element().closest("div.w-80") as HTMLElement;
+    expect(getComputedStyle(panel).boxShadow).toBe("none");
+
+    (search.element() as HTMLInputElement).focus();
+    expect(getComputedStyle(panel).boxShadow).not.toBe("none");
+    expect(getComputedStyle(search.element()).outlineStyle).toBe("none");
+
+    (row.element() as HTMLElement).focus();
+    expect(getComputedStyle(panel).boxShadow).not.toBe("none");
+    expect(getComputedStyle(row.element()).boxShadow).toBe("none");
   });
 });

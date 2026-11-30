@@ -372,7 +372,10 @@ export const englishCrmMessages = {
   crm: {
     contacts_module: {
       nav: "Address book",
-      search: "Search by name or email",
+      search: "Search for a contact",
+      search_hint: "Name or email",
+      list: "Contacts",
+      count: "%{smart_count} contact found |||| %{smart_count} contacts found",
       no_result: "No contact found",
       pick: "Pick a contact from the list.",
       open_in_crm: "Open the CRM record",

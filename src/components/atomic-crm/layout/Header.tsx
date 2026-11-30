@@ -1,6 +1,6 @@
 import { FileText, Import, Settings, User, Users } from "lucide-react";
 import { CanAccess, useTranslate, useUserMenu } from "ra-core";
-import { ContactsModulePage } from "../contactsModule/ContactsModulePage";
+import { CONTACTS_MODULE_PATH } from "../contactsModule/route";
 import { Link, matchPath, useLocation } from "react-router";
 import { RefreshButton } from "@/components/admin/refresh-button";
 import { ThemeModeToggle } from "@/components/admin/theme-mode-toggle";
@@ -68,8 +68,8 @@ const Header = () => {
                   />
                   <NavigationTab
                     label={translate("crm.contacts_module.nav")}
-                    to={ContactsModulePage.path}
-                    isActive={currentPath === ContactsModulePage.path}
+                    to={CONTACTS_MODULE_PATH}
+                    isActive={currentPath === CONTACTS_MODULE_PATH}
                   />
                   <NavigationTab
                     label={translate("resources.companies.name", {

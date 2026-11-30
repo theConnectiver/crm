@@ -239,6 +239,43 @@ describe("authorization matrix: contacts module (CT1)", () => {
     }
   });
 
+  it("answers 404 for a contact id that does not exist", async () => {
+    const { app, a } = await setup();
+    const read = await app.inject({
+      url: "/api/contacts/999",
+      headers: a.headers,
+    });
+    expect(read.statusCode).toBe(404);
+    const edit = await app.inject({
+      method: "PATCH",
+      url: "/api/contacts/999",
+      headers: { ...a.headers, ...sameOrigin },
+      payload: { owner_id: null },
+    });
+    expect(edit.statusCode).toBe(404);
+  });
+
+  it("refuses to PATCH a field that is not editable (first_name)", async () => {
+    const { app, a } = await setup();
+    current!.db
+      .prepare(
+        "insert into contact_refs (id, stalwart_id, first_name) values (1, 'c1', 'Ada')",
+      )
+      .run();
+    const edit = await app.inject({
+      method: "PATCH",
+      url: "/api/contacts/1",
+      headers: { ...a.headers, ...sameOrigin },
+      payload: { first_name: "Grace" },
+    });
+    expect(edit.statusCode).toBe(405);
+    const read = await app.inject({
+      url: "/api/contacts/1",
+      headers: a.headers,
+    });
+    expect(read.json()).toMatchObject({ first_name: "Ada" });
+  });
+
   it("describes the contacts routes in OpenAPI", async () => {
     const { app, a } = await setup();
     const doc = (

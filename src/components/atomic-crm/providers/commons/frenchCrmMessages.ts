@@ -377,7 +377,10 @@ export const frenchCrmMessages = {
   crm: {
     contacts_module: {
       nav: "Carnet",
-      search: "Rechercher par nom ou e-mail",
+      search: "Rechercher un contact",
+      search_hint: "Nom ou e-mail",
+      list: "Contacts",
+      count: "%{smart_count} contact trouvé |||| %{smart_count} contacts trouvés",
       no_result: "Aucun contact trouvé",
       pick: "Choisissez un contact dans la liste.",
       open_in_crm: "Ouvrir la fiche CRM",
