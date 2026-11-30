@@ -370,6 +370,16 @@ export const englishCrmMessages = {
     },
   },
   crm: {
+    ownership: {
+      owner: "Owner",
+      organization: "Organization",
+      drafts: "Drafts (no organization)",
+      draft: "Draft, no organization",
+      owned_by: "Owner: %{owner}",
+      create_item: "Create organization %{item}",
+      create_label: "Type the organization name",
+      create_error: "Could not create the organization",
+    },
     action: {
       reset_password: "Reset Password",
     },

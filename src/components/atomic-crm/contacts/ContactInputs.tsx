@@ -21,6 +21,7 @@ import { SimpleFormIterator } from "@/components/admin/simple-form-iterator";
 import { isLinkedinUrl } from "../misc/isLinkedInUrl";
 import { StatusSelector } from "../notes";
 import type { Sale, Contact } from "../types";
+import { OrganizationInput, OwnerInput } from "../ownership/OwnerInput";
 import { Avatar } from "./Avatar";
 import { AutocompleteCompanyInput } from "../companies/AutocompleteCompanyInput.tsx";
 import {
@@ -89,6 +90,7 @@ const ContactPositionInputs = () => {
       <ReferenceInput source="company_id" reference="companies" perPage={10}>
         <AutocompleteCompanyInput label="resources.contacts.fields.company_id" />
       </ReferenceInput>
+      <OrganizationInput />
     </div>
   );
 };
@@ -213,6 +215,7 @@ const ContactMiscInputs = () => {
       </h6>
       <TextInput source="background" multiline helperText={false} />
       <BooleanInput source="has_newsletter" helperText={false} />
+      <OwnerInput />
       <ReferenceInput
         reference="sales"
         source="sales_id"

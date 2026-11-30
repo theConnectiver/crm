@@ -74,6 +74,16 @@ export type Company = {
   nb_deals?: number;
 } & Pick<RaRecord, "id">;
 
+/** Ownership columns the API adds to contacts, companies and their summaries (P1). */
+export type Ownership = {
+  owner_id?: Identifier | null;
+  organization_id?: Identifier | null;
+  owner_email?: string | null;
+  organization_name?: string | null;
+  /** 1 when a contact has no organization: shown, flagged, never blocked. */
+  is_draft?: number;
+};
+
 export type EmailAndType = {
   email: string;
   type: "Work" | "Home" | "Other";
@@ -128,6 +138,8 @@ export type Deal = {
   expected_closing_date: string | null;
   sales_id: Identifier;
   index: number;
+  owner_id?: Identifier | null;
+  organization_id?: Identifier | null;
 } & Pick<RaRecord, "id">;
 
 export type DealNote = {

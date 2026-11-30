@@ -47,6 +47,28 @@ const DealList = () => {
         placeholder={translate("resources.deals.fields.company_id")}
       />
     </ReferenceInput>,
+    <ReferenceInput
+      source="owner_id"
+      reference="users"
+      sort={{ field: "email", order: "ASC" }}
+      perPage={100}
+    >
+      <AutocompleteInput
+        label={false}
+        optionText="email"
+        placeholder={translate("crm.ownership.owner")}
+      />
+    </ReferenceInput>,
+    <ReferenceInput
+      source="organization_id"
+      reference="organizations"
+      sort={{ field: "name", order: "ASC" }}
+    >
+      <AutocompleteInput
+        label={false}
+        placeholder={translate("crm.ownership.organization")}
+      />
+    </ReferenceInput>,
     <WrapperField
       source="categories@ov"
       label="resources.deals.fields.categories"

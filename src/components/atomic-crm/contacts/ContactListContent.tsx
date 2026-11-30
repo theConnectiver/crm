@@ -19,7 +19,8 @@ import { RotateCcw } from "lucide-react";
 
 import { Status } from "../misc/Status";
 import { formatRelativeDate } from "../misc/RelativeDate";
-import type { Contact } from "../types";
+import type { Contact, Ownership } from "../types";
+import { OwnershipLine } from "../ownership/OwnershipFilters";
 import { Avatar } from "./Avatar";
 import { TagsList } from "./TagsList";
 
@@ -156,6 +157,11 @@ const ContactItemContent = ({
               <TagsList />
             </div>
           ) : null}
+          <OwnershipLine
+            ownerEmail={(contact as Ownership).owner_email}
+            organizationName={(contact as Ownership).organization_name}
+            isDraft={(contact as Ownership).is_draft === 1}
+          />
         </div>
         {contact.last_seen && (
           <div className="text-right ml-4">

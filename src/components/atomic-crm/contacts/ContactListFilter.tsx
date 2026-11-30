@@ -15,6 +15,7 @@ import { useConfigurationContext } from "../root/ConfigurationContext";
 import { ResponsiveFilters } from "../misc/ResponsiveFilters";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { ActiveFilterButton } from "../misc/ActiveFilterButton";
+import { OrganizationFilter, OwnerFilter } from "../ownership/OwnershipFilters";
 import { AccountManagerFilter } from "../sales/AccountManagerInput";
 
 export const ContactListFilter = () => {
@@ -159,6 +160,8 @@ export const ContactListFilter = () => {
           size={isMobile ? "lg" : undefined}
         />
       </FilterCategory>
+      <OwnerFilter />
+      <OrganizationFilter drafts />
     </ResponsiveFilters>
   );
 };

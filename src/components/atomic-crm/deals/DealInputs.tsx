@@ -12,6 +12,7 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { useConfigurationContext } from "../root/ConfigurationContext";
 import { AutocompleteCompanyInput } from "../companies/AutocompleteCompanyInput.tsx";
 import { AutocompleteContactInput } from "../contacts/AutocompleteContactInput.tsx";
+import { OrganizationInput, OwnerInput } from "../ownership/OwnerInput";
 import { validateClosingDate } from "./dealUtils";
 
 export const DealInputs = () => {
@@ -87,6 +88,8 @@ const DealMiscInputs = () => {
         source="expected_closing_date"
         helperText={false}
       />
+      <OrganizationInput />
+      <OwnerInput />
       <SelectInput
         source="stage"
         choices={dealStages}
