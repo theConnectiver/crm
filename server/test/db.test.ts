@@ -1,4 +1,4 @@
-import { mkdirSync, readdirSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { defaultMigrationsDir, migrate } from "../src/db/migrate.ts";
@@ -104,6 +104,31 @@ describe("database", () => {
         )
         .run(),
     ).toThrow(/CHECK/);
+  });
+
+  it("purges the sessions that have no CRM user and keeps the others", () => {
+    freshDb();
+    const dir = join(tempDir(), "m");
+    mkdirSync(dir);
+    const all = readdirSync(defaultMigrationsDir).sort();
+    const purge = all.find((f) => f.includes("purge_sessions_without_user"))!;
+    for (const f of all.filter((f) => f !== purge)) {
+      copyFileSync(join(defaultMigrationsDir, f), join(dir, f));
+    }
+    migrate(db, dir);
+    db.prepare(
+      "insert into users (stalwart_account_id, email, role, created_at) values ('acc-a', 'a@example.test', 'user', 0)",
+    ).run();
+    const session = db.prepare(
+      "insert into sessions (id_hash, subject, email, created_at, last_seen_at) values (?, ?, ?, 0, 0)",
+    );
+    session.run("h1", "acc-a", "a@example.test");
+    session.run("h2", "old-oidc-sub", "old@example.test");
+    copyFileSync(join(defaultMigrationsDir, purge), join(dir, purge));
+    migrate(db, dir);
+    expect(db.prepare("select id_hash from sessions").all()).toEqual([
+      { id_hash: "h1" },
+    ]);
   });
 
   it("refuses to start when an applied migration file was edited", () => {

@@ -17,6 +17,16 @@ const ALGORITHMS = {
   ed25519: "Dkim1Ed25519Sha256",
 } as const satisfies Record<string, DkimSignatureType>;
 
+/** Properties read from Stalwart: everything the view needs, never `privateKey`. */
+const DKIM_PROPERTIES = [
+  "@type",
+  "domainId",
+  "selector",
+  "stage",
+  "createdAt",
+  "publicKey",
+];
+
 const KEY_TYPE: Partial<Record<DkimSignatureType, "rsa" | "ed25519">> = {
   Dkim1RsaSha256: "rsa",
   Dkim1Ed25519Sha256: "ed25519",
@@ -120,9 +130,15 @@ export async function dkimRoutes(
     const admin = adminClient(request);
     const { list } = await viaStalwart(async () => {
       const { ids } = await admin.query("x:DkimSignature");
-      return admin.get("x:DkimSignature", ids);
+      return admin.get("x:DkimSignature", ids, {
+        properties: DKIM_PROPERTIES,
+      });
     });
-    return list.filter((k) => k.domainId === domainId);
+    // `properties` leaves out the private key, so the objects are partial; the
+    // properties read are all the view uses.
+    return (list as WithId<DkimSignature>[]).filter(
+      (k) => k.domainId === domainId,
+    );
   };
 
   const loadKey = async (

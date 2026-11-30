@@ -243,8 +243,25 @@ export default tseslint.config(
     },
   },
   {
+    // Tests may build Actors (test/actor-factory.ts) but never use
+    // authorizeOperator, which is reserved to book-cli.ts.
     files: ["server/test/**/*.ts"],
-    rules: { "no-restricted-imports": "off", "no-restricted-syntax": "off" },
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              regex: "(^|/)auth/guard(\\.[cm]?[jt]s)?$",
+              importNames: ["authorizeOperator"],
+              message:
+                "authorizeOperator is only importable from server/src/stalwart/book-cli.ts; tests use makeTestActor (test/actor-factory.ts).",
+            },
+          ],
+        },
+      ],
+      "no-restricted-syntax": "off",
+    },
   },
   {
     // Node scripts and Claude Code hooks. TypeScript files rely on the

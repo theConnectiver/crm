@@ -75,6 +75,10 @@ export async function startTestServer(
         email: "admin@cosmohpi.com",
       },
     ) {
+      // A session is only valid for a CRM user row (guard.ts): a finished login always has one.
+      db.prepare(
+        "insert or ignore into users (stalwart_account_id, email, role, created_at) values (?, ?, 'user', 0)",
+      ).run(`acc-${who.email}`, who.email);
       const token = app.sessions.create(who);
       cookie = `${SESSION_COOKIE}=${token}`;
     },

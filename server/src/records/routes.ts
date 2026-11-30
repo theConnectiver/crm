@@ -1,4 +1,3 @@
-import { HttpError } from "../errors.ts";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { applyPolicy } from "../auth/policy.ts";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
@@ -96,13 +95,6 @@ function contactDeps(
   actor: string | null,
 ): WriteDeps {
   const who = request.actor;
-  // A session whose account has no CRM user row may not write contacts.
-  if (
-    request.principal?.kind === "session" &&
-    currentUserId(db, request) === null
-  ) {
-    throw new HttpError(403, "This account is not a CRM user.");
-  }
   return { db, actor, admin: () => (who ? stalwartAs(who) : null) };
 }
 

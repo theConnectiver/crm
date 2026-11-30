@@ -14,11 +14,14 @@ afterEach(async () => {
   closers = [];
 });
 
+let lastDb: Db;
+
 async function boot(
   env: Record<string, string>,
   rateLimits?: Partial<RateLimitSettings>,
 ) {
   const made = await makeBareApp(env, rateLimits);
+  lastDb = made.db;
   closers.push(
     () => made.app.close(),
     () => made.db.close(),
@@ -91,6 +94,11 @@ describe("bad-credential limiter behind a proxy", () => {
     const otherAddress = await get(app, "2.2.2.2", "/api/companies", bad);
     expect(otherAddress.statusCode).toBe(401);
 
+    lastDb
+      .prepare(
+        "insert or ignore into users (stalwart_account_id, email, role, created_at) values ('admin-sub-1', 'a@b.c', 'user', 0)",
+      )
+      .run();
     const cookie = `__Host-crm_session=${app.sessions.create({ subject: "admin-sub-1", email: "a@b.c" })}`;
     const session = await get(app, "3.3.3.3", "/api/companies", { cookie });
     expect(session.statusCode).toBe(200);

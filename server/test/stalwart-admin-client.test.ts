@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { authorizeOperator } from "../src/auth/guard.ts";
+import { makeTestActor } from "./actor-factory.ts";
 import {
   initStalwartAdmin,
   JmapSetError,
@@ -23,7 +23,7 @@ import {
   queuedMessageFixture,
 } from "./fixtures/stalwart-admin/objects.ts";
 
-const actor = authorizeOperator();
+const actor = makeTestActor();
 
 let server: FakeAdminServer | undefined;
 afterEach(async () => {
@@ -277,6 +277,9 @@ describe("administration error envelope", () => {
 
     expect(auth.error).toMatchObject({ code: "key_refused", httpStatus: 503 });
     expect(latched.error.code).toBe("key_refused");
+    // HTTP clients get a generic message, never the detail kept in the logs.
+    expect(auth.error.message).toBe("Mail server unavailable");
+    expect(latched.error.message).toBe("Mail server unavailable");
     expect(
       toAdminErrorEnvelope(
         new JmapSetError([
