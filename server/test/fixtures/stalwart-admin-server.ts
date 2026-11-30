@@ -60,11 +60,15 @@ export async function startFakeAdminServer(
   const faults: number[] = [];
   const destroyFaults: number[] = [];
 
-  const collection = (name: string) => {
-    let c = store.get(name);
-    if (!c) store.set(name, (c = new Map()));
+  // App passwords belong to one account: one collection per account id.
+  const collection = (name: string, accountId?: unknown) => {
+    const key =
+      name === "x:AppPassword" ? `${name}@${String(accountId)}` : name;
+    let c = store.get(key);
+    if (!c) store.set(key, (c = new Map()));
     return c;
   };
+  let secrets = 0;
 
   // What the server fills in on a create, as far as the CRM reads it. A DKIM
   // key pair is "generated": the public key is derived from the selector.
@@ -104,7 +108,7 @@ export async function startFakeAdminServer(
 
   function call(method: string, args: Record<string, unknown>) {
     const [name, op] = method.split("/") as [string, string];
-    const objects = collection(name);
+    const objects = collection(name, args.accountId);
     if (op === "get") {
       const ids = args.ids as string[] | null;
       const wanted = ids ?? [...objects.keys()];
@@ -165,6 +169,14 @@ export async function startFakeAdminServer(
           continue;
         }
         const id = `n${nextId++}`;
+        if (name === "x:AppPassword") {
+          // The server makes the secret and shows it in this answer only.
+          const secret = `app-secret-${(secrets += 1)}-Zk3pQ9vLm2`;
+          const createdAt = "2026-11-30T10:00:00Z";
+          objects.set(id, { ...value, id, secret, createdAt, expiresAt: null });
+          created[cid] = { id, secret, createdAt };
+          continue;
+        }
         objects.set(id, { ...defaultsFor(name, id, value), ...value, id });
         created[cid] = { id };
       }
@@ -271,6 +283,15 @@ export async function startFakeAdminServer(
     requests,
     get authFailures() {
       return authFailures;
+    },
+    /**
+     * What a DAV, IMAP or SMTP login with an app password would decide:
+     * true while the account still holds that secret, false once revoked.
+     */
+    appPasswordAccepted(accountId: string, secret: string) {
+      return [...collection("x:AppPassword", accountId).values()].some(
+        (row) => row.secret === secret,
+      );
     },
     /** Answer the next requests with these HTTP statuses. */
     fail(...statuses: number[]) {
