@@ -63,12 +63,13 @@ export default tseslint.config(
           patterns: [
             {
               regex: "(^|/)auth/actor(\\.[cm]?[jt]s)?$",
-              message: "auth/actor is only importable from server/src/auth/.",
+              message:
+                "auth/actor is only importable from server/src/auth/ and server/src/stalwart/admin/.",
             },
             {
               regex: "(^|/)admin/key(\\.[cm]?[jt]s)?$",
               message:
-                "stalwart/admin/key is only importable from server/src/stalwart/admin/.",
+                "stalwart/admin/key is only importable from server/src/stalwart/admin/ and config.ts.",
             },
           ],
         },
@@ -91,14 +92,60 @@ export default tseslint.config(
     },
   },
   {
-    // Allowed importers: the owning folders, config.ts (boxes the key at load),
-    // admin/index.ts (checks minted actors) and tests.
-    files: [
-      "server/src/auth/**/*.ts",
-      "server/src/stalwart/admin/**/*.ts",
-      "server/src/config.ts",
-      "server/test/**/*.ts",
-    ],
+    // server/src: inline config comments cannot switch the rules above off.
+    // Only server/src/auth/routes.ts uses one (an unused-vars disable), and it
+    // is not a rule this section depends on, so it is excluded.
+    files: ["server/src/**/*.ts"],
+    ignores: ["server/src/auth/routes.ts"],
+    linterOptions: { noInlineConfig: true },
+  },
+  {
+    // auth/**: may import actor, never the key box.
+    files: ["server/src/auth/**/*.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              regex: "(^|/)admin/key(\\.[cm]?[jt]s)?$",
+              message: "server/src/auth/ cannot import the admin key box.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    // stalwart/admin/**: owns the key box and checks minted actors.
+    files: ["server/src/stalwart/admin/**/*.ts"],
+    rules: { "no-restricted-imports": "off" },
+  },
+  {
+    // config.ts: boxes and redacts the key, never unwraps it, never sees actors.
+    files: ["server/src/config.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              regex: "(^|/)auth/actor(\\.[cm]?[jt]s)?$",
+              message: "config.ts cannot import auth/actor.",
+            },
+            {
+              regex: "(^|/)admin/key(\\.[cm]?[jt]s)?$",
+              allowImportNames: ["AdminKey", "redactAdminKey"],
+              message:
+                "config.ts may import only AdminKey and redactAdminKey from the key box.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ["server/test/**/*.ts"],
     rules: { "no-restricted-imports": "off", "no-restricted-syntax": "off" },
   },
   {

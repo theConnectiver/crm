@@ -74,35 +74,80 @@ describe("no export gives access to the administration key (import test)", () =>
     const eslint = new ESLint({ cwd: join(import.meta.dirname, "..", "..") });
     const lint = async (code: string, file = "server/src/records/probe.ts") => {
       const [result] = await eslint.lintText(code, { filePath: file });
-      return result!.messages.filter((m) => m.severity === 2).length;
+      return result!.messages
+        .filter((m) => m.severity === 2)
+        .map((m) => m.ruleId);
     };
-    const bypasses = [
-      'import { mintActor } from "../auth/actor";', // no extension
-      'import { mintActor } from "../auth/actor.js";', // .js extension
-      'import { mintActor } from "../auth/actor.ts";',
-      'export { mintActor } from "../auth/actor.ts";', // re-export
-      'export * from "../stalwart/admin/key";',
-      // namespace import read through a computed key
-      'import * as k from "../stalwart/admin/key.js"; console.error(k["unwrap" + "AdminKey"]);',
-      'const k = await import("../stalwart/admin/key.ts"); console.error(k);',
-      'const k = await import("../stalwart/admin/" + name); console.error(k);',
+    const imports = "no-restricted-imports";
+    const syntax = "no-restricted-syntax";
+    const cases: [string, string | undefined, string][] = [
+      ['import { mintActor } from "../auth/actor";', undefined, imports],
+      ['import { mintActor } from "../auth/actor.js";', undefined, imports],
+      ['import { mintActor } from "../auth/actor.ts";', undefined, imports],
+      ['export { mintActor } from "../auth/actor.ts";', undefined, imports],
+      ['export * from "../stalwart/admin/key";', undefined, imports],
+      [
+        'import * as k from "../stalwart/admin/key.js"; console.error(k["unwrap" + "AdminKey"]);',
+        undefined,
+        imports,
+      ],
+      [
+        'const k = await import("../stalwart/admin/key.ts"); console.error(k);',
+        undefined,
+        syntax,
+      ],
+      [
+        'const k = await import("../stalwart/admin/" + name); console.error(k);',
+        undefined,
+        syntax,
+      ],
+      // auth cannot import the key box
+      [
+        'import { AdminKey } from "../stalwart/admin/key.ts"; console.error(AdminKey);',
+        "server/src/auth/probe.ts",
+        imports,
+      ],
+      // config cannot import actor, nor unwrap the key
+      [
+        'import { mintActor } from "./auth/actor.ts"; console.error(mintActor);',
+        "server/src/config.ts",
+        imports,
+      ],
+      [
+        'import { unwrapAdminKey } from "./stalwart/admin/key.ts"; console.error(unwrapAdminKey);',
+        "server/src/config.ts",
+        imports,
+      ],
     ];
-    for (const code of bypasses) {
-      expect(await lint(code), code).toBeGreaterThan(0);
+    for (const [code, file, ruleId] of cases) {
+      const ids = await lint(code, file);
+      expect(ids, code).toContain(ruleId);
     }
+    // An inline disable comment has no effect in server/src.
+    expect(
+      await lint(
+        '// eslint-disable-next-line no-restricted-imports\nimport { mintActor } from "../auth/actor.ts"; console.error(mintActor);',
+      ),
+    ).toContain(imports);
     // The owning folders may import them.
     expect(
       await lint(
         'import { AdminKey } from "./key.ts"; console.error(AdminKey);',
         "server/src/stalwart/admin/probe.ts",
       ),
-    ).toBe(0);
+    ).toEqual([]);
     expect(
       await lint(
         'import { mintActor } from "./actor.ts"; console.error(mintActor);',
         "server/src/auth/probe.ts",
       ),
-    ).toBe(0);
+    ).toEqual([]);
+    expect(
+      await lint(
+        'import { AdminKey, redactAdminKey } from "./stalwart/admin/key.ts"; console.error(AdminKey, redactAdminKey);',
+        "server/src/config.ts",
+      ),
+    ).toEqual([]);
   });
 
   it("only config.ts reads the key variable", () => {
