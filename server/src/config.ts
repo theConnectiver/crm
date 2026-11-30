@@ -78,6 +78,16 @@ const envSchema = z
       .optional(),
     // Public host names the internal URL may use (default: none).
     STALWART_INTERNAL_ALLOW_PUBLIC_HOSTS: hostList.default(() => []),
+    // Server-side login (R1). The super admin comes from configuration.
+    SUPER_ADMIN_EMAIL: z.string().min(3).default("admin@cosmohpi.com"),
+    SUPER_ADMIN_ACCOUNT_ID: z.string().min(1).default("g"),
+    // OAuth client registered at Stalwart for the login check (never followed).
+    STALWART_LOGIN_CLIENT_ID: z.string().min(1).default("crm-login"),
+    STALWART_LOGIN_REDIRECT_URI: z
+      .url()
+      .default("http://127.0.0.1:9/crm-login"),
+    // Cap on failed sign-ins sent to Stalwart per sliding 24 h (it bans at 100).
+    STALWART_AUTH_FAILURE_CAP: z.coerce.number().int().min(1).default(40),
     OIDC_CLIENT_SECRET: z.string().min(1).optional(),
     EGRESS_ALLOWED_HOSTS: hostList.default(() => ["mail.cosmohpi.com"]),
     OIDC_ISSUER: z.url().default("https://mail.cosmohpi.com"),
@@ -192,6 +202,13 @@ export type Config = {
     mask: (text: string) => string;
     allowedPublicHosts: string[];
   };
+  login: {
+    superAdminEmail: string;
+    superAdminAccountId: string;
+    clientId: string;
+    redirectUri: string;
+    failureCap: number;
+  };
   oidcClientSecret?: string;
   egressAllowedHosts: string[];
   oidc: {
@@ -269,6 +286,13 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
           allowedPublicHosts: e.STALWART_INTERNAL_ALLOW_PUBLIC_HOSTS,
         }
       : undefined,
+    login: {
+      superAdminEmail: e.SUPER_ADMIN_EMAIL.toLowerCase(),
+      superAdminAccountId: e.SUPER_ADMIN_ACCOUNT_ID,
+      clientId: e.STALWART_LOGIN_CLIENT_ID,
+      redirectUri: e.STALWART_LOGIN_REDIRECT_URI,
+      failureCap: e.STALWART_AUTH_FAILURE_CAP,
+    },
     oidcClientSecret: e.OIDC_CLIENT_SECRET,
     egressAllowedHosts: e.EGRESS_ALLOWED_HOSTS,
     oidc: {

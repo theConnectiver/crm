@@ -71,10 +71,16 @@ export function createSessionStore(opts: {
       return { nonce: row.nonce, codeVerifier: row.code_verifier };
     },
 
-    create(identity: Session): string {
+    /** `onePerUser`: signing in again ends the user's previous session. */
+    create(identity: Session, options: { onePerUser?: boolean } = {}): string {
       db.prepare(
         "delete from sessions where last_seen_at < ? or created_at < ?",
       ).run(now() - idleMs, now() - maxMs);
+      if (options.onePerUser) {
+        db.prepare("delete from sessions where subject = ?").run(
+          identity.subject,
+        );
+      }
       const token = randomToken();
       db.prepare(
         "insert into sessions (id_hash, subject, email, created_at, last_seen_at) values (?, ?, ?, ?, ?)",

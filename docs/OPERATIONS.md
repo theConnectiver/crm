@@ -54,6 +54,10 @@ Names are read by `server/src/config.ts`. Secrets are set only in Dokploy.
 | `OIDC_ADMIN_EMAIL` | no | no | Default `admin@cosmohpi.com`, compared case-insensitively when the provider sends an email |
 | `STALWART_INTERNAL_URL` | no (required once the Stalwart client ships) | no | Internal base URL of Stalwart on the external network, for example `http://172.30.251.10:8080`. Never the public URL |
 | `STALWART_ADMIN_KEY` | no (required once the Stalwart client ships) | yes | Administration API key of Stalwart, restricted to `172.30.251.0/24`. Held in Dokploy only (see below) |
+| `SUPER_ADMIN_EMAIL` | no | no | Email of the super admin, `admin@cosmohpi.com` by default. Set in the `users` table at the first successful login of any user (any other holder of the role loses it) |
+| `SUPER_ADMIN_ACCOUNT_ID` | no | no | Stalwart account id stored for the super admin when its row is created (`g` by default) |
+| `STALWART_LOGIN_CLIENT_ID`, `STALWART_LOGIN_REDIRECT_URI` | no | no | OAuth client registered at Stalwart for the login check (`crm-login`, `http://127.0.0.1:9/crm-login`). The redirect is never followed |
+| `STALWART_AUTH_FAILURE_CAP` | no | no | Failed sign-ins the CRM may send to Stalwart per sliding 24 h (40; Stalwart bans at 100) |
 | `STALWART_NETWORK` | no | no | Name of the external Docker network that joins the CRM to Stalwart (default `compose-program-online-driver-noyjjt_stal-net`) |
 | `STALWART_URL`, `EGRESS_ALLOWED_HOSTS` | no | no | Stalwart base URL and the only hosts the server may call |
 | `SESSION_IDLE_MINUTES`, `SESSION_MAX_HOURS` | no | no | Session limits (30 and 12) |
@@ -272,3 +276,55 @@ How to lift it:
 
 The owner decides the permanent ban setting (a finite `authBanPeriod`, a higher
 `authBanRate`). Until then, this procedure is the only way out.
+
+### Login check and its failure budget (R1)
+
+`POST /api/auth/login` (email, password, `totp` when asked) checks the credentials
+with `POST /api/auth` on `STALWART_INTERNAL_URL`, then opens a CRM session for the
+matching row of the `users` table. The old OIDC login (`/auth/login`,
+`/auth/callback`) stays until parcel R2 removes it. The endpoint is the one
+Stalwart's own sign-in page uses, not a documented API; the checks were made on
+Stalwart 1.2.1 (V1).
+
+Operator tasks:
+
+1. Register an OAuth client at Stalwart (`x:OAuthClient`) with the client id and
+   redirect URI above. The CRM sends them with a PKCE challenge, `state` and
+   `nonce`; it never follows the redirect or redeems the code.
+2. Accounts must exist as `users` rows (the Administration module creates them).
+   A valid Stalwart account without a row is refused 401, and nothing is created.
+
+Guards against the Stalwart ban:
+
+- 10 attempts per account and per address in 15 minutes; the 11th gets 429.
+- A CRM-wide cap of `STALWART_AUTH_FAILURE_CAP` failures in 24 h, kept in SQLite
+  (`stalwart_auth_attempts`) so a restart does not reset it. Above it, login
+  answers 503 without calling Stalwart, and the log shows
+  `stalwart_auth_budget_exhausted`. An unknown account counts as a failure.
+- At startup the CRM sends one wrong password for a random account; if Stalwart
+  does not answer `failure`, the endpoint has changed: login answers 503 and the log
+  shows `stalwart_login_canary_failed`. The canary counts as one failure. It runs at
+  most once every 6 hours (time kept in `stalwart_login_canary`); a start inside that
+  window reuses the last known result, so a restart loop does not spend the budget.
+- A budget slot is given back only when nothing was sent to Stalwart (connection
+  refused, DNS). A timeout, a status other than 200, an unreadable body or a
+  connection cut after the send keeps it, because Stalwart may have counted a failure.
+
+Residual risk: an anonymous client can exhaust the 40-failure budget with different
+accounts and block all logins for 24 h; accepted trade-off against the permanent
+Stalwart ban.
+
+Alert: raise an alert on the log line `stalwart_auth_budget_exhausted` (level error,
+fields `used` and `cap`); it means logins are refused with 503.
+
+Resetting the budget to zero (only after checking Stalwart is not close to its own
+100-failure ban, and that the burst is over):
+
+```sh
+sqlite3 "$DATABASE_PATH" "delete from stalwart_auth_attempts;"
+```
+
+No restart is needed: the count is read from the table on every attempt. To also
+force a new canary at the next start: `delete from stalwart_login_canary;`.
+- Stalwart does not refuse a TOTP code used twice: the rate limit is the only
+  protection against replay.
