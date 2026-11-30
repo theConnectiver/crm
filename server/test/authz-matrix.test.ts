@@ -4,7 +4,9 @@ import { ALLOWLIST } from "../src/auth/allowlist.ts";
 import { SESSION_COOKIE } from "../src/auth/session.ts";
 import type { Db } from "../src/db/open.ts";
 import { makeCalendarApp } from "./calendar-helpers.ts";
+import { makeContactsApp } from "./contacts-helpers.ts";
 import { makeBareApp } from "./helpers.ts";
+import { startFakeMailServer } from "./fixtures/jmap-mail-server.ts";
 import { makePhonesApp } from "./phones-helpers.ts";
 import {
   startFakeAdminServer,
@@ -296,7 +298,7 @@ describe("authorization matrix: contacts module (CT1)", () => {
     expect(edit.statusCode).toBe(404);
   });
 
-  it("refuses to PATCH a field that is not editable (first_name)", async () => {
+  it("holds a card field (first_name) while the shared book is not ready: 503, card unchanged", async () => {
     const { app, a } = await setup();
     current!.db
       .prepare(
@@ -309,7 +311,7 @@ describe("authorization matrix: contacts module (CT1)", () => {
       headers: { ...a.headers, ...sameOrigin },
       payload: { first_name: "Grace" },
     });
-    expect(edit.statusCode).toBe(405);
+    expect(edit.statusCode).toBe(503);
     const read = await app.inject({
       url: "/api/contacts/1",
       headers: a.headers,
@@ -324,6 +326,98 @@ describe("authorization matrix: contacts module (CT1)", () => {
     ).json();
     expect(doc.paths["/api/{entity}"].get).toBeDefined();
     expect(doc.paths["/api/{entity}/{id}"].patch).toBeDefined();
+  });
+});
+
+describe("authorization matrix: contact writes (C3)", () => {
+  // One shared address book (ADR-012, PRD D4, D5): any signed-in user, and the
+  // super-admin, create, edit and delete the same cards. No session is 401.
+  let ct: Awaited<ReturnType<typeof makeContactsApp>> | undefined;
+  afterEach(async () => {
+    await ct?.close();
+    ct = undefined;
+  });
+  const sameOrigin = {
+    origin: "http://localhost:80",
+    "sec-fetch-site": "same-origin",
+  };
+
+  it("answers 401 without a session on create, update and delete", async () => {
+    ct = await makeContactsApp();
+    const { app, seedContact, server } = ct;
+    const { id } = seedContact("Ada", "Lovelace", "ada@x.example");
+    for (const [method, url, payload] of [
+      ["POST", "/api/contacts", { first_name: "Eve" }],
+      ["PATCH", `/api/contacts/${id}`, { first_name: "Eve" }],
+      ["DELETE", `/api/contacts/${id}`, undefined],
+    ] as const) {
+      const res = await app.inject({
+        method,
+        url,
+        headers: sameOrigin,
+        payload,
+      });
+      expect(res.statusCode, `${method} ${url}`).toBe(401);
+    }
+    expect(server.apiCalls("ContactCard/set")).toHaveLength(0);
+  });
+
+  it("lets user A, user B and the super-admin each create, edit and delete a shared contact", async () => {
+    ct = await makeContactsApp();
+    const { app, a, b, root } = ct;
+    const made = await app.inject({
+      method: "POST",
+      url: "/api/contacts",
+      headers: a.headers,
+      payload: { first_name: "Ada", last_name: "Lovelace" },
+    });
+    expect(made.statusCode).toBe(201);
+    const id = made.json().id as number;
+    for (const who of [b, root, a]) {
+      const edit = await app.inject({
+        method: "PATCH",
+        url: `/api/contacts/${id}`,
+        headers: who.headers,
+        payload: { title: `by ${who.email}` },
+      });
+      expect(edit.statusCode, who.email).toBe(200);
+      expect(edit.json().title).toBe(`by ${who.email}`);
+    }
+    const gone = await app.inject({
+      method: "DELETE",
+      url: `/api/contacts/${id}`,
+      headers: b.headers,
+    });
+    expect(gone.statusCode).toBe(200);
+    expect(
+      (
+        await app.inject({
+          url: `/api/contacts/${id}`,
+          headers: root.headers,
+        })
+      ).statusCode,
+    ).toBe(404);
+  });
+
+  it("refuses card details to a Sluice token, which has no actor, and keeps its CRM-only edits", async () => {
+    ct = await makeContactsApp();
+    const { app, tokenHeaders, seedContact, server } = ct;
+    const { id } = seedContact("Ada", "Lovelace", "ada@x.example");
+    const card = await app.inject({
+      method: "PATCH",
+      url: `/api/contacts/${id}`,
+      headers: tokenHeaders,
+      payload: { title: "CTO" },
+    });
+    expect(card.statusCode).toBe(403);
+    const local = await app.inject({
+      method: "PATCH",
+      url: `/api/contacts/${id}`,
+      headers: tokenHeaders,
+      payload: { status: "hot" },
+    });
+    expect(local.statusCode).toBe(200);
+    expect(server.apiCalls("ContactCard/set")).toHaveLength(0);
   });
 });
 
@@ -367,6 +461,7 @@ describe("authorization matrix: calendar (CA1)", () => {
       .filter(
         ({ url, method }) =>
           method !== "HEAD" &&
+          url.startsWith("/api/calendar/") &&
           url.includes("/accounts/:accountId/") &&
           // Appointments (CA4) are listed in their own describe below.
           !url.includes("/appointments"),
@@ -524,6 +619,123 @@ describe("authorization matrix: calendar (CA1)", () => {
       });
       expect(withToken.statusCode, `token ${method} ${url}`).toBe(401);
     }
+  });
+});
+
+describe("authorization matrix: mail routes (ML1)", () => {
+  async function mailSetup() {
+    const server = await startFakeMailServer();
+    const { app, db } = await makeBareApp(
+      { STALWART_INTERNAL_URL: server.origin, STALWART_ADMIN_KEY: server.key },
+      { requestsPerMinute: 10_000, authFailuresPerMinute: 10_000 },
+    );
+    current = { app, db };
+    const user = (n: string, role: "user" | "super-admin") => {
+      const email = `${n}@example.test`;
+      db.prepare(
+        "insert into users (stalwart_account_id, email, role, created_at) values (?, ?, ?, 0)",
+      ).run(`acc-${n}`, email, role);
+      const cookie = `${SESSION_COOKIE}=${app.sessions.create({ subject: `acc-${n}`, email })}`;
+      return { headers: { cookie } };
+    };
+    const who = {
+      a: user("a", "user"),
+      b: user("b", "user"),
+      root: user("root", "super-admin"),
+    };
+    await app.ready();
+    return { app, server, ...who };
+  }
+  const status = (
+    app: FastifyInstance,
+    url: string,
+    headers?: Record<string, string>,
+  ) => app.inject({ url, headers }).then((r) => r.statusCode);
+  const boxes = (acc: string) => `/api/mail/accounts/${acc}/mailboxes`;
+
+  it("answers 401 without a session, and to an API token, on every mail route", async () => {
+    const { app, server } = await mailSetup();
+    const { token } = app.tokens.create("t", "write");
+    for (const url of [boxes("acc-a"), "/api/mail/accounts"]) {
+      expect(await status(app, url), url).toBe(401);
+      expect(
+        await status(app, url, { authorization: `Bearer ${token}` }),
+        `token ${url}`,
+      ).toBe(401);
+    }
+    expect(server.requests).toEqual([]);
+    await server.close();
+  });
+
+  it("answers 403 to user A on B's mailbox and to B on A's, without reaching Stalwart", async () => {
+    const { app, server, a, b } = await mailSetup();
+    expect(await status(app, boxes("acc-b"), a.headers)).toBe(403);
+    expect(await status(app, boxes("acc-a"), b.headers)).toBe(403);
+    expect(server.requests).toEqual([]);
+    await server.close();
+  });
+
+  it("answers 403 to A when B's account id is disguised: other case, percent-encoded, doubled, in the query", async () => {
+    const { app, server, a } = await mailSetup();
+    for (const url of [
+      boxes("ACC-B"),
+      boxes("Acc-B"),
+      boxes("acc%2Db"),
+      boxes("acc%2dB"),
+      boxes("%61cc-b"),
+      boxes("acc-b%20"),
+      boxes("acc-a,acc-b"),
+      `${boxes("acc-b")}?accountId=acc-a`,
+      `${boxes("acc-b")}?accountId=acc-a&accountId=acc-b`,
+    ]) {
+      expect(await status(app, url, a.headers), url).toBe(403);
+    }
+    expect(server.requests).toEqual([]);
+    await server.close();
+  });
+
+  it("ignores an account in the query: the account is the one of the URL", async () => {
+    const { app, server, a } = await mailSetup();
+    const res = await app.inject({
+      url: `${boxes("acc-a")}?account=acc-b&accountId=acc-b`,
+      headers: a.headers,
+    });
+    expect(res.statusCode).toBe(200);
+    expect(res.json().map((m: { id: string }) => m.id)).toEqual([
+      "a-inbox",
+      "a-sent",
+    ]);
+    expect(server.accountsAsked).not.toContain("acc-b");
+    await server.close();
+  });
+
+  it("answers 403 to a user whose account is unknown to the CRM", async () => {
+    const { app, server } = await mailSetup();
+    const stranger = `${SESSION_COOKIE}=${app.sessions.create({ subject: "acc-x", email: "x@example.test" })}`;
+    expect(await status(app, boxes("acc-x"), { cookie: stranger })).toBe(403);
+    expect(server.requests).toEqual([]);
+    await server.close();
+  });
+
+  it("answers 200 to the super-admin on any account, and 200 to a user on their own", async () => {
+    const { app, server, a, root } = await mailSetup();
+    expect(await status(app, boxes("acc-a"), a.headers)).toBe(200);
+    expect(await status(app, boxes("acc-a"), root.headers)).toBe(200);
+    expect(await status(app, boxes("acc-b"), root.headers)).toBe(200);
+    expect(await status(app, "/api/mail/accounts", a.headers)).toBe(200);
+    await server.close();
+  });
+
+  it("lists every mail route in the test, so a new one cannot slip by", async () => {
+    const { app, server } = await mailSetup();
+    const registered = app.routeTable
+      .filter(
+        ({ url, method }) =>
+          method !== "HEAD" && url.includes("/api/mail/accounts/:accountId/"),
+      )
+      .map(({ method, url }) => `${method} ${url}`);
+    expect(registered).toEqual(["GET /api/mail/accounts/:accountId/mailboxes"]);
+    await server.close();
   });
 });
 

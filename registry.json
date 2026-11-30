@@ -568,6 +568,18 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/mail/mailbox-switch/useMailAccounts.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/mail/mailbox-switch/mailApi.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/mail/mailbox-switch/MailboxSwitch.tsx",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/login/authConfig.ts",
           "type": "registry:component"
         },

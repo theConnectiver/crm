@@ -375,17 +375,26 @@ export const frenchCrmMessages = {
     },
   },
   crm: {
+    mail: {
+      mailbox_switch: {
+        label: "Boîte aux lettres",
+      },
+    },
     contacts_module: {
       nav: "Carnet",
       search: "Rechercher un contact",
       search_hint: "Nom ou e-mail",
       list: "Contacts",
-      count: "%{smart_count} contact trouvé |||| %{smart_count} contacts trouvés",
+      count:
+        "%{smart_count} contact trouvé |||| %{smart_count} contacts trouvés",
       no_result: "Aucun contact trouvé",
       pick: "Choisissez un contact dans la liste.",
       open_in_crm: "Ouvrir la fiche CRM",
+      first_name: "Prénom",
+      last_name: "Nom",
       email: "E-mail",
       phone: "Téléphone",
+      list_hint: "Séparez les valeurs par une virgule",
       saved: "Contact enregistré",
       save_error: "Impossible d'enregistrer le contact",
     },

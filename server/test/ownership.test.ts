@@ -258,7 +258,7 @@ describe("ownership through the API", () => {
     expect((drafts.json() as unknown[]).length).toBe(1);
   });
 
-  it("lets a contact's owner and organization change but keeps card fields read-only", async () => {
+  it("lets a contact's owner and organization change locally, and holds card fields until the shared book is ready", async () => {
     const { db, a, b, call } = await setup();
     const org = (
       await call(a, "POST", "/api/organizations", { name: "Initech" })
@@ -278,7 +278,14 @@ describe("ownership through the API", () => {
     const card = await call(a, "PATCH", "/api/contacts/1", {
       first_name: "Eve",
     });
-    expect(card.statusCode).toBe(405);
+    expect(card.statusCode).toBe(503);
+    expect(
+      (
+        db.prepare("select first_name from contact_refs").get() as {
+          first_name: string;
+        }
+      ).first_name,
+    ).toBe("Ada");
   });
 
   it("gives a card synced from Stalwart to the super-admin", async () => {

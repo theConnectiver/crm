@@ -84,6 +84,8 @@ export async function startTestServer(
         firstName?: string;
         lastName?: string;
         email?: string;
+        /** The card's id on the fake Stalwart; random when omitted. */
+        stalwartId?: string;
       } = {},
     ) =>
       Number(
@@ -92,7 +94,7 @@ export async function startTestServer(
             "insert into contact_refs (stalwart_id, first_name, last_name, email_jsonb) values (?, ?, ?, ?)",
           )
           .run(
-            `seed-${Math.random()}`,
+            card.stalwartId ?? `seed-${Math.random()}`,
             card.firstName ?? null,
             card.lastName ?? null,
             card.email
@@ -113,6 +115,17 @@ export async function startTestServer(
           )
           .run(accountId, email, role).lastInsertRowid,
       ),
+    /** The shared address book (C4) as already migrated: contact writes need it. */
+    seedSharedBook: (addressBookId: string, accountId: string) =>
+      db
+        .prepare(
+          `insert into shared_book (id, address_book_id, account_id, name, created_at, migrated_at)
+           values (1, ?, ?, 'CRM contacts', '2026-11-30T00:00:00Z', '2026-11-30T00:00:00Z')`,
+        )
+        .run(addressBookId, accountId),
+    /** Read-only look at the database, for assertions on audit and mirror rows. */
+    rows: (sql: string, ...params: unknown[]) =>
+      db.prepare(sql).all(...params) as Record<string, any>[],
     hasCookie: () => cookie !== undefined,
     async close() {
       await app.close();

@@ -9,8 +9,12 @@ import {
   defaultPhoneJsonb,
 } from "./contactModel";
 
+/**
+ * A contact is written to Stalwart first (C3): wait for the server's answer, so
+ * a refusal shows an error and nothing looks saved.
+ */
 export const ContactCreate = ({
-  mutationMode,
+  mutationMode = "pessimistic",
 }: {
   mutationMode?: MutationMode;
 }) => {

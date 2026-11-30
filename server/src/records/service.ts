@@ -7,9 +7,9 @@ import { buildListQuery, type SqlValue } from "./query.ts";
 import { validateCustom } from "./validateCustom.ts";
 
 export type RecordData = Record<string, unknown>;
-type NamedEntity = Entity & { name: string };
+export type NamedEntity = Entity & { name: string };
 
-const quote = (name: string): string => `"${name}"`;
+export const quote = (name: string): string => `"${name}"`;
 
 function selectList(entity: Entity): string {
   return Object.keys(entity.columns).map(quote).join(", ");
@@ -56,7 +56,7 @@ function bodySchema(entity: Entity, partial: boolean): z.ZodType<RecordData> {
   return z.strictObject(shape) as unknown as z.ZodType<RecordData>;
 }
 
-function parseBody(
+export function parseBody(
   entity: Entity,
   partial: boolean,
   body: unknown,
@@ -72,14 +72,14 @@ function parseBody(
   return result.data;
 }
 
-function encode(entity: Entity, name: string, value: unknown): SqlValue {
+export function encode(entity: Entity, name: string, value: unknown): SqlValue {
   const column = entity.columns[name] as Column;
   if (value === null) return null;
   return column.kind === "json" ? JSON.stringify(value) : (value as SqlValue);
 }
 
 /** Map a SQLite constraint failure to a client error without leaking SQL. */
-function translate(error: unknown): never {
+export function translate(error: unknown): never {
   const code = (error as { code?: unknown } | null)?.code;
   if (typeof code === "string" && code.startsWith("SQLITE_CONSTRAINT")) {
     if (
@@ -93,7 +93,11 @@ function translate(error: unknown): never {
   throw error;
 }
 
-function fetchRow(db: Db, entity: Entity, id: number): RecordData | undefined {
+export function fetchRow(
+  db: Db,
+  entity: Entity,
+  id: number,
+): RecordData | undefined {
   const row = db
     .prepare(
       `select ${selectList(entity)} from ${quote(entity.table)} where "id" = ?`,
@@ -123,7 +127,7 @@ function requireWritable(entity: NamedEntity, updateBody?: unknown): void {
  * record has an owner and/or an organization); only an omitted owner on
  * create defaults to the current user.
  */
-function requireKnownOwner(db: Db, data: RecordData): void {
+export function requireKnownOwner(db: Db, data: RecordData): void {
   const owner = data["owner_id"];
   if (typeof owner !== "number") return;
   if (!db.prepare("select 1 from users where id = ?").get(owner)) {
@@ -132,7 +136,7 @@ function requireKnownOwner(db: Db, data: RecordData): void {
 }
 
 /** Same rule for the organization: an unknown id is a 400, not a 409. */
-function requireKnownOrganization(db: Db, data: RecordData): void {
+export function requireKnownOrganization(db: Db, data: RecordData): void {
   const organization = data["organization_id"];
   if (typeof organization !== "number") return;
   if (
