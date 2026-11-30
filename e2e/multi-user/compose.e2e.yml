@@ -1,0 +1,64 @@
+# Test-only override of compose.yml for the multi-user suite (U8). Never used in
+# production:
+#
+#   COMPOSE_FILE=compose.yml:e2e/multi-user/compose.e2e.yml docker compose up --build --wait
+#
+# It adds the Stalwart fixture next to the CRM on the Stalwart network and points
+# the CRM at it, as it is pointed at the real Stalwart in production: by the
+# internal address only, with the app-wide allow-list reduced to that one name.
+#
+# The fixture runs the base image pinned by digest (the one the Dockerfile
+# builds from) on the repository mounted read-only: no third-party image.
+#
+# To prove the egress check fails, run once with E2E_STALWART_HOST set to the
+# public-looking alias below (and E2E_ALLOW_PUBLIC_HOSTS to the same name): the
+# CRM then reaches the fixture by a name that is not the internal address.
+services:
+  crm:
+    environment:
+      STALWART_URL: https://${E2E_STALWART_HOST:-stalwart-fixture}
+      STALWART_INTERNAL_URL: http://${E2E_STALWART_HOST:-stalwart-fixture}:8080
+      STALWART_ADMIN_KEY: ${E2E_ADMIN_KEY:?set E2E_ADMIN_KEY (16 characters or more)}
+      STALWART_INTERNAL_ALLOW_PUBLIC_HOSTS: ${E2E_ALLOW_PUBLIC_HOSTS:-}
+      EGRESS_ALLOWED_HOSTS: ${E2E_STALWART_HOST:-stalwart-fixture}
+      SUPER_ADMIN_EMAIL: root@example.test
+      SUPER_ADMIN_ACCOUNT_ID: acc-root
+      BACKUP_INTERVAL_HOURS: "0"
+    depends_on:
+      stalwart-fixture:
+        condition: service_healthy
+
+  stalwart-fixture:
+    image: node:24-bookworm-slim@sha256:873f586f3794f52281bd039bf02c048a0be08fde619338f9941bad1eb6b34530
+    init: true
+    user: node
+    working_dir: /repo
+    command: ["node", "e2e/multi-user/fixture/main.ts"]
+    environment:
+      FIXTURE_HOST: 0.0.0.0
+      FIXTURE_PORT: "8080"
+      E2E_ADMIN_KEY: ${E2E_ADMIN_KEY:?set E2E_ADMIN_KEY (16 characters or more)}
+      E2E_PASSWORD: ${E2E_PASSWORD:-}
+    volumes:
+      - .:/repo:ro
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    # The control routes (log, state) are for the test runner on the host.
+    ports:
+      - "127.0.0.1:${E2E_FIXTURE_PORT:-8081}:8080"
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:8080/__fixture/state').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    networks:
+      stalwart:
+        aliases:
+          - public-stalwart.test

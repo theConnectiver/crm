@@ -15,6 +15,8 @@ dotenv.config({ path: path.resolve(__dirname, ".env.e2e") });
  */
 export default defineConfig({
   testDir: "./e2e",
+  /* The multi-user suite (U8) has its own config: playwright.multiuser.config.ts. */
+  testIgnore: "**/multi-user/**",
   /* Run tests in files in parallel */
   fullyParallel: false,
   /* Fail the build on CI if you accidentally left test.only in the source code. */

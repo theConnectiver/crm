@@ -1,0 +1,275 @@
+import http from "node:http";
+import type { AddressInfo } from "node:net";
+import { startFakeAdminServer } from "../../../server/test/fixtures/stalwart-admin-server.ts";
+import { accountFixture } from "../../../server/test/fixtures/stalwart-admin/objects.ts";
+import {
+  startFakeAuthServer,
+  type FakeAccount,
+} from "../../../server/test/fixtures/stalwart-auth-server.ts";
+import {
+  defaultMailAccounts,
+  startFakeMailServer,
+} from "../../../server/test/fixtures/jmap-mail-server.ts";
+import { startFakeCalendarServer } from "../../../server/test/fixtures/jmap-calendar-server.ts";
+import { ACCOUNTS } from "./accounts.ts";
+
+// One Stalwart for the multi-user suite, built from the fakes the server tests
+// already use (admin and sign-in, mail, calendar and CalDAV). They listen on
+// loopback; this process is the only address the CRM image is given
+// (STALWART_INTERNAL_URL) and sends each request to the right fake: the
+// sign-in endpoint, DAV, blobs, and the JMAP method by its prefix.
+//
+// It is also the egress witness: every request the CRM makes is logged with the
+// Host header it used, so a test can prove the image only talks to the internal
+// Stalwart address. The log keeps the method, path and Host: never a header
+// value, a body or a query string.
+//
+// Control routes (`/__fixture/*`) are for the test runner. They are not Stalwart
+// and are never logged as CRM traffic.
+
+export type LoggedRequest = {
+  method: string;
+  path: string;
+  host: string;
+  backend: string;
+  status: number;
+};
+
+export type FixtureOptions = {
+  host: string;
+  port: number;
+  /** Administration key the CRM sends as Bearer. */
+  key: string;
+  /** Password of the three accounts. */
+  password: string;
+};
+
+const rootMailbox = () => ({
+  address: "root@example.test",
+  identities: [
+    {
+      id: "root-id1",
+      name: "Root",
+      email: "root@example.test",
+      textSignature: "",
+      htmlSignature: "",
+    },
+  ],
+  mailboxes: [
+    {
+      id: "root-inbox",
+      name: "Inbox",
+      parentId: null,
+      role: "inbox",
+      sortOrder: 1,
+      totalEmails: 1,
+      unreadEmails: 1,
+      isSubscribed: true,
+    },
+  ],
+  emails: [
+    {
+      id: "root-m1",
+      mailboxIds: { "root-inbox": true },
+      keywords: {},
+      subject: "Private to root",
+      receivedAt: "2026-11-23T10:00:00Z",
+      preview: "Only root",
+      blobId: "root-blob1",
+    },
+  ],
+  blobs: { "root-blob1": { type: "text/plain", body: "secret of root" } },
+});
+
+function readBody(req: http.IncomingMessage): Promise<Buffer> {
+  return new Promise((resolve) => {
+    const chunks: Buffer[] = [];
+    req.on("data", (c: Buffer) => chunks.push(c));
+    req.on("end", () => resolve(Buffer.concat(chunks)));
+  });
+}
+
+/** The JMAP method a request calls first, to choose the fake that answers. */
+function firstMethod(body: Buffer): string {
+  try {
+    const parsed = JSON.parse(body.toString("utf8")) as {
+      methodCalls?: [string, unknown, string][];
+    };
+    return parsed.methodCalls?.[0]?.[0] ?? "";
+  } catch {
+    return "";
+  }
+}
+
+export async function startStalwartFixture(options: FixtureOptions) {
+  const { key, password } = options;
+
+  const signIn: Record<string, FakeAccount> = {};
+  for (const account of ACCOUNTS) signIn[account.email] = { password };
+  const auth = await startFakeAuthServer(signIn);
+
+  const admin = await startFakeAdminServer({
+    key,
+    // A password set in Administration signs the account in, as on Stalwart.
+    onPassword: (name, secret) => {
+      const account = ACCOUNTS.find((a) => a.name === name);
+      if (account) signIn[account.email] = { password: secret };
+    },
+  });
+  for (const account of ACCOUNTS) {
+    admin.seed("x:Account", {
+      ...structuredClone(accountFixture),
+      id: account.id,
+      name: account.name,
+      description: account.name,
+      emailAddress: account.email,
+    });
+  }
+
+  const mail = await startFakeMailServer({
+    key,
+    accounts: { ...defaultMailAccounts(), "acc-root": rootMailbox() },
+  });
+  const calendar = await startFakeCalendarServer({
+    key,
+    accounts: ACCOUNTS.map((a) => a.id),
+  });
+
+  const origins = {
+    auth: auth.url,
+    admin: admin.origin,
+    mail: mail.origin,
+    calendar: calendar.origin,
+  };
+  const log: LoggedRequest[] = [];
+
+  async function forward(
+    req: http.IncomingMessage,
+    res: http.ServerResponse,
+    backend: keyof typeof origins,
+    body: Buffer,
+  ): Promise<number> {
+    const target = new URL(req.url ?? "/", origins[backend]);
+    return new Promise((resolve) => {
+      const out = http.request(
+        target,
+        { method: req.method, headers: { ...req.headers, host: target.host } },
+        (answer) => {
+          res.writeHead(answer.statusCode ?? 502, answer.headers);
+          answer.pipe(res);
+          answer.on("end", () => resolve(answer.statusCode ?? 502));
+        },
+      );
+      out.on("error", () => {
+        res.writeHead(502).end();
+        resolve(502);
+      });
+      out.end(body);
+    });
+  }
+
+  function chooseBackend(
+    req: http.IncomingMessage,
+    body: Buffer,
+  ): keyof typeof origins | undefined {
+    const path = (req.url ?? "").split("?")[0]!;
+    if (req.method === "POST" && path === "/api/auth") return "auth";
+    if (path.startsWith("/dav/")) return "calendar";
+    if (path.startsWith("/jmap/upload/") || path.startsWith("/jmap/download/"))
+      return "mail";
+    if (req.method === "GET" && path === "/jmap/session") return "admin";
+    if (req.method === "POST" && path === "/jmap") {
+      const method = firstMethod(body);
+      if (method.startsWith("x:")) return "admin";
+      if (method.startsWith("Calendar")) return "calendar";
+      return "mail";
+    }
+    return undefined;
+  }
+
+  const json = (res: http.ServerResponse, value: unknown) => {
+    res.writeHead(200, { "content-type": "application/json" });
+    res.end(JSON.stringify(value));
+  };
+
+  /** Test-runner routes: what the fixture saw, and what it holds. */
+  function control(
+    url: URL,
+    req: http.IncomingMessage,
+    res: http.ServerResponse,
+  ) {
+    const path = url.pathname;
+    if (req.method === "POST" && path === "/__fixture/reset-log") {
+      log.length = 0;
+      return json(res, { ok: true });
+    }
+    if (path === "/__fixture/log") return json(res, { requests: log });
+    if (path === "/__fixture/state") {
+      return json(res, {
+        davInvitations: calendar.davInvitations,
+        externalAttendees: calendar.externalAttendees,
+        mailSubmissions: mail.submissions.length,
+        crmAuthRequests: auth.requests.length,
+      });
+    }
+    if (path === "/__fixture/dav-event") {
+      const text = calendar.davEvent(
+        url.searchParams.get("account") ?? "",
+        url.searchParams.get("uid") ?? "",
+      );
+      return json(res, { text: text ?? null });
+    }
+    if (path === "/__fixture/app-password-accepted") {
+      return json(res, {
+        accepted: admin.appPasswordAccepted(
+          url.searchParams.get("account") ?? "",
+          url.searchParams.get("secret") ?? "",
+        ),
+      });
+    }
+    res.writeHead(404).end();
+  }
+
+  const server = http.createServer((req, res) => {
+    void (async () => {
+      const url = new URL(req.url ?? "/", "http://fixture.invalid");
+      if (url.pathname.startsWith("/__fixture/")) {
+        return control(url, req, res);
+      }
+      const body = await readBody(req);
+      const backend = chooseBackend(req, body);
+      const entry: LoggedRequest = {
+        method: req.method ?? "",
+        path: url.pathname,
+        host: req.headers.host ?? "",
+        backend: backend ?? "none",
+        status: 404,
+      };
+      log.push(entry);
+      if (!backend) {
+        res.writeHead(404).end();
+        return;
+      }
+      entry.status = await forward(req, res, backend, body);
+    })();
+  });
+  await new Promise<void>((resolve) =>
+    server.listen(options.port, options.host, resolve),
+  );
+  const { port } = server.address() as AddressInfo;
+
+  return {
+    port,
+    log,
+    close: async () => {
+      server.closeAllConnections();
+      await new Promise((resolve) => server.close(resolve));
+      await Promise.all([
+        auth.close(),
+        admin.close(),
+        mail.close(),
+        calendar.close(),
+      ]);
+    },
+  };
+}
