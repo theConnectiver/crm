@@ -26,6 +26,26 @@ const LOCAL_PART = /^[a-z0-9]([a-z0-9._+-]{0,62}[a-z0-9])?$/;
 const nextKey = (keys: string[]): number =>
   Math.max(-1, ...keys.map(Number).filter(Number.isInteger)) + 1;
 
+/** Shortest password the super-admin can set (access-control review). */
+const MIN_PASSWORD = 15;
+const password = z.string().min(MIN_PASSWORD).max(256);
+
+/**
+ * Stalwart has no "disabled" flag on an account, so disabling cuts the
+ * secondary credentials instead: app passwords and API keys are the access
+ * that outlives a CRM session. A patch that removes each one.
+ */
+const secondaryCredentialRemovals = (
+  credentials: Record<string, { "@type": string }> | undefined,
+): Record<string, null> =>
+  Object.fromEntries(
+    Object.entries(credentials ?? {})
+      .filter(
+        ([, c]) => c["@type"] === "AppPassword" || c["@type"] === "ApiKey",
+      )
+      .map(([key]) => [`credentials/${key}`, null]),
+  );
+
 const idParams = z.object({ id: stalwartId });
 const quota = z.number().int().min(0).max(Number.MAX_SAFE_INTEGER);
 const createBody = z.object({
@@ -39,7 +59,7 @@ const createBody = z.object({
   quotaBytes: quota.optional(),
   role: z.enum(["user", "super-admin"]).optional(),
   // Chosen by the super-admin only. Forwarded to Stalwart, never kept here.
-  password: z.string().min(8).max(256),
+  password,
 });
 const patchBody = z
   .object({
@@ -48,7 +68,7 @@ const patchBody = z
     disabled: z.boolean().optional(),
   })
   .refine((v) => Object.keys(v).length > 0, "at least one field is required");
-const passwordBody = z.object({ password: z.string().min(8).max(256) });
+const passwordBody = z.object({ password });
 const adoptBody = z.object({
   accountIds: z.array(stalwartId).max(200).optional(),
 });
@@ -86,6 +106,24 @@ export async function accountRoutes(
     const found = list[0];
     if (!found || !isUserAccount(found)) throw notFound("Account");
     return found;
+  };
+  // The super-admin and the caller's own account can be neither deleted nor
+  // disabled. Decided from the CRM database alone, so Stalwart is not reached.
+  const refuseProtected = (request: FastifyRequest, id: string) => {
+    const row = db
+      .prepare("select email, role from users where stalwart_account_id = ?")
+      .get(id) as { email: string; role: string } | undefined;
+    if (
+      row?.role === "super-admin" ||
+      row?.email.toLowerCase() === superAdminEmail.toLowerCase() ||
+      (request.principal?.kind === "session" &&
+        request.principal.subject === id)
+    ) {
+      throw new HttpError(
+        422,
+        "The super-admin account and your own account cannot be deleted or disabled.",
+      );
+    }
   };
   const view = async (request: FastifyRequest, id: string) =>
     toAccountView(await loadRaw(request, id), crmUsersByAccount(db).get(id));
@@ -264,8 +302,9 @@ export async function accountRoutes(
     },
     async (request) => {
       const { id } = request.params;
-      const before = await view(request, id);
       const { description, quotaBytes, disabled } = request.body;
+      if (disabled === true) refuseProtected(request, id);
+      const before = await view(request, id);
       if (disabled !== undefined && !before.adopted) {
         throw new HttpError(
           422,
@@ -282,6 +321,26 @@ export async function accountRoutes(
         await viaStalwart(() =>
           adminClient(request).set("x:Account", { update: { [id]: patch } }),
         );
+      }
+      if (disabled === true) {
+        // The audit entry first, then the access is cut on Stalwart.
+        writeAudit(db, {
+          actor: actorOf(request),
+          action: "update",
+          entity: ENTITY,
+          recordId: 0,
+          cause: `app-passwords-revoked:${id}`,
+        });
+        const removals = secondaryCredentialRemovals(
+          (await loadRaw(request, id)).credentials,
+        );
+        if (Object.keys(removals).length > 0) {
+          await viaStalwart(() =>
+            adminClient(request).set("x:Account", {
+              update: { [id]: removals },
+            }),
+          );
+        }
       }
       if (disabled !== undefined) {
         db.transaction(() => {
@@ -323,13 +382,19 @@ export async function accountRoutes(
       const credentials = Object.entries(account.credentials ?? {});
       const existing = credentials.find(([, c]) => c["@type"] === "Password");
       // Only the secret changes: the credential keeps its id and its TOTP.
+      // App passwords and API keys are revoked in the same call.
+      const revoked = secondaryCredentialRemovals(account.credentials);
       const patch = existing
-        ? { [`credentials/${existing[0]}/secret`]: request.body.password }
+        ? {
+            [`credentials/${existing[0]}/secret`]: request.body.password,
+            ...revoked,
+          }
         : {
             [`credentials/${nextKey(credentials.map(([k]) => k))}`]: {
               "@type": "Password",
               secret: request.body.password,
             },
+            ...revoked,
           };
       await viaStalwart(() =>
         adminClient(request).set("x:Account", { update: { [id]: patch } }),
@@ -359,6 +424,7 @@ export async function accountRoutes(
     },
     async (request, reply) => {
       const { id } = request.params;
+      refuseProtected(request, id);
       const snapshot = await view(request, id);
       const actor = actorOf(request);
       // The audit entry comes first: if it cannot be written, nothing is destroyed.

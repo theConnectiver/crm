@@ -48,6 +48,11 @@ function setPath(
     node = node[key] =
       typeof next === "object" && next !== null ? { ...next } : {};
   }
+  // A null on a credential entry removes it, as in a JMAP patch.
+  if (value === null && keys[0] === "credentials" && keys.length === 2) {
+    delete node[keys[1]!];
+    return;
+  }
   node[keys[keys.length - 1]!] = value;
 }
 
@@ -373,6 +378,22 @@ export async function startFakeAdminServer(
     },
     /** The objects of one type, as the fake holds them. */
     objects: (name: string) => [...collection(name).values()],
+    /**
+     * Whether Stalwart would still accept this app password (or API key
+     * secret) for the account: true while a matching secondary credential exists.
+     */
+    appPasswordAccepted: (accountName: string, secret: string) =>
+      [...collection("x:Account").values()].some(
+        (o) =>
+          o.name === accountName &&
+          Object.values(
+            (o.credentials ?? {}) as Record<string, Record<string, unknown>>,
+          ).some(
+            (c) =>
+              (c["@type"] === "AppPassword" || c["@type"] === "ApiKey") &&
+              c.secret === secret,
+          ),
+      ),
     /** Add an object, as if it already existed on the server. */
     seed: (name: string, object: Obj) => {
       collection(name).set(object.id, object);

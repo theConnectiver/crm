@@ -7,6 +7,20 @@ import { Input } from "@/components/ui/input";
 import { useAdminApi } from "./adminApi";
 import { useAccountsApi, type AdminAccount } from "./accountsApi";
 
+/** Same minimum as the server (access-control review). */
+const MIN_PASSWORD = 15;
+
+const PasswordHint = ({ value }: { value: string }) => {
+  const translate = useTranslate();
+  return value.length > 0 && value.length < MIN_PASSWORD ? (
+    <p role="alert" className="text-sm text-destructive">
+      {translate("crm.admin.accounts.password_too_short", {
+        min: MIN_PASSWORD,
+      })}
+    </p>
+  ) : null;
+};
+
 const messageOf = (error: unknown) =>
   error instanceof Error ? error.message : String(error);
 const KEY = ["admin", "accounts"];
@@ -144,10 +158,13 @@ const AccountRow = ({ account }: { account: AdminAccount }) => {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
             />
+            <PasswordHint value={password} />
           </label>
           <Button
             type="submit"
-            disabled={setPasswordMutation.isPending || password.length < 8}
+            disabled={
+              setPasswordMutation.isPending || password.length < MIN_PASSWORD
+            }
           >
             {translate("crm.admin.save")}
           </Button>
@@ -279,6 +296,7 @@ export const AccountsPanel = () => {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
           />
+          <PasswordHint value={password} />
         </label>
         <Button
           type="submit"
@@ -286,7 +304,7 @@ export const AccountsPanel = () => {
             create.isPending ||
             name.trim() === "" ||
             chosenDomain === "" ||
-            password.length < 8
+            password.length < MIN_PASSWORD
           }
         >
           {translate("crm.admin.accounts.add")}

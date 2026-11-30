@@ -439,6 +439,253 @@ describe("administration: accounts", () => {
     expect(crmRow(db, "ev@mail.theconnective.fr")?.disabled_at).toBeNull();
   });
 
+  const adoptedWithAppPassword = async (
+    ctx: Awaited<ReturnType<typeof setup>>,
+  ) => {
+    const { app, root, fake } = ctx;
+    fake.seed(
+      "x:Account",
+      account("p1", "ev", {
+        credentials: {
+          "1": { "@type": "AppPassword", secret: "app-pass-phone" },
+          "2": { "@type": "ApiKey", secret: "api-key-script" },
+        },
+      }) as never,
+    );
+    await app.inject({
+      method: "POST",
+      url: "/api/admin/accounts/adopt",
+      headers: root.headers,
+      payload: {},
+    });
+    expect(fake.appPasswordAccepted("ev", "app-pass-phone")).toBe(true);
+  };
+
+  it("cuts the app passwords and API keys on Stalwart when an account is disabled, after the audit entry, and enabling recreates nothing", async () => {
+    const ctx = await setup();
+    const { app, root, fake, db } = ctx;
+    await adoptedWithAppPassword(ctx);
+    let auditedBeforeCut: boolean | undefined;
+    const original = fake.requests.push.bind(fake.requests);
+    fake.requests.push = (...items) => {
+      for (const item of items) {
+        if (JSON.stringify(item.body ?? "").includes("credentials/")) {
+          auditedBeforeCut = audits(db).some((x) =>
+            x.cause?.startsWith("app-passwords-revoked"),
+          );
+        }
+      }
+      return original(...items);
+    };
+
+    await app.inject({
+      method: "PATCH",
+      url: "/api/admin/accounts/p1",
+      headers: root.headers,
+      payload: { disabled: true },
+    });
+
+    expect(auditedBeforeCut).toBe(true);
+    expect(fake.appPasswordAccepted("ev", "app-pass-phone")).toBe(false);
+    expect(fake.appPasswordAccepted("ev", "api-key-script")).toBe(false);
+    await app.inject({
+      method: "PATCH",
+      url: "/api/admin/accounts/p1",
+      headers: root.headers,
+      payload: { disabled: false },
+    });
+    expect(fake.appPasswordAccepted("ev", "app-pass-phone")).toBe(false);
+  });
+
+  it("revokes the app passwords when the password is reset", async () => {
+    const ctx = await setup();
+    await adoptedWithAppPassword(ctx);
+
+    const res = await ctx.app.inject({
+      method: "POST",
+      url: "/api/admin/accounts/p1/password",
+      headers: ctx.root.headers,
+      payload: { password: PASSWORD },
+    });
+
+    expect(res.statusCode).toBe(204);
+    expect(ctx.fake.appPasswordAccepted("ev", "app-pass-phone")).toBe(false);
+  });
+
+  it("refuses a password shorter than 15 characters, at creation and at reset, before Stalwart is reached", async () => {
+    const { app, root, fake } = await setup();
+    const short = "Fourteen-chars";
+    expect(short).toHaveLength(14);
+    fake.requests.length = 0;
+
+    const created = await app.inject({
+      method: "POST",
+      url: "/api/admin/accounts",
+      headers: root.headers,
+      payload: { name: "marie", domainId: "b", password: short },
+    });
+    const reset = await app.inject({
+      method: "POST",
+      url: "/api/admin/accounts/d/password",
+      headers: root.headers,
+      payload: { password: short },
+    });
+
+    expect(created.statusCode).toBe(400);
+    expect(reset.statusCode).toBe(400);
+    expect(fake.requests).toEqual([]);
+  });
+
+  describe("protected accounts", () => {
+    const protectedSetup = async () => {
+      const ctx = await setup();
+      const { app, fake, db } = ctx;
+      fake.seed(
+        "x:Account",
+        account("r1", "admin", { emailAddress: ROOT_EMAIL }) as never,
+      );
+      db.prepare(
+        "update users set stalwart_account_id = 'r1' where role = 'super-admin'",
+      ).run();
+      fake.seed("x:Account", account("p1", "ev") as never);
+      db.prepare(
+        "insert into users (stalwart_account_id, email, role, created_at) values ('p1', 'ev@mail.theconnective.fr', 'user', 0)",
+      ).run();
+      // A super-admin session whose subject is the plain account p1: "one's own account".
+      const own = {
+        cookie: `${SESSION_COOKIE}=${app.sessions.create({ subject: "p1", email: ROOT_EMAIL })}`,
+        ...SAME_ORIGIN,
+      };
+      fake.requests.length = 0;
+      return { ...ctx, own };
+    };
+
+    it("refuses with 422 to delete the super-admin account, before any Stalwart call", async () => {
+      const { app, root, fake, db } = await protectedSetup();
+
+      const res = await app.inject({
+        method: "DELETE",
+        url: "/api/admin/accounts/r1",
+        headers: root.headers,
+      });
+
+      expect(res.statusCode).toBe(422);
+      expect(fake.requests).toEqual([]);
+      expect(crmRow(db, ROOT_EMAIL)?.role).toBe("super-admin");
+    });
+
+    it("refuses with 422 to disable the super-admin account, before any Stalwart call", async () => {
+      const { app, root, fake, db } = await protectedSetup();
+
+      const res = await app.inject({
+        method: "PATCH",
+        url: "/api/admin/accounts/r1",
+        headers: root.headers,
+        payload: { disabled: true },
+      });
+
+      expect(res.statusCode).toBe(422);
+      expect(fake.requests).toEqual([]);
+      expect(crmRow(db, ROOT_EMAIL)?.disabled_at).toBeNull();
+    });
+
+    it("refuses with 422 to delete one's own account, before any Stalwart call", async () => {
+      const { app, own, fake, db } = await protectedSetup();
+
+      const res = await app.inject({
+        method: "DELETE",
+        url: "/api/admin/accounts/p1",
+        headers: own,
+      });
+
+      expect(res.statusCode).toBe(422);
+      expect(fake.requests).toEqual([]);
+      expect(crmRow(db, "ev@mail.theconnective.fr")).toBeDefined();
+    });
+
+    it("refuses with 422 to disable one's own account, before any Stalwart call", async () => {
+      const { app, own, fake } = await protectedSetup();
+
+      const res = await app.inject({
+        method: "PATCH",
+        url: "/api/admin/accounts/p1",
+        headers: own,
+        payload: { disabled: true },
+      });
+
+      expect(res.statusCode).toBe(422);
+      expect(fake.requests).toEqual([]);
+    });
+  });
+
+  it("hands every table that references users.id to the super-admin when an account is deleted", async () => {
+    const { app, root, fake, db } = await setup();
+    fake.seed("x:Account", account("p1", "ev") as never);
+    await app.inject({
+      method: "POST",
+      url: "/api/admin/accounts/adopt",
+      headers: root.headers,
+      payload: {},
+    });
+    // Every foreign key to users(id) in the schema, found rather than listed.
+    const referencing = (
+      db
+        .prepare("select name from sqlite_master where type = 'table'")
+        .all() as { name: string }[]
+    ).flatMap(({ name }) =>
+      (
+        db.prepare(`pragma foreign_key_list("${name}")`).all() as {
+          table: string;
+          from: string;
+        }[]
+      )
+        .filter((fk) => fk.table === "users")
+        .map((fk) => ({ table: name, column: fk.from })),
+    );
+    expect(referencing.map((r) => r.table).sort()).toEqual([
+      "companies",
+      "contact_refs",
+      "deals",
+    ]);
+    const ev = db
+      .prepare("select id from users where email = 'ev@mail.theconnective.fr'")
+      .get() as { id: number };
+    const rootId = (
+      db.prepare("select id from users where role = 'super-admin'").get() as {
+        id: number;
+      }
+    ).id;
+    db.prepare("insert into companies (name, owner_id) values ('Acme', ?)").run(
+      ev.id,
+    );
+    db.prepare(
+      "insert into deals (name, stage, owner_id) values ('D', 'new', ?)",
+    ).run(ev.id);
+    db.prepare(
+      "insert into contact_refs (stalwart_id, owner_id) values ('c1', ?)",
+    ).run(ev.id);
+
+    const res = await app.inject({
+      method: "DELETE",
+      url: "/api/admin/accounts/p1",
+      headers: root.headers,
+    });
+
+    expect(res.statusCode).toBe(204);
+    for (const { table, column } of referencing) {
+      expect(
+        db
+          .prepare(`select count(*) as n from ${table} where ${column} = ?`)
+          .get(ev.id),
+      ).toEqual({ n: 0 });
+      expect(
+        db
+          .prepare(`select count(*) as n from ${table} where ${column} = ?`)
+          .get(rootId),
+      ).toEqual({ n: 1 });
+    }
+  });
+
   it("refuses to disable an account that has no CRM user yet", async () => {
     const { app, root, fake } = await setup();
     fake.seed("x:Account", account("p2", "em") as never);

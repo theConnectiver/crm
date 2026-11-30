@@ -434,6 +434,8 @@ export const englishCrmMessages = {
         role_user: "User",
         not_adopted: "not in the CRM yet",
         disabled: "disabled",
+        password_too_short:
+          "The password must be at least %{min} characters long.",
         no_password: "no password",
       },
       dkim: {

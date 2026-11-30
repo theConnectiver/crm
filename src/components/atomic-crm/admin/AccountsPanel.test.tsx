@@ -131,6 +131,23 @@ describe("Accounts panel", () => {
       .toHaveValue("");
   });
 
+  it("shows the minimum length and keeps the button off while the password has fewer than 15 characters", async () => {
+    const { api, passwords } = fakeApi();
+    await render(<Screen api={api} />);
+    await page.getByLabelText("Username (before the @)").fill("marie");
+    await page.getByLabelText("Initial password").fill("Fourteen-chars");
+
+    await expect
+      .element(
+        page.getByText("The password must be at least 15 characters long."),
+      )
+      .toBeVisible();
+    await expect
+      .element(page.getByRole("button", { name: "Create account" }))
+      .toBeDisabled();
+    expect(passwords).toEqual({});
+  });
+
   it("sets a password for an account without one", async () => {
     const { api, passwords } = fakeApi();
     const screen = await render(<Screen api={api} />);
