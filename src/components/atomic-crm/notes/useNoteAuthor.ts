@@ -16,7 +16,7 @@ type NoteWithAuthor = {
  * HTTP provider and a numeric id in demo mode, so both are compared.
  */
 export const useNoteAuthor = (note?: NoteWithAuthor | null) => {
-  const { identity } = useGetIdentity();
+  const { identity, isPending } = useGetIdentity();
   const ownerId = note?.owner_id ?? note?.sales_id;
   const ownerEmail = note?.owner_email;
   const isCurrentUser =
@@ -24,7 +24,18 @@ export const useNoteAuthor = (note?: NoteWithAuthor | null) => {
     ((ownerEmail != null && ownerEmail === identity.id) ||
       (ownerId != null && ownerId === identity.id));
   const lookedUpName = useOwnerName(ownerId, {
-    enabled: note != null && !isCurrentUser && !ownerEmail && ownerId != null,
+    enabled:
+      note != null &&
+      !isPending &&
+      !isCurrentUser &&
+      !ownerEmail &&
+      ownerId != null,
   });
-  return { isCurrentUser, name: ownerEmail || lookedUpName };
+  // While the identity loads, the author is unknown: showing the e-mail now
+  // would flash a user's own address before it turns into "Me".
+  return {
+    isCurrentUser,
+    isResolving: isPending,
+    name: ownerEmail || lookedUpName,
+  };
 };

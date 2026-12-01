@@ -205,10 +205,16 @@ test.describe("author of a note", () => {
     });
     await page.getByRole("textbox", { name: "Ajouter une note" }).fill(text);
     await page.getByRole("button", { name: "Enregistrer" }).click();
-    // The new note appears in the list, signed "Moi" (B's own note).
-    await expect(
-      page.getByRole("link", { name: new RegExp(`^Moi .*${text}`) }),
-    ).toBeVisible();
+    // Saving on a phone redirects to the new note's page once the contact is
+    // re-read, so the list is only a transient screen: assert the settled one,
+    // where the note is signed "Moi" (B's own note).
+    await expect(page).toHaveURL(
+      new RegExp(`#/contacts/${contactId}/notes/\\d+$`),
+    );
+    const main = page.locator("#main-content");
+    await expect(main.getByText(text)).toBeVisible();
+    await expect(main.getByText(/\bMoi\b/)).toBeVisible();
+    await expect(main.getByText(account("b").email)).toHaveCount(0);
 
     expect(sent).toHaveLength(1);
     expect(sent[0]).not.toContain("sales_id");

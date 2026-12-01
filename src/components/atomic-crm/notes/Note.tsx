@@ -45,7 +45,7 @@ export const Note = ({
   const resource = useResourceContext();
   const notify = useNotify();
   const translate = useTranslate();
-  const { isCurrentUser, name: salesName } = useNoteAuthor(note);
+  const { isCurrentUser, isResolving, name: salesName } = useNoteAuthor(note);
 
   const isCollapsedCompact = isCompact && !isExpanded;
 
@@ -108,12 +108,13 @@ export const Note = ({
           <CompanyAvatar width={20} height={20} />
         </ReferenceField>
         <div className="inline-flex h-full items-center text-sm text-muted-foreground">
-          {translate(
-            isCurrentUser
-              ? "resources.notes.you_added"
-              : "resources.notes.author_added",
-            { name: salesName },
-          )}{" "}
+          {!isResolving &&
+            translate(
+              isCurrentUser
+                ? "resources.notes.you_added"
+                : "resources.notes.author_added",
+              { name: salesName },
+            )}{" "}
           {showStatus && note.status && (
             <Status className="ml-2" status={note.status} />
           )}

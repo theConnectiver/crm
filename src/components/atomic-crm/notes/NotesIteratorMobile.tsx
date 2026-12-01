@@ -107,7 +107,7 @@ export const NoteMobile = ({
   showStatus?: boolean;
 }) => {
   const translate = useTranslate();
-  const { isCurrentUser, name: salesName } = useNoteAuthor(note);
+  const { isCurrentUser, isResolving, name: salesName } = useNoteAuthor(note);
 
   return (
     <Link
@@ -118,7 +118,8 @@ export const NoteMobile = ({
     >
       <div className="flex items-center space-x-2 w-full">
         <div className="inline-flex h-full items-center text-sm text-muted-foreground">
-          {isCurrentUser ? translate("resources.notes.me") : salesName}{" "}
+          {!isResolving &&
+            (isCurrentUser ? translate("resources.notes.me") : salesName)}{" "}
           {showStatus && note.status && (
             <Status className="ml-2" status={note.status} />
           )}

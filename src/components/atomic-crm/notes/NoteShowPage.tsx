@@ -33,7 +33,7 @@ export const NoteShowPage = () => {
   const { data: note, isPending } = useGetOne<ContactNote>("contact_notes", {
     id: noteId!,
   });
-  const { isCurrentUser, name: salesName } = useNoteAuthor(note);
+  const { isCurrentUser, isResolving, name: salesName } = useNoteAuthor(note);
 
   if (isPending || !note) return null;
 
@@ -88,7 +88,10 @@ export const NoteShowPage = () => {
         <div className="mb-4">
           <div className="flex items-center space-x-2 w-full text-sm text-muted-foreground">
             <span>
-              {isCurrentUser ? translate("resources.notes.me") : salesName}{" "}
+              {!isResolving &&
+                (isCurrentUser
+                  ? translate("resources.notes.me")
+                  : salesName)}{" "}
             </span>
             {note.status && <Status status={note.status} />}
             <div className="flex-1" />
