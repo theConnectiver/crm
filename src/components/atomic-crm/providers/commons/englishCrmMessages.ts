@@ -671,11 +671,6 @@ export const englishCrmMessages = {
       title: "Upload and resize image",
       update_image: "Update Image",
     },
-    not_found: {
-      title: "Page not found",
-      message: "The address is incorrect, or the link is out of date.",
-      back: "Back to home",
-    },
     import: {
       action: {
         download_error_report: "Download the error report",
@@ -702,14 +697,6 @@ export const englishCrmMessages = {
         table_caption: "Import status",
       },
       title: "Import from JSON",
-      entities: {
-        sales: "Sales",
-        companies: "Companies",
-        contacts: "Contacts",
-        notes: "Notes",
-        tasks: "Tasks",
-      },
-      sample_link: "sample file",
     },
     settings: {
       about: "About",

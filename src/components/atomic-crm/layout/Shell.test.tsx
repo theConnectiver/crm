@@ -13,6 +13,7 @@ import { primaryActionFor } from "./primaryAction";
 import { paletteDestinations } from "./paletteDestinations";
 import englishShell from "../providers/commons/messages/shell.en";
 import englishServer from "../providers/commons/messages/server.en";
+import englishMisc from "../providers/commons/messages/misc.en";
 import polyglotI18nProvider from "ra-i18n-polyglot";
 import englishMessages from "ra-language-english";
 import { mergeTranslations } from "ra-core";
@@ -30,6 +31,7 @@ const i18nProvider = polyglotI18nProvider(
       englishCrmMessages,
       englishShell,
       englishServer,
+      englishMisc,
     ),
   "en",
   [{ locale: "en", name: "English" }],

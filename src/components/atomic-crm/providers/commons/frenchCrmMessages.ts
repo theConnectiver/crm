@@ -682,11 +682,6 @@ export const frenchCrmMessages = {
       title: "Télécharger et redimensionner l'image",
       update_image: "Mettre à jour l'image",
     },
-    not_found: {
-      title: "Page introuvable",
-      message: "L'adresse saisie est incorrecte, ou le lien suivi est périmé.",
-      back: "Retour à l'accueil",
-    },
     import: {
       action: {
         download_error_report: "Téléchargez le rapport d'erreur",
@@ -698,7 +693,7 @@ export const frenchCrmMessages = {
       },
       idle: {
         description_1:
-          "Vous pouvez importer des commerciaux, des entreprises, des contacts, des notes et des tâches.",
+          "Vous pouvez importer des ventes, des entreprises, des contacts, des entreprises, des notes et des tâches.",
         description_2:
           "Les données doivent se trouver dans un fichier JSON correspondant à l'exemple suivant :",
       },
@@ -711,15 +706,7 @@ export const frenchCrmMessages = {
         some_failed: "Certains enregistrements n'ont pas été importés.",
         table_caption: "Statut d'importation",
       },
-      title: "Importer depuis un fichier JSON",
-      entities: {
-        sales: "Commerciaux",
-        companies: "Entreprises",
-        contacts: "Contacts",
-        notes: "Notes",
-        tasks: "Tâches",
-      },
-      sample_link: "fichier d'exemple",
+      title: "Importer depuis JSON",
     },
     settings: {
       about: "À propos",
