@@ -258,7 +258,11 @@ test.describe("on a phone, 390 px", () => {
     expect(layout.small).toEqual([]);
 
     await page
-      .locator("label", { has: page.getByRole("checkbox") })
+      .locator("#main-content div")
+      .filter({ has: page.getByText(text, { exact: true }) })
+      .filter({ has: page.getByRole("checkbox") })
+      .last()
+      .getByRole("checkbox")
       .first()
       .click();
     await expect
