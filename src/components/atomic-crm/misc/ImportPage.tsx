@@ -72,21 +72,15 @@ const ImportFromJsonIdle = ({
 }) => (
   <>
     <div className="mb-4">
+      <p className="text-sm">{translate("crm.import.idle.description_1")}</p>
       <p className="text-sm">
-        {translate("crm.import.idle.description_1", {
-          _: "You can import sales, companies, contacts, companies, notes, and tasks.",
-        })}
-      </p>
-      <p className="text-sm">
-        {translate("crm.import.idle.description_2", {
-          _: "Data must be in a JSON file matching the following sample:",
-        })}{" "}
+        {translate("crm.import.idle.description_2")}{" "}
         <a
           className="underline"
           download="import-sample.json"
           href={sampleFile}
         >
-          sample.json
+          {translate("crm.import.sample_link")}
         </a>
       </p>
     </div>
@@ -106,11 +100,7 @@ const ImportFromJsonError = ({
   <>
     <Alert variant="destructive" className="mb-4">
       <AlertCircleIcon />
-      <AlertTitle>
-        {translate("crm.import.error.unable", {
-          _: "Unable to import this file.",
-        })}
-      </AlertTitle>
+      <AlertTitle>{translate("crm.import.error.unable")}</AlertTitle>
       <AlertDescription>
         <p>{importState.error.message}</p>
       </AlertDescription>
@@ -150,9 +140,7 @@ const ImportFromJsonStatus = ({
   <>
     <Spinner />
     <p className="my-4 text-sm text-center text-muted-foreground">
-      {translate("crm.import.status.in_progress", {
-        _: "Import in progress, please don't navigate away from this page.",
-      })}
+      {translate("crm.import.status.in_progress")}
     </p>
     <ImportStats importState={importState} translate={translate} />
   </>
@@ -173,9 +161,7 @@ const ImportFromJsonSuccess = ({
       {hasFailedImports(importState.failedImports) ? (
         <>
           <span className="text-destructive">
-            {translate("crm.import.status.some_failed", {
-              _: "Some records were not imported.",
-            })}{" "}
+            {translate("crm.import.status.some_failed")}{" "}
           </span>
           <DownloadErrorFileButton
             failedImports={importState.failedImports}
@@ -183,19 +169,13 @@ const ImportFromJsonSuccess = ({
           />
         </>
       ) : (
-        <span>
-          {translate("crm.import.status.all_success", {
-            _: "All records were imported successfully.",
-          })}
-        </span>
+        <span>{translate("crm.import.status.all_success")}</span>
       )}
     </p>
     <ImportStats importState={importState} translate={translate} />
     <div className="flex justify-end mt-4">
       <Button variant="outline" onClick={reset}>
-        {translate("crm.import.action.import_another", {
-          _: "Import another file",
-        })}
+        {translate("crm.import.action.import_another")}
       </Button>
     </div>
   </>
@@ -229,9 +209,7 @@ const DownloadErrorFileButton = ({
       }}
       download="atomic-crm-import-report.json"
     >
-      {translate("crm.import.action.download_error_report", {
-        _: "Download the error report",
-      })}
+      {translate("crm.import.action.download_error_report")}
     </a>
   );
 };
@@ -289,7 +267,9 @@ const ImportStats = ({
       <TableBody>
         {data.map((record) => (
           <TableRow key={record.entity}>
-            <TableCell className="font-medium">{record.entity}</TableCell>
+            <TableCell className="font-medium">
+              {translate(`crm.import.entities.${record.entity}`)}
+            </TableCell>
             <TableCell className="text-right text-success">
               {record.imported}
             </TableCell>

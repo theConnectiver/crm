@@ -20,7 +20,7 @@ import { Status } from "../misc/Status";
 import type { ContactNote } from "../types";
 import { NoteAttachments } from "./NoteAttachments";
 import { NoteEditSheet } from "./NoteEditSheet";
-import { useGetSalesName } from "../sales/useGetSalesName";
+import { useOwnerName } from "../ownership/useOwnerName";
 
 export const NoteShowPage = () => {
   const translate = useTranslate();
@@ -36,8 +36,8 @@ export const NoteShowPage = () => {
   });
   const { identity } = useGetIdentity();
   const isCurrentUser = note?.sales_id === identity?.id;
-  const salesName = useGetSalesName(note?.sales_id, {
-    enabled: note?.sales_id != null && !isCurrentUser,
+  const salesName = useOwnerName(note?.sales_id, {
+    enabled: note && !isCurrentUser,
   });
 
   if (isPending || !note) return null;
@@ -52,10 +52,7 @@ export const NoteShowPage = () => {
       <MobileHeader>
         <MobileBackButton to={`/contacts/${contactId}/show`} />
         <div className="flex flex-1 min-w-0">
-          <Link
-            to={`/contacts/${contactId}/show`}
-            className="flex min-h-11 min-w-0 flex-1 items-center"
-          >
+          <Link to={`/contacts/${contactId}/show`} className="flex-1 min-w-0">
             <h1 className="truncate text-xl font-semibold">
               <ReferenceField
                 record={note}
@@ -80,7 +77,7 @@ export const NoteShowPage = () => {
           type="button"
           variant="ghost"
           size="icon"
-          className="size-11 rounded-full"
+          className="rounded-full"
           onClick={() => setEditOpen(true)}
         >
           <Pencil className="size-5" />

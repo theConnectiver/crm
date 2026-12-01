@@ -14,7 +14,7 @@ import { RotateCcw } from "lucide-react";
 
 import { RelativeDate } from "../misc/RelativeDate";
 import { Status } from "../misc/Status";
-import { useGetSalesName } from "../sales/useGetSalesName";
+import { useOwnerName } from "../ownership/useOwnerName";
 import type { ContactNote } from "../types";
 import { InfinitePagination } from "../misc/InfinitePagination";
 
@@ -114,8 +114,8 @@ export const NoteMobile = ({
   const translate = useTranslate();
   const { identity } = useGetIdentity();
   const isCurrentUser = note.sales_id === identity?.id;
-  const salesName = useGetSalesName(note.sales_id, {
-    enabled: note.sales_id != null && !isCurrentUser,
+  const salesName = useOwnerName(note.sales_id, {
+    enabled: !isCurrentUser,
   });
 
   return (

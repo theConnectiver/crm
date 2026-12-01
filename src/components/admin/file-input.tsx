@@ -231,8 +231,8 @@ export const FileInput = (props: FileInputProps) => {
       <div
         {...getRootProps({
           className: cn(
-            "border-2 border-dashed border-muted rounded-lg p-6 text-center transition-colors",
-            "hover:border-sidebar-ring focus:outline-none",
+            "border-2 border-dashed border-muted rounded-lg p-6 text-center transition-colors outline-0 focus-visible:outline-2 focus-visible:outline-ring",
+            "hover:border-sidebar-ring",
             disabled || readOnly
               ? "bg-muted cursor-not-allowed"
               : "bg-muted text-muted-foreground cursor-pointer",
@@ -243,6 +243,7 @@ export const FileInput = (props: FileInputProps) => {
           id={id}
           name={name}
           {...getInputProps({
+            className: "outline-0",
             ...inputPropsOptions,
           })}
         />

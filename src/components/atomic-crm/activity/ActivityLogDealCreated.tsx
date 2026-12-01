@@ -3,7 +3,7 @@ import { Link } from "react-router";
 
 import { ReferenceField } from "@/components/admin/reference-field";
 import { RelativeDate } from "../misc/RelativeDate";
-import { useGetSalesName } from "../sales/useGetSalesName";
+import { useOwnerName } from "../ownership/useOwnerName";
 import type { ActivityDealCreated } from "../types";
 import { useActivityLogContext } from "./ActivityLogContext";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -21,7 +21,7 @@ export function ActivityLogDealCreated({
   const { deal } = activity;
   const { identity, isPending } = useGetIdentity();
   const isCurrentUser = !isPending && identity?.id === activity.sales_id;
-  const salesName = useGetSalesName(activity.sales_id, {
+  const salesName = useOwnerName(activity.sales_id, {
     enabled: !isCurrentUser,
   });
   return (

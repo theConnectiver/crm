@@ -6,7 +6,7 @@ import { Avatar } from "../contacts/Avatar";
 import { RelativeDate } from "../misc/RelativeDate";
 import type { ActivityContactCreated } from "../types";
 import { useActivityLogContext } from "./ActivityLogContext";
-import { useGetSalesName } from "../sales/useGetSalesName";
+import { useOwnerName } from "../ownership/useOwnerName";
 
 type ActivityLogContactCreatedProps = {
   activity: ActivityContactCreated;
@@ -20,7 +20,7 @@ export function ActivityLogContactCreated({
   const { contact } = activity;
   const { identity, isPending } = useGetIdentity();
   const isCurrentUser = !isPending && identity?.id === activity.sales_id;
-  const salesName = useGetSalesName(activity.sales_id, {
+  const salesName = useOwnerName(activity.sales_id, {
     enabled: !isCurrentUser,
   });
   return (
