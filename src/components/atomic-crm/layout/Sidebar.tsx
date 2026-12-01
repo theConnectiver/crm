@@ -1,4 +1,5 @@
 import { LogOut, User, Import } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { useGetIdentity, useLogout, useTranslate } from "ra-core";
 import { Link, useLocation } from "react-router";
 
@@ -23,9 +24,10 @@ import {
 } from "./navModel";
 
 /**
- * The fixed sidebar (232 px). Below 760 px the same entries become one
- * horizontal scrolling row: group titles, brand name and footer are hidden and
- * touch targets grow to 44 px. One markup, no separate phone navigation.
+ * The fixed sidebar (232 px). Below 760 px it becomes a two-line bar: the brand
+ * and the account menu, then the same entries in one scrolling row (snap, soft
+ * fade on the side that has more, the open entry scrolled into view). Group
+ * titles are hidden and touch targets grow to 44 px. One markup.
  */
 export const Sidebar = () => {
   const translate = useTranslate();
@@ -35,12 +37,13 @@ export const Sidebar = () => {
   const account = accountIdentity(identity);
   const items = visibleNavItems(isSuperAdmin);
   const active = activeNavItem(pathname);
+  const { ref, hasBefore, hasAfter } = useScrollEdges(active?.id);
 
   return (
     <aside
       className={cn(
         "flex shrink-0 border-sidebar-border bg-sidebar text-sidebar-foreground",
-        "max-[759px]:items-center max-[759px]:gap-2 max-[759px]:overflow-x-auto max-[759px]:border-b max-[759px]:px-4",
+        "max-[759px]:flex-wrap max-[759px]:items-center max-[759px]:border-b max-[759px]:px-4",
         "min-[760px]:sticky min-[760px]:top-0 min-[760px]:h-screen min-[760px]:w-58 min-[760px]:flex-col min-[760px]:border-r",
       )}
     >
@@ -66,9 +69,25 @@ export const Sidebar = () => {
         </span>
       </Link>
 
+      <div className="ml-auto min-[760px]:hidden">
+        <AccountMenu
+          compact
+          name={account.name}
+          email={account.email}
+          avatar={identity?.avatar}
+        />
+      </div>
+
       <nav
+        ref={ref}
         aria-label={translate("crm.shell.navigation")}
-        className="flex min-w-0 flex-1 gap-1 px-2 max-[759px]:items-center min-[760px]:flex-col min-[760px]:overflow-y-auto"
+        data-more-before={hasBefore || undefined}
+        data-more-after={hasAfter || undefined}
+        className={cn(
+          "flex min-w-0 flex-1 gap-1 px-2 min-[760px]:flex-col min-[760px]:overflow-y-auto",
+          "max-[759px]:order-last max-[759px]:-mx-4 max-[759px]:basis-full max-[759px]:snap-x max-[759px]:items-center max-[759px]:overflow-x-auto max-[759px]:px-4 max-[759px]:pb-2 max-[759px]:[scrollbar-width:none] max-[759px]:[&::-webkit-scrollbar]:hidden",
+          "max-[759px]:data-[more-after]:mask-r-from-[calc(100%-32px)] max-[759px]:data-[more-before]:mask-l-from-[32px]",
+        )}
       >
         {NAV_GROUPS.map((group) => {
           const groupItems = items.filter((entry) => entry.group === group);
@@ -117,8 +136,9 @@ const SidebarLink = ({
     <Link
       to={entry.to}
       aria-current={isActive ? "page" : undefined}
+      data-nav-id={entry.id}
       className={cn(
-        "flex h-10 shrink-0 items-center gap-3 rounded-md px-3 text-sm font-medium whitespace-nowrap text-foreground no-underline hover:bg-sidebar-accent max-[759px]:h-11",
+        "flex h-10 shrink-0 snap-start items-center gap-3 rounded-md px-3 text-sm font-medium whitespace-nowrap text-foreground no-underline hover:bg-sidebar-accent max-[759px]:h-11",
         isActive && "bg-sidebar-accent font-semibold",
       )}
     >
@@ -128,11 +148,44 @@ const SidebarLink = ({
   );
 };
 
+/** Whether the row has entries hidden on each side, and the open entry brought into view. */
+const useScrollEdges = (activeId?: string) => {
+  const ref = useRef<HTMLElement>(null);
+  const [edges, setEdges] = useState({ hasBefore: false, hasAfter: false });
+  useEffect(() => {
+    const row = ref.current;
+    if (!row) return;
+    const measure = () =>
+      setEdges({
+        hasBefore: row.scrollLeft > 1,
+        hasAfter: row.scrollLeft + row.clientWidth < row.scrollWidth - 1,
+      });
+    const open = row.querySelector<HTMLElement>("[aria-current=page]");
+    if (open && row.scrollWidth > row.clientWidth) {
+      row.scrollLeft =
+        open.offsetLeft - (row.clientWidth - open.offsetWidth) / 2;
+    }
+    measure();
+    row.addEventListener("scroll", measure, { passive: true });
+    window.addEventListener("resize", measure);
+    return () => {
+      row.removeEventListener("scroll", measure);
+      window.removeEventListener("resize", measure);
+    };
+  }, [activeId]);
+  return { ref, ...edges };
+};
+
+// 44 px rows below 768 px.
+const ITEM_CLASS = "max-md:min-h-11";
+
 const AccountMenu = ({
+  compact = false,
   name,
   email,
   avatar,
 }: {
+  compact?: boolean;
   name: string;
   email: string;
   avatar?: string;
@@ -143,13 +196,16 @@ const AccountMenu = ({
     <DropdownMenu>
       <DropdownMenuTrigger
         aria-label={translate("crm.shell.account_menu")}
-        className="flex w-full items-center gap-3 rounded-md px-2 py-2 text-left hover:bg-sidebar-accent"
+        className={cn(
+          "flex items-center gap-3 rounded-md text-left hover:bg-sidebar-accent",
+          compact ? "size-11 justify-center" : "w-full px-2 py-2",
+        )}
       >
         <Avatar>
           <AvatarImage src={avatar} role="presentation" />
           <AvatarFallback>{name.charAt(0).toUpperCase()}</AvatarFallback>
         </Avatar>
-        <span className="flex min-w-0 flex-col">
+        <span className={cn("flex min-w-0 flex-col", compact && "sr-only")}>
           {name && name !== email ? (
             <span className="truncate text-sm font-medium">{name}</span>
           ) : null}
@@ -158,20 +214,29 @@ const AccountMenu = ({
           </span>
         </span>
       </DropdownMenuTrigger>
-      <DropdownMenuContent side="top" align="start" className="w-56">
+      <DropdownMenuContent
+        side={compact ? "bottom" : "top"}
+        align={compact ? "end" : "start"}
+        className="w-56"
+      >
         <DropdownMenuItem
+          className={ITEM_CLASS}
           render={<Link to={ProfilePage.path} className="flex gap-2" />}
         >
           <User />
           {translate("crm.shell.profile")}
         </DropdownMenuItem>
         <DropdownMenuItem
+          className={ITEM_CLASS}
           render={<Link to={ImportPage.path} className="flex gap-2" />}
         >
           <Import />
           {translate("crm.shell.import")}
         </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => logout()} className="cursor-pointer">
+        <DropdownMenuItem
+          onClick={() => logout()}
+          className={cn(ITEM_CLASS, "cursor-pointer")}
+        >
           <LogOut />
           {translate("ra.auth.logout")}
         </DropdownMenuItem>
