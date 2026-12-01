@@ -1,6 +1,7 @@
 import { render } from "vitest-browser-react";
 import { userEvent } from "vitest/browser";
-import { ResourceContextProvider } from "ra-core";
+import { ListContextProvider, ResourceContextProvider, useList } from "ra-core";
+import { ContactListContent } from "./ContactListContent";
 
 import { StoryWrapper, buildContact } from "@/test/StoryWrapper";
 import { ContactList } from "./ContactList";
@@ -234,5 +235,53 @@ describe("contact grid one-surface rule (UA 3)", () => {
 
     expect(outlineWidth(container)).toBeGreaterThanOrEqual(2);
     expect(getComputedStyle(input).outlineStyle).toBe("none");
+  });
+});
+
+const thousand = Array.from({ length: 1000 }, (_, index) =>
+  buildContact({
+    id: index + 1,
+    first_name: `First${index + 1}`,
+    last_name: `Last${index + 1}`,
+    title: `Title${index + 1}`,
+  }),
+);
+
+const AllRows = () => {
+  const list = useList({ data: thousand, perPage: 1000 });
+  return (
+    <ListContextProvider value={list}>
+      <ContactListContent />
+    </ListContextProvider>
+  );
+};
+
+describe("contact grid with 1,000 rows", () => {
+  it("renders every row and scrolls to the last one without a console or page error", async () => {
+    const errors: string[] = [];
+    const onError = (event: ErrorEvent) => errors.push(event.message);
+    window.addEventListener("error", onError);
+    const consoleError = vi
+      .spyOn(console, "error")
+      .mockImplementation((...args) => void errors.push(String(args[0])));
+
+    const screen = await render(
+      <StoryWrapper>
+        <ResourceContextProvider value="contacts">
+          <AllRows />
+        </ResourceContextProvider>
+      </StoryWrapper>,
+    );
+    await expect
+      .poll(() => screen.container.querySelectorAll("tbody tr").length)
+      .toBe(1000);
+
+    const last = screen.getByText("First1000 Last1000");
+    await last.element().scrollIntoView();
+    await expect.element(last).toBeInViewport();
+
+    window.removeEventListener("error", onError);
+    expect(errors).toEqual([]);
+    consoleError.mockRestore();
   });
 });

@@ -40,7 +40,10 @@ const ColumnChooser = () => {
         <Columns3 aria-hidden="true" />
         {translate("crm.contact_grid.columns_button")}
       </PopoverTrigger>
-      <PopoverContent align="end" className="gap-1">
+      <PopoverContent
+        align="end"
+        className="gap-1 bg-background data-open:animate-none"
+      >
         <ul
           aria-label={translate("crm.contact_grid.columns_label")}
           className="flex flex-col"
@@ -148,7 +151,10 @@ const SavedViews = () => {
         <Bookmark aria-hidden="true" />
         {translate("crm.contact_grid.views_button")}
       </PopoverTrigger>
-      <PopoverContent align="end" className="gap-2">
+      <PopoverContent
+        align="end"
+        className="gap-2 bg-background data-open:animate-none"
+      >
         {views.length === 0 ? (
           <p className="text-muted-foreground">
             {translate("crm.contact_grid.views_empty")}
