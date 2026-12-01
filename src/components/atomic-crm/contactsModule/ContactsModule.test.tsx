@@ -4,6 +4,7 @@ import { page } from "vitest/browser";
 import { StoryWrapper, buildContact } from "@/test/StoryWrapper";
 import type { Db } from "../providers/fakerest/dataGenerator/types";
 import { ContactsModule } from "./ContactsModule";
+import { ContactsModulePage } from "./ContactsModulePage";
 
 const data = {
   users: [{ id: 1, email: "alice@example.test", role: "super-admin" }],
@@ -98,7 +99,7 @@ describe("Contacts module", () => {
     await expect.element(status).toHaveTextContent("2 contacts found");
   });
 
-  it("shows one focus outline on the list panel, carried by the container", async () => {
+  it("shows one focus outline on the search field container, never on the input or a panel around it", async () => {
     const screen = await render(<Module />);
     const search = screen.getByRole("searchbox", {
       name: "Search for a contact",
@@ -106,16 +107,40 @@ describe("Contacts module", () => {
     await expect.element(search).toBeVisible();
     const row = screen.getByRole("button", { name: /Ada Lovelace/ });
     await expect.element(row).toBeVisible();
+    const field = search.element().parentElement as HTMLElement;
     const panel = search.element().closest("div.w-80") as HTMLElement;
-    expect(getComputedStyle(panel).boxShadow).toBe("none");
+    expect(getComputedStyle(field).boxShadow).toBe("none");
 
     (search.element() as HTMLInputElement).focus();
-    expect(getComputedStyle(panel).boxShadow).not.toBe("none");
+    expect(getComputedStyle(field).boxShadow).not.toBe("none");
     expect(getComputedStyle(search.element()).outlineStyle).toBe("none");
+    expect(getComputedStyle(search.element()).boxShadow).toBe("none");
+    expect(getComputedStyle(panel).boxShadow).toBe("none");
 
     (row.element() as HTMLElement).focus();
-    expect(getComputedStyle(panel).boxShadow).not.toBe("none");
+    expect(getComputedStyle(field).boxShadow).toBe("none");
     expect(getComputedStyle(row.element()).boxShadow).toBe("none");
+  });
+
+  it("gives the search field a touch target of at least 44 px", async () => {
+    const screen = await render(<Module />);
+    const search = screen.getByRole("searchbox", {
+      name: "Search for a contact",
+    });
+    await expect.element(search).toBeVisible();
+    const field = search.element().parentElement as HTMLElement;
+    expect(field.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+  });
+
+  it("titles the screen with a single level-one heading", async () => {
+    const screen = await render(
+      <StoryWrapper data={data}>
+        <ContactsModulePage />
+      </StoryWrapper>,
+    );
+    await expect
+      .element(screen.getByRole("heading", { level: 1 }))
+      .toHaveTextContent("Address book");
   });
 
   it("edits the name, e-mails and phones of a card and shows the saved name in the list", async () => {
