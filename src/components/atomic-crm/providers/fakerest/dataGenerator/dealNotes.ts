@@ -14,6 +14,8 @@ export const generateDealNotes = (db: Db) => {
         new Date(db.deals[deal.id as number].created_at),
       ).toISOString(),
       sales_id: deal.sales_id,
+      owner_id: deal.sales_id,
+      owner_email: db.sales.find((sale) => sale.id === deal.sales_id)?.email,
     };
   });
 };
