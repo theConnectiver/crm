@@ -74,6 +74,17 @@ describe("TasksPage", () => {
     });
   }
 
+  it("keeps a space between the due date and the contact link", async () => {
+    await page.viewport(1440, 900);
+    const screen = await renderPage();
+
+    await expect.element(screen.getByText("Call Ada back")).toBeVisible();
+    await expect
+      .element(screen.getByRole("link", { name: "(Re: Ada Lovelace)" }).first())
+      .toBeVisible();
+    expect(document.body.textContent).toMatch(/\S \(Re: Ada Lovelace\)/);
+  });
+
   it("shows only my tasks by default and everyone's on request", async () => {
     await page.viewport(1440, 900);
     const screen = await renderPage();

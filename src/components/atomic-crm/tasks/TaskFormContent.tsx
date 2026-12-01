@@ -5,6 +5,7 @@ import { TextInput } from "@/components/admin/text-input";
 import { required } from "ra-core";
 import { DateTimeInput } from "@/components/admin";
 
+import { useTaskTypeLabel } from "./useTaskTypeLabel";
 import { contactOptionText } from "../misc/ContactOption";
 import { useConfigurationContext } from "../root/ConfigurationContext";
 
@@ -23,6 +24,7 @@ export const TaskFormContent = ({
   selectContact?: boolean;
 }) => {
   const { taskTypes } = useConfigurationContext();
+  const typeLabel = useTaskTypeLabel();
   return (
     <div className={formClass}>
       <TextInput
@@ -57,7 +59,7 @@ export const TaskFormContent = ({
           source="type"
           validate={required()}
           choices={taskTypes}
-          optionText="label"
+          optionText={typeLabel}
           optionValue="value"
           defaultValue="none"
           helperText={false}

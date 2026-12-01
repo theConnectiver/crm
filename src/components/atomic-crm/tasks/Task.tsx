@@ -22,6 +22,7 @@ import {
 
 import { useConfigurationContext } from "../root/ConfigurationContext";
 import type { Contact, Task as TData } from "../types";
+import { useTaskTypeLabel } from "./useTaskTypeLabel";
 import { TaskEdit } from "./TaskEdit";
 import { TaskEditSheet } from "./TaskEditSheet";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -35,6 +36,7 @@ export const Task = ({
 }) => {
   const isMobile = useIsMobile();
   const { taskTypes } = useConfigurationContext();
+  const typeLabel = useTaskTypeLabel();
   const notify = useNotify();
   const translate = useTranslate();
   const queryClient = useQueryClient();
@@ -111,14 +113,11 @@ export const Task = ({
               {task.type && task.type !== "none" && (
                 <>
                   <span className="font-semibold text-sm">
-                    {(() => {
-                      const matchedTaskType = taskTypes.find(
+                    {typeLabel(
+                      taskTypes.find(
                         (taskType) => taskType.value === task.type,
-                      );
-                      return matchedTaskType
-                        ? matchedTaskType.label
-                        : task.type;
-                    })()}
+                      ) ?? { value: task.type, label: task.type },
+                    )}
                   </span>
                   &nbsp;
                 </>
@@ -139,14 +138,17 @@ export const Task = ({
                   render={({ referenceRecord }) => {
                     if (!referenceRecord) return null;
                     return (
-                      <Link
-                        to={`/contacts/${referenceRecord.id}/show`}
-                        className="inline-flex min-h-11 items-center"
-                      >
-                        {translate("resources.tasks.regarding_contact", {
-                          name: getContactRepresentation(referenceRecord),
-                        })}
-                      </Link>
+                      <>
+                        {" "}
+                        <Link
+                          to={`/contacts/${referenceRecord.id}/show`}
+                          className="inline-flex min-h-11 items-center"
+                        >
+                          {translate("resources.tasks.regarding_contact", {
+                            name: getContactRepresentation(referenceRecord),
+                          })}
+                        </Link>
+                      </>
                     );
                   }}
                 />

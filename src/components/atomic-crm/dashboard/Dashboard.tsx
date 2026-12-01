@@ -26,7 +26,7 @@ export const Dashboard = () => {
     { pagination: { page: 1, perPage: 1 } },
   );
   return (
-    <div className="flex flex-col gap-6 p-4 md:p-6 max-w-[1100px]">
+    <div className="flex flex-col gap-6 max-w-[1100px]">
       <h1 className="text-[22px] font-semibold">
         {translate("crm.shell.home")}
       </h1>

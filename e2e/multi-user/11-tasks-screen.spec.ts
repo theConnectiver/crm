@@ -195,6 +195,20 @@ for (const viewport of [
   });
 }
 
+for (const width of [390, 360]) {
+  test(`the start page keeps a 16 px side gutter at ${width} px`, async ({
+    browser,
+  }) => {
+    const ctx = await sessionContext(browser, { width, height: 780 });
+    const page = await ctx.newPage();
+    await page.goto("/#/");
+    const title = page.getByRole("heading", { name: "Accueil", level: 1 });
+    await expect(title).toBeVisible();
+    expect((await title.boundingBox())!.x).toBe(16);
+    await ctx.close();
+  });
+}
+
 test.describe("on a phone, 390 px", () => {
   test.skip(!databasePath, "needs E2E_DATABASE_PATH to seed a contact");
   const viewport = { width: 390, height: 844 };
