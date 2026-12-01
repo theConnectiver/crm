@@ -42,9 +42,11 @@ function currentUserId(db: Db, request: FastifyRequest): number | null {
   return (row as { id: number } | undefined)?.id ?? null;
 }
 
+const OWNER_CHOICE_ENTITIES = new Set(["tasks", "contact_notes", "deal_notes"]);
+
 /**
- * Task owners (PRD E15): a session user who is not the super-admin can only
- * name themselves as the owner of a task. API tokens act as the super-admin.
+ * Task and note owners (PRD E15): a session user who is not the super-admin
+ * can only name themselves as the owner (the author cannot be impersonated). API tokens act as the super-admin.
  */
 function requireOwnerChoice(
   db: Db,
@@ -53,7 +55,8 @@ function requireOwnerChoice(
   payload: unknown,
 ): void {
   const owner = (payload as { owner_id?: unknown } | null)?.owner_id;
-  if (entityName !== "tasks" || typeof owner !== "number") return;
+  if (!OWNER_CHOICE_ENTITIES.has(entityName) || typeof owner !== "number")
+    return;
   const p = request.principal;
   if (p?.kind !== "session") return;
   const me = db
@@ -62,7 +65,7 @@ function requireOwnerChoice(
   if (me && me.role !== "super-admin" && owner !== me.id) {
     throw new HttpError(
       403,
-      "owner_id: only the super-admin can assign a task to another user",
+      "owner_id: only the super-admin can assign a record to another user",
     );
   }
 }
