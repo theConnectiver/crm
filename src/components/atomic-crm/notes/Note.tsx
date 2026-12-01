@@ -27,7 +27,7 @@ import { Status } from "../misc/Status";
 import type { ContactNote, DealNote } from "../types";
 import { NoteAttachments } from "./NoteAttachments";
 import { NoteInputs } from "./NoteInputs";
-import { useGetSalesName } from "../sales/useGetSalesName";
+import { useOwnerName } from "../ownership/useOwnerName";
 
 export const Note = ({
   showStatus,
@@ -48,7 +48,7 @@ export const Note = ({
   const translate = useTranslate();
   const { identity } = useGetIdentity();
   const isCurrentUser = note.sales_id === identity?.id;
-  const salesName = useGetSalesName(note.sales_id, {
+  const salesName = useOwnerName(note.sales_id, {
     enabled: !isCurrentUser,
   });
 

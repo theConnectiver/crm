@@ -31,7 +31,6 @@ import { CalendarPage } from "../calendar/views/CalendarPage";
 import { ContactsModulePage } from "../contactsModule/ContactsModulePage";
 import { MailModulePage } from "../mail/MailModulePage";
 import { ImportPage } from "../misc/ImportPage";
-import { ChangelogPage } from "../misc/ChangelogPage";
 import {
   getAuthProvider as defaultAuthProviderBuilder,
   getDataProvider as defaultDataProviderBuilder,
@@ -255,7 +254,6 @@ const ResponsiveAdmin = (
         <Route path={IcsFeedPage.path} element={<IcsFeedPage />} />
         <Route path="/settings" element={<SettingsScreen />} />
         <Route path={ImportPage.path} element={<ImportPage />} />
-        <Route path={ChangelogPage.path} element={<ChangelogPage />} />
         <Route
           path={ContactsModulePage.path}
           element={<ContactsModulePage />}

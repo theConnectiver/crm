@@ -20,8 +20,8 @@ describe("DealList", () => {
       .element(screen.getByText("Only deals I manage"))
       .not.toBeInTheDocument();
 
-    await screen.getByRole("combobox", { name: "Account manager" }).click();
-    await screen.getByRole("option", { name: "Marie Curie" }).click();
+    await screen.getByRole("combobox", { name: "Owner" }).click();
+    await screen.getByRole("option", { name: "mariecurie@atomic.dev" }).click();
 
     await expect
       .element(screen.getByText("Acme - Jane deal"))
@@ -40,7 +40,7 @@ describe("DealList", () => {
 
     await expect.element(screen.getByText("Only deals I manage")).toBeVisible();
     await expect
-      .element(screen.getByRole("combobox", { name: "Account manager" }))
+      .element(screen.getByRole("combobox", { name: "Owner" }))
       .not.toBeInTheDocument();
   });
 });

@@ -194,7 +194,7 @@ describe.each([
         .element(screen.getByRole("link", { name: "Tags" }))
         .toBeVisible();
       await expect
-        .element(screen.getByText("Not Found", { exact: true }))
+        .element(screen.getByText("Page not found", { exact: true }))
         .not.toBeInTheDocument();
     });
   }
@@ -204,7 +204,7 @@ describe.each([
       <App email="root@example.test" path="/sales" />,
     );
     await expect
-      .element(screen.getByText("Not Found", { exact: true }))
+      .element(screen.getByText("Page not found", { exact: true }))
       .toBeVisible();
   });
 

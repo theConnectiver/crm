@@ -1,7 +1,6 @@
-import { History } from "lucide-react";
-import { Translate, useAuthenticated } from "ra-core";
-import { Button } from "@/components/ui/button";
-import { EmptyState } from "@/components/ui/empty-state";
+import { Home, SearchX } from "lucide-react";
+import { LinkBase, Translate, useAuthenticated } from "ra-core";
+import { buttonVariants } from "@/components/ui/button";
 import { Loading } from "@/components/admin/loading";
 
 /**
@@ -13,21 +12,18 @@ export const NotFound = () => {
     return <Loading />;
   }
   return (
-    <EmptyState
-      className="min-h-[50vh] flex-1"
-      title={<Translate i18nKey="ra.page.not_found" />}
-      action={
-        <Button onClick={goBack}>
-          <History />
-          <Translate i18nKey="ra.action.back" />
-        </Button>
-      }
-    >
-      <Translate i18nKey="ra.message.not_found" />
-    </EmptyState>
+    <div className="flex min-h-[50vh] flex-1 flex-col items-center justify-center gap-2 text-center">
+      <SearchX className="h-16 w-16 text-muted-foreground" />
+      <h1 className="text-2xl font-semibold">
+        <Translate i18nKey="crm.not_found.title" />
+      </h1>
+      <p className="max-w-xl text-muted-foreground">
+        <Translate i18nKey="crm.not_found.message" />
+      </p>
+      <LinkBase to="/" className={buttonVariants({ className: "mt-3" })}>
+        <Home />
+        <Translate i18nKey="crm.not_found.back" />
+      </LinkBase>
+    </div>
   );
 };
-
-function goBack() {
-  window.history.go(-1);
-}
