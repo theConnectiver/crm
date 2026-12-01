@@ -1,4 +1,4 @@
-import { CreateBase, Form, type MutationMode } from "ra-core";
+import { CreateBase, Form, useTranslate, type MutationMode } from "ra-core";
 
 import { ContactInputs } from "./ContactInputs";
 import { DefaultOwner } from "./DefaultOwner";
@@ -18,6 +18,7 @@ export const ContactCreate = ({
 }: {
   mutationMode?: MutationMode;
 }) => {
+  const translate = useTranslate();
   return (
     <CreateBase
       redirect="show"
@@ -25,7 +26,10 @@ export const ContactCreate = ({
       mutationMode={mutationMode}
     >
       <div className="mt-2 flex border-t pt-5 lg:mr-72">
-        <div className="flex-1">
+        <div className="min-w-0 flex-1">
+          <h1 className="mb-4 text-[22px] leading-tight font-semibold">
+            {translate("resources.contacts.action.new")}
+          </h1>
           <Form
             defaultValues={{
               email_jsonb: defaultEmailJsonb,

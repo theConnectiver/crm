@@ -7,7 +7,12 @@ import {
 import { useQueryClient } from "@tanstack/react-query";
 import { render } from "vitest-browser-react";
 import { createDataProvider } from "@/components/atomic-crm/providers/fakerest";
-import { buildContact, createCrmDb, StoryWrapper } from "@/test/StoryWrapper";
+import {
+  buildCompany,
+  buildContact,
+  createCrmDb,
+  StoryWrapper,
+} from "@/test/StoryWrapper";
 import { NoteCreateSheet } from "../notes/NoteCreateSheet";
 import { TaskCreateSheet } from "../tasks/TaskCreateSheet";
 import { ContactAside } from "./ContactAside";
@@ -296,5 +301,69 @@ describe("ContactShow", () => {
       .toBe("hot");
 
     await expect.element(screen.getByRole("combobox")).toHaveTextContent("Hot");
+  });
+
+  describe("on a phone, 44 px targets and the desktop actions (D02, D05, D06)", () => {
+    const height = (element: Element) => element.getBoundingClientRect().height;
+    const width = (element: Element) => element.getBoundingClientRect().width;
+    const Phone = () => (
+      <StoryWrapper
+        data={{
+          companies: [buildCompany({ id: 7, name: "Acme" })],
+          contacts: [
+            buildContact({
+              id: 1,
+              first_name: "Ada",
+              last_name: "Lovelace",
+              company_id: 7,
+            }),
+          ],
+        }}
+      >
+        <ContactShow resource="contacts" id={1} />
+      </StoryWrapper>
+    );
+
+    it("titles the page with the name only and names the edit button like the desktop", async () => {
+      const screen = await render(<Phone />);
+
+      await expect
+        .element(
+          screen.getByRole("heading", { level: 1, name: "Ada Lovelace" }),
+        )
+        .toBeVisible();
+      await expect
+        .element(screen.getByRole("button", { name: "Edit contact" }))
+        .toBeVisible();
+    });
+
+    it("makes the company link and its logo at least 44 px", async () => {
+      const screen = await render(<Phone />);
+
+      const link = screen.getByRole("link", { name: "Acme" });
+      await expect.element(link).toBeVisible();
+      expect(height(link.element())).toBeGreaterThanOrEqual(44);
+      const logo = screen.container.querySelector(
+        'a[href="/companies/7/show"][aria-hidden="true"]',
+      ) as HTMLElement;
+      expect(height(logo)).toBeGreaterThanOrEqual(44);
+      expect(width(logo)).toBeGreaterThanOrEqual(44);
+    });
+
+    it("offers export, merge and delete in the details, as the desktop aside does", async () => {
+      const screen = await render(<Phone />);
+
+      await screen.getByRole("tab", { name: "Details" }).click();
+
+      for (const name of [
+        "Export to vCard",
+        "Merge with another contact",
+        "Delete",
+      ]) {
+        const button = screen.getByRole("button", { name });
+        await expect.element(button).toBeVisible();
+        expect(height(button.element())).toBeGreaterThanOrEqual(44);
+      }
+    });
   });
 });
