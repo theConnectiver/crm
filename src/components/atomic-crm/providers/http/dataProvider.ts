@@ -64,6 +64,15 @@ const changedFields = (
     ),
   );
 
+/**
+ * The server stores `contacts.has_newsletter` as 0/1 and rejects a boolean,
+ * while the form's switch produces one: convert on the way out.
+ */
+const toWire = (resource: string, data: Record<string, any>) =>
+  resource === "contacts" && typeof data.has_newsletter === "boolean"
+    ? { ...data, has_newsletter: data.has_newsletter ? 1 : 0 }
+    : data;
+
 export const createHttpDataProvider = ({
   baseUrl = "",
   fetchImpl,
@@ -280,7 +289,7 @@ export const createHttpDataProvider = ({
   const create: DataProvider["create"] = async (resource, { data }) => {
     const { data: created } = await http.request<any>(`/api/${resource}`, {
       method: "POST",
-      json: changedFields(await withUploads(data)),
+      json: changedFields(toWire(resource, await withUploads(data))),
     });
     return { data: created };
   };
@@ -296,7 +305,10 @@ export const createHttpDataProvider = ({
       `/api/${resource}/${id}`,
       {
         method: "PATCH",
-        json: changedFields(await withUploads(data), previousData),
+        json: changedFields(
+          toWire(resource, await withUploads(data)),
+          previousData,
+        ),
       },
     );
     return { data: updated };
@@ -318,7 +330,7 @@ export const createHttpDataProvider = ({
     update,
     delete: remove,
     updateMany: (async (resource, { ids, data }) => {
-      const uploaded = await withUploads(data);
+      const uploaded = toWire(resource, await withUploads(data));
       await Promise.all(
         ids.map((id) =>
           http.request(`/api/${resource}/${id}`, {

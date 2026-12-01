@@ -107,6 +107,20 @@ describe("Contact write-through through the HTTP data provider", () => {
     });
   });
 
+  it("creates and edits a contact whose newsletter switch produces a boolean", async () => {
+    const created = await provider.create("contacts", {
+      data: { first_name: "Nora", last_name: "News", has_newsletter: true },
+    });
+    expect(created.data.has_newsletter).toBe(1);
+
+    const updated = await provider.update("contacts", {
+      id: created.data.id,
+      data: { has_newsletter: false },
+      previousData: created.data,
+    });
+    expect(updated.data.has_newsletter).toBe(0);
+  });
+
   // Last: the injected faults are not all consumed, and would hit a later test.
   it("shows an error and changes nothing locally when Stalwart is unreachable", async () => {
     const stalwartId = jmap.seed(
