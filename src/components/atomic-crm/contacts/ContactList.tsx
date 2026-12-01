@@ -19,6 +19,7 @@ import { SortButton } from "@/components/admin/sort-button";
 import type { Company, Contact, Ownership, Tag } from "../types";
 import { BulkTagButton } from "./BulkTagButton";
 import { ContactEmpty } from "./ContactEmpty";
+import { ContactGridToolbar } from "./ContactGridToolbar";
 import { ContactSearchField } from "./ContactSearchField";
 import { DataImportButton } from "../dataImport/DataImportButton";
 import {
@@ -68,6 +69,7 @@ const ContactListLayoutDesktop = () => {
       <ContactListFilter />
       <div className="min-w-0 flex-1 flex flex-col gap-4">
         <ContactSearchField />
+        <ContactGridToolbar />
         <ContactListContent />
       </div>
       <BulkActionsToolbar>
