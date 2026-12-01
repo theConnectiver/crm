@@ -13,8 +13,6 @@ export interface RuntimeConfig {
   isDemo?: boolean;
   inboundEmail?: string;
   attachmentsBucket?: string;
-  googleWorkplaceDomain?: string;
-  disableEmailPasswordAuthentication?: boolean;
 }
 
 declare global {

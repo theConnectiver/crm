@@ -16,14 +16,12 @@ describe("renderRuntimeConfig", () => {
         VITE_SB_PUBLISHABLE_KEY: "sb_publishable_acme",
         VITE_INBOUND_EMAIL: "crm@inbound.acme.com",
         VITE_ATTACHMENTS_BUCKET: "files",
-        VITE_GOOGLE_WORKPLACE_DOMAIN: "acme.com",
       }),
     ).toEqual({
       supabaseUrl: "https://acme.supabase.co",
       supabasePublishableKey: "sb_publishable_acme",
       inboundEmail: "crm@inbound.acme.com",
       attachmentsBucket: "files",
-      googleWorkplaceDomain: "acme.com",
     });
   });
 
@@ -47,11 +45,7 @@ describe("renderRuntimeConfig", () => {
   });
 
   it("turns the flags into booleans", () => {
-    expect(
-      loadConfig({
-        VITE_IS_DEMO: "true",
-        VITE_DISABLE_EMAIL_PASSWORD_AUTHENTICATION: "false",
-      }),
-    ).toEqual({ isDemo: true, disableEmailPasswordAuthentication: false });
+    expect(loadConfig({ VITE_IS_DEMO: "true" })).toEqual({ isDemo: true });
+    expect(loadConfig({ VITE_IS_DEMO: "false" })).toEqual({ isDemo: false });
   });
 });

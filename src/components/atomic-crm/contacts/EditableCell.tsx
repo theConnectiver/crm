@@ -56,7 +56,7 @@ export const EditableCell = ({
     return (
       <button
         type="button"
-        className="-mx-2 min-h-9 w-full cursor-text rounded-md px-2 text-left outline-0 hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-ring"
+        className="-mx-2 min-h-11 w-full cursor-text md:min-h-9 rounded-md px-2 text-left outline-0 hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-ring"
         aria-label={translate("crm.contact_grid.edit_cell", {
           column: name,
           value,
@@ -72,7 +72,7 @@ export const EditableCell = ({
     // The container carries the single focus outline, never the field.
     <div
       data-testid="grid-cell-editor"
-      className="-mx-2 flex min-h-9 items-center rounded-md px-2 outline-0 focus-within:outline-2 focus-within:outline-ring"
+      className="-mx-2 flex min-h-11 items-center rounded-md px-2 outline-0 md:min-h-9 focus-within:outline-2 focus-within:outline-ring"
     >
       <input
         autoFocus
@@ -83,7 +83,7 @@ export const EditableCell = ({
         onChange={(event) => setDraft(event.target.value)}
         onKeyDown={onKeyDown}
         onBlur={commit}
-        className="min-h-9 w-full bg-transparent text-sm outline-none"
+        className="min-h-11 w-full bg-transparent text-base outline-none md:min-h-9 md:text-sm"
       />
     </div>
   );
