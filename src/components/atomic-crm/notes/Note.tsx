@@ -2,7 +2,6 @@ import { CircleX, Edit, Save, Trash2 } from "lucide-react";
 import {
   Form,
   useDelete,
-  useGetIdentity,
   useNotify,
   useResourceContext,
   useTranslate,
@@ -27,7 +26,7 @@ import { Status } from "../misc/Status";
 import type { ContactNote, DealNote } from "../types";
 import { NoteAttachments } from "./NoteAttachments";
 import { NoteInputs } from "./NoteInputs";
-import { useOwnerName } from "../ownership/useOwnerName";
+import { useNoteAuthor } from "./useNoteAuthor";
 
 export const Note = ({
   showStatus,
@@ -46,11 +45,7 @@ export const Note = ({
   const resource = useResourceContext();
   const notify = useNotify();
   const translate = useTranslate();
-  const { identity } = useGetIdentity();
-  const isCurrentUser = note.sales_id === identity?.id;
-  const salesName = useOwnerName(note.sales_id, {
-    enabled: !isCurrentUser,
-  });
+  const { isCurrentUser, name: salesName } = useNoteAuthor(note);
 
   const isCollapsedCompact = isCompact && !isExpanded;
 
