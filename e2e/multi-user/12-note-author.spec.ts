@@ -212,6 +212,11 @@ test.describe("author of a note", () => {
       new RegExp(`#/contacts/${contactId}/notes/\\d+$`),
     );
     const main = page.locator("#main-content");
+    // The note's own page (heading "Note pour ...") is the settled view; only
+    // there is the author the single "Moi" on the page.
+    await expect(
+      main.getByRole("heading", { name: /^Note pour/ }),
+    ).toBeVisible();
     await expect(main.getByText(text)).toBeVisible();
     await expect(main.getByText(/\bMoi\b/)).toBeVisible();
     await expect(main.getByText(account("b").email)).toHaveCount(0);
