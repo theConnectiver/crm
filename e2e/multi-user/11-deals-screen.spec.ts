@@ -371,6 +371,10 @@ for (const width of [390, 360]) {
     await page.getByRole("combobox", { name: /Entreprise/ }).click();
     await page.getByRole("option", { name: companyName }).click();
     await page.getByRole("button", { name: "Enregistrer" }).click();
+    // The create dialog closes by a redirect that runs after the save and the
+    // reindexing of the stage; leaving before it fires would let it close the
+    // next dialog.
+    await expect(page.getByRole("dialog")).toBeHidden();
     await expect(page.getByText(created)).toBeVisible();
 
     // Edit.
