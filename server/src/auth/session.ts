@@ -32,6 +32,9 @@ export const clearCookie = (name: string, sameSite: "Strict" | "Lax") =>
 /** Hex characters of a session's public id (96 bits). */
 export const PUBLIC_ID_LENGTH = 24;
 
+/** Live sessions allowed per user (phone, computer, tablet...); signing in past it ends the oldest. */
+export const MAX_SESSIONS_PER_USER = 10;
+
 export type SessionStore = ReturnType<typeof createSessionStore>;
 
 export function createSessionStore(opts: {
@@ -48,15 +51,17 @@ export function createSessionStore(opts: {
 
   return {
     idleSeconds: Math.floor(idleMs / 1000),
-    /** `onePerUser`: signing in again ends the user's previous session. */
-    create(identity: Session, options: { onePerUser?: boolean } = {}): string {
+    /** `maxPerUser`: keeps at most that many sessions for the user; the oldest ones are closed to make room. */
+    create(identity: Session, options: { maxPerUser?: number } = {}): string {
       db.prepare(
         "delete from sessions where last_seen_at < ? or created_at < ?",
       ).run(now() - idleMs, now() - maxMs);
-      if (options.onePerUser) {
-        db.prepare("delete from sessions where subject = ?").run(
-          identity.subject,
-        );
+      if (options.maxPerUser !== undefined) {
+        db.prepare(
+          `delete from sessions where id_hash in (
+             select id_hash from sessions where subject = ?
+             order by created_at desc, rowid desc limit -1 offset ?)`,
+        ).run(identity.subject, Math.max(options.maxPerUser - 1, 0));
       }
       const token = randomToken();
       db.prepare(
