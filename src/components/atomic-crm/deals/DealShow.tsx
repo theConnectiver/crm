@@ -1,4 +1,5 @@
 import { useMutation } from "@tanstack/react-query";
+import type { ReactNode } from "react";
 import { Archive, ArchiveRestore } from "lucide-react";
 import {
   InfiniteListBase,
@@ -17,21 +18,26 @@ import { ReferenceArrayField } from "@/components/admin/reference-array-field";
 import { ReferenceField } from "@/components/admin/reference-field";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
-import { Separator } from "@/components/ui/separator";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { TextField } from "@/components/admin/text-field";
 
 import { CompanyAvatar } from "../companies/CompanyAvatar";
 import { NoteCreate } from "../notes/NoteCreate";
 import { NotesIterator } from "../notes/NotesIterator";
-import { useConfigurationContext } from "../root/ConfigurationContext";
 import type { Deal } from "../types";
 import { ContactList } from "./ContactList";
 import {
   findDealLabel,
+  formatDealAmount,
   formatDealCategories,
   formatISODateString,
   isISODateString,
 } from "./dealUtils";
+import {
+  useDealCategories,
+  useDealMoney,
+  useDealStages,
+} from "./useDealPipeline";
 
 export const DealShow = ({ open, id }: { open: boolean; id?: string }) => {
   const redirect = useRedirect();
@@ -41,7 +47,7 @@ export const DealShow = ({ open, id }: { open: boolean; id?: string }) => {
 
   return (
     <Dialog open={open} onOpenChange={(open) => !open && handleClose()}>
-      <DialogContent className="lg:max-w-4xl p-4 overflow-y-auto max-h-9/10 top-1/20 translate-y-0">
+      <DialogContent className="sm:max-w-2xl">
         {id ? (
           <ShowBase id={id}>
             <DealShowContent />
@@ -52,153 +58,143 @@ export const DealShow = ({ open, id }: { open: boolean; id?: string }) => {
   );
 };
 
+// One label above one value; the grid of facts has no frame.
+const Fact = ({ label, children }: { label: string; children: ReactNode }) => (
+  <div className="flex min-w-0 flex-col gap-0.5">
+    <dt className="text-xs font-semibold text-muted-foreground">{label}</dt>
+    <dd className="min-w-0 text-sm">{children}</dd>
+  </div>
+);
+
 const DealShowContent = () => {
   const translate = useTranslate();
-  const { dealStages, dealCategories, currency } = useConfigurationContext();
+  const { stages } = useDealStages();
+  const categories = useDealCategories();
+  const { currency, locale } = useDealMoney();
   const record = useRecordContext<Deal>();
   if (!record) return null;
   const closingDate = record.expected_closing_date;
 
   return (
-    <>
-      <div className="space-y-2">
-        {record.archived_at ? <ArchivedTitle /> : null}
-        <div className="flex-1">
-          <div className="flex justify-between items-start mb-8">
-            <div className="flex items-center gap-4">
-              <ReferenceField
-                source="company_id"
-                reference="companies"
-                link="show"
-              >
-                <CompanyAvatar />
-              </ReferenceField>
-              <h2 className="text-xl font-semibold">{record.name}</h2>
-            </div>
-            <div className={`flex gap-2 ${record.archived_at ? "" : "pr-12"}`}>
-              {record.archived_at ? (
-                <>
-                  <UnarchiveButton record={record} />
-                  <DeleteButton />
-                </>
-              ) : (
-                <>
-                  <ArchiveButton record={record} />
-                  <EditButton />
-                </>
-              )}
-            </div>
-          </div>
-
-          <div className="flex gap-8 m-4">
-            <div className="flex flex-col mr-10">
-              <span className="text-xs text-muted-foreground tracking-wide">
-                {translate("resources.deals.fields.expected_closing_date")}
-              </span>
-              <div className="flex items-center gap-2">
-                <span className="text-sm">
-                  {closingDate == null
-                    ? translate("resources.deals.no_closing_date")
-                    : (formatISODateString(closingDate) ??
-                      translate("resources.deals.invalid_date"))}
-                </span>
-                {isISODateString(closingDate) &&
-                new Date(closingDate) < new Date() ? (
-                  <Badge variant="destructive">
-                    {translate("crm.common.past")}
-                  </Badge>
-                ) : null}
-              </div>
-            </div>
-
-            <div className="flex flex-col mr-10">
-              <span className="text-xs text-muted-foreground tracking-wide">
-                {translate("resources.deals.fields.amount")}
-              </span>
-              <span className="text-sm">
-                {record.amount.toLocaleString("en-US", {
-                  notation: "compact",
-                  style: "currency",
-                  currency,
-                  currencyDisplay: "narrowSymbol",
-                  minimumSignificantDigits: 3,
-                })}
-              </span>
-            </div>
-
-            {!!record.categories?.length && (
-              <div className="flex flex-col mr-10">
-                <span className="text-xs text-muted-foreground tracking-wide">
-                  {translate("resources.deals.fields.categories")}
-                </span>
-                <span className="text-sm">
-                  {formatDealCategories(dealCategories, record.categories)}
-                </span>
-              </div>
-            )}
-
-            <div className="flex flex-col mr-10">
-              <span className="text-xs text-muted-foreground tracking-wide">
-                {translate("resources.deals.fields.stage")}
-              </span>
-              <span className="text-sm">
-                {findDealLabel(dealStages, record.stage)}
-              </span>
-            </div>
-          </div>
-
-          {!!record.contact_ids?.length && (
-            <div className="m-4">
-              <div className="flex flex-col min-h-12 mr-10">
-                <span className="text-xs text-muted-foreground tracking-wide">
-                  {translate("resources.deals.fields.contact_ids")}
-                </span>
-                <ReferenceArrayField
-                  source="contact_ids"
-                  reference="contacts_summary"
-                >
-                  <ContactList />
-                </ReferenceArrayField>
-              </div>
-            </div>
+    <div className="flex flex-col gap-5">
+      <div className="flex flex-wrap items-center justify-between gap-2 pr-10">
+        <div className="flex min-w-0 items-center gap-3">
+          <ReferenceField source="company_id" reference="companies" link="show">
+            <CompanyAvatar />
+          </ReferenceField>
+          <DialogTitle className="min-w-0 text-[22px] font-semibold">
+            {record.name}
+          </DialogTitle>
+        </div>
+        <div className="flex gap-2">
+          {record.archived_at ? (
+            <>
+              <UnarchiveButton record={record} />
+              <DeleteButton />
+            </>
+          ) : (
+            <>
+              <ArchiveButton record={record} />
+              <EditButton />
+            </>
           )}
-
-          {record.description && (
-            <div className="m-4 whitespace-pre-line">
-              <span className="text-xs text-muted-foreground tracking-wide">
-                {translate("resources.deals.fields.description")}
-              </span>
-              <p className="text-sm leading-6">{record.description}</p>
-            </div>
-          )}
-
-          <div className="m-4">
-            <Separator className="mb-4" />
-            <InfiniteListBase
-              resource="deal_notes"
-              filter={{ deal_id: record.id }}
-              sort={{ field: "date", order: "DESC" }}
-              perPage={25}
-              disableSyncWithLocation
-              storeKey={false}
-              empty={<NoteCreate reference={"deals"} />}
-            >
-              <NotesIterator reference="deals" />
-            </InfiniteListBase>
-          </div>
         </div>
       </div>
-    </>
-  );
-};
 
-const ArchivedTitle = () => {
-  const translate = useTranslate();
-  return (
-    <div className="bg-orange-500 px-6 py-4">
-      <h3 className="text-lg font-bold text-white">
-        {translate("resources.deals.archived.title")}
-      </h3>
+      {record.archived_at ? (
+        <p className="text-sm font-semibold text-muted-foreground">
+          {translate("resources.deals.archived.title")}
+        </p>
+      ) : null}
+
+      <dl className="grid grid-cols-1 gap-x-8 gap-y-4 border-t border-border pt-5 sm:grid-cols-2">
+        <Fact label={translate("resources.deals.fields.stage")}>
+          {findDealLabel(stages, record.stage) ?? record.stage}
+        </Fact>
+        <Fact label={translate("resources.deals.fields.amount")}>
+          {formatDealAmount(record.amount, currency, locale)}
+        </Fact>
+        <Fact label={translate("resources.deals.fields.expected_closing_date")}>
+          <span className="flex items-center gap-2">
+            <span>
+              {closingDate == null
+                ? translate("resources.deals.no_closing_date")
+                : (formatISODateString(closingDate, locale) ??
+                  translate("resources.deals.invalid_date"))}
+            </span>
+            {isISODateString(closingDate) &&
+            new Date(closingDate) < new Date() ? (
+              <Badge variant="destructive">
+                {translate("crm.common.past")}
+              </Badge>
+            ) : null}
+          </span>
+        </Fact>
+        {record.owner_id != null && (
+          <Fact label={translate("crm.ownership.owner")}>
+            <ReferenceField
+              source="owner_id"
+              reference="users"
+              link={false}
+              empty={null}
+            >
+              <TextField source="email" />
+            </ReferenceField>
+          </Fact>
+        )}
+        {record.organization_id != null && (
+          <Fact label={translate("crm.ownership.organization")}>
+            <ReferenceField
+              source="organization_id"
+              reference="organizations"
+              link={false}
+              empty={null}
+            />
+          </Fact>
+        )}
+        {!!record.categories?.length && (
+          <Fact label={translate("resources.deals.fields.categories")}>
+            {formatDealCategories(categories, record.categories)}
+          </Fact>
+        )}
+      </dl>
+
+      {!!record.contact_ids?.length && (
+        <section className="flex flex-col gap-1 border-t border-border pt-5">
+          <h2 className="text-xs font-semibold text-muted-foreground">
+            {translate("resources.deals.fields.contact_ids")}
+          </h2>
+          <ReferenceArrayField
+            source="contact_ids"
+            reference="contacts_summary"
+          >
+            <ContactList />
+          </ReferenceArrayField>
+        </section>
+      )}
+
+      {record.description && (
+        <section className="flex flex-col gap-1 border-t border-border pt-5 whitespace-pre-line">
+          <h2 className="text-xs font-semibold text-muted-foreground">
+            {translate("resources.deals.fields.description")}
+          </h2>
+          <p className="text-sm leading-6">{record.description}</p>
+        </section>
+      )}
+
+      <section className="border-t border-border pt-5">
+        <InfiniteListBase
+          resource="deal_notes"
+          filter={{ deal_id: record.id }}
+          sort={{ field: "date", order: "DESC" }}
+          perPage={25}
+          disableSyncWithLocation
+          storeKey={false}
+          empty={<NoteCreate reference={"deals"} />}
+        >
+          <NotesIterator reference="deals" />
+        </InfiniteListBase>
+      </section>
     </div>
   );
 };
@@ -240,7 +236,7 @@ const ArchiveButton = ({ record }: { record: Deal }) => {
       onClick={handleClick}
       size="sm"
       variant="outline"
-      className="flex items-center gap-2 h-9"
+      className="flex items-center gap-2 h-10"
     >
       <Archive className="w-4 h-4" />
       {translate("resources.deals.archived.action")}
@@ -281,7 +277,7 @@ const UnarchiveButton = ({ record }: { record: Deal }) => {
       onClick={handleClick}
       size="sm"
       variant="outline"
-      className="flex items-center gap-2 h-9"
+      className="flex items-center gap-2 h-10"
     >
       <ArchiveRestore className="w-4 h-4" />
       {translate("resources.deals.unarchived.action")}

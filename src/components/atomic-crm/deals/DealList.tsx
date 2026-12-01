@@ -1,166 +1,86 @@
-import type { ReactNode } from "react";
-import type { InputProps } from "ra-core";
 import {
-  useCanAccess,
+  ListBase,
   useGetIdentity,
   useListContext,
   useTranslate,
 } from "ra-core";
 import { matchPath, useLocation } from "react-router";
-import { AutocompleteArrayInput } from "@/components/admin/autocomplete-array-input";
-import { AutocompleteInput } from "@/components/admin/autocomplete-input";
-import { CreateButton } from "@/components/admin/create-button";
 import { ExportButton } from "@/components/admin/export-button";
-import { List } from "@/components/admin/list";
-import { ReferenceInput } from "@/components/admin/reference-input";
-import { FilterButton } from "@/components/admin/filter-form";
-import { SearchInput } from "@/components/admin/search-input";
 
 import { DataImportButton } from "../dataImport/DataImportButton";
-import { useConfigurationContext } from "../root/ConfigurationContext";
-import { TopToolbar } from "../layout/TopToolbar";
-import { AccountManagerInput } from "../sales/AccountManagerInput";
 import { DealArchivedList } from "./DealArchivedList";
 import { DealCreate } from "./DealCreate";
 import { DealEdit } from "./DealEdit";
 import { DealEmpty } from "./DealEmpty";
 import { DealListContent } from "./DealListContent";
+import { DealListFilter } from "./DealListFilter";
 import { DealShow } from "./DealShow";
-import { OnlyMineInput } from "./OnlyMineInput";
+
+// The board shows every open deal: the API caps a page at 1000.
+const PER_PAGE = 1000;
 
 const DealList = () => {
   const { identity } = useGetIdentity();
-  const { dealCategories } = useConfigurationContext();
-  const translate = useTranslate();
-  const { canAccess: canAccessSalesList, isPending } = useCanAccess({
-    resource: "sales",
-    action: "list",
-  });
-
   if (!identity) return null;
 
-  const dealFilters = [
-    <SearchInput source="q" alwaysOn />,
-    <ReferenceInput source="company_id" reference="companies">
-      <AutocompleteInput
-        label={false}
-        placeholder={translate("resources.deals.fields.company_id")}
-      />
-    </ReferenceInput>,
-    <ReferenceInput
-      source="owner_id"
-      reference="users"
-      sort={{ field: "email", order: "ASC" }}
-      perPage={100}
-    >
-      <AutocompleteInput
-        label={false}
-        optionText="email"
-        placeholder={translate("crm.ownership.owner")}
-      />
-    </ReferenceInput>,
-    <ReferenceInput
-      source="organization_id"
-      reference="organizations"
-      sort={{ field: "name", order: "ASC" }}
-    >
-      <AutocompleteInput
-        label={false}
-        placeholder={translate("crm.ownership.organization")}
-      />
-    </ReferenceInput>,
-    <WrapperField
-      source="categories@ov"
-      label="resources.deals.fields.categories"
-    >
-      <AutocompleteArrayInput
-        source="categories@ov"
-        label={false}
-        placeholder={translate("resources.deals.fields.categories")}
-        // deals having any of the selected categories
-        parse={(values: string[]) =>
-          values?.length
-            ? `{${values.map((value) => `"${value}"`).join(",")}}`
-            : undefined
-        }
-        format={(value?: string) => value?.match(/[^{}",]+/g) ?? []}
-        choices={dealCategories}
-        optionText="label"
-        optionValue="value"
-      />
-    </WrapperField>,
-    ...(isPending
-      ? []
-      : [
-          canAccessSalesList ? (
-            <AccountManagerInput source="sales_id" alwaysOn />
-          ) : (
-            <OnlyMineInput source="sales_id" alwaysOn />
-          ),
-        ]),
-  ];
-
   return (
-    <List
-      perPage={100}
+    <ListBase
+      perPage={PER_PAGE}
       filter={{ "archived_at@is": null }}
-      title={false}
       sort={{ field: "index", order: "DESC" }}
-      filters={dealFilters}
-      actions={<DealActions />}
-      pagination={null}
     >
       <DealLayout />
-    </List>
+    </ListBase>
   );
 };
 
 const DealLayout = () => {
+  const translate = useTranslate();
   const location = useLocation();
   const matchCreate = matchPath("/deals/create", location.pathname);
   const matchShow = matchPath("/deals/:id/show", location.pathname);
   const matchEdit = matchPath("/deals/:id", location.pathname);
 
-  const { data, isPending, filterValues } = useListContext();
+  const { data, isPending, filterValues, total } = useListContext();
   const hasFilters = filterValues && Object.keys(filterValues).length > 0;
 
   if (isPending) return null;
   if (!data?.length && !hasFilters)
     return (
-      <>
-        <DealEmpty>
-          <DealShow open={!!matchShow} id={matchShow?.params.id} />
-          <DealArchivedList />
-        </DealEmpty>
-      </>
+      <DealEmpty>
+        <DealShow open={!!matchShow} id={matchShow?.params.id} />
+        <DealArchivedList />
+      </DealEmpty>
     );
 
   return (
-    <div className="w-full">
-      <DealListContent />
+    <section className="flex w-full flex-col gap-4 pb-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="text-[22px] font-semibold">
+          {translate("crm.deals.title")}
+          <span className="ml-2 text-sm font-normal text-muted-foreground">
+            {total}
+          </span>
+        </h1>
+        <div className="flex items-center gap-2">
+          <DataImportButton resource="deals" />
+          <ExportButton />
+        </div>
+      </div>
+      <DealListFilter />
+      {data?.length ? (
+        <DealListContent />
+      ) : (
+        <p className="py-8 text-center text-[13px] text-muted-foreground">
+          {translate("crm.deals.empty_filtered")}
+        </p>
+      )}
       <DealArchivedList />
       <DealCreate open={!!matchCreate} />
       <DealEdit open={!!matchEdit && !matchCreate} id={matchEdit?.params.id} />
       <DealShow open={!!matchShow} id={matchShow?.params.id} />
-    </div>
+    </section>
   );
 };
-
-const DealActions = () => (
-  <TopToolbar>
-    <FilterButton />
-    <DataImportButton resource="deals" />
-    <ExportButton />
-    <CreateButton label="resources.deals.action.new" />
-  </TopToolbar>
-);
-
-/**
- *
- * Used so that label of filters can be inferred for the select display,
- * but not be displayed when showing the input.
- */
-const WrapperField = ({ children }: InputProps & { children: ReactNode }) =>
-  children;
 
 export default DealList;

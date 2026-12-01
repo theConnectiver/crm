@@ -1,18 +1,26 @@
 import { DragDropContext, type OnDragEndResponder } from "@hello-pangea/dnd";
 import isEqual from "lodash/isEqual";
-import { useDataProvider, useListContext, type DataProvider } from "ra-core";
+import {
+  useDataProvider,
+  useListContext,
+  useNotify,
+  useTranslate,
+  type DataProvider,
+} from "ra-core";
 import { useEffect, useState } from "react";
 
-import { useConfigurationContext } from "../root/ConfigurationContext";
 import type { Deal } from "../types";
 import { DealColumn } from "./DealColumn";
 import type { DealsByStage } from "./stages";
 import { getDealsByStage } from "./stages";
+import { useDealStages } from "./useDealPipeline";
 
 export const DealListContent = () => {
-  const { dealStages } = useConfigurationContext();
+  const { stages: dealStages, isPending: stagesPending } = useDealStages();
   const { data: unorderedDeals, isPending, refetch } = useListContext<Deal>();
   const dataProvider = useDataProvider();
+  const notify = useNotify();
+  const translate = useTranslate();
 
   const [dealsByStage, setDealsByStage] = useState<DealsByStage>(
     getDealsByStage([], dealStages),
@@ -26,9 +34,9 @@ export const DealListContent = () => {
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [unorderedDeals]);
+  }, [unorderedDeals, dealStages]);
 
-  if (isPending) return null;
+  if (isPending || stagesPending) return null;
 
   const onDragEnd: OnDragEndResponder = (result) => {
     const { destination, source } = result;
@@ -65,18 +73,23 @@ export const DealListContent = () => {
     );
 
     // persist the changes
-    updateDealStage(sourceDeal, destinationDeal, dataProvider).then(() => {
-      refetch();
-    });
+    updateDealStage(sourceDeal, destinationDeal, dataProvider)
+      .catch(() => notify(translate("crm.deals.move_error"), { type: "error" }))
+      .then(() => {
+        refetch();
+      });
   };
 
   return (
-    <DragDropContext onDragEnd={onDragEnd}>
-      <div className="flex gap-4">
+    <DragDropContext
+      onDragEnd={onDragEnd}
+      dragHandleUsageInstructions={translate("crm.deals.drag_instructions")}
+    >
+      <div className="grid gap-x-6 gap-y-8 [grid-template-columns:repeat(auto-fit,minmax(min(100%,10.5rem),1fr))]">
         {dealStages.map((stage) => (
           <DealColumn
-            stage={stage.value}
-            deals={dealsByStage[stage.value]}
+            stage={stage}
+            deals={dealsByStage[stage.value] ?? []}
             key={stage.value}
           />
         ))}

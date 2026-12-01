@@ -1,13 +1,12 @@
 import { Draggable } from "@hello-pangea/dnd";
 import { useRedirect, RecordContextProvider } from "ra-core";
+import type { KeyboardEvent } from "react";
 import { ReferenceField } from "@/components/admin/reference-field";
-import { NumberField } from "@/components/admin/number-field";
-import { Card, CardContent } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
 
-import { CompanyAvatar } from "../companies/CompanyAvatar";
-import { useConfigurationContext } from "../root/ConfigurationContext";
 import type { Deal } from "../types";
-import { formatDealCategories } from "./dealUtils";
+import { formatDealAmount, formatDealCategories } from "./dealUtils";
+import { useDealCategories, useDealMoney } from "./useDealPipeline";
 
 export const DealCard = ({ deal, index }: { deal: Deal; index: number }) => {
   if (!deal) return null;
@@ -21,6 +20,10 @@ export const DealCard = ({ deal, index }: { deal: Deal; index: number }) => {
   );
 };
 
+/**
+ * One deal as a row of the board: name, company, amount and categories. No
+ * frame of its own (one surface); only the row being dragged is lifted.
+ */
 export const DealCardContent = ({
   provided,
   snapshot,
@@ -30,65 +33,46 @@ export const DealCardContent = ({
   snapshot?: any;
   deal: Deal;
 }) => {
-  const { dealCategories, currency } = useConfigurationContext();
+  const categories = useDealCategories();
+  const { currency, locale } = useDealMoney();
   const redirect = useRedirect();
-  const handleClick = () => {
+  const open = () => {
     redirect(`/deals/${deal.id}/show`, undefined, undefined, undefined, {
       _scrollToTop: false,
     });
   };
+  const handleKeyDown = (event: KeyboardEvent) => {
+    provided?.dragHandleProps?.onKeyDown?.(event);
+    if (event.key === "Enter" && !event.defaultPrevented) open();
+  };
 
   return (
     <div
-      className="cursor-pointer"
       {...provided?.draggableProps}
       {...provided?.dragHandleProps}
       ref={provided?.innerRef}
-      onClick={handleClick}
+      onClick={open}
+      onKeyDown={handleKeyDown}
+      className={cn(
+        "flex min-h-11 cursor-pointer flex-col justify-center gap-0.5 border-b border-border px-1 py-2 outline-0 focus-visible:outline-2 focus-visible:outline-ring",
+        snapshot?.isDragging && "bg-background shadow-md",
+      )}
     >
       <RecordContextProvider value={deal}>
-        <Card
-          className={`py-3 transition-all duration-200 ${
-            snapshot?.isDragging
-              ? "opacity-90 transform rotate-1 shadow-lg"
-              : "shadow-sm hover:shadow-md"
-          }`}
-        >
-          <CardContent className="px-3 flex flex-col">
-            <div className="flex-1 flex">
-              <p className="flex-1 text-sm font-medium mb-2">
-                <ReferenceField
-                  source="company_id"
-                  reference="companies"
-                  link={false}
-                />
-                {" - "}
-                {deal.name}
-              </p>
-              <ReferenceField
-                source="company_id"
-                reference="companies"
-                link={false}
-              >
-                <CompanyAvatar width={20} height={20} />
-              </ReferenceField>
-            </div>
-            <p className="text-xs text-muted-foreground">
-              <NumberField
-                source="amount"
-                options={{
-                  notation: "compact",
-                  style: "currency",
-                  currency,
-                  currencyDisplay: "narrowSymbol",
-                  minimumSignificantDigits: 3,
-                }}
-              />
-              {deal.categories?.length ? ", " : ""}
-              {formatDealCategories(dealCategories, deal.categories)}
-            </p>
-          </CardContent>
-        </Card>
+        <span className="truncate text-sm font-medium">{deal.name}</span>
+        <span className="truncate text-xs text-muted-foreground">
+          <ReferenceField
+            source="company_id"
+            reference="companies"
+            link={false}
+          />
+        </span>
+        <span className="truncate text-xs text-muted-foreground tabular-nums">
+          {formatDealAmount(deal.amount, currency, locale)}
+          {deal.categories?.length
+            ? ` · ${formatDealCategories(categories, deal.categories)}`
+            : ""}
+        </span>
       </RecordContextProvider>
     </div>
   );

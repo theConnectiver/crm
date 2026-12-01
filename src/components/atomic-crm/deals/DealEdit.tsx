@@ -9,19 +9,19 @@ import {
 } from "ra-core";
 import { Link } from "react-router";
 import { DeleteButton } from "@/components/admin/delete-button";
-import { ReferenceField } from "@/components/admin/reference-field";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 
-import { FormToolbar } from "../layout/FormToolbar";
-import { CompanyAvatar } from "../companies/CompanyAvatar";
 import type { Deal } from "../types";
+import { DealFormToolbar } from "./DealFormToolbar";
 import { DealInputs } from "./DealInputs";
+import { useDealStages } from "./useDealPipeline";
 
 export const DealEdit = ({ open, id }: { open: boolean; id?: string }) => {
   const redirect = useRedirect();
   const notify = useNotify();
+  const { isPending } = useDealStages();
 
   const handleClose = () => {
     redirect("/deals", undefined, undefined, undefined, {
@@ -31,8 +31,8 @@ export const DealEdit = ({ open, id }: { open: boolean; id?: string }) => {
 
   return (
     <Dialog open={open} onOpenChange={() => handleClose()}>
-      <DialogContent className="lg:max-w-4xl overflow-y-auto max-h-9/10 top-1/20 translate-y-0">
-        {id ? (
+      <DialogContent className="sm:max-w-2xl">
+        {id && !isPending ? (
           <EditBase
             id={id}
             mutationMode="pessimistic"
@@ -47,8 +47,10 @@ export const DealEdit = ({ open, id }: { open: boolean; id?: string }) => {
           >
             <EditHeader />
             <Form>
-              <DealInputs />
-              <FormToolbar />
+              <div className="flex flex-col gap-5">
+                <DealInputs />
+                <DealFormToolbar />
+              </div>
             </Form>
           </EditBase>
         ) : null}
@@ -66,24 +68,19 @@ function EditHeader() {
   }
 
   return (
-    <DialogTitle className="pb-0">
-      <div className="flex justify-between items-start">
-        <div className="flex items-center gap-4">
-          <ReferenceField source="company_id" reference="companies" link="show">
-            <CompanyAvatar />
-          </ReferenceField>
-          <h2 className="text-xl font-semibold">{defaultTitle}</h2>
-        </div>
-        <div className="flex gap-2 pr-12">
-          <DeleteButton />
-          <Link
-            to={`/deals/${deal.id}/show`}
-            className={cn(buttonVariants({ variant: "outline" }), "h-9")}
-          >
-            {translate("resources.deals.action.back_to_deal")}
-          </Link>
-        </div>
+    <div className="flex flex-wrap items-center justify-between gap-2 pr-10">
+      <DialogTitle className="text-[22px] font-semibold">
+        {defaultTitle}
+      </DialogTitle>
+      <div className="flex gap-2">
+        <DeleteButton />
+        <Link
+          to={`/deals/${deal.id}/show`}
+          className={cn(buttonVariants({ variant: "outline" }), "h-10")}
+        >
+          {translate("resources.deals.action.back_to_deal")}
+        </Link>
       </div>
-    </DialogTitle>
+    </div>
   );
 }

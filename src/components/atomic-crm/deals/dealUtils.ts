@@ -1,5 +1,3 @@
-import { format } from "date-fns";
-
 import type { DealStage, LabeledValue } from "../types";
 
 export const findDealLabel = (dealStages: DealStage[], dealValue: string) => {
@@ -69,7 +67,10 @@ export const validateClosingDate = (value: unknown): string | undefined =>
     : "resources.deals.invalid_date";
 
 /** Returns null for anything but a YYYY-MM-DD date, which the caller shows as invalid. */
-export function formatISODateString(dateString: string): string | null {
+export function formatISODateString(
+  dateString: string,
+  locale = "en",
+): string | null {
   if (!isISODateString(dateString)) {
     return null;
   }
@@ -78,5 +79,23 @@ export function formatISODateString(dateString: string): string | null {
   const [year, month, day] = dateString.split("-").map(Number);
   const date = new Date(year, month - 1, day);
 
-  return format(date, "PP");
+  return new Intl.DateTimeFormat(locale, {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+  }).format(date);
 }
+
+/** Amount in the current language, compact ("12 k€"), as the board and the record show it. */
+export const formatDealAmount = (
+  amount: number,
+  currency: string,
+  locale = "en",
+): string =>
+  (amount ?? 0).toLocaleString(locale, {
+    notation: "compact",
+    style: "currency",
+    currency,
+    currencyDisplay: "narrowSymbol",
+    minimumSignificantDigits: 3,
+  });

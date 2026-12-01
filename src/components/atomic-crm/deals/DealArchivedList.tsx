@@ -14,7 +14,7 @@ import { getRelativeTimeString } from "./dealUtils";
 
 export const DealArchivedList = () => {
   const translate = useTranslate();
-  const [locale = "en"] = useLocaleState();
+  const [locale = "fr"] = useLocaleState();
   const { identity } = useGetIdentity();
   const {
     data: archivedLists,
@@ -62,24 +62,20 @@ export const DealArchivedList = () => {
         {translate("resources.deals.archived.view")}
       </Button>
       <Dialog open={openDialog} onOpenChange={() => setOpenDialog(false)}>
-        <DialogContent className="lg:max-w-4xl overflow-y-auto max-h-9/10 top-1/20 translate-y-0">
-          <DialogTitle>
+        <DialogContent className="sm:max-w-2xl">
+          <DialogTitle className="text-[22px] font-semibold">
             {translate("resources.deals.archived.list_title")}
           </DialogTitle>
-          <div className="flex flex-col gap-8">
+          <div className="flex flex-col gap-6">
             {Object.entries(archivedListsByDate).map(([date, deals]) => (
-              <div key={date} className="flex flex-col gap-4">
-                <h4 className="font-bold">
+              <section key={date} className="flex flex-col">
+                <h3 className="text-xs font-semibold text-muted-foreground">
                   {getRelativeTimeString(date, locale)}
-                </h4>
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-8">
-                  {deals.map((deal: Deal) => (
-                    <div key={deal.id}>
-                      <DealCardContent deal={deal} />
-                    </div>
-                  ))}
-                </div>
-              </div>
+                </h3>
+                {deals.map((deal: Deal) => (
+                  <DealCardContent key={deal.id} deal={deal} />
+                ))}
+              </section>
             ))}
           </div>
         </DialogContent>
