@@ -27,6 +27,7 @@ import { ActivityLog } from "../activity/ActivityLog";
 import { Avatar } from "../contacts/Avatar";
 import { TagsList } from "../contacts/TagsList";
 import { findDealLabel, formatDealCategories } from "../deals/dealUtils";
+import { useDealStages } from "../deals/useDealPipeline";
 import { MobileContent } from "../layout/MobileContent";
 import MobileHeader from "../layout/MobileHeader";
 import { MobileBackButton } from "../misc/MobileBackButton";
@@ -41,9 +42,9 @@ import {
   CompanyInfo,
   ContextInfo,
 } from "./CompanyAside";
+import { CompanyActions } from "./CompanyActions";
 import { CompanyAvatar } from "./CompanyAvatar";
 import { CompanyContactsMobile } from "./CompanyContactsMobile";
-import { useCompanyStages } from "./useCompanyStages";
 
 export const CompanyShow = (props: ShowBaseProps = {}) => {
   const isMobile = useIsMobile();
@@ -65,7 +66,7 @@ const CompanyShowContentMobile = () => {
       <MobileHeader>
         <MobileBackButton to="/" />
         <div className="flex flex-1">
-          <Link to="/">
+          <Link to="/" className="inline-flex min-h-11 items-center">
             <span className="text-xl font-semibold">
               {translate("resources.companies.forcedCaseName")}
             </span>
@@ -78,9 +79,12 @@ const CompanyShowContentMobile = () => {
           <div className="flex items-center mb-4">
             <CompanyAvatar />
             <div className="mx-3 flex-1">
-              <h1 className="text-[22px] font-semibold">{record.name}</h1>
+              <h1 className="break-words text-[22px] font-semibold">
+                {record.name}
+              </h1>
             </div>
           </div>
+          <CompanyActions />
         </div>
         <CompanyInfo record={record} />
         <CompanyContactsMobile record={record} />
@@ -117,7 +121,10 @@ const CompanyShowContent = () => {
       <section className="min-w-0 flex-1">
         <div className="mb-3 flex items-center gap-3">
           <CompanyAvatar />
-          <h1 className="flex-1 text-[22px] font-semibold">{record.name}</h1>
+          <h1 className="min-w-0 flex-1 break-words text-[22px] font-semibold">
+            {record.name}
+          </h1>
+          <CompanyActions />
         </div>
         <Tabs defaultValue={currentTab} onValueChange={handleTabChange}>
           <TabsList className="w-full justify-start">
@@ -264,7 +271,7 @@ const DealsIterator = () => {
   const [locale = "fr"] = useLocaleState();
   const { data: deals, error, isPending } = useListContext<Deal>();
   const { dealCategories, currency } = useConfigurationContext();
-  const dealStages = useCompanyStages();
+  const { stages: dealStages } = useDealStages();
   if (isPending || error) return null;
   return (
     <div>

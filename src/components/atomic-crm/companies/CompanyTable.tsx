@@ -16,9 +16,17 @@ import { getTranslatedCompanySizeLabel } from "./getTranslatedCompanySizeLabel";
 import { useSectorLabel } from "./useSectorLabel";
 import { sizes } from "./sizes";
 
-// Columns hidden on a phone keep the row readable at 390 px: the name line
-// carries the sector and the owner there.
-const wide = "hidden md:table-cell";
+// Columns appear by the width of the table itself (container queries), not of
+// the window: the filter column and the side navigation take a variable share
+// of the page, and the table must never be wider than its box. Below the
+// sector column, the name line carries the sector and the owner.
+const col = {
+  counts: "hidden @lg:table-cell",
+  sector: "hidden @2xl:table-cell max-w-44 truncate",
+  created: "hidden @2xl:table-cell whitespace-nowrap",
+  size: "hidden @3xl:table-cell whitespace-nowrap",
+  owner: "hidden @4xl:table-cell max-w-48 truncate",
+};
 
 const SortHeader = ({
   field,
@@ -39,7 +47,10 @@ const SortHeader = ({
       aria-sort={
         active ? (sort?.order === "ASC" ? "ascending" : "descending") : "none"
       }
-      className={cn("h-10 px-2 text-left text-xs font-semibold", className)}
+      className={cn(
+        "h-11 px-2 text-left text-xs font-semibold md:h-10",
+        className,
+      )}
     >
       <button
         type="button"
@@ -48,7 +59,7 @@ const SortHeader = ({
           field: label,
           _: label,
         })}
-        className="inline-flex h-10 items-center gap-1 text-muted-foreground outline-0 focus-visible:outline-2 focus-visible:outline-ring"
+        className="inline-flex h-11 min-w-11 items-center gap-1 text-muted-foreground md:h-10 outline-0 focus-visible:outline-2 focus-visible:outline-ring"
       >
         {label}
         {active &&
@@ -83,106 +94,108 @@ export const CompanyTable = () => {
   const head = (key: string) => translate(`crm.companies.columns.${key}`);
 
   return (
-    <table className="w-full border-collapse text-sm">
-      <thead className="border-b border-border">
-        <tr>
-          <SortHeader field="name" label={head("name")} />
-          <th
-            scope="col"
-            className={cn(
-              wide,
-              "h-10 px-2 text-left text-xs font-semibold text-muted-foreground",
-            )}
-          >
-            {head("sector")}
-          </th>
-          <th
-            scope="col"
-            className={cn(
-              wide,
-              "h-10 px-2 text-left text-xs font-semibold text-muted-foreground",
-            )}
-          >
-            {head("size")}
-          </th>
-          <th
-            scope="col"
-            className={cn(
-              wide,
-              "h-10 px-2 text-left text-xs font-semibold text-muted-foreground",
-            )}
-          >
-            {head("owner")}
-          </th>
-          <SortHeader
-            field="nb_contacts"
-            label={head("contacts")}
-            className={cn(wide, "text-right")}
-          />
-          <th
-            scope="col"
-            className={cn(
-              wide,
-              "h-10 px-2 text-right text-xs font-semibold text-muted-foreground",
-            )}
-          >
-            {head("deals")}
-          </th>
-          <SortHeader
-            field="created_at"
-            label={head("created_at")}
-            className={wide}
-          />
-        </tr>
-      </thead>
-      <tbody>
-        {data.map((company) => (
-          <tr key={company.id} className="border-b border-border">
-            <td className="px-2 py-2">
-              <Link
-                to={createPath({
-                  resource: "companies",
-                  id: company.id,
-                  type: "show",
-                })}
-                className="flex min-h-11 items-center gap-3 no-underline"
-              >
-                <CompanyAvatar record={company} />
-                <span className="min-w-0">
-                  <span className="block truncate font-medium">
-                    {company.name}
-                  </span>
-                  <span className="block truncate text-xs text-muted-foreground md:hidden">
-                    {[sectorLabel(company.sector), company.owner_email]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  </span>
-                </span>
-              </Link>
-            </td>
-            <td className={cn(wide, "px-2 text-muted-foreground")}>
-              {sectorLabel(company.sector)}
-            </td>
-            <td className={cn(wide, "px-2 text-muted-foreground")}>
-              {sizeLabel(company.size)}
-            </td>
-            <td className={cn(wide, "px-2 text-muted-foreground")}>
-              {company.owner_email}
-            </td>
-            <td className={cn(wide, "px-2 text-right tabular-nums")}>
-              {company.nb_contacts ?? 0}
-            </td>
-            <td className={cn(wide, "px-2 text-right tabular-nums")}>
-              {company.nb_deals ?? 0}
-            </td>
-            <td className={cn(wide, "px-2 text-muted-foreground")}>
-              {company.created_at
-                ? formatLocalizedDate(company.created_at, locale)
-                : ""}
-            </td>
+    <div className="@container min-w-0">
+      <table className="w-full border-collapse text-sm">
+        <thead className="border-b border-border">
+          <tr>
+            <SortHeader field="name" label={head("name")} />
+            <th
+              scope="col"
+              className={cn(
+                col.sector,
+                "h-10 px-2 text-left text-xs font-semibold text-muted-foreground",
+              )}
+            >
+              {head("sector")}
+            </th>
+            <th
+              scope="col"
+              className={cn(
+                col.size,
+                "h-10 px-2 text-left text-xs font-semibold text-muted-foreground",
+              )}
+            >
+              {head("size")}
+            </th>
+            <th
+              scope="col"
+              className={cn(
+                col.owner,
+                "h-10 px-2 text-left text-xs font-semibold text-muted-foreground",
+              )}
+            >
+              {head("owner")}
+            </th>
+            <SortHeader
+              field="nb_contacts"
+              label={head("contacts")}
+              className={cn(col.counts, "text-right")}
+            />
+            <th
+              scope="col"
+              className={cn(
+                col.counts,
+                "h-10 px-2 text-right text-xs font-semibold text-muted-foreground",
+              )}
+            >
+              {head("deals")}
+            </th>
+            <SortHeader
+              field="created_at"
+              label={head("created_at")}
+              className={col.created}
+            />
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {data.map((company) => (
+            <tr key={company.id} className="border-b border-border">
+              <td className="w-full max-w-0 px-2 py-2">
+                <Link
+                  to={createPath({
+                    resource: "companies",
+                    id: company.id,
+                    type: "show",
+                  })}
+                  className="flex min-h-11 items-center gap-3 no-underline"
+                >
+                  <CompanyAvatar record={company} />
+                  <span className="min-w-0">
+                    <span className="block truncate font-medium">
+                      {company.name}
+                    </span>
+                    <span className="block truncate text-xs text-muted-foreground @2xl:hidden">
+                      {[sectorLabel(company.sector), company.owner_email]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </span>
+                  </span>
+                </Link>
+              </td>
+              <td className={cn(col.sector, "px-2 text-muted-foreground")}>
+                {sectorLabel(company.sector)}
+              </td>
+              <td className={cn(col.size, "px-2 text-muted-foreground")}>
+                {sizeLabel(company.size)}
+              </td>
+              <td className={cn(col.owner, "px-2 text-muted-foreground")}>
+                {company.owner_email}
+              </td>
+              <td className={cn(col.counts, "px-2 text-right tabular-nums")}>
+                {company.nb_contacts ?? 0}
+              </td>
+              <td className={cn(col.counts, "px-2 text-right tabular-nums")}>
+                {company.nb_deals ?? 0}
+              </td>
+              <td className={cn(col.created, "px-2 text-muted-foreground")}>
+                {company.created_at
+                  ? formatLocalizedDate(company.created_at, locale)
+                  : ""}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 };

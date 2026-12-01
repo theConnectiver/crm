@@ -36,7 +36,7 @@ export const CompanyListFilter = () => {
         <summary className="flex h-11 cursor-pointer items-center text-sm font-semibold md:hidden">
           {translate("crm.companies.filters")}
         </summary>
-        <div className="flex min-w-0 flex-col gap-6 pt-2 md:pt-0 [&_button]:h-auto [&_button]:min-h-8 [&_button]:max-w-full [&_button]:whitespace-normal [&_button]:py-1 [&_button]:text-left">
+        <div className="flex min-w-0 flex-col gap-6 pt-2 md:pt-0 [&_button]:h-auto [&_button]:min-h-11 md:[&_button]:min-h-8 [&_button]:max-w-full [&_button]:whitespace-normal [&_button]:py-1 [&_button]:text-left">
           <FilterCategory
             icon={<Building className="h-4 w-4" />}
             label="resources.companies.fields.size"
