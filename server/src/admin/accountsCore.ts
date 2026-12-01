@@ -135,7 +135,14 @@ export function removeUserRow(db: Db, accountId: string): void {
     const owner = db
       .prepare("select id from users where role = 'super-admin'")
       .get() as { id: number } | undefined;
-    for (const table of ["contact_refs", "companies", "deals", "tasks"]) {
+    for (const table of [
+      "contact_refs",
+      "companies",
+      "deals",
+      "tasks",
+      "contact_notes",
+      "deal_notes",
+    ]) {
       db.prepare(`update ${table} set owner_id = ? where owner_id = ?`).run(
         owner?.id ?? null,
         user.id,

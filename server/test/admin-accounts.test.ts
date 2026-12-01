@@ -647,7 +647,9 @@ describe("administration: accounts", () => {
     expect(referencing.map((r) => r.table).sort()).toEqual([
       "appointments",
       "companies",
+      "contact_notes",
       "contact_refs",
+      "deal_notes",
       "deals",
       "tasks",
     ]);
@@ -680,6 +682,12 @@ describe("administration: accounts", () => {
       "insert into contact_refs (stalwart_id, owner_id) values ('c1', ?)",
     ).run(ev.id);
     db.prepare("insert into tasks (contact_id, owner_id) values (1, ?)").run(
+      ev.id,
+    );
+    db.prepare(
+      "insert into contact_notes (contact_id, owner_id) values (1, ?)",
+    ).run(ev.id);
+    db.prepare("insert into deal_notes (deal_id, owner_id) values (1, ?)").run(
       ev.id,
     );
 
