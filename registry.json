@@ -104,6 +104,10 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/tags/TagsPage.tsx",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/tags/TagForm.tsx",
           "type": "registry:component"
         },
@@ -220,14 +224,6 @@
           "type": "registry:component"
         },
         {
-          "path": "src/components/atomic-crm/settings/SettingsTags.tsx",
-          "type": "registry:component"
-        },
-        {
-          "path": "src/components/atomic-crm/settings/SettingsPage.tsx",
-          "type": "registry:component"
-        },
-        {
           "path": "src/components/atomic-crm/settings/SessionsPanel.tsx",
           "type": "registry:component"
         },
@@ -265,38 +261,6 @@
         },
         {
           "path": "src/components/atomic-crm/search/GlobalSearchButton.tsx",
-          "type": "registry:component"
-        },
-        {
-          "path": "src/components/atomic-crm/sales/useGetSalesName.ts",
-          "type": "registry:component"
-        },
-        {
-          "path": "src/components/atomic-crm/sales/salesErrorNotification.ts",
-          "type": "registry:component"
-        },
-        {
-          "path": "src/components/atomic-crm/sales/index.ts",
-          "type": "registry:component"
-        },
-        {
-          "path": "src/components/atomic-crm/sales/SalesList.tsx",
-          "type": "registry:component"
-        },
-        {
-          "path": "src/components/atomic-crm/sales/SalesInputs.tsx",
-          "type": "registry:component"
-        },
-        {
-          "path": "src/components/atomic-crm/sales/SalesEdit.tsx",
-          "type": "registry:component"
-        },
-        {
-          "path": "src/components/atomic-crm/sales/SalesCreate.tsx",
-          "type": "registry:component"
-        },
-        {
-          "path": "src/components/atomic-crm/sales/AccountManagerInput.tsx",
           "type": "registry:component"
         },
         {
@@ -520,6 +484,14 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/providers/commons/messages/misc.fr.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/providers/commons/messages/misc.en.ts",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/providers/commons/messages/mail.fr.ts",
           "type": "registry:component"
         },
@@ -545,6 +517,22 @@
         },
         {
           "path": "src/components/atomic-crm/providers/commons/messages/devices.en.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/providers/commons/messages/crm-contacts.fr.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/providers/commons/messages/crm-contacts.en.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/providers/commons/messages/companies.fr.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/providers/commons/messages/companies.en.ts",
           "type": "registry:component"
         },
         {
@@ -605,6 +593,10 @@
         },
         {
           "path": "src/components/atomic-crm/ownership/useOwnership.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/ownership/useOwnerName.ts",
           "type": "registry:component"
         },
         {
@@ -680,6 +672,10 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/misc/useStatusLabel.ts",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/misc/usePapaParse.tsx",
           "type": "registry:component"
         },
@@ -745,10 +741,6 @@
         },
         {
           "path": "src/components/atomic-crm/misc/ContactOption.tsx",
-          "type": "registry:component"
-        },
-        {
-          "path": "src/components/atomic-crm/misc/ChangelogPage.tsx",
           "type": "registry:component"
         },
         {
@@ -964,10 +956,6 @@
           "type": "registry:component"
         },
         {
-          "path": "src/components/atomic-crm/layout/TagsPage.tsx",
-          "type": "registry:component"
-        },
-        {
           "path": "src/components/atomic-crm/layout/Sidebar.tsx",
           "type": "registry:component"
         },
@@ -1120,22 +1108,6 @@
           "type": "registry:component"
         },
         {
-          "path": "src/components/atomic-crm/dashboard/LatestNotes.tsx",
-          "type": "registry:component"
-        },
-        {
-          "path": "src/components/atomic-crm/dashboard/HotContacts.tsx",
-          "type": "registry:component"
-        },
-        {
-          "path": "src/components/atomic-crm/dashboard/DealsPipeline.tsx",
-          "type": "registry:component"
-        },
-        {
-          "path": "src/components/atomic-crm/dashboard/DealsChart.tsx",
-          "type": "registry:component"
-        },
-        {
           "path": "src/components/atomic-crm/dashboard/DashboardActivityLog.tsx",
           "type": "registry:component"
         },
@@ -1188,6 +1160,10 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/contacts/useGridColumns.ts",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/contacts/useContactImport.tsx",
           "type": "registry:component"
         },
@@ -1196,7 +1172,15 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/contacts/contactViewsApi.ts",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/contacts/contactModel.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/contacts/contactGrid.ts",
           "type": "registry:component"
         },
         {
@@ -1212,11 +1196,23 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/contacts/EditableCell.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/contacts/DefaultOwner.tsx",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/contacts/ContactTasksList.tsx",
           "type": "registry:component"
         },
         {
           "path": "src/components/atomic-crm/contacts/ContactShow.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/contacts/ContactSearchField.tsx",
           "type": "registry:component"
         },
         {
@@ -1241,6 +1237,14 @@
         },
         {
           "path": "src/components/atomic-crm/contacts/ContactInputs.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/contacts/ContactGridToolbar.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/contacts/ContactGridCell.tsx",
           "type": "registry:component"
         },
         {
@@ -1284,6 +1288,18 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/companies/withHttps.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/companies/useSectorLabel.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/companies/useCompanyStages.ts",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/companies/sizes.ts",
           "type": "registry:component"
         },
@@ -1296,7 +1312,7 @@
           "type": "registry:component"
         },
         {
-          "path": "src/components/atomic-crm/companies/GridList.tsx",
+          "path": "src/components/atomic-crm/companies/CompanyTable.tsx",
           "type": "registry:component"
         },
         {
@@ -1316,6 +1332,14 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/companies/CompanyFormToolbar.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/companies/CompanyFields.tsx",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/companies/CompanyEmpty.tsx",
           "type": "registry:component"
         },
@@ -1329,10 +1353,6 @@
         },
         {
           "path": "src/components/atomic-crm/companies/CompanyContactsMobile.tsx",
-          "type": "registry:component"
-        },
-        {
-          "path": "src/components/atomic-crm/companies/CompanyCard.tsx",
           "type": "registry:component"
         },
         {
