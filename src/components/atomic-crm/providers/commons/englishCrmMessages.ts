@@ -360,9 +360,12 @@ export const englishCrmMessages = {
       action: {
         add: "Add tag",
         create: "Create new tag",
+        edit_named: "Edit tag %{name}",
+        delete_named: "Delete tag %{name}",
       },
       dialog: {
         color: "Color",
+        color_option: "Color %{index}",
         create_title: "Create a new tag",
         edit_title: "Edit tag",
         name_label: "Tag name",

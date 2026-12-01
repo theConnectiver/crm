@@ -196,6 +196,7 @@ export const ENTITIES = {
       done_date: text,
       sales_id: int,
       created_at: createdAt,
+      owner_id: int,
       custom_data: json,
     },
   },

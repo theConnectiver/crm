@@ -365,9 +365,12 @@ export const frenchCrmMessages = {
       action: {
         add: "Ajouter une étiquette",
         create: "Créer une nouvelle étiquette",
+        edit_named: "Modifier l'étiquette %{name}",
+        delete_named: "Supprimer l'étiquette %{name}",
       },
       dialog: {
         color: "Couleur",
+        color_option: "Couleur %{index}",
         create_title: "Créer une nouvelle étiquette",
         edit_title: "Modifier l'étiquette",
         name_label: "Nom de l'étiquette",

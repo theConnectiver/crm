@@ -25,7 +25,7 @@ import {
   ContactsListScreen,
   SettingsScreen,
 } from "../layout/ResponsiveScreens";
-import { TagsPage } from "../layout/TagsPage";
+import { TagsPage } from "../tags/TagsPage";
 import { TasksPage } from "../layout/TasksPage";
 import { CalendarPage } from "../calendar/views/CalendarPage";
 import { ContactsModulePage } from "../contactsModule/ContactsModulePage";
