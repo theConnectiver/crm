@@ -30,14 +30,17 @@ export const MonthView = ({
   const month = first.slice(0, 7);
   const days = Array.from({ length: 42 }, (_, i) => addDays(from, i));
   return (
-    <div className="overflow-x-auto border-t border-l">
-      <div className="min-w-[44rem]">
+    <div className="border-t border-l min-[760px]:overflow-x-auto">
+      <div className="min-[760px]:min-w-[44rem]">
         <ol
           aria-hidden="true"
           className="grid grid-cols-7 text-xs font-semibold text-muted-foreground"
         >
           {days.slice(0, 7).map((day) => (
-            <li key={day} className="border-r border-b p-2">
+            <li
+              key={day}
+              className="border-r border-b p-2 max-[759px]:px-0 max-[759px]:py-1.5 max-[759px]:text-center"
+            >
               {dayText(day, ctx, { weekday: "short" })}
             </li>
           ))}
@@ -50,7 +53,7 @@ export const MonthView = ({
               <li
                 key={day}
                 className={cn(
-                  "flex min-h-26 min-w-0 flex-col gap-0.5 border-b border-r p-1.5 text-xs",
+                  "relative flex min-h-26 min-w-0 flex-col gap-0.5 border-b border-r p-1.5 text-xs max-[759px]:min-h-16 max-[759px]:items-center max-[759px]:p-0",
                   !day.startsWith(month) && "opacity-60",
                 )}
               >
@@ -62,7 +65,7 @@ export const MonthView = ({
                   aria-current={day === today ? "date" : undefined}
                   onClick={() => onOpenDay(day)}
                   className={cn(
-                    "inline-flex size-7 items-center justify-center rounded-full text-[13px] font-medium outline-0 hover:bg-act focus-visible:outline-2 focus-visible:outline-ring max-[759px]:size-9",
+                    "inline-flex size-7 items-center justify-center rounded-full text-[13px] font-medium outline-0 hover:bg-act focus-visible:outline-2 focus-visible:outline-ring max-[759px]:size-11",
                     day === today &&
                       "bg-primary text-primary-foreground hover:bg-primary",
                   )}
@@ -70,7 +73,24 @@ export const MonthView = ({
                   {Number(day.slice(8))}
                 </button>
                 {segments.length > 0 ? (
-                  <ul aria-label={label}>
+                  <span
+                    aria-hidden="true"
+                    className="flex gap-0.5 min-[760px]:hidden"
+                  >
+                    {segments.slice(0, 4).map((segment) => (
+                      <span
+                        key={segment.occ.key}
+                        className={cn(
+                          "size-1.5 rounded-full",
+                          toneOf(ctx, segment.occ.calendarId).dot,
+                        )}
+                      />
+                    ))}
+                  </span>
+                ) : null}
+                {segments.length > 0 ? (
+                  // Phone: the grid shows dots; the titles stay for screen readers.
+                  <ul aria-label={label} className="max-[759px]:sr-only">
                     {segments.map((segment) => (
                       <li
                         key={segment.occ.key}

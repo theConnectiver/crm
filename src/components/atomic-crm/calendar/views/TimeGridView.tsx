@@ -29,7 +29,7 @@ export const TimeGridView = ({
     );
   return (
     <div className="overflow-x-auto border-t">
-      <div className="min-w-[36rem]">
+      <div className={cn(days.length > 1 && "min-w-[36rem]")}>
         <div
           className="grid border-b text-xs"
           style={{ gridTemplateColumns: columns }}
@@ -39,7 +39,7 @@ export const TimeGridView = ({
             const allDay = (byDay.get(day) ?? []).filter((s) => s.occ.allDay);
             return (
               <div key={day} className="min-w-0 border-l p-2">
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 max-[759px]:flex-col max-[759px]:gap-0">
                   <span className="text-xs text-muted-foreground">
                     {text(day, { weekday: "short" })}
                   </span>
@@ -52,7 +52,7 @@ export const TimeGridView = ({
                       aria-current={day === today ? "date" : undefined}
                       onClick={() => onOpenDay(day)}
                       className={cn(
-                        "inline-flex size-7 items-center justify-center rounded-full text-[13px] font-medium outline-0 hover:bg-act focus-visible:outline-2 focus-visible:outline-ring max-[759px]:size-9",
+                        "inline-flex size-7 items-center justify-center rounded-full text-[13px] font-medium outline-0 hover:bg-act focus-visible:outline-2 focus-visible:outline-ring max-[759px]:size-11",
                         day === today &&
                           "bg-primary text-primary-foreground hover:bg-primary",
                       )}
