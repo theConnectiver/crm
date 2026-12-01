@@ -24,7 +24,11 @@ export const DealListFilter = () => {
           {translate("crm.deals.filters")}
         </summary>
         <div className="flex flex-col gap-4 pt-2 md:flex-row md:flex-wrap md:gap-x-10 [&_button]:h-auto [&_button]:min-h-[44px] md:[&_button]:min-h-8 [&_button]:max-w-full [&_button]:whitespace-normal [&_button]:py-1 [&_button]:text-left">
-          <OwnerFilterInput source="owner_id" />
+          <FilterLiveForm>
+            <div className="md:w-64">
+              <OwnerFilterInput source="owner_id" />
+            </div>
+          </FilterLiveForm>
           <OrganizationFilter />
         </div>
       </details>

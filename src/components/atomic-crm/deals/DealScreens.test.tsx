@@ -211,6 +211,43 @@ describe("Deals board", () => {
     expect(getComputedStyle(input).outlineWidth).toBe("0px");
   });
 
+  it("draws the contacts and categories fields as one surface, with no frame inside a frame", async () => {
+    stubPipeline([]);
+    await page.viewport(360, 780);
+    await render(createForm());
+    await expect
+      .poll(() => document.querySelector('[data-field="contact_ids"]'))
+      .not.toBeNull();
+
+    const isFrame = (el: Element) => {
+      const style = getComputedStyle(el);
+      return (
+        ["top", "right", "bottom", "left"].every(
+          (side) =>
+            parseFloat(style.getPropertyValue(`border-${side}-width`)) > 0,
+        ) || style.boxShadow !== "none"
+      );
+    };
+    for (const field of ["contact_ids", "categories"]) {
+      const wrapper = document.querySelector(`[data-field="${field}"]`)!;
+      const command = wrapper.querySelector("[data-slot=form-control]")!;
+      const frame = wrapper.querySelector(".group")!;
+      // The field is the one bordered box; the shared wrapper around it adds
+      // neither padding nor a background, so it lines up with the other fields.
+      expect(isFrame(frame)).toBe(true);
+      expect(getComputedStyle(command).paddingLeft).toBe("0px");
+      expect(getComputedStyle(command).backgroundColor).toBe(
+        "rgba(0, 0, 0, 0)",
+      );
+      expect(frame.getBoundingClientRect().left).toBe(
+        wrapper.getBoundingClientRect().left,
+      );
+      const nested = [...frame.querySelectorAll("*")].filter(isFrame);
+      expect(nested).toEqual([]);
+    }
+    await page.viewport(1440, 900);
+  });
+
   it("creates a deal in the first stage, owned through the owner field and never through sales_id", async () => {
     stubPipeline([]);
     const create = vi

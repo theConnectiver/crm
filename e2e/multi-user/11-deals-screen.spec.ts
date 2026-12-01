@@ -62,6 +62,30 @@ test.afterAll(async () => {
   await context.close();
 });
 
+/**
+ * UA 4: from now on, every console error, page error, CSP violation and HTTP
+ * response >= 400 of the page lands in the returned list, which a test asserts
+ * empty after the screen has loaded.
+ */
+const watchLoadProblems = async (target: Page): Promise<string[]> => {
+  const problems: string[] = [];
+  target.on(
+    "console",
+    (m) => m.type() === "error" && problems.push(`console: ${m.text()}`),
+  );
+  target.on("pageerror", (e) => problems.push(`pageerror: ${e.message}`));
+  target.on(
+    "response",
+    (r) => r.status() >= 400 && problems.push(`${r.status()} ${r.url()}`),
+  );
+  await target.addInitScript(() =>
+    document.addEventListener("securitypolicyviolation", (e) =>
+      console.error(`csp: ${e.violatedDirective} ${e.blockedURI}`),
+    ),
+  );
+  return problems;
+};
+
 const makeDeal = async (name: string, stage: string): Promise<Deal> => {
   const made = await people.root.post("/api/deals", {
     name,
@@ -76,22 +100,7 @@ const makeDeal = async (name: string, stage: string): Promise<Deal> => {
 
 test("the board loads clean, with the built-in stages in French", async () => {
   await makeDeal(unique("Première"), "opportunity");
-  const problems: string[] = [];
-  page.on(
-    "console",
-    (m) => m.type() === "error" && problems.push(`console: ${m.text()}`),
-  );
-  page.on("pageerror", (e) => problems.push(`pageerror: ${e.message}`));
-  page.on(
-    "response",
-    (r) => r.status() >= 400 && problems.push(`${r.status()} ${r.url()}`),
-  );
-  await page.addInitScript(() =>
-    document.addEventListener("securitypolicyviolation", (e) =>
-      console.error(`csp: ${e.violatedDirective} ${e.blockedURI}`),
-    ),
-  );
-
+  const problems = await watchLoadProblems(page);
   await page.goto("/#/deals");
   await expect(
     page.getByRole("heading", { name: /Affaires/, level: 1 }),
@@ -247,6 +256,74 @@ const smallControls = async (scope: string) => {
   }, scope);
 };
 
+// One surface: no closed frame (border on four sides) or shadow inside another
+// one, below the dialog itself.
+const nestedFrames = (scope: string) =>
+  page.evaluate((root) => {
+    const isFrame = (el: Element) => {
+      const style = getComputedStyle(el);
+      const closed = ["Top", "Right", "Bottom", "Left"].every(
+        (side) =>
+          parseFloat(
+            style.getPropertyValue(`border-${side.toLowerCase()}-width`),
+          ) > 0 &&
+          style.getPropertyValue(`border-${side.toLowerCase()}-style`) !==
+            "none",
+      );
+      return closed || style.boxShadow !== "none";
+    };
+    const top = document.querySelector(root)!;
+    const found: string[] = [];
+    top.querySelectorAll("*").forEach((el) => {
+      if (!isFrame(el)) return;
+      for (let up = el.parentElement; up && up !== top; up = up.parentElement) {
+        if (isFrame(up)) {
+          found.push(
+            `${el.tagName}.${String(el.className).slice(0, 40)} inside ${up.tagName}.${String(up.className).slice(0, 40)}`,
+          );
+          break;
+        }
+      }
+    });
+    return found;
+  }, scope);
+
+// The form footer: Cancel and Save are whole on screen, touch sized, apart.
+const footerControls = async () => {
+  const toolbar = page.getByRole("dialog").getByRole("toolbar");
+  await toolbar.scrollIntoViewIfNeeded();
+  return page.evaluate(() => {
+    const boxes = [
+      ...document.querySelectorAll("[role=dialog] [role=toolbar] button"),
+    ].map((b) => b.getBoundingClientRect());
+    const problems: string[] = [];
+    boxes.forEach((box, i) => {
+      if (box.left < 0 || box.right > window.innerWidth + 0.5)
+        problems.push(`button ${i} cut horizontally`);
+      if (box.top < 0 || box.bottom > window.innerHeight + 0.5)
+        problems.push(`button ${i} cut vertically`);
+      if (box.height < 43.5) problems.push(`button ${i} is ${box.height}px`);
+      if (i > 0 && box.left < boxes[i - 1].right - 0.5)
+        problems.push(`button ${i} overlaps the previous one`);
+    });
+    if (boxes.length < 2) problems.push("footer has fewer than two buttons");
+    return problems;
+  });
+};
+
+// The Contacts field has the same left and right edges as the Name field.
+const alignedWithName = () =>
+  page.evaluate(() => {
+    const edge = (selector: string) => {
+      const box = document.querySelector(selector)!.getBoundingClientRect();
+      return [Math.round(box.left), Math.round(box.right)];
+    };
+    return {
+      name: edge('[role=dialog] [data-field="name"]'),
+      contacts: edge('[role=dialog] [data-field="contact_ids"] .group'),
+    };
+  });
+
 for (const width of [390, 360]) {
   test(`the main path works at ${width} px: board, move, create, edit`, async () => {
     await page.setViewportSize({ width, height: 780 });
@@ -280,11 +357,16 @@ for (const width of [390, 360]) {
     ).toBe(stageKey);
 
     // Create.
+    const problems = await watchLoadProblems(page);
     const created = unique("Créée");
     await page.goto("/#/deals/create");
     await expect(page.getByRole("dialog")).toBeVisible();
     expect(await noPageScroll()).toBeLessThanOrEqual(0);
     expect(await smallControls("[role=dialog]")).toEqual([]);
+    expect(await nestedFrames("[role=dialog]")).toEqual([]);
+    const aligned = await alignedWithName();
+    expect(aligned.contacts).toEqual(aligned.name);
+    expect(await footerControls()).toEqual([]);
     await page.getByLabel("Nom", { exact: false }).first().fill(created);
     await page.getByRole("combobox", { name: /Entreprise/ }).click();
     await page.getByRole("option", { name: companyName }).click();
@@ -296,7 +378,14 @@ for (const width of [390, 360]) {
     await expect(page.getByRole("dialog").getByText(name)).toBeVisible();
     expect(await smallControls("[role=dialog]")).toEqual([]);
     await page.getByRole("link", { name: "Éditer" }).click();
+    await expect(
+      page.getByLabel("Nom", { exact: false }).first(),
+    ).toBeVisible();
     expect(await smallControls("[role=dialog]")).toEqual([]);
+    expect(await nestedFrames("[role=dialog]")).toEqual([]);
+    const editAligned = await alignedWithName();
+    expect(editAligned.contacts).toEqual(editAligned.name);
+    expect(await footerControls()).toEqual([]);
     await page.getByLabel("Nom", { exact: false }).first().fill(`${name} bis`);
     await page.getByRole("button", { name: "Enregistrer" }).click();
     await expect(
@@ -305,5 +394,7 @@ for (const width of [390, 360]) {
     expect(
       (await people.root.get(`/api/deals/${deal.id}`)).json<Deal>().name,
     ).toBe(`${name} bis`);
+    // UA 4 over the whole path of this width.
+    expect(problems).toEqual([]);
   });
 }
