@@ -117,7 +117,7 @@ export const useImportFromJson = (): [
 
   const importFile = useEvent(async (file: File) => {
     if (currentSale == null) {
-      throw new Error("Importing data requires to be authenticated");
+      throw new Error("L'import exige d'être connecté");
     }
     const startedAt = new Date();
 
@@ -145,7 +145,9 @@ export const useImportFromJson = (): [
     ) => {
       try {
         if (!isSale(dataToImport)) {
-          throw new Error(`Error while importing sale: Invalid data`);
+          throw new Error(
+            `Erreur à l'import d'un commercial : données invalides`,
+          );
         }
         const existingRecordResponse = await dataProvider.getList("sales", {
           filter: { email: dataToImport.email.trim() },
@@ -193,7 +195,7 @@ export const useImportFromJson = (): [
           ...old,
           status: "error",
           error: new Error(
-            `Error while importing sale: ${(err as Error).message}`,
+            `Erreur à l'import d'un commercial : ${(err as Error).message}`,
           ),
           failedImports: {
             ...old.failedImports,

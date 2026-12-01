@@ -3,7 +3,7 @@ import { type RaRecord, useGetIdentity, useTranslate } from "ra-core";
 import { ReferenceField } from "@/components/admin/reference-field";
 import { CompanyAvatar } from "../companies/CompanyAvatar";
 import { RelativeDate } from "../misc/RelativeDate";
-import { useGetSalesName } from "../sales/useGetSalesName";
+import { useOwnerName } from "../ownership/useOwnerName";
 import type { ActivityDealNoteCreated } from "../types";
 import { useActivityLogContext } from "./ActivityLogContext";
 import { ActivityLogNote } from "./ActivityLogNote";
@@ -22,7 +22,7 @@ export function ActivityLogDealNoteCreated({
   const { identity } = useGetIdentity();
   const { dealNote } = activity;
   const isCurrentUser = activity.sales_id === identity?.id;
-  const salesName = useGetSalesName(activity.sales_id, {
+  const salesName = useOwnerName(activity.sales_id, {
     enabled: !isCurrentUser,
   });
   return (

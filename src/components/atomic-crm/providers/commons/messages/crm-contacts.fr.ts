@@ -1,6 +1,26 @@
 // Texts of the CRM contact records (list, record, edit, create).
 export default {
   crm: {
+    contact_grid: {
+      columns_button: "Colonnes",
+      columns_label: "Colonnes du tableau",
+      move_up: "Monter la colonne %{column}",
+      move_down: "Descendre la colonne %{column}",
+      views_button: "Vues",
+      views_label: "Vues enregistrées",
+      views_empty: "Aucune vue enregistrée.",
+      view_name: "Nom de la vue",
+      view_save: "Enregistrer la vue",
+      view_delete: "Supprimer la vue %{name}",
+      views_error: "La vue n’a pas pu être enregistrée.",
+      save_error: "La modification n’a pas été enregistrée.",
+      edit_cell: "Modifier %{column} : %{value}",
+      columns: {
+        first_name: "Prénom",
+        last_name: "Nom de famille",
+        title: "Fonction",
+      },
+    },
     contact_records: {
       list_label: "Liste des contacts",
       column_name: "Nom",

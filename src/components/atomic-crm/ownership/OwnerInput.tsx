@@ -1,4 +1,4 @@
-import { useCreate, useNotify } from "ra-core";
+import { useCreate, useNotify, useTranslate } from "ra-core";
 import { AutocompleteInput } from "@/components/admin/autocomplete-input";
 import { ReferenceInput } from "@/components/admin/reference-input";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -71,6 +71,34 @@ export const OrganizationInput = ({
         onCreate={handleCreate}
         createItemLabel="crm.ownership.create_item"
         createLabel="crm.ownership.create_label"
+      />
+    </ReferenceInput>
+  );
+};
+
+/** Owner picker for a list filter: no default value, so nothing is narrowed until chosen. */
+export const OwnerFilterInput = ({
+  source = "owner_id",
+}: {
+  source?: string;
+  alwaysOn?: boolean;
+}) => {
+  const isMobile = useIsMobile();
+  const translate = useTranslate();
+  return (
+    <ReferenceInput
+      source={source}
+      reference="users"
+      sort={{ field: "email", order: "ASC" }}
+      perPage={100}
+    >
+      <AutocompleteInput
+        label={false}
+        helperText={false}
+        clearable
+        modal={isMobile}
+        optionText={(user: CrmUser) => user.email}
+        placeholder={translate("crm.ownership.owner")}
       />
     </ReferenceInput>
   );
