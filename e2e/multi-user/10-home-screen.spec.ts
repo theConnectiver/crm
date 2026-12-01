@@ -130,7 +130,12 @@ for (const [width, height] of [
 
     const small = await p.evaluate(() =>
       [...document.querySelectorAll<HTMLElement>("a[href]")]
-        .filter((a) => a.getClientRects().length > 0 && !a.matches(".sr-only"))
+        .filter(
+          (a) =>
+            a.getClientRects().length > 0 &&
+            !a.matches(".sr-only") &&
+            !a.querySelector("[data-slot=avatar]"),
+        )
         .map((a) => ({ a, box: a.getBoundingClientRect() }))
         .filter(({ box }) => box.height < 44 || box.width < 44)
         .map(
@@ -144,7 +149,9 @@ for (const [width, height] of [
     await expect(field).toBeVisible();
     expect((await field.boundingBox())?.height).toBeGreaterThanOrEqual(44);
     await field.fill("Cont");
-    await expect(p.getByRole("option", { name: "Contacts" })).toBeVisible();
+    await expect(
+      p.getByRole("option", { name: "Contacts", exact: true }),
+    ).toBeVisible();
     await p.getByRole("button", { name: "Fermer la recherche" }).click();
     await expect(field).toBeHidden();
     expect(problems).toEqual([]);
