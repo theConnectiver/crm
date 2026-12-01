@@ -3,6 +3,7 @@ import { page } from "vitest/browser";
 
 import { StoryWrapper, buildContact } from "@/test/StoryWrapper";
 import type { Db } from "../providers/fakerest/dataGenerator/types";
+import type { MailApi } from "../mail/mailbox-switch/mailApi";
 import { ContactsModule } from "./ContactsModule";
 import { ContactsModulePage } from "./ContactsModulePage";
 
@@ -120,6 +121,42 @@ describe("Contacts module", () => {
     (row.element() as HTMLElement).focus();
     expect(getComputedStyle(field).boxShadow).toBe("none");
     expect(getComputedStyle(row.element()).boxShadow).toBe("none");
+  });
+
+  it("shows the focus outline on the tab list when a tab is focused, not on the search input or its panel", async () => {
+    const mailApi = {
+      listAccounts: async () => [
+        { accountId: "acc", email: "me@example.test" },
+      ],
+      listMailboxes: async () => [
+        { id: "inbox", name: "Inbox", role: "inbox" },
+      ],
+      listMessages: async () => ({ total: 0, position: 0, items: [] }),
+    } as unknown as MailApi;
+    const screen = await render(
+      <StoryWrapper
+        data={data}
+        authProvider={{
+          getIdentity: async () => ({ id: "me@example.test", fullName: "Me" }),
+        }}
+      >
+        <ContactsModule mailApi={mailApi} />
+      </StoryWrapper>,
+    );
+    const search = screen.getByRole("searchbox", {
+      name: "Search for a contact",
+    });
+    await expect.element(search).toBeVisible();
+    const tab = screen.getByRole("tab", { name: /Contacts/ });
+    await expect.element(tab).toBeVisible();
+    const tablist = screen.getByRole("tablist").element() as HTMLElement;
+    const panel = search.element().closest("div.w-80") as HTMLElement;
+
+    (tab.element() as HTMLElement).focus();
+    expect(getComputedStyle(tablist).boxShadow).not.toBe("none");
+    expect(getComputedStyle(search.element()).boxShadow).toBe("none");
+    expect(getComputedStyle(search.element()).outlineStyle).toBe("none");
+    expect(getComputedStyle(panel).boxShadow).toBe("none");
   });
 
   it("gives the search field a touch target of at least 44 px", async () => {
