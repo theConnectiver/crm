@@ -14,6 +14,7 @@ import type { Deal } from "../types";
 import { DealFormToolbar } from "./DealFormToolbar";
 import { DealInputs } from "./DealInputs";
 import { useDealStages } from "./useDealPipeline";
+import { dealDialogClass } from "./dealDialog";
 
 export const DealCreate = ({ open }: { open: boolean }) => {
   const redirect = useRedirect();
@@ -73,7 +74,7 @@ export const DealCreate = ({ open }: { open: boolean }) => {
 
   return (
     <Dialog open={open} onOpenChange={() => handleClose()}>
-      <DialogContent className="sm:max-w-2xl">
+      <DialogContent className={dealDialogClass}>
         {isPending ? null : (
           <CreateBase resource="deals" mutationOptions={{ onSuccess }}>
             <CreateHeader />

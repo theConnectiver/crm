@@ -54,7 +54,7 @@ export const DealTextInput = ({
       type={type}
       value={field.value ?? ""}
       min={type === "number" ? 0 : undefined}
-      className={cn(controlClass, "h-10")}
+      className={cn(controlClass, "h-[44px] md:h-10")}
     />
   );
   return (
@@ -69,6 +69,45 @@ export const DealTextInput = ({
       </FormLabel>
       <div className={fieldContainerClass} data-field={props.source}>
         <FormControl>{control}</FormControl>
+      </div>
+      <FormError />
+    </FormField>
+  );
+};
+
+type Choice = { id: string; name: string };
+
+/** Native select of the deal forms; required, so it has no empty choice. */
+export const DealSelectInput = ({
+  choices,
+  ...props
+}: InputProps & { choices: Choice[] }) => {
+  const resource = useResourceContext(props);
+  const { id, field, isRequired } = useInput(props);
+  return (
+    <FormField id={id} name={field.name}>
+      <FormLabel>
+        <FieldTitle
+          label={props.label}
+          source={props.source}
+          resource={resource}
+          isRequired={isRequired}
+        />
+      </FormLabel>
+      <div className={fieldContainerClass} data-field={props.source}>
+        <FormControl>
+          <select
+            {...field}
+            value={field.value ?? ""}
+            className={cn(controlClass, "h-[44px] md:h-10")}
+          >
+            {choices.map((choice) => (
+              <option key={choice.id} value={choice.id}>
+                {choice.name}
+              </option>
+            ))}
+          </select>
+        </FormControl>
       </div>
       <FormError />
     </FormField>

@@ -5,10 +5,9 @@ import { ReferenceArrayInput } from "@/components/admin/reference-array-input";
 import { ReferenceInput } from "@/components/admin/reference-input";
 
 import { AutocompleteCompanyInput } from "../companies/AutocompleteCompanyInput.tsx";
-import { CompanySelectInput } from "../companies/CompanyFields";
 import { AutocompleteContactInput } from "../contacts/AutocompleteContactInput.tsx";
 import { OrganizationInput, OwnerInput } from "../ownership/OwnerInput";
-import { DealTextInput } from "./DealFields";
+import { DealSelectInput, DealTextInput } from "./DealFields";
 import { validateClosingDate } from "./dealUtils";
 import { useDealCategories, useDealStages } from "./useDealPipeline";
 
@@ -31,7 +30,7 @@ export const DealInputs = () => {
   const { stages } = useDealStages();
   const categories = useDealCategories();
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-5 max-md:[&_button]:min-h-[44px] max-md:[&_button]:min-w-[44px] max-md:[&_input]:min-h-[44px]">
       <Section>
         <DealTextInput source="name" validate={required()} />
         <DealTextInput source="description" multiline />
@@ -51,7 +50,7 @@ export const DealInputs = () => {
       </Section>
 
       <Section title={translate("resources.deals.field_categories.misc")}>
-        <CompanySelectInput
+        <DealSelectInput
           source="stage"
           label="resources.deals.fields.stage"
           choices={stages.map((stage) => ({

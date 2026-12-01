@@ -11,6 +11,7 @@ import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import type { Deal } from "../types";
 import { DealCardContent } from "./DealCard";
 import { getRelativeTimeString } from "./dealUtils";
+import { dealDialogClass } from "./dealDialog";
 
 export const DealArchivedList = () => {
   const translate = useTranslate();
@@ -23,7 +24,8 @@ export const DealArchivedList = () => {
   } = useGetList("deals", {
     pagination: { page: 1, perPage: 1000 },
     sort: { field: "archived_at", order: "DESC" },
-    filter: { "archived_at@not.is": null },
+    // `notnull` is the records API spelling of "is not null".
+    filter: { "archived_at@is": "notnull" },
   });
   const [openDialog, setOpenDialog] = useState(false);
 
@@ -62,7 +64,7 @@ export const DealArchivedList = () => {
         {translate("resources.deals.archived.view")}
       </Button>
       <Dialog open={openDialog} onOpenChange={() => setOpenDialog(false)}>
-        <DialogContent className="sm:max-w-2xl">
+        <DialogContent className={dealDialogClass}>
           <DialogTitle className="text-[22px] font-semibold">
             {translate("resources.deals.archived.list_title")}
           </DialogTitle>

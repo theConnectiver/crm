@@ -17,6 +17,7 @@ import type { Deal } from "../types";
 import { DealFormToolbar } from "./DealFormToolbar";
 import { DealInputs } from "./DealInputs";
 import { useDealStages } from "./useDealPipeline";
+import { dealDialogClass } from "./dealDialog";
 
 export const DealEdit = ({ open, id }: { open: boolean; id?: string }) => {
   const redirect = useRedirect();
@@ -31,7 +32,7 @@ export const DealEdit = ({ open, id }: { open: boolean; id?: string }) => {
 
   return (
     <Dialog open={open} onOpenChange={() => handleClose()}>
-      <DialogContent className="sm:max-w-2xl">
+      <DialogContent className={dealDialogClass}>
         {id && !isPending ? (
           <EditBase
             id={id}
@@ -72,11 +73,14 @@ function EditHeader() {
       <DialogTitle className="text-[22px] font-semibold">
         {defaultTitle}
       </DialogTitle>
-      <div className="flex gap-2">
+      <div className="flex gap-2 max-md:[&_button]:min-h-[44px]">
         <DeleteButton />
         <Link
           to={`/deals/${deal.id}/show`}
-          className={cn(buttonVariants({ variant: "outline" }), "h-10")}
+          className={cn(
+            buttonVariants({ variant: "outline" }),
+            "h-[44px] md:h-10",
+          )}
         >
           {translate("resources.deals.action.back_to_deal")}
         </Link>

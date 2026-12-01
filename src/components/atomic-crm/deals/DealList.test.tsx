@@ -14,6 +14,7 @@ describe("DealList", () => {
     await expect.element(screen.getByText("Jane deal")).toBeVisible();
     await expect.element(screen.getByText("Marie deal")).toBeVisible();
 
+    await page.getByText("Filters").click();
     await page.getByRole("button", { name: "marie@example.test" }).click();
 
     await expect.element(screen.getByText("Jane deal")).not.toBeInTheDocument();
@@ -29,6 +30,7 @@ describe("DealList", () => {
     const screen = await render(<OwnerFilterAsMember />);
     await expect.element(screen.getByText("Jane deal")).toBeVisible();
 
+    await page.getByText("Filters").click();
     await page.getByRole("button", { name: "Me" }).click();
 
     await expect.element(screen.getByText("Jane deal")).not.toBeInTheDocument();

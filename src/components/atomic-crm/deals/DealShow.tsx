@@ -38,6 +38,7 @@ import {
   useDealMoney,
   useDealStages,
 } from "./useDealPipeline";
+import { dealDialogClass } from "./dealDialog";
 
 export const DealShow = ({ open, id }: { open: boolean; id?: string }) => {
   const redirect = useRedirect();
@@ -47,7 +48,7 @@ export const DealShow = ({ open, id }: { open: boolean; id?: string }) => {
 
   return (
     <Dialog open={open} onOpenChange={(open) => !open && handleClose()}>
-      <DialogContent className="sm:max-w-2xl">
+      <DialogContent className={dealDialogClass}>
         {id ? (
           <ShowBase id={id}>
             <DealShowContent />
@@ -78,15 +79,20 @@ const DealShowContent = () => {
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-center justify-between gap-2 pr-10">
-        <div className="flex min-w-0 items-center gap-3">
-          <ReferenceField source="company_id" reference="companies" link="show">
+        <div className="flex min-w-0 items-center gap-3 max-md:[&_a]:inline-flex max-md:[&_a]:min-h-[44px] max-md:[&_a]:min-w-[44px] max-md:[&_a]:items-center max-md:[&_a]:justify-center">
+          <ReferenceField
+            source="company_id"
+            reference="companies"
+            link="show"
+            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center"
+          >
             <CompanyAvatar />
           </ReferenceField>
           <DialogTitle className="min-w-0 text-[22px] font-semibold">
             {record.name}
           </DialogTitle>
         </div>
-        <div className="flex gap-2">
+        <div className="flex gap-2 max-md:[&_a]:min-h-[44px] max-md:[&_button]:min-h-[44px]">
           {record.archived_at ? (
             <>
               <UnarchiveButton record={record} />
@@ -182,7 +188,7 @@ const DealShowContent = () => {
         </section>
       )}
 
-      <section className="border-t border-border pt-5">
+      <section className="border-t border-border pt-5 max-md:[&_button]:min-h-[44px]">
         <InfiniteListBase
           resource="deal_notes"
           filter={{ deal_id: record.id }}
@@ -236,7 +242,7 @@ const ArchiveButton = ({ record }: { record: Deal }) => {
       onClick={handleClick}
       size="sm"
       variant="outline"
-      className="flex items-center gap-2 h-10"
+      className="flex h-[44px] items-center gap-2 md:h-10"
     >
       <Archive className="w-4 h-4" />
       {translate("resources.deals.archived.action")}
@@ -277,7 +283,7 @@ const UnarchiveButton = ({ record }: { record: Deal }) => {
       onClick={handleClick}
       size="sm"
       variant="outline"
-      className="flex items-center gap-2 h-10"
+      className="flex h-[44px] items-center gap-2 md:h-10"
     >
       <ArchiveRestore className="w-4 h-4" />
       {translate("resources.deals.unarchived.action")}

@@ -23,6 +23,7 @@ export default {
       column_empty: "No deals",
       drag_instructions:
         "To move this deal, press the space bar, then the arrow keys, then the space bar again to drop it.",
+      move_to: "Move %{name} to stage",
       move_error: "The deal could not be moved.",
       empty_filtered: "No deal matches these filters.",
       organization: "Organization",

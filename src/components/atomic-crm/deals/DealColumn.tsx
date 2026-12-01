@@ -9,9 +9,13 @@ import { useDealMoney } from "./useDealPipeline";
 export const DealColumn = ({
   stage,
   deals,
+  stages,
+  onMove,
 }: {
   stage: DealStage;
   deals: Deal[];
+  stages: DealStage[];
+  onMove: (deal: Deal, stage: string) => void;
 }) => {
   const translate = useTranslate();
   const { currency, locale } = useDealMoney();
@@ -39,7 +43,13 @@ export const DealColumn = ({
             }`}
           >
             {deals.map((deal, index) => (
-              <DealCard key={deal.id} deal={deal} index={index} />
+              <DealCard
+                key={deal.id}
+                deal={deal}
+                index={index}
+                stages={stages}
+                onMove={onMove}
+              />
             ))}
             {droppableProvided.placeholder}
             {deals.length === 0 && !snapshot.isDraggingOver ? (

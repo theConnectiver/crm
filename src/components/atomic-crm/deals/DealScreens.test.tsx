@@ -172,6 +172,32 @@ describe("Deals board", () => {
       .not.toBeInTheDocument();
   });
 
+  it("moves a deal to another stage from the select of its row, as on a phone", async () => {
+    stubPipeline([
+      { key: "lead", label: "Piste" },
+      { key: "signed", label: "Signée" },
+    ]);
+    await page.viewport(390, 844);
+    const screen = await render(board());
+    await expect
+      .element(screen.getByRole("region", { name: "Piste" }).getByText("Alpha"))
+      .toBeVisible();
+
+    await screen
+      .getByRole("combobox", { name: "Move Alpha to stage" })
+      .selectOptions("signed");
+
+    await expect
+      .element(
+        screen.getByRole("region", { name: "Signée" }).getByText("Alpha"),
+      )
+      .toBeVisible();
+    await expect
+      .element(screen.getByRole("region", { name: "Piste" }).getByText("Alpha"))
+      .not.toBeInTheDocument();
+    await page.viewport(1440, 900);
+  });
+
   it("carries the focus outline on the field container, not on the input", async () => {
     stubPipeline([]);
     const screen = await render(createForm());

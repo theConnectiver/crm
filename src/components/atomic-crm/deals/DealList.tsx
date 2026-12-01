@@ -62,7 +62,7 @@ const DealLayout = () => {
             {total}
           </span>
         </h1>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 max-md:[&_button]:h-[44px]">
           <DataImportButton resource="deals" />
           <ExportButton />
         </div>

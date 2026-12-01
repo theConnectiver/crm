@@ -15,6 +15,11 @@ import type { DealsByStage } from "./stages";
 import { getDealsByStage } from "./stages";
 import { useDealStages } from "./useDealPipeline";
 
+// The page CSP lets a <style> run only with the nonce of the response; the
+// drag-and-drop library injects its own <style> elements and takes it here.
+const cspNonce = () =>
+  document.querySelector<HTMLStyleElement>("style[nonce]")?.nonce || undefined;
+
 export const DealListContent = () => {
   const { stages: dealStages, isPending: stagesPending } = useDealStages();
   const { data: unorderedDeals, isPending, refetch } = useListContext<Deal>();
@@ -38,13 +43,10 @@ export const DealListContent = () => {
 
   if (isPending || stagesPending) return null;
 
-  const onDragEnd: OnDragEndResponder = (result) => {
-    const { destination, source } = result;
-
-    if (!destination) {
-      return;
-    }
-
+  const move = (
+    source: { droppableId: string; index: number },
+    destination: { droppableId: string; index: number },
+  ) => {
     if (
       destination.droppableId === source.droppableId &&
       destination.index === source.index
@@ -80,9 +82,30 @@ export const DealListContent = () => {
       });
   };
 
+  const onDragEnd: OnDragEndResponder = ({ destination, source }) => {
+    if (destination) move(source, destination);
+  };
+
+  // The finger-friendly way to move a deal: the stage select of its row. The
+  // deal goes to the end of the chosen stage.
+  const moveToStage = (deal: Deal, stage: string) => {
+    const source = Object.entries(dealsByStage).find(([, deals]) =>
+      deals.some((d) => d.id === deal.id),
+    );
+    if (!source || source[0] === stage) return;
+    move(
+      {
+        droppableId: source[0],
+        index: source[1].findIndex((d) => d.id === deal.id),
+      },
+      { droppableId: stage, index: dealsByStage[stage]?.length ?? 0 },
+    );
+  };
+
   return (
     <DragDropContext
       onDragEnd={onDragEnd}
+      nonce={cspNonce()}
       dragHandleUsageInstructions={translate("crm.deals.drag_instructions")}
     >
       <div className="grid gap-x-6 gap-y-8 [grid-template-columns:repeat(auto-fit,minmax(min(100%,10.5rem),1fr))]">
@@ -90,6 +113,8 @@ export const DealListContent = () => {
           <DealColumn
             stage={stage}
             deals={dealsByStage[stage.value] ?? []}
+            stages={dealStages}
+            onMove={moveToStage}
             key={stage.value}
           />
         ))}
