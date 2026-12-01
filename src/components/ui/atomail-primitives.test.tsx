@@ -1,11 +1,12 @@
 import { render } from "vitest-browser-react"
-import { userEvent } from "vitest/browser"
+import { page, userEvent } from "vitest/browser"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { EmptyState } from "@/components/ui/empty-state"
 import { Input } from "@/components/ui/input"
 import { InputGroup, InputGroupInput } from "@/components/ui/input-group"
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { Select, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 
@@ -167,6 +168,55 @@ describe("primitives sizes", () => {
     )
 
     expect(heights).toEqual([40, 40, 40, 40])
+  })
+
+  it("grows buttons, fields, selects and the dialog close to 44 px below 768 px", async () => {
+    await page.viewport(390, 844)
+    const screen = await render(
+      <div>
+        <Button>Valider</Button>
+        <Button size="sm">Petit</Button>
+        <Button size="icon-sm" aria-label="Icone" />
+        <Input aria-label="Nom" />
+        <InputGroup>
+          <InputGroupInput aria-label="Recherche" />
+        </InputGroup>
+        <Select>
+          <SelectTrigger aria-label="Choix">
+            <SelectValue />
+          </SelectTrigger>
+        </Select>
+        <Select>
+          <SelectTrigger size="sm" aria-label="Petit choix">
+            <SelectValue />
+          </SelectTrigger>
+        </Select>
+        <Dialog open>
+          <DialogContent>
+            <DialogTitle>Titre</DialogTitle>
+          </DialogContent>
+        </Dialog>
+      </div>
+    )
+    const boxes = [
+      ...Array.from(screen.container.querySelectorAll("[data-slot]")).filter(
+        (el) =>
+          ["button", "input", "input-group", "select-trigger"].includes(
+            el.getAttribute("data-slot")!
+          )
+      ),
+      document.querySelector('[data-slot="dialog-close"]')!,
+    ]
+    expect(boxes).toHaveLength(8)
+    for (const el of boxes) {
+      // Layout size: the dialog is still zooming in when measured.
+      const { offsetWidth: width, offsetHeight: height } = el as HTMLElement
+      expect(height, el.getAttribute("data-slot")!).toBeGreaterThanOrEqual(44)
+      if (el.getAttribute("data-slot") === "dialog-close") {
+        expect(width).toBeGreaterThanOrEqual(44)
+      }
+    }
+    await page.viewport(1440, 900)
   })
 
   it("renders tabs 44 px high with a 2 px line under the active tab", async () => {

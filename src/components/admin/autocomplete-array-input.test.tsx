@@ -85,4 +85,31 @@ describe("AutocompleteArrayInput", () => {
       .element(screen.getByLabelText("tags value"))
       .toHaveTextContent('["tech"]');
   });
+
+  it("draws one surface: no padded block around the field, no frame on the chips, outline on the container", async () => {
+    // Arrange
+    const screen = await renderInput(
+      () => undefined,
+      [{ id: "tech", name: "Tech" }],
+    );
+    const root = screen.container.querySelector<HTMLElement>(
+      '[data-slot="form-control"]',
+    )!;
+    const field = root.querySelector<HTMLElement>(".group")!;
+    await expect
+      .element(screen.getByRole("button", { name: "Remove" }))
+      .toBeVisible();
+    const chip = field.querySelector("button")!.parentElement!;
+
+    // Act
+    await screen.getByPlaceholder("Search").click();
+
+    // Assert
+    expect(getComputedStyle(root).paddingTop).toBe("0px");
+    expect(getComputedStyle(root).backgroundColor).toBe("rgba(0, 0, 0, 0)");
+    expect(getComputedStyle(chip).borderTopWidth).toBe("0px");
+    expect(getComputedStyle(field).outlineWidth).toBe("2px");
+    const input = screen.getByPlaceholder("Search").element();
+    expect(getComputedStyle(input).outlineStyle).toBe("none");
+  });
 });

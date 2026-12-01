@@ -221,12 +221,16 @@ export const AutocompleteArrayInput = (
           <Command
             onKeyDown={handleKeyDown}
             shouldFilter={!isFromReference}
-            className="overflow-visible bg-transparent"
+            className="overflow-visible rounded-none! bg-transparent p-0"
           >
-            <div className="group rounded-md bg-transparent dark:bg-input/30 border border-input px-3 py-1.75 text-sm transition-all ring-offset-background focus-within:border-ring focus-within:ring-ring/50 focus-within:ring-[3px]">
-              <div className="flex flex-wrap gap-1">
+            <div className="group min-h-10 rounded-md border border-input bg-transparent px-3 py-1 text-sm outline-0 focus-within:outline-2 focus-within:outline-ring max-md:min-h-11">
+              <div className="flex flex-wrap items-center gap-1">
                 {selectedChoices.map((choice) => (
-                  <Badge key={getChoiceValue(choice)} variant="outline">
+                  <Badge
+                    key={getChoiceValue(choice)}
+                    variant="outline"
+                    className="border-0 bg-muted"
+                  >
                     {getInputText(choice)}
                     <button
                       className="ml-1 rounded-full outline-none ring-offset-background focus:ring-2 focus:ring-ring focus:ring-offset-2"
@@ -271,7 +275,7 @@ export const AutocompleteArrayInput = (
                   onBlur={() => setOpen(false)}
                   onFocus={() => setOpen(true)}
                   placeholder={placeholder}
-                  className="ml-2 flex-1 bg-transparent outline-none placeholder:text-muted-foreground"
+                  className="ml-2 min-h-8 flex-1 bg-transparent outline-none placeholder:text-muted-foreground max-md:min-h-9"
                 />
               </div>
             </div>
