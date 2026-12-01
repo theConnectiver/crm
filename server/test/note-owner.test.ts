@@ -161,6 +161,21 @@ describe.each(KINDS)("note owner through the API ($path)", (k) => {
     ).toBe(a.id);
   });
 
+  it("answers 403 when a regular user names someone else as owner, but lets them name themselves", async () => {
+    const { a, b, call } = await setup();
+    const denied = await call(a, "POST", url, { ...k.base, owner_id: b.id });
+    expect(denied.statusCode).toBe(403);
+    const own = await call(a, "POST", url, { ...k.base, owner_id: a.id });
+    expect(own.statusCode).toBe(201);
+    const patch = await call(a, "PATCH", `${url}/${own.json().id}`, {
+      owner_id: b.id,
+    });
+    expect(patch.statusCode).toBe(403);
+    expect(
+      (await call(a, "GET", `${url}/${own.json().id}`)).json().owner_id,
+    ).toBe(a.id);
+  });
+
   it("refuses an unknown owner with a 400, on create and update", async () => {
     const { root, call } = await setup();
     const bad = await call(root, "POST", url, { ...k.base, owner_id: 9999 });
