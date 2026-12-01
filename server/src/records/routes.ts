@@ -11,7 +11,7 @@ import {
 } from "../contacts/writeThrough.ts";
 import { stalwartAs } from "../stalwart/admin/index.ts";
 import type { Db } from "../db/open.ts";
-import { errorBodySchema } from "../errors.ts";
+import { HttpError, errorBodySchema } from "../errors.ts";
 import { ENTITY_NAMES } from "./entities.ts";
 import {
   createRecord,
@@ -40,6 +40,31 @@ function currentUserId(db: Db, request: FastifyRequest): number | null {
       ? db.prepare("select id from users where email = ?").get(p.email)
       : db.prepare("select id from users where role = 'super-admin'").get();
   return (row as { id: number } | undefined)?.id ?? null;
+}
+
+/**
+ * Task owners (PRD E15): a session user who is not the super-admin can only
+ * name themselves as the owner of a task. API tokens act as the super-admin.
+ */
+function requireOwnerChoice(
+  db: Db,
+  request: FastifyRequest,
+  entityName: string,
+  payload: unknown,
+): void {
+  const owner = (payload as { owner_id?: unknown } | null)?.owner_id;
+  if (entityName !== "tasks" || typeof owner !== "number") return;
+  const p = request.principal;
+  if (p?.kind !== "session") return;
+  const me = db
+    .prepare("select id, role from users where email = ?")
+    .get(p.email) as { id: number; role: string } | undefined;
+  if (me && me.role !== "super-admin" && owner !== me.id) {
+    throw new HttpError(
+      403,
+      "owner_id: only the super-admin can assign a task to another user",
+    );
+  }
 }
 
 const entity = z
@@ -147,6 +172,7 @@ export async function recordsRoutes(
       },
     },
     async (request, reply) => {
+      requireOwnerChoice(db, request, request.params.entity, request.body);
       const created =
         request.params.entity === "contacts"
           ? await createContact(
@@ -192,6 +218,7 @@ export async function recordsRoutes(
       },
     },
     async (request) => {
+      requireOwnerChoice(db, request, request.params.entity, request.body);
       const mark = auditMark(db);
       const updated =
         request.params.entity === "contacts"

@@ -649,6 +649,7 @@ describe("administration: accounts", () => {
       "companies",
       "contact_refs",
       "deals",
+      "tasks",
     ]);
     const appointmentFk = (
       db.prepare('pragma foreign_key_list("appointments")').all() as {
@@ -678,6 +679,9 @@ describe("administration: accounts", () => {
     db.prepare(
       "insert into contact_refs (stalwart_id, owner_id) values ('c1', ?)",
     ).run(ev.id);
+    db.prepare("insert into tasks (contact_id, owner_id) values (1, ?)").run(
+      ev.id,
+    );
 
     const res = await app.inject({
       method: "DELETE",

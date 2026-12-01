@@ -291,6 +291,11 @@ The interface inherited from Atomic CRM is rejected as a whole and rebuilt on th
 | E12 | Deployment | Production deploys from `main` only. The Dokploy branch was switched from `dev` to `main` on 2026-11-30 at 16:36 UTC; before that, every merge into `dev` deployed automatically |
 | E13 | CI scope, exact rule (detail of E10, decided 2026-11-30) | The CI runs the modified test files plus the tests that import a modified source file, never the whole suite. A lockfile or configuration change runs the typecheck and the build only |
 | E14 | Tags page (decided 2026-11-30) | The Tags page is rebuilt on the Atomail language, not removed (parcel UX-Tags). Only the `/sales` route is removed |
+| E15 | Owner of tasks (decided 2026-12-01) | Decision D4 extended to tasks: each task has an owner (`owner_id`, defaulting to the current user, existing tasks filled for the super-admin); the "mes tâches" filter and the home page "mes prochaines tâches" use it; the writing of `sales_id` as an e-mail is corrected (parcels SV-TaskOwner, UX-Tasks) |
+| E16 | Several sessions per user (decided 2026-12-01) | Allowed (phone and computer): `onePerUser` is removed, with a reasonable cap on sessions per user and revocation from Réglages > Sessions (parcel SV-MultiSession) |
+| E17 | Legacy CRM settings (decided 2026-12-01) | The old CRM settings are deleted: `SettingsPage.tsx` (not routed, saves nothing) and the dead code listed in the follow-up, each only when it has no remaining use (parcel CLEAN-Legacy) |
+| E18 | Editable contacts grid (decided 2026-12-01) | The editable grid (inline edit, column choice and order, saved views on the existing `views` server routes) did not exist in `src/`; it is built as its own parcel UX-ContactsGrid, with the U6 behaviour |
+| E19 | Batch order (decided 2026-12-01) | Batch L21 is postponed until the weekly quota reset (2026-12-07 04:00 UTC). SV-TaskOwner, SV-MultiSession, CLEAN-Legacy and UX-ContactsGrid join L21; UX-Tasks moves to L21b, after SV-TaskOwner; L22 is unchanged |
 
 ### 13.3 Objectives (new)
 

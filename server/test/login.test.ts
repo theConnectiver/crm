@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { buildApp } from "../src/app.ts";
+import { MAX_SESSIONS_PER_USER } from "../src/auth/session.ts";
 import { migrate } from "../src/db/migrate.ts";
 import { openDatabase, type Db } from "../src/db/open.ts";
 import {
@@ -91,7 +92,8 @@ const sessionCookie = (res: { headers: Record<string, unknown> }) =>
   [res.headers["set-cookie"]]
     .flat()
     .find((c) => String(c).startsWith("__Host-crm_session=")) as
-    string | undefined;
+    | string
+    | undefined;
 
 describe("login with a fixture Stalwart", () => {
   it("logs in a valid user and sets a strict session cookie", async () => {
@@ -199,21 +201,72 @@ describe("login with a fixture Stalwart", () => {
     expect(sessionCookie(res)).toBeUndefined();
   });
 
-  it("keeps one session per user", async () => {
-    const first = sessionCookie(
-      await login({ email: USER, password: PASSWORD }),
-    )!;
-    const second = sessionCookie(
-      await login({ email: USER, password: PASSWORD }),
-    )!;
-    const check = (cookie: string) =>
-      app.inject({
-        method: "GET",
-        url: "/auth/session",
-        headers: { cookie: cookie.split(";")[0]! },
-      });
-    expect((await check(first)).statusCode).toBe(401);
-    expect((await check(second)).statusCode).toBe(200);
+  const check = (cookie: string) =>
+    app.inject({
+      method: "GET",
+      url: "/auth/session",
+      headers: { cookie: cookie.split(";")[0]! },
+    });
+  const signIn = async () =>
+    sessionCookie(await login({ email: USER, password: PASSWORD }))!;
+
+  it("keeps two sign-ins of the same user valid", async () => {
+    const phone = await signIn();
+    const computer = await signIn();
+    expect((await check(phone)).statusCode).toBe(200);
+    expect((await check(computer)).statusCode).toBe(200);
+  });
+
+  it("closes the oldest session once the cap is reached", async () => {
+    const cookies: string[] = [];
+    for (let i = 0; i < MAX_SESSIONS_PER_USER; i++)
+      cookies.push(await signIn());
+    for (const c of cookies) expect((await check(c)).statusCode).toBe(200);
+    clock += 16 * 60_000; // past the sign-in attempt window, inside the idle timeout
+    const extra = await signIn();
+    expect(extra).toBeDefined();
+    expect((await check(cookies[0]!)).statusCode).toBe(401);
+    for (const c of [...cookies.slice(1), extra]) {
+      expect((await check(c)).statusCode).toBe(200);
+    }
+    expect(
+      (
+        db
+          .prepare("select count(*) n from sessions where subject = 'acc-v'")
+          .get() as { n: number }
+      ).n,
+    ).toBe(MAX_SESSIONS_PER_USER);
+  });
+
+  it("revoking one session leaves the other valid", async () => {
+    const phone = await signIn();
+    const computer = await signIn();
+    const list = await app.inject({
+      method: "GET",
+      url: "/api/settings/sessions",
+      headers: { cookie: computer.split(";")[0]! },
+    });
+    const other = (
+      list.json().sessions as { id: string; current: boolean }[]
+    ).find((s) => !s.current)!;
+    const del = await app.inject({
+      method: "DELETE",
+      url: `/api/settings/sessions/${other.id}`,
+      headers: {
+        cookie: computer.split(";")[0]!,
+        "sec-fetch-site": "same-origin",
+      },
+    });
+    expect(del.statusCode).toBe(204);
+    expect((await check(phone)).statusCode).toBe(401);
+    expect((await check(computer)).statusCode).toBe(200);
+  });
+
+  it("never writes a session token to the logs", async () => {
+    const cookie = await signIn();
+    await signIn();
+    const token = cookie.split(";")[0]!.split("=")[1]!;
+    expect(logs.join("\n")).not.toContain(token);
   });
 
   it("logs out", async () => {

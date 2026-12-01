@@ -29,10 +29,12 @@ function legacyDb() {
   migrate(db, migrations);
   current = { db };
   const applyOwnership = () => {
-    copyFileSync(
-      join(defaultMigrationsDir, "0015_ownership.sql"),
-      join(migrations, "0015_ownership.sql"),
-    );
+    // 0015 and every later migration: ensureSuperAdmin also backfills columns
+    // added after 0015 (tasks.owner_id, 0021).
+    for (const name of readdirSync(defaultMigrationsDir)) {
+      if (name >= "0015")
+        copyFileSync(join(defaultMigrationsDir, name), join(migrations, name));
+    }
     migrate(db, migrations);
   };
   return { db, applyOwnership };
