@@ -10,6 +10,7 @@ import { useFormContext, useWatch } from "react-hook-form";
 
 import type { ContactNote, DealNote } from "../types";
 import { Status } from "../misc/Status";
+import { useStatusLabel } from "../misc/useStatusLabel";
 import { useConfigurationContext } from "../root/ConfigurationContext";
 import { getCurrentDate } from "./utils";
 import { AttachmentField } from "./AttachmentField";
@@ -31,6 +32,7 @@ export const NoteInputs = ({
 }) => {
   const { noteStatuses } = useConfigurationContext();
   const translate = useTranslate();
+  const statusLabel = useStatusLabel();
   const [displayMore, setDisplayMore] = useState(false);
   const [isFocused, setIsFocused] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -163,7 +165,7 @@ export const NoteInputs = ({
               label="resources.notes.fields.status"
               choices={noteStatuses.map((status) => ({
                 id: status.value,
-                name: status.label,
+                name: statusLabel(status),
                 value: status.value,
               }))}
               optionText={optionRenderer}
