@@ -1,7 +1,6 @@
 import {
   type Identifier,
   useDataProvider,
-  useGetIdentity,
   useGetOne,
   useGetRecordRepresentation,
   useRedirect,
@@ -25,7 +24,6 @@ export const TaskCreateSheet = ({
   onOpenChange,
   contact_id,
 }: TaskCreateSheetProps) => {
-  const { identity } = useGetIdentity();
   const translate = useTranslate();
   const getContactRepresentation = useGetRecordRepresentation("contacts");
 
@@ -47,8 +45,6 @@ export const TaskCreateSheet = ({
     setWasOpen(open);
     if (open) setDueDate(new Date().toISOString());
   }
-
-  if (!identity) return null;
 
   const handleSuccess = async (data: any) => {
     const referenceRecordId = data[foreignKeyMapping["contacts"]];
@@ -89,7 +85,6 @@ export const TaskCreateSheet = ({
         type: "none",
         contact_id,
         due_date: dueDate,
-        sales_id: identity.id,
       }}
       mutationOptions={{
         onSuccess: handleSuccess,

@@ -26,7 +26,7 @@ import {
   SettingsScreen,
 } from "../layout/ResponsiveScreens";
 import { TagsPage } from "../tags/TagsPage";
-import { TasksPage } from "../layout/TasksPage";
+import { TasksPage } from "../tasks/TasksPage";
 import { CalendarPage } from "../calendar/views/CalendarPage";
 import { ContactsModulePage } from "../contactsModule/ContactsModulePage";
 import { MailModulePage } from "../mail/MailModulePage";

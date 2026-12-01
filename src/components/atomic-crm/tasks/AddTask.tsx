@@ -3,7 +3,6 @@ import {
   CreateBase,
   Form,
   useDataProvider,
-  useGetIdentity,
   useGetRecordRepresentation,
   useNotify,
   useRecordContext,
@@ -36,7 +35,6 @@ export const AddTask = ({
   selectContact?: boolean;
   display?: "chip" | "icon";
 }) => {
-  const { identity } = useGetIdentity();
   const dataProvider = useDataProvider();
   const [update] = useUpdate();
   const notify = useNotify();
@@ -67,8 +65,6 @@ export const AddTask = ({
 
     notify("resources.tasks.added");
   };
-
-  if (!identity) return null;
 
   return (
     <>
@@ -113,7 +109,6 @@ export const AddTask = ({
           type: "none",
           contact_id: contact?.id,
           due_date: dueDate,
-          sales_id: identity.id,
         }}
         mutationOptions={{ onSuccess: handleSuccess }}
       >

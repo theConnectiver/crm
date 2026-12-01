@@ -37,7 +37,7 @@ export const NoteShowPage = () => {
   const { identity } = useGetIdentity();
   const isCurrentUser = note?.sales_id === identity?.id;
   const salesName = useGetSalesName(note?.sales_id, {
-    enabled: note && !isCurrentUser,
+    enabled: note?.sales_id != null && !isCurrentUser,
   });
 
   if (isPending || !note) return null;
@@ -52,7 +52,10 @@ export const NoteShowPage = () => {
       <MobileHeader>
         <MobileBackButton to={`/contacts/${contactId}/show`} />
         <div className="flex flex-1 min-w-0">
-          <Link to={`/contacts/${contactId}/show`} className="flex-1 min-w-0">
+          <Link
+            to={`/contacts/${contactId}/show`}
+            className="flex min-h-11 min-w-0 flex-1 items-center"
+          >
             <h1 className="truncate text-xl font-semibold">
               <ReferenceField
                 record={note}
@@ -77,7 +80,7 @@ export const NoteShowPage = () => {
           type="button"
           variant="ghost"
           size="icon"
-          className="rounded-full"
+          className="size-11 rounded-full"
           onClick={() => setEditOpen(true)}
         >
           <Pencil className="size-5" />

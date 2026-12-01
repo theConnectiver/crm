@@ -1,5 +1,6 @@
 import { XIcon } from "lucide-react";
 import { type ReactNode, useRef } from "react";
+import { useTranslate } from "ra-core";
 import { Button } from "@/components/ui/button";
 import {
   Drawer,
@@ -30,6 +31,7 @@ export const FormDrawer = ({
   children,
 }: FormDrawerProps) => {
   const popupRef = useRef<HTMLDivElement>(null);
+  const translate = useTranslate();
 
   const focusField = () => {
     const field =
@@ -57,12 +59,12 @@ export const FormDrawer = ({
               <Button
                 variant="ghost"
                 size="icon"
-                className="absolute top-2.5 right-4 rounded-full"
+                className="absolute top-1.5 right-3 size-11 rounded-full"
               />
             }
           >
             <XIcon className="size-5" />
-            <span className="sr-only">Close</span>
+            <span className="sr-only">{translate("ra.action.close")}</span>
           </DrawerClose>
         </DrawerContent>
       </DrawerVirtualKeyboardProvider>

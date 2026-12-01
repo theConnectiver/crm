@@ -115,7 +115,7 @@ export const NoteMobile = ({
   const { identity } = useGetIdentity();
   const isCurrentUser = note.sales_id === identity?.id;
   const salesName = useGetSalesName(note.sales_id, {
-    enabled: !isCurrentUser,
+    enabled: note.sales_id != null && !isCurrentUser,
   });
 
   return (

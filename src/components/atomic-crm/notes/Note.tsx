@@ -48,8 +48,10 @@ export const Note = ({
   const translate = useTranslate();
   const { identity } = useGetIdentity();
   const isCurrentUser = note.sales_id === identity?.id;
+  // Notes written through the HTTP API carry no author: nothing to look up.
+  const hasAuthor = note.sales_id != null;
   const salesName = useGetSalesName(note.sales_id, {
-    enabled: !isCurrentUser,
+    enabled: hasAuthor && !isCurrentUser,
   });
 
   const isCollapsedCompact = isCompact && !isExpanded;
@@ -114,9 +116,11 @@ export const Note = ({
         </ReferenceField>
         <div className="inline-flex h-full items-center text-sm text-muted-foreground">
           {translate(
-            isCurrentUser
-              ? "resources.notes.you_added"
-              : "resources.notes.author_added",
+            !hasAuthor
+              ? "resources.notes.added"
+              : isCurrentUser
+                ? "resources.notes.you_added"
+                : "resources.notes.author_added",
             { name: salesName },
           )}{" "}
           {showStatus && note.status && (

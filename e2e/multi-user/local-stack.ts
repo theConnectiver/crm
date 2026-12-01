@@ -89,6 +89,8 @@ try {
         E2E_FIXTURE_URL: `http://127.0.0.1:${FIXTURE_PORT}`,
         E2E_EXPECTED_STALWART_HOST: stalwartHost,
         E2E_PASSWORD: password,
+        // Lets a spec seed rows the Stalwart fixture cannot provide (contacts).
+        E2E_DATABASE_PATH: join(dataDir, "crm.db"),
       },
     },
   );

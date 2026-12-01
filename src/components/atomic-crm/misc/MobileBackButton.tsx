@@ -1,4 +1,4 @@
-import { useResourceContext, useCreatePath } from "ra-core";
+import { useResourceContext, useCreatePath, useTranslate } from "ra-core";
 import { useNavigate } from "react-router";
 import { ChevronLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 export const MobileBackButton = (props: { resource?: string; to?: string }) => {
   const resource = useResourceContext(props);
   const navigate = useNavigate();
+  const translate = useTranslate();
   const createPath = useCreatePath();
   const { to } = props;
   const finalTo =
@@ -20,14 +21,14 @@ export const MobileBackButton = (props: { resource?: string; to?: string }) => {
       type="button"
       variant="ghost"
       size="icon"
-      className="rounded-full size-5 pr-2"
+      className="-ml-2 size-11 rounded-full"
       onClick={(e) => {
         e.preventDefault();
         navigate(finalTo);
       }}
     >
       <ChevronLeft className="size-6" />
-      <span className="sr-only">Back{to ? "" : " to list"}</span>
+      <span className="sr-only">{translate("ra.action.back")}</span>
     </Button>
   );
 };

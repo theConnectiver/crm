@@ -1,19 +1,24 @@
 import { useGetList, useGetMany, useTranslate } from "ra-core";
 import { Link } from "react-router";
 
+import { useMyUserId } from "../tasks/useMyUserId";
 import type { Contact, Task } from "../types";
 
 const COUNT = 5;
 
-/** The open tasks due first, each linking to the contact it is about. */
+/** The signed-in user's open tasks due first, each linking to the contact it is about. */
 export const NextTasks = () => {
   const translate = useTranslate();
-  // Tasks have no owner column (`sales_id` references the single `sales` row),
-  // and everyone sees all records: the list is shared, not per user.
-  const { data: tasks, isPending } = useGetList<Task>("tasks", {
-    pagination: { page: 1, perPage: 200 },
-    sort: { field: "due_date", order: "ASC" },
-  });
+  const myId = useMyUserId();
+  const { data: tasks, isPending } = useGetList<Task>(
+    "tasks",
+    {
+      pagination: { page: 1, perPage: 200 },
+      sort: { field: "due_date", order: "ASC" },
+      filter: { owner_id: myId },
+    },
+    { enabled: myId != null },
+  );
   const next = (tasks ?? []).filter((task) => !task.done_date).slice(0, COUNT);
   const { data: contacts } = useGetMany<Contact>(
     "contacts",
@@ -21,7 +26,7 @@ export const NextTasks = () => {
     { enabled: next.length > 0 },
   );
 
-  if (isPending) return null;
+  if (myId == null || isPending) return null;
   if (!next.length) {
     return (
       <p className="text-sm text-muted-foreground">

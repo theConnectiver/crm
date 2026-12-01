@@ -8,6 +8,7 @@ import {
   useUpdate,
 } from "ra-core";
 import { useEffect, useState } from "react";
+import { Link } from "react-router";
 import { ReferenceField } from "@/components/admin/reference-field";
 import { DateField } from "@/components/admin/date-field";
 import { Button } from "@/components/ui/button";
@@ -92,17 +93,20 @@ export const Task = ({
     <>
       <div className="flex items-start justify-between">
         <div
-          className="flex items-start gap-2 flex-1"
+          className="flex items-start gap-0 flex-1"
           onClick={isMobile ? handleCheck() : undefined}
         >
-          <Checkbox
-            id={labelId}
-            checked={!!task.done_date}
-            onCheckedChange={handleCheck()}
-            disabled={isUpdatePending}
-            className="mt-1"
-          />
-          <div className={`flex-grow ${task.done_date ? "line-through" : ""}`}>
+          <label className="-my-1 -ml-3 flex size-11 shrink-0 items-center justify-center">
+            <Checkbox
+              id={labelId}
+              checked={!!task.done_date}
+              onCheckedChange={handleCheck()}
+              disabled={isUpdatePending}
+            />
+          </label>
+          <div
+            className={`flex-grow pt-2.5 ${task.done_date ? "line-through" : ""}`}
+          >
             <div className="text-sm">
               {task.type && task.type !== "none" && (
                 <>
@@ -130,17 +134,19 @@ export const Task = ({
                   source="contact_id"
                   reference="contacts"
                   record={task}
-                  link="show"
+                  link={false}
                   className="inline text-sm text-muted-foreground"
                   render={({ referenceRecord }) => {
                     if (!referenceRecord) return null;
                     return (
-                      <>
-                        {" "}
+                      <Link
+                        to={`/contacts/${referenceRecord.id}/show`}
+                        className="inline-flex min-h-11 items-center"
+                      >
                         {translate("resources.tasks.regarding_contact", {
                           name: getContactRepresentation(referenceRecord),
                         })}
-                      </>
+                      </Link>
                     );
                   }}
                 />
@@ -155,7 +161,7 @@ export const Task = ({
               <Button
                 variant="ghost"
                 size="icon"
-                className="h-5 pr-0! size-8 cursor-pointer"
+                className="size-11 cursor-pointer"
                 aria-label={translate("resources.tasks.actions.title")}
               />
             }

@@ -8,6 +8,15 @@ import { DateTimeInput } from "@/components/admin";
 import { contactOptionText } from "../misc/ContactOption";
 import { useConfigurationContext } from "../root/ConfigurationContext";
 
+// One focus outline per field, carried by its container (`:focus-within` on the
+// form item), never by the native control; 44 px touch targets below 760 px.
+const formClass = [
+  "flex flex-col gap-4",
+  "[&_[data-slot=form-item]]:rounded-md [&_[data-slot=form-item]]:focus-within:outline-2 [&_[data-slot=form-item]]:focus-within:outline-offset-4 [&_[data-slot=form-item]]:focus-within:outline-ring",
+  "[&_input]:outline-0! [&_textarea]:outline-0! [&_[data-slot=select-trigger]]:outline-0! [&_button[data-slot=popover-trigger]]:outline-0!",
+  "max-[759px]:[&_[data-slot=select-trigger]]:h-11! max-[759px]:[&_input:not([type=hidden])]:h-11! max-[759px]:[&_button[data-slot=popover-trigger]]:h-11!",
+].join(" ");
+
 export const TaskFormContent = ({
   selectContact,
 }: {
@@ -15,7 +24,7 @@ export const TaskFormContent = ({
 }) => {
   const { taskTypes } = useConfigurationContext();
   return (
-    <div className="flex flex-col gap-4">
+    <div className={formClass}>
       <TextInput
         // focused by FormDrawer once open: autoFocus would fire while the drawer
         // still slides in, and iOS would scroll the form out of view
