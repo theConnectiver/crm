@@ -2,6 +2,9 @@
 export default {
   crm: {
     contact_grid: {
+      fields_button: "Champs",
+      fields_label: "Champs affichés",
+      close: "Fermer",
       columns_button: "Colonnes",
       columns_label: "Colonnes du tableau",
       move_up: "Monter la colonne %{column}",
