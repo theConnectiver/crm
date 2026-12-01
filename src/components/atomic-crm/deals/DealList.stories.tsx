@@ -3,13 +3,7 @@ import { ResourceContextProvider } from "ra-core";
 
 import DealList from "./DealList";
 
-import {
-  StoryWrapper,
-  buildCompany,
-  buildDeal,
-  buildSale,
-} from "@/test/StoryWrapper";
-import type { Db } from "../providers/fakerest/dataGenerator/types";
+import { StoryWrapper, buildCompany, buildDeal } from "@/test/StoryWrapper";
 
 const meta = {
   title: "Atomic CRM/Deals/Deal List",
@@ -20,49 +14,32 @@ const meta = {
 
 export default meta;
 
-const dataForAccountManagerFilter = {
+const dataForOwnerFilter = {
   companies: [buildCompany()],
   deals: [
-    buildDeal({ id: 1, name: "Jane deal", sales_id: 0, owner_id: 0 }),
-    buildDeal({
-      id: 2,
-      index: 1,
-      name: "Marie deal",
-      sales_id: 1,
-      owner_id: 1,
-    }),
+    { ...buildDeal({ id: 1, name: "Jane deal" }), owner_id: 1 },
+    { ...buildDeal({ id: 2, index: 1, name: "Marie deal" }), owner_id: 2 },
   ],
   users: [
-    { id: 0, email: "jane@atomic.dev", role: "admin" },
-    { id: 1, email: "mariecurie@atomic.dev", role: "user" },
+    { id: 1, email: "jane@example.test", role: "super-admin" },
+    { id: 2, email: "marie@example.test", role: "user" },
   ],
-  sales: [
-    buildSale({ administrator: true, first_name: "Jane", id: 0 }),
-    buildSale({
-      administrator: false,
-      email: "mariecurie@atomic.dev",
-      first_name: "Marie",
-      id: 1,
-      last_name: "Curie",
-      user_id: "1",
-    }),
-  ],
-};
+} as unknown as Parameters<typeof StoryWrapper>[0]["data"];
 
-export const AdminAccountManagerFilter = () => (
-  <StoryWrapper data={dataForAccountManagerFilter as Partial<Db>}>
+export const OwnerFilter = () => (
+  <StoryWrapper data={dataForOwnerFilter}>
     <ResourceContextProvider value="deals">
       <DealList />
     </ResourceContextProvider>
   </StoryWrapper>
 );
 
-export const NonAdminAccountManagerFilter = () => (
+export const OwnerFilterAsMember = () => (
   <StoryWrapper
     authProvider={{
-      canAccess: async ({ resource }) => resource !== "sales",
+      getIdentity: async () => ({ id: "marie@example.test" }),
     }}
-    data={dataForAccountManagerFilter as Partial<Db>}
+    data={dataForOwnerFilter}
   >
     <ResourceContextProvider value="deals">
       <DealList />

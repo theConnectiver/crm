@@ -1,46 +1,46 @@
 import { render } from "vitest-browser-react";
 import { page, userEvent } from "vitest/browser";
 
-import {
-  AdminAccountManagerFilter,
-  NonAdminAccountManagerFilter,
-} from "./DealList.stories";
+import { OwnerFilter, OwnerFilterAsMember } from "./DealList.stories";
 
 describe("DealList", () => {
   beforeAll(() => {
     page.viewport(1600, 900);
   });
 
-  it("lets an admin filter the board by account manager instead of only-mine", async () => {
-    const screen = await render(<AdminAccountManagerFilter />);
+  it("lets a user filter the board by owner and clear the filter", async () => {
+    const screen = await render(<OwnerFilter />);
 
-    await expect.element(screen.getByText("Acme - Jane deal")).toBeVisible();
-    await expect.element(screen.getByText("Acme - Marie deal")).toBeVisible();
-    await expect
-      .element(screen.getByText("Only deals I manage"))
-      .not.toBeInTheDocument();
+    await expect.element(screen.getByText("Jane deal")).toBeVisible();
+    await expect.element(screen.getByText("Marie deal")).toBeVisible();
 
-    await screen.getByRole("combobox", { name: "Owner" }).click();
-    await screen.getByRole("option", { name: "mariecurie@atomic.dev" }).click();
+    await page.getByText("Filters").click();
+    await page.getByRole("combobox", { name: "Owner" }).click();
+    await page.getByRole("option", { name: "marie@example.test" }).click();
 
-    await expect
-      .element(screen.getByText("Acme - Jane deal"))
-      .not.toBeInTheDocument();
+    await expect.element(screen.getByText("Jane deal")).not.toBeInTheDocument();
+    await expect.element(screen.getByText("Marie deal")).toBeVisible();
 
-    const clearButton = screen.getByRole("button", { name: "Clear value" });
+    const clearButton = page.getByRole("button", { name: "Clear value" });
     await clearButton.element().focus();
     await userEvent.keyboard("{Enter}");
 
-    await expect.element(screen.getByText("Acme - Jane deal")).toBeVisible();
-    await expect.element(screen.getByText("Acme - Marie deal")).toBeVisible();
+    await expect.element(screen.getByText("Jane deal")).toBeVisible();
+    await expect.element(screen.getByText("Marie deal")).toBeVisible();
   });
 
-  it("keeps the only-mine switch for a user who is not an admin", async () => {
-    const screen = await render(<NonAdminAccountManagerFilter />);
+  it("gives a member the same owner filter, in place of the retired only-mine switch", async () => {
+    const screen = await render(<OwnerFilterAsMember />);
+    await expect.element(screen.getByText("Jane deal")).toBeVisible();
 
-    await expect.element(screen.getByText("Only deals I manage")).toBeVisible();
+    await page.getByText("Filters").click();
+    await page.getByRole("combobox", { name: "Owner" }).click();
+    await page.getByRole("option", { name: "marie@example.test" }).click();
+
+    await expect.element(screen.getByText("Jane deal")).not.toBeInTheDocument();
+    await expect.element(screen.getByText("Marie deal")).toBeVisible();
     await expect
-      .element(screen.getByRole("combobox", { name: "Owner" }))
+      .element(screen.getByText("Only deals I manage"))
       .not.toBeInTheDocument();
   });
 });

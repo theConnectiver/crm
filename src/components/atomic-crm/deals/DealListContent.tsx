@@ -1,18 +1,31 @@
 import { DragDropContext, type OnDragEndResponder } from "@hello-pangea/dnd";
 import isEqual from "lodash/isEqual";
-import { useDataProvider, useListContext, type DataProvider } from "ra-core";
+import {
+  useDataProvider,
+  useListContext,
+  useNotify,
+  useTranslate,
+  type DataProvider,
+} from "ra-core";
 import { useEffect, useState } from "react";
 
-import { useConfigurationContext } from "../root/ConfigurationContext";
 import type { Deal } from "../types";
 import { DealColumn } from "./DealColumn";
 import type { DealsByStage } from "./stages";
 import { getDealsByStage } from "./stages";
+import { useDealStages } from "./useDealPipeline";
+
+// The page CSP lets a <style> run only with the nonce of the response; the
+// drag-and-drop library injects its own <style> elements and takes it here.
+const cspNonce = () =>
+  document.querySelector<HTMLStyleElement>("style[nonce]")?.nonce || undefined;
 
 export const DealListContent = () => {
-  const { dealStages } = useConfigurationContext();
+  const { stages: dealStages, isPending: stagesPending } = useDealStages();
   const { data: unorderedDeals, isPending, refetch } = useListContext<Deal>();
   const dataProvider = useDataProvider();
+  const notify = useNotify();
+  const translate = useTranslate();
 
   const [dealsByStage, setDealsByStage] = useState<DealsByStage>(
     getDealsByStage([], dealStages),
@@ -26,17 +39,14 @@ export const DealListContent = () => {
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [unorderedDeals]);
+  }, [unorderedDeals, dealStages]);
 
-  if (isPending) return null;
+  if (isPending || stagesPending) return null;
 
-  const onDragEnd: OnDragEndResponder = (result) => {
-    const { destination, source } = result;
-
-    if (!destination) {
-      return;
-    }
-
+  const move = (
+    source: { droppableId: string; index: number },
+    destination: { droppableId: string; index: number },
+  ) => {
     if (
       destination.droppableId === source.droppableId &&
       destination.index === source.index
@@ -65,18 +75,46 @@ export const DealListContent = () => {
     );
 
     // persist the changes
-    updateDealStage(sourceDeal, destinationDeal, dataProvider).then(() => {
-      refetch();
-    });
+    updateDealStage(sourceDeal, destinationDeal, dataProvider)
+      .catch(() => notify(translate("crm.deals.move_error"), { type: "error" }))
+      .then(() => {
+        refetch();
+      });
+  };
+
+  const onDragEnd: OnDragEndResponder = ({ destination, source }) => {
+    if (destination) move(source, destination);
+  };
+
+  // The finger-friendly way to move a deal: the stage select of its row. The
+  // deal goes to the end of the chosen stage.
+  const moveToStage = (deal: Deal, stage: string) => {
+    const source = Object.entries(dealsByStage).find(([, deals]) =>
+      deals.some((d) => d.id === deal.id),
+    );
+    if (!source || source[0] === stage) return;
+    move(
+      {
+        droppableId: source[0],
+        index: source[1].findIndex((d) => d.id === deal.id),
+      },
+      { droppableId: stage, index: dealsByStage[stage]?.length ?? 0 },
+    );
   };
 
   return (
-    <DragDropContext onDragEnd={onDragEnd}>
-      <div className="flex gap-4">
+    <DragDropContext
+      onDragEnd={onDragEnd}
+      nonce={cspNonce()}
+      dragHandleUsageInstructions={translate("crm.deals.drag_instructions")}
+    >
+      <div className="grid gap-x-6 gap-y-8 [grid-template-columns:repeat(auto-fit,minmax(min(100%,10.5rem),1fr))]">
         {dealStages.map((stage) => (
           <DealColumn
-            stage={stage.value}
-            deals={dealsByStage[stage.value]}
+            stage={stage}
+            deals={dealsByStage[stage.value] ?? []}
+            stages={dealStages}
+            onMove={moveToStage}
             key={stage.value}
           />
         ))}

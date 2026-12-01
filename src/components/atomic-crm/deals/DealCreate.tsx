@@ -4,21 +4,23 @@ import {
   Form,
   useCreateContext,
   useDataProvider,
-  useGetIdentity,
   useListContext,
   useRedirect,
   type GetListResult,
 } from "ra-core";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 
-import { FormToolbar } from "../layout/FormToolbar";
 import type { Deal } from "../types";
+import { DealFormToolbar } from "./DealFormToolbar";
 import { DealInputs } from "./DealInputs";
+import { useDealStages } from "./useDealPipeline";
+import { dealDialogClass } from "./dealDialog";
 
 export const DealCreate = ({ open }: { open: boolean }) => {
   const redirect = useRedirect();
   const dataProvider = useDataProvider();
   const { data: allDeals } = useListContext<Deal>();
+  const { stages, isPending } = useDealStages();
 
   const handleClose = () => {
     redirect("/deals");
@@ -70,24 +72,29 @@ export const DealCreate = ({ open }: { open: boolean }) => {
     redirect("/deals");
   };
 
-  const { identity } = useGetIdentity();
-
   return (
     <Dialog open={open} onOpenChange={() => handleClose()}>
-      <DialogContent className="lg:max-w-4xl overflow-y-auto max-h-9/10 top-1/20 translate-y-0">
-        <CreateBase resource="deals" mutationOptions={{ onSuccess }}>
-          <CreateHeader />
-          <Form
-            defaultValues={{
-              sales_id: identity?.id,
-              contact_ids: [],
-              index: 0,
-            }}
-          >
-            <DealInputs />
-            <FormToolbar />
-          </Form>
-        </CreateBase>
+      <DialogContent className={dealDialogClass}>
+        {isPending ? null : (
+          <CreateBase resource="deals" mutationOptions={{ onSuccess }}>
+            <CreateHeader />
+            {/* The owner comes from the owner field; a deal never carries the
+                session e-mail as `sales_id`. */}
+            <Form
+              defaultValues={{
+                contact_ids: [],
+                index: 0,
+                stage: stages[0]?.value,
+                amount: 0,
+              }}
+            >
+              <div className="flex flex-col gap-5">
+                <DealInputs />
+                <DealFormToolbar />
+              </div>
+            </Form>
+          </CreateBase>
+        )}
       </DialogContent>
     </Dialog>
   );
@@ -96,6 +103,8 @@ export const DealCreate = ({ open }: { open: boolean }) => {
 const CreateHeader = () => {
   const { defaultTitle } = useCreateContext();
   return (
-    <DialogTitle className="text-xl font-semibold">{defaultTitle}</DialogTitle>
+    <DialogTitle className="text-[22px] font-semibold">
+      {defaultTitle}
+    </DialogTitle>
   );
 };
