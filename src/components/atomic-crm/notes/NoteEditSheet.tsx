@@ -50,6 +50,7 @@ export const NoteEditSheet = ({
         <ReferenceField
           source={foreignKeyMapping["contacts"]}
           reference="contacts"
+          link={false}
           render={({ referenceRecord }) => (
             <span className="text-xl font-semibold truncate">
               {referenceRecord
@@ -100,7 +101,13 @@ const NoteEditMenuButton = ({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        render={<Button variant="ghost" size="icon" className="rounded-full" />}
+        render={
+          <Button
+            variant="ghost"
+            size="icon"
+            className="size-11 rounded-full"
+          />
+        }
       >
         <EllipsisVertical className="size-5" />
         <span className="sr-only">

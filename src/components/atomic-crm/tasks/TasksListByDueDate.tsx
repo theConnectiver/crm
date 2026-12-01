@@ -1,14 +1,9 @@
 import { useMemo } from "react";
-import {
-  type Identifier,
-  useGetIdentity,
-  useGetList,
-  useTimeout,
-  useTranslate,
-} from "ra-core";
+import { type Identifier, useGetList, useTimeout, useTranslate } from "ra-core";
 import { useIsMobile } from "@/hooks/use-mobile";
 
 import { TaskListFilter } from "./TasksListFilter";
+import { useMyUserId } from "./useMyUserId";
 import {
   isBeforeFriday,
   isDone,
@@ -22,14 +17,17 @@ import {
 
 export const TasksListByDueDate = ({
   filterByContact,
+  mine = false,
   emptyPlaceholder,
   pendingPlaceholder,
 }: {
   filterByContact?: Identifier;
+  /** Only the tasks the signed-in user owns (`owner_id`). */
+  mine?: boolean;
   emptyPlaceholder?: React.ReactNode;
   pendingPlaceholder?: React.ReactNode;
 }) => {
-  const { identity } = useGetIdentity();
+  const myId = useMyUserId();
   const isMobile = useIsMobile();
   const translate = useTranslate();
 
@@ -39,12 +37,11 @@ export const TasksListByDueDate = ({
       pagination: { page: 1, perPage: 1000 },
       sort: { field: "due_date", order: "ASC" },
       filter: {
-        ...(filterByContact != null
-          ? { contact_id: filterByContact }
-          : { sales_id: identity?.id }),
+        ...(filterByContact != null ? { contact_id: filterByContact } : {}),
+        ...(mine ? { owner_id: myId } : {}),
       },
     },
-    { enabled: filterByContact != null ? true : !!identity },
+    { enabled: !mine || myId != null },
   );
 
   const showContact = filterByContact == null;

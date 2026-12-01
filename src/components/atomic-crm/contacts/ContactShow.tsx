@@ -107,7 +107,10 @@ const ContactShowContentMobile = () => {
       <MobileHeader>
         <MobileBackButton />
         <div className="flex flex-1 min-w-0">
-          <Link to="/contacts" className="flex-1 min-w-0">
+          <Link
+            to="/contacts"
+            className="flex min-h-11 min-w-0 flex-1 items-center"
+          >
             <h1 className="truncate text-xl font-semibold">{defaultTitle}</h1>
           </Link>
         </div>
@@ -115,7 +118,7 @@ const ContactShowContentMobile = () => {
           type="button"
           variant="ghost"
           size="icon"
-          className="rounded-full"
+          className="size-11 rounded-full"
           aria-label={translate("ra.action.edit")}
           onClick={() => setEditOpen(true)}
         >
@@ -180,6 +183,13 @@ const ContactShowContentMobile = () => {
           </TabsList>
 
           <TabsContent value="notes" className="mt-2">
+            <Button
+              variant="outline"
+              className="mb-2 h-11 w-full"
+              onClick={() => setNoteCreateOpen(true)}
+            >
+              {translate("resources.notes.action.add")}
+            </Button>
             <InfiniteListBase
               resource="contact_notes"
               filter={{ contact_id: record.id }}
@@ -192,12 +202,6 @@ const ContactShowContentMobile = () => {
                   <p className="text-muted-foreground mb-4">
                     {translate("resources.notes.empty")}
                   </p>
-                  <Button
-                    variant="outline"
-                    onClick={() => setNoteCreateOpen(true)}
-                  >
-                    {translate("resources.notes.action.add")}
-                  </Button>
                 </div>
               }
               loading={false}

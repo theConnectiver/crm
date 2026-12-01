@@ -25,6 +25,7 @@ export const TaskEditSheet = ({
         <ReferenceField
           source="contact_id"
           reference="contacts"
+          link={false}
           render={({ referenceRecord }) => (
             <span className="text-xl font-semibold truncate">
               {referenceRecord

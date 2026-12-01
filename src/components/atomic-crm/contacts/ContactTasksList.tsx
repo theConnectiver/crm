@@ -15,32 +15,36 @@ export const ContactTasksList = () => {
   if (!record) return null;
 
   return (
-    <TasksListByDueDate
-      filterByContact={record.id}
-      emptyPlaceholder={
-        <>
-          <TaskCreateSheet
-            open={taskCreateOpen}
-            onOpenChange={setTaskCreateOpen}
-            contact_id={record.id}
-          />
+    <>
+      <TaskCreateSheet
+        open={taskCreateOpen}
+        onOpenChange={setTaskCreateOpen}
+        contact_id={record.id}
+      />
+      <Button
+        variant="outline"
+        className="mb-4 h-11 w-full"
+        onClick={() => setTaskCreateOpen(true)}
+      >
+        {translate("resources.tasks.action.add")}
+      </Button>
+      <TasksListByDueDate
+        filterByContact={record.id}
+        emptyPlaceholder={
           <div className="flex flex-col items-center justify-center py-8 text-center">
-            <p className="text-muted-foreground mb-4">
+            <p className="text-muted-foreground">
               {translate("resources.tasks.empty")}
             </p>
-            <Button variant="outline" onClick={() => setTaskCreateOpen(true)}>
-              {translate("resources.tasks.action.add")}
-            </Button>
           </div>
-        </>
-      }
-      pendingPlaceholder={
-        <div className="flex flex-col gap-4">
-          {Array.from({ length: 3 }).map((_, index) => (
-            <Skeleton className="w-full h-10" key={index} />
-          ))}
-        </div>
-      }
-    />
+        }
+        pendingPlaceholder={
+          <div className="flex flex-col gap-4">
+            {Array.from({ length: 3 }).map((_, index) => (
+              <Skeleton className="w-full h-10" key={index} />
+            ))}
+          </div>
+        }
+      />
+    </>
   );
 };

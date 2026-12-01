@@ -53,7 +53,7 @@ test("the start page loads clean, without installation assistant", async () => {
     page.getByRole("heading", { name: "Accueil", level: 1 }),
   ).toBeVisible();
   await expect(
-    page.getByRole("heading", { name: "Prochaines tâches" }),
+    page.getByRole("heading", { name: "Mes prochaines tâches" }),
   ).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "Dernière activité" }),

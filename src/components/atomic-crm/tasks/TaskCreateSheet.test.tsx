@@ -1,8 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { Mobile } from "./TaskCreateSheet.stories";
 import { useDataProvider, type DataProvider } from "ra-core";
-import { buildContact } from "@/test/StoryWrapper";
+import { buildContact, StoryWrapper } from "@/test/StoryWrapper";
+import { TaskCreateSheet } from "./TaskCreateSheet";
 
 describe("TaskCreateSheet", () => {
   it("creates a task for a selected contact and updates last_seen", async () => {
@@ -108,5 +109,43 @@ describe("TaskCreateSheet", () => {
       id: 2,
     });
     expect(updatedContact.data.nb_tasks).toBe(1);
+  });
+
+  it("carries the focus outline of a field on its container, not on the control", async () => {
+    const screen = await render(<Mobile />);
+
+    await screen.getByLabelText(/description/i).click();
+
+    const input = document.activeElement as HTMLElement;
+    const container = input.closest<HTMLElement>('[data-slot="form-item"]')!;
+    expect(getComputedStyle(container).outlineWidth).toBe("2px");
+    expect(getComputedStyle(input).outlineWidth).toBe("0px");
+  });
+
+  it("creates the task without sales_id, the server sets its owner", async () => {
+    const create = vi.fn(async (_: string, params: { data: object }) => ({
+      data: { id: 9, ...params.data },
+    }));
+    const screen = await render(
+      <StoryWrapper
+        data={{ contacts: [buildContact({ id: 1 })] }}
+        authProvider={{
+          getIdentity: async () => ({ id: "me@example.test", fullName: "Me" }),
+        }}
+        dataProvider={{ create } as never}
+      >
+        <TaskCreateSheet open onOpenChange={() => {}} contact_id={1} />
+      </StoryWrapper>,
+    );
+
+    await screen.getByLabelText(/description/i).fill("Call back");
+    await screen.getByRole("button", { name: /^save$/i }).click();
+
+    await expect.poll(() => create.mock.calls.length).toBe(1);
+    expect(create.mock.calls[0][1].data).toMatchObject({
+      contact_id: 1,
+      text: "Call back",
+    });
+    expect(create.mock.calls[0][1].data).not.toHaveProperty("sales_id");
   });
 });

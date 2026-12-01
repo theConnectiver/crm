@@ -70,12 +70,10 @@ export const NoteCreateSheet = ({
         </span>
       }
       redirect={false}
-      defaultValues={{ sales_id: identity?.id }}
       transform={(data: any) => ({
         ...data,
         [foreignKeyMapping["contacts"]]:
           contact_id ?? data[foreignKeyMapping["contacts"]],
-        sales_id: identity.id,
         date: new Date(data.date || getCurrentDate()).toISOString(),
         status: defaultStatus,
       })}

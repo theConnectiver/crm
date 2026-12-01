@@ -49,7 +49,7 @@ describe("Home page", () => {
       .element(screen.getByRole("heading", { name: "Accueil", level: 1 }))
       .toBeVisible();
     await expect
-      .element(screen.getByRole("heading", { name: "Prochaines tâches" }))
+      .element(screen.getByRole("heading", { name: "Mes prochaines tâches" }))
       .toBeVisible();
     await expect
       .element(screen.getByRole("heading", { name: "Dernière activité" }))
@@ -84,11 +84,38 @@ describe("Home page", () => {
         done_date: null,
         contact_id: 1,
         sales_id: null,
+        owner_id: 1,
         type: "Call",
       },
     ]);
 
     await expect.element(screen.getByText(/Rappeler Alice/)).toBeVisible();
+  });
+
+  it("lists only the signed-in user's tasks as next tasks", async () => {
+    const screen = await renderHome([
+      {
+        id: 1,
+        text: "Rappeler Alice",
+        due_date: dueSoon,
+        done_date: null,
+        contact_id: 1,
+        owner_id: 1,
+      },
+      {
+        id: 2,
+        text: "Tâche de Bob",
+        due_date: dueSoon,
+        done_date: null,
+        contact_id: 1,
+        owner_id: 2,
+      },
+    ]);
+
+    await expect.element(screen.getByText(/Rappeler Alice/)).toBeVisible();
+    await expect
+      .element(screen.getByText(/Tâche de Bob/))
+      .not.toBeInTheDocument();
   });
 
   it("says so when there is no recent activity", async () => {
