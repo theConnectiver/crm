@@ -251,7 +251,7 @@ A UI parcel is accepted only if all of these hold, on top of its own criteria:
 | L18 | SV-Server, SV-AIAccess, SV-Settings, CI5 | Real server functions behind the screens that have none; regime and deployment doc |
 | L19 | UX-Server, UX-System, UX-AIAccess, UX-Settings | Server and Tools screens |
 | L20 | UX-Login, UX-Home, UX-CRMContacts, UX-Companies | Derived screens, first part |
-| L21 | UX-Deals, UX-Tasks, UX-Tags, UX-Misc | Derived screens, second part |
+| L21 **SUPERSEDED 2026-12-01: see Amendment 2026-12-01** | UX-Deals, UX-Tasks, UX-Tags, UX-Misc | Derived screens, second part |
 | L22 | UX-Acceptance | Acceptance sweep on the whole interface |
 | L23 | OP8 | Production recette (replaces the L15 slot) |
 
@@ -326,3 +326,42 @@ The mockup screens Antispam et système, Accès IA and Réglages (signature, Sie
 3. Server functions (SV-System in L17, the others in L18) have no UI dependency: they may start earlier on a free session, but are listed after the messaging screens to respect the session quota.
 4. Order of value inside the screens: Courrier, Agenda, Contacts, Appareils; then Serveur, Système, Accès IA, Réglages; then the derived CRM screens (including Étiquettes).
 5. The recette UX-Acceptance closes L22; OP8 (production recette) runs after it, in L23.
+
+## Amendment 2026-12-01
+
+Source: `docs/PRD.md` section 13 (decisions E15 to E19). Owner decisions of 2026-12-01: he accepted the recommendations of the agent on these points. Four parcels are added (SV-TaskOwner, SV-MultiSession, CLEAN-Legacy, UX-ContactsGrid), UX-Tasks is split off to batch L21b, and batch L21 is postponed until the weekly quota reset (2026-12-07 04:00 UTC). The batch table below replaces the 2026-11-30 table; L22 and L23 are unchanged.
+
+Note (not a decision): production. `dev` was promoted to `main` on 2026-12-01, after a database backup. Done.
+
+### Domain 23. Parcels added 2026-12-01
+
+| ID | Objective | Files | Acceptance test | Deps | Batch | Quota class |
+|---|---|---|---|---|---|---|
+| SV-TaskOwner `[SEC]` | Owner of a task (E15): `owner_id` (integer, references `users(id)`) on tasks; defaults to the current user on create; existing tasks filled with the super-admin id; the API and the entities expose and accept `owner_id`; the e-mail written into `sales_id` is no longer used by the server | `server/src/db/migrate.ts` and its migration file, `server/src/records/entities.ts`, `server/src/records/routes.ts`, `server/src/records/service.ts`, tests beside them | Migration applies on a fixture database; existing tasks get the super-admin id; a task created without owner gets the current user; a non super-admin cannot set another user as owner (403); OpenAPI lists `owner_id` | S3, A3 | L21 | M |
+| SV-MultiSession `[SEC]` | Several sessions per user (E16): `onePerUser: true` removed from the sign-in; a cap on live sessions per user (named constant set in the parcel; beyond it the oldest session ends); revocation from Réglages > Sessions already delivered by SV-Settings | `server/src/auth/login.ts`, `server/src/auth/session.ts`, `server/src/settings/sessions.ts`, their tests | Two sign-ins give two live sessions and both answer; sign-in beyond the cap ends the oldest session only; revoking one session leaves the other; no test still asserts a single session per user | SV-Settings, A2 | L21 | S |
+| CLEAN-Legacy | Legacy CRM settings and dead code removed (E17): `src/components/atomic-crm/settings/SettingsPage.tsx` and its test, `src/components/admin/login-page.tsx` (link to `/forgot-password`), Supabase paths of `providers/supabase/authProvider.ts` if dead, `e2e/signup.spec.ts`, `e2e/onboarding.spec.ts`, `disableEmailPasswordAuthentication` and `googleWorkplaceDomain` in `root/config.ts`, and the orphan dashboard widgets DealsChart, HotContacts, LatestNotes, DealsPipeline; each item only when it has no remaining use | the files and exports listed above | Typecheck and build green with each removal; a grep finds no import of a removed item; no test of a live function is removed (the test list of live modules is unchanged); `/settings` still loads the new Réglages screen | UX-Login, UX-Home, UX-CRMContacts, UX-Companies | L21 | S |
+| UX-ContactsGrid | Editable grid of the CRM contacts (E18, U6 behaviour, absent from `src/` today): inline edit persisted, column chooser and order persisted, saved views on the existing `views` server routes | `src/components/atomic-crm/contactsModule/**` or `src/components/atomic-crm/contacts/**` (the one the CRM contact list uses at parcel start), `server/src/records/views-routes.ts` (calls only) | UA; Playwright: edit a cell inline, reload, the value persists; hide or move a column, reload, the choice is kept; save a view, reload, the view is restored; 1,000-row fixture renders and scrolls without error | UL0-1..4, UX-CRMContacts | L21 | M |
+
+### Changed parcel: UX-Tasks (batch L21b)
+
+UX-Tasks (2026-11-30 table) keeps its objective and acceptance, with these additions: dependency SV-TaskOwner; batch L21b (after L21, before L22); the "mes tâches" filter uses `owner_id`; the home NextTasks component reads "mes prochaines tâches" for the signed-in user; the writing of `sales_id` as an e-mail is corrected in `tasks/AddTask.tsx` and `tasks/TaskCreateSheet.tsx`.
+
+### Batch table (replaces the 2026-11-30 table)
+
+| Batch | Parcels | Content |
+|---|---|---|
+| L16 | OPC2 (operator step, done before the batch starts), OPC1, UL0-1, UL0-2, UL0-3, UL0-4, CI1 | as before |
+| L17 | UX-Mail, UX-Calendar, UX-Contacts, UX-Devices, SV-System, CI2, CI3, CI4 | as before |
+| L18 | SV-Server, SV-AIAccess, SV-Settings, CI5 | as before |
+| L19 | UX-Server, UX-System, UX-AIAccess, UX-Settings | as before |
+| L20 | UX-Login, UX-Home, UX-CRMContacts, UX-Companies | as before |
+| L21 (postponed until 2026-12-07 04:00 UTC) | SV-TaskOwner, SV-MultiSession, CLEAN-Legacy, UX-ContactsGrid, UX-Deals, UX-Tags, UX-Misc | Server owner and sessions; legacy cleanup; editable grid; derived screens, second part |
+| L21b | UX-Tasks | Tasks by owner; needs SV-TaskOwner from L21 |
+| L22 | UX-Acceptance | Acceptance sweep on the whole interface, unchanged |
+| L23 | OP8 | Production recette, unchanged |
+
+No dependency inside a batch. UX-Tasks waits for L21 (SV-TaskOwner), hence L21b. CLEAN-Legacy depends only on L20 screens.
+
+### Totals (after 2026-12-01)
+
+34 agent parcels (16 S, 17 M, 1 L): the 30 of the 2026-11-30 amendment plus the 4 parcels above. Agent effort at 0.5 / 1.5 / 3.5 days: 8 + 25.5 + 3.5 = 37 agent-days; range 28 to 56 (-25% / +50%). The operator parcels are unchanged.
