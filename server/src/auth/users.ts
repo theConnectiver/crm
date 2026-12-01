@@ -78,7 +78,7 @@ export function ensureSuperAdmin(
     const owner = db
       .prepare("select id from users where role = 'super-admin'")
       .get() as { id: number };
-    for (const table of ["contact_refs", "companies", "deals"]) {
+    for (const table of ["contact_refs", "companies", "deals", "tasks"]) {
       db.prepare(`update ${table} set owner_id = ? where owner_id is null`).run(
         owner.id,
       );
