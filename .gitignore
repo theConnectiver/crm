@@ -58,5 +58,5 @@ node_modules/
 /playwright/.auth/
 
 *.lock
- .vitest/
+.vitest/
 affected-plan.json

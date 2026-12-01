@@ -1,10 +1,20 @@
 import { render } from "vitest-browser-react";
-import { buildCompany, buildContact, StoryWrapper } from "@/test/StoryWrapper";
+import {
+  buildCompany,
+  buildContact,
+  buildDeal,
+  StoryWrapper,
+} from "@/test/StoryWrapper";
 import { CompanyShow } from "./CompanyShow";
 
 const mockIsMobile = vi.hoisted(() => vi.fn(() => true));
 vi.mock("@/hooks/use-mobile", () => ({
   useIsMobile: mockIsMobile,
+}));
+
+const mockRequest = vi.hoisted(() => vi.fn());
+vi.mock("../providers/http/httpClient", () => ({
+  createHttpClient: () => ({ request: mockRequest }),
 }));
 
 describe("CompanyShow on mobile", () => {
@@ -66,5 +76,48 @@ describe("CompanyShow on mobile", () => {
     await expect
       .element(screen.getByRole("heading", { name: "Contacts" }))
       .not.toBeInTheDocument();
+  });
+});
+
+describe("CompanyShow on desktop", () => {
+  beforeEach(() => {
+    mockIsMobile.mockReturnValue(false);
+    mockRequest.mockImplementation(async (path: string) => ({
+      data:
+        path === "/api/meta/pipelines"
+          ? [{ id: 1 }]
+          : [
+              {
+                pipeline_id: 1,
+                key: "qualified",
+                label: "Qualifié",
+                position: 0,
+              },
+              { pipeline_id: 2, key: "other", label: "Autre", position: 0 },
+            ],
+    }));
+  });
+
+  it("labels the deals with the pipeline stages and shows amounts in euros", async () => {
+    const screen = await render(
+      <StoryWrapper
+        initialEntries={["/companies/1/show/deals"]}
+        data={{
+          companies: [buildCompany({ id: 1, nb_deals: 1 })],
+          deals: [
+            buildDeal({
+              id: 1,
+              company_id: 1,
+              stage: "qualified",
+              amount: 5000,
+            }),
+          ],
+        }}
+      >
+        <CompanyShow resource="companies" id={1} />
+      </StoryWrapper>,
+    );
+
+    await expect.element(screen.getByText(/Qualifié, .*€/)).toBeVisible();
   });
 });

@@ -1,4 +1,4 @@
-import { useCreate, useGetIdentity, useNotify } from "ra-core";
+import { useCreate, useNotify } from "ra-core";
 import { AutocompleteInput } from "@/components/admin/autocomplete-input";
 import type { InputProps } from "ra-core";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -11,7 +11,6 @@ export const AutocompleteCompanyInput = ({
 }: Pick<InputProps, "validate" | "label"> &
   Pick<PopoverPrimitive.Root.Props, "modal">) => {
   const [create] = useCreate();
-  const { identity } = useGetIdentity();
   const notify = useNotify();
   const handleCreateCompany = async (name?: string) => {
     if (!name) return;
@@ -21,7 +20,6 @@ export const AutocompleteCompanyInput = ({
         {
           data: {
             name,
-            sales_id: identity?.id,
             created_at: new Date().toISOString(),
           },
         },

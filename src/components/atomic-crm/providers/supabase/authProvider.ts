@@ -92,18 +92,6 @@ export const getAuthProvider = (): AuthProvider => {
   const baseAuthProvider = getBaseAuthProvider();
   return {
     ...baseAuthProvider,
-    login: async (params) => {
-      if (params.ssoDomain) {
-        const { error } = await getSupabaseClient().auth.signInWithSSO({
-          domain: params.ssoDomain,
-        });
-        if (error) {
-          throw error;
-        }
-        return;
-      }
-      return baseAuthProvider.login(params);
-    },
     logout: async () => {
       clearCache();
       // Preserve independent MCP OAuth and other browser sessions.
@@ -115,28 +103,6 @@ export const getAuthProvider = (): AuthProvider => {
       }
     },
     checkAuth: async (params) => {
-      // Users are on the set-password page, nothing to do
-      if (
-        window.location.pathname === "/set-password" ||
-        window.location.hash.includes("#/set-password")
-      ) {
-        return;
-      }
-      // Users are on the forgot-password page, nothing to do
-      if (
-        window.location.pathname === "/forgot-password" ||
-        window.location.hash.includes("#/forgot-password")
-      ) {
-        return;
-      }
-      // Users are on the sign-up page, nothing to do
-      if (
-        window.location.pathname === "/sign-up" ||
-        window.location.hash.includes("#/sign-up")
-      ) {
-        return;
-      }
-
       const isInitialized = await getIsInitialized();
 
       if (!isInitialized) {
@@ -160,19 +126,6 @@ export const getAuthProvider = (): AuthProvider => {
       // Compute access rights from the sale role
       const role = sale.administrator ? "admin" : "user";
       return canAccess(role, params);
-    },
-    getAuthorizationDetails(authorizationId: string) {
-      return getSupabaseClient().auth.oauth.getAuthorizationDetails(
-        authorizationId,
-      );
-    },
-    approveAuthorization(authorizationId: string) {
-      return getSupabaseClient().auth.oauth.approveAuthorization(
-        authorizationId,
-      );
-    },
-    denyAuthorization(authorizationId: string) {
-      return getSupabaseClient().auth.oauth.denyAuthorization(authorizationId);
     },
   };
 };
