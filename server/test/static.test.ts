@@ -9,7 +9,11 @@ import { tempDir, testConfig } from "./helpers.ts";
 let db: Db;
 afterEach(() => db?.close());
 
-async function appWithFront() {
+async function appWithFront(
+  rateLimits?: {
+    requestsPerMinute?: number;
+  },
+) {
   const dist = tempDir();
   mkdirSync(join(dist, "assets"));
   writeFileSync(join(dist, "index.html"), "<html>shell</html>");
@@ -17,7 +21,7 @@ async function appWithFront() {
   const config = testConfig({ STATIC_DIR: dist });
   db = openDatabase(config.databasePath);
   migrate(db);
-  return buildApp({ config, db, logSink: () => {} });
+  return buildApp({ config, db, logSink: () => {}, rateLimits });
 }
 
 describe("static front", () => {
@@ -76,6 +80,30 @@ describe("static front", () => {
     expect(missing.statusCode).toBe(404);
     expect(missing.json().error).toBe("Not Found");
     expect(health.json()).toEqual({ status: "ok" });
+    await app.close();
+  });
+
+  it("answers a rate-limited page load with a French page that reloads itself, and keeps JSON for the API", async () => {
+    const app = await appWithFront({ requestsPerMinute: 1 });
+    const html = { accept: "text/html" };
+    await app.inject({ url: "/", headers: html });
+
+    const page = await app.inject({ url: "/", headers: html });
+    const api = await app.inject({ url: "/api/companies" });
+    const script = await app.inject({ url: "/assets/app.js" });
+
+    expect(page.statusCode).toBe(429);
+    expect(page.headers["content-type"]).toMatch(/text\/html/);
+    expect(page.headers["retry-after"]).toBeDefined();
+    expect(page.headers["content-security-policy"]).toContain("nonce-");
+    expect(page.body).toContain("Trop de requêtes");
+    expect(page.body).toMatch(/http-equiv="refresh" content="\d+"/);
+    expect(page.body).not.toContain("statusCode");
+    expect(page.body).not.toContain("<script");
+    expect(api.statusCode).toBe(429);
+    expect(api.json()).toMatchObject({ statusCode: 429, error: "Too Many Requests" });
+    expect(script.statusCode).toBe(429);
+    expect(script.headers["content-type"]).toMatch(/application\/json/);
     await app.close();
   });
 });
