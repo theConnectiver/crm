@@ -164,10 +164,30 @@ export const CompanyTable = () => {
                     <span className="block truncate font-medium">
                       {company.name}
                     </span>
-                    <span className="block truncate text-xs text-muted-foreground @2xl:hidden">
-                      {[sectorLabel(company.sector), company.owner_email]
-                        .filter(Boolean)
-                        .join(" · ")}
+                    <span className="block truncate text-xs text-muted-foreground">
+                      <span className="@2xl:hidden">
+                        {[sectorLabel(company.sector), company.owner_email]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </span>
+                      <span className="@lg:hidden">
+                        {[
+                          sectorLabel(company.sector) || company.owner_email
+                            ? ""
+                            : undefined,
+                          translate("crm.companies.contacts_count", {
+                            smart_count: company.nb_contacts ?? 0,
+                          }),
+                          translate("crm.companies.deals_count", {
+                            smart_count: company.nb_deals ?? 0,
+                          }),
+                          company.created_at
+                            ? formatLocalizedDate(company.created_at, locale)
+                            : undefined,
+                        ]
+                          .filter((part) => part !== undefined)
+                          .join(" · ")}
+                      </span>
                     </span>
                   </span>
                 </Link>

@@ -186,6 +186,38 @@ describe("Companies screens", () => {
     }
   });
 
+  it("shows the contact and deal counts under the name at a phone width", async () => {
+    await page.viewport(360, 780);
+    try {
+      await render(
+        <StoryWrapper
+          data={{
+            companies: [
+              buildCompany({
+                id: 1,
+                name: "Acme",
+                nb_contacts: 4,
+                nb_deals: 2,
+              }),
+            ],
+          }}
+        >
+          <ResourceContextProvider value="companies">
+            <CompanyList />
+          </ResourceContextProvider>
+        </StoryWrapper>,
+      );
+      await expect
+        .poll(() => document.querySelector("tbody tr")?.textContent)
+        .toMatch(/4 contacts/);
+      expect(document.querySelector("tbody tr")?.textContent).toMatch(
+        /2 deals/,
+      );
+    } finally {
+      await page.viewport(1440, 900);
+    }
+  });
+
   it("shows no rows-per-page choice for a short list", async () => {
     const screen = await render(
       <StoryWrapper data={{ companies: [buildCompany({ id: 1 })] }}>
