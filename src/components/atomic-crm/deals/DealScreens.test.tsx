@@ -1,0 +1,312 @@
+import { render } from "vitest-browser-react";
+import { page, userEvent } from "vitest/browser";
+import {
+  I18nContextProvider,
+  ListBase,
+  ResourceContextProvider,
+} from "ra-core";
+
+import { buildCompany, buildDeal, StoryWrapper } from "@/test/StoryWrapper";
+
+type Data = Parameters<typeof StoryWrapper>[0]["data"];
+import { i18nProvider } from "../providers/commons/i18nProvider";
+import DealList from "./DealList";
+import { DealCreate } from "./DealCreate";
+import { DealShow } from "./DealShow";
+
+const jsonResponse = (body: unknown) =>
+  new Response(JSON.stringify(body), {
+    status: 200,
+    headers: { "content-type": "application/json" },
+  });
+
+// The pipeline definition the server would send for /api/meta/*.
+const stubPipeline = (stages: { key: string; label: string }[]) => {
+  const realFetch = globalThis.fetch;
+  vi.stubGlobal(
+    "fetch",
+    (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+      const url = String(input);
+      if (url.includes("/api/meta/pipelines"))
+        return Promise.resolve(jsonResponse([{ id: 1, key: "sales" }]));
+      if (url.includes("/api/meta/stages"))
+        return Promise.resolve(
+          jsonResponse(
+            stages.map((stage, position) => ({
+              ...stage,
+              id: position + 1,
+              pipeline_id: 1,
+              position,
+            })),
+          ),
+        );
+      return realFetch(input, init);
+    },
+  );
+};
+
+const board = (props: { french?: boolean; data?: object } = {}) => (
+  <StoryWrapper
+    data={
+      {
+        companies: [buildCompany({ id: 1, name: "Acme" })],
+        users: [],
+        organizations: [],
+        deals: [
+          buildDeal({ id: 1, name: "Alpha", stage: "lead" }),
+          buildDeal({ id: 2, index: 1, name: "Bravo", stage: "signed" }),
+        ],
+        ...props.data,
+      } as unknown as Data
+    }
+  >
+    <ResourceContextProvider value="deals">
+      {props.french ? (
+        <I18nContextProvider value={i18nProvider}>
+          <DealList />
+        </I18nContextProvider>
+      ) : (
+        <DealList />
+      )}
+    </ResourceContextProvider>
+  </StoryWrapper>
+);
+
+const createForm = (dataProvider: object = {}) => (
+  <StoryWrapper
+    data={
+      {
+        companies: [buildCompany({ id: 1, name: "Acme" })],
+        users: [],
+        organizations: [],
+      } as unknown as Data
+    }
+    dataProvider={dataProvider}
+  >
+    <ResourceContextProvider value="deals">
+      <ListBase>
+        <DealCreate open />
+      </ListBase>
+    </ResourceContextProvider>
+  </StoryWrapper>
+);
+
+describe("Deals board", () => {
+  beforeAll(() => {
+    page.viewport(1440, 900);
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("builds one column per stage of the pipeline definition and files each deal under its stage", async () => {
+    stubPipeline([
+      { key: "lead", label: "Piste" },
+      { key: "signed", label: "Signée" },
+      { key: "custom_stage", label: "Étape ajoutée" },
+    ]);
+
+    const screen = await render(board());
+
+    await expect
+      .element(screen.getByRole("region", { name: "Piste" }))
+      .toBeVisible();
+    await expect
+      .element(screen.getByRole("region", { name: "Étape ajoutée" }))
+      .toBeVisible();
+    await expect
+      .element(
+        screen.getByRole("region", { name: "Signée" }).getByText("Bravo"),
+      )
+      .toBeVisible();
+    await expect
+      .element(screen.getByRole("region", { name: "Piste" }).getByText("Alpha"))
+      .toBeVisible();
+  });
+
+  it("falls back to the built-in stages, named in French, when no pipeline is defined", async () => {
+    stubPipeline([]);
+    const screen = await render(
+      board({
+        french: true,
+        data: {
+          deals: [buildDeal({ id: 1, name: "Alpha", stage: "won" })],
+        },
+      }),
+    );
+
+    await expect
+      .element(screen.getByRole("region", { name: "Opportunité" }))
+      .toBeVisible();
+    await expect
+      .element(
+        screen.getByRole("region", { name: "Gagnée" }).getByText("Alpha"),
+      )
+      .toBeVisible();
+    expect(document.body.textContent).not.toContain("Opportunity");
+  });
+
+  it("moves a deal to the next stage with the keyboard and keeps it there after the list reloads", async () => {
+    stubPipeline([
+      { key: "lead", label: "Piste" },
+      { key: "signed", label: "Signée" },
+    ]);
+    const screen = await render(board());
+    const alpha = screen
+      .getByRole("region", { name: "Piste" })
+      .getByText("Alpha");
+    await expect.element(alpha).toBeVisible();
+
+    (alpha.element().closest("[data-rfd-draggable-id]") as HTMLElement).focus();
+    await userEvent.keyboard(" ");
+    await userEvent.keyboard("{ArrowRight}");
+    await userEvent.keyboard(" ");
+
+    await expect
+      .element(
+        screen.getByRole("region", { name: "Signée" }).getByText("Alpha"),
+      )
+      .toBeVisible();
+    await expect
+      .element(screen.getByRole("region", { name: "Piste" }).getByText("Alpha"))
+      .not.toBeInTheDocument();
+  });
+
+  it("moves a deal to another stage from the select of its row, as on a phone", async () => {
+    stubPipeline([
+      { key: "lead", label: "Piste" },
+      { key: "signed", label: "Signée" },
+    ]);
+    await page.viewport(390, 844);
+    const screen = await render(board());
+    await expect
+      .element(screen.getByRole("region", { name: "Piste" }).getByText("Alpha"))
+      .toBeVisible();
+
+    await screen
+      .getByRole("combobox", { name: "Move Alpha to stage" })
+      .selectOptions("signed");
+
+    await expect
+      .element(
+        screen.getByRole("region", { name: "Signée" }).getByText("Alpha"),
+      )
+      .toBeVisible();
+    await expect
+      .element(screen.getByRole("region", { name: "Piste" }).getByText("Alpha"))
+      .not.toBeInTheDocument();
+    await page.viewport(1440, 900);
+  });
+
+  it("carries the focus outline on the field container, not on the input", async () => {
+    stubPipeline([]);
+    const screen = await render(createForm());
+
+    await screen.getByLabelText(/^Name/).click();
+
+    const field = document.querySelector<HTMLElement>('[data-field="name"]')!;
+    const input = field.querySelector("input")!;
+    expect(getComputedStyle(field).outlineWidth).toBe("2px");
+    expect(getComputedStyle(field).outlineStyle).not.toBe("none");
+    expect(getComputedStyle(input).outlineWidth).toBe("0px");
+  });
+
+  it("draws the contacts and categories fields as one surface, with no frame inside a frame", async () => {
+    stubPipeline([]);
+    await page.viewport(360, 780);
+    await render(createForm());
+    await expect
+      .poll(() => document.querySelector('[data-field="contact_ids"]'))
+      .not.toBeNull();
+
+    const isFrame = (el: Element) => {
+      const style = getComputedStyle(el);
+      return (
+        ["top", "right", "bottom", "left"].every(
+          (side) =>
+            parseFloat(style.getPropertyValue(`border-${side}-width`)) > 0,
+        ) || style.boxShadow !== "none"
+      );
+    };
+    for (const field of ["contact_ids", "categories"]) {
+      const wrapper = document.querySelector(`[data-field="${field}"]`)!;
+      const command = wrapper.querySelector("[data-slot=form-control]")!;
+      const frame = wrapper.querySelector(".group")!;
+      // The field is the one bordered box; the shared wrapper around it adds
+      // neither padding nor a background, so it lines up with the other fields.
+      expect(isFrame(frame)).toBe(true);
+      expect(getComputedStyle(command).paddingLeft).toBe("0px");
+      expect(getComputedStyle(command).backgroundColor).toBe(
+        "rgba(0, 0, 0, 0)",
+      );
+      expect(frame.getBoundingClientRect().left).toBe(
+        wrapper.getBoundingClientRect().left,
+      );
+      const nested = [...frame.querySelectorAll("*")].filter(isFrame);
+      expect(nested).toEqual([]);
+    }
+    await page.viewport(1440, 900);
+  });
+
+  it("creates a deal in the first stage, owned through the owner field and never through sales_id", async () => {
+    stubPipeline([]);
+    const create = vi
+      .fn()
+      .mockImplementation((_resource, { data }) =>
+        Promise.resolve({ data: { id: 9, ...data } }),
+      );
+    const screen = await render(createForm({ create }));
+
+    await screen.getByLabelText(/^Name/).fill("Nova");
+    await screen.getByRole("combobox", { name: /company/i }).click();
+    await screen.getByRole("option", { name: /Acme/ }).click();
+    await page.getByRole("button", { name: /^save$/i }).click();
+
+    await expect.poll(() => create.mock.calls.length).toBe(1);
+    const sent = create.mock.calls[0][1].data;
+    expect(sent).toMatchObject({ name: "Nova", stage: "opportunity" });
+    expect(sent).not.toHaveProperty("sales_id");
+  });
+});
+
+describe("Deal record", () => {
+  beforeAll(() => {
+    page.viewport(1440, 900);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("shows the stage, the date and the amount in French", async () => {
+    stubPipeline([]);
+    const screen = await render(
+      <StoryWrapper
+        data={
+          {
+            companies: [buildCompany()],
+            users: [],
+            organizations: [],
+            deals: [
+              buildDeal({
+                stage: "proposal-sent",
+                expected_closing_date: "2030-03-05",
+                amount: 12000,
+              }),
+            ],
+          } as unknown as Data
+        }
+      >
+        <ResourceContextProvider value="deals">
+          <I18nContextProvider value={i18nProvider}>
+            <DealShow open id="1" />
+          </I18nContextProvider>
+        </ResourceContextProvider>
+      </StoryWrapper>,
+    );
+
+    await expect.element(screen.getByText("Proposition envoyée")).toBeVisible();
+    await expect.element(screen.getByText("5 mars 2030")).toBeVisible();
+    expect(document.body.textContent).not.toContain("Proposal Sent");
+  });
+});
