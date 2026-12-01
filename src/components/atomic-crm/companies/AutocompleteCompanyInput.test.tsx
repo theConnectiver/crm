@@ -39,4 +39,33 @@ describe("AutocompleteCompanyInput", () => {
       .toBeVisible();
     await expect.element(combobox).toHaveTextContent("Acme");
   });
+
+  it("creates the company without a sales_id, the server sets the owner", async () => {
+    // Arrange
+    const create = vi.fn((_resource: string, params: { data: object }) =>
+      Promise.resolve({ data: { id: 2, ...params.data } }),
+    );
+    const screen = await render(
+      <StoryWrapper
+        data={{ companies: [buildCompany({ id: 1, name: "Acme" })] }}
+        dataProvider={{ create: create as never }}
+      >
+        <Form record={{ company_id: 1 }}>
+          <ReferenceInput source="company_id" reference="companies">
+            <AutocompleteCompanyInput label="Company" />
+          </ReferenceInput>
+        </Form>
+      </StoryWrapper>,
+    );
+    const combobox = screen.getByRole("combobox", { name: "Company" });
+
+    // Act
+    await combobox.click();
+    await screen.getByPlaceholder("Search...").fill("Foo");
+    await screen.getByRole("option", { name: "Create Foo" }).click();
+
+    // Assert
+    await vi.waitFor(() => expect(create).toHaveBeenCalledOnce());
+    expect(Object.keys(create.mock.calls[0][1].data)).not.toContain("sales_id");
+  });
 });

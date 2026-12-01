@@ -146,6 +146,7 @@ const ContactListLayoutMobile = () => {
       </MobileHeader>
       <MobileContent>
         <ContactListFilterSummary />
+        <ContactGridToolbar />
         <ContactListContentMobile />
         {!error && (
           <div className="flex justify-center">

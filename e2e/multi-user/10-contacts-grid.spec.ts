@@ -192,35 +192,106 @@ test("a saved view is listed after a reload and recalls its columns", async () =
   await page.keyboard.press("Escape");
 });
 
-test("the grid loads cleanly and the document does not scroll sideways at 390 px", async ({
-  browser,
-}) => {
+test("the grid loads cleanly at 1440 px", async () => {
   expect(problems).toEqual({
     consoleErrors: [],
     pageErrors: [],
     cspViolations: [],
     badResponses: [],
   });
-
-  const phone = await openGrid(browser, 390, 844);
-  const view = await phone.newPage();
-  const phoneProblems = watchLoad(view);
-  await standInContacts(view);
-  await view.goto("/#/contacts");
-  await expect(
-    view.getByRole("heading", { name: "Contacts", level: 1 }),
-  ).toBeVisible();
-  await view.waitForLoadState("networkidle");
-
-  expect(phoneProblems).toEqual({
-    consoleErrors: [],
-    pageErrors: [],
-    cspViolations: [],
-    badResponses: [],
-  });
-  const overflow = await view.evaluate(
-    () => document.documentElement.scrollWidth - window.innerWidth,
-  );
-  expect(overflow).toBeLessThanOrEqual(0);
-  await phone.close();
 });
+
+// The same features on a phone (UX-ContactsGrid-Mobile): the card list with
+// saved views, displayed fields and quick edit, at 390 and 360 px.
+for (const [width, height] of [
+  [390, 844],
+  [360, 780],
+] as const) {
+  test(`the contact cards offer views, fields and quick edit at ${width} px`, async ({
+    browser,
+  }) => {
+    const phone = await openGrid(browser, width, height);
+    const view = await phone.newPage();
+    const phoneProblems = watchLoad(view);
+    await standInContacts(view);
+    await view.goto("/#/contacts");
+    await expect(
+      view.getByRole("heading", { name: "Contacts", level: 1 }),
+    ).toBeVisible();
+    const noSideScroll = async () =>
+      expect
+        .poll(() =>
+          view.evaluate(
+            () => document.documentElement.scrollWidth - window.innerWidth,
+          ),
+        )
+        .toBeLessThanOrEqual(0);
+    const bigEnough = async (name: string | RegExp) => {
+      const box = await view
+        .getByRole("button", { name })
+        .first()
+        .boundingBox();
+      expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
+    };
+    await noSideScroll();
+
+    // Quick edit of a job title, in place on the card.
+    const row = `Modifier Fonction : ${rows[1].title}`;
+    await bigEnough(row);
+    await view.getByRole("button", { name: row }).click();
+    const input = view.getByRole("textbox", { name: "Fonction" });
+    await input.fill(`Capitaine ${width}`);
+    await input.press("Enter");
+    const edited = view.getByRole("button", {
+      name: `Modifier Fonction : Capitaine ${width}`,
+    });
+    await expect(edited).toBeVisible();
+    await noSideScroll();
+
+    // Saved view: create it, leave the fields, reload, recall it, delete it.
+    const name = `Phone ${width} ${Date.now()}`;
+    await bigEnough("Vues");
+    await view.getByRole("button", { name: "Vues" }).click();
+    await view.getByLabel("Nom de la vue").fill(name);
+    await noSideScroll();
+    await view.getByRole("button", { name: "Enregistrer la vue" }).click();
+    await expect(view.getByRole("button", { name, exact: true })).toBeVisible();
+    await view.getByRole("button", { name: "Fermer" }).click();
+
+    // Displayed fields: hide the job title, it stays hidden after a reload.
+    await bigEnough("Champs");
+    await view.getByRole("button", { name: "Champs" }).click();
+    await view.getByRole("checkbox", { name: "Fonction" }).click();
+    await view.getByRole("button", { name: "Fermer" }).click();
+    await expect(edited).toHaveCount(0);
+    await view.reload();
+    await expect(
+      view.getByRole("heading", { name: "Contacts", level: 1 }),
+    ).toBeVisible();
+    await expect(view.getByText("Grace Hopper")).toBeVisible();
+    await expect(edited).toHaveCount(0);
+
+    // Recall the view saved with the job title shown: the field comes back.
+    await view.getByRole("button", { name: "Vues" }).click();
+    await view.getByRole("button", { name, exact: true }).click();
+    await expect(edited).toBeVisible();
+    await view.getByRole("button", { name: "Vues" }).click();
+    await view
+      .getByRole("button", { name: `Supprimer la vue ${name}` })
+      .click();
+    await expect(view.getByRole("button", { name, exact: true })).toHaveCount(
+      0,
+    );
+    await view.getByRole("button", { name: "Fermer" }).click();
+
+    await view.waitForLoadState("networkidle");
+    await noSideScroll();
+    expect(phoneProblems).toEqual({
+      consoleErrors: [],
+      pageErrors: [],
+      cspViolations: [],
+      badResponses: [],
+    });
+    await phone.close();
+  });
+}

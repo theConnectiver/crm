@@ -9,16 +9,13 @@ import {
 } from "ra-core";
 import { type MouseEvent, useCallback, useRef } from "react";
 import { Link } from "react-router";
-import { ReferenceField } from "@/components/admin/reference-field";
-import { TextField } from "@/components/admin/text-field";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { RotateCcw } from "lucide-react";
 
 import { Status } from "../misc/Status";
-import type { Contact, Ownership } from "../types";
-import { OwnershipLine } from "../ownership/OwnershipFilters";
+import type { Contact } from "../types";
 import { Avatar } from "./Avatar";
 import { ContactGridCell } from "./ContactGridCell";
 import type { ContactGridColumn } from "./contactGrid";
@@ -232,56 +229,42 @@ export const ContactListContentMobile = () => {
 
 const ContactItemContentMobile = ({ contact }: { contact: Contact }) => {
   const translate = useTranslate();
+  const columns = useGridColumns();
+  const fields = columns.filter((column) => column.key !== "name");
+  const showsStatus = !columns.some((column) => column.key === "last_seen");
   return (
-    <Link
-      to={`/contacts/${contact.id}/show`}
-      className="flex min-h-11 flex-row gap-4 items-center py-2 hover:bg-muted/50 transition-colors"
-    >
-      <Avatar />
-      <div className="flex flex-col grow justify-between">
-        <div className="flex-1 min-w-0">
-          <div className="flex justify-between">
-            <div className="font-medium">
+    <div className="flex flex-col gap-1 py-2">
+      <Link
+        to={`/contacts/${contact.id}/show`}
+        className="flex min-h-11 flex-row items-center gap-4 transition-colors hover:bg-muted/50"
+      >
+        <Avatar />
+        <div className="min-w-0 flex-1">
+          <div className="flex justify-between gap-2">
+            <div className="min-w-0 font-medium">
               <RecordRepresentation />
             </div>
-            <Status status={contact.status} />
+            {showsStatus && <Status status={contact.status} />}
           </div>
-          <div className="text-sm text-muted-foreground">
-            <div className="flex flex-col gap-1">
-              <span>
-                {contact.title && contact.company_id != null
-                  ? `${translate("resources.contacts.position_at", {
-                      title: contact.title,
-                    })} `
-                  : contact.title}
-                {contact.company_id != null && (
-                  <ReferenceField
-                    source="company_id"
-                    reference="companies"
-                    link={false}
-                  >
-                    <TextField source="name" />
-                  </ReferenceField>
-                )}
-              </span>
-              {contact.nb_tasks ? (
-                <span>
-                  {translate("crm.common.task_count", {
-                    smart_count: contact.nb_tasks,
-                  })}
-                </span>
-              ) : null}
+          {contact.nb_tasks ? (
+            <div className="text-sm text-muted-foreground">
+              {translate("crm.common.task_count", {
+                smart_count: contact.nb_tasks,
+              })}
             </div>
-          </div>
-          <OwnershipLine
-            ownerEmail={(contact as Ownership).owner_email}
-            organizationName={(contact as Ownership).organization_name}
-            isDraft={(contact as Ownership).is_draft === 1}
-            className="text-sm text-muted-foreground"
-            ownedByKey="crm.contact_records.managed_by"
-          />
+          ) : null}
         </div>
-      </div>
-    </Link>
+      </Link>
+      {fields.map((column) => (
+        <div key={column.key} className="flex items-center gap-3 pl-14">
+          <span className="w-24 shrink-0 text-xs text-muted-foreground">
+            {translate(column.labelKey)}
+          </span>
+          <div className="min-w-0 flex-1 break-words text-sm">
+            <ContactGridCell column={column} contact={contact} />
+          </div>
+        </div>
+      ))}
+    </div>
   );
 };
