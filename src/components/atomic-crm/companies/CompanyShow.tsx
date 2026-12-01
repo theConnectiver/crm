@@ -43,6 +43,7 @@ import {
 } from "./CompanyAside";
 import { CompanyAvatar } from "./CompanyAvatar";
 import { CompanyContactsMobile } from "./CompanyContactsMobile";
+import { useCompanyStages } from "./useCompanyStages";
 
 export const CompanyShow = (props: ShowBaseProps = {}) => {
   const isMobile = useIsMobile();
@@ -260,9 +261,10 @@ const CreateRelatedContactButton = () => {
 
 const DealsIterator = () => {
   const translate = useTranslate();
-  const [locale = "en"] = useLocaleState();
+  const [locale = "fr"] = useLocaleState();
   const { data: deals, error, isPending } = useListContext<Deal>();
-  const { dealStages, dealCategories, currency } = useConfigurationContext();
+  const { dealCategories, currency } = useConfigurationContext();
+  const dealStages = useCompanyStages();
   if (isPending || error) return null;
   return (
     <div>
@@ -277,7 +279,7 @@ const DealsIterator = () => {
                 <div className="font-medium">{deal.name}</div>
                 <div className="text-sm text-muted-foreground">
                   {findDealLabel(dealStages, deal.stage)},{" "}
-                  {deal.amount.toLocaleString("en-US", {
+                  {deal.amount.toLocaleString(locale, {
                     notation: "compact",
                     style: "currency",
                     currency,
