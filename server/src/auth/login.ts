@@ -18,7 +18,12 @@ import {
   StalwartLoginUnavailableError,
   type LoginAnswer,
 } from "./stalwart-login.ts";
-import { SESSION_COOKIE, setCookie, type SessionStore } from "./session.ts";
+import {
+  MAX_SESSIONS_PER_USER,
+  SESSION_COOKIE,
+  setCookie,
+  type SessionStore,
+} from "./session.ts";
 import { ensureSuperAdmin, findUserByEmail } from "./users.ts";
 
 export const LOGIN_PATH = "/api/auth/login";
@@ -222,7 +227,7 @@ export async function registerLogin(
       }
       const token = sessions.create(
         { subject: user.stalwartAccountId, email: user.email },
-        { onePerUser: true },
+        { maxPerUser: MAX_SESSIONS_PER_USER },
       );
       return reply
         .header("cache-control", "no-store")
