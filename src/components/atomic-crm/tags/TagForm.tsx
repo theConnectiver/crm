@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 
 import type { Tag } from "../types";
+import { fieldContainerClass } from "../companies/CompanyFields";
 import { colors } from "./colors";
 import { RoundButton } from "./RoundButton";
 
@@ -63,22 +64,29 @@ export function TagForm({
           <Label htmlFor="tag-name">
             {translate("resources.tags.dialog.name_label")}
           </Label>
-          <Input
-            id="tag-name"
-            autoFocus
-            value={newTagName}
-            onChange={handleNewTagNameChange}
-            placeholder={translate("resources.tags.dialog.name_placeholder")}
-          />
+          {/* One surface: the wrapper carries the border and the focus outline. */}
+          <div className={fieldContainerClass}>
+            <Input
+              id="tag-name"
+              autoFocus
+              value={newTagName}
+              onChange={handleNewTagNameChange}
+              placeholder={translate("resources.tags.dialog.name_placeholder")}
+              className="border-0 focus-visible:outline-0"
+            />
+          </div>
         </div>
 
         <div className="space-y-2">
           <Label>{translate("resources.tags.dialog.color")}</Label>
-          <div className="flex flex-wrap">
-            {colors.map((color) => (
+          <div className="flex flex-wrap" role="group">
+            {colors.map((color, index) => (
               <RoundButton
                 key={color}
                 color={color}
+                label={translate("resources.tags.dialog.color_option", {
+                  index: index + 1,
+                })}
                 selected={color === newTagColor}
                 handleClick={() => {
                   setNewTagColor(color);
