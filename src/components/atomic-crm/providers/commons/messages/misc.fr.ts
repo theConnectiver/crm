@@ -1,0 +1,25 @@
+// Texts of the miscellaneous screens (not-found page, JSON import page).
+export default {
+  crm: {
+    not_found: {
+      title: "Page introuvable",
+      message: "L'adresse saisie est incorrecte, ou le lien suivi est périmé.",
+      back: "Retour à l'accueil",
+    },
+    import: {
+      title: "Importer depuis un fichier JSON",
+      idle: {
+        description_1:
+          "Vous pouvez importer des commerciaux, des entreprises, des contacts, des notes et des tâches.",
+      },
+      entities: {
+        sales: "Commerciaux",
+        companies: "Entreprises",
+        contacts: "Contacts",
+        notes: "Notes",
+        tasks: "Tâches",
+      },
+      sample_link: "fichier d'exemple",
+    },
+  },
+};

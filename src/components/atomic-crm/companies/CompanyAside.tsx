@@ -19,7 +19,7 @@ import type { Company } from "../types";
 import { getTranslatedCompanySizeLabel } from "./getTranslatedCompanySizeLabel";
 import { useSectorLabel } from "./useSectorLabel";
 import { sizes } from "./sizes";
-import { useGetSalesName } from "../sales/useGetSalesName";
+import { useOwnerName } from "../ownership/useOwnerName";
 
 interface CompanyAsideProps {
   link?: string;
@@ -183,7 +183,7 @@ export const AdditionalInfo = ({ record }: { record: Company }) => {
   const [locale = "en"] = useLocaleState();
   const { identity } = useGetIdentity();
   const isCurrentUser = record.sales_id === identity?.id;
-  const salesName = useGetSalesName(record.sales_id, {
+  const salesName = useOwnerName(record.sales_id, {
     enabled: !isCurrentUser,
   });
   if (

@@ -20,7 +20,7 @@ import { Status } from "../misc/Status";
 import type { ContactNote } from "../types";
 import { NoteAttachments } from "./NoteAttachments";
 import { NoteEditSheet } from "./NoteEditSheet";
-import { useGetSalesName } from "../sales/useGetSalesName";
+import { useOwnerName } from "../ownership/useOwnerName";
 
 export const NoteShowPage = () => {
   const translate = useTranslate();
@@ -36,7 +36,7 @@ export const NoteShowPage = () => {
   });
   const { identity } = useGetIdentity();
   const isCurrentUser = note?.sales_id === identity?.id;
-  const salesName = useGetSalesName(note?.sales_id, {
+  const salesName = useOwnerName(note?.sales_id, {
     enabled: note && !isCurrentUser,
   });
 

@@ -19,7 +19,7 @@ import { SearchInput } from "@/components/admin/search-input";
 import { DataImportButton } from "../dataImport/DataImportButton";
 import { useConfigurationContext } from "../root/ConfigurationContext";
 import { TopToolbar } from "../layout/TopToolbar";
-import { AccountManagerInput } from "../sales/AccountManagerInput";
+import { OwnerFilterInput } from "../ownership/OwnerInput";
 import { DealArchivedList } from "./DealArchivedList";
 import { DealCreate } from "./DealCreate";
 import { DealEdit } from "./DealEdit";
@@ -93,7 +93,7 @@ const DealList = () => {
       ? []
       : [
           canAccessSalesList ? (
-            <AccountManagerInput source="sales_id" alwaysOn />
+            <OwnerFilterInput source="owner_id" alwaysOn />
           ) : (
             <OnlyMineInput source="sales_id" alwaysOn />
           ),

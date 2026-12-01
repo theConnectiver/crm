@@ -2,7 +2,7 @@ import { useGetIdentity, useTranslate } from "ra-core";
 import { Link } from "react-router";
 
 import { CompanyAvatar } from "../companies/CompanyAvatar";
-import { useGetSalesName } from "../sales/useGetSalesName";
+import { useOwnerName } from "../ownership/useOwnerName";
 import { RelativeDate } from "../misc/RelativeDate";
 import type { ActivityCompanyCreated } from "../types";
 import { useActivityLogContext } from "./ActivityLogContext";
@@ -19,7 +19,7 @@ export function ActivityLogCompanyCreated({
   const { identity, isPending } = useGetIdentity();
   const { company } = activity;
   const isCurrentUser = !isPending && identity?.id === activity.sales_id;
-  const salesName = useGetSalesName(activity.sales_id, {
+  const salesName = useOwnerName(activity.sales_id, {
     enabled: !isCurrentUser,
   });
   return (

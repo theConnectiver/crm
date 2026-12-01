@@ -5,7 +5,7 @@ import { TextField } from "@/components/admin/text-field";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { Avatar } from "../contacts/Avatar";
 import { RelativeDate } from "../misc/RelativeDate";
-import { useGetSalesName } from "../sales/useGetSalesName";
+import { useOwnerName } from "../ownership/useOwnerName";
 import type { ActivityContactNoteCreated, Contact } from "../types";
 import { useActivityLogContext } from "./ActivityLogContext";
 import { ActivityLogNote } from "./ActivityLogNote";
@@ -28,7 +28,7 @@ export function ActivityLogContactNoteCreated({
   const { identity } = useGetIdentity();
   const { contactNote } = activity;
   const isCurrentUser = activity.sales_id === identity?.id;
-  const salesName = useGetSalesName(activity.sales_id, {
+  const salesName = useOwnerName(activity.sales_id, {
     enabled: !isCurrentUser,
   });
   const link = isMobile

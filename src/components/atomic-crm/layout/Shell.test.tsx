@@ -13,6 +13,7 @@ import { primaryActionFor } from "./primaryAction";
 import { paletteDestinations } from "./paletteDestinations";
 import englishShell from "../providers/commons/messages/shell.en";
 import englishServer from "../providers/commons/messages/server.en";
+import englishMisc from "../providers/commons/messages/misc.en";
 import polyglotI18nProvider from "ra-i18n-polyglot";
 import englishMessages from "ra-language-english";
 import { mergeTranslations } from "ra-core";
@@ -30,6 +31,7 @@ const i18nProvider = polyglotI18nProvider(
       englishCrmMessages,
       englishShell,
       englishServer,
+      englishMisc,
     ),
   "en",
   [{ locale: "en", name: "English" }],
@@ -194,7 +196,7 @@ describe.each([
         .element(screen.getByRole("link", { name: "Tags" }))
         .toBeVisible();
       await expect
-        .element(screen.getByText("Not Found", { exact: true }))
+        .element(screen.getByText("Page not found", { exact: true }))
         .not.toBeInTheDocument();
     });
   }
@@ -204,7 +206,7 @@ describe.each([
       <App email="root@example.test" path="/sales" />,
     );
     await expect
-      .element(screen.getByText("Not Found", { exact: true }))
+      .element(screen.getByText("Page not found", { exact: true }))
       .toBeVisible();
   });
 
