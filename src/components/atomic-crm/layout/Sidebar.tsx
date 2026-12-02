@@ -11,6 +11,11 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 
 import { useIsSuperAdmin } from "../admin";
@@ -195,26 +200,33 @@ const AccountMenu = ({
   const logout = useLogout();
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger
-        aria-label={translate("crm.shell.account_menu")}
-        className={cn(
-          "flex items-center gap-3 rounded-md text-left hover:bg-sidebar-accent",
-          compact ? "size-11 justify-center" : "w-full px-2 py-2",
-        )}
-      >
-        <Avatar>
-          <AvatarImage src={avatar} role="presentation" />
-          <AvatarFallback>{name.charAt(0).toUpperCase()}</AvatarFallback>
-        </Avatar>
-        <span className={cn("flex min-w-0 flex-col", compact && "sr-only")}>
-          {name && name !== email ? (
-            <span className="truncate text-sm font-medium">{name}</span>
-          ) : null}
-          <span className="truncate text-xs text-muted-foreground">
-            {email}
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <DropdownMenuTrigger
+              aria-label={translate("crm.shell.account_menu")}
+              className={cn(
+                "flex items-center gap-3 rounded-md text-left hover:bg-sidebar-accent",
+                compact ? "size-11 justify-center" : "w-full px-2 py-2",
+              )}
+            />
+          }
+        >
+          <Avatar>
+            <AvatarImage src={avatar} role="presentation" />
+            <AvatarFallback>{name.charAt(0).toUpperCase()}</AvatarFallback>
+          </Avatar>
+          <span className={cn("flex min-w-0 flex-col", compact && "sr-only")}>
+            {name && name !== email ? (
+              <span className="truncate text-sm font-medium">{name}</span>
+            ) : null}
+            <span className="truncate text-xs text-muted-foreground">
+              {email}
+            </span>
           </span>
-        </span>
-      </DropdownMenuTrigger>
+        </TooltipTrigger>
+        <TooltipContent>{translate("crm.shell.account_menu")}</TooltipContent>
+      </Tooltip>
       <DropdownMenuContent
         side={compact ? "bottom" : "top"}
         align={compact ? "end" : "start"}

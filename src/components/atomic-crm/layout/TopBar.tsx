@@ -1,21 +1,14 @@
-import { Plus } from "lucide-react";
 import { useTranslate } from "ra-core";
 import { useState } from "react";
-import { Link, useLocation } from "react-router";
+import { useLocation } from "react-router";
 
-import { Button, buttonVariants } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
-
+import { IconAction, IconActionLink } from "../misc/IconAction";
 import { GlobalSearchButton } from "../search/GlobalSearchButton";
 import { TagCreateModal } from "../tags/TagCreateModal";
 import { TaskCreateSheet } from "../tasks/TaskCreateSheet";
 import { primaryActionFor } from "./primaryAction";
 
-// 44 px square (label read by screen readers only) below 768 px, so the command
-// field keeps the width.
-const PRIMARY_CLASS = "shrink-0 max-md:size-11 max-md:px-0";
-
-/** The command field (it opens the palette, Ctrl+K) and the screen's primary button. */
+/** The command field (it opens the palette, Ctrl+K) and the screen's primary button, an icon with its name as tooltip. */
 export const TopBar = () => {
   const translate = useTranslate();
   const { pathname } = useLocation();
@@ -27,37 +20,35 @@ export const TopBar = () => {
     <header className="flex items-center gap-3 px-6 py-3 max-md:px-4">
       <GlobalSearchButton />
       {action?.kind === "link" ? (
-        <Link
+        <IconActionLink
+          action={action.icon}
+          variant="default"
           to={action.to}
-          className={cn(buttonVariants({ size: "lg" }), PRIMARY_CLASS)}
-        >
-          <Plus />
-          <span className="max-md:sr-only">{translate(action.labelKey)}</span>
-        </Link>
+          label={translate(action.labelKey)}
+          className="size-10 shrink-0 max-md:size-11"
+        />
       ) : null}
       {action?.kind === "new-task" ? (
         <>
-          <Button
-            size="lg"
-            className={PRIMARY_CLASS}
+          <IconAction
+            action={action.icon}
+            variant="default"
+            label={translate(action.labelKey)}
+            className="size-10 shrink-0 max-md:size-11"
             onClick={() => setTaskOpen(true)}
-          >
-            <Plus />
-            <span className="max-md:sr-only">{translate(action.labelKey)}</span>
-          </Button>
+          />
           <TaskCreateSheet open={taskOpen} onOpenChange={setTaskOpen} />
         </>
       ) : null}
       {action?.kind === "new-tag" ? (
         <>
-          <Button
-            size="lg"
-            className={PRIMARY_CLASS}
+          <IconAction
+            action={action.icon}
+            variant="default"
+            label={translate(action.labelKey)}
+            className="size-10 shrink-0 max-md:size-11"
             onClick={() => setTagOpen(true)}
-          >
-            <Plus />
-            <span className="max-md:sr-only">{translate(action.labelKey)}</span>
-          </Button>
+          />
           <TagCreateModal open={tagOpen} onClose={() => setTagOpen(false)} />
         </>
       ) : null}

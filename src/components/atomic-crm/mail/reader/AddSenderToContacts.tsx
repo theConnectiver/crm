@@ -6,7 +6,7 @@ import {
   type DataProvider,
 } from "ra-core";
 import { useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
+import { IconAction } from "../../misc/IconAction";
 import { contactExistsForEmail } from "../../contactsModule/contactLookup";
 import { splitSenderName } from "../../contactsModule/contactName";
 import type { ReaderAddress } from "./readerApi";
@@ -63,15 +63,12 @@ export const AddSenderToContacts = ({ sender }: { sender: ReaderAddress }) => {
 
   return (
     <div className="border-t pt-3">
-      <Button
-        type="button"
-        variant="outline"
+      <IconAction
+        action="addSenderToContacts"
         disabled={pending}
-        className="h-auto min-h-8 max-w-full py-1.5 text-left break-words whitespace-normal max-md:min-h-11"
+        label={translate("crm.mail_reader.add_contact", { name: label })}
         onClick={() => void add()}
-      >
-        {translate("crm.mail_reader.add_contact", { name: label })}
-      </Button>
+      />
     </div>
   );
 };

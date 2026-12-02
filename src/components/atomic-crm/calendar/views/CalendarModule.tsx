@@ -1,8 +1,8 @@
-import { ChevronDown, ChevronLeft, ChevronRight, Plus } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { useGetIdentity, useLocale, useTranslate } from "ra-core";
 import { useEffect, useId, useMemo, useState } from "react";
 import { Link } from "react-router";
-import { Button } from "@/components/ui/button";
+import { IconAction } from "../../misc/IconAction";
 import { cn } from "@/lib/utils";
 import { NewEventDialog } from "../editor/NewEventDialog";
 import {
@@ -344,46 +344,31 @@ export const CalendarModule = ({ initialDay }: { initialDay?: string }) => {
               />
             </span>
           </div>
-          <Button
-            type="button"
+          <IconAction
+            action="newEvent"
+            variant="default"
+            label={translate("crm.calendar.new_event")}
             disabled={!accountId}
-            className="max-md:h-11"
             onClick={() => setCreating(true)}
-          >
-            <Plus />
-            {translate("crm.calendar.new_event")}
-          </Button>
+          />
         </div>
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
           <div className="flex flex-wrap items-center gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              size="icon"
-              className="max-md:size-11"
-              aria-label={translate("crm.calendar.previous")}
+            <IconAction
+              action="previousPeriod"
+              label={translate("crm.calendar.previous")}
               onClick={() => move(-1)}
-            >
-              <ChevronLeft />
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              className="max-md:h-11"
+            />
+            <IconAction
+              action="today"
+              label={translate("crm.calendar.today")}
               onClick={() => setAnchor(today)}
-            >
-              {translate("crm.calendar.today")}
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="icon"
-              className="max-md:size-11"
-              aria-label={translate("crm.calendar.next")}
+            />
+            <IconAction
+              action="nextPeriod"
+              label={translate("crm.calendar.next")}
               onClick={() => move(1)}
-            >
-              <ChevronRight />
-            </Button>
+            />
             <h1
               aria-live="polite"
               className="ml-2 text-[22px] leading-tight font-semibold first-letter:uppercase"

@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { Button } from "@/components/ui/button";
+import { IconAction } from "../../misc/IconAction";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -218,20 +218,23 @@ export const AppointmentEditor = ({
         </p>
       ) : (
         <div className="flex flex-wrap justify-end gap-2">
-          <Button type="submit" disabled={busy}>
-            {appointment ? "Enregistrer" : "Créer le rendez-vous"}
-          </Button>
+          <IconAction
+            type="submit"
+            variant="default"
+            action={appointment ? "saveAppointment" : "createAppointment"}
+            label={appointment ? "Enregistrer" : "Créer le rendez-vous"}
+            disabled={busy}
+          />
           {appointment && (
-            <Button
-              type="button"
-              variant="outline"
+            <IconAction
+              action="cancelAppointment"
+              tone="danger"
+              label="Annuler le rendez-vous"
               disabled={busy}
               onClick={() =>
                 void run(() => api.cancel(accountId, appointment.uid))
               }
-            >
-              Annuler le rendez-vous
-            </Button>
+            />
           )}
         </div>
       )}

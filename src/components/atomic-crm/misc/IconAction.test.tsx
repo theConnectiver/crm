@@ -1,0 +1,203 @@
+import { page, userEvent } from "vitest/browser";
+import { render } from "vitest-browser-react";
+import { vi } from "vitest";
+import { MemoryRouter } from "react-router";
+import { IconAction, IconActionLink } from "./IconAction";
+
+const fire = (target: HTMLElement, type: string) =>
+  target.dispatchEvent(
+    type === "click"
+      ? new MouseEvent("click", { bubbles: true, cancelable: true })
+      : new PointerEvent(type, { pointerType: "touch", bubbles: true }),
+  );
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+describe("IconAction", () => {
+  it("is a button named by its label, with no visible text", async () => {
+    const screen = await render(
+      <IconAction action="archive" label="Archiver" onClick={() => {}} />,
+    );
+    const button = screen.getByRole("button", { name: "Archiver" });
+    await expect.element(button).toBeVisible();
+    expect(button.element().textContent).toBe("");
+    await expect.element(button).not.toHaveAttribute("title");
+  });
+
+  it("shows the name as a tooltip on hover", async () => {
+    const screen = await render(
+      <IconAction action="markUnread" label="Marquer non lu" />,
+    );
+    await screen.getByRole("button", { name: "Marquer non lu" }).hover();
+    await expect.element(page.getByText("Marquer non lu")).toBeVisible();
+  });
+
+  it("shows the name as a tooltip on keyboard focus", async () => {
+    await render(<IconAction action="junk" label="Pourriel" />);
+    await userEvent.tab();
+    await expect.element(page.getByText("Pourriel")).toBeVisible();
+  });
+
+  it("runs its action on click and stays off while disabled", async () => {
+    const onClick = vi.fn();
+    const screen = await render(
+      <>
+        <IconAction
+          action="flag"
+          label="Ajouter une étoile"
+          onClick={onClick}
+        />
+        <IconAction
+          action="unflag"
+          label="Retirer l'étoile"
+          disabled
+          onClick={onClick}
+        />
+      </>,
+    );
+    await screen.getByRole("button", { name: "Ajouter une étoile" }).click();
+    expect(onClick).toHaveBeenCalledTimes(1);
+    await expect
+      .element(screen.getByRole("button", { name: "Retirer l'étoile" }))
+      .toBeDisabled();
+  });
+
+  it("reports the on state of a toggle to assistive technology", async () => {
+    const screen = await render(
+      <IconAction action="flag" label="Suivre" aria-pressed filled />,
+    );
+    await expect
+      .element(screen.getByRole("button", { name: "Suivre" }))
+      .toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("shows the name on a long press on a touch screen, without running the action", async () => {
+    const onClick = vi.fn();
+    const screen = await render(
+      <IconAction action="trash" label="Supprimer" onClick={onClick} />,
+    );
+    const button = screen
+      .getByRole("button", { name: "Supprimer" })
+      .element() as HTMLElement;
+    const touch = (type: string) =>
+      button.dispatchEvent(
+        new PointerEvent(type, { pointerType: "touch", bubbles: true }),
+      );
+    touch("pointerdown");
+    // The hold is a timer (450 ms): wait it out, the press is still down.
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    await expect.element(page.getByText("Supprimer")).toBeVisible();
+    touch("pointerup");
+    button.click();
+    expect(onClick).not.toHaveBeenCalled();
+  });
+
+  it("runs the action on a short tap on a touch screen", async () => {
+    const onClick = vi.fn();
+    const screen = await render(
+      <IconAction action="trash" label="Supprimer" onClick={onClick} />,
+    );
+    const button = screen
+      .getByRole("button", { name: "Supprimer" })
+      .element() as HTMLElement;
+    button.dispatchEvent(
+      new PointerEvent("pointerdown", { pointerType: "touch", bubbles: true }),
+    );
+    button.dispatchEvent(
+      new PointerEvent("pointerup", { pointerType: "touch", bubbles: true }),
+    );
+    button.click();
+    expect(onClick).toHaveBeenCalledTimes(1);
+  });
+
+  it("swallows the click that ends a long press, but not the next short tap", async () => {
+    const onClick = vi.fn();
+    const screen = await render(
+      <IconAction action="trash" label="Supprimer" onClick={onClick} />,
+    );
+    const button = screen
+      .getByRole("button", { name: "Supprimer" })
+      .element() as HTMLElement;
+    fire(button, "pointerdown");
+    await wait(600);
+    fire(button, "pointerup");
+    fire(button, "click");
+    expect(onClick).not.toHaveBeenCalled();
+    await wait(200);
+    fire(button, "pointerdown");
+    fire(button, "pointerup");
+    fire(button, "click");
+    expect(onClick).toHaveBeenCalledTimes(1);
+  });
+
+  it("runs the next short tap when a long press ended with no click", async () => {
+    const onClick = vi.fn();
+    const screen = await render(
+      <IconAction action="trash" label="Supprimer" onClick={onClick} />,
+    );
+    const button = screen
+      .getByRole("button", { name: "Supprimer" })
+      .element() as HTMLElement;
+    fire(button, "pointerdown");
+    await wait(600);
+    fire(button, "pointerup");
+    await wait(200);
+    fire(button, "pointerdown");
+    fire(button, "pointerup");
+    fire(button, "click");
+    expect(onClick).toHaveBeenCalledTimes(1);
+  });
+
+  it("runs the next short tap when the finger slid off after a long press", async () => {
+    const onClick = vi.fn();
+    const screen = await render(
+      <IconAction action="trash" label="Supprimer" onClick={onClick} />,
+    );
+    const button = screen
+      .getByRole("button", { name: "Supprimer" })
+      .element() as HTMLElement;
+    fire(button, "pointerdown");
+    await wait(600);
+    fire(button, "pointerleave");
+    await wait(200);
+    fire(button, "pointerdown");
+    fire(button, "pointerup");
+    fire(button, "click");
+    expect(onClick).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("IconActionLink", () => {
+  it("shows the name on a long press without following the link, and follows it on a short tap", async () => {
+    const onClick = vi.fn((event: { preventDefault: () => void }) =>
+      event.preventDefault(),
+    );
+    const screen = await render(
+      <MemoryRouter>
+        <IconActionLink
+          action="download"
+          label="Télécharger"
+          href="#file"
+          onClick={onClick}
+        />
+      </MemoryRouter>,
+    );
+    const link = screen
+      .getByRole("link", { name: "Télécharger" })
+      .element() as HTMLElement;
+    fire(link, "pointerdown");
+    await wait(600);
+    await expect.element(page.getByText("Télécharger")).toBeVisible();
+    fire(link, "pointerup");
+    fire(link, "click");
+    expect(onClick).not.toHaveBeenCalled();
+    await wait(200);
+    fire(link, "pointerdown");
+    fire(link, "pointerup");
+    fire(link, "click");
+    expect(onClick).toHaveBeenCalledTimes(1);
+  });
+});

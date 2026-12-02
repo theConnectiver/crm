@@ -1,6 +1,11 @@
 import { useGetList, useTranslate } from "ra-core";
 import { Link } from "react-router";
 
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { ActivityLog } from "../activity/ActivityLog";
 import { NAV_ITEMS } from "../layout/navModel";
 import { NextTasks } from "./NextTasks";
@@ -18,7 +23,7 @@ const SHORTCUT_IDS = [
 
 const shortcuts = NAV_ITEMS.filter((entry) => SHORTCUT_IDS.includes(entry.id));
 
-/** The start page: the user's next tasks, the latest activity and shortcuts. */
+/** The start page: the user's next tasks, the latest activity and shortcuts (icons, the name as tooltip). */
 export const Dashboard = () => {
   const translate = useTranslate();
   const { total: activityTotal, isPending: activityPending } = useGetList(
@@ -37,14 +42,20 @@ export const Dashboard = () => {
         className="flex flex-wrap gap-2"
       >
         {shortcuts.map(({ id, to, labelKey, icon: Icon }) => (
-          <Link
-            key={id}
-            to={to}
-            className="flex items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-muted outline-0 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring max-md:min-h-11"
-          >
-            <Icon className="h-4 w-4 text-muted-foreground" />
-            {translate(labelKey)}
-          </Link>
+          <Tooltip key={id}>
+            <TooltipTrigger
+              render={
+                <Link
+                  to={to}
+                  aria-label={translate(labelKey)}
+                  className="flex size-11 items-center justify-center rounded-md hover:bg-muted outline-0 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+                />
+              }
+            >
+              <Icon className="size-5" />
+            </TooltipTrigger>
+            <TooltipContent>{translate(labelKey)}</TooltipContent>
+          </Tooltip>
         ))}
       </nav>
 

@@ -1,4 +1,3 @@
-import { EllipsisVertical, Plus } from "lucide-react";
 import { useTranslate } from "ra-core";
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
@@ -14,9 +13,9 @@ import {
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
+import { IconAction, IconMenuTrigger } from "../../misc/IconAction";
 import { paneControlFocus } from "../paneFocus";
 import { folderLabel } from "../folders/folderLabel";
 import type { MailApi, Mailbox } from "../mailbox-switch/mailApi";
@@ -89,16 +88,12 @@ export const NewFolderButton = ({
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon-sm"
-        aria-label={translate("crm.mail.folder_admin.new")}
-        className={`max-md:size-11 ${paneControlFocus}`}
+      <IconAction
+        action="newFolder"
+        label={translate("crm.mail.folder_admin.new")}
+        className={paneControlFocus}
         onClick={() => setOpen(true)}
-      >
-        <Plus aria-hidden="true" />
-      </Button>
+      />
       {open ? (
         <NameDialog
           title={translate("crm.mail.folder_menu.new_title")}
@@ -143,21 +138,11 @@ export const FolderMenu = ({
   return (
     <>
       <DropdownMenu>
-        <DropdownMenuTrigger
-          render={
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              aria-label={translate("crm.mail.folder_menu.actions", {
-                name: label,
-              })}
-              className={`shrink-0 max-md:size-11 md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100 md:aria-expanded:opacity-100 ${paneControlFocus}`}
-            />
-          }
-        >
-          <EllipsisVertical aria-hidden="true" />
-        </DropdownMenuTrigger>
+        <IconMenuTrigger
+          action="folderMenu"
+          label={translate("crm.mail.folder_menu.actions", { name: label })}
+          className={`shrink-0 md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100 md:aria-expanded:opacity-100 ${paneControlFocus}`}
+        />
         <DropdownMenuContent align="end">
           <DropdownMenuItem onClick={() => setRenaming(true)}>
             {translate("crm.mail.folder_admin.rename_button")}

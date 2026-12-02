@@ -1,14 +1,15 @@
 import { useTranslate } from "ra-core";
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
+import type { ActionKey } from "../../misc/actionIcons";
+import { IconAction } from "../../misc/IconAction";
 import type { InvitationAnswer } from "./invitationsApi";
 import type { PendingInvitation } from "./pendingInvitations";
 
-const ANSWERS: { status: InvitationAnswer; key: string; primary?: boolean }[] =
+const ANSWERS: { status: InvitationAnswer; key: string; action: ActionKey }[] =
   [
-    { status: "accepted", key: "accept", primary: true },
-    { status: "tentative", key: "maybe" },
-    { status: "declined", key: "decline" },
+    { status: "accepted", key: "accept", action: "acceptInvitation" },
+    { status: "tentative", key: "maybe", action: "maybeInvitation" },
+    { status: "declined", key: "decline", action: "declineInvitation" },
   ];
 
 /**
@@ -80,18 +81,14 @@ export const PendingInvitations = ({
                 </span>
               ) : null}
               <div className="flex flex-wrap gap-1.5">
-                {ANSWERS.map(({ status, key, primary }) => (
-                  <Button
+                {ANSWERS.map(({ status, key, action }) => (
+                  <IconAction
                     key={status}
-                    type="button"
-                    size="sm"
-                    variant={primary ? "default" : "outline"}
+                    action={action}
+                    label={translate(`crm.calendar.${key}`)}
                     disabled={busy === invitation.eventId}
-                    className="px-2 max-md:h-11"
                     onClick={() => void answer(invitation.eventId, status)}
-                  >
-                    {translate(`crm.calendar.${key}`)}
-                  </Button>
+                  />
                 ))}
               </div>
               {failed === invitation.eventId ? (

@@ -1,7 +1,6 @@
-import { Paperclip, X } from "lucide-react";
 import { useTranslate } from "ra-core";
 import { useRef } from "react";
-import { Button } from "@/components/ui/button";
+import { IconAction } from "../../misc/IconAction";
 import { paneControlFocus } from "../paneFocus";
 import type { AttachmentRef } from "./composeApi";
 
@@ -49,16 +48,12 @@ export const AttachmentList = ({
             event.target.value = "";
           }}
         />
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
+        <IconAction
+          action="attach"
+          label={translate("crm.mail_compose.attachments.add")}
           className={paneControlFocus}
           onClick={() => input.current?.click()}
-        >
-          <Paperclip aria-hidden="true" />
-          {translate("crm.mail_compose.attachments.add")}
-        </Button>
+        />
       </div>
       {(files.length > 0 || uploading.length > 0) && (
         <ul
@@ -73,16 +68,14 @@ export const AttachmentList = ({
                   ({formatSize(translate, file.size)})
                 </span>
               </span>
-              <button
-                type="button"
-                className="rounded-sm text-muted-foreground outline-none hover:text-foreground focus-visible:bg-muted"
-                aria-label={translate("crm.mail_compose.attachments.remove", {
+              <IconAction
+                action="removeAttachment"
+                label={translate("crm.mail_compose.attachments.remove", {
                   name: file.name,
                 })}
+                className={`${paneControlFocus} text-muted-foreground`}
                 onClick={() => onRemove(file.blobId)}
-              >
-                <X className="size-3.5" aria-hidden="true" />
-              </button>
+              />
             </li>
           ))}
           {uploading.map((name) => (
