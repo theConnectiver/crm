@@ -180,8 +180,14 @@ const Screen = ({
 }) => (
   <StoryWrapper data={data} authProvider={signedInAs(email)}>
     <WithShellMessages>
-      {menu && <Sidebar />}
-      <SystemPage api={api} />
+      {/* The shell's own layout: a stacked, viewport-tall sticky sidebar
+          would cover the page and swallow clicks on its left column. */}
+      <div className="min-h-dvh md:flex">
+        {menu && <Sidebar />}
+        <main className="min-w-0 flex-1 p-6">
+          <SystemPage api={api} />
+        </main>
+      </div>
     </WithShellMessages>
   </StoryWrapper>
 );

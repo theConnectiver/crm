@@ -38,6 +38,16 @@ A version bump is a reviewed change: read the diff of the package and of `http_e
 - Hand-rolled `crypto` (HKDF, ECDH P-256, AES-128-GCM, ES256 JWT): no dependency and full control of the HTTP call, but about 150 lines of security-critical code to write and test (size L); a mistake breaks confidentiality silently. Rejected for now; it remains the fallback if the owner or review rejects this ADR, or if `web-push` loses maintenance. The PUSH-3 test that decrypts the payload with the subscription keys makes a later swap safe, because the sender is behind one module (`server/src/push/sender.ts`).
 - Older `web-push` 3.6.7: rejected, older and still carries `minimist`, `jws 4.0.0` ranges and the CLI.
 
+## Negative
+
+- Dependency surface: `web-push` brings four direct dependencies and seven to twelve small transitive packages into `server/node_modules`. Each one is a supply-chain entry point we do not review line by line; the exact pin limits drift but does not remove this exposure.
+- Crypto coupling: payload encryption (RFC 8188 aes128gcm content coding, used for RFC 8291 Web Push) is delegated to http_ece, an unchanged package last touched in 2024-08. A defect there would break confidentiality silently, not fail loudly, so correctness depends on the PUSH-3 decrypt test with the subscription keys rather than on our own code review.
+- Unmaintained transitive code: `asn1.js` (5.4.1, last change 2022-06) stays in the VAPID path. It is safe only because it parses our own operator-generated key, never remote input. Any change to that assumption needs a new decision.
+- MPL-2.0 obligations: the package is file-level copyleft. Using it unmodified imposes no source-release duty, but any future local patch to a `web-push` file must, when distributed, be published under MPL-2.0, and the licence notice must be kept if the package is ever redistributed.
+- Maintenance burden: the previous release is from 2024-01 and the chosen 4.0.0 was published 26 days before this decision. Because of the exact pin, every upgrade is a manual, reviewed change (package diff, `http_ece` diff, `min-release-age` check); security fixes will not arrive automatically.
+- The egress guard (`createEgressFetch`, exact-hostname allowlist per PRD 14.1) is not applied to library requests. The endpoint guard (PUSH-2 suffix list) must run before every send. Both guards are hostname-based and do not pin the resolved IP, so DNS rebinding on a vendor domain is out of their reach.
+- Reversal cost: if the package is later abandoned or rejected, the fallback is roughly 150 lines of hand-written crypto (size L), so the library choice is cheap to make now but not free to undo once the sender depends on its API.
+
 ## Consequences
 
 - Seven to twelve small transitive packages enter `server/node_modules` (risk R-P6 accepted with the exact pin and the notes above).

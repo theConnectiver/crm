@@ -46,6 +46,7 @@ import { submitRoutes, uploadRoutes } from "./mail/submit/routes.ts";
 import { readerRoutes } from "./mail/render/routes.ts";
 import { appPasswordRoutes } from "./phones/appPasswords.ts";
 import { pushRoutes } from "./push/routes.ts";
+import { createPushSender, type Transport } from "./push/sender.ts";
 import { staticRoutes } from "./static.ts";
 import { viewsRoutes } from "./records/views-routes.ts";
 import { initStalwartAdmin } from "./stalwart/admin/index.ts";
@@ -79,6 +80,8 @@ export type AppDeps = {
   loginTimeoutMs?: number;
   /** Resolver of the administration DNS check (SV-Server); tests replace it. */
   dnsResolver?: DnsResolver;
+  /** Web Push transport; tests replace it so no request leaves the process. */
+  pushTransport?: Transport;
   mirror?: Partial<
     Pick<MirrorOptions, "intervalMs" | "reconcileEveryMs" | "schedule">
   > & { autoStart?: boolean };
@@ -94,6 +97,7 @@ export async function buildApp({
   loginCanary = config.nodeEnv !== "test",
   loginTimeoutMs,
   dnsResolver,
+  pushTransport,
 }: AppDeps) {
   // Startup only: this process is the single writer, so no upload is live yet.
   removePartialUploads(config.attachments.dir);
@@ -261,7 +265,14 @@ export async function buildApp({
     dnsResolver,
   });
   await app.register(settingsRoutes, { db, actorOf });
-  await app.register(pushRoutes, { db, config, now });
+  const pushSender = createPushSender({
+    db,
+    config,
+    now,
+    log: { info: (m) => app.log.info(m), warn: (m) => app.log.warn(m) },
+    transport: pushTransport,
+  });
+  await app.register(pushRoutes, { db, config, now, sender: pushSender });
   await app.register(systemAdminRoutes, { db, actorOf });
   await app.register(calendarRoutes, { db });
   await app.register(icsFeedRoutes, { db });

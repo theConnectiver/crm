@@ -35,24 +35,17 @@ export default defineConfig({
     }),
     VitePWA({
       registerType: "autoUpdate",
-      workbox: {
+      strategies: "injectManifest",
+      srcDir: "src",
+      filename: "sw.ts",
+      injectManifest: {
         // No html: the server answers /index.html with 404 and serves the shell
         // with a nonce per response, so a precached copy cannot work. No offline
-        // mode: the worker only keeps the app installable.
+        // mode: the worker only keeps the app installable. config.js is rewritten
+        // at deploy time, so it is never precached (its route is in src/sw.ts).
         globPatterns: ["**/*.{js,css,ico,png,svg,woff,woff2}"],
-        navigateFallback: null,
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024, // 5 MiB
-        // config.js is rewritten at deploy time: a precached copy would go stale.
         globIgnores: ["**/node_modules/**/*", "config.js"],
-        // It blocks the app's startup: on a stalled network, fall back to the
-        // cached copy instead of waiting for the request to fail.
-        runtimeCaching: [
-          {
-            urlPattern: /\/config\.js$/,
-            handler: "NetworkFirst",
-            options: { networkTimeoutSeconds: 3 },
-          },
-        ],
       },
       manifest: false, // Use existing manifest.json from public/
     }),
