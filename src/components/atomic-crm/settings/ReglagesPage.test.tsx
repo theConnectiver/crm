@@ -120,6 +120,17 @@ const noOutline = (el: Element) => {
   return style.outlineStyle === "none" || style.outlineWidth === "0px";
 };
 
+/** The outline width of the field container once `el` has the focus. */
+const outlineWhenFocused = (
+  target: { element: () => Element },
+  container: (el: HTMLElement) => HTMLElement,
+) => {
+  // Looked up again on every call: a re-render may have replaced the node.
+  const el = target.element() as HTMLElement;
+  el.focus();
+  return getComputedStyle(container(el)).outlineWidth;
+};
+
 const open = (tab: string) => page.getByRole("tab", { name: tab }).click();
 
 describe("settings page", () => {
@@ -253,22 +264,25 @@ describe("settings page", () => {
     const box = (el: Element) =>
       el.closest<HTMLElement>('[data-slot="input-group"]')!;
     await expect.element(subject).toBeVisible();
-    const subjectEl = subject.element() as HTMLElement;
-    subjectEl.focus();
-    await expect
-      .poll(() => getComputedStyle(box(subjectEl)).outlineWidth)
-      .toBe("2px");
-    expect(noOutline(subjectEl)).toBe(true);
+    // The outline only exists while the element is focused, and the panel
+    // re-renders when its data lands: focus inside the poll so a focus lost to
+    // that render is taken again, instead of reading a one-shot focus() that
+    // may already be gone.
+    await expect.poll(() => outlineWhenFocused(subject, box)).toBe("2px");
+    expect(noOutline(subject.element())).toBe(true);
 
     await open("Rules");
     await page.getByRole("button", { name: "New rule" }).click();
     const field = screen.getByRole("combobox", { name: /^Field/ });
     await expect.element(field).toBeVisible();
-    const list = field.element() as HTMLElement;
-    list.focus();
-    const wrapper = list.closest<HTMLElement>('[data-slot="field-box"]')!;
-    await expect.poll(() => getComputedStyle(wrapper).outlineWidth).toBe("2px");
-    expect(noOutline(list)).toBe(true);
+    await expect
+      .poll(() =>
+        outlineWhenFocused(field, (el) =>
+          el.closest<HTMLElement>('[data-slot="field-box"]')!,
+        ),
+      )
+      .toBe("2px");
+    expect(noOutline(field.element())).toBe(true);
   });
 
   it("marks the current session and closes another one", async () => {

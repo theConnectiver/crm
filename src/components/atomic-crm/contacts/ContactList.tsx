@@ -58,6 +58,9 @@ export const ContactList = () => {
   );
 };
 
+// The h-14 of MobileHeader, in px.
+const MOBILE_HEADER_HEIGHT = 56;
+
 // Below this width (px) the list leaves the two-column table layout.
 const NARROW_LIST_WIDTH = 768;
 
@@ -149,16 +152,28 @@ const ContactListLayoutMobile = () => {
 
   const hasFilters = filterValues && Object.keys(filterValues).length > 0;
 
-  if (!isPending && !error && !data?.length && !hasFilters)
-    return <ContactEmpty />;
+  const isEmpty = !isPending && !error && !data?.length && !hasFilters;
+  // The title stays on screen once the list has loaded empty: the screen has
+  // one h1 whether it is loading, empty or full, not only while it loads.
+  const title = (
+    <h1 className="text-xl font-semibold">
+      {translate("resources.contacts.name", { smart_count: 2 })}
+    </h1>
+  );
+
+  if (isEmpty)
+    return (
+      <div>
+        <MobileHeader>{title}</MobileHeader>
+        <ContactEmpty reservedHeight={MOBILE_HEADER_HEIGHT} />
+      </div>
+    );
 
   return (
     <div>
       <MobileHeader>
         <div className="flex flex-1 items-center justify-between">
-          <h1 className="text-xl font-semibold">
-            {translate("resources.contacts.name", { smart_count: 2 })}
-          </h1>
+          {title}
           <ContactListFilter />
         </div>
       </MobileHeader>
