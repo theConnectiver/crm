@@ -12,6 +12,7 @@ import { ACTION_ICONS, type ActionKey } from "./actionIcons";
 
 const LONG_PRESS_MS = 450;
 const TOUCH_TIP_MS = 2000;
+const CLICK_AFTER_RELEASE_MS = 100;
 
 /**
  * Long press on a touch screen shows the name; a hover or the keyboard focus
@@ -22,20 +23,38 @@ const useTouchTip = () => {
   const press = useRef<ReturnType<typeof setTimeout> | null>(null);
   const hide = useRef<ReturnType<typeof setTimeout> | null>(null);
   const shown = useRef(false);
+  const disarm = useRef<ReturnType<typeof setTimeout> | null>(null);
   const clear = () => {
     if (press.current) clearTimeout(press.current);
     press.current = null;
+  };
+  const drop = () => {
+    if (disarm.current) clearTimeout(disarm.current);
+    disarm.current = null;
+    shown.current = false;
+  };
+  // The click that ends a long press comes right after the release: keep the
+  // flag a moment for it, then drop it so a later short tap is never swallowed.
+  const release = () => {
+    clear();
+    if (!shown.current) return;
+    if (disarm.current) clearTimeout(disarm.current);
+    disarm.current = setTimeout(drop, CLICK_AFTER_RELEASE_MS);
   };
   useEffect(
     () => () => {
       clear();
       if (hide.current) clearTimeout(hide.current);
+      if (disarm.current) clearTimeout(disarm.current);
     },
     [],
   );
   return {
     open,
-    onOpenChange: setOpen,
+    onOpenChange: (next: boolean) => {
+      setOpen(next);
+      if (!next) drop();
+    },
     /** True once, right after a long press: the click that follows is dropped. */
     consumed: () => {
       const was = shown.current;
@@ -46,14 +65,20 @@ const useTouchTip = () => {
       onPointerDown: (event: { pointerType: string }) => {
         if (event.pointerType !== "touch") return;
         clear();
+        drop();
         press.current = setTimeout(() => {
           shown.current = true;
           setOpen(true);
-          hide.current = setTimeout(() => setOpen(false), TOUCH_TIP_MS);
+          if (hide.current) clearTimeout(hide.current);
+          hide.current = setTimeout(() => {
+            setOpen(false);
+            drop();
+          }, TOUCH_TIP_MS);
         }, LONG_PRESS_MS);
       },
-      onPointerUp: clear,
-      onPointerCancel: clear,
+      onPointerUp: release,
+      onPointerCancel: release,
+      onPointerLeave: release,
       onPointerMove: clear,
       onContextMenu: (event: { preventDefault: () => void }) => {
         if (press.current || shown.current) event.preventDefault();
@@ -181,8 +206,12 @@ export const IconActionLink = ({
   variant?: "ghost" | "default" | "outline";
 }) => {
   const Icon = ACTION_ICONS[action];
+  const tip = useTouchTip();
+  const keepOnLongPress = (event: { preventDefault: () => void }) => {
+    if (tip.consumed()) event.preventDefault();
+  };
   return (
-    <Tooltip>
+    <Tooltip open={tip.open} onOpenChange={tip.onOpenChange}>
       <TooltipTrigger
         render={
           to ? (
@@ -194,7 +223,12 @@ export const IconActionLink = ({
                 buttonVariants({ variant, size: "icon-sm" }),
                 className,
               )}
+              {...tip.handlers}
               {...rest}
+              onClick={(event) => {
+                keepOnLongPress(event);
+                if (!event.defaultPrevented) rest.onClick?.(event);
+              }}
             />
           ) : (
             <a
@@ -204,7 +238,12 @@ export const IconActionLink = ({
                 buttonVariants({ variant, size: "icon-sm" }),
                 className,
               )}
+              {...tip.handlers}
               {...rest}
+              onClick={(event) => {
+                keepOnLongPress(event);
+                if (!event.defaultPrevented) rest.onClick?.(event);
+              }}
             />
           )
         }

@@ -1,6 +1,6 @@
 import * as lucide from "lucide-react";
 import { NAV_ITEMS } from "../layout/navModel";
-import { ACTION_ICONS } from "./actionIcons";
+import { ACTION_ICONS, COMPOSED_ICONS } from "./actionIcons";
 
 // Screens converted to icon buttons (UX-IconActions-1). Contacts, companies,
 // deals, tasks, settings, admin and system come in a later lot.
@@ -38,7 +38,10 @@ describe("the action icon registry", () => {
   });
 
   it("only holds lucide icons", () => {
-    const known = new Set<unknown>(Object.values(lucide));
+    const known = new Set<unknown>([
+      ...Object.values(lucide),
+      ...COMPOSED_ICONS,
+    ]);
     const stray = registry
       .filter(([, icon]) => !known.has(icon))
       .map(([action]) => action);

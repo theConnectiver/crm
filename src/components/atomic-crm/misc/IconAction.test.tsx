@@ -1,7 +1,16 @@
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { vi } from "vitest";
-import { IconAction } from "./IconAction";
+import { MemoryRouter } from "react-router";
+import { IconAction, IconActionLink } from "./IconAction";
+
+const fire = (target: HTMLElement, type: string) =>
+  target.dispatchEvent(
+    type === "click"
+      ? new MouseEvent("click", { bubbles: true, cancelable: true })
+      : new PointerEvent(type, { pointerType: "touch", bubbles: true }),
+  );
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 afterEach(() => {
   vi.useRealTimers();
@@ -101,6 +110,94 @@ describe("IconAction", () => {
       new PointerEvent("pointerup", { pointerType: "touch", bubbles: true }),
     );
     button.click();
+    expect(onClick).toHaveBeenCalledTimes(1);
+  });
+
+  it("swallows the click that ends a long press, but not the next short tap", async () => {
+    const onClick = vi.fn();
+    const screen = await render(
+      <IconAction action="trash" label="Supprimer" onClick={onClick} />,
+    );
+    const button = screen
+      .getByRole("button", { name: "Supprimer" })
+      .element() as HTMLElement;
+    fire(button, "pointerdown");
+    await wait(600);
+    fire(button, "pointerup");
+    fire(button, "click");
+    expect(onClick).not.toHaveBeenCalled();
+    await wait(200);
+    fire(button, "pointerdown");
+    fire(button, "pointerup");
+    fire(button, "click");
+    expect(onClick).toHaveBeenCalledTimes(1);
+  });
+
+  it("runs the next short tap when a long press ended with no click", async () => {
+    const onClick = vi.fn();
+    const screen = await render(
+      <IconAction action="trash" label="Supprimer" onClick={onClick} />,
+    );
+    const button = screen
+      .getByRole("button", { name: "Supprimer" })
+      .element() as HTMLElement;
+    fire(button, "pointerdown");
+    await wait(600);
+    fire(button, "pointerup");
+    await wait(200);
+    fire(button, "pointerdown");
+    fire(button, "pointerup");
+    fire(button, "click");
+    expect(onClick).toHaveBeenCalledTimes(1);
+  });
+
+  it("runs the next short tap when the finger slid off after a long press", async () => {
+    const onClick = vi.fn();
+    const screen = await render(
+      <IconAction action="trash" label="Supprimer" onClick={onClick} />,
+    );
+    const button = screen
+      .getByRole("button", { name: "Supprimer" })
+      .element() as HTMLElement;
+    fire(button, "pointerdown");
+    await wait(600);
+    fire(button, "pointerleave");
+    await wait(200);
+    fire(button, "pointerdown");
+    fire(button, "pointerup");
+    fire(button, "click");
+    expect(onClick).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("IconActionLink", () => {
+  it("shows the name on a long press without following the link, and follows it on a short tap", async () => {
+    const onClick = vi.fn((event: { preventDefault: () => void }) =>
+      event.preventDefault(),
+    );
+    const screen = await render(
+      <MemoryRouter>
+        <IconActionLink
+          action="download"
+          label="Télécharger"
+          href="#file"
+          onClick={onClick}
+        />
+      </MemoryRouter>,
+    );
+    const link = screen
+      .getByRole("link", { name: "Télécharger" })
+      .element() as HTMLElement;
+    fire(link, "pointerdown");
+    await wait(600);
+    await expect.element(page.getByText("Télécharger")).toBeVisible();
+    fire(link, "pointerup");
+    fire(link, "click");
+    expect(onClick).not.toHaveBeenCalled();
+    await wait(200);
+    fire(link, "pointerdown");
+    fire(link, "pointerup");
+    fire(link, "click");
     expect(onClick).toHaveBeenCalledTimes(1);
   });
 });

@@ -2,19 +2,18 @@ import {
   Archive,
   ArrowLeft,
   Bold,
-  Building,
   BookmarkPlus,
   BookUser,
   CalendarCheck,
+  CalendarClock,
+  CalendarPlus2,
   CalendarPlus,
   CalendarX2,
   ChevronLeft,
   ChevronRight,
   ChevronsLeft,
   ChevronsRight,
-  CircleCheck,
   CircleDot,
-  CircleHelp,
   CircleX,
   Copy,
   Check,
@@ -35,6 +34,7 @@ import {
   ListPlus,
   LocateFixed,
   Mail,
+  MailPlus,
   MailOpen,
   Maximize2,
   PenLine,
@@ -54,11 +54,29 @@ import {
   Unlink,
   UserMinus,
   UserPlus,
-  Users,
   FileMinus,
   X,
+  createLucideIcon,
   type LucideIcon,
 } from "lucide-react";
+
+/**
+ * lucide has no "building with a plus" yet. Drawn here from the `Building`
+ * outline (narrower, so the plus fits) so it cannot be taken for the sidebar's
+ * `Building2`. Listed in `COMPOSED_ICONS` for the registry test.
+ */
+const BuildingPlus = createLucideIcon("building-plus", [
+  ["path", { d: "M4 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v6", key: "body" }],
+  ["path", { d: "M8 6h.01", key: "w1" }],
+  ["path", { d: "M12 6h.01", key: "w2" }],
+  ["path", { d: "M8 10h.01", key: "w3" }],
+  ["path", { d: "M12 10h.01", key: "w4" }],
+  ["path", { d: "M8 14h.01", key: "w5" }],
+  ["path", { d: "M4 22h6", key: "base" }],
+  ["path", { d: "M18 14v8", key: "plusv" }],
+  ["path", { d: "M14 18h8", key: "plush" }],
+]);
+export const COMPOSED_ICONS: readonly LucideIcon[] = [BuildingPlus];
 
 /**
  * The one registry of action icons: a stable action key, one icon. The same
@@ -103,7 +121,7 @@ export const ACTION_ICONS = {
   attach: Paperclip,
   composerClose: X,
   composerFull: Maximize2,
-  showCc: Users,
+  showCc: MailPlus,
   showBcc: EyeOff,
   removeRecipient: UserMinus,
   removeAttachment: FileMinus,
@@ -114,15 +132,15 @@ export const ACTION_ICONS = {
   formatNumbered: ListOrdered,
   formatQuote: Quote,
   // Agenda
-  newEvent: CalendarPlus,
+  newEvent: CalendarPlus2,
   today: LocateFixed,
   previousPeriod: ChevronLeft,
   nextPeriod: ChevronRight,
   saveAppointment: Save,
-  createAppointment: CalendarCheck,
+  createAppointment: CalendarPlus,
   cancelAppointment: CalendarX2,
-  acceptInvitation: CircleCheck,
-  maybeInvitation: CircleHelp,
+  acceptInvitation: CalendarCheck,
+  maybeInvitation: CalendarClock,
   declineInvitation: CircleX,
   createFeedLink: Link2,
   replaceFeedLink: RefreshCw,
@@ -131,7 +149,7 @@ export const ACTION_ICONS = {
   copied: Check,
   // Top bar: the primary button of each list screen
   newContact: UserPlus,
-  newCompany: Building,
+  newCompany: BuildingPlus,
   newDeal: HandCoins,
   newTask: ListPlus,
   newTag: BookmarkPlus,
