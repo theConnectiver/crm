@@ -28,6 +28,8 @@ export default {
         deals: "Deals",
         created_at: "Created on",
       },
+      contacts_count: "%{smart_count} contact |||| %{smart_count} contacts",
+      deals_count: "%{smart_count} deal |||| %{smart_count} deals",
       sort_by: "Sort by %{field}",
       empty_filtered: "No company matches these filters.",
       none: "No choice",
