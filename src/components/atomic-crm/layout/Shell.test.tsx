@@ -267,6 +267,45 @@ describe("search on a phone", () => {
   });
 });
 
+describe("shell touch targets on a phone", () => {
+  for (const [width, height] of [
+    [390, 844],
+    [360, 780],
+  ]) {
+    it(`gives the brand link, the account menu and the palette field 44 px at ${width} px`, async () => {
+      await page.viewport(width, height);
+      const screen = await render(
+        <App email="root@example.test" path="/settings" />,
+      );
+
+      const brand = screen.getByRole("link", { name: /Cosmo/ }).element();
+      const account = screen
+        .getByRole("button", { name: "Account menu" })
+        .element();
+      for (const target of [brand, account]) {
+        const box = target.getBoundingClientRect();
+        expect(box.width).toBeGreaterThanOrEqual(44);
+        expect(box.height).toBeGreaterThanOrEqual(44);
+      }
+
+      await screen.getByRole("button", { name: "Search", exact: true }).click();
+      const field = document.querySelector<HTMLElement>("[cmdk-input]")!;
+      expect(field.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+      await expect
+        .element(screen.getByRole("button", { name: "Close search" }))
+        .toBeVisible();
+      // the placeholder fits its field, it is not cut off
+      const probe = document.createElement("span");
+      probe.style.cssText = `position:absolute;visibility:hidden;white-space:nowrap;font:${getComputedStyle(field).font}`;
+      probe.textContent = field.getAttribute("placeholder");
+      document.body.append(probe);
+      const textWidth = probe.getBoundingClientRect().width;
+      probe.remove();
+      expect(textWidth).toBeLessThanOrEqual(field.clientWidth - 12);
+    });
+  }
+});
+
 describe("command palette", () => {
   it("opens with Ctrl+K and navigates to a screen", async () => {
     await page.viewport(1440, 900);

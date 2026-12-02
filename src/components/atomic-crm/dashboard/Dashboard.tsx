@@ -40,7 +40,7 @@ export const Dashboard = () => {
           <Link
             key={id}
             to={to}
-            className="flex items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-muted outline-0 focus-visible:outline-0"
+            className="flex items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-muted outline-0 focus-visible:outline-0 max-md:min-h-11"
           >
             <Icon className="h-4 w-4 text-muted-foreground" />
             {translate(labelKey)}
@@ -57,7 +57,10 @@ export const Dashboard = () => {
         </section>
         <section
           aria-labelledby="home-activity"
-          className="flex flex-col gap-3"
+          // Links inside the activity sentences belong to another module: on a
+          // phone the text ones get a 44 px touch target from here (the avatar links
+          // are left to that module).
+          className="flex flex-col gap-3 max-md:[&_a:not(:has([data-slot=avatar]))]:-mx-3 max-md:[&_a:not(:has([data-slot=avatar]))]:px-3 max-md:[&_a:not(:has([data-slot=avatar]))]:py-3.5"
         >
           <h2 id="home-activity" className="text-base font-semibold">
             {translate("crm.home.latest_activity")}

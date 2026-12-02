@@ -25,6 +25,8 @@ export default {
         ai_access: "Accès IA",
         settings: "Réglages",
       },
+      search_placeholder: "Rechercher dans Cosmo",
+      close_search: "Fermer la recherche",
       command: "Aller à… ou lancer une commande",
       go_to: "Aller à",
       home: "Accueil",

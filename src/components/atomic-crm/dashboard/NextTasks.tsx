@@ -42,7 +42,7 @@ export const NextTasks = () => {
           <li key={task.id}>
             <Link
               to={`/contacts/${task.contact_id}/show`}
-              className="flex flex-col gap-0.5 rounded-md px-3 py-2 text-sm hover:bg-muted outline-0 focus-visible:outline-0"
+              className="flex min-h-11 flex-col justify-center gap-0.5 rounded-md px-3 py-2 text-sm hover:bg-muted outline-0 focus-visible:outline-0"
             >
               <span>{task.text}</span>
               <span className="text-muted-foreground">
@@ -61,7 +61,7 @@ export const NextTasks = () => {
       <li>
         <Link
           to="/tasks"
-          className="block rounded-md px-3 py-2 text-sm underline outline-0 focus-visible:outline-0"
+          className="flex min-h-11 items-center rounded-md px-3 py-2 text-sm underline outline-0 focus-visible:outline-0"
         >
           {translate("crm.home.all_tasks")}
         </Link>
