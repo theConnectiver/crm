@@ -225,6 +225,34 @@ test("logs: the level and the text filter return the matching lines only, secret
   await expectClean(page);
 });
 
+test("logs: the levels are written in French, not as the server sends them", async ({
+  browser,
+}) => {
+  const page = await pageAs(browser, "root");
+  await page.goto("/#/system?tab=logs");
+  await expect(page.getByText("auth.failed")).toBeVisible();
+  await expect(page.getByText("Erreur", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("error", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("info", { exact: true })).toHaveCount(0);
+  await expectClean(page);
+});
+
+test("logs at 390 px: the filter box and its button are 44 px touch targets", async ({
+  browser,
+}) => {
+  const page = await pageAs(browser, "root", { width: 390, height: 844 });
+  await page.goto("/#/system?tab=logs");
+  const filter = page.getByLabel("Filtrer les journaux");
+  await expect(filter).toBeVisible();
+  expect((await filter.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  expect(
+    (await page
+      .getByRole("button", { name: "Filtrer", exact: true })
+      .boundingBox())!.height,
+  ).toBeGreaterThanOrEqual(44);
+  await expectClean(page);
+});
+
 test("certificates: the fixture certificates are listed with their state", async ({
   browser,
 }) => {

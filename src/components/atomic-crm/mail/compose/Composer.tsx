@@ -140,7 +140,11 @@ export const Composer = ({
       limits={limits}
       initial={loaded.fields}
       initialDraftId={loaded.draftId}
-      reply={start.kind === "reply" ? start : undefined}
+      reply={
+        start.kind === "reply"
+          ? { emailId: start.emailId, mode: start.mode }
+          : undefined
+      }
       onDraftSaved={onDraftSaved}
       onSent={onSent}
       onClose={onClose}

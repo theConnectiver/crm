@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/table";
 
 import { Failure, Loading, STACKED_TABLE, SubTabs } from "./common";
-import { formatDay, useLoad, useSystemText } from "./hooks";
+import { formatDay, useLoad, useServerWord, useSystemText } from "./hooks";
 import {
   useSystemApi,
   type ReportDetail,
@@ -35,12 +35,18 @@ const Verdict = ({ report }: { report: ReportSummary }) => {
   );
 };
 
-const Result = ({ value }: { value: string }) => (
-  <Badge variant={value === "pass" ? "ok" : "error"}>{value}</Badge>
-);
+const Result = ({ value }: { value: string }) => {
+  const word = useServerWord();
+  return (
+    <Badge variant={value === "pass" ? "ok" : "error"}>
+      {word("result", value)}
+    </Badge>
+  );
+};
 
 const Detail = ({ report }: { report: ReportDetail }) => {
   const t = useSystemText();
+  const word = useServerWord();
   return (
     <div className="flex min-w-0 flex-col gap-3">
       <h3 className="text-base font-semibold">
@@ -77,7 +83,7 @@ const Detail = ({ report }: { report: ReportDetail }) => {
                   <Result value={r.dkim} />
                 </TableCell>
                 <TableCell data-label={t("reports.decision", "Decision")}>
-                  {r.disposition}
+                  {word("disposition", r.disposition)}
                 </TableCell>
               </TableRow>
             ))}

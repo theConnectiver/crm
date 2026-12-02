@@ -246,22 +246,28 @@ describe("settings page", () => {
     const screen = await renderPage(memoryApi());
     await open("Auto-reply");
 
+    // The panel loads its data after the tab opens: wait for the field to be
+    // on screen before taking the element, never read it right after the click.
     const subject = screen.getByRole("textbox", { name: "Subject" });
+    await expect.element(subject).toBeVisible();
     const box = (el: Element) =>
       el.closest<HTMLElement>('[data-slot="input-group"]')!;
+    await expect.element(subject).toBeVisible();
     const subjectEl = subject.element() as HTMLElement;
     subjectEl.focus();
-    expect(getComputedStyle(box(subjectEl)).outlineWidth).toBe("2px");
+    await expect
+      .poll(() => getComputedStyle(box(subjectEl)).outlineWidth)
+      .toBe("2px");
     expect(noOutline(subjectEl)).toBe(true);
 
     await open("Rules");
     await page.getByRole("button", { name: "New rule" }).click();
-    const list = (await screen
-      .getByRole("combobox", { name: /^Field/ })
-      .element()) as HTMLElement;
+    const field = screen.getByRole("combobox", { name: /^Field/ });
+    await expect.element(field).toBeVisible();
+    const list = field.element() as HTMLElement;
     list.focus();
     const wrapper = list.closest<HTMLElement>('[data-slot="field-box"]')!;
-    expect(getComputedStyle(wrapper).outlineWidth).toBe("2px");
+    await expect.poll(() => getComputedStyle(wrapper).outlineWidth).toBe("2px");
     expect(noOutline(list)).toBe(true);
   });
 

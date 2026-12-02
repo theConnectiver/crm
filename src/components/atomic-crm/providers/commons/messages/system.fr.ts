@@ -78,6 +78,21 @@ export default {
         min_spam: "Pourriels requis avant l’entraînement",
         samples: "Échantillons d’entraînement conservés : %{count}",
       },
+      words: {
+        level: {
+          error: "Erreur",
+          warn: "Avertissement",
+          info: "Information",
+          debug: "Débogage",
+          trace: "Trace",
+        },
+        result: { pass: "Réussi", fail: "Échec" },
+        disposition: {
+          none: "Aucune",
+          quarantine: "Quarantaine",
+          reject: "Rejet",
+        },
+      },
       logs: {
         level: "Niveau",
         all: "Tous",

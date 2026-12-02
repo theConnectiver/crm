@@ -14,7 +14,7 @@ import { useConfigurationContext } from "../root/ConfigurationContext";
 const formClass = [
   "flex flex-col gap-4",
   "[&_[data-slot=form-item]]:rounded-md [&_[data-slot=form-item]]:focus-within:outline-2 [&_[data-slot=form-item]]:focus-within:outline-offset-4 [&_[data-slot=form-item]]:focus-within:outline-ring",
-  "[&_input]:outline-0! [&_textarea]:outline-0! [&_[data-slot=select-trigger]]:outline-0! [&_button[data-slot=popover-trigger]]:outline-0!",
+  "[&_[data-slot=input-field]]:focus-within:outline-0! [&_input]:outline-0! [&_textarea]:outline-0! [&_[data-slot=select-trigger]]:outline-0! [&_button[data-slot=popover-trigger]]:outline-0!",
   "max-[759px]:[&_[data-slot=select-trigger]]:h-11! max-[759px]:[&_input:not([type=hidden])]:h-11! max-[759px]:[&_button[data-slot=popover-trigger]]:h-11!",
 ].join(" ");
 

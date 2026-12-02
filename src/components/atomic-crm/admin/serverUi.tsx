@@ -34,7 +34,7 @@ export const SelectField = ({
   <InputGroup className={className}>
     <select
       data-slot="input-group-control"
-      className="h-full w-full min-w-0 border-0 bg-transparent px-3 text-sm outline-none focus-visible:outline-none shadow-none"
+      className="h-10 max-md:h-11 w-full min-w-0 border-0 bg-transparent px-3 text-sm outline-none focus-visible:outline-none shadow-none"
       {...props}
     />
   </InputGroup>
