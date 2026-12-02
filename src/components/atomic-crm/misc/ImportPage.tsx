@@ -32,7 +32,11 @@ export const ImportPage = () => {
     <div className="max-w-2xl mx-auto mt-8">
       <Card>
         <CardHeader>
-          <CardTitle>{translate("crm.import.title")}</CardTitle>
+          <CardTitle>
+            <h1 className="text-base font-medium leading-normal">
+              {translate("crm.import.title")}
+            </h1>
+          </CardTitle>
         </CardHeader>
         <CardContent>
           {importState.status === "idle" ? (
@@ -76,7 +80,7 @@ const ImportFromJsonIdle = ({
       <p className="text-sm">
         {translate("crm.import.idle.description_2")}{" "}
         <a
-          className="underline"
+          className="underline max-md:inline-flex max-md:min-h-11 max-md:items-center"
           download="import-sample.json"
           href={sampleFile}
         >

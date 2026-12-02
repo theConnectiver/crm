@@ -150,7 +150,7 @@ export const ListPane = ({
             aria-label={translate("crm.mail.list.sort")}
             value={sortKey}
             onChange={(event) => onSort(event.target.value as SortKey)}
-            className="min-h-8 rounded-md bg-transparent px-1 text-xs outline-none focus-visible:underline max-md:min-h-11"
+            className="min-h-8 min-w-0 rounded-md bg-transparent px-1 text-xs outline-none focus-visible:underline max-md:min-h-11"
           >
             {SORT_KEYS.map((key) => (
               <option key={key} value={key}>

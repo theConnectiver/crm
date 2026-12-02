@@ -44,6 +44,25 @@ describe("Misc screens", () => {
     for (const pattern of ENGLISH) expect(text).not.toMatch(pattern);
   });
 
+  it("titles the import page with a level-1 heading", async () => {
+    await render(
+      <StoryWrapper>
+        <I18nContextProvider value={i18nProvider}>
+          <ImportPage />
+        </I18nContextProvider>
+      </StoryWrapper>,
+    );
+
+    await expect
+      .element(
+        page.getByRole("heading", {
+          level: 1,
+          name: "Importer depuis un fichier JSON",
+        }),
+      )
+      .toBeVisible();
+  });
+
   it("carries the focus outline of the file drop zone on its container, not on the input", async () => {
     await render(
       <StoryWrapper>
