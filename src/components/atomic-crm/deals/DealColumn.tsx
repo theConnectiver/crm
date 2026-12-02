@@ -22,9 +22,10 @@ export const DealColumn = ({
   const totalAmount = deals.reduce((sum, deal) => sum + (deal.amount ?? 0), 0);
   return (
     <section aria-label={stage.label} className="min-w-0">
-      <header className="flex items-baseline justify-between gap-2 border-b border-border pb-2">
-        <h2 className="truncate text-sm font-semibold">
+      <header className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 border-b border-border pb-2">
+        <h2 className="min-w-0 text-sm font-semibold break-words">
           {stage.label}
+          <span className="sr-only">, </span>
           <span className="ml-2 font-normal text-muted-foreground">
             {deals.length}
           </span>
