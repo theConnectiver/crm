@@ -2,7 +2,7 @@ import { SaveIcon } from "lucide-react";
 import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import { useTranslate } from "ra-core";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { InputControl } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 
@@ -66,7 +66,7 @@ export function TagForm({
           </Label>
           {/* One surface: the wrapper carries the border and the focus outline. */}
           <div className={fieldContainerClass}>
-            <Input
+            <InputControl
               id="tag-name"
               autoFocus
               value={newTagName}
