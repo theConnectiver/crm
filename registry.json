@@ -980,6 +980,10 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/layout/useDocumentTitle.ts",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/layout/primaryAction.ts",
           "type": "registry:component"
         },
