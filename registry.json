@@ -540,6 +540,14 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/providers/commons/messages/deals.fr.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/providers/commons/messages/deals.en.ts",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/providers/commons/messages/crm-contacts.fr.ts",
           "type": "registry:component"
         },
@@ -1004,6 +1012,10 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/deals/useDealPipeline.ts",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/deals/stages.ts",
           "type": "registry:component"
         },
@@ -1016,11 +1028,15 @@
           "type": "registry:component"
         },
         {
-          "path": "src/components/atomic-crm/deals/OnlyMineInput.tsx",
+          "path": "src/components/atomic-crm/deals/dealDialog.ts",
           "type": "registry:component"
         },
         {
           "path": "src/components/atomic-crm/deals/DealShow.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/deals/DealListFilter.tsx",
           "type": "registry:component"
         },
         {
@@ -1033,6 +1049,14 @@
         },
         {
           "path": "src/components/atomic-crm/deals/DealInputs.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/deals/DealFormToolbar.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/deals/DealFields.tsx",
           "type": "registry:component"
         },
         {

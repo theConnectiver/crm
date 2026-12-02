@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
-import { useLocale, useTranslate } from "ra-core";
+import { useGetIdentity, useLocale, useTranslate } from "ra-core";
 import { useEffect, useId, useMemo, useState } from "react";
 import { Link } from "react-router";
 import { Button } from "@/components/ui/button";
@@ -63,7 +63,7 @@ type Loaded =
   | { state: "ready"; calendars: CalendarInfo[]; events: CalendarEvent[] };
 
 const tab =
-  "h-11 border-b-2 border-transparent px-3 text-sm font-medium text-muted-foreground outline-0 hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring aria-pressed:border-foreground aria-pressed:font-semibold aria-pressed:text-foreground max-[759px]:px-2";
+  "h-11 border-b-2 border-transparent px-3 text-sm font-medium text-muted-foreground outline-0 hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring aria-pressed:border-foreground aria-pressed:font-semibold aria-pressed:text-foreground max-[759px]:min-w-11 max-[759px]:px-2";
 
 /**
  * Agenda of one account: "Mes agendas" and the pending invitations on the
@@ -81,7 +81,8 @@ export const CalendarModule = ({ initialDay }: { initialDay?: string }) => {
     () => initialDay ?? dayKey(fieldsIn(Date.now(), browserZone())),
   );
   const [accounts, setAccounts] = useState<CalendarAccount[] | null>(null);
-  const [accountId, setAccountId] = useState<string | null>(null);
+  const { identity, isPending: identityPending } = useGetIdentity();
+  const [chosenAccount, setChosenAccount] = useState<string | null>(null);
   const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set());
   const [loaded, setLoaded] = useState<Loaded>({ state: "loading" });
   const [version, setVersion] = useState(0);
@@ -103,13 +104,23 @@ export const CalendarModule = ({ initialDay }: { initialDay?: string }) => {
       .then((list) => {
         if (!live) return;
         setAccounts(list);
-        setAccountId((current) => current ?? list[0]?.accountId ?? null);
       })
       .catch(() => live && setLoaded({ state: "error" }));
     return () => {
       live = false;
     };
   }, [api]);
+
+  // The server lists every account to the super-admin, by e-mail: the account
+  // opened first is the signed-in user's own (the identity id is the e-mail),
+  // else the first one listed.
+  const ownEmail = String(identity?.id ?? "").toLowerCase();
+  const defaultAccount =
+    accounts && !identityPending
+      ? (accounts.find((a) => a.email.toLowerCase() === ownEmail) ??
+        accounts[0])
+      : undefined;
+  const accountId = chosenAccount ?? defaultAccount?.accountId ?? null;
 
   useEffect(() => {
     if (!accountId) return;
@@ -235,7 +246,7 @@ export const CalendarModule = ({ initialDay }: { initialDay?: string }) => {
             <select
               id={accountLabel}
               value={accountId ?? ""}
-              onChange={(event) => setAccountId(event.target.value)}
+              onChange={(event) => setChosenAccount(event.target.value)}
               className={select}
             >
               {accounts.map((account) => (
@@ -291,7 +302,7 @@ export const CalendarModule = ({ initialDay }: { initialDay?: string }) => {
           {translate("crm.calendar.sync_note")}{" "}
           <Link
             to="/devices"
-            className="text-link underline-offset-2 hover:underline"
+            className="text-link underline-offset-2 hover:underline max-[759px]:inline-flex max-[759px]:min-h-11 max-[759px]:items-center"
           >
             {translate("crm.calendar.sync_link")}
           </Link>

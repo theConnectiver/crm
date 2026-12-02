@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import {
   account,
   actors,
@@ -28,6 +28,17 @@ test.beforeEach(async ({ context }) => {
   await context.setExtraHTTPHeaders({ "x-forwarded-for": freshAddress() });
 });
 
+// Waits for the login response itself, so the next navigation never races the sign-in.
+async function signInAndWait(page: Page, who: typeof B): Promise<void> {
+  const login = page.waitForResponse(
+    (response) =>
+      response.request().method() === "POST" &&
+      new URL(response.url()).pathname === "/api/auth/login",
+  );
+  await signInThroughPage(page, who, password);
+  expect((await login).status()).toBe(200);
+}
+
 async function seedInvitation(title: string): Promise<string> {
   const answer = await fetch(`${fixtureUrl}/__fixture/seed-event`, {
     method: "POST",
@@ -56,7 +67,7 @@ async function seedInvitation(title: string): Promise<string> {
 test("the calendars have readable names and the time zone list is short and French", async ({
   page,
 }) => {
-  await signInThroughPage(page, B, password);
+  await signInAndWait(page, B);
   await page.goto("/#/calendar");
 
   const mine = page.getByRole("group", { name: "Mes agendas" });
@@ -75,7 +86,7 @@ test("an invited account answers from the page and the answer is stored", async 
   const title = unique("Revue");
   const eventId = await seedInvitation(title);
 
-  await signInThroughPage(page, B, password);
+  await signInAndWait(page, B);
   await page.goto("/#/calendar");
   const pending = page.getByRole("region", { name: "Invitations en attente" });
   await expect(pending.getByText(title)).toBeVisible();
