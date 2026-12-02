@@ -441,7 +441,11 @@ for (const width of [390, 360]) {
       const label = (await day.getAttribute("aria-label")) ?? "";
       const date = /(\d{1,2} \S+ \d{4})/.exec(label)![1]!;
       await day.tap();
-      await expect(page.getByRole("heading", { level: 1 })).toContainText(date);
+      // The period title is the aria-live level-2 heading; the level-1 heading
+      // is the sr-only "Agenda" landmark label and carries no date.
+      await expect(
+        page.getByRole("heading", { level: 2, name: date }),
+      ).toBeVisible();
       await noSideScroll(page);
     });
 
