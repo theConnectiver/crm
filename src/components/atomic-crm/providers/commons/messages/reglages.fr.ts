@@ -105,7 +105,7 @@ export default {
         light: "Clair",
         dark: "Sombre",
         system: "Système",
-        note: "Le choix est gardé dans ce navigateur et s'applique à tous les écrans.",
+        note: "Ce navigateur retient votre choix et l'applique à tous les écrans.",
       },
       sessions: {
         none: "Aucune session.",

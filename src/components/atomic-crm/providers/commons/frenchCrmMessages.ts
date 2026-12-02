@@ -24,7 +24,7 @@ export const frenchCrmMessages = {
         country: "Pays",
         description: "Description",
         context_links: "URLs de contexte",
-        sales_id: "Responsable de compte",
+        sales_id: "Responsable",
       },
       empty: {
         description: "Il semble que la liste de vos entreprises soit vide.",
@@ -46,8 +46,8 @@ export const frenchCrmMessages = {
         show: "Afficher l'entreprise",
       },
       added_on: "Ajoutée le %{date}",
-      followed_by: "Suivie par %{name}",
-      followed_by_you: "Suivie par vous",
+      followed_by: "Responsable : %{name}",
+      followed_by_you: "Responsable : vous",
       no_contacts: "Aucun contact",
       nb_contacts: "%{smart_count} contact |||| %{smart_count} contacts",
       nb_deals: "%{smart_count} affaire |||| %{smart_count} affaires",
@@ -88,7 +88,7 @@ export const frenchCrmMessages = {
         linkedin_url: "URL LinkedIn",
         background: "Informations de contexte",
         has_newsletter: "Abonné à la newsletter",
-        sales_id: "Responsable de compte",
+        sales_id: "Responsable",
       },
       action: {
         add: "Ajouter un contact",
@@ -106,8 +106,8 @@ export const frenchCrmMessages = {
       background: {
         last_activity_on: "Dernière activité le %{date}",
         added_on: "Ajouté le %{date}",
-        followed_by: "Suivi par %{name}",
-        followed_by_you: "Suivi par vous",
+        followed_by: "Responsable : %{name}",
+        followed_by_you: "Responsable : vous",
         status_none: "Aucun",
       },
       position_at: "%{title} chez",
@@ -156,36 +156,30 @@ export const frenchCrmMessages = {
       merge: {
         action: "Fusionner avec un autre contact",
         confirm: "Fusionner les contacts",
-        current_contact: "Contact actuel (sera supprimé)",
+        current_contact: "Contact actuel (à supprimer)",
         description: "Fusionnez ce contact avec un autre.",
         error: "Échec de la fusion des contacts",
         merging: "Fusion...",
         no_additional_data: "Aucune donnée supplémentaire à fusionner",
         select_target: "Veuillez sélectionner un contact avec lequel fusionner",
         success: "Contacts fusionnés avec succès",
-        target_contact: "Contact cible (sera conservé)",
+        target_contact: "Contact cible (à conserver)",
         title: "Fusionner les contacts",
         warning_description:
-          "Toutes les données seront transférées au deuxième contact. Cette action ne peut pas être annulée.",
+          "Toutes les données passent au deuxième contact. Vous ne pourrez pas annuler cette action.",
         warning_title: "Avertissement : opération destructrice",
-        what_will_be_merged: "Ce qui sera fusionné :",
+        what_will_be_merged: "Données à fusionner :",
       },
       filters: {
         before_last_month: "Avant le mois dernier",
         before_this_month: "Avant ce mois-ci",
         before_this_week: "Avant cette semaine",
-        managed_by_me: "Géré par moi",
+        managed_by_me: "Mes enregistrements",
         search: "Rechercher nom, entreprise...",
         this_week: "Cette semaine",
         today: "Aujourd'hui",
         tags: "Étiquettes",
         tasks: "Tâches",
-      },
-      hot: {
-        empty_change_status:
-          'Changez le statut d\'un contact en ajoutant une note à ce contact et en cliquant sur "afficher les options".',
-        empty_hint: 'Les contacts avec un statut "chaud" apparaîtront ici.',
-        title: "Contacts chauds",
       },
     },
     deals: {
@@ -208,9 +202,6 @@ export const frenchCrmMessages = {
       },
       field_categories: {
         misc: "Divers",
-      },
-      filters: {
-        only_mine: "Seulement les affaires que je gère",
       },
       archived: {
         action: "Archiver",
@@ -504,11 +495,11 @@ export const frenchCrmMessages = {
       save_error: "Impossible d'enregistrer le contact",
     },
     ownership: {
-      owner: "Propriétaire",
+      owner: "Responsable",
       organization: "Organisation",
       drafts: "Brouillons (sans organisation)",
       draft: "Brouillon, sans organisation",
-      owned_by: "Propriétaire : %{owner}",
+      owned_by: "Responsable : %{owner}",
       create_item: "Créer l'organisation %{item}",
       create_label: "Saisissez le nom de l'organisation",
       create_error: "Impossible de créer l'organisation",
@@ -581,7 +572,6 @@ export const frenchCrmMessages = {
       recovery_email_sent:
         "Si vous êtes un utilisateur enregistré, vous devriez recevoir prochainement un e-mail de récupération de mot de passe.",
       sign_in_failed: "Échec de la connexion.",
-      sign_in_google_workspace: "Connectez-vous avec Google Workplace",
       signup: {
         create_account: "Créer un compte",
         create_first_user:
@@ -589,10 +579,9 @@ export const frenchCrmMessages = {
         creating: "Création...",
         initial_user_created: "Utilisateur initial créé avec succès",
       },
-      welcome_title: "Bienvenue sur COSMO CRM",
     },
     common: {
-      account_manager: "Responsable de compte",
+      account_manager: "Responsable",
       activity: "Activité",
       added: "ajoutée",
       details: "Détails",
@@ -647,8 +636,7 @@ export const frenchCrmMessages = {
       remaining_time: "Temps restant estimé :",
       resource: "Ressource",
       sample_download: "Télécharger un exemple CSV",
-      sample_hint:
-        "Voici un exemple de fichier CSV que vous pouvez utiliser comme modèle",
+      sample_hint: "Un fichier CSV d'exemple montre les colonnes attendues.",
       start: "Démarrer l'import",
       stop: "Arrêter l'importation",
       stopped:
@@ -702,12 +690,12 @@ export const frenchCrmMessages = {
           "Les données doivent se trouver dans un fichier JSON correspondant à l'exemple suivant :",
       },
       status: {
-        all_success: "Tous les enregistrements ont été importés avec succès.",
+        all_success: "Nous avons importé tous les enregistrements.",
         complete: "Importation terminée.",
         failed: "Échoué",
         imported: "Importé",
         in_progress: "Import en cours, veuillez ne pas quitter cette page.",
-        some_failed: "Certains enregistrements n'ont pas été importés.",
+        some_failed: "Nous n'avons pas pu importer certains enregistrements.",
         table_caption: "Statut d'importation",
       },
       title: "Importer depuis JSON",
@@ -738,7 +726,6 @@ export const frenchCrmMessages = {
         types: "Types",
       },
       preferences: "Préférences",
-      title: "Paramètres",
       app_title: "Titre de l'application",
       sections: {
         branding: "Image de marque",
@@ -766,21 +753,15 @@ export const frenchCrmMessages = {
     },
     profile: {
       add_secondary_email: "Ajouter un e-mail",
-      email_taken: "%{email} est déjà utilisée par un autre utilisateur",
+      email_taken: "Un autre utilisateur utilise déjà %{email}",
       no_secondary_emails: "Aucun",
       secondary_email_invalid: "%{email} n'est pas une adresse e-mail valide",
       secondary_email_is_primary: "%{email} est déjà votre adresse principale",
-      secondary_email_taken:
-        "%{email} est déjà utilisée par un autre utilisateur",
+      secondary_email_taken: "Un autre utilisateur utilise déjà %{email}",
       too_many_secondary_emails:
         "Vous ne pouvez pas ajouter plus de 10 adresses e-mail secondaires",
       secondary_emails_help:
         "Autres adresses depuis lesquelles vous envoyez des e-mails. Laissez-en une vide pour la supprimer.",
-      inbound: {
-        description:
-          "Vous pouvez commencer à envoyer des e-mails vers l'adresse de réception de votre serveur, par exemple en l'ajoutant au champ %{field}. COSMO CRM traitera les e-mails et ajoutera des notes aux contacts correspondants.",
-        title: "E-mail entrant",
-      },
       mcp: {
         title: "Serveur MCP",
         description:
@@ -790,10 +771,10 @@ export const frenchCrmMessages = {
         change: "Changer le mot de passe",
       },
       password_reset_sent:
-        "Un e-mail de réinitialisation du mot de passe a été envoyé à votre adresse e-mail",
+        "Nous avons envoyé un e-mail de réinitialisation du mot de passe à votre adresse.",
       record_not_found: "Enregistrement introuvable",
       title: "Profil",
-      updated: "Votre profil a été mis à jour",
+      updated: "Profil mis à jour",
       update_error: "Une erreur s'est produite. Veuillez réessayer",
     },
     ics_feed: {

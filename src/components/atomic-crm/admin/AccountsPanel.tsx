@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { useAdminApi } from "./adminApi";
 import { useAccountsApi, type AdminAccount } from "./accountsApi";
 import { formatBytes } from "./serverFormat";
-import { TextField, SelectField } from "./serverUi";
+import { ErrorLine, TextField, SelectField } from "./serverUi";
 
 /** Same minimum as the server (access-control review). */
 const MIN_PASSWORD = 15;
@@ -22,8 +22,6 @@ const PasswordHint = ({ value }: { value: string }) => {
   ) : null;
 };
 
-const messageOf = (error: unknown) =>
-  error instanceof Error ? error.message : String(error);
 const KEY = ["admin", "accounts"];
 const GB = 1024 ** 3;
 
@@ -148,11 +146,7 @@ const AccountRow = ({ account }: { account: AdminAccount }) => {
           </Button>
         </div>
       </div>
-      {error ? (
-        <p role="alert" className="text-sm text-destructive">
-          {messageOf(error)}
-        </p>
-      ) : null}
+      <ErrorLine error={error} />
       {settingPassword ? (
         <form
           className="flex flex-wrap items-end gap-2 pt-2"
@@ -250,11 +244,7 @@ export const AccountsPanel = () => {
           </Button>
         ) : null}
       </div>
-      {error ? (
-        <p role="alert" className="text-sm text-destructive">
-          {messageOf(error)}
-        </p>
-      ) : null}
+      <ErrorLine error={error} />
       {accounts.data?.length === 0 ? (
         <p className="text-sm text-muted-foreground">
           {translate("crm.admin.accounts.empty")}

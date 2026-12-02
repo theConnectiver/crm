@@ -177,12 +177,6 @@ export const englishCrmMessages = {
         tags: "Tags",
         tasks: "Tasks",
       },
-      hot: {
-        empty_change_status:
-          'Change the status of a contact by adding a note to that contact and clicking on "show options".',
-        empty_hint: 'Contacts with a "hot" status will appear here.',
-        title: "Hot Contacts",
-      },
     },
     deals: {
       name: "Deal |||| Deals",
@@ -204,9 +198,6 @@ export const englishCrmMessages = {
       },
       field_categories: {
         misc: "Misc",
-      },
-      filters: {
-        only_mine: "Only deals I manage",
       },
       archived: {
         action: "Archive",
@@ -575,7 +566,6 @@ export const englishCrmMessages = {
       recovery_email_sent:
         "If you're a registered user, you should receive a password recovery email shortly.",
       sign_in_failed: "Failed to log in.",
-      sign_in_google_workspace: "Sign in with Google Workplace",
       signup: {
         create_account: "Create account",
         create_first_user:
@@ -583,7 +573,6 @@ export const englishCrmMessages = {
         creating: "Creating...",
         initial_user_created: "Initial user successfully created",
       },
-      welcome_title: "Welcome to COSMO CRM",
     },
     common: {
       account_manager: "Account manager",
@@ -728,7 +717,6 @@ export const englishCrmMessages = {
         types: "Types",
       },
       preferences: "Preferences",
-      title: "Settings",
       app_title: "App Title",
       sections: {
         branding: "Branding",
@@ -765,11 +753,6 @@ export const englishCrmMessages = {
         "You cannot add more than 10 secondary email addresses",
       secondary_emails_help:
         "Other addresses you send emails from. Leave one empty to remove it.",
-      inbound: {
-        description:
-          "You can start sending emails to your server's inbound email address, e.g. by adding it to the %{field} field. COSMO CRM will process the emails and add notes to the corresponding contacts.",
-        title: "Inbound email",
-      },
       mcp: {
         title: "MCP Server",
         description:

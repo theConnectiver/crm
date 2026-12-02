@@ -1,5 +1,7 @@
 import { HttpError } from "ra-core";
 
+import { errorKeyForStatus } from "../commons/errors";
+
 export type FetchLike = typeof fetch;
 
 export type HttpClient = {
@@ -59,8 +61,12 @@ export const createHttpClient = ({
       }
     }
     if (!response.ok) {
+      // The message is a catalogue key a toast translates: a server failure
+      // never shows its raw text ("Internal Server Error"). A 4xx keeps the
+      // server's own sentence, which callers read to tell causes apart.
+      const key = errorKeyForStatus(response.status);
       throw new HttpError(
-        messageOf(body, response.statusText || `HTTP ${response.status}`),
+        response.status >= 500 ? key : messageOf(body, key),
         response.status,
         body,
       );
