@@ -409,6 +409,22 @@ for (const width of [390, 360]) {
       ).toBeVisible();
       await page.waitForLoadState("networkidle");
       await noSideScroll(page);
+      // Add a recipient when the reply did not prefill one, then send.
+      const to = page.getByRole("combobox", { name: "À" });
+      if (
+        (await page.getByRole("button", { name: /^Retirer/ }).count()) === 0
+      ) {
+        await to.fill("reply-target@example.test");
+        await page.keyboard.press("Enter");
+      }
+      const sent = page.waitForResponse(
+        (r) =>
+          /\/api\/mail\/accounts\/[^/]+\/send$/.test(r.url()) &&
+          r.request().method() === "POST",
+      );
+      await page.getByRole("button", { name: "Envoyer", exact: true }).click();
+      expect((await sent).status()).toBe(200);
+      await expect(page.getByText("Message envoyé.")).toBeAttached();
     });
 
     await test.step("calendar: open a day", async () => {
