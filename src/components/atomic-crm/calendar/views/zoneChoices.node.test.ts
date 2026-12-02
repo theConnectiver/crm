@@ -40,4 +40,11 @@ describe("time zone choices", () => {
       "Nowhere/Land",
     );
   });
+
+  it("names the places in French when the language is French", () => {
+    expect(zoneLabel("Europe/London", "fr")).toMatch(/^Londres \(UTC/);
+    expect(zoneLabel("Africa/Cairo", "fr")).toMatch(/^Le Caire \(UTC/);
+    expect(zoneLabel("Asia/Dubai", "fr")).toMatch(/^Dubaï \(UTC/);
+    expect(zoneLabel("Europe/London", "en")).toMatch(/^London \(UTC/);
+  });
 });

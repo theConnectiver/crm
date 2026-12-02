@@ -375,3 +375,46 @@ Nom affiché COSMO CRM (capitales), logo Cosmo (CosmoGo avatar mark; favicon and
 Amendement 2026-12-02 (décision du propriétaire) : actions en boutons icône avec infobulle, 1 action = 1 icône unique.
 
 Parcel UX-IconActions-1 converts the text buttons of Courrier, Agenda, the top bar, the account menu and Home to icon buttons (registry `misc/actionIcons.ts`, component `IconAction`, tooltip and accessible name). Contacts, companies, deals, tasks, settings, administration and system are converted in a second parcel, once their current lots are merged. See PRD 13.2, E21.
+
+## Amendment 2026-12-02 (night): batch L24, finish the open work
+
+Source: handoff of 2026-12-02. Three branches were pushed unfinished and unverified (`claude/fin-agenda` 9dc9e66, `claude/fin-flaky` 5a926a3, `claude/fin-mail-fr` 799ea7f) and one server bug was found. Batch L24 finishes them; each parcel continues from its branch head and opens one PR to `dev`. No dependency inside the batch. Batch L21 stays postponed until 2026-12-07 04:00 UTC.
+
+### Domain 24. Finish the open work (batch L24)
+
+| ID | Objective | Files | Acceptance test | Deps | Batch | Quota class |
+|---|---|---|---|---|---|---|
+| FIN-Agenda | Finish the Agenda text and layout pass started on `claude/fin-agenda`: editor strings in the i18n catalogue, one term "événement", time zones in French, a single h1 "Agenda", month-view day button named "Ouvrir <date>, N événements" with "+N" beyond 4 dots, phone breakpoint 760 px replaced by 768 px | the 18 files of the branch (calendar module, `providers/commons/messages/calendar.fr.ts`, `MailModulePage`, `TaskFormContent`, `SessionsPanel`, `clear-input-button`) and their tests | UA; unit tests assert each string and the "+N" rule; one h1 per Agenda page; no `760` breakpoint left in `src/`; Playwright screenshots at 360 and 390 px of month, week and editor show no overflow | none | L24 | M |
+| FIN-Flaky | Remove the causes of the intermittent tests, never by weakening a test: `NoteInputs` (frozen clock, started), e2e h1 "Contacts", `20-acceptance-mobile` "contact: delete" (slow DELETE), vitest `AdministrationPage` "adds a domain" under load, `ReglagesPage` "focus outline", `08-agenda` guest 429 | the six tests and the code under them | Each of the six passes 10 runs in a row (logged); no test removed, skipped or loosened; root cause named per test in the PR body | none | L24 | M |
+| FIN-MailFr | French subjects and templates of the auth e-mails, started on `claude/fin-mail-fr`: `supabase/config.toml`, `supabase/config.e2e.toml`, test `scripts/mail-templates-fr.test.ts`; check every e-mail the `server/` sends is French too | the branch files, `server/src/**` mail senders if any English text remains | Test asserts French subjects and bodies; a grep of `server/src` mail senders finds no English user-facing text; typecheck and tests green | none | L24 | S |
+| SV-CalReply `[SEC]` | `POST /api/calendar/accounts/:accountId/events/:eventId/reply` finds the reply address through `listMailAccounts` (as #120), not the `users` table, so a mailbox without a `users` row can answer an invitation | `server/src/calendar/routes.ts`, its test | Test: reply from a mailbox with no `users` row succeeds; reply on another user's account stays 403 under `applyPolicy`; existing reply tests unchanged | none | L24 | S |
+
+### Next (framing only, no parcel yet)
+
+1. P0 Web Push notifications (VAPID, one subscription per device; new mail, invitation, event reminder, overdue task): new outbound traffic to the Apple, Google and Mozilla push services; waits for the owner's approval.
+2. Proof that an external invitation reaches Stalwart (OP8).
+3. D32 Courrier labels and masked addresses (probe M0, then E1, E2, A1, A2).
+4. "High-end" gap analysis against Google Calendar, Fastmail, Superhuman, Attio, HubSpot and Pipedrive, with no keyboard shortcuts and drag and drop first; it becomes a PRD and plan amendment frozen in its own docs PR.
+
+## Amendment 2026-12-02 (night): Web Push notifications, batches L25 to L31
+
+Source: `docs/PRD.md` section 14 (owner approval of 2026-12-02 for push service traffic). Batches L25 to L31 run after L24; they may run before the postponed L21 because they share no files with it.
+
+### Domain 25. Web Push notifications
+
+| ID | Objective | Files | Acceptance test | Deps | Batch | Quota class |
+|---|---|---|---|---|---|---|
+| PUSH-ADR | ADR for `web-push` (exact pin, transitive review, `min-release-age` check); Stalwart 1.2.1 spike on `Email/changes` and `CalendarEvent/changes` | `adr/`, `docs/spikes/` | ADR merged; spike notes show the change calls working or a documented polling fallback | none | L25 | S |
+| PUSH-1 | Migration `0023_push.sql` (`push_subscriptions`, `push_prefs`, `push_cursors`, `push_sent`), config (VAPID env, feature off when unset), compose passthrough, OPERATIONS env rows | `server/migrations/0023_push.sql`, `server/src/config.ts`, `compose.yml`, `docs/OPERATIONS.md` | Migration test; config test: unset env disables the feature; private key never in `/api/*`, logs or `config.js` | none | L25 | S |
+| PUSH-2 `[SEC]` | Endpoint guard (suffix hosts `.push.apple.com`, `fcm.googleapis.com`, `.push.services.mozilla.com`, `.notify.windows.com`; https, 443, no IP literal), subscription routes, public key, prefs, rate limits, own rows only | `server/src/push/endpointGuard.ts`, `server/src/push/routes.ts`, `server/src/app.ts`, `server/src/openapi.ts` | N7 host cases; create and delete own only, another user's endpoint 404; duplicate endpoint upserts; limits give 429 | PUSH-ADR, PUSH-1 | L26 | M |
+| PUSH-6 | Service worker in injectManifest mode with push (always `showNotification`) and notificationclick (same-origin url only), precache rules kept | `src/sw.ts`, `vite.config.ts`, registration code | SW unit test with a fake `self`; foreign url ignored; build precache has no html | PUSH-ADR | L26 | M |
+| PUSH-3 `[SEC]` | Sender with `web-push`: encryption, TTL, urgency, topic, 404/410 prune, failure count, concurrency 4, timeout 10 s, no redirects, guard before every send, test route | `server/src/push/sender.ts`, `server/package.json`, lockfile | Fake push service: 201 updates `last_success_at`; 404 and 410 delete; 5 failures delete; payload decrypts with the subscription keys and has only the 4 fields; blocked host never called | PUSH-2 | L27 | M |
+| PUSH-4 | Scheduler (`sync.ts` pattern, injectable clock) and mail trigger (cursor per user, inbox only, coalescing, own sent skipped) | `server/src/push/scheduler.ts`, `server/src/push/triggers/mail.ts`, `server/src/mail/jmap/` | Fake JMAP: one push per new mail with sender and subject; burst gives one "N new messages"; restart does not resend; user without subscription not polled | PUSH-3 | L28 | M |
+| PUSH-5 | Calendar triggers (invitation, reminder at start minus 10 min) and overdue digest at 08:00 Europe/Paris, `push_sent` idempotency | `server/src/push/triggers/calendar.ts`, `server/src/push/triggers/tasks.ts` | Clock tests: reminder once per event and user; invitation only for an attendee; digest only own tasks, none if none overdue; disabled pref sends nothing | PUSH-3 | L28 | M |
+| PUSH-7 | Réglages > Notifications panel: per-device and per-trigger switches, iOS install hint, denied state, test button, icon buttons from `misc/actionIcons.ts`, French | `src/components/atomic-crm/settings/NotificationsPanel.tsx`, `ReglagesPage.tsx`, `settingsApi.ts`, `misc/actionIcons.ts` | UA; component tests for unsupported, iOS not installed, denied, off, on; permission asked only after a click | PUSH-2, PUSH-6 | L29 | M |
+| PUSH-E2E | Playwright with mocked `PushManager` and `Notification`, fake push service, two-user isolation | `e2e/push.spec.ts`, `e2e/multi-user/` | Subscribe, test push, unsubscribe; user B cannot delete user A's subscription; switches persist after reload | PUSH-4, PUSH-5, PUSH-7 | L30 | M |
+| OP-PUSH1 `[OP][SEC]` | Generate the VAPID key pair on the server host and store the private key only in the Dokploy environment (never in chat, repo or logs) | Dokploy | `/api/push/public-key` answers on prod after OP-PUSH2; `git grep` finds no private key | none | L25 | S |
+| OP-PUSH2 `[OP]` | Set the three VAPID variables on the Dokploy compose, redeploy, check the container reaches the push hosts on 443 | Dokploy compose | Public key route answers on prod; a test push reaches a real device | OP-PUSH1, PUSH-3 | L30 | S |
+| OP-PUSH3 `[OP]` | Recette on an installed iPhone (iOS 16.4+), Android and desktop | devices | Owner signs N1 to N4 on each platform; a tap opens the right page | OP-PUSH2, PUSH-E2E | L31 | M |
+
+No dependency inside a batch. Totals: 9 agent parcels (2 S, 7 M) and 3 operator parcels.

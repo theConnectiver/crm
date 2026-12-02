@@ -505,6 +505,29 @@ describe("calendar client: answering an invitation", () => {
     );
   });
 
+  it("answers for a Stalwart mailbox that has no CRM user row, looking its e-mail up in Stalwart", async () => {
+    ctx = await makeCalendarApp({
+      directory: [{ id: "acc-contact", email: "contact@example.test" }],
+    });
+    const { app, root, server } = ctx;
+    const id = server.seed("acc-contact", {
+      ...invited("Contact@example.test"),
+      calendarIds: { "acc-contact-cal": true },
+    });
+
+    const answered = await app.inject({
+      method: "POST",
+      url: `${base("acc-contact")}/events/${id}/reply`,
+      headers: root.headers,
+      payload: { status: "accepted" },
+    });
+
+    expect(answered.statusCode).toBe(200);
+    expect(answered.json().participants["p/1"].participationStatus).toBe(
+      "accepted",
+    );
+  });
+
   it("refuses an account that is not invited, a bad answer and another user's account", async () => {
     const { app, a, b, server } = await setup();
     const id = server.seed("acc-b", invited("someone@example.test"));

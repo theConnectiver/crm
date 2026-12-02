@@ -18,6 +18,27 @@ export default {
       answer_failed: "Votre réponse n'a pas pu être enregistrée.",
       sync_note: "Les agendas se synchronisent avec le téléphone par CalDAV.",
       sync_link: "Voir les réglages",
+      editor: {
+        title: "Titre",
+        start: "Début",
+        end: "Fin",
+        location: "Lieu",
+        invitees: "Invités",
+        invitees_help:
+          "Une adresse par ligne. Les invités du serveur reçoivent l'invitation de l'agenda ; pour une adresse extérieure, rien n'est envoyé par le CRM.",
+        answers: "Réponses",
+        cancelled: "Cet événement est annulé.",
+        save: "Enregistrer",
+        create: "Créer l'événement",
+        cancel_event: "Annuler l'événement",
+        save_failed: "L'enregistrement a échoué.",
+        errors: {
+          title_required: "Indiquez un titre.",
+          dates_required: "Indiquez le début et la fin.",
+          end_after_start: "La fin doit être après le début.",
+          invalid_address: "Adresse invalide : %{address}",
+        },
+      },
     },
   },
 };

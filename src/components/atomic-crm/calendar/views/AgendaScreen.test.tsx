@@ -1,6 +1,7 @@
 import { render } from "vitest-browser-react";
 import { page, userEvent } from "vitest/browser";
 import { vi } from "vitest";
+import { i18nProvider as frenchProvider } from "@/components/atomic-crm/providers/commons/i18nProvider";
 import { StoryWrapper } from "@/test/StoryWrapper";
 import {
   InvitationsApiContext,
@@ -35,11 +36,13 @@ const fakeApi = (events: CalendarEvent[]): CalendarApi => ({
 const Screen = ({
   events,
   answer = vi.fn(),
+  french = false,
 }: {
   events: CalendarEvent[];
   answer?: InvitationsApi["answer"];
+  french?: boolean;
 }) => (
-  <StoryWrapper>
+  <StoryWrapper {...(french ? { i18nProvider: frenchProvider } : {})}>
     <CalendarApiContext.Provider value={fakeApi(events)}>
       <InvitationsApiContext.Provider value={{ answer }}>
         <CalendarModule initialDay="2026-12-10" />
@@ -136,7 +139,7 @@ describe("Agenda: actions", () => {
     await expect
       .element(page.getByRole("dialog", { name: "New event" }))
       .toBeVisible();
-    await expect.element(page.getByLabelText("Titre")).toBeVisible();
+    await expect.element(page.getByLabelText("Title")).toBeVisible();
   });
 
   it("opens a day from its number", async () => {
@@ -158,7 +161,7 @@ describe("Agenda: one surface", () => {
   it("has no frame, shadow or nested background, and one outline at a time", async () => {
     const screen = await render(<Screen events={[]} />);
     await expect
-      .element(screen.getByRole("heading", { level: 1 }))
+      .element(screen.getByRole("heading", { level: 2, name: /20\d\d/ }))
       .toBeVisible();
 
     const root = screen.getByRole("complementary").element().parentElement!;
@@ -186,5 +189,77 @@ describe("Agenda: one surface", () => {
       // Buttons animate their outline: the previous one may still be fading.
       await expect.poll(() => outlined().length).toBeLessThanOrEqual(1);
     }
+  });
+});
+
+describe("Agenda: headings and day names", () => {
+  it("has one h1 'Agenda', first, and no skipped heading level", async () => {
+    await render(<Screen events={[invited("a", "accepted")]} french />);
+    await expect
+      .element(page.getByRole("heading", { level: 2, name: "décembre 2026" }))
+      .toBeVisible();
+
+    const headings = [
+      ...document.querySelectorAll<HTMLElement>("h1, h2, h3, h4, h5, h6"),
+    ].map((h) => Number(h.tagName[1]));
+    expect(headings.filter((level) => level === 1)).toHaveLength(1);
+    expect(headings[0]).toBe(1);
+    headings.forEach((level, i) => {
+      if (i > 0) expect(level - headings[i - 1]).toBeLessThanOrEqual(1);
+    });
+    await expect
+      .element(page.getByRole("heading", { level: 1, name: "Agenda" }))
+      .toBeInTheDocument();
+  });
+
+  it("names a day with its number of events, in the singular and the plural", async () => {
+    await render(
+      <Screen
+        events={[
+          invited("a", "accepted"),
+          { ...invited("b", "accepted"), start: "2026-12-11T09:00:00" },
+          { ...invited("c", "accepted"), start: "2026-12-11T10:00:00" },
+        ]}
+        french
+      />,
+    );
+
+    await expect
+      .element(
+        page.getByRole("button", {
+          name: "Ouvrir jeudi 10 décembre 2026, 1 événement",
+          exact: true,
+        }),
+      )
+      .toBeVisible();
+    await expect
+      .element(
+        page.getByRole("button", {
+          name: "Ouvrir vendredi 11 décembre 2026, 2 événements",
+          exact: true,
+        }),
+      )
+      .toBeVisible();
+    await expect
+      .element(
+        page.getByRole("button", { name: "Ouvrir samedi 12 décembre 2026" }),
+      )
+      .toBeVisible();
+  });
+
+  it("shows four dots at most and '+N' for the rest", async () => {
+    await render(
+      <Screen
+        events={Array.from({ length: 7 }, (_, i) => ({
+          ...invited(`e${i}`, "accepted"),
+          start: `2026-12-10T${String(8 + i).padStart(2, "0")}:00:00`,
+        }))}
+        french
+      />,
+    );
+
+    await expect
+      .element(page.getByText("+3", { exact: true }))
+      .toBeInTheDocument();
   });
 });
