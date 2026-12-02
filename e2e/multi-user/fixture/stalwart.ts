@@ -229,8 +229,11 @@ export async function startStalwartFixture(options: FixtureOptions) {
   function chooseBackend(
     req: http.IncomingMessage,
     body: Buffer,
-  ): keyof typeof origins | "contactsSession" | undefined {
+  ): keyof typeof origins | "contactsSession" | "wellKnown" | undefined {
     const path = (req.url ?? "").split("?")[0]!;
+    // The contacts client asks here first; the answer is a 404, so it falls back to /jmap/session.
+    if (req.method === "GET" && path === "/.well-known/jmap")
+      return "wellKnown";
     if (req.method === "POST" && path === "/api/auth") return "auth";
     if (path.startsWith("/dav/")) return "calendar";
     if (path.startsWith("/jmap/upload/") || path.startsWith("/jmap/download/"))
@@ -325,6 +328,11 @@ export async function startStalwartFixture(options: FixtureOptions) {
       };
       log.push(entry);
       if (!backend) {
+        res.writeHead(404).end();
+        return;
+      }
+      if (backend === "wellKnown") {
+        entry.backend = "contacts";
         res.writeHead(404).end();
         return;
       }

@@ -1,11 +1,5 @@
 import { expect, test } from "@playwright/test";
-import {
-  account,
-  actors,
-  fixtureGet,
-  freshAddress,
-  refreshSessions,
-} from "./support.ts";
+import { account, actors, fixtureGet, freshAddress } from "./support.ts";
 import { mainNav, signInThroughPage } from "./ui.ts";
 
 // Administration is the super-admin's alone: the page is hidden from the users
@@ -99,11 +93,6 @@ test("an API token cannot reach Administration or the session routes", async () 
   } finally {
     await people.root.delete(`/auth/tokens/${id}`);
   }
-});
-
-// The page signs people in again (one session per user): store fresh cookies after.
-test.afterAll(async () => {
-  await refreshSessions(["root", "a"]);
 });
 
 test("the super-admin sees the Administration entry and page", async ({

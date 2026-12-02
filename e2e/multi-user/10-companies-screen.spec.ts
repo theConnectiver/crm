@@ -1,11 +1,4 @@
-import {
-  expect,
-  test,
-  type BrowserContext,
-  type ConsoleMessage,
-  type Page,
-  type Response,
-} from "@playwright/test";
+import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import {
   account,
   actors,
@@ -158,7 +151,12 @@ const widths = [
 ];
 
 for (const size of widths) {
-  test(`the list fits the page and loads clean at ${size.width} px`, async () => {
+  // A phone keeps its queries in localStorage and shows them first after a
+  // reload, so each width opens its own context: no earlier list can be shown
+  // in place of the one the test has just made.
+  test(`the list fits the page and loads clean at ${size.width} px`, async ({
+    browser,
+  }) => {
     const longName = unique(
       "Boulangerie Dupont et Fils avec un nom d'entreprise particulièrement long pour tester la troncature",
     );
@@ -166,38 +164,46 @@ for (const size of widths) {
       (await people.root.post("/api/companies", { name: longName })).status,
     ).toBe(201);
 
+    const own = await browser.newContext({
+      viewport: size,
+      extraHTTPHeaders: { "x-forwarded-for": freshAddress() },
+    });
+    const [cookieName, ...cookieValue] = sessionCookies().root.split("=");
+    await own.addCookies([
+      {
+        name: cookieName,
+        value: cookieValue.join("="),
+        domain: new URL(baseUrl).hostname,
+        path: "/",
+        secure: true,
+        httpOnly: true,
+        sameSite: "Strict",
+      },
+    ]);
+    const view = await own.newPage();
     const problems: string[] = [];
-    const onConsole = (m: ConsoleMessage) =>
-      m.type() === "error" && problems.push(`console: ${m.text()}`);
-    const onPageError = (e: Error) => problems.push(`pageerror: ${e.message}`);
-    const onResponse = (r: Response) =>
-      r.status() >= 400 && problems.push(`${r.status()} ${r.url()}`);
-    page.on("console", onConsole);
-    page.on("pageerror", onPageError);
-    page.on("response", onResponse);
-    try {
-      await page.setViewportSize(size);
-      // The previous test may have left the page on this very address: a
-      // same-address goto only changes the hash, so reload to read the new row.
-      await page.goto("/#/companies");
-      await page.reload();
-      await expect(
-        page.getByRole("link", { name: longName }).first(),
-      ).toBeVisible();
-      await page.waitForLoadState("networkidle");
-      const overflow = await page.evaluate(
-        () =>
-          document.documentElement.scrollWidth -
-          document.documentElement.clientWidth,
-      );
-      expect(overflow).toBeLessThanOrEqual(0);
-      expect(problems).toEqual([]);
-    } finally {
-      page.off("console", onConsole);
-      page.off("pageerror", onPageError);
-      page.off("response", onResponse);
-      await page.setViewportSize(widths[0]);
-    }
+    view.on(
+      "console",
+      (m) => m.type() === "error" && problems.push(`console: ${m.text()}`),
+    );
+    view.on("pageerror", (e) => problems.push(`pageerror: ${e.message}`));
+    view.on(
+      "response",
+      (r) => r.status() >= 400 && problems.push(`${r.status()} ${r.url()}`),
+    );
+    await view.goto("/#/companies");
+    await expect(
+      view.getByRole("link", { name: longName }).first(),
+    ).toBeVisible();
+    await view.waitForLoadState("networkidle");
+    const overflow = await view.evaluate(
+      () =>
+        document.documentElement.scrollWidth -
+        document.documentElement.clientWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(0);
+    expect(problems).toEqual([]);
+    await own.close();
   });
 
   test(`a company is edited then deleted from its record at ${size.width} px`, async () => {
