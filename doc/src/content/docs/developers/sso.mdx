@@ -99,22 +99,3 @@ npx supabase sso add --type saml --project-ref <your-project> \
   --domains company.com
 ```
 
-### Enable Google Workspace SSO in Login Page
-
-Provide the `VITE_GOOGLE_WORKPLACE_DOMAIN` environment variable, for instance by adding it to your `.env` file:
-```sh title=".env"
-...
-VITE_GOOGLE_WORKPLACE_DOMAIN=company.com
-```
-
-You can optionally disable email/password authentication by providing the `VITE_DISABLE_EMAIL_PASSWORD_AUTHENTICATION` environment variable:
-```sh title=".env"
-...
-VITE_DISABLE_EMAIL_PASSWORD_AUTHENTICATION=true
-```
-
-The login page will now show a button to log in with Google Workspace SSO.
-
-![Login page with Google Workspace SSO](../../images/sso-google.png)
-
-When users click on this button, they will be redirected to the Google login page. After they log in, they will be redirected back to Atomic CRM and logged in automatically.
