@@ -4,6 +4,7 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
+import { ChevronDown } from "lucide-react";
 import { useGetIdentity, useTranslate } from "ra-core";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
@@ -155,6 +156,8 @@ export const MailModule = ({
   const [filters, setFilters] = useState<ListFilters>(NO_FILTERS);
   const [notice, setNotice] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
+  // On a phone the folders fold away behind one button so the list comes first.
+  const [foldersOpen, setFoldersOpen] = useState(false);
 
   const foldersQuery = useQuery({
     queryKey: ["mail", accountId, "folders"],
@@ -243,13 +246,14 @@ export const MailModule = ({
 
   const page = messages.data;
   const boxLabels = useMemo(
-    () => new Map(folders.map((f) => [f.id, folderLabel(f, translate)])),
+    () =>
+      new Map(folders.map((f) => [f.id, folderLabel(f, translate, folders)])),
     [folders, translate],
   );
   const title = q
     ? translate("crm.mail.list.results", { q })
     : folder
-      ? folderLabel(folder, translate)
+      ? folderLabel(folder, translate, folders)
       : "";
   const summary = q
     ? page
@@ -261,190 +265,226 @@ export const MailModule = ({
       : ""
     : folder
       ? translate("crm.mail.list.summary", {
-          total: folder.totalEmails,
-          unread: folder.unreadEmails,
+          messages: translate("crm.mail.list.messages_count", {
+            smart_count: folder.totalEmails,
+          }),
+          unread: translate("crm.mail.list.unread_count", {
+            smart_count: folder.unreadEmails,
+          }),
         })
       : "";
 
+  const folderName = folder ? folderLabel(folder, translate, folders) : "";
+  // The screen follows the width of its own container (the shell's sidebar
+  // takes 232 px of the window): folders inline from @4xl, list and reading
+  // pane side by side from @3xl, one pane at a time below.
   return (
-    <div
-      ref={root}
-      className="flex min-h-96 flex-col md:h-[calc(100dvh-4.0625rem)] md:flex-row"
-    >
-      <h1 className="sr-only">{translate("crm.mail.page_title")}</h1>
+    <div className="@container">
       <div
-        className={`${detailOpen ? "hidden md:block" : "block"} shrink-0 overflow-y-auto border-b max-md:max-h-56 md:w-56 md:border-r md:border-b-0`}
+        ref={root}
+        className="flex min-h-96 flex-col @3xl:h-[calc(100dvh-4.0625rem)] @4xl:flex-row"
       >
-        <FolderPane
-          accounts={accounts.data ?? []}
-          accountId={accountId ?? ""}
-          onAccount={(next) => {
-            setChosenAccount(next);
-            setChosenFolder(null);
-            setQ("");
-            setFilters(NO_FILTERS);
-            resetView();
-            // The open message and composer belong to the previous mailbox.
-            returnKey.current = null;
-            closeDetail();
-          }}
-          error={
-            foldersQuery.isError
-              ? messageOf(foldersQuery.error)
-              : folderJob.error
-          }
-          newFolder={
-            accountId ? (
-              <NewFolderButton
-                api={api}
-                accountId={accountId}
-                run={folderJob.run}
-                busy={folderJob.busy}
-              />
-            ) : null
-          }
+        <h1 className="sr-only">{translate("crm.mail.page_title")}</h1>
+        <div
+          className={`${detailOpen ? "hidden @4xl:block" : "block"} shrink-0 border-b @4xl:w-56 @4xl:overflow-y-auto @4xl:border-r @4xl:border-b-0`}
         >
-          <FolderTree
-            folders={folders}
-            selectedId={q ? undefined : folderId}
-            onSelect={(id) => {
-              setChosenFolder(id);
+          <FolderPane
+            accounts={accounts.data ?? []}
+            accountId={accountId ?? ""}
+            foldersOpen={foldersOpen}
+            toggle={
+              <button
+                type="button"
+                aria-expanded={foldersOpen}
+                onClick={() => setFoldersOpen((on) => !on)}
+                className="flex min-h-11 w-full items-center gap-2 border-y px-4 text-left text-[13px] font-semibold outline-none focus-visible:underline @4xl:hidden"
+              >
+                <span className="min-w-0 flex-1 truncate">
+                  {translate("crm.mail.panes.toggle", { name: folderName })}
+                </span>
+                <ChevronDown
+                  aria-hidden="true"
+                  className={`size-4 shrink-0 ${foldersOpen ? "rotate-180" : ""}`}
+                />
+              </button>
+            }
+            onAccount={(next) => {
+              setChosenAccount(next);
+              setChosenFolder(null);
               setQ("");
+              setFilters(NO_FILTERS);
               resetView();
+              // The open message and composer belong to the previous mailbox.
+              returnKey.current = null;
+              closeDetail();
             }}
-            menu={(f) =>
+            error={
+              foldersQuery.isError
+                ? translate("crm.mail.list.error")
+                : folderJob.error
+            }
+            newFolder={
               accountId ? (
-                <FolderMenu
+                <NewFolderButton
                   api={api}
                   accountId={accountId}
-                  folder={f}
                   run={folderJob.run}
                   busy={folderJob.busy}
-                  onDeleted={(id) => {
-                    if (id === folderId) setChosenFolder(null);
-                    resetView();
-                  }}
                 />
               ) : null
             }
-          />
-        </FolderPane>
-      </div>
-      <section
-        aria-label={translate("crm.mail.list.label")}
-        className={`${detailOpen ? "hidden md:flex" : "flex"} min-w-0 flex-col md:w-80 md:shrink-0 md:overflow-y-auto md:border-r lg:w-auto lg:shrink lg:flex-[1_1_21rem]`}
-      >
-        <ListPane
-          title={title}
-          isSearch={q !== ""}
-          folders={folders}
-          folderId={folderId}
-          page={page}
-          error={messages.isError ? messages.error : null}
-          pageSize={PAGE_SIZE}
-          position={position}
-          accountKey={accountId ?? ""}
-          q={q}
-          filters={filters}
-          sortKey={sortKey}
-          selected={selected}
-          openId={openId}
-          notice={notice}
-          sent={sent}
-          acting={act.isPending}
-          toolbarRef={toolbar}
-          summary={summary}
-          boxName={(m) =>
-            q
-              ? (Object.keys(m.mailboxIds)
-                  .map((id) => boxLabels.get(id))
-                  .find(Boolean) ?? null)
-              : null
-          }
-          onSearch={(next) => {
-            setQ(next);
-            resetView();
-          }}
-          onFilters={(next) => {
-            setFilters(next);
-            setSelected(new Set());
-          }}
-          onSort={(key) => {
-            setSortKey(key);
-            resetView();
-          }}
-          onPosition={(next) => {
-            setPosition(next);
-            setSelected(new Set());
-          }}
-          onToggle={(id) =>
-            setSelected((prev) => {
-              const next = new Set(prev);
-              if (!next.delete(id)) next.add(id);
-              return next;
-            })
-          }
-          onToggleAll={(ids) => setSelected(new Set(ids ?? []))}
-          onAction={actOnSelection}
-          onFlag={(id, flagged) =>
-            act.mutate({ ids: [id], action: flagged ? "flag" : "unflag" })
-          }
-          onOpen={openMessage}
-          onCompose={() => openCompose(composeParam.new, "compose:new")}
-        />
-      </section>
-      {detailOpen && accountId ? (
-        <div
-          ref={detail}
-          role="region"
-          aria-label={translate("crm.mail.detail")}
-          tabIndex={-1}
-          className={`flex min-w-0 flex-1 flex-col outline-none md:min-w-[22rem] md:overflow-y-auto lg:flex-[2_1_28rem]`}
-        >
-          <ReaderActions
-            openId={openId}
-            junkId={junk && junk.id !== folderId ? junk.id : null}
-            inTrash={folder?.role === "trash"}
-            disabled={act.isPending}
-            onBack={() => {
-              // Back lands on the subject of the message that was open.
-              returnKey.current = openId ? `message:${openId}` : null;
-              closeDetail();
-            }}
-            onReply={openCompose}
-            onAct={actOnOpen}
-          />
-          <div className="max-w-3xl p-4 md:p-6">
-            <OpenMessage
-              accountId={accountId}
-              messageId={openId}
-              api={readerApi}
+          >
+            <FolderTree
+              folders={folders}
+              selectedId={q ? undefined : folderId}
+              onSelect={(id) => {
+                setChosenFolder(id);
+                setQ("");
+                resetView();
+                setFoldersOpen(false);
+              }}
+              menu={(f) =>
+                accountId ? (
+                  <FolderMenu
+                    api={api}
+                    accountId={accountId}
+                    folder={f}
+                    run={folderJob.run}
+                    busy={folderJob.busy}
+                    onDeleted={(id) => {
+                      if (id === folderId) setChosenFolder(null);
+                      resetView();
+                    }}
+                  />
+                ) : null
+              }
             />
-          </div>
+          </FolderPane>
         </div>
-      ) : (
-        <div
-          aria-label={translate("crm.mail.panes.reading")}
-          className="hidden min-w-0 flex-1 items-center justify-center p-10 text-[13px] text-muted-foreground md:flex lg:flex-[2_1_28rem]"
-        >
-          {translate("crm.mail.panes.reading_empty")}
+        <div className="flex min-w-0 flex-1 flex-col @3xl:min-h-0 @3xl:flex-row">
+          <section
+            aria-label={translate("crm.mail.list.label")}
+            className={`${detailOpen ? "hidden @3xl:flex" : "flex"} min-w-0 flex-col @3xl:w-80 @3xl:shrink-0 @3xl:overflow-y-auto @3xl:border-r @4xl:w-auto @4xl:shrink @4xl:flex-[1_1_21rem]`}
+          >
+            <ListPane
+              title={title}
+              isSearch={q !== ""}
+              folders={folders}
+              folderId={folderId}
+              page={page}
+              error={
+                messages.isError
+                  ? messages.error
+                  : foldersQuery.isError
+                    ? foldersQuery.error
+                    : null
+              }
+              pageSize={PAGE_SIZE}
+              position={position}
+              accountKey={accountId ?? ""}
+              q={q}
+              filters={filters}
+              sortKey={sortKey}
+              selected={selected}
+              openId={openId}
+              notice={notice}
+              sent={sent}
+              acting={act.isPending}
+              toolbarRef={toolbar}
+              summary={summary}
+              boxName={(m) =>
+                q
+                  ? (Object.keys(m.mailboxIds)
+                      .map((id) => boxLabels.get(id))
+                      .find(Boolean) ?? null)
+                  : null
+              }
+              onSearch={(next) => {
+                setQ(next);
+                resetView();
+              }}
+              onFilters={(next) => {
+                setFilters(next);
+                setSelected(new Set());
+              }}
+              onSort={(key) => {
+                setSortKey(key);
+                resetView();
+              }}
+              onPosition={(next) => {
+                setPosition(next);
+                setSelected(new Set());
+              }}
+              onToggle={(id) =>
+                setSelected((prev) => {
+                  const next = new Set(prev);
+                  if (!next.delete(id)) next.add(id);
+                  return next;
+                })
+              }
+              onToggleAll={(ids) => setSelected(new Set(ids ?? []))}
+              onAction={actOnSelection}
+              onFlag={(id, flagged) =>
+                act.mutate({ ids: [id], action: flagged ? "flag" : "unflag" })
+              }
+              onOpen={openMessage}
+              onCompose={() => openCompose(composeParam.new, "compose:new")}
+            />
+          </section>
+          {detailOpen && accountId ? (
+            <div
+              ref={detail}
+              role="region"
+              aria-label={translate("crm.mail.detail")}
+              tabIndex={-1}
+              className={`flex min-w-0 flex-1 flex-col outline-none @3xl:min-w-[22rem] @3xl:overflow-y-auto @4xl:flex-[2_1_28rem]`}
+            >
+              <ReaderActions
+                openId={openId}
+                junkId={junk && junk.id !== folderId ? junk.id : null}
+                inTrash={folder?.role === "trash"}
+                disabled={act.isPending}
+                onBack={() => {
+                  // Back lands on the subject of the message that was open.
+                  returnKey.current = openId ? `message:${openId}` : null;
+                  closeDetail();
+                }}
+                onReply={openCompose}
+                onAct={actOnOpen}
+              />
+              <div className="max-w-3xl p-4 @3xl:p-6">
+                <OpenMessage
+                  accountId={accountId}
+                  messageId={openId}
+                  api={readerApi}
+                />
+              </div>
+            </div>
+          ) : (
+            <div
+              aria-label={translate("crm.mail.panes.reading")}
+              className="hidden min-w-0 flex-1 items-center justify-center p-10 text-[13px] text-muted-foreground @3xl:flex @4xl:flex-[2_1_28rem]"
+            >
+              {translate("crm.mail.panes.reading_empty")}
+            </div>
+          )}
         </div>
-      )}
-      {composing && accountId ? (
-        <ComposeWindow windowRef={composer}>
-          <ComposeHost
-            accountId={accountId}
-            api={composeApi}
-            onDraftSaved={() => void refresh()}
-            onSent={() => {
-              // ComposeHost has already dropped `compose` from the address
-              // (same path as Close), so focus returns to the opener.
-              setSent(true);
-              void refresh();
-            }}
-          />
-        </ComposeWindow>
-      ) : null}
+        {composing && accountId ? (
+          <ComposeWindow windowRef={composer}>
+            <ComposeHost
+              accountId={accountId}
+              api={composeApi}
+              onDraftSaved={() => void refresh()}
+              onSent={() => {
+                // ComposeHost has already dropped `compose` from the address
+                // (same path as Close), so focus returns to the opener.
+                setSent(true);
+                void refresh();
+              }}
+            />
+          </ComposeWindow>
+        ) : null}
+      </div>
     </div>
   );
 };

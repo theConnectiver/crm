@@ -87,7 +87,10 @@ export const RecipientField = ({
     } else if (event.key === "ArrowUp" && options.length > 0) {
       event.preventDefault();
       setActive((a) => (a <= 0 ? options.length - 1 : a - 1));
-    } else if (event.key === "Escape") {
+    } else if (event.key === "Escape" && open) {
+      // Closing the suggestions must not also close the composer around them.
+      event.preventDefault();
+      event.stopPropagation();
       setOpen(false);
     } else if (
       event.key === "Enter" ||

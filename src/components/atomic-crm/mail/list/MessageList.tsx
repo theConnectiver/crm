@@ -86,7 +86,7 @@ export const MessageList = ({
               <label className="relative z-10 mt-1.5 flex min-h-11 w-11 shrink-0 cursor-pointer items-center justify-center">
                 <input
                   type="checkbox"
-                  className="size-[18px] accent-primary"
+                  className="size-5 accent-primary"
                   checked={selected.has(m.id)}
                   onChange={() => onToggle(m.id)}
                   aria-label={translate("crm.mail.list.select", { subject })}
@@ -101,7 +101,8 @@ export const MessageList = ({
                     />
                   ) : null}
                   <span
-                    className={`min-w-0 flex-1 truncate text-sm ${unread ? "font-semibold" : ""}`}
+                    title={sender(m, translate("crm.mail.list.unknown_sender"))}
+                    className={`relative min-w-0 flex-1 truncate text-sm ${unread ? "font-semibold" : ""}`}
                   >
                     {sender(m, translate("crm.mail.list.unknown_sender"))}
                     {unread ? (
@@ -113,7 +114,7 @@ export const MessageList = ({
                   </span>
                 </div>
                 <div
-                  className={`truncate max-md:flex max-md:min-h-11 max-md:items-center ${unread ? "font-semibold" : ""}`}
+                  className={`max-md:flex max-md:min-h-11 max-md:items-center ${unread ? "font-semibold" : ""}`}
                 >
                   {onOpen ? (
                     <button
@@ -121,15 +122,21 @@ export const MessageList = ({
                       data-focus-key={`message:${m.id}`}
                       aria-current={m.id === openId ? "true" : undefined}
                       onClick={() => onOpen(m.id)}
-                      className="max-w-full truncate text-left outline-none max-md:min-h-11 after:absolute after:inset-0 focus-visible:underline aria-[current=true]:underline"
+                      title={subject}
+                      className="line-clamp-2 max-w-full text-left break-words outline-none max-md:min-h-11 after:absolute after:inset-0 focus-visible:underline aria-[current=true]:underline"
                     >
                       {subject}
                     </button>
                   ) : (
-                    subject
+                    <span className="line-clamp-2 break-words" title={subject}>
+                      {subject}
+                    </span>
                   )}
                 </div>
-                <div className="truncate text-muted-foreground">
+                <div
+                  className="truncate text-muted-foreground"
+                  title={m.preview}
+                >
                   {m.preview}
                 </div>
                 {box || m.hasAttachment ? (

@@ -32,7 +32,7 @@ export const IdentityPicker = ({
 
   if (identities.length <= 1) {
     return (
-      <p className="border-b px-4 py-3 text-sm">
+      <p className="border-b px-4 py-3 text-sm break-words">
         <span className="text-muted-foreground">{label} : </span>
         {current ? labelOf(current) : ""}
       </p>
@@ -47,7 +47,7 @@ export const IdentityPicker = ({
     >
       <SelectTrigger
         aria-label={label}
-        className={`h-11 w-full rounded-none border-0 border-b px-4 shadow-none ${paneControlFocus}`}
+        className={`h-11 w-full min-w-0 rounded-none border-0 border-b px-4 shadow-none *:data-[slot=select-value]:min-w-0 *:data-[slot=select-value]:truncate ${paneControlFocus}`}
       >
         <SelectValue />
       </SelectTrigger>

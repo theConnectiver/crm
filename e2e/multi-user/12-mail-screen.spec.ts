@@ -337,3 +337,54 @@ for (const viewport of viewports) {
     await ctx.close();
   });
 }
+
+// The real shell keeps its 232 px sidebar at 768 px, so the screen has about
+// 536 px: it follows the width of its own container, never the window's.
+test("fits the width left by the sidebar at 768 px, in the list and with a message open", async ({
+  browser,
+}) => {
+  const ctx = await sessionContext(browser, { width: 768, height: 1024 });
+  const page = await ctx.newPage();
+  await page.route("**/messages/*/render*", (route) =>
+    route.fulfill({
+      contentType: "text/html; charset=utf-8",
+      headers: { "content-security-policy": "default-src 'none'" },
+      body: "<!doctype html><body><p>Hello</p></body>",
+    }),
+  );
+  await page.goto("/#/mail");
+  await expect(
+    page.getByRole("button", { name: "Private to root" }),
+  ).toBeVisible();
+  await page.waitForLoadState("networkidle");
+
+  // The sidebar is really there: this is the shell, not the screen alone.
+  await expect(page.getByRole("link", { name: "Courrier" })).toBeVisible();
+  const sideways = () =>
+    page.evaluate(() => ({
+      page: document.documentElement.scrollWidth - window.innerWidth,
+      screen: Math.max(
+        0,
+        ...[...document.querySelectorAll<HTMLElement>("main *")].map(
+          (el) => el.getBoundingClientRect().right - window.innerWidth,
+        ),
+      ),
+    }));
+  expect((await sideways()).page).toBeLessThanOrEqual(0);
+  expect((await sideways()).screen).toBeLessThanOrEqual(0);
+  await expect(
+    page.getByRole("combobox", { name: "Trier les messages" }),
+  ).toBeInViewport({ ratio: 1 });
+
+  await page.getByRole("button", { name: "Private to root" }).click();
+  await expect(
+    page.getByRole("region", { name: "Détail du message" }),
+  ).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  expect((await sideways()).page).toBeLessThanOrEqual(0);
+  expect((await sideways()).screen).toBeLessThanOrEqual(0);
+  await expect(
+    page.getByRole("button", { name: "Répondre", exact: true }),
+  ).toBeInViewport();
+  await ctx.close();
+});

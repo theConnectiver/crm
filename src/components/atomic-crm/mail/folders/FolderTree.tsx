@@ -33,9 +33,10 @@ export const FolderTree = ({
             className={`flex min-h-10 min-w-0 grow ${INDENT[Math.min(folder.depth, INDENT.length - 1)]} items-center justify-between gap-2 rounded-md pr-2 text-left text-[13px] outline-none hover:bg-act aria-[current=true]:bg-act aria-[current=true]:font-semibold focus-visible:underline max-md:min-h-11`}
           >
             <span
-              className={`truncate ${folder.isSubscribed ? "" : "text-muted-foreground"}`}
+              className={`relative line-clamp-2 min-w-0 break-words ${folder.isSubscribed ? "" : "text-muted-foreground"}`}
+              title={folderLabel(folder, translate, folders)}
             >
-              {folderLabel(folder, translate)}
+              {folderLabel(folder, translate, folders)}
               {folder.isSubscribed ? null : (
                 <span className="sr-only">
                   {` (${translate("crm.mail.folders.not_subscribed")})`}
@@ -43,15 +44,15 @@ export const FolderTree = ({
               )}
             </span>
             <span
-              className="text-xs whitespace-nowrap text-muted-foreground"
+              className="relative shrink-0 text-xs whitespace-nowrap text-muted-foreground"
               title={translate("crm.mail.folders.counters", {
-                unread: folder.unreadEmails,
+                smart_count: folder.unreadEmails,
                 total: folder.totalEmails,
               })}
             >
               <span className="sr-only">
                 {translate("crm.mail.folders.counters", {
-                  unread: folder.unreadEmails,
+                  smart_count: folder.unreadEmails,
                   total: folder.totalEmails,
                 })}
               </span>

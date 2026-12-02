@@ -211,6 +211,34 @@ describe("recipient suggestions", () => {
       .toBeVisible();
   });
 
+  it("closes only the suggestions on Escape, and the composer on the next one", async () => {
+    const { api } = fakeApi();
+    const onClose = vi.fn();
+    await render(
+      wrap(
+        <Composer
+          accountId="acc-a"
+          start={{ kind: "new" }}
+          api={api}
+          autosaveDelayMs={50}
+          onClose={onClose}
+        />,
+      ),
+    );
+
+    await recipients().fill("mar");
+    await expect.element(page.getByRole("listbox")).toBeVisible();
+    await userEvent.keyboard("{Escape}");
+
+    await expect.element(page.getByRole("listbox")).not.toBeInTheDocument();
+    await expect.element(recipients()).toBeVisible();
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    expect(onClose).not.toHaveBeenCalled();
+
+    await userEvent.keyboard("{Escape}");
+    await expect.poll(() => onClose.mock.calls.length).toBe(1);
+  });
+
   it("refuses text that is not an address, and says so", async () => {
     const { api } = fakeApi();
     await open(api);
