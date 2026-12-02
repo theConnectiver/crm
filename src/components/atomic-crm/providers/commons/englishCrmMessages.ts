@@ -364,6 +364,7 @@ export const englishCrmMessages = {
         name_placeholder: "Enter tag name",
       },
       empty: "No tags yet.",
+      deleted: "Tag deleted",
     },
   },
   crm: {

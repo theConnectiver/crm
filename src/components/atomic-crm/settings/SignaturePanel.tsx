@@ -95,7 +95,7 @@ export const SignaturePanel = ({
               <input
                 type="radio"
                 name="signature-identity"
-                className="size-5 accent-primary"
+                className="size-5 shrink-0 accent-primary"
                 checked={identity.id === identityId}
                 onChange={() => pick(identity)}
               />

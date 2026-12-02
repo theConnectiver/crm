@@ -187,10 +187,10 @@ export const RulesPanel = ({ api, accounts, accountId, onAccount }: Props) => {
                 key={filter.id}
                 className="flex items-center gap-1 border-b py-1"
               >
-                <label className="flex min-h-11 cursor-pointer items-center px-2">
+                <label className="flex min-h-11 min-w-11 cursor-pointer items-center justify-center">
                   <input
                     type="checkbox"
-                    className="size-5 accent-primary"
+                    className="size-5 shrink-0 accent-primary"
                     checked={filter.isActive}
                     aria-label={t("rules.activate", { name: filter.name })}
                     onChange={() => void toggle(filter)}
@@ -345,7 +345,7 @@ const RuleForm = ({
               <input
                 type="radio"
                 name="rule-mode"
-                className="size-5 accent-primary"
+                className="size-5 shrink-0 accent-primary"
                 checked={rule.mode === mode}
                 onChange={() => onMode(mode)}
               />

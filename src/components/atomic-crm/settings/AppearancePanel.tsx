@@ -22,7 +22,7 @@ export const AppearancePanel = () => {
           <input
             type="radio"
             name="theme"
-            className="size-5 accent-primary"
+            className="size-5 shrink-0 accent-primary"
             checked={theme === value}
             onChange={() => setTheme(value)}
           />

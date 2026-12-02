@@ -164,6 +164,25 @@ describe("Home page", () => {
       .not.toBeInTheDocument();
   });
 
+  it("shows the name of a shortcut on a long press on a touch screen", async () => {
+    const screen = await renderHome();
+    const link = screen.getByRole("link", { name: "Agenda" }).element();
+    const touch = (type: string) =>
+      link.dispatchEvent(
+        new PointerEvent(type, { pointerType: "touch", bubbles: true }),
+      );
+
+    touch("pointerdown");
+
+    await expect
+      .poll(
+        () =>
+          document.querySelector("[data-slot=tooltip-content]")?.textContent,
+      )
+      .toBe("Agenda");
+    touch("pointerup");
+  });
+
   it("shows keyboard focus on the shortcut link, never on the shortcuts container", async () => {
     const screen = await renderHome();
 

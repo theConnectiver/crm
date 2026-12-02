@@ -1,4 +1,4 @@
-import { useDelete, useNotify, useRefresh, useTranslate } from "ra-core";
+import { useDelete, useNotify, useTranslate } from "ra-core";
 import { useState } from "react";
 
 import { IconAction } from "../misc/IconAction";
@@ -10,12 +10,12 @@ import { useTags } from "./useTags";
 /**
  * The CRM tags: one list, a row per tag (colour, name, edit, delete). The
  * "Nouvelle étiquette" button is the one of the top bar. Deleting acts at once,
- * with no confirmation.
+ * with no confirmation; the notice offers "Annuler" (undoable mutation, as for
+ * the other deletions).
  */
 export const TagsPage = () => {
   const translate = useTranslate();
   const notify = useNotify();
-  const refresh = useRefresh();
   const { data: tags = [], isPending } = useTags();
   const [editing, setEditing] = useState<Tag | null>(null);
   const [deleteOne] = useDelete<Tag>();
@@ -25,8 +25,9 @@ export const TagsPage = () => {
       "tags",
       { id: tag.id, previousData: tag },
       {
-        mutationMode: "pessimistic",
-        onSuccess: () => refresh(),
+        mutationMode: "undoable",
+        onSuccess: () =>
+          notify("resources.tags.deleted", { type: "info", undoable: true }),
         onError: () => notify("ra.notification.http_error", { type: "error" }),
       },
     );
