@@ -1,7 +1,7 @@
-import { Paperclip, Star } from "lucide-react";
+import { File } from "lucide-react";
 import { useLocale, useTranslate } from "ra-core";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { IconAction } from "../../misc/IconAction";
 import { paneControlFocus } from "../paneFocus";
 import type { MailMessage } from "../mailbox-switch/mailApi";
 
@@ -144,7 +144,7 @@ export const MessageList = ({
                     {box ? <Badge variant="outline">{box}</Badge> : null}
                     {m.hasAttachment ? (
                       <Badge variant="outline">
-                        <Paperclip aria-hidden="true" />
+                        <File aria-hidden="true" />
                         <span className="sr-only">
                           {translate("crm.mail.list.attachment")}
                         </span>
@@ -154,21 +154,15 @@ export const MessageList = ({
                 ) : null}
               </div>
               {onFlag ? (
-                <Button
-                  type="button"
-                  variant="ghost"
+                <IconAction
+                  action="flag"
                   size="icon"
+                  filled={flagged}
                   aria-pressed={flagged}
-                  aria-label={translate("crm.mail.list.follow")}
-                  title={translate("crm.mail.list.follow")}
-                  className={`relative z-10 mt-1.5 max-md:size-11 ${paneControlFocus}`}
+                  label={translate("crm.mail.list.follow")}
+                  className={`relative z-10 mt-1.5 ${paneControlFocus}`}
                   onClick={() => onFlag(m.id, !flagged)}
-                >
-                  <Star
-                    aria-hidden="true"
-                    className={flagged ? "fill-current" : ""}
-                  />
-                </Button>
+                />
               ) : null}
             </li>
           );

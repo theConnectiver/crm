@@ -1,7 +1,6 @@
-import { Maximize2 } from "lucide-react";
 import { useTranslate } from "ra-core";
 import { useState, type ReactNode, type Ref } from "react";
-import { Button } from "@/components/ui/button";
+import { IconAction } from "../../misc/IconAction";
 import { paneControlFocus } from "../paneFocus";
 
 /**
@@ -34,17 +33,13 @@ export const ComposeWindow = ({
         <strong className="flex-1 text-sm">
           {translate("crm.mail_compose.title")}
         </strong>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
+        <IconAction
+          action="composerFull"
           aria-pressed={full}
-          aria-label={translate("crm.mail.reader.toggle_full")}
+          label={translate("crm.mail.reader.toggle_full")}
           className={`max-md:hidden ${paneControlFocus}`}
           onClick={() => setFull((on) => !on)}
-        >
-          <Maximize2 aria-hidden="true" />
-        </Button>
+        />
       </div>
       <div className="flex min-h-0 flex-1 flex-col overflow-auto">
         {children}

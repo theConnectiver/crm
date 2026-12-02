@@ -190,7 +190,9 @@ describe("message reader", () => {
     await expect.element(page.getByText("2 Ko")).toBeVisible();
     const link = page.getByRole("link", { name: "Download quote.pdf" });
     await expect.element(link).toBeVisible();
-    await expect.element(link).toHaveTextContent("Download");
+    // An icon, not text: the name is the accessible name (and the tooltip).
+    expect(link.element().textContent).toBe("");
+    await expect.element(link).toHaveAttribute("data-action", "download");
     await expect
       .element(link)
       .toHaveAttribute(

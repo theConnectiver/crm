@@ -1,9 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { useLocaleState, useTranslate } from "ra-core";
-import { Paperclip } from "lucide-react";
+import { File } from "lucide-react";
 import { useState } from "react";
-import { buttonVariants } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+import { IconAction, IconActionLink } from "../../misc/IconAction";
 import { AddSenderToContacts } from "./AddSenderToContacts";
 import {
   blobPath,
@@ -118,13 +117,11 @@ export const MessageReader = ({
           {translate("crm.mail_reader.images_blocked", {
             smart_count: message.remoteImages,
           })}{" "}
-          <button
-            type="button"
-            className="underline outline-none focus-visible:no-underline focus-visible:bg-sub"
+          <IconAction
+            action="showImages"
+            label={translate("crm.mail_reader.show_images")}
             onClick={() => setShowImages(true)}
-          >
-            {translate("crm.mail_reader.show_images")}
-          </button>
+          />
         </p>
       ) : null}
 
@@ -147,26 +144,22 @@ export const MessageReader = ({
           <ul className="flex flex-col gap-1.5">
             {files.map((file) => (
               <li key={file.blobId} className="flex items-center gap-2">
-                <Paperclip aria-hidden className="size-4 shrink-0" />
+                <File aria-hidden className="size-4 shrink-0" />
                 <span className="min-w-0 truncate" title={file.name}>
                   {file.name}
                 </span>
                 <span className="shrink-0 text-muted-foreground">
                   {size(file.size)}
                 </span>
-                <a
+                <IconActionLink
+                  action="download"
                   href={blobPath(accountId, file.blobId, file.name)}
                   download={file.name}
-                  aria-label={translate("crm.mail_reader.download_named", {
+                  label={translate("crm.mail_reader.download_named", {
                     name: file.name,
                   })}
-                  className={cn(
-                    buttonVariants({ variant: "outline", size: "sm" }),
-                    "ml-auto shrink-0",
-                  )}
-                >
-                  {translate("crm.mail_reader.download")}
-                </a>
+                  className="ml-auto shrink-0"
+                />
               </li>
             ))}
           </ul>

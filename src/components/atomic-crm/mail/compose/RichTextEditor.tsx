@@ -1,34 +1,35 @@
 import DOMPurify from "dompurify";
-import {
-  Bold,
-  Italic,
-  List,
-  ListOrdered,
-  Quote,
-  Underline,
-} from "lucide-react";
 import { useTranslate } from "ra-core";
-import { useEffect, useRef, type ReactNode } from "react";
-import { Button } from "@/components/ui/button";
+import { useEffect, useRef } from "react";
+import type { ActionKey } from "../../misc/actionIcons";
+import { IconAction } from "../../misc/IconAction";
 import { paneControlFocus } from "../paneFocus";
 
 const COMMANDS = [
-  { key: "bold", command: "bold", icon: <Bold /> },
-  { key: "italic", command: "italic", icon: <Italic /> },
-  { key: "underline", command: "underline", icon: <Underline /> },
-  { key: "bullets", command: "insertUnorderedList", icon: <List /> },
-  { key: "numbered", command: "insertOrderedList", icon: <ListOrdered /> },
+  { key: "bold", command: "bold", action: "formatBold" },
+  { key: "italic", command: "italic", action: "formatItalic" },
+  { key: "underline", command: "underline", action: "formatUnderline" },
+  {
+    key: "bullets",
+    command: "insertUnorderedList",
+    action: "formatBullets",
+  },
+  {
+    key: "numbered",
+    command: "insertOrderedList",
+    action: "formatNumbered",
+  },
   {
     key: "quote",
     command: "formatBlock",
     argument: "blockquote",
-    icon: <Quote />,
+    action: "formatQuote",
   },
 ] as const satisfies readonly {
   key: string;
   command: string;
   argument?: string;
-  icon: ReactNode;
+  action: ActionKey;
 }[];
 
 /**
@@ -105,14 +106,11 @@ export const RichTextEditor = ({
         {COMMANDS.map((item) => {
           const label = translate(`crm.mail_compose.format.${item.key}`);
           return (
-            <Button
+            <IconAction
               key={item.key}
-              type="button"
-              variant="ghost"
-              size="icon-sm"
+              action={item.action}
+              label={label}
               className={paneControlFocus}
-              aria-label={label}
-              title={label}
               // Keep the selection in the text while the button is pressed.
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => {
@@ -124,9 +122,7 @@ export const RichTextEditor = ({
                 );
                 emit();
               }}
-            >
-              {item.icon}
-            </Button>
+            />
           );
         })}
       </div>

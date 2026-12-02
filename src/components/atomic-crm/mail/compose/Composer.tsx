@@ -1,7 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslate } from "ra-core";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Button } from "@/components/ui/button";
+import { IconAction } from "../../misc/IconAction";
 import { paneControlFocus } from "../paneFocus";
 import { IdentityPicker } from "../identities/IdentityPicker";
 import { useIdentities } from "../identities/useIdentities";
@@ -293,14 +293,12 @@ const ComposerForm = ({
         <p role="status" className="text-sm">
           {translate("crm.mail_compose.sent")}
         </p>
-        <Button
-          type="button"
-          variant="ghost"
+        <IconAction
+          action="composerClose"
+          label={translate("crm.mail_compose.close")}
           className={paneControlFocus}
           onClick={onClose}
-        >
-          {translate("crm.mail_compose.close")}
-        </Button>
+        />
       </div>
     );
   }
@@ -354,26 +352,20 @@ const ComposerForm = ({
       {(!showCc || !showBcc) && (
         <div className="flex gap-1 border-b px-3 py-1">
           {!showCc && (
-            <Button
-              type="button"
-              variant="ghost"
-              size="xs"
+            <IconAction
+              action="showCc"
+              label={translate("crm.mail_compose.show_cc")}
               className={paneControlFocus}
               onClick={() => setShowCc(true)}
-            >
-              {translate("crm.mail_compose.show_cc")}
-            </Button>
+            />
           )}
           {!showBcc && (
-            <Button
-              type="button"
-              variant="ghost"
-              size="xs"
+            <IconAction
+              action="showBcc"
+              label={translate("crm.mail_compose.show_bcc")}
               className={paneControlFocus}
               onClick={() => setShowBcc(true)}
-            >
-              {translate("crm.mail_compose.show_bcc")}
-            </Button>
+            />
           )}
         </div>
       )}
@@ -413,23 +405,22 @@ const ComposerForm = ({
             : translate(`crm.mail_compose.draft.${status}`)}
         </p>
         <div className="flex gap-2">
-          <Button
-            type="button"
-            variant="ghost"
+          <IconAction
+            action="composerClose"
+            label={translate("crm.mail_compose.close")}
             className={paneControlFocus}
             onClick={() => void close()}
-          >
-            {translate("crm.mail_compose.close")}
-          </Button>
-          <Button
+          />
+          <IconAction
+            action="send"
             type="submit"
-            className={paneControlFocus}
-            disabled={sending || uploading.length > 0}
-          >
-            {translate(
+            variant="default"
+            label={translate(
               sending ? "crm.mail_compose.sending" : "crm.mail_compose.send",
             )}
-          </Button>
+            className={paneControlFocus}
+            disabled={sending || uploading.length > 0}
+          />
         </div>
       </div>
     </form>

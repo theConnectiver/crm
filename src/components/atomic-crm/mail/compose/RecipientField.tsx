@@ -1,4 +1,4 @@
-import { X } from "lucide-react";
+import { IconAction } from "../../misc/IconAction";
 import { useTranslate } from "ra-core";
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import type { Recipient, Suggestion } from "./composeApi";
@@ -125,19 +125,18 @@ export const RecipientField = ({
             className="inline-flex items-center gap-1"
           >
             {labelOf(recipient)}
-            <button
-              type="button"
-              className="inline-flex shrink-0 items-center justify-center rounded-sm text-muted-foreground outline-none hover:text-foreground focus-visible:underline max-md:size-11"
-              aria-label={translate("crm.mail_compose.recipients.remove", {
+            <IconAction
+              action="removeRecipient"
+              size="icon-xs"
+              label={translate("crm.mail_compose.recipients.remove", {
                 address: recipient.email,
               })}
+              className="text-muted-foreground"
               onClick={(event) => {
                 event.stopPropagation();
                 onChange(value.filter((r) => r.email !== recipient.email));
               }}
-            >
-              <X className="size-3.5" aria-hidden="true" />
-            </button>
+            />
           </span>
         ))}
         <input

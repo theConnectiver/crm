@@ -1,7 +1,6 @@
-import { PenLine } from "lucide-react";
 import { useTranslate } from "ra-core";
 import { useState, type Ref } from "react";
-import { Button } from "@/components/ui/button";
+import { IconAction } from "../../misc/IconAction";
 import { MessageActions } from "../actions/MessageActions";
 import type { FolderNode } from "../folders/folderTree";
 import type {
@@ -110,44 +109,34 @@ export const ListPane = ({
             <span className="text-xs text-muted-foreground">{summary}</span>
           </div>
           <div className="flex shrink-0 items-center gap-1">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
+            <IconAction
+              action="unreadOnly"
+              filled={filters.unreadOnly}
               aria-pressed={filters.unreadOnly}
-              className={`max-md:h-11 ${paneControlFocus}`}
+              label={translate("crm.mail.list.unread_only")}
+              className={`${filters.unreadOnly ? "bg-act" : ""} ${paneControlFocus}`}
               onClick={() =>
                 onFilters({ ...filters, unreadOnly: !filters.unreadOnly })
               }
-            >
-              {translate("crm.mail.list.unread_only")}
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
+            />
+            <IconAction
+              action="compose"
               data-focus-key="compose:new"
-              aria-label={translate("crm.mail_compose.title")}
-              title={translate("crm.mail_compose.title")}
-              className={`max-md:size-11 ${paneControlFocus}`}
+              label={translate("crm.mail_compose.title")}
+              className={paneControlFocus}
               onClick={onCompose}
-            >
-              <PenLine aria-hidden="true" />
-            </Button>
+            />
           </div>
         </div>
         <SearchBox key={accountKey} value={q} onSearch={onSearch} />
         <div className="flex items-center justify-between gap-2">
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
+          <IconAction
+            action="advancedSearch"
             aria-expanded={advanced}
-            className={`max-md:h-11 ${paneControlFocus}`}
+            label={translate("crm.mail.filters.advanced")}
+            className={`${advanced ? "bg-act" : ""} ${paneControlFocus}`}
             onClick={() => setAdvanced((on) => !on)}
-          >
-            {translate("crm.mail.filters.advanced")}
-          </Button>
+          />
           <select
             aria-label={translate("crm.mail.list.sort")}
             value={sortKey}
@@ -227,26 +216,20 @@ export const ListPane = ({
               ? ` (${shown.length})`
               : ""}
           </span>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
+          <IconAction
+            action="previousPage"
+            label={translate("crm.mail.list.previous")}
             disabled={position === 0}
-            className={`max-md:h-11 ${paneControlFocus}`}
+            className={paneControlFocus}
             onClick={() => onPosition(Math.max(0, position - pageSize))}
-          >
-            {translate("crm.mail.list.previous")}
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
+          />
+          <IconAction
+            action="nextPage"
+            label={translate("crm.mail.list.next")}
             disabled={last >= page.total}
-            className={`max-md:h-11 ${paneControlFocus}`}
+            className={paneControlFocus}
             onClick={() => onPosition(position + pageSize)}
-          >
-            {translate("crm.mail.list.next")}
-          </Button>
+          />
         </div>
       ) : null}
     </>

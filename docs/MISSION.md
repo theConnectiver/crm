@@ -369,3 +369,9 @@ No dependency inside a batch. UX-Tasks waits for L21 (SV-TaskOwner), hence L21b.
 ## Amendment 2026-12-02 (owner decision)
 
 Nom affiché COSMO CRM (capitales), logo Cosmo (CosmoGo avatar mark; favicon and PWA icons). This replaces the U2 acceptance "no \"Atomic CRM\" string" (struck above), PRD O11, and the "brand Cosmo" of E2 and UL0-2. No other change to the plan.
+
+## Amendment 2026-12-02 (owner decision): icon actions
+
+Amendement 2026-12-02 (décision du propriétaire) : actions en boutons icône avec infobulle, 1 action = 1 icône unique.
+
+Parcel UX-IconActions-1 converts the text buttons of Courrier, Agenda, the top bar, the account menu and Home to icon buttons (registry `misc/actionIcons.ts`, component `IconAction`, tooltip and accessible name). Contacts, companies, deals, tasks, settings, administration and system are converted in a second parcel, once their current lots are merged. See PRD 13.2, E21.

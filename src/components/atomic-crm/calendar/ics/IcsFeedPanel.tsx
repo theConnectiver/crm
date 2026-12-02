@@ -1,8 +1,7 @@
-import { Check, Copy, Trash2 } from "lucide-react";
 import { useLocale, useTranslate } from "ra-core";
 import { useCallback, useEffect, useState } from "react";
 
-import { Button } from "@/components/ui/button";
+import { IconAction } from "../../misc/IconAction";
 
 import { GoogleCalendarGuide } from "./GoogleCalendarGuide";
 import {
@@ -112,16 +111,24 @@ export const IcsFeedPanel = ({
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <Button type="button" onClick={create} disabled={!account}>
-          {status?.active
-            ? t("replace", "Create a new link")
-            : t("create", "Create the subscription link")}
-        </Button>
+        <IconAction
+          action={status?.active ? "replaceFeedLink" : "createFeedLink"}
+          variant="default"
+          label={
+            status?.active
+              ? t("replace", "Create a new link")
+              : t("create", "Create the subscription link")
+          }
+          onClick={create}
+          disabled={!account}
+        />
         {status?.active && (
-          <Button type="button" variant="ghost" onClick={revoke}>
-            <Trash2 />
-            {t("revoke", "Revoke the link")}
-          </Button>
+          <IconAction
+            action="revokeFeedLink"
+            tone="danger"
+            label={t("revoke", "Revoke the link")}
+            onClick={revoke}
+          />
         )}
       </div>
 
@@ -138,10 +145,11 @@ export const IcsFeedPanel = ({
               >
                 {link}
               </code>
-              <Button type="button" variant="outline" size="sm" onClick={copy}>
-                {copied ? <Check /> : <Copy />}
-                {copied ? t("copied", "Copied") : t("copy", "Copy")}
-              </Button>
+              <IconAction
+                action={copied ? "copied" : "copy"}
+                label={copied ? t("copied", "Copied") : t("copy", "Copy")}
+                onClick={copy}
+              />
             </div>
             {copyFailed && (
               <p role="alert" className="text-sm text-destructive">

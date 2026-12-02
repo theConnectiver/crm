@@ -1,5 +1,5 @@
 import { useTranslate } from "ra-core";
-import { Button } from "@/components/ui/button";
+import { IconAction } from "../../misc/IconAction";
 import { NO_FILTERS, type ListFilters } from "../list/filterMessages";
 import { paneControlFocus } from "../paneFocus";
 
@@ -54,17 +54,14 @@ export const AdvancedSearch = ({
         {translate("crm.mail.filters.scope")}
       </p>
       <div>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className={`max-md:h-11 ${paneControlFocus}`}
+        <IconAction
+          action="resetFilters"
+          label={translate("crm.mail.filters.reset")}
+          className={paneControlFocus}
           onClick={() =>
             onChange({ ...NO_FILTERS, unreadOnly: filters.unreadOnly })
           }
-        >
-          {translate("crm.mail.filters.reset")}
-        </Button>
+        />
       </div>
     </div>
   );
