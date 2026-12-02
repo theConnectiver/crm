@@ -245,6 +245,14 @@ describe("no export gives access to the administration key (import test)", () =>
     ).toEqual([]);
   });
 
+  it("only files under push/ use pushPollerAdmin or import push/poller", () => {
+    expect(
+      filesMatching(/\bpushPollerAdmin\b|\bpush\/poller\b/).filter(
+        (f) => !f.startsWith("push/"),
+      ),
+    ).toEqual([]);
+  });
+
   it("only the guard produces an Actor", () => {
     expect(filesMatching(/\bissueActor\b/)).toEqual([
       "auth/actor.ts",

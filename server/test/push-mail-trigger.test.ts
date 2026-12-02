@@ -2,12 +2,10 @@ import { randomBytes } from "node:crypto";
 import { afterEach, describe, expect, it } from "vitest";
 import type { FastifyInstance } from "fastify";
 import { buildApp } from "../src/app.ts";
-import { pushPollerAdmin } from "../src/push/poller.ts";
 import { migrate } from "../src/db/migrate.ts";
 import { openDatabase, type Db } from "../src/db/open.ts";
-import { createPushScheduler } from "../src/push/scheduler.ts";
+import { buildPushScheduler } from "../src/push/wiring.ts";
 import { createPushSender, type Transport } from "../src/push/sender.ts";
-import { createMailTrigger } from "../src/push/triggers/mail.ts";
 import { testConfig } from "./helpers.ts";
 import {
   defaultMailAccounts,
@@ -64,18 +62,7 @@ async function setup(withPush = true) {
   const makeScheduler = (
     sender = createPushSender({ db, config, now: () => clock, transport }),
     log?: { warn: (msg: string) => void },
-  ) =>
-    createPushScheduler({
-      now: () => clock,
-      triggers: [
-        createMailTrigger({
-          db,
-          sender,
-          admin: pushPollerAdmin,
-          log,
-        }),
-      ],
-    });
+  ) => buildPushScheduler({ db, sender, now: () => clock, log });
   const addUser = (n: "a" | "b", subscribed = true) => {
     const id = Number(
       db

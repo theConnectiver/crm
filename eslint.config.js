@@ -83,6 +83,10 @@ export default tseslint.config(
               message:
                 "authorizePushPoller is only importable from server/src/push/.",
             },
+            {
+              regex: "(^|/)push/poller(\\.[cm]?[jt]s)?$",
+              message: "push/poller is only importable from server/src/push/.",
+            },
           ],
         },
       ],
@@ -143,6 +147,10 @@ export default tseslint.config(
               message:
                 "authorizePushPoller is only importable from server/src/push/.",
             },
+            {
+              regex: "(^|/)push/poller(\\.[cm]?[jt]s)?$",
+              message: "push/poller is only importable from server/src/push/.",
+            },
           ],
         },
       ],
@@ -191,6 +199,10 @@ export default tseslint.config(
               message:
                 "authorizePushPoller is only importable from server/src/push/.",
             },
+            {
+              regex: "(^|/)push/poller(\\.[cm]?[jt]s)?$",
+              message: "push/poller is only importable from server/src/push/.",
+            },
           ],
         },
       ],
@@ -225,6 +237,10 @@ export default tseslint.config(
               importNames: ["authorizePushPoller"],
               message:
                 "authorizePushPoller is only importable from server/src/push/.",
+            },
+            {
+              regex: "(^|/)push/poller(\\.[cm]?[jt]s)?$",
+              message: "push/poller is only importable from server/src/push/.",
             },
           ],
         },
@@ -316,6 +332,10 @@ export default tseslint.config(
               importNames: ["authorizePushPoller"],
               message:
                 "authorizePushPoller is only importable from server/src/push/; tests use makeTestActor (test/actor-factory.ts).",
+            },
+            {
+              regex: "(^|/)push/poller(\\.[cm]?[jt]s)?$",
+              message: "push/poller is only importable from server/src/push/.",
             },
           ],
         },

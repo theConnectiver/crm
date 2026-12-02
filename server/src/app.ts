@@ -49,10 +49,9 @@ import { pushRoutes } from "./push/routes.ts";
 import { createPushSender, type Transport } from "./push/sender.ts";
 import { staticRoutes } from "./static.ts";
 import { viewsRoutes } from "./records/views-routes.ts";
-import { pushPollerAdmin } from "./push/poller.ts";
 import { initStalwartAdmin } from "./stalwart/admin/index.ts";
-import { createPushScheduler, type PushScheduler } from "./push/scheduler.ts";
-import { createMailTrigger } from "./push/triggers/mail.ts";
+import type { PushScheduler } from "./push/scheduler.ts";
+import { buildPushScheduler } from "./push/wiring.ts";
 import { createStalwartClient } from "./stalwart/client.ts";
 import { registerContactWriteGate, syncRoutes } from "./stalwart/routes.ts";
 import {
@@ -278,17 +277,11 @@ export async function buildApp({
   await app.register(pushRoutes, { db, config, now, sender: pushSender });
   // Built whenever push is configured; the server entry starts it (tests drive it by hand).
   const pushScheduler = config.push
-    ? createPushScheduler({
+    ? buildPushScheduler({
+        db,
+        sender: pushSender,
         now,
         log: { warn: (m) => app.log.warn(m) },
-        triggers: [
-          createMailTrigger({
-            db,
-            sender: pushSender,
-            admin: pushPollerAdmin,
-            log: { warn: (m) => app.log.warn(m) },
-          }),
-        ],
       })
     : null;
   app.decorate("pushScheduler", pushScheduler);
