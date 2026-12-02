@@ -3,7 +3,8 @@ export default {
   crm: {
     not_found: {
       title: "Page introuvable",
-      message: "L'adresse saisie est incorrecte, ou le lien suivi est périmé.",
+      message:
+        "L'adresse saisie est incorrecte, ou ce lien ne fonctionne plus.",
       back: "Retour à l'accueil",
     },
     import: {

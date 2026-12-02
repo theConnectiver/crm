@@ -1,6 +1,8 @@
 <!doctype html>
-<html>
+<html lang="fr">
   <head>
+    <meta charset="utf-8" />
+    <title>COSMO CRM</title>
     <style>
       body {
         font-family: Arial, sans-serif;
@@ -49,21 +51,21 @@
   <body>
     <div class="container">
       <div class="header">
-        <h2>Confirm your account</h2>
+        <h2>Confirmez votre compte</h2>
       </div>
       <div class="content">
-        <p>Hello {{ .Data.first_name }},</p>
+        <p>Bonjour {{ .Data.first_name }},</p>
         <p>
-          You've been invited to join COSMO CRM. To confirm your account and
-          choose your password, please click the link below.
+          Nous vous invitons à rejoindre COSMO CRM. Cliquez sur le bouton
+          ci-dessous pour confirmer votre compte et choisir votre mot de passe.
         </p>
         <p>
           <a href="{{ .ConfirmationURL }}/auth-callback.html" class="button"
-            >Create my account</a
+            >Créer mon compte</a
           >
         </p>
-        <p>See you soon!</p>
-        <p>The COSMO CRM team</p>
+        <p>À bientôt !</p>
+        <p>L'équipe COSMO CRM</p>
       </div>
     </div>
   </body>

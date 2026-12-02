@@ -1,6 +1,3 @@
-export const messageOf = (error: unknown) =>
-  error instanceof Error ? error.message : String(error);
-
 /** Format an ISO date for a person; the raw text when it cannot be parsed. */
 export const formatDateTime = (iso: string | null): string => {
   if (!iso) return "";

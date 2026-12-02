@@ -3,19 +3,26 @@ import { createHttpClient } from "./httpClient";
 import { startTestServer } from "./testServer.node";
 import { createMailApi } from "../../mail/mailbox-switch/mailApi";
 import {
+  defaultMailAccounts,
   startFakeMailServer,
   type FakeMailServer,
 } from "../../../../../server/test/fixtures/jmap-mail-server";
 
 // The mail client against the real server app and the JMAP Mail fixture.
 // The test server names a user's Stalwart account `acc-<email>`, and the
-// fixture holds the accounts `acc-a` and `acc-b`.
+// fixture holds the accounts `acc-a` and `acc-b`, plus the super-admin's own
+// `acc-root`: the list the switcher gets comes from Stalwart, not the CRM users.
 let mail: FakeMailServer;
 let server: Awaited<ReturnType<typeof startTestServer>>;
 let api: ReturnType<typeof createMailApi>;
 
 beforeAll(async () => {
-  mail = await startFakeMailServer();
+  mail = await startFakeMailServer({
+    accounts: {
+      ...defaultMailAccounts(),
+      "acc-root": { address: "root@example.test", mailboxes: [], emails: [] },
+    },
+  });
   server = await startTestServer({
     stalwartAdmin: { url: mail.origin, key: mail.key },
   });

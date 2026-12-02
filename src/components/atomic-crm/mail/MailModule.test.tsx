@@ -6,8 +6,15 @@ import { vi } from "vitest";
 import type { ComponentProps } from "react";
 
 import { StoryWrapper } from "@/test/StoryWrapper";
+import { i18nProvider } from "../providers/commons/i18nProvider";
 import { MailModule } from "./MailModule";
-import type { MailApi, MailMessage, Mailbox } from "./mailbox-switch/mailApi";
+import { createHttpClient } from "../providers/http/httpClient";
+import {
+  createMailApi,
+  type MailApi,
+  type MailMessage,
+  type Mailbox,
+} from "./mailbox-switch/mailApi";
 import type {
   ComposeApi,
   ComposeBody,
@@ -256,14 +263,24 @@ const Module = ({
   readerApi,
   entries,
   authProvider,
+  noRetry,
+  i18n,
 }: {
   api: MailApi;
   composeApi?: ComposeApi;
   readerApi?: ReaderApi;
   entries?: string[];
   authProvider?: ComponentProps<typeof StoryWrapper>["authProvider"];
+  noRetry?: boolean;
+  i18n?: ComponentProps<typeof StoryWrapper>["i18nProvider"];
 }) => (
-  <StoryWrapper data={{}} initialEntries={entries} authProvider={authProvider}>
+  <StoryWrapper
+    data={{}}
+    initialEntries={entries}
+    authProvider={authProvider}
+    noRetry={noRetry}
+    i18nProvider={i18n}
+  >
     <MailModule
       api={api}
       readerApi={readerApi ?? fakeReader()}
@@ -274,6 +291,33 @@ const Module = ({
 );
 
 describe("Mail module", () => {
+  it("shows a readable sentence, never a catalogue key, when the server answers 500", async () => {
+    const serverDown = createMailApi(
+      createHttpClient({
+        fetchImpl: async () =>
+          new Response("{}", {
+            status: 500,
+            statusText: "Internal Server Error",
+          }),
+      }),
+    );
+    const failing = {
+      ...fakeApi([message("m1", "Quote", "inbox")]),
+      listMessages: serverDown.listMessages,
+    };
+    await i18nProvider.changeLocale("fr");
+    try {
+      await render(<Module api={failing} noRetry i18n={i18nProvider} />);
+
+      await expect
+        .poll(() => document.body.textContent, { timeout: 2_000 })
+        .toMatch(/serveur\s+a\s+rencontr/);
+      expect(document.body.textContent).not.toContain("crm.errors.");
+    } finally {
+      await i18nProvider.changeLocale("en");
+    }
+  });
+
   it("shows the folders with their counters and the open folder's messages as sender, subject, preview and date", async () => {
     const screen = await render(
       <Module

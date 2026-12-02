@@ -1,5 +1,8 @@
 import { HttpError } from "ra-core";
 
+import { errorKeyForStatus } from "../commons/errors";
+import { i18nProvider } from "../commons/i18nProvider";
+
 export type FetchLike = typeof fetch;
 
 export type HttpClient = {
@@ -59,11 +62,20 @@ export const createHttpClient = ({
       }
     }
     if (!response.ok) {
-      throw new HttpError(
-        messageOf(body, response.statusText || `HTTP ${response.status}`),
-        response.status,
-        body,
-      );
+      // A server failure never shows its raw text ("Internal Server Error"):
+      // the message is already a sentence in the interface language, and the
+      // catalogue key stays in `key` for the toasts that translate it. A 4xx
+      // keeps the server's own sentence, which callers read to tell causes apart
+      // (and which `errorKey` matches against the known validations), so it
+      // carries no `key`.
+      const key = errorKeyForStatus(response.status);
+      if (response.status >= 500) {
+        throw Object.assign(
+          new HttpError(i18nProvider.translate(key), response.status, body),
+          { key },
+        );
+      }
+      throw new HttpError(messageOf(body, key), response.status, body);
     }
     return { data: body as never, headers: response.headers };
   },
