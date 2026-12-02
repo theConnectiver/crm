@@ -99,3 +99,36 @@ export const formatDealAmount = (
     currencyDisplay: "narrowSymbol",
     minimumSignificantDigits: 3,
   });
+
+const frenchDateRegex = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/;
+const digitsDateRegex = /^(\d{2})(\d{2})(\d{4})$/;
+
+/**
+ * What the user typed in the closing date field, as the value the form keeps:
+ * "05/03/2030" (or "05032030", or "2030-03-05") becomes "2030-03-05", an empty
+ * text becomes null, anything else stays as typed so the validator can refuse it.
+ */
+export const parseClosingDateInput = (text: string): string | null => {
+  const typed = text.trim();
+  if (typed === "") return null;
+  const match = frenchDateRegex.exec(typed) ?? digitsDateRegex.exec(typed);
+  if (!match) return typed;
+  const [day, month, year] = [match[1], match[2], match[3]].map(Number);
+  const date = new Date(year, month - 1, day);
+  if (
+    date.getFullYear() !== year ||
+    date.getMonth() !== month - 1 ||
+    date.getDate() !== day
+  ) {
+    return typed;
+  }
+  return `${String(year).padStart(4, "0")}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+};
+
+/** The closing date of the form value as the field shows it: jj/mm/aaaa. */
+export const formatClosingDateInput = (value: unknown): string => {
+  if (value == null) return "";
+  if (!isISODateString(value)) return String(value);
+  const [year, month, day] = value.split("-");
+  return `${day}/${month}/${year}`;
+};

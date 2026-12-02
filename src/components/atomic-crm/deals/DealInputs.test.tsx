@@ -16,9 +16,9 @@ describe("DealInputs", () => {
     await screen.getByRole("combobox", { name: /company/i }).click();
     await screen.getByRole("option", { name: /Smith Corp/ }).click();
 
-    // contacts is the first of the form's autocompletes (categories comes later)
-    const contactInput = screen.getByPlaceholder("Search").first();
-    await contactInput.click();
+    // the contacts field opens a search list over the form
+    await screen.getByRole("combobox", { name: /contacts/i }).click();
+    const contactInput = screen.getByPlaceholder("Search");
     await userEvent.type(contactInput, "Grace Hopper");
 
     // no contact matches, so creating one is the only option left
@@ -55,7 +55,7 @@ describe("DealInputs", () => {
   it("does not offer to create a contact before anything is typed", async () => {
     const screen = await render(<CreateForm />);
 
-    await screen.getByPlaceholder("Search").first().click();
+    await screen.getByRole("combobox", { name: /contacts/i }).click();
 
     // the hint is shown instead, and cannot be selected
     const hint = screen.getByRole("option", {

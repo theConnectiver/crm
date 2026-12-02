@@ -11,11 +11,13 @@ export const DealListFilter = () => {
   return (
     <div className="flex flex-col gap-2">
       <FilterLiveForm>
-        <div className={`${fieldContainerClass} md:max-w-sm`}>
+        <div
+          className={`${fieldContainerClass} md:max-w-sm max-md:[&_button]:size-11`}
+        >
           <SearchInput
             source="q"
             aria-label={translate("crm.deals.search")}
-            inputClassName="h-[44px] md:h-10 border-0 bg-transparent pl-3 outline-0 focus-visible:outline-0"
+            inputClassName="h-[44px] md:h-10 border-0 bg-transparent pl-3 pr-20 outline-0 focus-visible:outline-0"
           />
         </div>
       </FilterLiveForm>
