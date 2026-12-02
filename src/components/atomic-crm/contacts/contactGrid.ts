@@ -1,3 +1,5 @@
+import type { Contact, Ownership } from "../types";
+
 // Columns and saved views of the contact grid (UX-ContactsGrid). Pure helpers:
 // the column list, its sanitising, and the conversion between the list state
 // and a saved view (`view_defs`, served by /api/meta/views).
@@ -48,6 +50,24 @@ export const DEFAULT_GRID_COLUMNS: ContactGridColumnKey[] = [
   "owner",
   "last_seen",
 ];
+
+/** True when a read-only cell has nothing to say (a card then leaves it out). */
+export const isReadOnlyCellEmpty = (
+  column: ContactGridColumn,
+  contact: Contact,
+) => {
+  const ownership = contact as Contact & Ownership;
+  switch (column.key) {
+    case "organization":
+      return !ownership.organization_name;
+    case "owner":
+      return !ownership.owner_email;
+    case "last_seen":
+      return !contact.last_seen;
+    default:
+      return false;
+  }
+};
 
 export const GRID_COLUMNS_STORE_KEY = "crm.contacts.grid.columns";
 
