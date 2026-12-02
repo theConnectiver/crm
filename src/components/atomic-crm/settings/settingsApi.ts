@@ -26,6 +26,18 @@ export type CrmSession = {
   lastSeenAt: number;
   current: boolean;
 };
+export type PushPrefs = {
+  mail: boolean;
+  invitation: boolean;
+  reminder: boolean;
+  overdue: boolean;
+};
+/** What the browser hands back for a push subscription (the fields the server stores). */
+export type PushSubscriptionInput = {
+  endpoint: string;
+  keys: { p256dh: string; auth: string };
+  label?: string;
+};
 export type SettingsMailbox = { id: string; name: string };
 
 const mail = (accountId: string) =>
@@ -94,6 +106,26 @@ export const createSettingsApi = (client: HttpClient = createHttpClient()) => {
         method: "DELETE",
       });
     },
+
+    pushPublicKey: async () =>
+      (await call<{ publicKey: string }>("/api/push/public-key")).publicKey,
+    subscribePush: async (input: PushSubscriptionInput) => {
+      await call("/api/push/subscriptions", { method: "POST", json: input });
+    },
+    unsubscribePush: async (endpoint: string) => {
+      await call("/api/push/subscriptions", {
+        method: "DELETE",
+        json: { endpoint },
+      });
+    },
+    pushPrefs: () => call<PushPrefs>("/api/push/prefs"),
+    savePushPrefs: (prefs: PushPrefs) =>
+      call<PushPrefs>("/api/push/prefs", { method: "PUT", json: prefs }),
+    testPush: () =>
+      call<{ sent: number; failed: number }>("/api/push/test", {
+        method: "POST",
+        json: {},
+      }),
 
     sessions: async () =>
       (await call<{ sessions: CrmSession[] }>("/api/settings/sessions"))

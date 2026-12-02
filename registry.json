@@ -232,6 +232,10 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/settings/pushSupport.ts",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/settings/common.tsx",
           "type": "registry:component"
         },
@@ -257,6 +261,10 @@
         },
         {
           "path": "src/components/atomic-crm/settings/ProfilePage.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/settings/NotificationsPanel.tsx",
           "type": "registry:component"
         },
         {

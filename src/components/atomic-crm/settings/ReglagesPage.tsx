@@ -5,6 +5,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 import { AppearancePanel } from "./AppearancePanel";
 import { AutoReplyPanel } from "./AutoReplyPanel";
+import { NotificationsPanel } from "./NotificationsPanel";
 import { useT } from "./text";
 import { ProfilePanel } from "./ProfilePanel";
 import { RulesPanel } from "./RulesPanel";
@@ -24,6 +25,7 @@ export const SETTINGS_TABS = [
   "auto_reply",
   "rules",
   "appearance",
+  "notifications",
   "sessions",
 ] as const;
 export type SettingsTab = (typeof SETTINGS_TABS)[number];
@@ -106,6 +108,9 @@ const Screen = ({ api = defaultApi, tab, onTab }: Props) => {
         </TabsContent>
         <TabsContent value="appearance" className="pt-5">
           <AppearancePanel />
+        </TabsContent>
+        <TabsContent value="notifications" className="pt-5">
+          <NotificationsPanel api={api} />
         </TabsContent>
         <TabsContent value="sessions" className="pt-5">
           <SessionsPanel api={api} />
