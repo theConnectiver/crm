@@ -2,6 +2,7 @@
 export default {
   crm: {
     mail: {
+      page_title: "Mail",
       panes: {
         navigation: "Mailboxes and folders",
         boxes: "Mailboxes",

@@ -3,6 +3,7 @@ import { page, userEvent } from "vitest/browser";
 import { HttpError } from "ra-core";
 import { useLocation } from "react-router";
 import { vi } from "vitest";
+import type { ComponentProps } from "react";
 
 import { StoryWrapper } from "@/test/StoryWrapper";
 import { MailModule } from "./MailModule";
@@ -244,13 +245,15 @@ const Module = ({
   composeApi,
   readerApi,
   entries,
+  authProvider,
 }: {
   api: MailApi;
   composeApi?: ComposeApi;
   readerApi?: ReaderApi;
   entries?: string[];
+  authProvider?: ComponentProps<typeof StoryWrapper>["authProvider"];
 }) => (
-  <StoryWrapper data={{}} initialEntries={entries}>
+  <StoryWrapper data={{}} initialEntries={entries} authProvider={authProvider}>
     <MailModule
       api={api}
       readerApi={readerApi ?? fakeReader()}
@@ -875,5 +878,85 @@ describe("Mail module", () => {
         .element(screen.getByRole("button", { name: /Trash.*1 unread of 1/ }))
         .toBeVisible();
     });
+  });
+});
+
+describe("Mail module, signed-in mailbox and phone widths", () => {
+  const accountsOf = (api: MailApi): MailApi => ({
+    ...api,
+    listAccounts: async () => [
+      { accountId: "acc-a", email: "a@example.test" },
+      { accountId: "acc-b", email: "b@example.test" },
+      { accountId: "acc-root", email: "root@example.test" },
+    ],
+  });
+
+  it("opens the signed-in super-admin's own mailbox, not the first one the server lists", async () => {
+    // Arrange: the server lists every user by address, the user is the last.
+    const opened: string[] = [];
+    const base = fakeApi([message("m1", "Quote", "inbox")]);
+    const api = accountsOf({
+      ...base,
+      listMailboxes: async (accountId) => {
+        opened.push(accountId);
+        return base.listMailboxes(accountId);
+      },
+    });
+
+    // Act
+    const screen = await render(
+      <Module
+        api={api}
+        authProvider={{
+          getIdentity: async () => ({
+            id: "Root@Example.test",
+            fullName: "root@example.test",
+          }),
+        }}
+      />,
+    );
+
+    // Assert
+    await expect
+      .element(screen.getByRole("combobox", { name: "Mailbox" }))
+      .toHaveTextContent("root@example.test");
+    await expect.element(screen.getByText("Preview of Quote")).toBeVisible();
+    expect(opened).toEqual(["acc-root"]);
+  });
+
+  it("keeps the phone layout inside the screen with touch targets of 44 px and one h1", async () => {
+    await page.viewport(360, 780);
+    const base = fakeApi([message("m1", "Quote", "inbox")]);
+    const screen = await render(
+      <Module api={accountsOf(base)} composeApi={fakeCompose().api} />,
+    );
+    await expect.element(screen.getByText("Preview of Quote")).toBeVisible();
+
+    await expect
+      .element(screen.getByRole("heading", { level: 1 }))
+      .toHaveTextContent("Mail");
+    const box = (el: Element) => el.getBoundingClientRect();
+    const sort = await screen.getByLabelText("Sort messages").element();
+    expect(box(sort).right).toBeLessThanOrEqual(360);
+    const search = await screen.getByRole("searchbox").element();
+    expect(box(search).height).toBeGreaterThanOrEqual(44);
+    const subject = await page
+      .getByRole("button", { name: "Quote", exact: true })
+      .element();
+    expect(box(subject).height).toBeGreaterThanOrEqual(44);
+    const check = await screen
+      .getByRole("checkbox", { name: /Quote/ })
+      .element();
+    expect(box(check.closest("label")!).width).toBeGreaterThanOrEqual(44);
+
+    await page.getByRole("button", { name: "Quote", exact: true }).click();
+    await page.getByRole("button", { name: "Reply", exact: true }).click();
+    const removeButton = screen.getByRole("button", {
+      name: /Remove ada@analytical.example/,
+    });
+    await expect.element(removeButton).toBeVisible();
+    const remove = await removeButton.element();
+    expect(box(remove).width).toBeGreaterThanOrEqual(44);
+    expect(box(remove).height).toBeGreaterThanOrEqual(44);
   });
 });
