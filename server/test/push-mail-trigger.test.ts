@@ -2,13 +2,12 @@ import { randomBytes } from "node:crypto";
 import { afterEach, describe, expect, it } from "vitest";
 import type { FastifyInstance } from "fastify";
 import { buildApp } from "../src/app.ts";
-import { authorizePushPoller } from "../src/auth/guard.ts";
+import { pushPollerAdmin } from "../src/push/poller.ts";
 import { migrate } from "../src/db/migrate.ts";
 import { openDatabase, type Db } from "../src/db/open.ts";
 import { createPushScheduler } from "../src/push/scheduler.ts";
 import { createPushSender, type Transport } from "../src/push/sender.ts";
 import { createMailTrigger } from "../src/push/triggers/mail.ts";
-import { stalwartAs } from "../src/stalwart/admin/index.ts";
 import { testConfig } from "./helpers.ts";
 import {
   defaultMailAccounts,
@@ -62,14 +61,18 @@ async function setup(withPush = true) {
     return { statusCode: 201 };
   };
   /** A scheduler with only the mail trigger: a new one models a server restart. */
-  const makeScheduler = () =>
+  const makeScheduler = (
+    sender = createPushSender({ db, config, now: () => clock, transport }),
+    log?: { warn: (msg: string) => void },
+  ) =>
     createPushScheduler({
       now: () => clock,
       triggers: [
         createMailTrigger({
           db,
-          sender: createPushSender({ db, config, now: () => clock, transport }),
-          admin: () => stalwartAs(authorizePushPoller()),
+          sender,
+          admin: pushPollerAdmin,
+          log,
         }),
       ],
     });
@@ -283,6 +286,73 @@ describe("push mail trigger", () => {
       "https://web.push.apple.com/b",
       "https://web.push.apple.com/a",
     ]);
+  });
+
+  it("skips seen and draft mail and never resends it later", async () => {
+    const t = await setup();
+    t.addUser("a");
+    const scheduler = t.makeScheduler();
+    await scheduler.tick();
+    t.deliver("a", "read", 10, { keywords: { $seen: true } });
+    t.deliver("a", "draft", 20, { keywords: { $draft: true } });
+    t.at(60);
+    await scheduler.tick();
+    expect(t.sent).toEqual([]);
+
+    t.at(120);
+    await scheduler.tick();
+    t.deliver("a", "n1", 130);
+    t.at(180);
+    await scheduler.tick();
+    expect(t.sent.map((s) => s.payload.body)).toEqual(["Subject n1"]);
+  });
+
+  it("logs a failed send, keeps serving other users, and does not retry it", async () => {
+    const t = await setup();
+    t.addUser("a");
+    t.addUser("b");
+    const warnings: string[] = [];
+    const failing = {
+      sendToUser: async (userId: number, ...rest: unknown[]) => {
+        if (userId === 1) throw new Error("push service down");
+        t.sent.push({ endpoint: `user-${userId}`, payload: {} });
+        void rest;
+        return undefined;
+      },
+    } as unknown as ReturnType<typeof createPushSender>;
+    const scheduler = t.makeScheduler(failing, {
+      warn: (m) => warnings.push(m),
+    });
+    await scheduler.tick();
+    t.deliver("a", "na", 30);
+    t.deliver("b", "nb", 30);
+    t.at(60);
+    await scheduler.tick();
+
+    expect(t.sent.map((s) => s.endpoint)).toEqual(["user-2"]);
+    expect(warnings.some((w) => w.includes("user 1"))).toBe(true);
+
+    t.at(120);
+    await scheduler.tick();
+    expect(t.sent).toHaveLength(1);
+  });
+
+  it("clips a subject of control and multibyte characters so the payload fits", async () => {
+    const t = await setup();
+    t.addUser("a");
+    const scheduler = t.makeScheduler();
+    await scheduler.tick();
+    t.deliver("a", "n1", 30, {
+      from: [{ name: "\u0001\u0002".repeat(80), email: "zoe@client.test" }],
+      subject: "\u0001\u{1F600}\u00e9".repeat(200),
+    });
+    t.at(60);
+    await scheduler.tick();
+
+    expect(t.sent).toHaveLength(1);
+    const sent = t.sent[0]!.payload;
+    expect(Buffer.byteLength(JSON.stringify(sent))).toBeLessThanOrEqual(1024);
+    expect(sent.body?.endsWith("…")).toBe(true);
   });
 
   it("is wired into the app only when push is configured", async () => {

@@ -52,8 +52,23 @@ export type MailTriggerDeps = {
   log?: { warn: (msg: string) => void };
 };
 
-const clip = (text: string, max: number) =>
-  text.length > max ? `${text.slice(0, max - 1)}…` : text;
+// The whole JSON payload must stay under 1024 bytes. A JSON-escaped character
+// takes up to 6 bytes (control characters), so the title and body are clipped
+// by the bytes of their JSON-escaped form, not by characters.
+const MAX_TITLE_BYTES = 200;
+const MAX_BODY_BYTES = 500;
+const MAX_URL_LENGTH = 200;
+const jsonBytes = (text: string) => Buffer.byteLength(JSON.stringify(text)) - 2;
+
+const clip = (text: string, maxChars: number, maxBytes: number) => {
+  const chars = Array.from(text);
+  const fits = (s: string) => jsonBytes(s) <= maxBytes;
+  if (chars.length <= maxChars && fits(text)) return text;
+  let out = chars.slice(0, maxChars - 1).join("");
+  while (out !== "" && !fits(`${out}…`))
+    out = Array.from(out).slice(0, -1).join("");
+  return `${out}…`;
+};
 
 const str = (value: unknown): string =>
   typeof value === "string" ? value : "";
@@ -101,10 +116,11 @@ function advance(cursor: Cursor, seen: Message[]): Cursor {
 function payloadFor(messages: Message[]): PushPayload {
   const [first] = messages;
   if (messages.length === 1 && first) {
+    const url = `/mail?message=${encodeURIComponent(first.id)}`;
     return {
-      title: clip(first.name || first.from, MAX_TITLE),
-      body: clip(first.subject || NO_SUBJECT, MAX_BODY),
-      url: `/mail?message=${encodeURIComponent(first.id)}`,
+      title: clip(first.name || first.from, MAX_TITLE, MAX_TITLE_BYTES),
+      body: clip(first.subject || NO_SUBJECT, MAX_BODY, MAX_BODY_BYTES),
+      url: url.length > MAX_URL_LENGTH ? "/mail" : url,
       tag: "mail",
     };
   }

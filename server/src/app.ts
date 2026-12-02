@@ -49,8 +49,8 @@ import { pushRoutes } from "./push/routes.ts";
 import { createPushSender, type Transport } from "./push/sender.ts";
 import { staticRoutes } from "./static.ts";
 import { viewsRoutes } from "./records/views-routes.ts";
-import { authorizePushPoller } from "./auth/guard.ts";
-import { initStalwartAdmin, stalwartAs } from "./stalwart/admin/index.ts";
+import { pushPollerAdmin } from "./push/poller.ts";
+import { initStalwartAdmin } from "./stalwart/admin/index.ts";
 import { createPushScheduler, type PushScheduler } from "./push/scheduler.ts";
 import { createMailTrigger } from "./push/triggers/mail.ts";
 import { createStalwartClient } from "./stalwart/client.ts";
@@ -285,7 +285,7 @@ export async function buildApp({
           createMailTrigger({
             db,
             sender: pushSender,
-            admin: () => stalwartAs(authorizePushPoller()),
+            admin: pushPollerAdmin,
             log: { warn: (m) => app.log.warn(m) },
           }),
         ],

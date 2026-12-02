@@ -77,6 +77,12 @@ export default tseslint.config(
               message:
                 "authorizeOperator is only importable from server/src/stalwart/book-cli.ts.",
             },
+            {
+              regex: "(^|/)auth/guard(\\.[cm]?[jt]s)?$",
+              importNames: ["authorizePushPoller"],
+              message:
+                "authorizePushPoller is only importable from server/src/push/.",
+            },
           ],
         },
       ],
@@ -131,6 +137,12 @@ export default tseslint.config(
               message:
                 "authorizeOperator is only importable from server/src/stalwart/book-cli.ts.",
             },
+            {
+              regex: "(^|/)(auth/)?guard(\\.[cm]?[jt]s)?$",
+              importNames: ["authorizePushPoller"],
+              message:
+                "authorizePushPoller is only importable from server/src/push/.",
+            },
           ],
         },
       ],
@@ -173,6 +185,12 @@ export default tseslint.config(
               message:
                 "authorizeOperator is only importable from server/src/stalwart/book-cli.ts.",
             },
+            {
+              regex: "(^|/)auth/guard(\\.[cm]?[jt]s)?$",
+              importNames: ["authorizePushPoller"],
+              message:
+                "authorizePushPoller is only importable from server/src/push/.",
+            },
           ],
         },
       ],
@@ -201,6 +219,12 @@ export default tseslint.config(
               importNames: ["authorizeOperator"],
               message:
                 "authorizeOperator is only importable from server/src/stalwart/book-cli.ts.",
+            },
+            {
+              regex: "(^|/)auth/guard(\\.[cm]?[jt]s)?$",
+              importNames: ["authorizePushPoller"],
+              message:
+                "authorizePushPoller is only importable from server/src/push/.",
             },
           ],
         },
@@ -243,6 +267,36 @@ export default tseslint.config(
     },
   },
   {
+    // push/**: the only importer of authorizePushPoller (auth/guard). It keeps the other
+    // placement rules (actor, key box, authorizeOperator); the dynamic-import rules still apply.
+    files: ["server/src/push/**/*.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              regex: "(^|/)auth/actor(\\.[cm]?[jt]s)?$",
+              message:
+                "auth/actor is only importable from server/src/auth/ and server/src/stalwart/admin/; only auth/guard.ts may call issueActor.",
+            },
+            {
+              regex: "(^|/)admin/key(\\.[cm]?[jt]s)?$",
+              message:
+                "stalwart/admin/key is only importable from server/src/stalwart/admin/ and config.ts.",
+            },
+            {
+              regex: "(^|/)auth/guard(\\.[cm]?[jt]s)?$",
+              importNames: ["authorizeOperator"],
+              message:
+                "authorizeOperator is only importable from server/src/stalwart/book-cli.ts.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     // Tests may build Actors (test/actor-factory.ts) but never use
     // authorizeOperator, which is reserved to book-cli.ts.
     files: ["server/test/**/*.ts"],
@@ -256,6 +310,12 @@ export default tseslint.config(
               importNames: ["authorizeOperator"],
               message:
                 "authorizeOperator is only importable from server/src/stalwart/book-cli.ts; tests use makeTestActor (test/actor-factory.ts).",
+            },
+            {
+              regex: "(^|/)auth/guard(\\.[cm]?[jt]s)?$",
+              importNames: ["authorizePushPoller"],
+              message:
+                "authorizePushPoller is only importable from server/src/push/; tests use makeTestActor (test/actor-factory.ts).",
             },
           ],
         },
