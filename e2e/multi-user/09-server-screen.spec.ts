@@ -77,7 +77,7 @@ test("a user gets 403 on the server routes, and no menu entry", async ({
   const { context, page } = await open(browser, "a");
   await page.goto("/#/mail");
   await expect(
-    mainNav(page).getByRole("link", { name: "Courrier", exact: true }),
+    mainNav(page).getByRole("link", { name: "Messagerie", exact: true }),
   ).toBeVisible();
   await expect(
     page.getByRole("link", { name: "Domaines et comptes", exact: true }),

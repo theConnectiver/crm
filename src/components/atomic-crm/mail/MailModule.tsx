@@ -51,7 +51,7 @@ const messageOf = (error: unknown): string =>
   error instanceof Error && error.message ? error.message : String(error);
 
 /**
- * Courrier: three panes separated by rules (folders, list, reading pane) and a
+ * Messagerie: three panes separated by rules (folders, list, reading pane) and a
  * floating composer. The server decides which mailbox the user may open;
  * nothing here widens that.
  */

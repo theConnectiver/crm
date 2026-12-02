@@ -21,13 +21,13 @@ for (const who of ACCOUNTS) {
 
     // The app is shown: the login form is gone and the main navigation is there.
     await expect(
-      mainNav(page).getByRole("link", { name: "Courrier", exact: true }),
+      mainNav(page).getByRole("link", { name: "Messagerie", exact: true }),
     ).toBeVisible();
     await expect(page.getByLabel("Adresse e-mail")).toBeHidden();
 
     await page.reload();
     await expect(
-      mainNav(page).getByRole("link", { name: "Courrier", exact: true }),
+      mainNav(page).getByRole("link", { name: "Messagerie", exact: true }),
     ).toBeVisible();
 
     const session = await page.request.get("/auth/session");

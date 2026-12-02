@@ -1,4 +1,5 @@
 import jsonExport from "jsonexport/dist";
+import { ListErrorState } from "../misc/ErrorState";
 import { useState } from "react";
 import {
   downloadCSV,
@@ -61,13 +62,15 @@ export const ContactList = () => {
 const NARROW_LIST_WIDTH = 760;
 
 const ContactListLayoutDesktop = () => {
-  const { data, isPending, filterValues } = useListContext();
+  const { data, isPending, error, filterValues } = useListContext();
 
   const hasFilters = filterValues && Object.keys(filterValues).length > 0;
   const [row, setRow] = useState<HTMLDivElement | null>(null);
   const narrow = useNarrowContainer(row, NARROW_LIST_WIDTH);
 
   if (isPending) return null;
+
+  if (error) return <ListErrorState />;
 
   if (!data?.length && !hasFilters) return <ContactEmpty />;
 
@@ -146,7 +149,8 @@ const ContactListLayoutMobile = () => {
 
   const hasFilters = filterValues && Object.keys(filterValues).length > 0;
 
-  if (!isPending && !data?.length && !hasFilters) return <ContactEmpty />;
+  if (!isPending && !error && !data?.length && !hasFilters)
+    return <ContactEmpty />;
 
   return (
     <div>
@@ -162,7 +166,7 @@ const ContactListLayoutMobile = () => {
         <ContactSearchField />
         <ContactListFilterSummary />
         <ContactGridToolbar />
-        <ContactListContentMobile />
+        {error ? <ListErrorState /> : <ContactListContentMobile />}
         {!error && (
           <div className="flex justify-center">
             <InfinitePagination />

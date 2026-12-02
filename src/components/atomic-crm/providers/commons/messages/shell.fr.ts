@@ -12,7 +12,7 @@ export default {
         tools: "Outils",
       },
       items: {
-        mail: "Courrier",
+        mail: "Messagerie",
         calendar: "Agenda",
         address_book: "Contacts",
         devices: "Appareils",

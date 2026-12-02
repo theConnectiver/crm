@@ -1,4 +1,4 @@
-// English texts of the Courrier screen (the French file is the source of truth).
+// English texts of the Messagerie screen (the French file is the source of truth).
 export default {
   crm: {
     mail: {

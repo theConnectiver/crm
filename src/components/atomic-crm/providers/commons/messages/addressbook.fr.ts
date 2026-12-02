@@ -3,7 +3,7 @@
 export default {
   crm: {
     contacts_module: {
-      title: "Carnet d'adresses",
+      title: "Contacts",
       views: "Affichage de la liste",
       tab_contacts: "Contacts",
       tab_senders: "Expéditeurs sans fiche",

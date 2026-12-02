@@ -119,7 +119,7 @@ test("a user has no Administration entry and is sent back from its address", asy
   await context.setExtraHTTPHeaders({ "x-forwarded-for": freshAddress() });
   await signInThroughPage(page, account("a"));
   await expect(
-    mainNav(page).getByRole("link", { name: "Courrier", exact: true }),
+    mainNav(page).getByRole("link", { name: "Messagerie", exact: true }),
   ).toBeVisible();
   await expect(
     page.getByRole("link", { name: "Domaines et comptes", exact: true }),

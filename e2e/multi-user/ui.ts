@@ -19,7 +19,7 @@ export async function signInThroughPage(
 
 /**
  * The main navigation. Several screens repeat a link name elsewhere (the start
- * page shortcuts also say "Courrier"), so a navigation entry is looked up here.
+ * page shortcuts also say "Messagerie"), so a navigation entry is looked up here.
  */
 export const mainNav = (page: Page) =>
   page.getByRole("navigation", { name: "Navigation principale" });
