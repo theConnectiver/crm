@@ -14,6 +14,8 @@ import { createHttpClient, type FetchLike } from "./httpClient";
 const SUMMARY_VIEWS: Record<string, string> = {
   companies: "companies_summary",
   contacts: "contacts_summary",
+  contact_notes: "contact_notes_summary",
+  deal_notes: "deal_notes_summary",
 };
 
 /**

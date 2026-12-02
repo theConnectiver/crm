@@ -19,6 +19,8 @@ export const generateContactNotes = (db: Db): ContactNote[] => {
       text: lorem.paragraphs(datatype.number({ min: 1, max: 4 })),
       date: date.toISOString(),
       sales_id: contact.sales_id!,
+      owner_id: contact.sales_id!,
+      owner_email: db.sales.find((sale) => sale.id === contact.sales_id)?.email,
       status: random.arrayElement(defaultNoteStatuses).value,
     };
   });

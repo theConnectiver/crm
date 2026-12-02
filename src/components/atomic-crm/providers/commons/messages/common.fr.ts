@@ -11,6 +11,10 @@ export default {
       breadcrumb_drawer_instructions: "Choisissez une page.",
       no_results: "Aucun résultat.",
     },
+    page: {
+      // The stock "Créer %{name}" gives "Créer Affaire" (name is capitalised).
+      create: "Création : %{name}",
+    },
     theme: {
       light: "Clair",
       dark: "Sombre",

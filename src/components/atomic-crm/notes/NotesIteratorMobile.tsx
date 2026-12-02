@@ -1,10 +1,5 @@
 import type { Identifier } from "ra-core";
-import {
-  useGetIdentity,
-  useListContext,
-  useTimeout,
-  useTranslate,
-} from "ra-core";
+import { useListContext, useTimeout, useTranslate } from "ra-core";
 import { useLayoutEffect } from "react";
 import { Link } from "react-router";
 import { Button } from "@/components/ui/button";
@@ -14,7 +9,7 @@ import { RotateCcw } from "lucide-react";
 
 import { RelativeDate } from "../misc/RelativeDate";
 import { Status } from "../misc/Status";
-import { useOwnerName } from "../ownership/useOwnerName";
+import { useNoteAuthor } from "./useNoteAuthor";
 import type { ContactNote } from "../types";
 import { InfinitePagination } from "../misc/InfinitePagination";
 
@@ -112,11 +107,7 @@ export const NoteMobile = ({
   showStatus?: boolean;
 }) => {
   const translate = useTranslate();
-  const { identity } = useGetIdentity();
-  const isCurrentUser = note.sales_id === identity?.id;
-  const salesName = useOwnerName(note.sales_id, {
-    enabled: !isCurrentUser,
-  });
+  const { isCurrentUser, isResolving, name: salesName } = useNoteAuthor(note);
 
   return (
     <Link
@@ -127,7 +118,8 @@ export const NoteMobile = ({
     >
       <div className="flex items-center space-x-2 w-full">
         <div className="inline-flex h-full items-center text-sm text-muted-foreground">
-          {isCurrentUser ? translate("resources.notes.me") : salesName}{" "}
+          {!isResolving &&
+            (isCurrentUser ? translate("resources.notes.me") : salesName)}{" "}
           {showStatus && note.status && (
             <Status className="ml-2" status={note.status} />
           )}

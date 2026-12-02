@@ -120,6 +120,8 @@ export type ContactNote = {
   text: string;
   date: string;
   sales_id: Identifier;
+  owner_id?: Identifier | null;
+  owner_email?: string | null;
   status: string;
   attachments?: AttachmentNote[];
 } & Pick<RaRecord, "id">;
@@ -147,6 +149,8 @@ export type DealNote = {
   text: string;
   date: string;
   sales_id: Identifier;
+  owner_id?: Identifier | null;
+  owner_email?: string | null;
   attachments?: AttachmentNote[];
 
   // This is defined for compatibility with `ContactNote`
