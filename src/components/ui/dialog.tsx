@@ -53,7 +53,7 @@ function DialogContent({
       <DialogPrimitive.Popup
         data-slot="dialog-content"
         className={cn(
-          "fixed top-1/2 left-1/2 z-50 grid max-h-dvh w-full max-w-none -translate-x-1/2 -translate-y-1/2 gap-6 overflow-y-auto bg-popover p-6 text-sm text-popover-foreground shadow-lg duration-100 outline-none max-sm:h-dvh max-sm:rounded-none sm:max-h-[calc(100dvh-2rem)] sm:max-w-[560px] sm:rounded-lg data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
+          "fixed top-1/2 left-1/2 z-50 grid max-h-dvh w-full max-w-none -translate-x-1/2 -translate-y-1/2 gap-6 overflow-y-auto bg-popover p-6 text-sm text-popover-foreground shadow-lg duration-100 outline-none max-sm:h-dvh max-sm:rounded-none max-sm:pt-[max(1.5rem,env(safe-area-inset-top))] max-sm:pr-[max(1.5rem,env(safe-area-inset-right))] max-sm:pb-[max(1.5rem,env(safe-area-inset-bottom))] max-sm:pl-[max(1.5rem,env(safe-area-inset-left))] sm:max-h-[calc(100dvh-2rem)] sm:max-w-[560px] sm:rounded-lg data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
           className
         )}
         {...props}
@@ -65,7 +65,7 @@ function DialogContent({
             render={
               <Button
                 variant="ghost"
-                className="absolute top-4 right-4"
+                className="absolute top-4 right-4 max-sm:top-[max(1rem,env(safe-area-inset-top))] max-sm:right-[max(1rem,env(safe-area-inset-right))]"
                 size="icon-sm"
               />
             }

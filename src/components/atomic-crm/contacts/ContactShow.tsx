@@ -13,7 +13,7 @@ import { TextField } from "@/components/admin/text-field";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { IconAction } from "../misc/IconAction";
 import { Separator } from "@/components/ui/separator";
-import { Link, useSearchParams } from "react-router";
+import { useSearchParams } from "react-router";
 import { DeleteButton } from "@/components/admin/delete-button";
 
 import MobileHeader from "../layout/MobileHeader";
@@ -109,16 +109,7 @@ const ContactShowContentMobile = () => {
       />
       <MobileHeader>
         <MobileBackButton />
-        <div className="flex flex-1 min-w-0">
-          <Link
-            to="/contacts"
-            className="flex min-h-11 min-w-0 flex-1 items-center"
-          >
-            <h1 className="truncate text-xl font-semibold">
-              <RecordRepresentation />
-            </h1>
-          </Link>
-        </div>
+        <div className="flex-1" />
         <IconAction
           action="edit"
           label={translate("resources.contacts.action.edit")}
@@ -130,9 +121,9 @@ const ContactShowContentMobile = () => {
           <div className="flex items-center mb-4">
             <Avatar />
             <div className="mx-3 flex-1">
-              <h2 className="text-2xl font-bold">
+              <h1 className="text-2xl font-bold">
                 <RecordRepresentation />
-              </h2>
+              </h1>
               <div className="text-sm text-muted-foreground">
                 {record.title && record.company_id != null
                   ? `${translate("resources.contacts.position_at", {

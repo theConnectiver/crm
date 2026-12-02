@@ -415,6 +415,18 @@ describe("ContactShow", () => {
           screen.getByRole("heading", { level: 1, name: "Ada Lovelace" }),
         )
         .toBeVisible();
+      const visibleNames = Array.from(
+        screen.container.querySelectorAll("*"),
+      ).filter(
+        (el) =>
+          el.children.length === 0 &&
+          el.textContent === "Ada Lovelace" &&
+          el.getClientRects().length > 0 &&
+          getComputedStyle(el).visibility !== "hidden" &&
+          !el.closest(".sr-only"),
+      );
+      expect(visibleNames).toHaveLength(1);
+      expect(visibleNames[0].closest("h1")).not.toBeNull();
       await expect
         .element(screen.getByRole("button", { name: "Edit contact" }))
         .toBeVisible();
