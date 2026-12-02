@@ -203,3 +203,99 @@ describe("Calendar views", () => {
     expect(getComputedStyle(label).boxShadow).toBe("none");
   });
 });
+
+describe("Calendar account and phone layout", () => {
+  afterEach(async () => {
+    await page.viewport(1280, 800);
+  });
+
+  it("opens the signed-in super-admin's own account, not the first one listed", async () => {
+    const asked: string[] = [];
+    const api: CalendarApi = {
+      ...fakeApi(),
+      listAccounts: async () => [
+        { accountId: "acc-a", email: "a@example.test" },
+        { accountId: "acc-root", email: "root@example.test" },
+      ],
+      listEventsBefore: async (accountId) => {
+        asked.push(accountId);
+        return [];
+      },
+    };
+    await render(
+      <StoryWrapper
+        authProvider={{
+          getIdentity: async () => ({
+            id: "root@example.test",
+            fullName: "root@example.test",
+          }),
+        }}
+      >
+        <CalendarApiContext.Provider value={api}>
+          <CalendarModule initialDay="2026-12-10" />
+        </CalendarApiContext.Provider>
+      </StoryWrapper>,
+    );
+
+    await expect
+      .element(page.getByLabelText("Account"))
+      .toHaveValue("acc-root");
+    expect(asked).not.toContain("acc-a");
+    expect(asked).toContain("acc-root");
+  });
+
+  for (const [width, height] of [
+    [390, 844],
+    [360, 780],
+  ]) {
+    it(`fits the month grid in ${width} px: seven days, no page scroll, 44 px targets`, async () => {
+      await page.viewport(width, height);
+      const screen = await render(<Screen />);
+      await expect.element(screen.getByText("Event 000")).toBeInTheDocument();
+
+      const root = document.documentElement;
+      expect(root.scrollWidth).toBeLessThanOrEqual(root.clientWidth);
+      const grid = document.querySelector<HTMLElement>(
+        "ol.grid:not([aria-hidden])",
+      )!;
+      expect(grid.scrollWidth).toBeLessThanOrEqual(grid.clientWidth);
+      const first = grid.children[0].getBoundingClientRect();
+      const seventh = grid.children[6].getBoundingClientRect();
+      expect(seventh.right).toBeLessThanOrEqual(width);
+      expect(first.top).toBe(seventh.top);
+
+      const small = [
+        ...document.querySelectorAll<HTMLElement>("button, a[href]"),
+      ]
+        .filter((el) => el.getBoundingClientRect().width > 0)
+        .map(
+          (el) =>
+            [
+              el.getAttribute("aria-label") ?? el.textContent,
+              el.getBoundingClientRect(),
+            ] as const,
+        )
+        .filter(([, r]) => r.width < 44 || r.height < 44)
+        .map(
+          ([name, r]) =>
+            `${name} ${Math.round(r.width)}x${Math.round(r.height)}`,
+        );
+      expect(small).toEqual([]);
+    });
+  }
+
+  it("keeps the 44 px day buttons in the week header on a phone", async () => {
+    await page.viewport(360, 780);
+    const screen = await render(<Screen />);
+    await chooseView("Week");
+    await expect
+      .element(screen.getByText("Weekly sync").first())
+      .toBeInTheDocument();
+    const buttons = page.getByRole("button", { name: /^Open / }).elements();
+    expect(buttons).toHaveLength(7);
+    for (const button of buttons) {
+      const r = button.getBoundingClientRect();
+      expect([r.width >= 44, r.height >= 44]).toEqual([true, true]);
+    }
+  });
+});

@@ -173,6 +173,24 @@ describe("contact update (write-through)", () => {
     expect(server.apiCalls()).toHaveLength(0);
   });
 
+  it("takes has_newsletter as 0 or 1 and refuses a boolean (the client sends the integer)", async () => {
+    const { app, a, seedContact } = await setup();
+    const { id } = seedContact("Ada", "Lovelace", "ada@x.example");
+    const send = (has_newsletter: unknown) =>
+      app.inject({
+        method: "PATCH",
+        url: `/api/contacts/${id}`,
+        headers: a.headers,
+        payload: { has_newsletter },
+      });
+
+    expect((await send(1)).statusCode).toBe(200);
+    expect((await send(0)).json()).toMatchObject({ has_newsletter: 0 });
+    const refused = await send(true);
+    expect(refused.statusCode).toBe(400);
+    expect(refused.json().message).toMatch(/^has_newsletter: /);
+  });
+
   it("mixes both: the card changes on Stalwart, the CRM field locally", async () => {
     const { app, a, server, seedContact } = await setup();
     const { id, stalwartId } = seedContact("Ada", "Lovelace", "ada@x.example");

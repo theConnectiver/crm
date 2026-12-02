@@ -1,4 +1,5 @@
 import { render } from "vitest-browser-react";
+import { page } from "vitest/browser";
 import {
   buildCompany,
   buildContact,
@@ -20,6 +21,11 @@ vi.mock("../providers/http/httpClient", () => ({
 describe("CompanyShow on mobile", () => {
   beforeEach(() => {
     mockIsMobile.mockReturnValue(true);
+    page.viewport(390, 844);
+  });
+
+  afterEach(() => {
+    page.viewport(1440, 900);
   });
 
   it("lists the company contacts, each linking to its contact page", async () => {
@@ -61,6 +67,53 @@ describe("CompanyShow on mobile", () => {
     await expect
       .element(screen.getByRole("link", { name: /Alan Turing/ }))
       .not.toBeInTheDocument();
+  });
+
+  it("offers editing and deleting the company, with 44 px targets", async () => {
+    const screen = await render(
+      <StoryWrapper data={{ companies: [buildCompany({ id: 1 })] }}>
+        <CompanyShow resource="companies" id={1} />
+      </StoryWrapper>,
+    );
+
+    const edit = screen.getByRole("link", { name: "Edit company" });
+    const remove = screen.getByRole("button", { name: "Delete" });
+    await expect.element(edit).toHaveAttribute("href", "/companies/1");
+    await expect.element(remove).toBeVisible();
+    expect(
+      (remove.element() as HTMLElement).getBoundingClientRect().height,
+    ).toBeGreaterThanOrEqual(44);
+    expect(
+      (edit.element() as HTMLElement).getBoundingClientRect().height,
+    ).toBeGreaterThanOrEqual(44);
+  });
+
+  it("shows no section title without content", async () => {
+    const screen = await render(
+      <StoryWrapper
+        data={{
+          companies: [
+            buildCompany({
+              id: 1,
+              sector: "",
+              size: undefined,
+              created_at: undefined as unknown as string,
+              sales_id: null as unknown as number,
+              address: "",
+              city: "",
+              zipcode: "",
+              state_abbr: "",
+            }),
+          ],
+        }}
+      >
+        <CompanyShow resource="companies" id={1} />
+      </StoryWrapper>,
+    );
+
+    await expect.element(screen.getByText("Acme")).toBeVisible();
+    expect(document.body.textContent).not.toContain("Context");
+    expect(document.body.textContent).not.toContain("Additional");
   });
 
   it("hides the contacts block when the company has no contact", async () => {
@@ -119,5 +172,20 @@ describe("CompanyShow on desktop", () => {
     );
 
     await expect.element(screen.getByText(/Qualifié, .*€/)).toBeVisible();
+  });
+
+  it("offers editing and deleting the company in the header", async () => {
+    const screen = await render(
+      <StoryWrapper data={{ companies: [buildCompany({ id: 1 })] }}>
+        <CompanyShow resource="companies" id={1} />
+      </StoryWrapper>,
+    );
+
+    await expect
+      .element(screen.getByRole("link", { name: "Edit company" }))
+      .toBeVisible();
+    await expect
+      .element(screen.getByRole("button", { name: "Delete" }))
+      .toBeVisible();
   });
 });

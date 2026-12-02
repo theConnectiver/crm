@@ -17,6 +17,7 @@ import {
 import {
   Dialog,
   DialogContent,
+  DialogClose,
   DialogDescription,
   DialogHeader,
   DialogTitle,
@@ -317,16 +318,16 @@ export const GlobalSearchDialog = ({
   const searchInput = (
     <CommandInput
       ref={inputRef}
-      placeholder={translate("crm.search.placeholder")}
+      placeholder={translate("crm.shell.search_placeholder")}
       value={query}
       onValueChange={(value) => {
         setQuery(value);
         setExpandedGroups(new Set());
         updateDebouncedQuery(value.trim());
       }}
-      // on desktop, keep the text clear of the dialog's close button, drawn
-      // over the input's right end
-      className={cn("text-base", !isMobile && "pr-8")}
+      // fills the field, so the whole field is the touch target (the -my-px
+      // takes back the 1 px border of the 44 px group on a phone)
+      className={cn("text-base", isMobile ? "-my-px h-11" : "h-full")}
     />
   );
 
@@ -352,11 +353,21 @@ export const GlobalSearchDialog = ({
           {searchInput}
           <DrawerClose render={<Button variant="ghost" size="icon-lg" />}>
             <XIcon className="size-5" />
-            <span className="sr-only">Close</span>
+            <span className="sr-only">
+              {translate("crm.shell.close_search")}
+            </span>
           </DrawerClose>
         </div>
       ) : (
-        searchInput
+        <div className="flex items-center gap-1 pr-2 *:data-[slot=command-input-wrapper]:flex-1">
+          {searchInput}
+          <DialogClose render={<Button variant="ghost" size="icon" />}>
+            <XIcon />
+            <span className="sr-only">
+              {translate("crm.shell.close_search")}
+            </span>
+          </DialogClose>
+        </div>
       )}
       <CommandList
         className={cn(
@@ -516,7 +527,10 @@ export const GlobalSearchDialog = ({
     <Dialog open={open} onOpenChange={handleOpenChange}>
       {/* Pinned near the top so the box grows downwards as results arrive
           instead of re-centering on every keystroke. */}
-      <DialogContent className="overflow-hidden p-0 top-[12vh] translate-y-0 sm:max-w-xl">
+      <DialogContent
+        showCloseButton={false}
+        className="overflow-hidden p-0 top-[12vh] translate-y-0 sm:max-w-xl"
+      >
         {/* inside the content, so nothing renders while the dialog is closed */}
         <DialogHeader className="sr-only">
           <DialogTitle>{translate("crm.search.title")}</DialogTitle>

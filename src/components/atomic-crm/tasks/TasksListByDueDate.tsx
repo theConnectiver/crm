@@ -46,8 +46,15 @@ export const TasksListByDueDate = ({
 
   const showContact = filterByContact == null;
 
+  // A task just ticked off stays visible, in its own section, so it never
+  // sits under "Overdue" or another due-date heading it no longer belongs to.
   const ongoingTasks = useMemo(
-    () => tasks?.filter((task) => !isDone(task) || isRecentlyDone(task)) || [],
+    () => tasks?.filter((task) => !isDone(task)) || [],
+    [tasks],
+  );
+
+  const recentlyDoneTasks = useMemo(
+    () => tasks?.filter((task) => isRecentlyDone(task)) || [],
     [tasks],
   );
 
@@ -92,7 +99,7 @@ export const TasksListByDueDate = ({
     return null;
   }
 
-  if (!ongoingTasks.length) {
+  if (!ongoingTasks.length && !recentlyDoneTasks.length) {
     return emptyPlaceholder ?? null;
   }
 
@@ -127,6 +134,12 @@ export const TasksListByDueDate = ({
       <TaskListFilter
         tasks={dueLaterTasks}
         title={translate("resources.tasks.filters.later")}
+        showContact={showContact}
+        isMobile={isMobile}
+      />
+      <TaskListFilter
+        tasks={recentlyDoneTasks}
+        title={translate("resources.tasks.filters.recently_done")}
         showContact={showContact}
         isMobile={isMobile}
       />

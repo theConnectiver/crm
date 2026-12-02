@@ -28,6 +28,8 @@ export default {
         deals: "Affaires",
         created_at: "Créée le",
       },
+      contacts_count: "%{smart_count} contact |||| %{smart_count} contacts",
+      deals_count: "%{smart_count} affaire |||| %{smart_count} affaires",
       sort_by: "Trier par %{field}",
       empty_filtered: "Aucune entreprise ne correspond à ces filtres.",
       none: "Aucun choix",

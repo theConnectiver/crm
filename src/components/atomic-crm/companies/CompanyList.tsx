@@ -21,9 +21,19 @@ export const CompanyList = () => {
   return (
     <ListBase perPage={PER_PAGE} sort={{ field: "name", order: "ASC" }}>
       <CompanyListLayout />
-      <ListPagination rowsPerPageOptions={[25, 50, 100, 200]} />
+      <CompanyPagination />
     </ListBase>
   );
+};
+
+// The rows-per-page choice only means something once the list is longer than
+// its smallest option: "200 per page" under ten rows is noise.
+const ROWS_PER_PAGE_OPTIONS = [25, 50, 100, 200];
+
+const CompanyPagination = () => {
+  const { total, isPending } = useListContext();
+  if (isPending || !total || total <= ROWS_PER_PAGE_OPTIONS[0]) return null;
+  return <ListPagination rowsPerPageOptions={ROWS_PER_PAGE_OPTIONS} />;
 };
 
 const CompanyListLayout = () => {

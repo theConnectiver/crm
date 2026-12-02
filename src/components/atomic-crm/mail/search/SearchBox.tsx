@@ -39,7 +39,7 @@ export const SearchBox = ({
             if (event.target.value === "") onSearch("");
           }}
           placeholder={translate("crm.mail.list.search_scope")}
-          className="min-h-9 min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none"
+          className="min-h-9 min-w-0 flex-1 max-md:min-h-11 bg-transparent text-sm text-foreground outline-none"
         />
       </label>
     </form>

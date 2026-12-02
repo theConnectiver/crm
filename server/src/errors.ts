@@ -1,4 +1,4 @@
-import type { FastifyInstance } from "fastify";
+import type { FastifyInstance, FastifyRequest } from "fastify";
 import { hasZodFastifySchemaValidationErrors } from "fastify-type-provider-zod";
 import { z } from "zod";
 
@@ -40,6 +40,43 @@ const REASONS: Record<number, string> = {
   504: "Gateway Timeout",
 };
 
+const isNavigation = (request: FastifyRequest): boolean =>
+  !isServerPath(request.url) &&
+  request.method === "GET" &&
+  request.headers.accept?.includes("text/html") === true;
+
+/**
+ * What a browser shows when the rate limit stops a page load: a short French
+ * page that reloads itself once the wait is over, never the raw JSON. The page
+ * carries no script; the style uses this response's CSP nonce.
+ */
+function tooManyRequestsPage(nonce: string, retryAfterSeconds: number): string {
+  const wait = Math.max(1, Math.floor(retryAfterSeconds));
+  return `<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="refresh" content="${wait}">
+<title>Cosmo : trop de requêtes</title>
+<style nonce="${nonce}">
+:root{color-scheme:light dark}
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;font-family:system-ui,sans-serif;padding:16px;box-sizing:border-box}
+main{max-width:28rem}
+h1{font-size:1.25rem;margin:0 0 .5rem}
+p{margin:0;line-height:1.5}
+</style>
+</head>
+<body>
+<main>
+<h1>Trop de requêtes</h1>
+<p>Trop de pages ont été demandées en peu de temps. Cosmo se recharge tout seul dans ${wait} s.</p>
+</main>
+</body>
+</html>
+`;
+}
+
 /** Every error leaves as `{ statusCode, error, message }`; 5xx details stay in the log. */
 export function registerErrorHandler(app: FastifyInstance): void {
   app.setErrorHandler((error, request, reply) => {
@@ -62,6 +99,14 @@ export function registerErrorHandler(app: FastifyInstance): void {
       message = (error as Error).message;
     } else {
       request.log.error({ err: error }, "unhandled error");
+    }
+    if (status === 429 && isNavigation(request)) {
+      const retry = Number(reply.getHeader("retry-after")) || 60;
+      return reply
+        .status(429)
+        .type("text/html; charset=utf-8")
+        .header("cache-control", "no-store")
+        .send(tooManyRequestsPage(request.cspNonce, retry));
     }
     void reply.status(status).send({
       statusCode: status,

@@ -5,9 +5,6 @@ import {
   useRecordContext,
   useTranslate,
 } from "ra-core";
-import { EditButton } from "@/components/admin/edit-button";
-import { DeleteButton } from "@/components/admin/delete-button";
-import { ShowButton } from "@/components/admin/show-button";
 import { TextField } from "@/components/admin/text-field";
 import { UrlField } from "@/components/admin/url-field";
 import { SelectField } from "@/components/admin/select-field";
@@ -21,25 +18,12 @@ import { useSectorLabel } from "./useSectorLabel";
 import { sizes } from "./sizes";
 import { useOwnerName } from "../ownership/useOwnerName";
 
-interface CompanyAsideProps {
-  link?: string;
-}
-
-export const CompanyAside = ({ link = "edit" }: CompanyAsideProps) => {
+export const CompanyAside = () => {
   const record = useRecordContext<Company>();
-  const translate = useTranslate();
   if (!record) return null;
 
   return (
     <div className="hidden w-full space-y-4 sm:block lg:w-80 lg:min-w-80">
-      <div className="flex flex-row space-x-1">
-        {link === "edit" ? (
-          <EditButton label={translate("resources.companies.action.edit")} />
-        ) : (
-          <ShowButton label={translate("resources.companies.action.show")} />
-        )}
-      </div>
-
       <CompanyInfo record={record} />
 
       <AddressInfo record={record} />
@@ -47,15 +31,6 @@ export const CompanyAside = ({ link = "edit" }: CompanyAsideProps) => {
       <ContextInfo record={record} />
 
       <AdditionalInfo record={record} />
-
-      {link !== "edit" && (
-        <div className="mt-6 pt-6 border-t hidden sm:flex flex-col gap-2 items-start">
-          <DeleteButton
-            className="h-6 cursor-pointer hover:bg-destructive/10! text-destructive! border-destructive! focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40"
-            size="sm"
-          />
-        </div>
-      )}
     </div>
   );
 };
@@ -71,12 +46,13 @@ export const CompanyInfo = ({ record }: { record: Company }) => {
       title={translate("resources.companies.field_categories.contact")}
     >
       {record.website && (
-        <div className="flex flex-row items-center gap-1 min-h-[24px]">
+        <div className="flex flex-row items-center gap-1 min-h-11 md:min-h-[24px]">
           <Globe className="w-4 h-4" />
           <UrlField
             source="website"
             target="_blank"
             rel="noopener"
+            className="inline-flex min-h-11 items-center underline hover:no-underline md:min-h-0"
             content={record.website
               .replace("http://", "")
               .replace("https://", "")}
@@ -84,10 +60,10 @@ export const CompanyInfo = ({ record }: { record: Company }) => {
         </div>
       )}
       {record.linkedin_url && (
-        <div className="flex flex-row items-center gap-1 min-h-[24px]">
+        <div className="flex flex-row items-center gap-1 min-h-11 md:min-h-[24px]">
           <Linkedin className="w-4 h-4" />
           <a
-            className="underline hover:no-underline"
+            className="inline-flex min-h-11 items-center underline hover:no-underline md:min-h-0"
             href={record.linkedin_url}
             target="_blank"
             rel="noopener noreferrer"
@@ -98,7 +74,7 @@ export const CompanyInfo = ({ record }: { record: Company }) => {
         </div>
       )}
       {record.phone_number && (
-        <div className="flex flex-row items-center gap-1 min-h-[24px]">
+        <div className="flex flex-row items-center gap-1 min-h-11 md:min-h-[24px]">
           <Phone className="w-4 h-4" />
           <TextField source="phone_number" />
         </div>
@@ -111,12 +87,16 @@ export const ContextInfo = ({ record }: { record: Company }) => {
   const { companySectors } = useConfigurationContext();
   const labelOf = useSectorLabel();
   const translate = useTranslate();
-  if (!record.revenue && !record.id) {
-    return null;
-  }
-
   const sector = companySectors.find((s) => s.value === record.sector);
   const sectorLabel = sector ? labelOf(sector) : undefined;
+  if (
+    !sectorLabel &&
+    !record.size &&
+    !record.revenue &&
+    !record.tax_identifier
+  ) {
+    return null;
+  }
   const translatedSizes = sizes.map((size) => ({
     ...size,
     name: getTranslatedCompanySizeLabel(size, translate),
@@ -186,11 +166,12 @@ export const AdditionalInfo = ({ record }: { record: Company }) => {
   const salesName = useOwnerName(record.sales_id, {
     enabled: !isCurrentUser,
   });
+  const links = (record.context_links ?? []).filter(Boolean);
   if (
     !record.created_at &&
-    !record.sales_id &&
+    record.sales_id == null &&
     !record.description &&
-    !record.context_links
+    links.length === 0
   ) {
     return null;
   }
@@ -206,13 +187,13 @@ export const AdditionalInfo = ({ record }: { record: Company }) => {
       {record.description && (
         <p className="text-sm  mb-1">{record.description}</p>
       )}
-      {record.context_links && (
+      {links.length > 0 && (
         <div className="flex flex-col">
-          {record.context_links.map((link, index) =>
+          {links.map((link, index) =>
             link ? (
               <a
                 key={index}
-                className="text-sm underline hover:no-underline mb-1"
+                className="mb-1 inline-flex min-h-11 items-center text-sm underline hover:no-underline md:min-h-0"
                 href={link.startsWith("http") ? link : `https://${link}`}
                 target="_blank"
                 rel="noopener noreferrer"
@@ -224,7 +205,7 @@ export const AdditionalInfo = ({ record }: { record: Company }) => {
           )}
         </div>
       )}
-      {record.sales_id !== null && (
+      {record.sales_id != null && (
         <div className="inline-flex text-sm text-muted-foreground mb-1">
           {translate(
             isCurrentUser

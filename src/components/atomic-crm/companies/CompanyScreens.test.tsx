@@ -153,4 +153,82 @@ describe("Companies screens", () => {
       .toBeVisible();
     expect(document.body.textContent).not.toContain("Health Care");
   });
+
+  it("keeps the table inside the page at a phone width, whatever the name length", async () => {
+    await page.viewport(360, 780);
+    try {
+      await render(
+        <StoryWrapper
+          data={{
+            companies: [
+              buildCompany({
+                id: 1,
+                name: "Boulangerie Dupont et Fils avec un nom d'entreprise particulièrement long pour tester la troncature",
+              }),
+            ],
+          }}
+        >
+          <ResourceContextProvider value="companies">
+            <CompanyList />
+          </ResourceContextProvider>
+        </StoryWrapper>,
+      );
+      await expect
+        .poll(() => document.querySelector("tbody tr")?.textContent)
+        .toContain("Boulangerie");
+      const de = document.documentElement;
+      expect(de.scrollWidth).toBeLessThanOrEqual(de.clientWidth);
+      expect(
+        document.querySelector("table")!.getBoundingClientRect().right,
+      ).toBeLessThanOrEqual(de.clientWidth);
+    } finally {
+      await page.viewport(1440, 900);
+    }
+  });
+
+  it("shows the contact and deal counts under the name at a phone width", async () => {
+    await page.viewport(360, 780);
+    try {
+      await render(
+        <StoryWrapper
+          data={{
+            companies: [
+              buildCompany({
+                id: 1,
+                name: "Acme",
+                nb_contacts: 4,
+                nb_deals: 2,
+              }),
+            ],
+          }}
+        >
+          <ResourceContextProvider value="companies">
+            <CompanyList />
+          </ResourceContextProvider>
+        </StoryWrapper>,
+      );
+      await expect
+        .poll(() => document.querySelector("tbody tr")?.textContent)
+        .toMatch(/4 contacts/);
+      expect(document.querySelector("tbody tr")?.textContent).toMatch(
+        /2 deals/,
+      );
+    } finally {
+      await page.viewport(1440, 900);
+    }
+  });
+
+  it("shows no rows-per-page choice for a short list", async () => {
+    const screen = await render(
+      <StoryWrapper data={{ companies: [buildCompany({ id: 1 })] }}>
+        <ResourceContextProvider value="companies">
+          <CompanyList />
+        </ResourceContextProvider>
+      </StoryWrapper>,
+    );
+    await expect
+      .element(screen.getByRole("link", { name: /Acme/ }))
+      .toBeVisible();
+    expect(document.body.textContent).not.toContain("Rows per page");
+  });
 });

@@ -3,6 +3,7 @@ import { MoreVertical } from "lucide-react";
 import {
   useDeleteWithUndoController,
   useGetRecordRepresentation,
+  useLocaleState,
   useNotify,
   useTranslate,
   useUpdate,
@@ -10,7 +11,6 @@ import {
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { ReferenceField } from "@/components/admin/reference-field";
-import { DateField } from "@/components/admin/date-field";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -23,6 +23,7 @@ import {
 import { useConfigurationContext } from "../root/ConfigurationContext";
 import type { Contact, Task as TData } from "../types";
 import { useTaskTypeLabel } from "./useTaskTypeLabel";
+import { formatDueDate } from "./formatDueDate";
 import { TaskEdit } from "./TaskEdit";
 import { TaskEditSheet } from "./TaskEditSheet";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -39,6 +40,7 @@ export const Task = ({
   const typeLabel = useTaskTypeLabel();
   const notify = useNotify();
   const translate = useTranslate();
+  const [locale = "fr"] = useLocaleState();
   const queryClient = useQueryClient();
   const getContactRepresentation = useGetRecordRepresentation("contacts");
 
@@ -118,8 +120,7 @@ export const Task = ({
                         (taskType) => taskType.value === task.type,
                       ) ?? { value: task.type, label: task.type },
                     )}
-                  </span>
-                  &nbsp;
+                  </span>{" "}
                 </>
               )}
               {task.text}
@@ -127,7 +128,7 @@ export const Task = ({
             <div className="text-sm text-muted-foreground">
               {translate("resources.tasks.fields.due_short")}
               &nbsp;
-              <DateField source="due_date" record={task} showDate showTime />
+              {formatDueDate(task.due_date, locale)}
               {showContact && (
                 <ReferenceField<TData, Contact>
                   source="contact_id"

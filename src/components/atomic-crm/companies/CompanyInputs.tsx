@@ -60,7 +60,7 @@ const CompanyDisplayInputs = () => {
   const translate = useTranslate();
   const record = useRecordContext<Company>();
   return (
-    <div className="flex flex-row items-start gap-4">
+    <div className="flex flex-row items-start gap-4 max-md:[&_button]:min-h-11 max-md:[&_button]:min-w-11">
       <ImageEditorField
         source="logo"
         type="avatar"

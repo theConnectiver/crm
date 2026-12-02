@@ -9,6 +9,7 @@ import {
   updateContact,
   type WriteDeps,
 } from "../contacts/writeThrough.ts";
+import type { BookInit } from "../contacts/ensureBook.ts";
 import { stalwartAs } from "../stalwart/admin/index.ts";
 import type { Db } from "../db/open.ts";
 import { HttpError, errorBodySchema } from "../errors.ts";
@@ -27,6 +28,8 @@ export type RecordsOptions = {
   actorOf?: (request: FastifyRequest) => string | null;
   /** Where attachment files live; files a change leaves unreferenced are deleted. */
   attachmentsDir: string;
+  /** Prepares the shared address book when a contact write finds it missing. */
+  initBook?: BookInit;
 };
 
 /**
@@ -117,19 +120,20 @@ const listQuery = z
   );
 
 /** What the contact write-through needs: a Stalwart client only for a session (it has an Actor). */
-function contactDeps(
+export function contactDeps(
   db: Db,
   request: FastifyRequest,
   actor: string | null,
+  initBook?: BookInit,
 ): WriteDeps {
   const who = request.actor;
-  return { db, actor, admin: () => (who ? stalwartAs(who) : null) };
+  return { db, actor, initBook, admin: () => (who ? stalwartAs(who) : null) };
 }
 
 /** Register the generic records routes. Protect them by registering this plugin inside an authenticated scope. */
 export async function recordsRoutes(
   app: FastifyInstance,
-  { db, actorOf = () => null, attachmentsDir }: RecordsOptions,
+  { db, actorOf = () => null, attachmentsDir, initBook }: RecordsOptions,
 ): Promise<void> {
   applyPolicy(app, "session-or-token");
   const r = app.withTypeProvider<ZodTypeProvider>();
@@ -168,7 +172,7 @@ export async function recordsRoutes(
         tags,
         summary: "Create a record",
         description:
-          "Contacts are created in the shared address book on Stalwart first, then in the mirror (503 while the book is not ready or Stalwart is down; needs a session).",
+          "Contacts are created in the shared address book on Stalwart first, then in the mirror (the book is prepared on first use; 503 while Stalwart is down; needs a session).",
         params: z.object({ entity }),
         body,
         response: { 201: record, ...errors },
@@ -179,7 +183,7 @@ export async function recordsRoutes(
       const created =
         request.params.entity === "contacts"
           ? await createContact(
-              contactDeps(db, request, actorOf(request)),
+              contactDeps(db, request, actorOf(request), initBook),
               request.body,
               currentUserId(db, request),
             )
@@ -226,7 +230,7 @@ export async function recordsRoutes(
       const updated =
         request.params.entity === "contacts"
           ? await updateContact(
-              contactDeps(db, request, actorOf(request)),
+              contactDeps(db, request, actorOf(request), initBook),
               request.params.id,
               request.body,
             )
@@ -259,7 +263,7 @@ export async function recordsRoutes(
       const deleted =
         request.params.entity === "contacts"
           ? await deleteContact(
-              contactDeps(db, request, actorOf(request)),
+              contactDeps(db, request, actorOf(request), initBook),
               request.params.id,
             )
           : deleteRecord(

@@ -147,6 +147,56 @@ describe("Contact write-through through the HTTP data provider", () => {
     }
   });
 
+  it("merges two contacts: notes move to the winner, the loser is deleted on Stalwart too", async () => {
+    const card = (given: string, address: string) => ({
+      "@type": "Card",
+      version: "1.0",
+      name: { "@type": "Name", components: [{ kind: "given", value: given }] },
+      emails: { e1: { "@type": "EmailAddress", address } },
+    });
+    const winnerCard = jmap.seed(card("Linus", "linus@kernel.example"), BOOK);
+    const loserCard = jmap.seed(card("Linus", "torvalds@home.example"), BOOK);
+    const winnerId = server.seedContact({
+      firstName: "Linus",
+      email: "linus@kernel.example",
+      stalwartId: winnerCard,
+    });
+    const loserId = server.seedContact({
+      firstName: "Linus",
+      email: "torvalds@home.example",
+      stalwartId: loserCard,
+    });
+    await provider.create("contact_notes", {
+      data: { contact_id: loserId, text: "met in Helsinki" },
+    });
+
+    await provider.mergeContacts(loserId, winnerId);
+
+    const { data: notes } = await provider.getManyReference("contact_notes", {
+      target: "contact_id",
+      id: winnerId,
+      pagination: { page: 1, perPage: 10 },
+      sort: { field: "id", order: "ASC" },
+      filter: {},
+    });
+    expect(notes.map((n: any) => n.text)).toEqual(["met in Helsinki"]);
+    await expect(
+      provider.getOne("contacts", { id: loserId }),
+    ).rejects.toMatchObject({
+      status: 404,
+    });
+    expect(jmap.card(loserCard)).toBeUndefined();
+    expect(cardOf(winnerCard)).toContain("torvalds@home.example");
+  });
+
+  it("refuses to merge a contact into itself with the server's 400", async () => {
+    const id = server.seedContact({ firstName: "Solo" });
+
+    await expect(provider.mergeContacts(id, id)).rejects.toMatchObject({
+      status: 400,
+    });
+  });
+
   // Last: the injected faults are not all consumed, and would hit a later test.
   it("shows an error and changes nothing locally when Stalwart is unreachable", async () => {
     const stalwartId = jmap.seed(
