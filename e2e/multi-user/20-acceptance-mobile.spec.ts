@@ -153,8 +153,16 @@ for (const width of [390, 360]) {
       await noSideScroll(page);
       await page.getByRole("button", { name: "Enregistrer" }).click();
       await expect(
-        page.getByRole("heading", { name: `${first} ${last}`, level: 2 }),
+        page.getByRole("heading", { name: `${first} ${last}`, level: 1 }),
       ).toBeVisible();
+      // One visible title carries the name: the back bar does not repeat it.
+      await expect(
+        page.getByText(`${first} ${last}`, { exact: true }),
+      ).toHaveCount(1);
+      if (process.env.MOB_SHOTS_DIR)
+        await page.screenshot({
+          path: `${process.env.MOB_SHOTS_DIR}/M14-contact__${width}.png`,
+        });
       await noSideScroll(page);
       const made = (await rows("/api/contacts")).find(
         (c) => c.last_name === last,
@@ -211,7 +219,7 @@ for (const width of [390, 360]) {
       await page.getByRole("combobox").fill(last);
       await page.getByRole("option", { name: new RegExp(last) }).click();
       await expect(
-        page.getByRole("heading", { name: `${first} ${last}`, level: 2 }),
+        page.getByRole("heading", { name: `${first} ${last}`, level: 1 }),
       ).toBeVisible();
       await noSideScroll(page);
     });
