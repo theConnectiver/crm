@@ -338,7 +338,7 @@ export const englishCrmMessages = {
       filters: {
         later: "Later",
         overdue: "Overdue",
-        recently_done: "Just completed",
+        recently_done: "Recently completed",
         this_week: "This week",
         today: "Today",
         tomorrow: "Tomorrow",

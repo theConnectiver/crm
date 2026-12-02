@@ -37,7 +37,8 @@ describe("DealInputs", () => {
 
     // the contacts field opens a search list over the form
     await screen.getByRole("combobox", { name: /contacts/i }).click();
-    const contactInput = screen.getByPlaceholder("Search");
+    // the company popover may still be closing: target the contacts searchbox by role
+    const contactInput = screen.getByRole("searchbox");
     await userEvent.type(contactInput, "Grace Hopper");
 
     // no contact matches, so creating one is the only option left

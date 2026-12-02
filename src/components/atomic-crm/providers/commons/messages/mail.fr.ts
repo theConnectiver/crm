@@ -10,6 +10,7 @@ export default {
         folders: "Dossiers",
         reading: "Lecture",
         reading_empty: "Choisissez une conversation pour la lire.",
+        toggle: "Boîtes et dossiers : %{name}",
       },
       roles: {
         inbox: "Réception",
@@ -26,9 +27,14 @@ export default {
         new_title: "Nouveau dossier",
       },
       list: {
-        summary: "%{total} messages, %{unread} non lus",
+        summary: "%{messages}, %{unread}",
+        messages_count: "%{smart_count} message |||| %{smart_count} messages",
+        unread_count: "%{smart_count} non lu |||| %{smart_count} non lus",
+        error:
+          "Le courrier est indisponible pour le moment. Réessayez dans un instant.",
+        flagged: "Marqué d’une étoile",
         unread_only: "Non lus seulement",
-        follow: "Suivre ce message",
+        follow: "Ajouter une étoile à ce message",
         search_scope: "Rechercher dans le courrier",
         select_all: "Tout sélectionner",
         attachment: "Pièce jointe",
@@ -44,7 +50,13 @@ export default {
         reset: "Réinitialiser",
         scope: "Ces filtres s’appliquent aux messages affichés.",
       },
+      folders: {
+        counters:
+          "%{smart_count} non lu sur %{total} |||| %{smart_count} non lus sur %{total}",
+      },
       actions: {
+        flag: "Ajouter une étoile",
+        unflag: "Retirer l’étoile",
         mark_read: "Marquer lu",
         mark_unread: "Marquer non lu",
         junk: "Pourriel",

@@ -42,6 +42,9 @@ export function ActivityLogContactNoteCreated({
             source="contact_id"
             reference="contacts"
             record={activity.contactNote}
+            // the name beside it is the link: a 20 px second link to the same
+            // contact is a touch target too small, and a duplicate stop
+            link={false}
           >
             <ContactAvatar />
           </ReferenceField>

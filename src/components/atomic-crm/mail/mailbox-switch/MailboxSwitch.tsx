@@ -42,9 +42,14 @@ export const MailboxSwitch = ({
         aria-label={translate("crm.mail.mailbox_switch.label")}
         className={`w-full ${paneControlFocus}`}
       >
-        <SelectValue />
+        <SelectValue>
+          {(accountId: string | null) => {
+            const email = items.find((i) => i.value === accountId)?.label;
+            return <span title={email}>{email}</span>;
+          }}
+        </SelectValue>
       </SelectTrigger>
-      <SelectContent>
+      <SelectContent align="start">
         {accounts.map(({ accountId, email }) => (
           <SelectItem key={accountId} value={accountId}>
             {email}

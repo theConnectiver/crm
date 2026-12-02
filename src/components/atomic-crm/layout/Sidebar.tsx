@@ -25,7 +25,7 @@ import {
 } from "./navModel";
 
 /**
- * The fixed sidebar (232 px). Below 760 px it becomes a two-line bar: the brand
+ * The fixed sidebar (232 px). Below 768 px it becomes a two-line bar: the brand
  * and the account menu, then the same entries in one scrolling row (snap, soft
  * fade on the side that has more, the open entry scrolled into view). Group
  * titles are hidden and touch targets grow to 44 px. One markup.
@@ -44,13 +44,13 @@ export const Sidebar = () => {
     <aside
       className={cn(
         "flex shrink-0 border-sidebar-border bg-sidebar text-sidebar-foreground",
-        "max-[759px]:flex-wrap max-[759px]:items-center max-[759px]:border-b max-[759px]:px-4",
-        "min-[760px]:sticky min-[760px]:top-0 min-[760px]:h-screen min-[760px]:w-58 min-[760px]:flex-col min-[760px]:border-r",
+        "max-md:flex-wrap max-md:items-center max-md:border-b max-md:px-4",
+        "md:sticky md:top-0 md:h-screen md:w-58 md:flex-col md:border-r",
       )}
     >
       <Link
         to="/"
-        className="flex shrink-0 items-center gap-3 px-4 py-4 text-foreground no-underline max-[759px]:min-h-11 max-[759px]:min-w-11 max-[759px]:px-0 max-[759px]:py-1"
+        className="flex shrink-0 items-center gap-3 px-4 py-4 text-foreground no-underline max-md:min-h-11 max-md:min-w-11 max-md:px-0 max-md:py-1"
       >
         <span
           aria-hidden="true"
@@ -58,7 +58,7 @@ export const Sidebar = () => {
         >
           <CosmoMark className="w-6" />
         </span>
-        <span className="flex min-w-0 flex-col max-[759px]:sr-only">
+        <span className="flex min-w-0 flex-col max-md:sr-only">
           <span className="text-sm font-semibold leading-tight">
             {translate("crm.shell.brand")}
           </span>
@@ -70,7 +70,7 @@ export const Sidebar = () => {
         </span>
       </Link>
 
-      <div className="ml-auto min-[760px]:hidden">
+      <div className="ml-auto md:hidden">
         <AccountMenu
           compact
           name={account.name}
@@ -85,9 +85,9 @@ export const Sidebar = () => {
         data-more-before={hasBefore || undefined}
         data-more-after={hasAfter || undefined}
         className={cn(
-          "flex min-w-0 flex-1 gap-1 px-2 min-[760px]:flex-col min-[760px]:overflow-y-auto",
-          "max-[759px]:order-last max-[759px]:-mx-4 max-[759px]:basis-full max-[759px]:snap-x max-[759px]:items-center max-[759px]:overflow-x-auto max-[759px]:px-4 max-[759px]:pb-2 max-[759px]:[scrollbar-width:none] max-[759px]:[&::-webkit-scrollbar]:hidden",
-          "max-[759px]:data-[more-after]:mask-r-from-[calc(100%-32px)] max-[759px]:data-[more-before]:mask-l-from-[32px]",
+          "flex min-w-0 flex-1 gap-1 px-2 md:flex-col md:overflow-y-auto",
+          "max-md:order-last max-md:-mx-4 max-md:basis-full max-md:snap-x max-md:items-center max-md:overflow-x-auto max-md:px-4 max-md:pb-2 max-md:[scrollbar-width:none] max-md:[&::-webkit-scrollbar]:hidden",
+          "max-md:data-[more-after]:mask-r-from-[calc(100%-32px)] max-md:data-[more-before]:mask-l-from-[32px]",
         )}
       >
         {NAV_GROUPS.map((group) => {
@@ -96,9 +96,9 @@ export const Sidebar = () => {
           return (
             <div
               key={group}
-              className="flex gap-1 max-[759px]:items-center min-[760px]:flex-col"
+              className="flex gap-1 max-md:items-center md:flex-col"
             >
-              <p className="px-2 pt-4 pb-1 text-xs font-semibold text-muted-foreground max-[759px]:hidden">
+              <p className="px-2 pt-4 pb-1 text-xs font-semibold text-muted-foreground max-md:hidden">
                 {translate(`crm.shell.groups.${group}`)}
               </p>
               {groupItems.map((entry) => (
@@ -113,7 +113,7 @@ export const Sidebar = () => {
         })}
       </nav>
 
-      <div className="border-t border-sidebar-border p-2 max-[759px]:hidden">
+      <div className="border-t border-sidebar-border p-2 max-md:hidden">
         <AccountMenu
           name={account.name}
           email={account.email}
@@ -139,7 +139,7 @@ const SidebarLink = ({
       aria-current={isActive ? "page" : undefined}
       data-nav-id={entry.id}
       className={cn(
-        "flex h-10 shrink-0 snap-start items-center gap-3 rounded-md px-3 text-sm font-medium whitespace-nowrap text-foreground no-underline hover:bg-sidebar-accent max-[759px]:h-11",
+        "flex h-10 shrink-0 snap-start items-center gap-3 rounded-md px-3 text-sm font-medium whitespace-nowrap text-foreground no-underline hover:bg-sidebar-accent max-md:h-11",
         isActive && "bg-sidebar-accent font-semibold",
       )}
     >

@@ -148,7 +148,9 @@ export const MessageReader = ({
             {files.map((file) => (
               <li key={file.blobId} className="flex items-center gap-2">
                 <Paperclip aria-hidden className="size-4 shrink-0" />
-                <span className="min-w-0 truncate">{file.name}</span>
+                <span className="min-w-0 truncate" title={file.name}>
+                  {file.name}
+                </span>
                 <span className="shrink-0 text-muted-foreground">
                   {size(file.size)}
                 </span>

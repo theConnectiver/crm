@@ -23,6 +23,16 @@ export default {
       column_empty: "No deals",
       drag_instructions:
         "To move this deal, press the space bar, then the arrow keys, then the space bar again to drop it.",
+      results: "%{smart_count} deal |||| %{smart_count} deals",
+      announce: {
+        start:
+          "Deal %{name} picked up in stage %{stage}, position %{position}. Use the arrow keys to move it.",
+        update: "Deal %{name}: stage %{stage}, position %{position}.",
+        update_none: "Deal %{name}: no destination.",
+        drop: "Deal %{name} moved to stage %{stage}, position %{position}.",
+        cancel:
+          "Move cancelled. Deal %{name} stays in stage %{stage}, position %{position}.",
+      },
       move_to: "Move %{name} to stage",
       date_placeholder: "dd/mm/yyyy",
       reindex_error:

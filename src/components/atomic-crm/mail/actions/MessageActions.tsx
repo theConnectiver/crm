@@ -80,7 +80,7 @@ export const MessageActions = ({
             aria-label={translate("crm.mail.actions.move")}
             disabled={disabled}
             value=""
-            className="min-h-8 rounded-md border bg-background px-2 text-xs outline-none focus-visible:underline disabled:opacity-50 max-md:min-h-11"
+            className="min-h-8 max-w-full min-w-0 rounded-md border bg-background px-2 text-xs outline-none focus-visible:underline disabled:opacity-50 max-md:min-h-11 max-md:basis-full"
             onChange={(event) =>
               event.target.value && onAction("move", event.target.value)
             }
@@ -90,7 +90,7 @@ export const MessageActions = ({
               .filter((f) => f.id !== currentFolderId)
               .map((f) => (
                 <option key={f.id} value={f.id}>
-                  {`${"— ".repeat(f.depth)}${folderLabel(f, translate)}`}
+                  {`${"— ".repeat(f.depth)}${folderLabel(f, translate, folders)}`}
                 </option>
               ))}
           </select>

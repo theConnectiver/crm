@@ -520,7 +520,9 @@ describe("Mail module", () => {
     const screen = await render(
       <Module api={fakeApi([message("m1", "Quote", "inbox")])} />,
     );
-    const star = screen.getByRole("button", { name: "Flag this message" });
+    const star = screen.getByRole("button", {
+      name: "Add a star to this message",
+    });
     await expect.element(star).toHaveAttribute("aria-pressed", "false");
 
     await star.click();
@@ -1079,5 +1081,120 @@ describe("Mail module, signed-in mailbox and phone widths", () => {
     const remove = await removeButton.element();
     expect(box(remove).width).toBeGreaterThanOrEqual(44);
     expect(box(remove).height).toBeGreaterThanOrEqual(44);
+  });
+});
+
+describe("Mail module on a 360 px phone", () => {
+  const longName = "Jean-Baptiste de la Tour-Maubourg-Rousseau";
+  const phoneApi = () =>
+    fakeApi([
+      message("m1", "Quote", "inbox", {
+        from: [{ name: longName, email: "jb@example.test" }],
+      }),
+    ]);
+  const noPageScroll = () =>
+    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(
+      document.documentElement.clientWidth,
+    );
+
+  beforeEach(async () => {
+    await page.viewport(360, 780);
+  });
+  afterEach(async () => {
+    await page.viewport(1280, 800);
+  });
+
+  it("does not scroll the page sideways because of the hidden (unread) text of a long sender", async () => {
+    const screen = await render(<Module api={phoneApi()} />);
+    await expect.element(screen.getByText("Preview of Quote")).toBeVisible();
+
+    noPageScroll();
+  });
+
+  it("keeps the Move to picker of the selection bar inside the screen", async () => {
+    const screen = await render(<Module api={phoneApi()} />);
+    await page.getByRole("checkbox", { name: "Select message Quote" }).click();
+
+    const move = await screen
+      .getByRole("combobox", { name: "Move to" })
+      .element();
+
+    expect(move.getBoundingClientRect().right).toBeLessThanOrEqual(360);
+    noPageScroll();
+  });
+
+  it("folds the folders behind one button so the list comes first", async () => {
+    const screen = await render(<Module api={phoneApi()} />);
+    const toggle = screen.getByRole("button", {
+      name: /Mailboxes and folders: Inbox/,
+    });
+    await expect.element(screen.getByText("Preview of Quote")).toBeVisible();
+    // The mailbox stays in view; only the folder list folds.
+    await expect.element(screen.getByText("me@example.test")).toBeVisible();
+    const folders = () =>
+      document.querySelector("nav")!.lastElementChild!.checkVisibility();
+    expect(folders()).toBe(false);
+
+    await toggle.click();
+    expect(folders()).toBe(true);
+    await page.getByRole("button", { name: /^Clients/ }).click();
+
+    expect(folders()).toBe(false);
+  });
+
+  it("closes the composer with Escape and gives focus back to New message", async () => {
+    const compose = fakeCompose();
+    const screen = await render(
+      <Module api={phoneApi()} composeApi={compose.api} />,
+    );
+    await page.getByRole("button", { name: "New message" }).click();
+    await page.getByRole("textbox", { name: "Subject" }).fill("Hello");
+
+    await userEvent.keyboard("{Escape}");
+
+    await expect
+      .element(screen.getByRole("textbox", { name: "Subject" }))
+      .not.toBeInTheDocument();
+    expect(compose.drafts.at(-1)?.subject).toBe("Hello");
+    await expect
+      .element(screen.getByRole("button", { name: "New message" }))
+      .toHaveFocus();
+  });
+});
+
+describe("Mail module at 768 px", () => {
+  beforeEach(async () => {
+    await page.viewport(768, 900);
+  });
+  afterEach(async () => {
+    await page.viewport(1280, 800);
+  });
+
+  it("keeps list and reading pane inside the screen when a message is open", async () => {
+    const screen = await render(
+      <Module api={fakeApi([message("m1", "Quote", "inbox")])} />,
+    );
+    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(768);
+
+    await page.getByRole("button", { name: "Quote", exact: true }).click();
+    await expect
+      .element(screen.getByRole("region", { name: "Message detail" }))
+      .toBeVisible();
+
+    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(768);
+    const detail = await screen
+      .getByRole("region", { name: "Message detail" })
+      .element();
+    expect(detail.getBoundingClientRect().right).toBeLessThanOrEqual(768);
+  });
+});
+
+describe("Mail counters", () => {
+  it("says 1 message, 1 unread in the singular", async () => {
+    const screen = await render(
+      <Module api={fakeApi([message("m1", "Quote", "inbox")])} />,
+    );
+
+    await expect.element(screen.getByText("1 message, 1 unread")).toBeVisible();
   });
 });

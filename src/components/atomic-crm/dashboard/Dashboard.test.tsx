@@ -1,4 +1,4 @@
-import { CoreAdminContext } from "ra-core";
+import { CoreAdminContext, ResourceDefinitionContextProvider } from "ra-core";
 import fakeDataProvider from "ra-data-fakerest";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it } from "vitest";
@@ -11,7 +11,13 @@ import { Dashboard } from "./Dashboard";
 
 const dueSoon = new Date(Date.now() + 3600_000).toISOString();
 
-const renderHome = (tasks: object[] = [], activity: object[] = []) =>
+// With `routed`, contacts have a page, so that a reference to one is a link, as
+// in the application.
+const renderHome = (
+  tasks: object[] = [],
+  activity: object[] = [],
+  routed = false,
+) =>
   render(
     <MemoryRouter>
       <CoreAdminContext
@@ -37,7 +43,15 @@ const renderHome = (tasks: object[] = [], activity: object[] = []) =>
           }),
         }}
       >
-        <Dashboard />
+        <ResourceDefinitionContextProvider
+          definitions={
+            routed
+              ? { contacts: { name: "contacts", hasShow: true, hasEdit: true } }
+              : {}
+          }
+        >
+          <Dashboard />
+        </ResourceDefinitionContextProvider>
       </CoreAdminContext>
     </MemoryRouter>,
   );
@@ -198,6 +212,56 @@ describe("Home page", () => {
       .map((link) => link.textContent);
     expect(links.length).toBeGreaterThan(8);
     expect(small).toEqual([]);
+    await page.viewport(1440, 900);
+  });
+});
+
+describe("Home page: avatars of the activity", () => {
+  const noteActivity = [
+    {
+      id: 1,
+      type: "contactNote.created",
+      date: dueSoon,
+      sales_id: 2,
+      contactNote: {
+        id: 5,
+        contact_id: 1,
+        text: "Appel de 20 minutes",
+        date: dueSoon,
+        sales_id: 2,
+      },
+    },
+  ];
+
+  it("does not make the 20 px avatar a second link next to the name", async () => {
+    await page.viewport(390, 844);
+    const screen = await renderHome([], noteActivity, true);
+    await expect.element(screen.getByText(/Appel de 20 minutes/)).toBeVisible();
+    await expect
+      .poll(() => document.querySelector("[data-slot=avatar]"))
+      .not.toBeNull();
+    // the name next to it is the link to the same contact
+    await expect
+      .element(screen.getByRole("link", { name: "Alice Martin" }))
+      .toBeVisible();
+
+    expect(document.querySelector("a [data-slot=avatar]")).toBeNull();
+    await page.viewport(1440, 900);
+  });
+
+  it("writes the initials at 12 px, never below 11.5 px", async () => {
+    await page.viewport(390, 844);
+    const screen = await renderHome([], noteActivity);
+    await expect.element(screen.getByText(/Appel de 20 minutes/)).toBeVisible();
+    await expect
+      .poll(() => document.querySelector("[data-slot=avatar-fallback]"))
+      .not.toBeNull();
+    const initials = document.querySelector<HTMLElement>(
+      "[data-slot=avatar-fallback]",
+    )!;
+    expect(
+      parseFloat(getComputedStyle(initials).fontSize),
+    ).toBeGreaterThanOrEqual(11.5);
     await page.viewport(1440, 900);
   });
 });

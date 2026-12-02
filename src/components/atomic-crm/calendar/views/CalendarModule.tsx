@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { useGetIdentity, useLocale, useTranslate } from "ra-core";
 import { useEffect, useId, useMemo, useState } from "react";
 import { Link } from "react-router";
@@ -63,7 +63,7 @@ type Loaded =
   | { state: "ready"; calendars: CalendarInfo[]; events: CalendarEvent[] };
 
 const tab =
-  "h-11 border-b-2 border-transparent px-3 text-sm font-medium text-muted-foreground outline-0 hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring aria-pressed:border-foreground aria-pressed:font-semibold aria-pressed:text-foreground max-[759px]:min-w-11 max-[759px]:px-2";
+  "h-11 border-b-2 border-transparent px-3 text-sm font-medium text-muted-foreground outline-0 hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring aria-pressed:border-foreground aria-pressed:font-semibold aria-pressed:text-foreground max-md:min-w-11 max-md:px-2";
 
 /**
  * Agenda of one account: "Mes agendas" and the pending invitations on the
@@ -219,7 +219,7 @@ export const CalendarModule = ({ initialDay }: { initialDay?: string }) => {
     setView("day");
   };
   const select =
-    "h-10 rounded-md border border-input bg-transparent px-2 text-sm outline-0 focus-visible:outline-2 focus-visible:outline-ring max-[759px]:h-11";
+    "h-10 w-full appearance-none rounded-md border border-input bg-transparent py-2 pr-8 pl-3 text-sm outline-0 focus-visible:outline-2 focus-visible:outline-ring max-md:h-11";
 
   if (accounts?.length === 0) {
     return (
@@ -236,25 +236,31 @@ export const CalendarModule = ({ initialDay }: { initialDay?: string }) => {
     <div className="flex flex-wrap gap-x-6 gap-y-4">
       <aside
         aria-label={translate("crm.calendar.sidebar")}
-        className="flex flex-[0_0_17rem] flex-col gap-4 border-r pr-6 max-[759px]:order-2 max-[759px]:flex-[1_1_100%] max-[759px]:border-t max-[759px]:border-r-0 max-[759px]:pr-0 max-[759px]:pt-4"
+        className="flex flex-[0_0_17rem] flex-col gap-4 border-r pr-6 max-md:order-2 max-md:flex-[1_1_100%] max-md:border-t max-md:border-r-0 max-md:pr-0 max-md:pt-4"
       >
         {accounts && accounts.length > 1 ? (
           <div className="flex flex-col gap-1 text-xs">
             <label htmlFor={accountLabel} className="font-semibold">
               {translate("crm.calendar.account")}
             </label>
-            <select
-              id={accountLabel}
-              value={accountId ?? ""}
-              onChange={(event) => setChosenAccount(event.target.value)}
-              className={select}
-            >
-              {accounts.map((account) => (
-                <option key={account.accountId} value={account.accountId}>
-                  {account.email}
-                </option>
-              ))}
-            </select>
+            <span className="relative block">
+              <select
+                id={accountLabel}
+                value={accountId ?? ""}
+                onChange={(event) => setChosenAccount(event.target.value)}
+                className={select}
+              >
+                {accounts.map((account) => (
+                  <option key={account.accountId} value={account.accountId}>
+                    {account.email}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown
+                aria-hidden="true"
+                className="pointer-events-none absolute top-1/2 right-2 size-4 -translate-y-1/2 text-muted-foreground"
+              />
+            </span>
           </div>
         ) : null}
         <fieldset className="flex flex-col">
@@ -302,7 +308,7 @@ export const CalendarModule = ({ initialDay }: { initialDay?: string }) => {
           {translate("crm.calendar.sync_note")}{" "}
           <Link
             to="/devices"
-            className="text-link underline-offset-2 hover:underline max-[759px]:inline-flex max-[759px]:min-h-11 max-[759px]:items-center"
+            className="text-link underline-offset-2 hover:underline max-md:inline-flex max-md:min-h-11 max-md:items-center"
           >
             {translate("crm.calendar.sync_link")}
           </Link>
@@ -319,23 +325,29 @@ export const CalendarModule = ({ initialDay }: { initialDay?: string }) => {
             <label htmlFor={zoneLabel}>
               {translate("crm.calendar.time_zone")}
             </label>
-            <select
-              id={zoneLabel}
-              value={zone}
-              onChange={(event) => setZone(event.target.value)}
-              className={cn(select, "max-w-72")}
-            >
-              {zoneChoices(zone, locale).map(({ value, label }) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </select>
+            <span className="relative block min-w-0 md:w-72">
+              <select
+                id={zoneLabel}
+                value={zone}
+                onChange={(event) => setZone(event.target.value)}
+                className={select}
+              >
+                {zoneChoices(zone, locale).map(({ value, label }) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown
+                aria-hidden="true"
+                className="pointer-events-none absolute top-1/2 right-2 size-4 -translate-y-1/2 text-muted-foreground"
+              />
+            </span>
           </div>
           <Button
             type="button"
             disabled={!accountId}
-            className="max-[759px]:h-11"
+            className="max-md:h-11"
             onClick={() => setCreating(true)}
           >
             <Plus />
@@ -348,7 +360,7 @@ export const CalendarModule = ({ initialDay }: { initialDay?: string }) => {
               type="button"
               variant="outline"
               size="icon"
-              className="max-[759px]:size-11"
+              className="max-md:size-11"
               aria-label={translate("crm.calendar.previous")}
               onClick={() => move(-1)}
             >
@@ -357,7 +369,7 @@ export const CalendarModule = ({ initialDay }: { initialDay?: string }) => {
             <Button
               type="button"
               variant="outline"
-              className="max-[759px]:h-11"
+              className="max-md:h-11"
               onClick={() => setAnchor(today)}
             >
               {translate("crm.calendar.today")}
@@ -366,7 +378,7 @@ export const CalendarModule = ({ initialDay }: { initialDay?: string }) => {
               type="button"
               variant="outline"
               size="icon"
-              className="max-[759px]:size-11"
+              className="max-md:size-11"
               aria-label={translate("crm.calendar.next")}
               onClick={() => move(1)}
             >

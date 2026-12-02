@@ -343,7 +343,7 @@ export const frenchCrmMessages = {
       filters: {
         later: "Plus tard",
         overdue: "En retard",
-        recently_done: "Terminées à l'instant",
+        recently_done: "Terminées récemment",
         this_week: "Cette semaine",
         today: "Aujourd'hui",
         tomorrow: "Demain",

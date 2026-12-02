@@ -22,7 +22,19 @@ export const TimeGridView = ({
   onOpenDay?: (day: string) => void;
 }) => {
   const translate = useTranslate();
-  const columns = `3rem repeat(${days.length}, minmax(0, 1fr))`;
+  // Overlapping events sit side by side: a day gets at least 7rem per lane, so
+  // every title stays readable (the grid scrolls inside its frame if needed).
+  const columns = `3rem ${days
+    .map((day) => {
+      const lanes = Math.max(
+        1,
+        ...(byDay.get(day) ?? [])
+          .filter((s) => !s.occ.allDay)
+          .map((s) => s.lanes),
+      );
+      return `minmax(${lanes * 7}rem, 1fr)`;
+    })
+    .join(" ")}`;
   const text = (day: string, options: object) =>
     new Intl.DateTimeFormat(ctx.locale, { timeZone: "UTC", ...options }).format(
       naiveMs(parseDayKey(day)),
@@ -39,7 +51,7 @@ export const TimeGridView = ({
             const allDay = (byDay.get(day) ?? []).filter((s) => s.occ.allDay);
             return (
               <div key={day} className="min-w-0 border-l p-2">
-                <div className="flex items-center gap-2 max-[759px]:flex-col max-[759px]:gap-0">
+                <div className="flex items-center gap-2 max-md:flex-col max-md:gap-0">
                   <span className="text-xs text-muted-foreground">
                     {text(day, { weekday: "short" })}
                   </span>
@@ -52,7 +64,7 @@ export const TimeGridView = ({
                       aria-current={day === today ? "date" : undefined}
                       onClick={() => onOpenDay(day)}
                       className={cn(
-                        "inline-flex size-7 items-center justify-center rounded-full text-[13px] font-medium outline-0 hover:bg-act focus-visible:outline-2 focus-visible:outline-ring max-[759px]:size-11",
+                        "inline-flex size-7 items-center justify-center rounded-full text-[13px] font-medium outline-0 hover:bg-act focus-visible:outline-2 focus-visible:outline-ring max-md:size-11",
                         day === today &&
                           "bg-primary text-primary-foreground hover:bg-primary",
                       )}
@@ -122,7 +134,7 @@ export const TimeGridView = ({
                     key={`${segment.occ.key}/${day}`}
                     title={segment.occ.title}
                     className={cn(
-                      "absolute overflow-hidden rounded px-1.5 py-0.5 text-xs",
+                      "absolute overflow-hidden rounded px-1.5 py-0.5 text-xs leading-tight",
                       toneOf(ctx, segment.occ.calendarId).chip,
                     )}
                     style={{
@@ -139,6 +151,7 @@ export const TimeGridView = ({
                       occ={segment.occ}
                       ctx={ctx}
                       chip
+                      wrap
                       untitled={translate("crm.calendar.untitled")}
                     />
                   </li>

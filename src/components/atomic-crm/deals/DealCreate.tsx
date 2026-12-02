@@ -2,11 +2,11 @@ import { useQueryClient } from "@tanstack/react-query";
 import {
   CreateBase,
   Form,
-  useCreateContext,
   useDataProvider,
   useListContext,
   useNotify,
   useRedirect,
+  useTranslate,
   type GetListResult,
 } from "ra-core";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
@@ -109,10 +109,10 @@ export const DealCreate = ({ open }: { open: boolean }) => {
 };
 
 const CreateHeader = () => {
-  const { defaultTitle } = useCreateContext();
+  const translate = useTranslate();
   return (
     <DialogTitle className="text-[22px] font-semibold">
-      {defaultTitle}
+      {translate("resources.deals.action.new")}
     </DialogTitle>
   );
 };

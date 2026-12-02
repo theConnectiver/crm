@@ -67,6 +67,7 @@ export const AddSenderToContacts = ({ sender }: { sender: ReaderAddress }) => {
         type="button"
         variant="outline"
         disabled={pending}
+        className="h-auto min-h-8 max-w-full py-1.5 text-left break-words whitespace-normal max-md:min-h-11"
         onClick={() => void add()}
       >
         {translate("crm.mail_reader.add_contact", { name: label })}

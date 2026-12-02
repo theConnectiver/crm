@@ -7,6 +7,8 @@ export default {
       default_calendar: "Agenda personnel",
       new_event: "Nouvel événement",
       open_day: "Ouvrir %{day}",
+      open_day_events:
+        "Ouvrir %{day}, %{smart_count} événement |||| Ouvrir %{day}, %{smart_count} événements",
       pending_invitations: "Invitations en attente",
       no_invitations: "Aucune invitation en attente.",
       invitation_from: "De %{from}",
