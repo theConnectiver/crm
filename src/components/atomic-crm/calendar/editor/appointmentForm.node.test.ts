@@ -35,10 +35,13 @@ describe("appointment form", () => {
   });
 
   it.each([
-    [{ title: "  " }, "Indiquez un titre."],
-    [{ start: "" }, "Indiquez le début et la fin."],
-    [{ end: "2026-12-01T08:00" }, "La fin doit être après le début."],
-    [{ participants: "ok@example.test, nope" }, "Adresse invalide : nope"],
+    [{ title: "  " }, { key: "title_required" }],
+    [{ start: "" }, { key: "dates_required" }],
+    [{ end: "2026-12-01T08:00" }, { key: "end_after_start" }],
+    [
+      { participants: "ok@example.test, nope" },
+      { key: "invalid_address", params: { address: "nope" } },
+    ],
   ])("refuses %j with a message the person can act on", (change, error) => {
     expect(parseForm({ ...valid, ...change })).toEqual({ ok: false, error });
   });

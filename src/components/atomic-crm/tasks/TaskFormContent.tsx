@@ -11,10 +11,10 @@ import { useConfigurationContext } from "../root/ConfigurationContext";
 
 // One focus outline per field: the field surface itself (border) carries it, as
 // everywhere else (`ui/input.tsx`, `ui/textarea.tsx`, `ui/select.tsx`); the label
-// and the form item around it draw none. 44 px touch targets below 760 px.
+// and the form item around it draw none. 44 px touch targets below 768 px.
 const formClass = [
   "flex flex-col gap-4",
-  "max-[759px]:[&_[data-slot=select-trigger]]:h-11! max-[759px]:[&_input:not([type=hidden])]:h-11! max-[759px]:[&_button[data-slot=popover-trigger]]:h-11!",
+  "max-md:[&_[data-slot=select-trigger]]:h-11! max-md:[&_input:not([type=hidden])]:h-11! max-md:[&_button[data-slot=popover-trigger]]:h-11!",
 ].join(" ");
 
 export const TaskFormContent = ({

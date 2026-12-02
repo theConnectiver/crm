@@ -46,7 +46,26 @@ const ZONES = [
   "America/Mexico_City",
 ];
 
-const place = (zone: string) => zone.split("/").pop()!.replace(/_/g, " ");
+/** Places whose French name differs from the IANA one. */
+const FRENCH_PLACES: Record<string, string> = {
+  "Europe/London": "Londres",
+  "Europe/Lisbon": "Lisbonne",
+  "Europe/Brussels": "Bruxelles",
+  "Europe/Athens": "Athènes",
+  "Europe/Moscow": "Moscou",
+  "Africa/Algiers": "Alger",
+  "Africa/Cairo": "Le Caire",
+  "Asia/Dubai": "Dubaï",
+  "Asia/Singapore": "Singapour",
+  "Indian/Reunion": "La Réunion",
+  "America/Sao_Paulo": "São Paulo",
+  "America/Montreal": "Montréal",
+  "America/Mexico_City": "Mexico",
+};
+
+const place = (zone: string, locale: string) =>
+  (locale.startsWith("fr") && FRENCH_PLACES[zone]) ||
+  zone.split("/").pop()!.replace(/_/g, " ");
 
 /**
  * "Paris (UTC+1)": the place and the offset now, short enough for a phone
@@ -62,8 +81,8 @@ export const zoneLabel = (zone: string, locale: string): string => {
     .find((part) => part.type === "timeZoneName")?.value;
   // English says "GMT+1", French "UTC+1": one word for both.
   return offset
-    ? `${place(zone)} (${offset.replace(/^GMT/, "UTC")})`
-    : place(zone);
+    ? `${place(zone, locale)} (${offset.replace(/^GMT/, "UTC")})`
+    : place(zone, locale);
 };
 
 /** The short list, with the zone in use added when it is not in it. */

@@ -235,6 +235,7 @@ export const CalendarModule = ({ initialDay }: { initialDay?: string }) => {
 
   return (
     <div className="flex flex-wrap gap-x-6 gap-y-4">
+      <h1 className="sr-only">{translate("crm.calendar.title")}</h1>
       <aside
         aria-label={translate("crm.calendar.sidebar")}
         className="flex flex-[0_0_17rem] flex-col gap-4 border-r pr-6 max-md:order-2 max-md:flex-[1_1_100%] max-md:border-t max-md:border-r-0 max-md:pr-0 max-md:pt-4"
@@ -343,12 +344,12 @@ export const CalendarModule = ({ initialDay }: { initialDay?: string }) => {
         className="flex min-w-0 flex-[1_1_32rem] flex-col gap-3.5"
       >
         <div className="grid grid-cols-[minmax(0,1fr)_auto_2.75rem] items-center gap-x-3 gap-y-2 [grid-template-areas:'title_nav_nav'_'tabs_tabs_add'] md:flex md:flex-wrap md:gap-x-2">
-          <h1
+          <h2
             aria-live="polite"
             className="text-lg leading-tight font-semibold [grid-area:title] first-letter:uppercase md:order-2 md:ml-2 md:text-[22px]"
           >
             {title}
-          </h1>
+          </h2>
           <div className="flex items-center gap-2 justify-self-end [grid-area:nav] md:order-1">
             <IconAction
               action="previousPeriod"

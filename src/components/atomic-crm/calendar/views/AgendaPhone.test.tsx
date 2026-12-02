@@ -23,7 +23,7 @@ const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 const today = dayKey(fieldsIn(Date.now(), zone));
 const events: CalendarEvent[] = Array.from({ length: 9 }, (_, i) => ({
   id: `e${i}`,
-  title: `Rendez-vous ${i}`,
+  title: `Événement ${i}`,
   start: `${today}T${String(8 + i).padStart(2, "0")}:00:00`,
   duration: "PT1H",
   timeZone: zone,
@@ -60,7 +60,7 @@ describe.each([
 
   it("starts the month grid in the upper part of the screen, with the new-event button beside the view tabs", async () => {
     await render(<Screen />);
-    const title = page.getByRole("heading", { level: 1 });
+    const title = page.getByRole("heading", { level: 2 });
     await expect.element(title).toBeVisible();
     await vi.waitFor(() => expect(monthGrid()).not.toBeNull());
     expect(rect(monthGrid()!).top).toBeLessThan(height * 0.45);
@@ -81,7 +81,7 @@ describe.each([
 
   it("lays the view tabs side by side without overlap, with the French labels", async () => {
     await render(<Screen french />);
-    await expect.element(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect.element(page.getByRole("heading", { level: 2 })).toBeVisible();
     const tabs = page
       .getByRole("group", { name: "Affichage" })
       .element()
@@ -118,10 +118,10 @@ describe.each([
 
   it("shows the month with events inside the screen width", async () => {
     await render(<Screen />);
-    await expect.element(page.getByText("Rendez-vous 0").first()).toBeVisible();
+    await expect.element(page.getByText("Événement 0").first()).toBeVisible();
     const root = document.documentElement;
     expect(root.scrollWidth).toBeLessThanOrEqual(root.clientWidth);
-    for (const chip of page.getByText(/Rendez-vous \d/).elements()) {
+    for (const chip of page.getByText(/Événement \d/).elements()) {
       expect(rect(chip).right).toBeLessThanOrEqual(width);
     }
   });
