@@ -2,7 +2,7 @@
 title: Custom Fields
 ---
 
-You can extend the data model of Cosmo CRM by adding custom fields to the existing entities (Contacts, Companies, Deals, Notes, and Tasks).
+You can extend the data model of COSMO CRM by adding custom fields to the existing entities (Contacts, Companies, Deals, Notes, and Tasks).
 
 ## Updating The Data Model
 
@@ -13,7 +13,7 @@ The Supabase Studio provides a visual editor for the database schema. To access 
 We're going to add a custom field to the Contacts table: a "Referred By" text field to store the name of the person who referred the contact.
 
 1. Click on the Database menu
-2. Choose the Tables section in the Database management panel. You will see the list of tables used by Cosmo CRM.
+2. Choose the Tables section in the Database management panel. You will see the list of tables used by COSMO CRM.
 3. Click on the `contacts` table in the list of tables.
 4. Click on the "New Column" button to add a new column to the table.
 
@@ -28,7 +28,7 @@ We're going to add a custom field to the Contacts table: a "Referred By" text fi
 
     ![Supabase New Column](../../images/supabase-new-column.png)
 
-Cosmo CRM uses views to simplify the queries. You need to update the `contacts_summary` view to include the new `referred_by` field.
+COSMO CRM uses views to simplify the queries. You need to update the `contacts_summary` view to include the new `referred_by` field.
 
 1. Click on the "SQL Editor" menu in the left sidebar.
 2. Enter the following SQL query to update the `contacts_summary` view:
@@ -76,7 +76,7 @@ The frontend code lives in the `src/components/atomic-crm` folder, and is organi
 Atomic CRM leverages two libraries that provided high-level building blocks: [Shadcn Admin Kit](https://marmelab.com/shadcn-admin-kit/) for the application logic, and [Shadcn/ui](https://ui.shadcn.com/) for the UI components. The code for these libraries is copied in the `src/components` folder.
 :::
 
-Cosmo CRM uses TypeScript to ensure type safety, so you'll need to modify the `Contact` type to include the new `referred_by` field. Open the `src/components/atomic-crm/types.ts` file and add the `referred_by` field to the `Contact` interface.
+COSMO CRM uses TypeScript to ensure type safety, so you'll need to modify the `Contact` type to include the new `referred_by` field. Open the `src/components/atomic-crm/types.ts` file and add the `referred_by` field to the `Contact` interface.
 
 ```tsx {18}
 export type Contact = {

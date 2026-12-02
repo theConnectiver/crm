@@ -2,7 +2,7 @@
 export default {
   crm: {
     shell: {
-      brand: "Cosmo",
+      brand: "COSMO CRM",
       navigation: "Main navigation",
       skip_to_content: "Skip to content",
       groups: {

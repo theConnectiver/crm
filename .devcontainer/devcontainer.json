@@ -1,6 +1,6 @@
 // See https://containers.dev/implementors/json_reference/ for configuration reference
 {
-  "name": "Cosmo CRM",
+  "name": "COSMO CRM",
   "build": {
     "dockerfile": "Dockerfile"
   },

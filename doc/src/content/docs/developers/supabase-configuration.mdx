@@ -1,13 +1,13 @@
 ---
 title: Configuring Supabase
-description: This document explains how to configure a remote Supabase instance for Cosmo CRM.
+description: This document explains how to configure a remote Supabase instance for COSMO CRM.
 ---
 
-Cosmo CRM uses Supabase as a backend. This document explains how to configure a remote Supabase instance hosted at [supabase.com](https://supabase.com/).
+COSMO CRM uses Supabase as a backend. This document explains how to configure a remote Supabase instance hosted at [supabase.com](https://supabase.com/).
 
 ## Creating a Remote Supabase Instance
 
-Cosmo CRM comes with a CLI utility to create a backend instance on [supabase.com](https://supabase.com/):
+COSMO CRM comes with a CLI utility to create a backend instance on [supabase.com](https://supabase.com/):
 
 ```sh
 make supabase-remote-init
@@ -25,7 +25,7 @@ The script cannot yet automate the configuration of the required SMTP provider o
 
 ## Alternative: Using An Existing Supabase Instance
 
-If you already created a project on [supabase.com](https://supabase.com/), you can configure the Cosmo CRM frontend to use it.
+If you already created a project on [supabase.com](https://supabase.com/), you can configure the COSMO CRM frontend to use it.
 
 First, log into your Supabase account:
 
@@ -59,7 +59,7 @@ VITE_SUPABASE_URL=<instance_url>
 VITE_SB_PUBLISHABLE_KEY=<instance_publishable_key>
 ```
 
-Cosmo CRM requires that you set up an email provider on your Supabase instance. If you don't have one yet, please follow the instructions detailed in the [Email Provider Setup](#email-provider-setup) section.
+COSMO CRM requires that you set up an email provider on your Supabase instance. If you don't have one yet, please follow the instructions detailed in the [Email Provider Setup](#email-provider-setup) section.
 
 ## Testing Production Mode
 
@@ -77,7 +77,7 @@ Using a remote Supabase instance can be interesting if you deploy from your comp
 
 ## Email Provider Setup
 
-In order to support [the invitations workflow](../../users/user-management#adding-users) and the default email/password authentication (including password reset), Cosmo CRM needs to be able to send emails from your Supabase instance.
+In order to support [the invitations workflow](../../users/user-management#adding-users) and the default email/password authentication (including password reset), COSMO CRM needs to be able to send emails from your Supabase instance.
 
 By default, Supabase provides a simple SMTP server for all projects. But this server imposes a few important restrictions and is not meant for production use:
 
@@ -141,7 +141,7 @@ Go to the [Authentication settings page](https://supabase.com/dashboard/project/
 | Field                     | Value                                                                   |
 | ------------------------- | ----------------------------------------------------------------------- |
 | Sender email address      | The email address you want to send from (e.g. `atomic-crm@company.com`) |
-| Sender name               | The sender name you want to display in the emails (e.g. `Cosmo CRM`)   |
+| Sender name               | The sender name you want to display in the emails (e.g. `COSMO CRM`)   |
 | Host                      | `smtp.postmarkapp.com`                                                  |
 | Port number               | `587`                                                                   |
 | Minimum interval per user | You can keep the default value (60 seconds)                             |
@@ -166,7 +166,7 @@ You can for instance click the "Forgot your password?" link on the login page to
 
 ## Setting The Login Callback
 
-Cosmo CRM uses Supabase's authentication system. When a user logs in, Supabase redirects them to an authentication callback URL that is handled by the frontend.
+COSMO CRM uses Supabase's authentication system. When a user logs in, Supabase redirects them to an authentication callback URL that is handled by the frontend.
 
 When developing with a local Supabase instance, the callback URL is already configured--you don't need to do anything.
 
@@ -176,7 +176,7 @@ When using a remote Supabase instance, you need to configure the callback URL as
 2. Go to **Authentication** > **URL Configuration**.
 3. Set up the callback URL of the production frontend in the **Site URL** field.
 
-If you host Cosmo CRM under the `https://example.com/atomic-crm/` URL, the callback URL should be `https://example.com/atomic-crm/auth-callback.html`.
+If you host COSMO CRM under the `https://example.com/atomic-crm/` URL, the callback URL should be `https://example.com/atomic-crm/auth-callback.html`.
 
 ## Enabling The OAuth Server
 
@@ -187,7 +187,7 @@ The OAuth server is disabled by default on remote Supabase instances. To enable 
 1. Go to the project dashboard at [supabase.com](https://supabase.com/).
 2. Go to **Authentication** > **OAuth Server**.
 3. Enable the OAuth server.
-4. Set the **Authorization Path** to `/#/oauth/consent` (the default `/oauth/consent` doesn't work, as Cosmo CRM uses hash-based routing).
+4. Set the **Authorization Path** to `/#/oauth/consent` (the default `/oauth/consent` doesn't work, as COSMO CRM uses hash-based routing).
 5. Enable **Dynamic Client Registration**, so that AI assistants can register themselves.
 6. Save the changes.
 
@@ -195,7 +195,7 @@ The consent page is served relative to the **Site URL** (see [Setting The Login 
 
 ## Customizing Email Templates
 
-Cosmo CRM uses Supabase to send authentication-related emails (confirm signup, reset password, etc).
+COSMO CRM uses Supabase to send authentication-related emails (confirm signup, reset password, etc).
 
 When developing with a local Supabase instance, you test your custom mail templates via the [supabase TOML config](https://github.com/marmelab/atomic-crm/blob/main/supabase/config.toml) file. An example of a custom template has been done for the [recovery](https://github.com/marmelab/atomic-crm/blob/main/supabase/templates/recovery.html) email. Note that you will need to restart your supabase instance to apply the changes.
 

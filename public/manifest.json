@@ -1,7 +1,12 @@
 {
-  "short_name": "Cosmo CRM",
-  "name": "Cosmo CRM",
+  "short_name": "COSMO CRM",
+  "name": "COSMO CRM",
   "icons": [
+    {
+      "src": "favicon.svg",
+      "type": "image/svg+xml",
+      "sizes": "any"
+    },
     {
       "src": "favicon.ico",
       "sizes": "48x48 32x32 24x24 16x16",
@@ -69,6 +74,6 @@
   "start_url": ".",
   "display": "standalone",
   "orientation": "portrait",
-  "theme_color": "#000000",
-  "background_color": "#ffffff"
+  "theme_color": "#1e1b4b",
+  "background_color": "#1e1b4b"
 }

@@ -163,7 +163,7 @@ function DrawerContent({
   )
 }
 
-// Cosmo CRM addition (not in shadcn's drawer): exposes Base UI's
+// COSMO CRM addition (not in shadcn's drawer): exposes Base UI's
 // VirtualKeyboardProvider, which keeps full-screen drawers above the iOS
 // keyboard (see misc/FormDrawer.tsx and search/GlobalSearchButton.tsx).
 // Keep it when reinstalling this component from shadcn.
@@ -231,6 +231,6 @@ export {
   DrawerFooter,
   DrawerTitle,
   DrawerDescription,
-  // Cosmo CRM addition, see DrawerVirtualKeyboardProvider above
+  // COSMO CRM addition, see DrawerVirtualKeyboardProvider above
   DrawerVirtualKeyboardProvider,
 }

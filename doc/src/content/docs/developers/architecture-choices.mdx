@@ -1,9 +1,9 @@
 ---
 title: Architecture Choices
-description: This document explains some of the architecture decisions made in the development of Cosmo CRM.
+description: This document explains some of the architecture decisions made in the development of COSMO CRM.
 ---
 
-This document explains some of the architecture decisions made in the development of Cosmo CRM.
+This document explains some of the architecture decisions made in the development of COSMO CRM.
 
 ## Components
 
@@ -18,13 +18,13 @@ The frontend is a Single-Page Application built with [Shadcn Admin Kit](https://
 - [Base UI](https://base-ui.com/) for accessible UI components
 - [Tailwind CSS](https://tailwindcss.com/) for styling
 
-For the backend, Cosmo CRM leverages [Supabase](https://supabase.com/). Supabase provides a PostgreSQL database, a REST API, authentication, storage, and edge functions. In practice, this means that there is very little backend code to maintain (a few edge functions for user management and inbound email processing).
+For the backend, COSMO CRM leverages [Supabase](https://supabase.com/). Supabase provides a PostgreSQL database, a REST API, authentication, storage, and edge functions. In practice, this means that there is very little backend code to maintain (a few edge functions for user management and inbound email processing).
 
 ## Mutable Dependencies
 
-The Cosmo CRM code primarily lives in the `src/components/atomic-crm` directory. With less than 15,000 lines of code, it is a small codebase that can be easily customized.
+The COSMO CRM code primarily lives in the `src/components/atomic-crm` directory. With less than 15,000 lines of code, it is a small codebase that can be easily customized.
 
-The Cosmo CRM code also contains some mutable dependencies, i.e. libraries that are directly integrated into the codebase to be modified if needed. These dependencies are located in the following directories:
+The COSMO CRM code also contains some mutable dependencies, i.e. libraries that are directly integrated into the codebase to be modified if needed. These dependencies are located in the following directories:
 
 - `src/components/admin`: [Shadcn Admin Kit](https://marmelab/shadcn-admin-kit), providing the frontend architecture and the glue code to integrate the various libraries.
 - `src/copmponents/ui`: [Shadcn UI](https://ui.shadcn.com/), providing beautiful, accessible, and customizable components powered by Tailwind CSS.
@@ -35,7 +35,7 @@ If you want to upgrade these dependencies, you can follow the instructions in th
 
 ## Views
 
-Some pages in Cosmo CRM require data from multiple tables. To simplify the frontend code and reduce the HTTP overhead, Cosmo CRM uses database views to abstract the complexity of the queries.
+Some pages in COSMO CRM require data from multiple tables. To simplify the frontend code and reduce the HTTP overhead, COSMO CRM uses database views to abstract the complexity of the queries.
 
 For instance, the contact list page displays the number of tasks for each contact. This information is provided by the `contacts_summary` view, defined in the `supabase/migrations/init_db.sql` file.
 
@@ -43,7 +43,7 @@ When using [the FakeRest data provider](../data-providers#setting-up-the-fakeres
 
 ## Triggers
 
-User credentials are stored in Supabase's `auth.users` table. Supabase does not allow to add columns to this table. That's why additional user details are stored in a `sales` table created by Cosmo CRM. A database trigger is used to automatically sync the `sales` record when a user is created or updated (e.g. for the `first_name` and `last_name` fields).
+User credentials are stored in Supabase's `auth.users` table. Supabase does not allow to add columns to this table. That's why additional user details are stored in a `sales` table created by COSMO CRM. A database trigger is used to automatically sync the `sales` record when a user is created or updated (e.g. for the `first_name` and `last_name` fields).
 
 The trigger can be found in the `supabase/migrations/20240730075425_init_triggers.sql` file.
 
@@ -51,12 +51,12 @@ The trigger can be found in the `supabase/migrations/20240730075425_init_trigger
 
 Due to the limitations of Supabase, the API does not have a public endpoint to manage users.
 
-To solve this problem, Cosmo CRM uses a `users` edge function in charge of:
+To solve this problem, COSMO CRM uses a `users` edge function in charge of:
 
 - Verifying the current user's permissions
 - Creating and updating users
 
-Cosmo CRM does not support user deletion to avoid data losses. Yet, it is possible to disable a user's account (relying on Supabase's ban feature).
+COSMO CRM does not support user deletion to avoid data losses. Yet, it is possible to disable a user's account (relying on Supabase's ban feature).
 
 Atomic also uses Edge functions to handle the webhook and process the received emails. Check the [Inbound Email](../inbound-email-configuration) documentation for more information.
 

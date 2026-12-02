@@ -285,12 +285,12 @@ describe("HTTP backend login page", () => {
     expect(field.paddingLeft).toBe("12px");
   });
 
-  it("shows the Cosmo brand and offers no sign-up or recovery link", async () => {
+  it("shows the COSMO CRM brand and offers no sign-up or recovery link", async () => {
     const { authProvider } = setup(() => json(200));
     const screen = await renderApp(authProvider);
 
     await expect
-      .element(screen.getByRole("heading", { name: "Cosmo", level: 1 }))
+      .element(screen.getByRole("heading", { name: "COSMO CRM", level: 1 }))
       .toBeVisible();
     expect(screen.getByRole("link").elements()).toHaveLength(0);
   });

@@ -1,11 +1,11 @@
 ---
 title: Inbound Email Configuration
-description: This document explains how to configure inbound email processing in Cosmo CRM.
+description: This document explains how to configure inbound email processing in COSMO CRM.
 ---
 
-Cosmo CRM can receive inbound emails and automatically create or update contacts based on the email content. This feature is useful to keep your CRM up-to-date with the latest interactions with your contacts.
+COSMO CRM can receive inbound emails and automatically create or update contacts based on the email content. This feature is useful to keep your CRM up-to-date with the latest interactions with your contacts.
 
-Cosmo CRM uses [Postmark](https://postmarkapp.com/) to receive and process inbound emails.
+COSMO CRM uses [Postmark](https://postmarkapp.com/) to receive and process inbound emails.
 
 ## Postmark Setup
 
@@ -29,7 +29,7 @@ To enable inbound email features, you need to create a webhook in Postmark.
 
 ## Supabase Setup
 
-Cosmo CRM uses a Supabase Edge Function to handle the webhook and process the received emails. You need to configure your Supabase project to handle the incoming requests.
+COSMO CRM uses a Supabase Edge Function to handle the webhook and process the received emails. You need to configure your Supabase project to handle the incoming requests.
 
 In a terminal, after [linking your Supabase project](../supabase-configuration#alternative-using-an-existing-supabase-instance), run the following commands:
 
@@ -64,7 +64,7 @@ VITE_INBOUND_EMAIL=xxxxxxxxxxx@inbound.postmarkapp.com
 
 :::tip
 You need to provide `VITE_INBOUND_EMAIL` at two places: as a Supabase Secret ([Supabase Setup](#supabase-setup)), and in the `.env` file used by the Vite app (this section).
-This is necessary because it is used both client-side, to display the Inbound Email in the Cosmo CRM app, and server-side (by the Edge Function) to detect when an email is forwarded to Cosmo CRM.
+This is necessary because it is used both client-side, to display the Inbound Email in the COSMO CRM app, and server-side (by the Edge Function) to detect when an email is forwarded to COSMO CRM.
 :::
 
 ## Testing locally

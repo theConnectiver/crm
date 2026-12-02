@@ -278,7 +278,7 @@ describe("shell touch targets on a phone", () => {
         <App email="root@example.test" path="/settings" />,
       );
 
-      const brand = screen.getByRole("link", { name: /Cosmo/ }).element();
+      const brand = screen.getByRole("link", { name: /COSMO CRM/ }).element();
       const account = screen
         .getByRole("button", { name: "Account menu" })
         .element();
