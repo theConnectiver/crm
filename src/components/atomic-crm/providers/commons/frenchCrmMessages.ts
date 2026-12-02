@@ -168,7 +168,17 @@ export const frenchCrmMessages = {
         warning_description:
           "Toutes les données seront transférées au deuxième contact. Cette action ne peut pas être annulée.",
         warning_title: "Avertissement : opération destructrice",
-        what_will_be_merged: "Ce qui sera fusionné :",
+        what_will_be_merged: "Données fusionnées :",
+        notes_moved:
+          "%{smart_count} note rejoint le contact conservé |||| %{smart_count} notes rejoignent le contact conservé",
+        tasks_moved:
+          "%{smart_count} tâche rejoint le contact conservé |||| %{smart_count} tâches rejoignent le contact conservé",
+        deals_moved:
+          "%{smart_count} affaire change de contact |||| %{smart_count} affaires changent de contact",
+        emails_moved:
+          "%{smart_count} adresse e-mail s’ajoute au contact conservé |||| %{smart_count} adresses e-mail s’ajoutent au contact conservé",
+        phones_moved:
+          "%{smart_count} numéro de téléphone s’ajoute au contact conservé |||| %{smart_count} numéros de téléphone s’ajoutent au contact conservé",
       },
       filters: {
         before_last_month: "Avant le mois dernier",
@@ -506,8 +516,8 @@ export const frenchCrmMessages = {
     ownership: {
       owner: "Propriétaire",
       organization: "Organisation",
-      drafts: "Brouillons (sans organisation)",
-      draft: "Brouillon, sans organisation",
+      drafts: "Non rattachés (sans organisation)",
+      draft: "Non rattaché",
       owned_by: "Propriétaire : %{owner}",
       create_item: "Créer l'organisation %{item}",
       create_label: "Saisissez le nom de l'organisation",

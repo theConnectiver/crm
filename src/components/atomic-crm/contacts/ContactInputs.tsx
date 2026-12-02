@@ -2,6 +2,7 @@ import {
   email,
   required,
   useRecordContext,
+  useSimpleFormIteratorItem,
   useTranslate,
   useUpdate,
   useNotify,
@@ -9,14 +10,16 @@ import {
 import type { FocusEvent, ClipboardEventHandler } from "react";
 import { useFormContext } from "react-hook-form";
 import { Separator } from "@/components/ui/separator";
-import { useIsMobile } from "@/hooks/use-mobile";
 import { BooleanInput } from "@/components/admin/boolean-input";
 import { ReferenceInput } from "@/components/admin/reference-input";
 import { TextInput } from "@/components/admin/text-input";
 import { RadioButtonGroupInput } from "@/components/admin/radio-button-group-input";
 import { SelectInput } from "@/components/admin/select-input";
 import { ArrayInput } from "@/components/admin/array-input";
-import { SimpleFormIterator } from "@/components/admin/simple-form-iterator";
+import {
+  RemoveItemButton,
+  SimpleFormIterator,
+} from "@/components/admin/simple-form-iterator";
 
 import { isLinkedinUrl } from "../misc/isLinkedInUrl";
 import { StatusSelector } from "../notes";
@@ -30,30 +33,45 @@ import {
   translatePersonalInfoTypeLabel,
 } from "./contactModel.ts";
 
-export const ContactInputs = () => {
-  const isMobile = useIsMobile();
-
+// The two columns appear by the width of the form's own box (container query),
+// not of the window: the side navigation and the create page's right margin
+// take a variable share, and each column needs room for an e-mail field and
+// its type.
+/** Row remove button with a name that says which row it removes. */
+const RemoveRowButton = ({ labelKey }: { labelKey: string }) => {
+  const translate = useTranslate();
+  const { index } = useSimpleFormIteratorItem();
   return (
-    <div className="flex flex-col gap-2 p-1 relative md:static">
-      <div className="absolute top-0 right-1 md:static">
+    <RemoveItemButton
+      className="size-11 md:size-9"
+      aria-label={translate(labelKey, { number: index + 1 })}
+    />
+  );
+};
+
+export const ContactInputs = () => (
+  <div className="@container">
+    <div className="flex flex-col gap-2 p-1 relative @2xl:static">
+      <div className="absolute top-0 right-1 @2xl:static">
         <Avatar />
       </div>
-      <div className="flex gap-10 md:gap-6 flex-col md:flex-row">
-        <div className="flex flex-col gap-10 flex-1">
+      <div className="flex gap-10 flex-col @2xl:flex-row @2xl:gap-6">
+        <div className="flex flex-col gap-10 flex-1 min-w-0">
           <ContactIdentityInputs />
           <ContactPositionInputs />
         </div>
-        {isMobile ? null : (
-          <Separator orientation="vertical" className="flex-shrink-0" />
-        )}
-        <div className="flex flex-col gap-10 flex-1">
+        <Separator
+          orientation="vertical"
+          className="hidden flex-shrink-0 @2xl:block"
+        />
+        <div className="flex flex-col gap-10 flex-1 min-w-0">
           <ContactPersonalInformationInputs />
           <ContactMiscInputs />
         </div>
       </div>
     </div>
-  );
-};
+  </div>
+);
 
 const ContactIdentityInputs = () => {
   const translate = useTranslate();
@@ -91,6 +109,9 @@ const ContactPositionInputs = () => {
         <AutocompleteCompanyInput label="resources.contacts.fields.company_id" />
       </ReferenceInput>
       <OrganizationInput />
+      <p className="-mt-2 text-sm text-muted-foreground">
+        {translate("crm.contact_records.organization_hint")}
+      </p>
     </div>
   );
 };
@@ -149,6 +170,9 @@ const ContactPersonalInformationInputs = () => {
           inline
           disableReordering
           disableClear
+          removeButton={
+            <RemoveRowButton labelKey="crm.contact_records.remove_email" />
+          }
           className="[&>ul>li]:border-b-0 [&>ul>li]:pb-0"
         >
           <TextInput
@@ -157,6 +181,7 @@ const ContactPersonalInformationInputs = () => {
             helperText={false}
             label={false}
             placeholder={translate("resources.contacts.fields.email")}
+            aria-label={translate("crm.contact_records.email_label")}
             validate={email()}
             onPaste={handleEmailPaste}
             onBlur={handleEmailBlur}
@@ -164,11 +189,11 @@ const ContactPersonalInformationInputs = () => {
           <SelectInput
             source="type"
             helperText={false}
-            label={false}
+            label="crm.contact_records.type_label"
             optionText="name"
             choices={personalInfoTypes}
             defaultValue="Work"
-            className="w-24 min-w-24"
+            className="w-32 min-w-32 [&_[data-slot=form-label]]:sr-only"
           />
         </SimpleFormIterator>
       </ArrayInput>
@@ -177,6 +202,9 @@ const ContactPersonalInformationInputs = () => {
           inline
           disableReordering
           disableClear
+          removeButton={
+            <RemoveRowButton labelKey="crm.contact_records.remove_phone" />
+          }
           className="[&>ul>li]:border-b-0 [&>ul>li]:pb-0"
         >
           <TextInput
@@ -185,15 +213,16 @@ const ContactPersonalInformationInputs = () => {
             helperText={false}
             label={false}
             placeholder={translate("resources.contacts.fields.phone_number")}
+            aria-label={translate("resources.contacts.fields.phone_number")}
           />
           <SelectInput
             source="type"
             helperText={false}
-            label={false}
+            label="crm.contact_records.type_label"
             optionText="name"
             choices={personalInfoTypes}
             defaultValue="Work"
-            className="w-24 min-w-24"
+            className="w-32 min-w-32 [&_[data-slot=form-label]]:sr-only"
           />
         </SimpleFormIterator>
       </ArrayInput>

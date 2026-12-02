@@ -303,6 +303,48 @@ describe("ContactShow", () => {
       .toBeVisible();
   });
 
+  it("names the status list of the aside after its section (A06)", async () => {
+    mockIsMobile.mockReturnValue(false);
+    const contact = buildContact({ status: "warm" });
+
+    const screen = await render(
+      <StoryWrapper data={{ contacts: [contact] }}>
+        <ResourceContextProvider value="contacts">
+          <ShowBase id={contact.id}>
+            <ContactAside />
+          </ShowBase>
+        </ResourceContextProvider>
+      </StoryWrapper>,
+    );
+
+    await expect
+      .element(screen.getByRole("combobox", { name: "Status" }))
+      .toHaveTextContent("Warm");
+  });
+
+  it("shows no date line for a contact that has no date, never 1 January 1970", async () => {
+    mockIsMobile.mockReturnValue(false);
+    const contact = buildContact({
+      first_seen: null,
+      last_seen: null,
+    } as never);
+
+    const screen = await render(
+      <StoryWrapper data={{ contacts: [contact] }}>
+        <ResourceContextProvider value="contacts">
+          <ShowBase id={contact.id}>
+            <ContactAside />
+          </ShowBase>
+        </ResourceContextProvider>
+      </StoryWrapper>,
+    );
+
+    await expect
+      .element(screen.getByRole("combobox", { name: "Status" }))
+      .toBeVisible();
+    expect(screen.container.textContent).not.toMatch(/1970|Added on/);
+  });
+
   it("updates the contact status from the aside", async () => {
     mockIsMobile.mockReturnValue(false);
 

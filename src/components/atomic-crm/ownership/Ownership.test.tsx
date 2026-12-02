@@ -56,7 +56,7 @@ describe("ownership in the contact list", () => {
       .toBeVisible();
     const graceRow = screen.getByRole("row", { name: /Grace Hopper/ });
     await expect
-      .element(graceRow.getByRole("cell", { name: "Draft, no organization" }))
+      .element(graceRow.getByRole("cell", { name: "Unassigned" }))
       .toBeVisible();
     await expect
       .element(graceRow.getByRole("cell", { name: "bob@example.test" }))
@@ -79,7 +79,7 @@ describe("ownership in the contact list", () => {
     const screen = await render(<ContactsPage />);
 
     await page
-      .getByRole("button", { name: "Drafts (no organization)" })
+      .getByRole("button", { name: "Unassigned (no organization)" })
       .click();
 
     await expect.element(screen.getByText("Grace Hopper")).toBeVisible();

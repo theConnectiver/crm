@@ -45,6 +45,29 @@ describe("Companies screens", () => {
     expect(document.querySelectorAll("table tr")).toHaveLength(4);
   });
 
+  it("separates the title from the company count in its accessible name (A11)", async () => {
+    const screen = await render(
+      <StoryWrapper
+        data={{
+          companies: [
+            buildCompany({ id: 1, name: "Acme" }),
+            buildCompany({ id: 2, name: "Globex" }),
+          ],
+        }}
+      >
+        <ResourceContextProvider value="companies">
+          <CompanyList />
+        </ResourceContextProvider>
+      </StoryWrapper>,
+    );
+
+    await expect
+      .element(
+        screen.getByRole("heading", { level: 1, name: /^Companies ?, 2$/ }),
+      )
+      .toBeVisible();
+  });
+
   it("sorts the table when a column header is clicked", async () => {
     const screen = await render(
       <StoryWrapper

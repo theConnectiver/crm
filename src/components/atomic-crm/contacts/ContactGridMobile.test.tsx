@@ -150,7 +150,7 @@ describe("contact cards on a phone", () => {
     await expect.element(screen.getByText("Navy")).toBeVisible();
     await expect.element(screen.getByText("Ada Lovelace")).toBeVisible();
     await expect
-      .element(screen.getByText("Draft, no organization"))
+      .element(screen.getByText("Unassigned"))
       .not.toBeInTheDocument();
   });
 

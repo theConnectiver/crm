@@ -39,6 +39,12 @@ export default {
         "in-contract": "In contract",
       },
       account_manager: "Account manager",
+      email_label: "E-mail address",
+      type_label: "Type",
+      remove_email: "Remove e-mail address %{number}",
+      remove_phone: "Remove phone number %{number}",
+      organization_hint:
+        "The organization sets who can open this record. The company is where the contact works.",
     },
   },
 };

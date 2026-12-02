@@ -40,6 +40,32 @@ describe("ContactList", () => {
       .not.toBeInTheDocument();
   });
 
+  it("offers no tag filter, which the records API cannot serve (U30)", async () => {
+    const screen = await render(<DesktopSuccess />);
+
+    await expect.element(screen.getByText("Ada Lovelace")).toBeVisible();
+    await expect
+      .element(screen.getByText("Pending tasks", { exact: false }).first())
+      .toBeVisible();
+    expect(screen.getByText("Tags", { exact: true }).query()).toBeNull();
+  });
+
+  it("moves the filters into a sheet and the rows into cards in a narrow box, with no sideways scroll (U24)", async () => {
+    const screen = await render(
+      <div style={{ width: 520 }}>
+        <DesktopSuccess />
+      </div>,
+    );
+
+    await expect.element(screen.getByText("Ada Lovelace")).toBeVisible();
+    await expect
+      .element(screen.getByRole("button", { name: "Add filter" }))
+      .toBeVisible();
+    expect(screen.container.querySelector("table")).toBeNull();
+    const root = document.documentElement;
+    expect(root.scrollWidth).toBeLessThanOrEqual(root.clientWidth);
+  });
+
   /**
    * The desktop version doesn't show a skeleton yet
    */
@@ -354,6 +380,8 @@ describe("ContactList one-surface rule (UA 3)", () => {
   });
 
   it("lists contacts as table rows without a frame around the table", async () => {
+    // The table needs a wide box; the previous describe left the viewport at 700.
+    await page.viewport(1600, 900);
     const screen = await render(<DesktopSuccess />);
     const table = screen.getByRole("table", { name: "Contact list" });
     await expect.element(table).toBeVisible();

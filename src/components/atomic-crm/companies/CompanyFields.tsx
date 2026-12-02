@@ -48,7 +48,7 @@ export const CompanyTextInput = ({
       {...field}
       value={field.value ?? ""}
       placeholder={placeholder}
-      className={cn(controlClass, "h-10")}
+      className={cn(controlClass, "h-11 md:h-10")}
     />
   );
   return (
@@ -109,7 +109,7 @@ const NativeSelect = ({
                   : choices.find((c) => String(c.id) === e.target.value)?.id,
               )
             }
-            className={cn(controlClass, "h-10")}
+            className={cn(controlClass, "h-11 md:h-10")}
           >
             <option value="">{translate("crm.companies.none")}</option>
             {choices.map((c) => (
