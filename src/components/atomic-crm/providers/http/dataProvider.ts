@@ -73,6 +73,14 @@ const toWire = (resource: string, data: Record<string, any>) =>
     ? { ...data, has_newsletter: data.has_newsletter ? 1 : 0 }
     : data;
 
+/** Reverse of `toWire`: the screens and the form always receive a boolean. */
+const fromWire = (resource: string, row: any) =>
+  (resource === "contacts" || resource === "contacts_summary") &&
+  row &&
+  "has_newsletter" in row
+    ? { ...row, has_newsletter: !!row.has_newsletter }
+    : row;
+
 export const createHttpDataProvider = ({
   baseUrl = "",
   fetchImpl,
@@ -139,7 +147,7 @@ export const createHttpDataProvider = ({
       ])}`,
     );
     return {
-      data,
+      data: data.map((row) => fromWire(resource, row)),
       total: totalOf(headers.get("Content-Range")) ?? offset + data.length,
     };
   };
@@ -234,7 +242,7 @@ export const createHttpDataProvider = ({
     }
     const target = SUMMARY_VIEWS[resource] ?? resource;
     const { data } = await http.request(`/api/${target}/${id}`);
-    return { data: data as any };
+    return { data: fromWire(resource, data) as any };
   };
 
   const getMany: DataProvider["getMany"] = async (resource, { ids }) => {
@@ -291,7 +299,7 @@ export const createHttpDataProvider = ({
       method: "POST",
       json: changedFields(toWire(resource, await withUploads(data))),
     });
-    return { data: created };
+    return { data: fromWire(resource, created) };
   };
 
   const update: DataProvider["update"] = async (
@@ -311,7 +319,7 @@ export const createHttpDataProvider = ({
         ),
       },
     );
-    return { data: updated };
+    return { data: fromWire(resource, updated) };
   };
 
   const remove: DataProvider["delete"] = async (resource, { id }) => {

@@ -111,14 +111,40 @@ describe("Contact write-through through the HTTP data provider", () => {
     const created = await provider.create("contacts", {
       data: { first_name: "Nora", last_name: "News", has_newsletter: true },
     });
-    expect(created.data.has_newsletter).toBe(1);
+    expect(created.data.has_newsletter).toBe(true);
 
     const updated = await provider.update("contacts", {
       id: created.data.id,
       data: { has_newsletter: false },
       previousData: created.data,
     });
-    expect(updated.data.has_newsletter).toBe(0);
+    expect(updated.data.has_newsletter).toBe(false);
+  });
+
+  it("reads has_newsletter back as a boolean on every read method", async () => {
+    const off = server.seedContact({ firstName: "Off" });
+    const on = server.seedContact({ firstName: "On" });
+    await provider.update("contacts", {
+      id: on,
+      data: { has_newsletter: true },
+      previousData: {},
+    });
+
+    const one = await provider.getOne("contacts", { id: off });
+    expect(one.data.has_newsletter).toBe(false);
+    const many = await provider.getMany("contacts", { ids: [off, on] });
+    expect(many.data.map((c: any) => c.has_newsletter).sort()).toEqual([
+      false,
+      true,
+    ]);
+    const { data: listed } = await provider.getList("contacts", {
+      pagination: { page: 1, perPage: 50 },
+      sort: { field: "id", order: "ASC" },
+      filter: {},
+    });
+    for (const c of listed) {
+      expect(typeof c.has_newsletter).toBe("boolean");
+    }
   });
 
   // Last: the injected faults are not all consumed, and would hit a later test.

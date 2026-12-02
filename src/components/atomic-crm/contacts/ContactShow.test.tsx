@@ -183,6 +183,47 @@ describe("ContactShow", () => {
     expect(screen.getByRole("tab", { name: "Notes" }).query()).toBeNull();
   });
 
+  it.each([
+    [0, false],
+    [1, true],
+  ])(
+    "newsletter flag %s: label shown is %s, with no stray zero",
+    async (flag, shown) => {
+      const screen = await render(
+        <StoryWrapper
+          data={{
+            contacts: [
+              buildContact({
+                id: 1,
+                first_name: "Nora",
+                last_name: "Newsman",
+                has_newsletter: flag as any,
+              }),
+            ],
+          }}
+          initialEntries={["/?tab=details"]}
+        >
+          <ContactShow resource="contacts" id={1} />
+        </StoryWrapper>,
+      );
+
+      await expect
+        .element(screen.getByText("Nora Newsman").first())
+        .toBeVisible();
+      const label = screen.getByText("Has newsletter");
+      if (shown) await expect.element(label).toBeVisible();
+      else await expect.element(label).not.toBeInTheDocument();
+      const hasStrayZero = Array.from(
+        screen.container.querySelectorAll("*"),
+      ).some((el) =>
+        Array.from(el.childNodes).some(
+          (n) => n.nodeType === Node.TEXT_NODE && n.textContent?.trim() === "0",
+        ),
+      );
+      expect(hasStrayZero).toBe(false);
+    },
+  );
+
   it("links phone numbers to the dialer, keeping the extension as a pause", async () => {
     const screen = await render(
       <StoryWrapper
