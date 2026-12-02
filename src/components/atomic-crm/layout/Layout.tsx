@@ -11,13 +11,15 @@ import { useConfigurationLoader } from "../root/useConfigurationLoader";
 import { PullToRefresh } from "./PullToRefresh";
 import { Sidebar } from "./Sidebar";
 import { TopBar } from "./TopBar";
+import { useDocumentTitle } from "./useDocumentTitle";
 
 /**
  * The one shell for every screen width: sidebar (a horizontal row below
- * 760 px), top bar, page. The routes it wraps are the same on desktop and phone.
+ * 768 px), top bar, page. The routes it wraps are the same on desktop and phone.
  */
 export const Layout = ({ children }: { children: ReactNode }) => {
   useConfigurationLoader();
+  useDocumentTitle();
   const translate = useTranslate();
   const isMobile = useIsMobile();
   return (
@@ -25,15 +27,25 @@ export const Layout = ({ children }: { children: ReactNode }) => {
       {isMobile ? <PullToRefresh /> : null}
       <a
         href="#main-content"
+        // The app routes by hash: following the anchor would replace the
+        // route. Move the focus to the page instead and leave the URL alone.
+        onClick={(event) => {
+          event.preventDefault();
+          document.getElementById("main-content")?.focus();
+        }}
         className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-background focus:px-3 focus:py-2"
       >
         {translate("crm.shell.skip_to_content")}
       </a>
-      <div className="min-h-screen min-[760px]:flex">
+      <div className="min-h-screen md:flex">
         <Sidebar />
         <div className="flex min-w-0 flex-1 flex-col">
           <TopBar />
-          <main id="main-content" className="flex-1 p-6 max-[759px]:p-4">
+          <main
+            id="main-content"
+            tabIndex={-1}
+            className="flex-1 p-6 outline-none max-md:p-4"
+          >
             <ErrorBoundary FallbackComponent={Error}>
               <Suspense
                 fallback={<Skeleton className="h-12 w-12 rounded-full" />}

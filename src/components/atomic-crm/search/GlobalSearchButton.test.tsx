@@ -13,7 +13,7 @@ import {
   RECENT_PERIOD,
   type RecentContactView,
 } from "../contacts/useRecentContacts";
-import { GlobalSearchDialog } from "./GlobalSearchButton";
+import { GlobalSearchButton, GlobalSearchDialog } from "./GlobalSearchButton";
 
 const PLACEHOLDER = "Search Cosmo";
 
@@ -569,5 +569,82 @@ describe("GlobalSearchDialog recently viewed contacts", () => {
     await expect
       .element(screen.getByRole("group", RECENT_GROUP))
       .not.toBeInTheDocument();
+  });
+});
+
+describe("GlobalSearchButton: keyboard and focus", () => {
+  beforeEach(async () => {
+    await page.viewport(1600, 900);
+  });
+
+  it("names the palette field and gives the focus back to the button on Escape", async () => {
+    await render(
+      <StoryWrapper data={data}>
+        <GlobalSearchButton />
+      </StoryWrapper>,
+    );
+    const opener = page.getByRole("button", { name: "Search", exact: true });
+    await opener.click();
+    await expect
+      .element(page.getByRole("combobox", { name: "Search", exact: true }))
+      .toBeVisible();
+
+    await userEvent.keyboard("{Escape}");
+
+    await expect
+      .element(page.getByPlaceholder(PLACEHOLDER))
+      .not.toBeInTheDocument();
+    await expect.poll(() => document.activeElement).toBe(opener.element());
+  });
+
+  it("gives the focus back to the field that had it when Ctrl+K opened the palette", async () => {
+    await render(
+      <StoryWrapper data={data}>
+        <div>
+          <GlobalSearchButton />
+          <button type="button">Other control</button>
+        </div>
+      </StoryWrapper>,
+    );
+    const other = page.getByRole("button", { name: "Other control" });
+    await expect.element(other).toBeVisible();
+    other.element().focus();
+    await userEvent.keyboard("{Control>}k{/Control}");
+    await expect.element(page.getByPlaceholder(PLACEHOLDER)).toBeVisible();
+
+    await userEvent.keyboard("{Escape}");
+
+    await expect.poll(() => document.activeElement).toBe(other.element());
+  });
+});
+
+describe("GlobalSearchDialog: long result titles", () => {
+  it("cuts a very long name inside the dialog instead of overflowing it", async () => {
+    await page.viewport(1440, 900);
+    const longName =
+      "Boulangerie Dupont & Fils avec un nom d'entreprise extraordinairement long pour la recherche";
+    await render(
+      <Dialog
+        data={{
+          ...data,
+          companies: [{ id: 9, name: longName, sector: "Food" }],
+          contacts: [],
+          contact_notes: [],
+          deals: [],
+          tasks: [],
+        }}
+      />,
+    );
+    await userEvent.type(page.getByPlaceholder(PLACEHOLDER), "boulangerie");
+    const option = page.getByRole("option", { name: /Boulangerie Dupont/ });
+    await expect.element(option).toBeVisible();
+    const dialog = document.querySelector<HTMLElement>(
+      "[data-slot=dialog-content]",
+    )!;
+    const item = option.element() as HTMLElement;
+    expect(item.scrollWidth).toBeLessThanOrEqual(item.clientWidth);
+    expect(item.getBoundingClientRect().right).toBeLessThanOrEqual(
+      dialog.getBoundingClientRect().right,
+    );
   });
 });
