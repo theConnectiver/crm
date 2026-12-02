@@ -25,6 +25,8 @@ export default {
         ai_access: "AI access",
         settings: "Settings",
       },
+      search_placeholder: "Search Cosmo",
+      close_search: "Close search",
       command: "Go to… or run a command",
       go_to: "Go to",
       home: "Home",

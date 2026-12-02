@@ -79,3 +79,82 @@ test("every shortcut opens a screen that is not the not-found page", async () =>
     await expect(page.locator("body")).not.toContainText("Page introuvable");
   }
 });
+
+// L22 shell (D36-D38): on a phone every link of the start page, the brand link
+// and the palette field are at least 44 px, and the palette closes by its
+// French label.
+for (const [width, height] of [
+  [390, 844],
+  [360, 780],
+] as const) {
+  test(`the start page and the palette work with a thumb at ${width} px`, async ({
+    browser,
+  }) => {
+    const phone = await browser.newContext({
+      viewport: { width, height },
+      extraHTTPHeaders: { "x-forwarded-for": freshAddress() },
+    });
+    const [name, ...value] = sessionCookies().root.split("=");
+    await phone.addCookies([
+      {
+        name,
+        value: value.join("="),
+        domain: new URL(baseUrl).hostname,
+        path: "/",
+        secure: true,
+        httpOnly: true,
+        sameSite: "Strict",
+      },
+    ]);
+    const p = await phone.newPage();
+    const problems: string[] = [];
+    p.on(
+      "console",
+      (m) => m.type() === "error" && problems.push(`console: ${m.text()}`),
+    );
+    p.on("pageerror", (e) => problems.push(`pageerror: ${e.message}`));
+    p.on(
+      "response",
+      (r) => r.status() >= 400 && problems.push(`${r.status()} ${r.url()}`),
+    );
+    await p.addInitScript(() =>
+      document.addEventListener("securitypolicyviolation", (e) =>
+        console.error(`csp: ${e.violatedDirective} ${e.blockedURI}`),
+      ),
+    );
+    await p.goto("/#/");
+    await expect(
+      p.getByRole("heading", { name: "Accueil", level: 1 }),
+    ).toBeVisible();
+    await p.waitForLoadState("networkidle");
+
+    const small = await p.evaluate(() =>
+      [...document.querySelectorAll<HTMLElement>("a[href]")]
+        .filter(
+          (a) =>
+            a.getClientRects().length > 0 &&
+            !a.matches(".sr-only") &&
+            !a.querySelector("[data-slot=avatar]"),
+        )
+        .map((a) => ({ a, box: a.getBoundingClientRect() }))
+        .filter(({ box }) => box.height < 44 || box.width < 44)
+        .map(
+          ({ a, box }) => `${a.textContent?.trim()} ${box.width}x${box.height}`,
+        ),
+    );
+    expect(small).toEqual([]);
+
+    await p.getByRole("button", { name: "Rechercher", exact: true }).click();
+    const field = p.getByPlaceholder("Rechercher dans Cosmo");
+    await expect(field).toBeVisible();
+    expect((await field.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+    await field.fill("Cont");
+    await expect(
+      p.getByRole("option", { name: "Contacts", exact: true }),
+    ).toBeVisible();
+    await p.getByRole("button", { name: "Fermer la recherche" }).click();
+    await expect(field).toBeHidden();
+    expect(problems).toEqual([]);
+    await phone.close();
+  });
+}

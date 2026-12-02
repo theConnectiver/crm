@@ -188,7 +188,7 @@ const DealShowContent = () => {
         </section>
       )}
 
-      <section className="border-t border-border pt-5 max-md:[&_button]:min-h-[44px]">
+      <section className="border-t border-border pt-5 max-md:[&_button]:min-h-[44px] max-md:[&_a:has([data-slot=avatar])]:inline-flex max-md:[&_a:has([data-slot=avatar])]:min-h-[44px] max-md:[&_a:has([data-slot=avatar])]:min-w-[44px] max-md:[&_a:has([data-slot=avatar])]:items-center max-md:[&_a:has([data-slot=avatar])]:justify-center">
         <InfiniteListBase
           resource="deal_notes"
           filter={{ deal_id: record.id }}

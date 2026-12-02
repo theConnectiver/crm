@@ -15,7 +15,7 @@ export const ContactList = () => {
           <div className="flex flex-col">
             <RouterLink
               to={`/contacts/${contact.id}/show`}
-              className="text-sm hover:underline"
+              className="text-sm hover:underline max-md:inline-flex max-md:min-h-[44px] max-md:items-center"
             >
               {contact.first_name} {contact.last_name}
             </RouterLink>

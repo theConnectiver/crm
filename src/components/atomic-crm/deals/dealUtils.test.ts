@@ -1,7 +1,9 @@
 import { commands } from "vitest/browser";
 
 import {
+  formatClosingDateInput,
   formatISODateString,
+  parseClosingDateInput,
   isISODateString,
   validateClosingDate,
 } from "./dealUtils";
@@ -80,4 +82,32 @@ describe("formatISODateString", () => {
       expect(formatISODateString(value)).toBeNull();
     },
   );
+});
+
+describe("closing date field", () => {
+  it.each([
+    ["05/03/2030", "2030-03-05"],
+    ["5/3/2030", "2030-03-05"],
+    ["05032030", "2030-03-05"],
+    ["2030-03-05", "2030-03-05"],
+    ["  ", null],
+    ["", null],
+  ])("reads %j as %j", (typed, expected) => {
+    expect(parseClosingDateInput(typed)).toBe(expected);
+  });
+
+  it.each(["31/02/2030", "05/13/2030", "05/03", "demain", "5/3/30"])(
+    "keeps %j as typed so the validator refuses it",
+    (typed) => {
+      const kept = parseClosingDateInput(typed);
+      expect(kept).toBe(typed);
+      expect(validateClosingDate(kept)).toBe("resources.deals.invalid_date");
+    },
+  );
+
+  it("shows a stored date as jj/mm/aaaa and anything else as it is", () => {
+    expect(formatClosingDateInput("2030-03-05")).toBe("05/03/2030");
+    expect(formatClosingDateInput(null)).toBe("");
+    expect(formatClosingDateInput("05/03")).toBe("05/03");
+  });
 });

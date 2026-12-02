@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
 
 import { ReferenceInput } from "@/components/admin/reference-input";
+import { i18nProvider } from "@/components/atomic-crm/providers/commons/i18nProvider";
 import { buildCompany, StoryWrapper } from "@/test/StoryWrapper";
 
 import { AutocompleteCompanyInput } from "./AutocompleteCompanyInput";
@@ -12,6 +13,7 @@ describe("AutocompleteCompanyInput", () => {
     // Arrange: a record already linked to Acme, and a create that rejects.
     const screen = await render(
       <StoryWrapper
+        i18nProvider={i18nProvider}
         data={{ companies: [buildCompany({ id: 1, name: "Acme" })] }}
         dataProvider={{
           create: () => Promise.reject(new Error("Network error")),
@@ -29,13 +31,17 @@ describe("AutocompleteCompanyInput", () => {
 
     // Act
     await combobox.click();
-    await screen.getByPlaceholder("Search...").fill("Foo");
-    await screen.getByRole("option", { name: "Create Foo" }).click();
+    await screen.getByPlaceholder("Rechercher").fill("Foo");
+    await screen.getByRole("option", { name: "Créer Foo" }).click();
 
     // Assert: the error is reported and the create sentinel was not stored
     // in place of the selected company.
     await expect
-      .element(screen.getByText("An error occurred while creating the company"))
+      .element(
+        screen.getByText(
+          "Une erreur s'est produite lors de la création de l'entreprise",
+        ),
+      )
       .toBeVisible();
     await expect.element(combobox).toHaveTextContent("Acme");
   });
@@ -47,6 +53,7 @@ describe("AutocompleteCompanyInput", () => {
     );
     const screen = await render(
       <StoryWrapper
+        i18nProvider={i18nProvider}
         data={{ companies: [buildCompany({ id: 1, name: "Acme" })] }}
         dataProvider={{ create: create as never }}
       >
@@ -61,8 +68,8 @@ describe("AutocompleteCompanyInput", () => {
 
     // Act
     await combobox.click();
-    await screen.getByPlaceholder("Search...").fill("Foo");
-    await screen.getByRole("option", { name: "Create Foo" }).click();
+    await screen.getByPlaceholder("Rechercher").fill("Foo");
+    await screen.getByRole("option", { name: "Créer Foo" }).click();
 
     // Assert
     await vi.waitFor(() => expect(create).toHaveBeenCalledOnce());

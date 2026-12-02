@@ -15,7 +15,7 @@ const errors = {
   503: errorBodySchema,
 };
 
-const CONTACT_PATH = /^\/api\/contacts(\/\d+)?$/;
+const CONTACT_PATH = /^\/api\/contacts(\/(\d+|merge))?$/;
 const WRITES = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 
 /** 503 with a retry hint: Stalwart cannot be reached right now. */

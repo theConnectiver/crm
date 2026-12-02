@@ -100,7 +100,9 @@ describe("ContactList", () => {
       .poll(() => screen.getByText("VIP").all().length)
       .toBeGreaterThanOrEqual(2);
     // close the notification
-    await screen.getByRole("button", { name: /close/i }).click();
+    await screen
+      .getByRole("button", { name: "Fermer la notification" })
+      .click();
   });
 
   it("removes a tag from selected contacts when they all already have it", async () => {
@@ -118,7 +120,9 @@ describe("ContactList", () => {
     await expect
       .element(screen.getByText("Tag added to 1 contact"))
       .toBeInTheDocument();
-    await screen.getByRole("button", { name: /close/i }).click();
+    await screen
+      .getByRole("button", { name: "Fermer la notification" })
+      .click();
 
     await checkboxes[0].click();
     await checkboxes[1].click();
@@ -131,7 +135,9 @@ describe("ContactList", () => {
     await expect
       .poll(() => screen.getByRole("row").getByText("VIP").all().length)
       .toBe(0);
-    await screen.getByRole("button", { name: /close/i }).click();
+    await screen
+      .getByRole("button", { name: "Fermer la notification" })
+      .click();
   });
 
   it("creates a new tag inline and applies it to the full selected list", async () => {
@@ -164,7 +170,9 @@ describe("ContactList", () => {
       .toBeInTheDocument();
     await expect.element(screen.getByText("Prospect").first()).toBeVisible();
     // close the notification
-    await screen.getByRole("button", { name: /close/i }).click();
+    await screen
+      .getByRole("button", { name: "Fermer la notification" })
+      .click();
   });
 
   it("imports contacts from a dialog with no resource to pick", async () => {
@@ -247,21 +255,45 @@ describe("ContactList", () => {
       page.viewport(375, 667);
     });
 
-    it("leaves name search to the global search, keeping filters", async () => {
+    it("offers the same name search as the desktop, beside the filters (D03)", async () => {
       const screen = await render(<MobileSuccess />);
 
       await expect.element(screen.getByText("Ada Lovelace")).toBeVisible();
       await expect
         .element(screen.getByRole("button", { name: "Add filter" }))
         .toBeVisible();
-      await expect.element(screen.getByRole("textbox")).not.toBeInTheDocument();
+      const search = screen.getByRole("searchbox", {
+        name: "Search for a contact",
+      });
+      await expect.element(search).toBeVisible();
+      expect(
+        (search.element() as HTMLElement).getBoundingClientRect().height,
+      ).toBeGreaterThanOrEqual(44);
     });
 
-    it("drops a name search it has no search box to show", async () => {
+    it("narrows the list as the name is typed (D03)", async () => {
+      const screen = await render(<MobileSuccess />);
+
+      await expect.element(screen.getByText("Grace Hopper")).toBeVisible();
+      await screen
+        .getByRole("searchbox", { name: "Search for a contact" })
+        .fill("Lovelace");
+
+      await expect.element(screen.getByText("Ada Lovelace")).toBeVisible();
+      await expect
+        .element(screen.getByText("Grace Hopper"))
+        .not.toBeInTheDocument();
+    });
+
+    it("shows a name search carried by the address in the box (D03)", async () => {
       const screen = await render(<MobileWithNameSearch />);
 
       await expect.element(screen.getByText("Ada Lovelace")).toBeVisible();
-      await expect.element(screen.getByText("Grace Hopper")).toBeVisible();
+      await expect
+        .element(
+          screen.getByRole("searchbox", { name: "Search for a contact" }),
+        )
+        .toHaveValue("Lovelace");
     });
   });
 

@@ -3,6 +3,7 @@ import { page, userEvent } from "vitest/browser";
 import { ResourceContextProvider } from "ra-core";
 
 import { StoryWrapper, buildContact } from "@/test/StoryWrapper";
+import type { Contact } from "../types";
 import { ContactListMobile } from "./ContactList";
 import { encodeFilters, type ContactGridView } from "./contactGrid";
 import {
@@ -121,5 +122,62 @@ describe("contact cards on a phone", () => {
       parseFloat(getComputedStyle(container).outlineWidth),
     ).toBeGreaterThanOrEqual(2);
     expect(getComputedStyle(input).outlineStyle).toBe("none");
+  });
+
+  it("leaves out what a card has nothing to say about, such as the draft label (D07)", async () => {
+    const Drafts = () => (
+      <StoryWrapper
+        data={{
+          contacts: [
+            {
+              ...buildContact({ id: 1, first_name: "Ada" }),
+              is_draft: 1,
+            } as Contact,
+            {
+              ...buildContact({ id: 2, first_name: "Grace" }),
+              organization_name: "Navy",
+            } as Contact,
+          ],
+        }}
+      >
+        <ResourceContextProvider value="contacts">
+          <ContactListMobile />
+        </ResourceContextProvider>
+      </StoryWrapper>
+    );
+    const screen = await render(<Drafts />);
+
+    await expect.element(screen.getByText("Navy")).toBeVisible();
+    await expect.element(screen.getByText("Ada Lovelace")).toBeVisible();
+    await expect
+      .element(screen.getByText("Draft, no organization"))
+      .not.toBeInTheDocument();
+  });
+
+  it("never lets a status tooltip widen the page at 360 px (D04)", async () => {
+    page.viewport(360, 780);
+    const Edge = () => (
+      <StoryWrapper
+        data={{
+          contacts: [
+            buildContact({ id: 1, first_name: "Ada", status: "in-contract" }),
+          ],
+        }}
+      >
+        <ResourceContextProvider value="contacts">
+          <ContactListMobile />
+        </ResourceContextProvider>
+      </StoryWrapper>
+    );
+    const screen = await render(<Edge />);
+
+    // Without the "Last seen" field the status dot sits at the card's right edge.
+    await screen.getByRole("button", { name: "Fields" }).click();
+    await screen.getByRole("checkbox", { name: "Last seen" }).click();
+    await screen.getByRole("button", { name: "Close" }).click();
+
+    await expect.element(screen.getByText("Ada Lovelace")).toBeVisible();
+    const root = document.documentElement;
+    expect(root.scrollWidth).toBeLessThanOrEqual(root.clientWidth);
   });
 });

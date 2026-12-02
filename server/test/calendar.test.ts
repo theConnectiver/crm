@@ -346,10 +346,31 @@ describe("calendar client: whose calendar", () => {
       url: "/api/calendar/accounts",
       headers: root.headers,
     });
+    // The caller's own account comes first, the others follow by e-mail.
     expect(all.json().map((x: { accountId: string }) => x.accountId)).toEqual([
+      "acc-root",
       "acc-a",
       "acc-b",
-      "acc-root",
+    ]);
+  });
+
+  it("puts the caller's own account first for the super-admin, whatever the e-mail order", async () => {
+    const { app, b, a, db } = await setup();
+    // Only one super-admin exists: move the role to `a`, whose e-mail sorts first.
+    db.prepare("update users set role = 'user' where email = ?").run(
+      "root@example.test",
+    );
+    db.prepare("update users set role = 'super-admin' where email = ?").run(
+      b.email,
+    );
+    const res = await app.inject({
+      url: "/api/calendar/accounts",
+      headers: b.headers,
+    });
+    expect(res.json().map((x: { email: string }) => x.email)).toEqual([
+      b.email,
+      a.email,
+      "root@example.test",
     ]);
   });
 });

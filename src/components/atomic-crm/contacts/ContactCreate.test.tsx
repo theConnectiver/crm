@@ -7,6 +7,14 @@ describe("ContactCreate", () => {
   beforeAll(() => {
     page.viewport(1600, 900);
   });
+  it("titles the page with a level 1 heading (D08)", async () => {
+    const screen = await render(<ContactCreateBasic />);
+
+    await expect
+      .element(screen.getByRole("heading", { level: 1, name: "New Contact" }))
+      .toBeVisible();
+  });
+
   it("shows empty email and phone placeholder inputs", async () => {
     const screen = await render(<ContactCreateBasic />);
 
@@ -40,7 +48,7 @@ describe("ContactCreate", () => {
     await expect
       .poll(() => screen.getByText("Element created"))
       .toBeInTheDocument();
-    await screen.getByLabelText("Close toast").click();
+    await screen.getByLabelText("Fermer la notification").click();
 
     await expect(createMock).toBeCalledTimes(1);
 

@@ -1,4 +1,11 @@
-import { expect, test, type BrowserContext, type Page } from "@playwright/test";
+import {
+  expect,
+  test,
+  type BrowserContext,
+  type ConsoleMessage,
+  type Page,
+  type Response,
+} from "@playwright/test";
 import {
   account,
   actors,
@@ -141,3 +148,85 @@ test("the owner field hands a company to another user", async () => {
   ).json<Company>();
   expect(made.owner_id).toBe(idOfA);
 });
+
+// L22 (D09-D12): the table fits the page and the record can be edited and
+// deleted, at the three widths of the mobile-first rule.
+const widths = [
+  { width: 1440, height: 900 },
+  { width: 390, height: 844 },
+  { width: 360, height: 780 },
+];
+
+for (const size of widths) {
+  test(`the list fits the page and loads clean at ${size.width} px`, async () => {
+    const longName = unique(
+      "Boulangerie Dupont et Fils avec un nom d'entreprise particulièrement long pour tester la troncature",
+    );
+    expect(
+      (await people.root.post("/api/companies", { name: longName })).status,
+    ).toBe(201);
+
+    const problems: string[] = [];
+    const onConsole = (m: ConsoleMessage) =>
+      m.type() === "error" && problems.push(`console: ${m.text()}`);
+    const onPageError = (e: Error) => problems.push(`pageerror: ${e.message}`);
+    const onResponse = (r: Response) =>
+      r.status() >= 400 && problems.push(`${r.status()} ${r.url()}`);
+    page.on("console", onConsole);
+    page.on("pageerror", onPageError);
+    page.on("response", onResponse);
+    try {
+      await page.setViewportSize(size);
+      await page.goto("/#/companies");
+      await expect(
+        page.getByRole("link", { name: longName }).first(),
+      ).toBeVisible();
+      await page.waitForLoadState("networkidle");
+      const overflow = await page.evaluate(
+        () =>
+          document.documentElement.scrollWidth -
+          document.documentElement.clientWidth,
+      );
+      expect(overflow).toBeLessThanOrEqual(0);
+      expect(problems).toEqual([]);
+    } finally {
+      page.off("console", onConsole);
+      page.off("pageerror", onPageError);
+      page.off("response", onResponse);
+      await page.setViewportSize(widths[0]);
+    }
+  });
+
+  test(`a company is edited then deleted from its record at ${size.width} px`, async () => {
+    const name = unique("Suppression");
+    const made = await people.root.post("/api/companies", { name });
+    expect(made.status).toBe(201);
+    const id = (made.json() as Company).id;
+
+    await page.setViewportSize(size);
+    try {
+      await page.goto(`/#/companies/${id}/show`);
+      await expect(page.getByRole("heading", { name, level: 1 })).toBeVisible();
+
+      await page.getByRole("link", { name: "Modifier l'entreprise" }).click();
+      await expect(page).toHaveURL(new RegExp(`companies/${id}$`));
+      await expect(page.getByLabel("Nom de l'entreprise")).toHaveValue(name);
+      await page.goto(`/#/companies/${id}/show`);
+
+      // The deletion is undoable: it reaches the server once the undo window closes.
+      const deleted = page.waitForResponse(
+        (r) =>
+          r.url().endsWith(`/api/companies/${id}`) &&
+          r.request().method() === "DELETE" &&
+          r.status() < 300,
+        { timeout: 20_000 },
+      );
+      await page.getByRole("button", { name: "Supprimer" }).click();
+      await expect(page).toHaveURL(/#\/companies$/);
+      await deleted;
+      expect((await people.root.get(`/api/companies/${id}`)).status).toBe(404);
+    } finally {
+      await page.setViewportSize(widths[0]);
+    }
+  });
+}

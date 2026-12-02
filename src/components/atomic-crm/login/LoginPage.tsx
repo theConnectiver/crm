@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useLogin, useTranslate } from "ra-core";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { InputControl } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Notification } from "@/components/admin/notification";
 
@@ -78,7 +78,7 @@ export const LoginPage = (props: { redirectTo?: string }) => {
   };
 
   const field =
-    "h-10 rounded-none border-0 bg-transparent px-3 pt-0 shadow-none outline-0 focus-visible:outline-0 aria-invalid:border-0";
+    "h-10 rounded-none border-0 bg-transparent px-3 pt-0 shadow-none aria-invalid:border-0";
   const labelClass = "block px-3 pt-2 text-xs text-muted-foreground";
   const invalid = error ? true : undefined;
 
@@ -111,7 +111,7 @@ export const LoginPage = (props: { redirectTo?: string }) => {
             <Label htmlFor="login-email" className={labelClass}>
               Adresse e-mail
             </Label>
-            <Input
+            <InputControl
               id="login-email"
               type="email"
               name="email"
@@ -129,7 +129,7 @@ export const LoginPage = (props: { redirectTo?: string }) => {
             <Label htmlFor="login-password" className={labelClass}>
               Mot de passe
             </Label>
-            <Input
+            <InputControl
               id="login-password"
               type="password"
               name="password"
@@ -147,7 +147,7 @@ export const LoginPage = (props: { redirectTo?: string }) => {
               <Label htmlFor="login-totp" className={labelClass}>
                 Code de l'application d'authentification
               </Label>
-              <Input
+              <InputControl
                 id="login-totp"
                 ref={totpRef}
                 type="text"

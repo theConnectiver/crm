@@ -5,6 +5,7 @@ type RoundButtonProps = {
   handleClick(): void;
 };
 
+// The hit area is 44 px below 768 px (touch target), the drawn dot stays 32 px.
 export const RoundButton = ({
   color,
   label,
@@ -15,10 +16,15 @@ export const RoundButton = ({
     type="button"
     aria-label={label}
     aria-pressed={selected}
-    className={`w-8 h-8 rounded-full inline-block m-1 transition-all ${
-      selected ? "ring-2 ring-foreground ring-offset-1" : ""
-    }`}
-    style={{ backgroundColor: color }}
+    className="inline-flex items-center justify-center size-11 md:size-8 m-0.5 md:m-1 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring"
     onClick={handleClick}
-  />
+  >
+    <span
+      aria-hidden="true"
+      className={`block size-8 rounded-full transition-all ${
+        selected ? "ring-2 ring-foreground ring-offset-1" : ""
+      }`}
+      style={{ backgroundColor: color }}
+    />
+  </button>
 );

@@ -124,7 +124,7 @@ export const RecipientField = ({
             {labelOf(recipient)}
             <button
               type="button"
-              className="rounded-sm text-muted-foreground outline-none hover:text-foreground focus-visible:underline"
+              className="inline-flex shrink-0 items-center justify-center rounded-sm text-muted-foreground outline-none hover:text-foreground focus-visible:underline max-md:size-11"
               aria-label={translate("crm.mail_compose.recipients.remove", {
                 address: recipient.email,
               })}
@@ -148,7 +148,7 @@ export const RecipientField = ({
             active >= 0 ? `${id}-opt-${active}` : undefined
           }
           aria-invalid={invalid !== null}
-          className="min-w-40 flex-1 bg-transparent outline-none"
+          className="min-w-40 flex-1 bg-transparent outline-none max-md:min-h-11"
           value={text}
           onChange={(event) => {
             setText(event.target.value);
