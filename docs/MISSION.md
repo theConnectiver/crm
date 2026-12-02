@@ -375,3 +375,23 @@ Nom affiché COSMO CRM (capitales), logo Cosmo (CosmoGo avatar mark; favicon and
 Amendement 2026-12-02 (décision du propriétaire) : actions en boutons icône avec infobulle, 1 action = 1 icône unique.
 
 Parcel UX-IconActions-1 converts the text buttons of Courrier, Agenda, the top bar, the account menu and Home to icon buttons (registry `misc/actionIcons.ts`, component `IconAction`, tooltip and accessible name). Contacts, companies, deals, tasks, settings, administration and system are converted in a second parcel, once their current lots are merged. See PRD 13.2, E21.
+
+## Amendment 2026-12-02 (night): batch L24, finish the open work
+
+Source: handoff of 2026-12-02. Three branches were pushed unfinished and unverified (`claude/fin-agenda` 9dc9e66, `claude/fin-flaky` 5a926a3, `claude/fin-mail-fr` 799ea7f) and one server bug was found. Batch L24 finishes them; each parcel continues from its branch head and opens one PR to `dev`. No dependency inside the batch. Batch L21 stays postponed until 2026-12-07 04:00 UTC.
+
+### Domain 24. Finish the open work (batch L24)
+
+| ID | Objective | Files | Acceptance test | Deps | Batch | Quota class |
+|---|---|---|---|---|---|---|
+| FIN-Agenda | Finish the Agenda text and layout pass started on `claude/fin-agenda`: editor strings in the i18n catalogue, one term "événement", time zones in French, a single h1 "Agenda", month-view day button named "Ouvrir <date>, N événements" with "+N" beyond 4 dots, phone breakpoint 760 px replaced by 768 px | the 18 files of the branch (calendar module, `providers/commons/messages/calendar.fr.ts`, `MailModulePage`, `TaskFormContent`, `SessionsPanel`, `clear-input-button`) and their tests | UA; unit tests assert each string and the "+N" rule; one h1 per Agenda page; no `760` breakpoint left in `src/`; Playwright screenshots at 360 and 390 px of month, week and editor show no overflow | none | L24 | M |
+| FIN-Flaky | Remove the causes of the intermittent tests, never by weakening a test: `NoteInputs` (frozen clock, started), e2e h1 "Contacts", `20-acceptance-mobile` "contact: delete" (slow DELETE), vitest `AdministrationPage` "adds a domain" under load, `ReglagesPage` "focus outline", `08-agenda` guest 429 | the six tests and the code under them | Each of the six passes 10 runs in a row (logged); no test removed, skipped or loosened; root cause named per test in the PR body | none | L24 | M |
+| FIN-MailFr | French subjects and templates of the auth e-mails, started on `claude/fin-mail-fr`: `supabase/config.toml`, `supabase/config.e2e.toml`, test `scripts/mail-templates-fr.test.ts`; check every e-mail the `server/` sends is French too | the branch files, `server/src/**` mail senders if any English text remains | Test asserts French subjects and bodies; a grep of `server/src` mail senders finds no English user-facing text; typecheck and tests green | none | L24 | S |
+| SV-CalReply `[SEC]` | `POST /api/calendar/accounts/:accountId/events/:eventId/reply` finds the reply address through `listMailAccounts` (as #120), not the `users` table, so a mailbox without a `users` row can answer an invitation | `server/src/calendar/routes.ts`, its test | Test: reply from a mailbox with no `users` row succeeds; reply on another user's account stays 403 under `applyPolicy`; existing reply tests unchanged | none | L24 | S |
+
+### Next (framing only, no parcel yet)
+
+1. P0 Web Push notifications (VAPID, one subscription per device; new mail, invitation, event reminder, overdue task): new outbound traffic to the Apple, Google and Mozilla push services; waits for the owner's approval.
+2. Proof that an external invitation reaches Stalwart (OP8).
+3. D32 Courrier labels and masked addresses (probe M0, then E1, E2, A1, A2).
+4. "High-end" gap analysis against Google Calendar, Fastmail, Superhuman, Attio, HubSpot and Pipedrive, with no keyboard shortcuts and drag and drop first; it becomes a PRD and plan amendment frozen in its own docs PR.
