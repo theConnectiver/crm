@@ -33,6 +33,8 @@ import { systemAdminRoutes } from "./admin/system.ts";
 import { attachmentsRoutes } from "./attachments/routes.ts";
 import { removePartialUploads } from "./attachments/files.ts";
 import { recordsRoutes } from "./records/routes.ts";
+import { createBookInit } from "./contacts/ensureBook.ts";
+import { contactMergeRoutes } from "./contacts/mergeRoutes.ts";
 import { calendarRoutes } from "./calendar/routes.ts";
 import { icsFeedRoutes } from "./calendar/icsFeed.ts";
 import { appointmentRoutes } from "./calendar/appointments-routes.ts";
@@ -186,19 +188,26 @@ export async function buildApp({
     logger: { warn: (fields, message) => app.log.warn(fields, message) },
   });
   app.addHook("onClose", async () => initStalwartAdmin(undefined));
-  const mirror = config.stalwartServiceToken
+  const serviceClient = config.stalwartServiceToken
+    ? createStalwartClient({
+        config,
+        fetchImpl: app.egressFetch,
+        logger: { warn: (fields, message) => app.log.warn(fields, message) },
+      })
+    : null;
+  const mirror = serviceClient
     ? createMirror({
         db,
         now,
-        client: createStalwartClient({
-          config,
-          fetchImpl: app.egressFetch,
-          logger: { warn: (fields, message) => app.log.warn(fields, message) },
-        }),
+        client: serviceClient,
         log: app.log,
         ...mirrorRest,
       })
     : null;
+  // Prepares the shared address book when a contact write finds it missing.
+  const initBook = serviceClient
+    ? createBookInit(db, serviceClient)
+    : undefined;
   app.decorate("mirror", mirror);
   if (mirror) {
     if (autoStart) app.addHook("onReady", async () => mirror.start());
@@ -227,7 +236,13 @@ export async function buildApp({
     dir: attachmentsDir,
     maxBytes: config.attachments.maxBytes,
   });
-  await app.register(recordsRoutes, { db, actorOf, attachmentsDir });
+  await app.register(recordsRoutes, {
+    db,
+    actorOf,
+    attachmentsDir,
+    initBook,
+  });
+  await app.register(contactMergeRoutes, { db, actorOf, initBook });
   await app.register(viewsRoutes, { db });
   await app.register(metaRoutes, { db, actorOf });
   await app.register(syncRoutes, { mirror });
