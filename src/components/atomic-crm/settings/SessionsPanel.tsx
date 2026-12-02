@@ -50,7 +50,7 @@ export const SessionsPanel = ({ api }: { api: SettingsApi }) => {
   const others = (sessions ?? []).filter((s) => !s.current);
 
   return (
-    <div className="flex max-w-[760px] flex-col gap-3">
+    <div className="flex max-w-3xl flex-col gap-3">
       {sessions?.length === 0 && <EmptyState>{t("sessions.none")}</EmptyState>}
       <ul>
         {sessions?.map((s) => (

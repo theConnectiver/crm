@@ -139,7 +139,7 @@ describe("Agenda: actions", () => {
     await expect
       .element(page.getByRole("dialog", { name: "New event" }))
       .toBeVisible();
-    await expect.element(page.getByLabelText("Titre")).toBeVisible();
+    await expect.element(page.getByLabelText("Title")).toBeVisible();
   });
 
   it("opens a day from its number", async () => {
@@ -161,7 +161,7 @@ describe("Agenda: one surface", () => {
   it("has no frame, shadow or nested background, and one outline at a time", async () => {
     const screen = await render(<Screen events={[]} />);
     await expect
-      .element(screen.getByRole("heading", { level: 2 }))
+      .element(screen.getByRole("heading", { level: 2, name: /20\d\d/ }))
       .toBeVisible();
 
     const root = screen.getByRole("complementary").element().parentElement!;

@@ -186,7 +186,9 @@ describe("AppointmentEditor", () => {
     );
 
     for (const label of ["Titre", "Début", "Fin", "Lieu", "Invités"]) {
-      await expect.element(page.getByLabelText(label)).toBeVisible();
+      await expect
+        .element(page.getByRole("textbox", { name: new RegExp(`^${label}`) }))
+        .toBeVisible();
     }
     await expect.element(screen.getByText("Réponses")).toBeVisible();
     await expect

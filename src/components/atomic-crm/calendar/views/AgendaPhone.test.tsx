@@ -60,7 +60,7 @@ describe.each([
 
   it("starts the month grid in the upper part of the screen, with the new-event button beside the view tabs", async () => {
     await render(<Screen />);
-    const title = page.getByRole("heading", { level: 2 });
+    const title = page.getByRole("heading", { level: 2, name: /20\d\d/ });
     await expect.element(title).toBeVisible();
     await vi.waitFor(() => expect(monthGrid()).not.toBeNull());
     expect(rect(monthGrid()!).top).toBeLessThan(height * 0.45);
@@ -81,7 +81,9 @@ describe.each([
 
   it("lays the view tabs side by side without overlap, with the French labels", async () => {
     await render(<Screen french />);
-    await expect.element(page.getByRole("heading", { level: 2 })).toBeVisible();
+    await expect
+      .element(page.getByRole("heading", { level: 2, name: /20\d\d/ }))
+      .toBeVisible();
     const tabs = page
       .getByRole("group", { name: "Affichage" })
       .element()

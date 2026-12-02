@@ -16,3 +16,12 @@ describe("phone breakpoint", () => {
     expect(source).toMatch(/max-md/);
   });
 });
+
+describe("no leftover 760 px width", () => {
+  it.each([
+    "src/components/atomic-crm/settings/SessionsPanel.tsx",
+    "src/components/atomic-crm/contacts/ContactList.tsx",
+  ])("%s has no 760 value", (file) => {
+    expect(readFileSync(file, "utf8")).not.toMatch(/\b760\b/);
+  });
+});
