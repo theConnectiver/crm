@@ -17,7 +17,29 @@ import { internalUrlProblem } from "./stalwart/admin/internal-host.ts";
 export const SECRET_ENV_KEYS = [
   "SESSION_SECRET",
   "STALWART_SERVICE_TOKEN",
+  "VAPID_PRIVATE_KEY",
 ] as const;
+
+// `leadingByte` (optional) pins the first byte of the decoded value.
+const base64urlBytes = (
+  length: number,
+  message: string,
+  leadingByte?: number,
+) =>
+  z.preprocess(
+    (value) => (value === "" ? undefined : value),
+    z
+      .string()
+      .regex(/^[A-Za-z0-9_-]+$/, "must be base64url")
+      .refine((value) => {
+        const bytes = Buffer.from(value, "base64url");
+        return (
+          bytes.length === length &&
+          (leadingByte === undefined || bytes[0] === leadingByte)
+        );
+      }, message)
+      .optional(),
+  );
 
 const hostList = z
   .string()
@@ -105,6 +127,20 @@ const envSchema = z
       .min(1)
       .default(25 * 1024 * 1024),
     MAIL_MAX_RECIPIENTS: z.coerce.number().int().min(1).default(100),
+    // Web Push (PUSH-1). All three set enables it; any unset leaves it off.
+    VAPID_PUBLIC_KEY: base64urlBytes(
+      65,
+      "must be an uncompressed P-256 point (65 bytes starting with 0x04)",
+      0x04,
+    ),
+    VAPID_PRIVATE_KEY: base64urlBytes(32, "must be 32 bytes (P-256 scalar)"),
+    VAPID_SUBJECT: z.preprocess(
+      (value) => (value === "" ? undefined : value),
+      z
+        .string()
+        .regex(/^(mailto:|https:\/\/).+/, "must start with mailto: or https:")
+        .optional(),
+    ),
     ...backupEnvShape,
     SESSION_IDLE_MINUTES: z.coerce.number().int().min(1).default(43200),
     // Absolute session lifetime, whatever the activity.
@@ -196,6 +232,8 @@ export type Config = {
   backup: BackupSettings;
   attachments: { dir: string; maxBytes: number };
   mail: { attachmentMaxBytes: number; maxRecipients: number };
+  /** Web Push; null when any VAPID variable is unset (feature off). */
+  push: { publicKey: string; privateKey: string; subject: string } | null;
   /** Trusted reverse-proxy hops; 0 ignores X-Forwarded-For. */
   trustProxy: number;
   /** Every secret value currently configured, for log masking. */
@@ -228,6 +266,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   > = {
     SESSION_SECRET: secret.value,
     STALWART_SERVICE_TOKEN: e.STALWART_SERVICE_TOKEN,
+    VAPID_PRIVATE_KEY: e.VAPID_PRIVATE_KEY,
   };
   const adminKey =
     e.STALWART_INTERNAL_URL && e.STALWART_ADMIN_KEY
@@ -268,6 +307,14 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
       attachmentMaxBytes: e.MAIL_ATTACHMENT_MAX_BYTES,
       maxRecipients: e.MAIL_MAX_RECIPIENTS,
     },
+    push:
+      e.VAPID_PUBLIC_KEY && e.VAPID_PRIVATE_KEY && e.VAPID_SUBJECT
+        ? {
+            publicKey: e.VAPID_PUBLIC_KEY,
+            privateKey: e.VAPID_PRIVATE_KEY,
+            subject: e.VAPID_SUBJECT,
+          }
+        : null,
     sessionIdleMs: e.SESSION_IDLE_MINUTES * 60_000,
     sessionMaxMs: e.SESSION_MAX_HOURS * 3_600_000,
     trustProxy: Number(e.TRUST_PROXY ?? (e.NODE_ENV === "production" ? 1 : 0)),

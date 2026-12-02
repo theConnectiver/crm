@@ -17,6 +17,21 @@ async function main(): Promise<void> {
     );
   }
 
+  if (!config.push) {
+    // Names only, never values: say which VAPID variables are missing.
+    const vapidKeys = [
+      "VAPID_PUBLIC_KEY",
+      "VAPID_PRIVATE_KEY",
+      "VAPID_SUBJECT",
+    ] as const;
+    const missing = vapidKeys.filter((key) => !process.env[key]);
+    app.log.info(
+      missing.length === vapidKeys.length
+        ? "Web Push is off: VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY and VAPID_SUBJECT are not all set"
+        : `Web Push is off: missing ${missing.join(", ")}`,
+    );
+  }
+
   const backups = startBackupScheduler(db, config.backup, {
     info: (msg) => app.log.info(msg),
     error: (err, msg) => app.log.error({ err }, msg),
