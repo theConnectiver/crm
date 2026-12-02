@@ -781,7 +781,7 @@ export const frenchCrmMessages = {
     ics_feed: {
       title: "Abonnement à l'agenda",
       intro:
-        "Affichez vos rendez-vous dans Google Agenda grâce à un lien en lecture seule. Toute personne qui possède ce lien peut lire vos rendez-vous : gardez-le pour vous et révoquez-le s'il fuite.",
+        "Affichez vos événements dans Google Agenda grâce à un lien en lecture seule. Toute personne qui possède ce lien peut lire vos événements : gardez-le pour vous et révoquez-le s'il fuite.",
       create: "Créer le lien d'abonnement",
       replace: "Créer un nouveau lien",
       revoke: "Révoquer le lien",
@@ -793,7 +793,7 @@ export const frenchCrmMessages = {
       link_notice:
         "Copiez-le maintenant : il ne sera plus affiché. Un nouveau lien annule celui-ci.",
       link_warning:
-        "Toute personne qui a ce lien voit tout votre agenda, y compris les rendez-vous privés. Ne le partagez pas.",
+        "Toute personne qui a ce lien voit tout votre agenda, y compris les événements privés. Ne le partagez pas.",
       error: "La requête a échoué. Réessayez.",
       active_since: "Un lien est actif, créé le %{date}.",
       last_read: "Dernière lecture le %{date}.",
@@ -806,9 +806,9 @@ export const frenchCrmMessages = {
         step_paste: "Collez le lien d'abonnement que vous avez copié ici.",
         step_confirm: "Cliquez sur Ajouter l'agenda.",
         note_read_only:
-          "L'agenda est en lecture seule dans Google : modifiez vos rendez-vous dans le CRM.",
+          "L'agenda est en lecture seule dans Google : modifiez vos événements dans le CRM.",
         note_delay:
-          "Google actualise un agenda auquel on s'abonne toutes les quelques heures, parfois jusqu'à un jour. Un nouveau rendez-vous n'apparaît pas tout de suite.",
+          "Google actualise un agenda auquel on s'abonne toutes les quelques heures, parfois jusqu'à un jour. Un nouvel événement n'apparaît pas tout de suite.",
         note_phone:
           "L'application Google Agenda d'un téléphone n'ajoute pas d'agenda à partir d'une URL : faites-le sur un ordinateur, il s'affichera ensuite sur le téléphone.",
       },

@@ -105,7 +105,7 @@ export const IcsFeedPanel = ({
         <p className="text-sm text-muted-foreground mt-1 max-w-[520px]">
           {t(
             "intro",
-            "Show your appointments in Google Calendar with a read-only link. Anyone who has the link can read your appointments: keep it private, and revoke it if it leaks.",
+            "Show your events in Google Calendar with a read-only link. Anyone who has the link can read your events: keep it private, and revoke it if it leaks.",
           )}
         </p>
       </div>
@@ -162,7 +162,7 @@ export const IcsFeedPanel = ({
             <p role="note" className="text-sm font-medium">
               {t(
                 "link_warning",
-                "Anyone who has this link can see your whole calendar, including private appointments. Do not share it.",
+                "Anyone who has this link can see your whole calendar, including private events. Do not share it.",
               )}
             </p>
             <p className="text-sm text-muted-foreground">

@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { useTranslate } from "ra-core";
 import { IconAction } from "../../misc/IconAction";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -52,8 +53,8 @@ const fieldProps = (
 });
 
 /**
- * Create or change an appointment of the organizer's calendar. With
- * `contactId` or `dealId` the appointment is linked to that record. In change
+ * Create or change an event of the organizer's calendar. With
+ * `contactId` or `dealId` the event is linked to that record. In change
  * mode it shows each invitee's answer and lets the organizer cancel at once.
  */
 export const AppointmentEditor = ({
@@ -69,11 +70,14 @@ export const AppointmentEditor = ({
   contactId?: number;
   dealId?: number;
   appointment?: Appointment;
-  /** Addresses filled in a new appointment, e.g. the contact's email. */
+  /** Addresses filled in a new event, e.g. the contact's email. */
   defaultParticipants?: string[];
   onSaved?: (appointment: Appointment) => void;
   api?: AppointmentsApi;
 }) => {
+  const translate = useTranslate();
+  const text = (key: string, params?: object) =>
+    translate(`crm.calendar.editor.${key}`, params);
   const [values, setValues] = useState<FormValues>(() => {
     const v = initial(appointment);
     return appointment
@@ -100,9 +104,7 @@ export const AppointmentEditor = ({
       onSaved?.(saved);
     } catch (e) {
       setError(
-        e instanceof Error && e.message
-          ? e.message
-          : "L’enregistrement a échoué.",
+        e instanceof Error && e.message ? e.message : text("save_failed"),
       );
     } finally {
       setBusy(false);
@@ -114,7 +116,7 @@ export const AppointmentEditor = ({
     const parsed = parseForm(values);
     if (!parsed.ok) {
       const field = fieldWithError(values);
-      setError(parsed.error);
+      setError(text(`errors.${parsed.error.key}`, parsed.error.params));
       setErrorField(field);
       document.getElementById(field)?.focus();
       return;
@@ -130,7 +132,7 @@ export const AppointmentEditor = ({
     <form onSubmit={submit} noValidate className="flex w-full flex-col gap-3.5">
       <div className="flex flex-col gap-1">
         <Label htmlFor="rdv-titre" className={REQUIRED}>
-          Titre
+          {text("title")}
         </Label>
         <Input
           id="rdv-titre"
@@ -144,7 +146,7 @@ export const AppointmentEditor = ({
       <div className="grid grid-cols-[repeat(auto-fit,minmax(min(14rem,100%),1fr))] gap-3">
         <div className="flex flex-col gap-1">
           <Label htmlFor="rdv-debut" className={REQUIRED}>
-            Début
+            {text("start")}
           </Label>
           <Input
             id="rdv-debut"
@@ -158,7 +160,7 @@ export const AppointmentEditor = ({
         </div>
         <div className="flex flex-col gap-1">
           <Label htmlFor="rdv-fin" className={REQUIRED}>
-            Fin
+            {text("end")}
           </Label>
           <Input
             id="rdv-fin"
@@ -172,7 +174,7 @@ export const AppointmentEditor = ({
         </div>
       </div>
       <div className="flex flex-col gap-1">
-        <Label htmlFor="rdv-lieu">Lieu</Label>
+        <Label htmlFor="rdv-lieu">{text("location")}</Label>
         <Input
           id="rdv-lieu"
           value={values.location}
@@ -181,7 +183,7 @@ export const AppointmentEditor = ({
         />
       </div>
       <div className="flex flex-col gap-1">
-        <Label htmlFor="rdv-invites">Invités</Label>
+        <Label htmlFor="rdv-invites">{text("invitees")}</Label>
         <Textarea
           id="rdv-invites"
           rows={3}
@@ -196,14 +198,12 @@ export const AppointmentEditor = ({
           }
         />
         <p id="rdv-invites-aide" className="text-xs text-muted-foreground">
-          Une adresse par ligne. Les invités du serveur reçoivent l’invitation
-          de l’agenda ; pour une adresse extérieure, rien n’est envoyé par le
-          CRM.
+          {text("invitees_help")}
         </p>
       </div>
       {appointment && (
         <div className="flex flex-col gap-1">
-          <p className="text-sm font-medium">Réponses</p>
+          <p className="text-sm font-medium">{text("answers")}</p>
           <InvitationStatus participants={appointment.participants} />
         </div>
       )}
@@ -213,23 +213,21 @@ export const AppointmentEditor = ({
         </p>
       )}
       {cancelled ? (
-        <p className="text-sm text-muted-foreground">
-          Ce rendez-vous est annulé.
-        </p>
+        <p className="text-sm text-muted-foreground">{text("cancelled")}</p>
       ) : (
         <div className="flex flex-wrap justify-end gap-2">
           <IconAction
             type="submit"
             variant="default"
             action={appointment ? "save" : "createAppointment"}
-            label={appointment ? "Enregistrer" : "Créer le rendez-vous"}
+            label={appointment ? text("save") : text("create")}
             disabled={busy}
           />
           {appointment && (
             <IconAction
               action="cancelAppointment"
               tone="danger"
-              label="Annuler le rendez-vous"
+              label={text("cancel_event")}
               disabled={busy}
               onClick={() =>
                 void run(() => api.cancel(accountId, appointment.uid))

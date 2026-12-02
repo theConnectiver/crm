@@ -772,7 +772,7 @@ export const englishCrmMessages = {
     ics_feed: {
       title: "Calendar subscription",
       intro:
-        "Show your appointments in Google Calendar with a read-only link. Anyone who has the link can read your appointments: keep it private, and revoke it if it leaks.",
+        "Show your events in Google Calendar with a read-only link. Anyone who has the link can read your events: keep it private, and revoke it if it leaks.",
       create: "Create the subscription link",
       replace: "Create a new link",
       revoke: "Revoke the link",
@@ -783,7 +783,7 @@ export const englishCrmMessages = {
       link_notice:
         "Copy it now: it will not be shown again. A new link cancels this one.",
       link_warning:
-        "Anyone who has this link can see your whole calendar, including private appointments. Do not share it.",
+        "Anyone who has this link can see your whole calendar, including private events. Do not share it.",
       error: "The request failed. Try again.",
       active_since: "A link is active, created on %{date}.",
       last_read: "Last read on %{date}.",
@@ -795,9 +795,9 @@ export const englishCrmMessages = {
         step_paste: "Paste the subscription link you copied here.",
         step_confirm: "Click Add calendar.",
         note_read_only:
-          "The calendar is read-only in Google: change your appointments in the CRM.",
+          "The calendar is read-only in Google: change your events in the CRM.",
         note_delay:
-          "Google refreshes a subscribed calendar every few hours, sometimes up to a day. New appointments do not appear at once.",
+          "Google refreshes a subscribed calendar every few hours, sometimes up to a day. New events do not appear at once.",
         note_phone:
           "The Google Calendar app on a phone does not add a calendar from a URL: do it on a computer, it then shows on the phone.",
       },

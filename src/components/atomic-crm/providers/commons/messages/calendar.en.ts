@@ -18,6 +18,27 @@ export default {
       answer_failed: "Your answer could not be saved.",
       sync_note: "Calendars sync with the phone over CalDAV.",
       sync_link: "See the settings",
+      editor: {
+        title: "Title",
+        start: "Start",
+        end: "End",
+        location: "Location",
+        invitees: "Invitees",
+        invitees_help:
+          "One address per line. Invitees on the server get the calendar invitation; for an outside address, the CRM sends nothing.",
+        answers: "Answers",
+        cancelled: "This event is cancelled.",
+        save: "Save",
+        create: "Create the event",
+        cancel_event: "Cancel the event",
+        save_failed: "Saving failed.",
+        errors: {
+          title_required: "Enter a title.",
+          dates_required: "Enter the start and the end.",
+          end_after_start: "The end must be after the start.",
+          invalid_address: "Invalid address: %{address}",
+        },
+      },
     },
   },
 };

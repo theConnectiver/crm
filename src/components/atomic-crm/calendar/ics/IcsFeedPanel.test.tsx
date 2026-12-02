@@ -67,7 +67,7 @@ describe("calendar subscription page", () => {
       .toBeVisible();
   });
 
-  it("warns under the URL that anyone with it can read the whole calendar, private appointments included", async () => {
+  it("warns under the URL that anyone with it can read the whole calendar, private events included", async () => {
     const screen = await renderPage(memoryApi());
     await page
       .getByRole("button", { name: "Create the subscription link" })
@@ -77,7 +77,7 @@ describe("calendar subscription page", () => {
     await expect
       .element(
         screen.getByText(
-          "Anyone who has this link can see your whole calendar, including private appointments. Do not share it.",
+          "Anyone who has this link can see your whole calendar, including private events. Do not share it.",
         ),
       )
       .toBeVisible();

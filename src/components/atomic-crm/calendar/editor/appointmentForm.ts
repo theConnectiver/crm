@@ -28,6 +28,9 @@ export function toUtc(local: string): string | null {
 export const splitAddresses = (text: string): string[] =>
   text.split(/[\s,;]+/).filter((s) => s !== "");
 
+/** A catalogue key under `crm.calendar.editor.errors`, with its parameters. */
+export type FormError = { key: string; params?: { address: string } };
+
 export type Parsed =
   | {
       ok: true;
@@ -39,23 +42,27 @@ export type Parsed =
         participants: { email: string }[];
       };
     }
-  | { ok: false; error: string };
+  | { ok: false; error: FormError };
 
-/** Check the form and turn it into what the server takes. Messages are shown as they are. */
+/** Check the form and turn it into what the server takes. The error names the catalogue text to show. */
 export function parseForm(values: FormValues): Parsed {
   const title = values.title.trim();
-  if (title === "") return { ok: false, error: "Indiquez un titre." };
+  if (title === "") return { ok: false, error: { key: "title_required" } };
   const start = toUtc(values.start);
   const end = toUtc(values.end);
   if (!start || !end) {
-    return { ok: false, error: "Indiquez le début et la fin." };
+    return { ok: false, error: { key: "dates_required" } };
   }
   if (Date.parse(end) <= Date.parse(start)) {
-    return { ok: false, error: "La fin doit être après le début." };
+    return { ok: false, error: { key: "end_after_start" } };
   }
   const addresses = splitAddresses(values.participants);
   const bad = addresses.find((a) => !EMAIL.test(a));
-  if (bad) return { ok: false, error: `Adresse invalide : ${bad}` };
+  if (bad)
+    return {
+      ok: false,
+      error: { key: "invalid_address", params: { address: bad } },
+    };
   return {
     ok: true,
     value: {

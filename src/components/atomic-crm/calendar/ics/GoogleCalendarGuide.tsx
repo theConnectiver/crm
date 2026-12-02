@@ -30,13 +30,13 @@ export const GoogleCalendarGuide = () => {
       <p className="text-sm text-muted-foreground">
         {t(
           "note_read_only",
-          "The calendar is read-only in Google: change your appointments in the CRM.",
+          "The calendar is read-only in Google: change your events in the CRM.",
         )}
       </p>
       <p className="text-sm text-muted-foreground">
         {t(
           "note_delay",
-          "Google refreshes a subscribed calendar every few hours, sometimes up to a day. New appointments do not appear at once.",
+          "Google refreshes a subscribed calendar every few hours, sometimes up to a day. New events do not appear at once.",
         )}
       </p>
       <p className="text-sm text-muted-foreground">

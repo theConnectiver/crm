@@ -59,7 +59,7 @@ export const ContactList = () => {
 };
 
 // Below this width (px) the list leaves the two-column table layout.
-const NARROW_LIST_WIDTH = 760;
+const NARROW_LIST_WIDTH = 768;
 
 const ContactListLayoutDesktop = () => {
   const { data, isPending, error, filterValues } = useListContext();
