@@ -74,6 +74,21 @@ export default {
         min_spam: "Spam messages needed before training",
         samples: "Training samples held: %{count}",
       },
+      words: {
+        level: {
+          error: "Error",
+          warn: "Warning",
+          info: "Information",
+          debug: "Debug",
+          trace: "Trace",
+        },
+        result: { pass: "Passed", fail: "Failed" },
+        disposition: {
+          none: "None",
+          quarantine: "Quarantine",
+          reject: "Rejected",
+        },
+      },
       logs: {
         level: "Level",
         all: "All",

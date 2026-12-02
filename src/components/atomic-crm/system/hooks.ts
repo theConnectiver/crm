@@ -11,6 +11,24 @@ export const useSystemText = () => {
   );
 };
 
+const WORDS = {
+  level: ["error", "warn", "info", "debug", "trace"],
+  result: ["pass", "fail"],
+  disposition: ["none", "quarantine", "reject"],
+} as const;
+
+/** Turns a value sent by the mail server (a level, a verdict) into a word of the screen's language; an unknown value stays as it came. */
+export const useServerWord = () => {
+  const t = useSystemText();
+  return useCallback(
+    (group: keyof typeof WORDS, value: string) =>
+      (WORDS[group] as readonly string[]).includes(value)
+        ? t(`words.${group}.${value}`, value)
+        : value,
+    [t],
+  );
+};
+
 export type Loaded<T> = {
   data?: T;
   error?: unknown;

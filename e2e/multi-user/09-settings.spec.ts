@@ -81,7 +81,9 @@ test("/settings loads with no 4xx answer and no configuration request", async ()
   await expect(
     page.getByRole("heading", { name: "Réglages", level: 1 }),
   ).toBeVisible();
-  await expect(page.getByText(A.email).first()).toBeVisible();
+  await expect(
+    page.getByText(A.email).filter({ visible: true }).first(),
+  ).toBeVisible();
   expect(failures).toEqual([]);
   // No console error, uncaught error or CSP violation on load. (A 4xx would
   // also log a console error: the lists must both be empty.)
@@ -177,6 +179,22 @@ test("the session list marks the current session and offers no close button for 
   await expect(
     page.getByRole("button", { name: /^Fermer la session/ }),
   ).toHaveCount(0);
+});
+
+test("the lists of a new rule are 44 px touch targets on a phone", async () => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/#/settings?tab=rules");
+  await page.getByRole("button", { name: "Nouvelle règle" }).click();
+  await expect(page.locator("select").first()).toBeVisible();
+  const small = await page.evaluate(() =>
+    [...document.querySelectorAll("select")]
+      .filter((el) => el.offsetHeight > 0 && el.offsetHeight < 44)
+      .map(
+        (el) =>
+          `${el.getAttribute("aria-label") ?? el.id} ${el.offsetHeight}px`,
+      ),
+  );
+  expect(small).toEqual([]);
 });
 
 test("the tabs fit a phone-sized screen without a horizontal page scroll", async () => {

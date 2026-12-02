@@ -12,16 +12,16 @@ import { useT } from "./text";
 
 /** The box of a field: it draws the border and carries the focus outline (`:focus-within`). */
 const BOX =
-  "w-full min-w-0 rounded-md border border-input outline-0 focus-within:outline-2 focus-within:outline-ring has-[:disabled]:opacity-50";
+  "flex w-full min-w-0 items-center rounded-md border border-input outline-0 focus-within:outline-2 focus-within:outline-ring has-[:disabled]:opacity-50";
 
 /** A native list inside its box: the container shows the focus, not the list. */
 export const NativeSelect = ({
   className,
   ...props
 }: ComponentProps<"select">) => (
-  <div data-slot="field-box" className={cn(BOX, "h-10", className)}>
+  <div data-slot="field-box" className={cn(BOX, "h-10 max-md:h-11", className)}>
     <select
-      className="h-full w-full min-w-0 rounded-md bg-transparent px-3 text-sm outline-0 focus-visible:outline-none"
+      className="h-10 max-md:h-11 w-full min-w-0 rounded-md bg-transparent px-3 text-sm outline-0 focus-visible:outline-none"
       {...props}
     />
   </div>

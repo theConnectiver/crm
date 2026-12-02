@@ -60,6 +60,14 @@ test("the three tabs are reachable at 390 px without a horizontal page scroll", 
   expect(overflow).toBeLessThanOrEqual(0);
 });
 
+test("the guide gives the address the browser is on, not a fixed one", async () => {
+  await page.goto("/#/devices");
+  await page.getByRole("tab", { name: "Guide Apple" }).click();
+  const host = new URL(baseUrl).host;
+  await expect(page.getByText(`${host}/dav/cal`)).toBeVisible();
+  await expect(page.getByText("crm.cosmohpi.com")).toHaveCount(0);
+});
+
 test("the secret is shown once, then the device can be revoked", async () => {
   await page.goto("/#/devices");
   await page.getByRole("tab", { name: "Mots de passe d'application" }).click();
