@@ -648,6 +648,31 @@ describe("reply, reply to all, forward", () => {
     expect(server.submissions).toEqual([]);
   });
 
+  it.each(["send", "drafts"])(
+    "accepts each reply mode on %s and refuses an unknown mode or an extra key with 400",
+    async (route) => {
+      const { a, post, base, server, message } = await setup();
+      const url = `${base("acc-a")}/${route}`;
+      for (const mode of ["reply", "replyAll", "forward"]) {
+        const ok = await post(
+          a,
+          url,
+          message({ reply: { emailId: "a-m1", mode } }),
+        );
+        expect(ok.statusCode).toBe(200);
+      }
+      const sent = server.submissions.length;
+      for (const reply of [
+        { emailId: "a-m1", mode: "shout" },
+        { emailId: "a-m1", mode: "reply", kind: "reply" },
+      ]) {
+        const bad = await post(a, url, message({ reply }));
+        expect(bad.statusCode).toBe(400);
+      }
+      expect(server.submissions.length).toBe(sent);
+    },
+  );
+
   it("answers 404 for a message of another mailbox", async () => {
     const { a, get, base } = await setup();
     const res = await get(a, `${base("acc-a")}/messages/b-m1/reply?mode=reply`);
