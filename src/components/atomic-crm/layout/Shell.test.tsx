@@ -349,3 +349,61 @@ describe("top bar", () => {
       .not.toBeInTheDocument();
   });
 });
+
+describe("skip link, document title and breakpoint", () => {
+  it("moves the focus to the page without touching the route", async () => {
+    await page.viewport(1440, 900);
+    const screen = await render(
+      <App email="root@example.test" path="/settings" />,
+    );
+    await expect
+      .element(screen.getByRole("link", { name: "Tags" }))
+      .toBeVisible();
+    (
+      screen
+        .getByRole("link", { name: "Skip to content" })
+        .element() as HTMLElement
+    ).click();
+    expect(document.activeElement).toBe(
+      document.getElementById("main-content"),
+    );
+    await expect
+      .element(screen.getByTestId("location"))
+      .toHaveAttribute("data-path", "/settings");
+    expect(window.location.hash).not.toBe("#main-content");
+  });
+
+  it("names the document after the open screen, followed by the product", async () => {
+    await page.viewport(1440, 900);
+    const screen = await render(
+      <App email="root@example.test" path="/tasks" />,
+    );
+    await expect.poll(() => document.title).toBe("Tasks · COSMO CRM");
+    await screen.getByRole("link", { name: "Tags" }).click();
+    await expect.poll(() => document.title).toBe("Tags · COSMO CRM");
+  });
+
+  it("names the home page", async () => {
+    await page.viewport(1440, 900);
+    await render(<App email="root@example.test" path="/" />);
+    await expect.poll(() => document.title).toBe("Home · COSMO CRM");
+  });
+
+  it.each([
+    { width: 767, position: "static" },
+    { width: 768, position: "sticky" },
+  ])(
+    "switches the sidebar at 768 px (sticky column from 768): $width px",
+    async ({ width, position }) => {
+      await page.viewport(width, 900);
+      const screen = await render(
+        <App email="root@example.test" path="/settings" />,
+      );
+      await expect
+        .element(screen.getByRole("link", { name: "Tags" }))
+        .toBeVisible();
+      const sidebar = document.querySelector("aside")!;
+      expect(getComputedStyle(sidebar).position).toBe(position);
+    },
+  );
+});

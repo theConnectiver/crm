@@ -25,7 +25,9 @@ export const NewEventDialog = ({
   const translate = useTranslate();
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      {/* content-start: on a phone the dialog is as tall as the screen, and a grid
+          would otherwise spread its rows apart */}
+      <DialogContent className="content-start">
         <DialogHeader>
           <DialogTitle>{translate("crm.calendar.new_event")}</DialogTitle>
         </DialogHeader>

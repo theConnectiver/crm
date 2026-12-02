@@ -298,4 +298,107 @@ describe("Calendar account and phone layout", () => {
       expect([r.width >= 44, r.height >= 44]).toEqual([true, true]);
     }
   });
+
+  it("names a day button with its number of events", async () => {
+    const screen = await render(<Screen />);
+    await expect
+      .element(screen.getByText("Night release").first())
+      .toBeInTheDocument();
+    const busy = page.getByRole("button", {
+      name: /^Open Thursday, December 10, 2026, \d+ events$/,
+    });
+    await expect.element(busy).toBeVisible();
+    // a day without event keeps the plain name
+    await expect
+      .element(
+        page.getByRole("button", { name: "Open Tuesday, December 29, 2026" }),
+      )
+      .toBeInTheDocument();
+  });
+
+  it("keeps the events of the days outside the month at full contrast", async () => {
+    const screen = await render(<Screen />);
+    await expect
+      .element(screen.getByText("Night release").first())
+      .toBeInTheDocument();
+    const outside = page.getByRole("button", {
+      name: /^Open Monday, November 30, 2026/,
+    });
+    await expect.element(outside).toBeInTheDocument();
+    const cell = outside.element().closest("li") as HTMLElement;
+    expect(getComputedStyle(cell).opacity).toBe("1");
+    expect(getComputedStyle(outside.element()).color).not.toBe(
+      getComputedStyle(
+        page
+          .getByRole("button", { name: /^Open Thursday, December 10, 2026/ })
+          .element(),
+      ).color,
+    );
+  });
+
+  it("shows how many events lie beyond the four dots on a phone", async () => {
+    await page.viewport(390, 844);
+    await render(<Screen />);
+    const day = page.getByRole("button", {
+      name: /^Open Thursday, December 10, 2026/,
+    });
+    await expect.element(day).toBeInTheDocument();
+    const dots = day
+      .element()
+      .closest("li")!
+      .querySelector("span[aria-hidden]")!;
+    const count = Number(
+      /Open .*, (\d+) events?/.exec(
+        day.element().getAttribute("aria-label")!,
+      )![1],
+    );
+    if (count > 4) {
+      expect(dots.textContent).toBe(`+${count - 4}`);
+    }
+    expect(dots.querySelectorAll("span.rounded-full").length).toBe(
+      Math.min(4, count),
+    );
+  });
+
+  it("gives each overlapping event of the week view room to be read", async () => {
+    await page.viewport(390, 844);
+    const crowded: CalendarEvent[] = ["A", "B", "C"].map((name, i) => ({
+      id: `c${i}`,
+      title: `Point hebdomadaire ${name}`,
+      start: "2026-12-10T09:00:00",
+      duration: "PT1H",
+      timeZone: "UTC",
+      calendarIds: { personal: true },
+    }));
+    const screen = await render(
+      <StoryWrapper>
+        <CalendarApiContext.Provider
+          value={{
+            listAccounts: async () => [
+              { accountId: "acc-a", email: "a@example.test" },
+            ],
+            listCalendars: async () => calendars,
+            listEventsBefore: async () => crowded,
+          }}
+        >
+          <CalendarModule initialDay="2026-12-10" />
+        </CalendarApiContext.Provider>
+      </StoryWrapper>,
+    );
+    await chooseView("Week");
+    await expect
+      .element(screen.getByText("Point hebdomadaire A"))
+      .toBeInTheDocument();
+    for (const name of ["A", "B", "C"]) {
+      const chip = screen
+        .getByText(`Point hebdomadaire ${name}`)
+        .element()
+        .closest("li") as HTMLElement;
+      expect(chip.getBoundingClientRect().width).toBeGreaterThanOrEqual(100);
+      // the whole title is on screen, wrapped, not cut
+      expect(chip.scrollHeight).toBeLessThanOrEqual(chip.clientHeight);
+    }
+    const root = document.documentElement;
+    expect(root.scrollWidth).toBeLessThanOrEqual(root.clientWidth);
+  });
 });

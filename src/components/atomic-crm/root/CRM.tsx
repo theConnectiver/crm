@@ -225,7 +225,7 @@ const createPersistedQueryClient = () =>
 
 /**
  * One route set for every screen width. Only the shell adapts (the sidebar
- * becomes a row below 760 px), so no address answers "Page manquante" on a phone
+ * becomes a row below 768 px), so no address answers "Page manquante" on a phone
  * that works on a desktop. On a phone the queries are also kept in
  * `localStorage` for offline use.
  */

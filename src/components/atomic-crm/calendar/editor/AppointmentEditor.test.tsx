@@ -134,4 +134,39 @@ describe("AppointmentEditor", () => {
       .element(screen.getByRole("alert"))
       .toHaveTextContent("The appointment changed meanwhile. Try again.");
   });
+
+  it("moves the focus to the field in error and ties the message to it", async () => {
+    const api = fakeApi();
+    const screen = await render(
+      <AppointmentEditor accountId="acc-a" api={api} />,
+    );
+    const title = page.getByLabelText("Titre");
+    await expect.element(title).toHaveAttribute("aria-required", "true");
+
+    await page.getByRole("button", { name: "Créer le rendez-vous" }).click();
+
+    const alert = screen.getByRole("alert");
+    await expect.element(alert).toHaveTextContent("Indiquez un titre.");
+    await expect.element(title).toHaveAttribute("aria-invalid", "true");
+    await expect
+      .element(title)
+      .toHaveAttribute("aria-describedby", alert.element().id);
+    expect(document.activeElement).toBe(title.element());
+    expect(api.create).not.toHaveBeenCalled();
+  });
+
+  it("points at the end field when it is before the start", async () => {
+    const screen = await render(
+      <AppointmentEditor accountId="acc-a" api={fakeApi()} />,
+    );
+    await page.getByLabelText("Titre").fill("Point");
+    await page.getByLabelText("Début").fill("2026-12-01T10:00");
+    await page.getByLabelText("Fin").fill("2026-12-01T09:00");
+    await page.getByRole("button", { name: "Créer le rendez-vous" }).click();
+
+    await expect
+      .element(screen.getByRole("alert"))
+      .toHaveTextContent("La fin doit être après le début.");
+    expect(document.activeElement).toBe(page.getByLabelText("Fin").element());
+  });
 });

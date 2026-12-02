@@ -58,9 +58,9 @@ export const Dashboard = () => {
         <section
           aria-labelledby="home-activity"
           // Links inside the activity sentences belong to another module: on a
-          // phone the text ones get a 44 px touch target from here (the avatar links
-          // are left to that module).
-          className="flex flex-col gap-3 max-md:[&_a:not(:has([data-slot=avatar]))]:-mx-3 max-md:[&_a:not(:has([data-slot=avatar]))]:px-3 max-md:[&_a:not(:has([data-slot=avatar]))]:py-3.5"
+          // phone they get a 44 px touch target from here. Initials in the
+          // 20 px avatars are 12 px, never below 11.5.
+          className="flex flex-col gap-3 max-md:[&_a]:-mx-3 max-md:[&_a]:px-3 max-md:[&_a]:py-3.5 [&_[data-slot=avatar-fallback]]:text-xs"
         >
           <h2 id="home-activity" className="text-base font-semibold">
             {translate("crm.home.latest_activity")}
