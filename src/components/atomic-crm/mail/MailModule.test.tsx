@@ -163,8 +163,8 @@ const threadedReader = (): ReaderApi => ({
   }),
 });
 
-// Ring width classes on any control inside the pane. The pane carries the one
-// focus outline, so a control may only zero its ring (`focus-visible:ring-0`).
+// Ring width classes on any control inside the pane. A control shows keyboard
+// focus with its outline, so it may only zero its ring (`focus-visible:ring-0`).
 function visibleRingTokens(pane: Element): string[] {
   return [...pane.querySelectorAll("*")].flatMap((el) =>
     [...el.classList].filter(
@@ -175,15 +175,25 @@ function visibleRingTokens(pane: Element): string[] {
   );
 }
 
-// Outline widths drawn by a control inside a pane. The pane carries the one
-// focus outline, so a control may only zero its outline (`outline-0`).
-function nestedOutlines(pane: Element): string[] {
-  return [...pane.querySelectorAll("*")].flatMap((el) =>
+// Focus frames on layout containers. UA 3 (amendment 2026-12-02): no pane,
+// column, list, toolbar or window draws a focus outline or ring, whatever
+// the way focus got there; only the control shows keyboard focus
+// (`:focus-visible`). Checks the element, its ancestors, and any container
+// inside it. Field boxes (one surface) may keep `:focus-within`.
+const CONTAINERS =
+  '[role="toolbar"],[role="list"],[role="dialog"],[role="region"],[role="navigation"],nav,section,aside,ul,ol,table';
+function containerFrames(pane: Element): string[] {
+  const holders = [
+    ...pane.querySelectorAll(CONTAINERS),
+    ...(function* () {
+      for (let el: Element | null = pane; el; el = el.parentElement) yield el;
+    })(),
+  ];
+  return holders.flatMap((el) =>
     [...el.classList].filter(
       (token) =>
-        /^(focus-visible|focus-within|focus):outline(-\d+)?$/.test(token) &&
-        !token.endsWith("outline-0") &&
-        !token.endsWith(":outline"),
+        /^(focus-within|focus):(outline|ring)(-\d+)?$/.test(token) &&
+        !token.endsWith("-0"),
     ),
   );
 }
@@ -512,7 +522,7 @@ describe("Mail module", () => {
       .not.toBeInTheDocument();
   });
 
-  it("keeps one focus outline per pane: each pane container carries it and nothing inside does", async () => {
+  it("draws no focus outline on any pane, and a mouse click inside one leaves it unframed", async () => {
     const screen = await render(
       <Module api={fakeApi([message("m1", "Quote", "inbox")])} />,
     );
@@ -524,10 +534,13 @@ describe("Mail module", () => {
       await screen.getByRole("region", { name: "Messages" }).element(),
     ];
 
+    await page.getByRole("button", { name: "Quote", exact: true }).click();
+
     for (const pane of panes) {
-      const holder = pane.closest('[class*="focus-within:outline-2"]');
-      expect(holder).not.toBeNull();
-      expect(nestedOutlines(holder as Element)).toEqual([]);
+      expect(containerFrames(pane)).toEqual([]);
+      const style = getComputedStyle(pane);
+      expect(style.outlineStyle).toBe("none");
+      expect(style.boxShadow).toBe("none");
     }
   });
 
@@ -777,7 +790,7 @@ describe("Mail module", () => {
         .not.toBeInTheDocument();
     });
 
-    it("keeps one focus outline in the detail pane, on the pane, for a thread and for the composer", async () => {
+    it("draws no focus outline on the detail pane, a thread or the composer window: the controls inside show keyboard focus", async () => {
       const nestedRing =
         '[class*="focus-within:ring"], input[class*="focus-visible:ring"]';
       const base = fakeCompose().api;
@@ -820,7 +833,7 @@ describe("Mail module", () => {
       expect(pane.querySelectorAll(nestedRing)).toHaveLength(0);
       expect(visibleRingTokens(pane)).toEqual([]);
 
-      expect(nestedOutlines(pane)).toEqual([]);
+      expect(containerFrames(pane)).toEqual([]);
 
       await page.getByRole("button", { name: "Reply", exact: true }).click();
       await expect
@@ -829,14 +842,14 @@ describe("Mail module", () => {
       await expect
         .element(page.getByRole("combobox", { name: "From" }))
         .toBeVisible();
-      // The composer is its own window: it carries its one outline, nothing in it does.
+      // The composer is its own window: it draws no outline, and nothing around its fields does.
       const window = await screen
         .getByRole("dialog", { name: "Writing a message" })
         .element();
-      expect(window.className).toContain("focus-within:outline-2");
+      expect(window.className).not.toContain("focus-within");
       expect(window.querySelectorAll(nestedRing)).toHaveLength(0);
       expect(visibleRingTokens(window)).toEqual([]);
-      expect(nestedOutlines(window)).toEqual([]);
+      expect(containerFrames(window)).toEqual([]);
       expect(pane.querySelectorAll(nestedRing)).toHaveLength(0);
     });
 

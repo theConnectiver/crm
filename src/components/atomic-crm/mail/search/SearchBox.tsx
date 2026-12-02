@@ -4,7 +4,7 @@ import { useId, useState } from "react";
 
 /**
  * Full-text search of the mailbox. Enter runs it; emptying the field clears it.
- * The list pane carries the focus outline (`:focus-within`), not the field.
+ * The field box (one surface) shows keyboard focus; the pane shows none.
  */
 export const SearchBox = ({
   value,
@@ -26,7 +26,7 @@ export const SearchBox = ({
     >
       <label
         htmlFor={id}
-        className="flex min-h-10 items-center gap-2 rounded-md border bg-background px-3 text-muted-foreground max-md:min-h-11"
+        className="flex min-h-10 items-center gap-2 rounded-md border bg-background px-3 text-muted-foreground focus-within:outline-2 focus-within:outline-ring max-md:min-h-11"
       >
         <Search className="size-4 shrink-0" aria-hidden="true" />
         <span className="sr-only">{translate("crm.mail.search.label")}</span>

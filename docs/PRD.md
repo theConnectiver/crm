@@ -282,7 +282,7 @@ The interface inherited from Atomic CRM is rejected as a whole and rebuilt on th
 | E3 | Login | Stalwart (email, password, 6-digit code) from the CRM page only; no Pocket ID, no passkeys; the mockup is adapted |
 | E4 | Mockup screens without a server API | Antispam and system, AI access, and Settings (signature, Sieve filters) are delivered with their real server functions; nothing fake is shown |
 | E5 | Navigation | Companies, Deals and Tasks sit in a "CRM" sidebar group next to Messaging, Server and Tools |
-| E6 | Acceptance of every UI parcel | Screenshots at 1440 and 390 px match the mockup and the spec; all text in French; one surface and a single focus outline carried by the container; existing behaviour tests stay green; the screenshots are compared before merge |
+| E6 | Acceptance of every UI parcel | Screenshots at 1440 and 390 px match the mockup and the spec; all text in French; one surface; keyboard focus shown on the control only, no outline on large containers (amended 2026-12-02, 13.11); existing behaviour tests stay green; the screenshots are compared before merge |
 | E7 | P0 breakages fixed first (lot L0) | `/sales` answers 400 (alias to users, then the route is removed), the `/#/configuration` route answers 404 in the UI and the `/api/configuration/1` call answers 400 on the server (the app starts on its defaults), English by default (default locale becomes French), mobile routes missing, toasts blocked by the CSP |
 | E8 | CI lanes | CircleCI is the light lane (lint, types, unit, build, server); GitHub Actions is the heavy lane, on demand (Docker, e2e) |
 | E9 | CI target | The CI tests `dev` (it runs on `dev`: pushes to `dev` and pull requests into `dev`) |
@@ -305,7 +305,7 @@ The interface inherited from Atomic CRM is rejected as a whole and rebuilt on th
 | O21 | One shell, every route on every screen size | Every route listed in `docs/design/ui-spec.md` opens at 1440 and 390 px; none shows "Page manquante"; the mobile shell serves the same routes as desktop (test: route list walked at both sizes) |
 | O22 | French only | The default locale is `fr` whatever the browser language (test with an en-US browser context); a scan of the rendered text of every screen finds no English string from the hard-coded list (for example "No results found.", "Toggle theme", "File *") |
 | O23 | No error on load | On every route, a browser run records zero HTTP 4xx or 5xx on load, zero console error and zero CSP violation (toasts included) |
-| O24 | Visual conformity | For every UI parcel, screenshots at 1440 and 390 px are attached to the pull request and match the mockup or the spec; no nested frame and one focus outline (a test asserts the outline is on the container) |
+| O24 | Visual conformity | For every UI parcel, screenshots at 1440 and 390 px are attached to the pull request and match the mockup or the spec; no nested frame; no focus outline on a large container, keyboard focus shown on the control (a test asserts it; amended 2026-12-02, 13.11) |
 | O25 | Deployment from `main` only | The Dokploy application tracks `main`; a merge into `dev` deploys nothing; promotion `dev` to `main` is done by the principal orchestrator with a database backup before each production deploy (`docs/OPERATIONS.md`) |
 | O26 | Scoped light gate | A pull request into `dev` and a push to `dev` run the CircleCI light gate on the modified test files and the tests that import a modified source file, never the whole suite (E13); a lockfile or configuration change runs typecheck and build only; a deliberately red change turns it red; a change that touches one module runs no test of an unrelated module (test of the scoping script) |
 | O27 | Heavy lane on demand | The GitHub Actions heavy workflow runs only by manual dispatch, with a zone input, a timeout of 30 minutes or less, pinned actions and read-only permissions |
@@ -358,3 +358,11 @@ Forbidden, added: copying the mockup HTML into the repository; a control, tab or
 ### 13.10 Definition of done (added)
 
 The amendment is done when O21 to O27 are verified on the deployed instance; every screen of `docs/design/ui-spec.md` is delivered with its server function; the screenshots of every UI parcel were compared before merge; the Dokploy application tracks `main`; the CircleCI gate and the heavy workflow have each run once on `dev`.
+
+### 13.11 Amendment 2026-12-02: calm focus
+
+Amendment 2026-12-02 (owner decision): no focus outline on large containers any more; keyboard focus visible only, on the control. Trigger: after one click in the mail list, the whole list column was framed by a thick blue outline.
+
+- No focus outline or ring on a column, pane, list, table, grid, card, whole dialog, sidebar or reading area. Focusable-by-script lists (`tabIndex` -1 or 0) keep keyboard navigation and draw nothing on the container; the active row carries the mark.
+- Keyboard focus (`:focus-visible`, never on a mouse click) stays on small controls only: field (its field box, one surface), button, link, checkbox, tab, active list row. One outline at a time, never a box inside a box.
+- Supersedes the container-carried `:focus-within` outline of UA 3 (`docs/MISSION.md`), E6 and O24 above. Tests are rewritten to the new rule, none removed.

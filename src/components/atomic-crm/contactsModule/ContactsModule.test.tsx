@@ -123,7 +123,7 @@ describe("Contacts module", () => {
     expect(getComputedStyle(row.element()).boxShadow).toBe("none");
   });
 
-  it("shows the focus outline on the tab list when a tab is focused, not on the search input or its panel", async () => {
+  it("shows keyboard focus on the focused tab itself, never on the tab list, the search input or its panel", async () => {
     const mailApi = {
       listAccounts: async () => [
         { accountId: "acc", email: "me@example.test" },
@@ -153,7 +153,9 @@ describe("Contacts module", () => {
     const panel = search.element().closest("div.w-80") as HTMLElement;
 
     (tab.element() as HTMLElement).focus();
-    expect(getComputedStyle(tablist).boxShadow).not.toBe("none");
+    expect(getComputedStyle(tab.element()).outlineStyle).not.toBe("none");
+    expect(getComputedStyle(tablist).boxShadow).toBe("none");
+    expect(getComputedStyle(tablist).outlineStyle).toBe("none");
     expect(getComputedStyle(search.element()).boxShadow).toBe("none");
     expect(getComputedStyle(search.element()).outlineStyle).toBe("none");
     expect(getComputedStyle(panel).boxShadow).toBe("none");

@@ -34,13 +34,13 @@ export const Dashboard = () => {
       <nav
         aria-label={translate("crm.home.shortcuts")}
         data-testid="home-shortcuts"
-        className="flex flex-wrap gap-2 rounded-md outline-0 focus-within:outline-2 focus-within:outline-ring"
+        className="flex flex-wrap gap-2"
       >
         {shortcuts.map(({ id, to, labelKey, icon: Icon }) => (
           <Link
             key={id}
             to={to}
-            className="flex items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-muted outline-0 focus-visible:outline-0 max-md:min-h-11"
+            className="flex items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-muted outline-0 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring max-md:min-h-11"
           >
             <Icon className="h-4 w-4 text-muted-foreground" />
             {translate(labelKey)}

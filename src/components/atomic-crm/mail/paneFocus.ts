@@ -1,9 +1,5 @@
-// The one focus outline of a pane is carried by the pane itself
-// (`:focus-within`), never by the controls inside it.
-export const paneFocusOutline =
-  "focus-within:outline-2 focus-within:-outline-offset-2 focus-within:outline-ring";
-
-// Controls inside a pane draw no outline or ring of their own: the underline
-// marks the focused control instead.
+// Panes, columns and windows draw no focus outline: a mouse click inside one
+// must never frame it. Keyboard focus (`:focus-visible`) is shown on the
+// control itself, one outline at a time, inset so no clip hides it.
 export const paneControlFocus =
-  "focus-visible:ring-0 focus-visible:outline-0 focus-visible:underline";
+  "focus-visible:ring-0 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";

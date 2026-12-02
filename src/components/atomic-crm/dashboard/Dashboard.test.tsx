@@ -150,7 +150,7 @@ describe("Home page", () => {
       .not.toBeInTheDocument();
   });
 
-  it("carries the focus outline on the shortcuts container, not on the link", async () => {
+  it("shows keyboard focus on the shortcut link, never on the shortcuts container", async () => {
     const screen = await renderHome();
 
     (
@@ -158,9 +158,9 @@ describe("Home page", () => {
     ).focus();
 
     const container = screen.getByTestId("home-shortcuts").element();
-    const link = container.querySelector("a")!;
-    expect(getComputedStyle(container).outlineWidth).toBe("2px");
-    expect(getComputedStyle(link).outlineWidth).toBe("0px");
+    const link = screen.getByRole("link", { name: "Agenda" }).element();
+    expect(getComputedStyle(container).outlineStyle).toBe("none");
+    expect(getComputedStyle(link).outlineWidth).toBe("2px");
   });
 
   it("gives every link of the start page a 44 px touch target on a phone", async () => {

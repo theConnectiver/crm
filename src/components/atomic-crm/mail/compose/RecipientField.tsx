@@ -110,7 +110,7 @@ export const RecipientField = ({
         {label}
       </label>
       <div
-        className="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1 border-b px-4 py-1 text-sm"
+        className="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1 border-b px-4 py-1 text-sm focus-within:outline-2 focus-within:-outline-offset-2 focus-within:outline-ring"
         onClick={() => input.current?.focus()}
       >
         <span aria-hidden="true" className="w-12 text-muted-foreground">

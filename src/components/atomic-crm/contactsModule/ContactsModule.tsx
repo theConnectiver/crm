@@ -16,7 +16,7 @@ type ContactRecord = Contact & Ownership;
 const PAGE_SIZE = 50;
 
 const tabClass =
-  "min-h-11 px-3 -mb-px border-b-2 border-transparent text-sm font-medium text-muted-foreground aria-selected:border-foreground aria-selected:text-foreground aria-selected:font-semibold outline-none";
+  "min-h-11 px-3 -mb-px border-b-2 border-transparent text-sm font-medium text-muted-foreground aria-selected:border-foreground aria-selected:text-foreground aria-selected:font-semibold outline-0 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
 /**
  * Contacts module (address book): list, search and card of the shared address
@@ -52,7 +52,7 @@ export const ContactsModule = ({ mailApi }: { mailApi?: MailApi }) => {
           <div
             role="tablist"
             aria-label={translate("crm.contacts_module.views")}
-            className="flex flex-wrap gap-1 px-2 border-b focus-within:ring-2 focus-within:ring-inset focus-within:ring-ring"
+            className="flex flex-wrap gap-1 px-2 border-b"
           >
             <button
               type="button"
