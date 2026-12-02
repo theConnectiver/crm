@@ -9,3 +9,8 @@ It must be kept, with the copyright notice above, in all copies or
 substantial portions of this software. See UPSTREAM.md for provenance.
 
 Third-party packages keep their own licences, listed in package-lock.json.
+
+Brand assets: the Cosmo mark (logo_cosmo_light.svg, logo_cosmo_dark.svg, public/favicon.svg)
+comes from the internal CosmoGo repository, commit 827ed787661c3399b948b67c86de637b707632bd
+(ui/src/assets/cosmo-logo.svg, ui/public/favicon.svg). public/favicon.ico and
+public/appIcon/* are derived from ui/public/icons/* of the same commit.

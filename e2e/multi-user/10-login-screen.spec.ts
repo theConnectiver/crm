@@ -29,7 +29,7 @@ test("the login screen loads clean: no console error, page error, CSP violation 
   );
   await page.goto(LOGIN_URL);
   await expect(
-    page.getByRole("heading", { name: "Cosmo", level: 1 }),
+    page.getByRole("heading", { name: "COSMO CRM", level: 1 }),
   ).toBeVisible();
   await expect(page.getByLabel("Adresse e-mail")).toBeVisible();
   await expect(page.getByLabel("Mot de passe")).toBeVisible();

@@ -2,6 +2,7 @@ import { LogOut, User, Import } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useGetIdentity, useLogout, useTranslate } from "ra-core";
 import { Link, useLocation } from "react-router";
+import { CosmoMark } from "./CosmoMark";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
@@ -53,9 +54,9 @@ export const Sidebar = () => {
       >
         <span
           aria-hidden="true"
-          className="flex size-8 items-center justify-center rounded-lg bg-primary text-sm font-semibold text-primary-foreground"
+          className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground"
         >
-          {translate("crm.shell.brand").charAt(0)}
+          <CosmoMark className="w-6" />
         </span>
         <span className="flex min-w-0 flex-col max-[759px]:sr-only">
           <span className="text-sm font-semibold leading-tight">

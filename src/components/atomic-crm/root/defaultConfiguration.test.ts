@@ -4,9 +4,9 @@ import { defaultTitle } from "./defaultConfiguration";
 import { i18nProvider } from "../providers/commons/i18nProvider";
 
 describe("brand and create title", () => {
-  it("names the app Cosmo in the default configuration and the browser tab", () => {
-    expect(defaultTitle).toBe("Cosmo");
-    expect(html).toContain("<title>Cosmo</title>");
+  it("names the app COSMO CRM in the default configuration and the browser tab", () => {
+    expect(defaultTitle).toBe("COSMO CRM");
+    expect(html).toContain("<title>COSMO CRM</title>");
     expect(html).not.toContain("Atomic CRM");
   });
 

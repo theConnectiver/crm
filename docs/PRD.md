@@ -42,7 +42,7 @@ Atomic CRM stores contacts itself on Supabase/PostgreSQL, is configured in code,
 | O8 | Zero telemetry, closed egress | An automated test records outbound hosts during the e2e run: only the configured Stalwart host appears. Both Marmelab beacons and `favicon.show`/`gravatar.com` calls are gone. |
 | O9 | Login delegated to Stalwart | The only way to open a UI session is the Stalwart OIDC flow; after the flow the CRM checks that the identity is the admin account (accountId `g`, admin@cosmohpi.com) and rejects any other identity; then it sets a session cookie. The CRM stores no password and no TOTP secret. Machine access uses separate API tokens (scoped, hashed at rest, revocable). |
 | O10 | Deployable | `docker compose up` on a clean host serves the app behind Traefik labels; `/healthz` returns 200; Dokploy deploys from branch `dev`. **SUPERSEDED 2026-11-30: Dokploy deploys from branch `main` only (section 13).** |
-| O11 | Rebranded | Name, logo, favicon, title replaced; no "Atomic CRM" string in the UI (license and provenance files excepted). |
+| ~~O11~~ | ~~Rebranded~~ | ~~Name, logo, favicon, title replaced; no "Atomic CRM" string in the UI (license and provenance files excepted).~~ **Replaced 2026-12-02: nom affiché COSMO CRM (capitales), logo Cosmo (section 13, E20).** |
 | O12 | Auditable contact deletion | Deleting a contact in the CRM deletes it in Stalwart. Before the Stalwart destroy call, an audit entry (contact id plus contact snapshot) is written; if that write fails, no destroy call is issued (test with a failing audit store). |
 
 ## 3. Scope
@@ -296,6 +296,7 @@ The interface inherited from Atomic CRM is rejected as a whole and rebuilt on th
 | E17 | Legacy CRM settings (decided 2026-12-01) | The old CRM settings are deleted: `SettingsPage.tsx` (not routed, saves nothing) and the dead code listed in the follow-up, each only when it has no remaining use (parcel CLEAN-Legacy) |
 | E18 | Editable contacts grid (decided 2026-12-01) | The editable grid (inline edit, column choice and order, saved views on the existing `views` server routes) did not exist in `src/`; it is built as its own parcel UX-ContactsGrid, with the U6 behaviour |
 | E19 | Batch order (decided 2026-12-01) | Batch L21 is postponed until the weekly quota reset (2026-12-07 04:00 UTC). SV-TaskOwner, SV-MultiSession, CLEAN-Legacy and UX-ContactsGrid join L21; UX-Tasks moves to L21b, after SV-TaskOwner; L22 is unchanged |
+| E20 | Amendment 2026-12-02 (owner decision) | Nom affiché COSMO CRM (capitales), logo Cosmo (CosmoGo avatar mark, favicon and PWA icons included). Replaces O11 (which forbade the string "Atomic CRM") and the brand "Cosmo" alone of E2 and UL0-2. No other change to the plan |
 
 ### 13.3 Objectives (new)
 

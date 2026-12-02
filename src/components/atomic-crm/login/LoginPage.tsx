@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { InputControl } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Notification } from "@/components/admin/notification";
+import { CosmoMark } from "../layout/CosmoMark";
 
 /** Code the server answers (401) when the account needs an authenticator code. */
 const TOTP_REQUIRED = "totp_required";
@@ -92,9 +93,9 @@ export const LoginPage = (props: { redirectTo?: string }) => {
         <div className="flex flex-col items-center gap-3">
           <span
             aria-hidden="true"
-            className="flex size-10 items-center justify-center rounded-lg bg-primary text-base font-semibold text-primary-foreground"
+            className="flex size-10 items-center justify-center rounded-lg bg-primary text-primary-foreground"
           >
-            {brand.charAt(0)}
+            <CosmoMark className="w-7" />
           </span>
           <h1
             id="login-title"
