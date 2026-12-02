@@ -51,3 +51,24 @@ describe.each([
     expect(dot.offsetHeight).toBe(32);
   });
 });
+
+describe("Tag colour swatches at desktop width", () => {
+  beforeAll(() => {
+    page.viewport(1440, 900);
+  });
+
+  it("keeps the visible swatch at 32 px at 1440 px", async () => {
+    const screen = await render(
+      <StoryWrapper data={{ tags: [] }}>
+        <TagCreateModal open onClose={() => {}} />
+      </StoryWrapper>,
+    );
+
+    const locator = screen.getByRole("button", { name: "Color 1" });
+    await expect.element(locator).toBeVisible();
+    const swatch = locator.element() as HTMLElement;
+    const dot = swatch.firstElementChild as HTMLElement;
+    expect(dot.offsetWidth).toBe(32);
+    expect(dot.offsetHeight).toBe(32);
+  });
+});
