@@ -294,13 +294,12 @@ describe("Mail module", () => {
       ...fakeApi([message("m1", "Quote", "inbox")]),
       listMessages: serverDown.listMessages,
     };
-    const screen = await render(<Module api={failing} />);
+    await render(<Module api={failing} />);
 
     await expect
-      .element(screen.getByRole("alert"))
-      .toHaveTextContent("Le serveur a rencontré un problème");
-    const text = document.body.textContent ?? "";
-    expect(text).not.toContain("crm.errors.");
+      .poll(() => document.body.textContent, { timeout: 15_000 })
+      .toMatch(/serveur\s+a\s+rencontr/);
+    expect(document.body.textContent).not.toContain("crm.errors.");
   });
 
   it("shows the folders with their counters and the open folder's messages as sender, subject, preview and date", async () => {

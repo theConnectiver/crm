@@ -452,6 +452,10 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/providers/commons/errors.ts",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/providers/commons/englishCrmMessages.ts",
           "type": "registry:component"
         },
@@ -533,6 +537,14 @@
         },
         {
           "path": "src/components/atomic-crm/providers/commons/messages/home.en.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/providers/commons/messages/errors.fr.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/providers/commons/messages/errors.en.ts",
           "type": "registry:component"
         },
         {
@@ -765,6 +777,10 @@
         },
         {
           "path": "src/components/atomic-crm/misc/FormDrawer.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/misc/ErrorState.tsx",
           "type": "registry:component"
         },
         {
@@ -1013,6 +1029,10 @@
         },
         {
           "path": "src/components/atomic-crm/layout/FormToolbar.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/layout/CosmoMark.tsx",
           "type": "registry:component"
         },
         {
@@ -1685,6 +1705,10 @@
         },
         {
           "path": "src/hooks/useBulkExport.tsx",
+          "type": "registry:hook"
+        },
+        {
+          "path": "src/hooks/use-mobile.test.tsx",
           "type": "registry:hook"
         },
         {
