@@ -28,6 +28,10 @@ export default {
       list_label: "Liste des contacts",
       column_name: "Nom",
       select_column: "Sélection",
+      select_mode: "Sélectionner",
+      select_mode_done: "Terminer la sélection",
+      select_all: "Tout sélectionner",
+      bulk_merge: "Fusionner",
       select_row: "Sélectionner %{name}",
       search_label: "Rechercher un contact",
       search_hint: "Nom, e-mail ou téléphone",
@@ -39,6 +43,28 @@ export default {
         "in-contract": "En contrat",
       },
       account_manager: "Responsable",
+      email_label: "Adresse e-mail",
+      type_label: "Type",
+      remove_email: "Supprimer l’adresse e-mail %{number}",
+      remove_phone: "Supprimer le numéro de téléphone %{number}",
+      organization_hint:
+        "L’organisation règle l’accès à cette fiche. L’entreprise est celle où travaille le contact.",
+    },
+  },
+  resources: {
+    contacts: {
+      merge: {
+        notes_moved:
+          "%{smart_count} note rejoint le contact conservé |||| %{smart_count} notes rejoignent le contact conservé",
+        tasks_moved:
+          "%{smart_count} tâche rejoint le contact conservé |||| %{smart_count} tâches rejoignent le contact conservé",
+        deals_moved:
+          "%{smart_count} affaire change de contact |||| %{smart_count} affaires changent de contact",
+        emails_moved:
+          "%{smart_count} adresse e-mail s’ajoute au contact conservé |||| %{smart_count} adresses e-mail s’ajoutent au contact conservé",
+        phones_moved:
+          "%{smart_count} numéro de téléphone s’ajoute au contact conservé |||| %{smart_count} numéros de téléphone s’ajoutent au contact conservé",
+      },
     },
   },
 };

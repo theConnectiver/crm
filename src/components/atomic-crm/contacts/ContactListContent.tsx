@@ -7,7 +7,7 @@ import {
   useTimeout,
   useTranslate,
 } from "ra-core";
-import { type MouseEvent, useCallback, useRef } from "react";
+import { type MouseEvent, useCallback, useRef, useState } from "react";
 import { Link } from "react-router";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -162,7 +162,12 @@ export const ContactListContentMobile = () => {
     error,
     isPending,
     refetch,
+    selectedIds,
+    onToggleItem,
+    onSelect,
+    onUnselectItems,
   } = useListContext<Contact>();
+  const [selecting, setSelecting] = useState(false);
   const oneSecondHasPassed = useTimeout(1000);
 
   if (isPending) {
@@ -209,12 +214,52 @@ export const ContactListContentMobile = () => {
     );
   }
 
+  const toggleSelecting = () => {
+    if (selecting) onUnselectItems();
+    setSelecting(!selecting);
+  };
+
   return (
     // overflow-x-clip: the status tooltip of a card never widens the page.
     <div className="divide-y overflow-x-clip">
+      {contacts.length > 0 && (
+        <div className="flex min-h-11 items-center justify-between gap-2 pb-2">
+          <Button
+            variant="outline"
+            className="min-h-11"
+            aria-pressed={selecting}
+            onClick={toggleSelecting}
+          >
+            {translate(
+              selecting
+                ? "crm.contact_records.select_mode_done"
+                : "crm.contact_records.select_mode",
+            )}
+          </Button>
+          {selecting && (
+            <Button
+              variant="ghost"
+              className="min-h-11"
+              onClick={() => onSelect(contacts.map((contact) => contact.id))}
+            >
+              {translate("crm.contact_records.select_all")}
+            </Button>
+          )}
+        </div>
+      )}
       {contacts.map((contact) => (
         <RecordContextProvider key={contact.id} value={contact}>
-          <ContactItemContentMobile contact={contact} />
+          <ContactItemContentMobile
+            contact={contact}
+            selection={
+              selecting
+                ? {
+                    checked: selectedIds.includes(contact.id),
+                    toggle: () => onToggleItem(contact.id),
+                  }
+                : undefined
+            }
+          />
         </RecordContextProvider>
       ))}
       {contacts.length === 0 && (
@@ -228,8 +273,16 @@ export const ContactListContentMobile = () => {
   );
 };
 
-const ContactItemContentMobile = ({ contact }: { contact: Contact }) => {
+const ContactItemContentMobile = ({
+  contact,
+  selection,
+}: {
+  contact: Contact;
+  /** Set while the list is in selection mode. */
+  selection?: { checked: boolean; toggle: () => void };
+}) => {
   const translate = useTranslate();
+  const name = `${contact.first_name} ${contact.last_name ?? ""}`.trim();
   const columns = useGridColumns();
   // A card leaves out what is empty (a draft has no organization yet): the
   // fields are still all on the record page.
@@ -237,8 +290,8 @@ const ContactItemContentMobile = ({ contact }: { contact: Contact }) => {
     (column) => column.key !== "name" && !isReadOnlyCellEmpty(column, contact),
   );
   const showsStatus = !columns.some((column) => column.key === "last_seen");
-  return (
-    <div className="flex flex-col gap-1 py-2">
+  const card = (
+    <div className="flex min-w-0 flex-1 flex-col gap-1 py-2">
       <Link
         to={`/contacts/${contact.id}/show`}
         className="flex min-h-11 flex-row items-center gap-4 transition-colors hover:bg-muted/50"
@@ -270,6 +323,22 @@ const ContactItemContentMobile = ({ contact }: { contact: Contact }) => {
           </div>
         </div>
       ))}
+    </div>
+  );
+  if (!selection) return card;
+  return (
+    <div className="flex items-start">
+      <div
+        className="flex size-11 shrink-0 cursor-pointer items-center justify-center self-start"
+        onClick={selection.toggle}
+      >
+        <Checkbox
+          className="cursor-pointer"
+          aria-label={translate("crm.contact_records.select_row", { name })}
+          checked={selection.checked}
+        />
+      </div>
+      {card}
     </div>
   );
 };

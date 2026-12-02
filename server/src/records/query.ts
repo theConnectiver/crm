@@ -31,7 +31,20 @@ const OPERATORS = new Set([
   ...TEXT_ONLY_OPS,
   "in",
   "is",
+  "cs",
 ]);
+const MAX_CONTAINS_VALUES = 20;
+
+/**
+ * Explicit allow-list of the JSON list columns that take `cs`, per entity table
+ * (the screens use `tags@cs` on contacts and `contact_ids@cs` on deals).
+ * Any other JSON column would become a search oracle on its values.
+ */
+const CONTAINS_COLUMNS: Record<string, readonly string[]> = {
+  contact_refs: ["tags"],
+  contacts_summary: ["tags"],
+  deals: ["contact_ids"],
+};
 
 const RESERVED = new Set(["order", "limit", "offset", "q"]);
 const MAX_SEARCH_WORDS = 8;
@@ -59,6 +72,39 @@ function parseKey(key: string): { field: string; op: string } {
     : { field: key.slice(0, at), op: key.slice(at + 1) };
 }
 
+/**
+ * `cs`: the JSON list holds every listed value (`{1,2}` or `[1,2]`, the
+ * PostgREST array literal). One bound parameter per value; a column that is
+ * null or not valid JSON counts as an empty list.
+ */
+function containsFilter(
+  col: string,
+  raw: string,
+): { sql: string; params: SqlValue[] } {
+  const wrapped =
+    (raw.startsWith("{") && raw.endsWith("}")) ||
+    (raw.startsWith("[") && raw.endsWith("]"));
+  const inner = wrapped ? raw.slice(1, -1) : raw;
+  const items = inner.split(",").map((item) => item.trim());
+  if (
+    inner.trim() === "" ||
+    items.length > MAX_CONTAINS_VALUES ||
+    items.some((item) => item === "")
+  ) {
+    throw new HttpError(
+      400,
+      `Operator cs takes 1 to ${MAX_CONTAINS_VALUES} values`,
+    );
+  }
+  const list = `json_each(case when json_valid(${col}) then ${col} else '[]' end)`;
+  return {
+    sql: items
+      .map(() => `exists (select 1 from ${list} where value = ?)`)
+      .join(" and "),
+    params: items.map((item) => (/^-?\d+$/.test(item) ? Number(item) : item)),
+  };
+}
+
 function buildFilter(
   entity: Entity,
   key: string,
@@ -67,12 +113,23 @@ function buildFilter(
   const { field, op } = parseKey(key);
   const column = columnOf(entity, field);
   if (!column) throw new HttpError(400, `Unknown field ${show(field)}`);
-  if (column.kind === "json") {
-    throw new HttpError(400, `Field ${field} cannot be filtered`);
-  }
   if (!OPERATORS.has(op))
     throw new HttpError(400, `Unknown operator ${show(op)}`);
+  // `cs` (contains) is the only operator a JSON list column takes.
+  if (column.kind === "json" && op !== "cs") {
+    throw new HttpError(400, `Field ${field} cannot be filtered`);
+  }
   const col = quote(field);
+
+  if (op === "cs") {
+    if (
+      column.kind !== "json" ||
+      !CONTAINS_COLUMNS[entity.table]?.includes(field)
+    ) {
+      throw new HttpError(400, `Operator cs is not allowed on ${show(field)}`);
+    }
+    return containsFilter(col, raw);
+  }
 
   if (op === "is") {
     if (raw === "null") return { sql: `${col} is null`, params: [] };

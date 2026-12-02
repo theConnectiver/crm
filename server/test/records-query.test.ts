@@ -68,6 +68,75 @@ describe("buildListQuery filters", () => {
   });
 });
 
+describe("buildListQuery tags@cs (contains)", () => {
+  const contacts = entityOf("contacts");
+  const exists = `exists (select 1 from json_each(case when json_valid("tags") then "tags" else '[]' end) where value = ?)`;
+
+  it("matches one tag with a bound parameter", () => {
+    const built = buildListQuery(contacts, { "tags@cs": "{3}" });
+    expect(built.where).toBe(`where ${exists}`);
+    expect(built.params).toEqual([3]);
+  });
+
+  it("requires every listed tag", () => {
+    const built = buildListQuery(contacts, { "tags@cs": "{1,2}" });
+    expect(built.where).toBe(`where ${exists} and ${exists}`);
+    expect(built.params).toEqual([1, 2]);
+  });
+
+  it.each([
+    ["empty list", "{}"],
+    ["blank item", "{1,,2}"],
+    ["too many values", `{${Array(21).fill("1").join(",")}}`],
+  ])("refuses %s with 400", (_label, raw) => {
+    expect(() => buildListQuery(contacts, { "tags@cs": raw })).toThrow(
+      HttpError,
+    );
+  });
+
+  it("refuses cs on a text column and other operators on a list column", () => {
+    expect(() => buildListQuery(contacts, { "status@cs": "{a}" })).toThrow(
+      HttpError,
+    );
+    expect(() => buildListQuery(contacts, { "tags@eq": "[1]" })).toThrow(
+      HttpError,
+    );
+  });
+
+  it("keeps a hostile value out of the SQL text", () => {
+    const hostile = "1) or 1=1; drop table contact_refs; --";
+    const built = buildListQuery(contacts, { "tags@cs": `{${hostile}}` });
+    expect(built.where).not.toContain("drop");
+    expect(built.where).not.toContain("1=1");
+    expect(built.params).toEqual([hostile]);
+  });
+});
+
+describe("buildListQuery cs allow-list", () => {
+  const contacts = entityOf("contacts");
+  it.each(["custom_data", "email_jsonb", "phone_jsonb", "avatar"])(
+    "refuses cs on contacts.%s",
+    (field) => {
+      expect(() =>
+        buildListQuery(contacts, { [`${field}@cs`]: "{a}" }),
+      ).toThrow(HttpError);
+    },
+  );
+
+  it("refuses cs on an unlisted column of another entity and allows deals.contact_ids", () => {
+    const deals = entityOf("deals");
+    expect(() => buildListQuery(deals, { "custom_data@cs": "{a}" })).toThrow(
+      HttpError,
+    );
+    expect(() => buildListQuery(companies, { "logo@cs": "{a}" })).toThrow(
+      HttpError,
+    );
+    expect(buildListQuery(deals, { "contact_ids@cs": "{3}" }).params).toEqual([
+      3,
+    ]);
+  });
+});
+
 describe("buildListQuery sort and pagination", () => {
   it("defaults to id ascending, 25 rows, offset 0", () => {
     const built = buildListQuery(companies, {});

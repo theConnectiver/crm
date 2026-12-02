@@ -15,6 +15,60 @@ describe("ContactCreate", () => {
       .toBeVisible();
   });
 
+  it("names the e-mail and phone fields, their type lists and each remove button (A07)", async () => {
+    const screen = await render(<ContactCreateBasic />);
+
+    await expect
+      .element(screen.getByRole("textbox", { name: "E-mail address" }))
+      .toBeVisible();
+    await expect
+      .element(screen.getByRole("textbox", { name: "Phone number" }))
+      .toBeVisible();
+    await expect
+      .element(screen.getByRole("button", { name: "Remove e-mail address 1" }))
+      .toBeVisible();
+    await expect
+      .element(screen.getByRole("button", { name: "Remove phone number 1" }))
+      .toBeVisible();
+    await expect
+      .element(screen.getByRole("combobox", { name: "Type" }).first())
+      .toBeVisible();
+    await expect
+      .poll(() => screen.getByRole("combobox", { name: "Type" }).all().length)
+      .toBe(2);
+  });
+
+  it("explains how the organization differs from the company (T15)", async () => {
+    const screen = await render(<ContactCreateBasic />);
+
+    await expect
+      .element(
+        screen.getByText(
+          "The organization sets who can open this record. The company is where the contact works.",
+        ),
+      )
+      .toBeVisible();
+  });
+
+  it("stacks the two columns and never scrolls sideways in a narrow box (U25)", async () => {
+    const screen = await render(
+      <div style={{ width: 500 }}>
+        <ContactCreateBasic />
+      </div>,
+    );
+
+    await expect
+      .element(screen.getByRole("heading", { name: "Personal info" }))
+      .toBeVisible();
+    const heading = (name: string) =>
+      screen.getByRole("heading", { name }).element().getBoundingClientRect();
+    await expect
+      .poll(() => heading("Personal info").top)
+      .toBeGreaterThan(heading("Identity").bottom);
+    const root = document.documentElement;
+    expect(root.scrollWidth).toBeLessThanOrEqual(root.clientWidth);
+  });
+
   it("shows empty email and phone placeholder inputs", async () => {
     const screen = await render(<ContactCreateBasic />);
 

@@ -45,6 +45,29 @@ describe("Companies screens", () => {
     expect(document.querySelectorAll("table tr")).toHaveLength(4);
   });
 
+  it("separates the title from the company count in its accessible name (A11)", async () => {
+    const screen = await render(
+      <StoryWrapper
+        data={{
+          companies: [
+            buildCompany({ id: 1, name: "Acme" }),
+            buildCompany({ id: 2, name: "Globex" }),
+          ],
+        }}
+      >
+        <ResourceContextProvider value="companies">
+          <CompanyList />
+        </ResourceContextProvider>
+      </StoryWrapper>,
+    );
+
+    await expect
+      .element(
+        screen.getByRole("heading", { level: 1, name: /^Companies ?, 2$/ }),
+      )
+      .toBeVisible();
+  });
+
   it("sorts the table when a column header is clicked", async () => {
     const screen = await render(
       <StoryWrapper
@@ -213,6 +236,34 @@ describe("Companies screens", () => {
       expect(document.querySelector("tbody tr")?.textContent).toMatch(
         /2 deals/,
       );
+    } finally {
+      await page.viewport(1440, 900);
+    }
+  });
+
+  it("makes the phone filters title a visible control that opens the planned filters", async () => {
+    await page.viewport(360, 780);
+    try {
+      const screen = await render(
+        <StoryWrapper data={{ companies: [buildCompany({ id: 1 })] }}>
+          <ResourceContextProvider value="companies">
+            <CompanyList />
+          </ResourceContextProvider>
+        </StoryWrapper>,
+      );
+      const summary = screen.getByText("Filters", { exact: true });
+      await expect.element(summary).toBeVisible();
+      // The title carries an indicator: it is not a bare word above nothing.
+      expect(
+        document.querySelector("summary svg"),
+        "disclosure indicator",
+      ).not.toBeNull();
+      expect(document.querySelector("details")!.open).toBe(false);
+      await summary.click();
+      expect(document.querySelector("details")!.open).toBe(true);
+      await expect
+        .element(screen.getByRole("heading", { name: "Size" }))
+        .toBeVisible();
     } finally {
       await page.viewport(1440, 900);
     }

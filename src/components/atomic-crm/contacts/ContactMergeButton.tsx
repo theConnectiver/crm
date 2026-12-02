@@ -56,17 +56,25 @@ export const ContactMergeButton = ({ className }: { className?: string }) => {
 interface ContactMergeDialogProps {
   open: boolean;
   onClose: () => void;
+  /** The contact kept when the dialog opens, if the caller already knows it. */
+  initialWinnerId?: Identifier;
 }
 
-const ContactMergeDialog = ({ open, onClose }: ContactMergeDialogProps) => {
+export const ContactMergeDialog = ({
+  open,
+  onClose,
+  initialWinnerId,
+}: ContactMergeDialogProps) => {
   const loserContact = useRecordContext<Contact>();
   const notify = useNotify();
   const redirect = useRedirect();
   const translate = useTranslate();
   const dataProvider = useDataProvider();
-  const [winnerId, setWinnerId] = useState<Identifier | null>(null);
+  const [winnerId, setWinnerId] = useState<Identifier | null>(
+    initialWinnerId ?? null,
+  );
   const [suggestedWinnerId, setSuggestedWinnerId] = useState<Identifier | null>(
-    null,
+    initialWinnerId ?? null,
   );
   const [isMerging, setIsMerging] = useState(false);
   const { mutateAsync } = useMutation({
@@ -122,12 +130,12 @@ const ContactMergeDialog = ({ open, onClose }: ContactMergeDialogProps) => {
   );
 
   useEffect(() => {
-    if (matchingContacts && matchingContacts.length > 0) {
+    if (initialWinnerId == null && matchingContacts?.length) {
       const suggestedWinnerId = matchingContacts[0].id;
       setSuggestedWinnerId(suggestedWinnerId);
       setWinnerId(suggestedWinnerId);
     }
-  }, [matchingContacts]);
+  }, [matchingContacts, initialWinnerId]);
 
   const handleMerge = async () => {
     if (!winnerId || !loserContact) {
@@ -229,34 +237,42 @@ const ContactMergeDialog = ({ open, onClose }: ContactMergeDialogProps) => {
                 <ul className="text-sm text-muted-foreground space-y-1 ml-4">
                   {notesCount != null && notesCount > 0 && (
                     <li>
-                      • {notesCount} note
-                      {notesCount !== 1 ? "s" : ""} will be reassigned
+                      •{" "}
+                      {translate("resources.contacts.merge.notes_moved", {
+                        smart_count: notesCount,
+                      })}
                     </li>
                   )}
                   {tasksCount != null && tasksCount > 0 && (
                     <li>
-                      • {tasksCount} task
-                      {tasksCount !== 1 ? "s" : ""} will be reassigned
+                      •{" "}
+                      {translate("resources.contacts.merge.tasks_moved", {
+                        smart_count: tasksCount,
+                      })}
                     </li>
                   )}
                   {dealsCount != null && dealsCount > 0 && (
                     <li>
-                      • {dealsCount} deal
-                      {dealsCount !== 1 ? "s" : ""} will be updated
+                      •{" "}
+                      {translate("resources.contacts.merge.deals_moved", {
+                        smart_count: dealsCount,
+                      })}
                     </li>
                   )}
                   {loserContact.email_jsonb?.length > 0 && (
                     <li>
-                      • {loserContact.email_jsonb.length} email address
-                      {loserContact.email_jsonb.length !== 1 ? "es" : ""} will
-                      be added
+                      •{" "}
+                      {translate("resources.contacts.merge.emails_moved", {
+                        smart_count: loserContact.email_jsonb.length,
+                      })}
                     </li>
                   )}
                   {loserContact.phone_jsonb?.length > 0 && (
                     <li>
-                      • {loserContact.phone_jsonb.length} phone number
-                      {loserContact.phone_jsonb.length !== 1 ? "s" : ""} will be
-                      added
+                      •{" "}
+                      {translate("resources.contacts.merge.phones_moved", {
+                        smart_count: loserContact.phone_jsonb.length,
+                      })}
                     </li>
                   )}
                   {!notesCount &&

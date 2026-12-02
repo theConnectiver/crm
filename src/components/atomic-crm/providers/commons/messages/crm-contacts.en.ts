@@ -28,6 +28,10 @@ export default {
       list_label: "Contact list",
       column_name: "Name",
       select_column: "Selection",
+      select_mode: "Select",
+      select_mode_done: "Done selecting",
+      select_all: "Select all",
+      bulk_merge: "Merge",
       select_row: "Select %{name}",
       search_label: "Search for a contact",
       search_hint: "Name, e-mail or phone",
@@ -39,6 +43,28 @@ export default {
         "in-contract": "In contract",
       },
       account_manager: "Account manager",
+      email_label: "E-mail address",
+      type_label: "Type",
+      remove_email: "Remove e-mail address %{number}",
+      remove_phone: "Remove phone number %{number}",
+      organization_hint:
+        "The organization sets who can open this record. The company is where the contact works.",
+    },
+  },
+  resources: {
+    contacts: {
+      merge: {
+        notes_moved:
+          "%{smart_count} note joins the kept contact |||| %{smart_count} notes join the kept contact",
+        tasks_moved:
+          "%{smart_count} task joins the kept contact |||| %{smart_count} tasks join the kept contact",
+        deals_moved:
+          "%{smart_count} deal changes contact |||| %{smart_count} deals change contact",
+        emails_moved:
+          "%{smart_count} e-mail address is added to the kept contact |||| %{smart_count} e-mail addresses are added to the kept contact",
+        phones_moved:
+          "%{smart_count} phone number is added to the kept contact |||| %{smart_count} phone numbers are added to the kept contact",
+      },
     },
   },
 };

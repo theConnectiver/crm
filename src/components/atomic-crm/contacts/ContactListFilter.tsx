@@ -14,7 +14,7 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { ActiveFilterButton } from "../misc/ActiveFilterButton";
 import { OrganizationFilter, OwnerFilter } from "../ownership/OwnershipFilters";
 
-export const ContactListFilter = () => {
+export const ContactListFilter = ({ sheet = false }: { sheet?: boolean }) => {
   const { noteStatuses } = useConfigurationContext();
   const statusLabel = useStatusLabel();
   const isMobile = useIsMobile();
@@ -139,7 +139,9 @@ export const ContactListFilter = () => {
   );
 
   // On a phone the filters open in a sheet; the header's global search finds names.
-  if (isMobile) return <ResponsiveFilters>{categories}</ResponsiveFilters>;
+  if (isMobile || sheet) {
+    return <ResponsiveFilters sheet>{categories}</ResponsiveFilters>;
+  }
   // On a desktop they are a plain column: no frame, the name search sits above the table.
   return (
     <aside className="flex w-52 min-w-52 flex-col gap-5 pt-1">

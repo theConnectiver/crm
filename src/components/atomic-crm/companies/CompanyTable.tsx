@@ -22,10 +22,10 @@ import { sizes } from "./sizes";
 // sector column, the name line carries the sector and the owner.
 const col = {
   counts: "hidden @lg:table-cell",
-  sector: "hidden @2xl:table-cell max-w-44 truncate",
+  sector: "hidden @2xl:table-cell max-w-56 break-words",
   created: "hidden @2xl:table-cell whitespace-nowrap",
   size: "hidden @3xl:table-cell whitespace-nowrap",
-  owner: "hidden @4xl:table-cell max-w-48 truncate",
+  owner: "hidden @4xl:table-cell max-w-56 break-words",
 };
 
 const SortHeader = ({
@@ -161,10 +161,10 @@ export const CompanyTable = () => {
                 >
                   <CompanyAvatar record={company} />
                   <span className="min-w-0">
-                    <span className="block truncate font-medium">
+                    <span className="block break-words font-medium">
                       {company.name}
                     </span>
-                    <span className="block truncate text-xs text-muted-foreground">
+                    <span className="block break-words text-xs text-muted-foreground">
                       <span className="@2xl:hidden">
                         {[sectorLabel(company.sector), company.owner_email]
                           .filter(Boolean)

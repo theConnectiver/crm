@@ -1,4 +1,5 @@
 import jsonExport from "jsonexport/dist";
+import { useState } from "react";
 import {
   downloadCSV,
   InfiniteListBase,
@@ -16,10 +17,12 @@ import { SelectAllButton } from "@/components/admin/select-all-button";
 import { SortButton } from "@/components/admin/sort-button";
 
 import type { Company, Contact, Ownership, Tag } from "../types";
+import { BulkMergeButton } from "./BulkMergeButton";
 import { BulkTagButton } from "./BulkTagButton";
 import { ContactEmpty } from "./ContactEmpty";
 import { ContactGridToolbar } from "./ContactGridToolbar";
 import { ContactSearchField } from "./ContactSearchField";
+import { useNarrowContainer } from "./useNarrowContainer";
 import { DataImportButton } from "../dataImport/DataImportButton";
 import {
   ContactListContent,
@@ -54,41 +57,63 @@ export const ContactList = () => {
   );
 };
 
+// Below this width (px) the list leaves the two-column table layout.
+const NARROW_LIST_WIDTH = 760;
+
 const ContactListLayoutDesktop = () => {
   const { data, isPending, filterValues } = useListContext();
 
   const hasFilters = filterValues && Object.keys(filterValues).length > 0;
+  const [row, setRow] = useState<HTMLDivElement | null>(null);
+  const narrow = useNarrowContainer(row, NARROW_LIST_WIDTH);
 
   if (isPending) return null;
 
   if (!data?.length && !hasFilters) return <ContactEmpty />;
 
   return (
-    <div className="flex flex-row gap-8 border-t pt-5">
-      <ContactListFilter />
+    <div ref={setRow} className="flex flex-row gap-8 border-t pt-5">
+      {narrow ? null : <ContactListFilter />}
       <div className="min-w-0 flex-1 flex flex-col gap-4">
-        <ContactSearchField />
+        {narrow ? (
+          <div className="flex items-end gap-2">
+            <div className="min-w-0 flex-1">
+              <ContactSearchField />
+            </div>
+            <ContactListFilter sheet />
+          </div>
+        ) : (
+          <ContactSearchField />
+        )}
+        {narrow ? <ContactListFilterSummary /> : null}
         <ContactGridToolbar />
-        <ContactListContent />
+        {narrow ? <ContactListContentMobile /> : <ContactListContent />}
       </div>
       <BulkActionsToolbar>
-        <ContactBulkActionButtons />
+        <ContactBulkActionButtons withSelectAll={!narrow} />
       </BulkActionsToolbar>
     </div>
   );
 };
 
-const ContactBulkActionButtons = () => (
-  <>
-    <SelectAllButton />
+// The card list has its own "select all" in the selection row, so the bar skips it.
+const ContactBulkActionButtons = ({
+  withSelectAll = true,
+}: {
+  withSelectAll?: boolean;
+}) => (
+  // Wrapped so the buttons keep a 44 px target under 768 px and wrap on a phone.
+  <div className="flex flex-wrap gap-2 [&_button]:min-h-11 md:[&_button]:min-h-0">
+    {withSelectAll ? <SelectAllButton /> : null}
     <BulkTagButton />
     <BulkExportButton />
+    <BulkMergeButton />
     <BulkDeleteButton />
-  </>
+  </div>
 );
 
 const ContactListActions = () => (
-  <TopToolbar>
+  <TopToolbar className="flex-wrap justify-start whitespace-normal">
     <SortButton fields={["first_name", "last_name", "last_seen"]} />
     <DataImportButton resource="contacts" />
     <ExportButton exporter={exporter} />
@@ -144,6 +169,9 @@ const ContactListLayoutMobile = () => {
           </div>
         )}
       </MobileContent>
+      <BulkActionsToolbar>
+        <ContactBulkActionButtons withSelectAll={false} />
+      </BulkActionsToolbar>
     </div>
   );
 };

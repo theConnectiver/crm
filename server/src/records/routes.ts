@@ -116,7 +116,7 @@ const listQuery = z
   })
   .catchall(z.string())
   .describe(
-    "Filters are column=value or column@op=value with op one of eq, neq, gt, gte, lt, lte, like, ilike, in, is. Example: name@ilike=%25acme%25&id@in=1,2,3. in takes comma separated values, is takes null or notnull. Several filters combine with AND.",
+    "Filters are column=value or column@op=value with op one of eq, neq, gt, gte, lt, lte, like, ilike, in, is, cs. cs (contains) is for list fields such as tags: tags@cs={1,2} keeps rows holding every value. Example: name@ilike=%25acme%25&id@in=1,2,3. in takes comma separated values, is takes null or notnull. Several filters combine with AND.",
   );
 
 /** What the contact write-through needs: a Stalwart client only for a session (it has an Actor). */

@@ -67,6 +67,29 @@ describe("contact create (write-through)", () => {
     );
   });
 
+  it("dates a new contact now, and keeps the dates the caller gives", async () => {
+    const { app, a } = await setup();
+    const before = Date.now();
+    const bare = await app.inject({
+      method: "POST",
+      url: "/api/contacts",
+      headers: a.headers,
+      payload: { first_name: "Ada" },
+    });
+    expect(bare.statusCode).toBe(201);
+    const { first_seen, last_seen } = bare.json();
+    expect(Date.parse(first_seen)).toBeGreaterThanOrEqual(before - 1000);
+    expect(last_seen).toBe(first_seen);
+
+    const dated = await app.inject({
+      method: "POST",
+      url: "/api/contacts",
+      headers: a.headers,
+      payload: { first_name: "Bob", first_seen: "2020-01-02T00:00:00.000Z" },
+    });
+    expect(dated.json().first_seen).toBe("2020-01-02T00:00:00.000Z");
+  });
+
   it("leaves the mirror untouched and answers a typed error when Stalwart refuses the card", async () => {
     const { app, a, server, db } = await setup();
     server.limitCreates(0);

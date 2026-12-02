@@ -18,7 +18,10 @@ export const ContactBackgroundInfo = () => {
   const formattedLastSeen = record.last_seen
     ? formatLocalizedDate(record.last_seen, locale)
     : "";
-  const formattedFirstSeen = formatLocalizedDate(record.first_seen, locale);
+  // A record without a date has no "added on" line: never "1 January 1970".
+  const formattedFirstSeen = record.first_seen
+    ? formatLocalizedDate(record.first_seen, locale)
+    : "";
 
   return (
     <div>
@@ -38,21 +41,25 @@ export const ContactBackgroundInfo = () => {
         organizationName={(record as Contact & Ownership).organization_name}
         isDraft={(record as Contact & Ownership).is_draft === 1}
       />
-      <div className="text-muted-foreground md:py-0.5">
-        <span className="text-sm">
-          {translate("resources.contacts.background.added_on", {
-            date: formattedFirstSeen,
-          })}
-        </span>{" "}
-      </div>
+      {formattedFirstSeen ? (
+        <div className="text-muted-foreground md:py-0.5">
+          <span className="text-sm">
+            {translate("resources.contacts.background.added_on", {
+              date: formattedFirstSeen,
+            })}
+          </span>
+        </div>
+      ) : null}
 
-      <div className="text-muted-foreground md:py-0.5">
-        <span className="text-sm">
-          {translate("resources.contacts.background.last_activity_on", {
-            date: formattedLastSeen,
-          })}
-        </span>
-      </div>
+      {formattedLastSeen ? (
+        <div className="text-muted-foreground md:py-0.5">
+          <span className="text-sm">
+            {translate("resources.contacts.background.last_activity_on", {
+              date: formattedLastSeen,
+            })}
+          </span>
+        </div>
+      ) : null}
     </div>
   );
 };

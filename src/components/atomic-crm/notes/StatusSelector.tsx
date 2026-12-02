@@ -112,7 +112,12 @@ export const StatusSelector = ({
       onValueChange={handleValueChange}
       items={items}
     >
-      <SelectTrigger className={cn("w-32", triggerClassName)}>
+      <SelectTrigger
+        className={cn("w-32", triggerClassName)}
+        aria-label={translate("resources.notes.fields.status", {
+          _: "Status",
+        })}
+      >
         <SelectValue placeholder={noneLabel} />
       </SelectTrigger>
       <SelectContent>

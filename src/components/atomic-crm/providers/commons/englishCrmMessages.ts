@@ -164,7 +164,7 @@ export const englishCrmMessages = {
         warning_description:
           "All data will be transferred to the second contact. This action cannot be undone.",
         warning_title: "Warning: Destructive Operation",
-        what_will_be_merged: "What will be merged:",
+        what_will_be_merged: "Data to merge:",
       },
       filters: {
         before_last_month: "Before last month",
@@ -491,8 +491,8 @@ export const englishCrmMessages = {
     ownership: {
       owner: "Owner",
       organization: "Organization",
-      drafts: "Drafts (no organization)",
-      draft: "Draft, no organization",
+      drafts: "Unassigned (no organization)",
+      draft: "Unassigned",
       owned_by: "Owner: %{owner}",
       create_item: "Create organization %{item}",
       create_label: "Type the organization name",

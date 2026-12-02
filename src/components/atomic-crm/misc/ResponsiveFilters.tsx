@@ -21,9 +21,12 @@ const FlexForm = (props: React.FormHTMLAttributes<HTMLFormElement>) => (
 export const ResponsiveFilters = ({
   children,
   searchInput,
+  sheet = false,
 }: {
   children: React.ReactNode;
   searchInput?: Partial<SearchInputProps>;
+  /** Open the filters in a sheet even above the phone width (a narrow list). */
+  sheet?: boolean;
 }) => {
   const translate = useTranslate();
   const {
@@ -46,7 +49,7 @@ export const ResponsiveFilters = ({
     setFilters(preservedFilters, []);
   };
 
-  if (isMobile) {
+  if (isMobile || sheet) {
     return (
       <div className={searchInput ? "flex flex-1 gap-2" : "flex"}>
         {searchInput ? (
