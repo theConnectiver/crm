@@ -1,11 +1,12 @@
 import { useCallback } from "react";
 import { useTranslate } from "ra-core";
 import { useWatch, useFormContext } from "react-hook-form";
-import { Search, X } from "lucide-react";
+import { Search } from "lucide-react";
 import type { TextInputProps } from "@/components/admin/text-input";
 import { TextInput } from "@/components/admin/text-input";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { ActionGlyph } from "@/components/atomic-crm/misc/IconAction";
 
 /**
  * Text input with a search icon, designed for filter forms without a label.
@@ -74,7 +75,7 @@ export const SearchInput = (inProps: SearchInputProps) => {
             _: "Clear search",
           })}
         >
-          <X className="h-3 w-3" />
+          <ActionGlyph action="composerClose" className="h-3 w-3" />
         </Button>
       )}
     </div>

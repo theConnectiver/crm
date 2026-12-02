@@ -6,7 +6,8 @@ import {
   useTimeout,
   useCreatePath,
 } from "ra-core";
-import { CircleX, LoaderCircle } from "lucide-react";
+import { LoaderCircle } from "lucide-react";
+import { ActionGlyph } from "@/components/atomic-crm/misc/IconAction";
 
 /**
  * Fetches and displays the item count for a resource.
@@ -62,7 +63,7 @@ export const Count = (props: CountProps) => {
       ""
     )
   ) : error ? (
-    <CircleX color="error" />
+    <ActionGlyph action="declineInvitation" color="error" />
   ) : (
     total
   );

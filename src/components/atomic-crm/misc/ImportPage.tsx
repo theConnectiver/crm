@@ -1,7 +1,6 @@
 import { AlertCircleIcon } from "lucide-react";
 import { Form, required, useTranslate } from "ra-core";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import {
@@ -23,6 +22,7 @@ import {
   useImportFromJson,
 } from "./useImportFromJson";
 import sampleFile from "./import-sample.json?url";
+import { IconAction, IconActionLink } from "./IconAction";
 
 export const ImportPage = () => {
   const translate = useTranslate();
@@ -129,7 +129,12 @@ const ImportFromJsonForm = ({
       <FileField source="src" title="title" />
     </FileInput>
     <div className="flex justify-end mt-4">
-      <Button type="submit">{translate("crm.import.action.import")}</Button>
+      <IconAction
+        action="import"
+        variant="default"
+        label={translate("crm.import.action.import")}
+        type="submit"
+      />
     </div>
   </Form>
 );
@@ -178,9 +183,12 @@ const ImportFromJsonSuccess = ({
     </p>
     <ImportStats importState={importState} translate={translate} />
     <div className="flex justify-end mt-4">
-      <Button variant="outline" onClick={reset}>
-        {translate("crm.import.action.import_another")}
-      </Button>
+      <IconAction
+        action="import"
+        variant="outline"
+        label={translate("crm.import.action.import_another")}
+        onClick={reset}
+      />
     </div>
   </>
 );
@@ -203,8 +211,10 @@ const DownloadErrorFileButton = ({
   translate: (key: string, options?: any) => string;
 }) => {
   return (
-    <a
-      className="font-semibold"
+    <IconActionLink
+      action="download"
+      variant="outline"
+      label={translate("crm.import.action.download_error_report")}
       onClick={async (event) => {
         const json = JSON.stringify(failedImports);
         const blob = new Blob([json], { type: "octet/stream" });
@@ -212,9 +222,7 @@ const DownloadErrorFileButton = ({
         event.currentTarget.href = url;
       }}
       download="atomic-crm-import-report.json"
-    >
-      {translate("crm.import.action.download_error_report")}
-    </a>
+    />
   );
 };
 

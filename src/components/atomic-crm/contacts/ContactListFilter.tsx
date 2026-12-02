@@ -1,5 +1,5 @@
 import { endOfYesterday, startOfMonth, startOfWeek, subMonths } from "date-fns";
-import { CheckSquare, Clock, Tag, TrendingUp } from "lucide-react";
+import { Clock, Tag, TrendingUp } from "lucide-react";
 import { useGetList, useListContext } from "ra-core";
 import { ToggleFilterButton } from "@/components/admin/toggle-filter-button";
 import { Badge } from "@/components/ui/badge";
@@ -13,6 +13,7 @@ import { useCurrentUser } from "../ownership/useOwnership";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { ActiveFilterButton } from "../misc/ActiveFilterButton";
 import { OrganizationFilter, OwnerFilter } from "../ownership/OwnershipFilters";
+import { ActionGlyph } from "../misc/IconAction";
 
 export const ContactListFilter = ({ sheet = false }: { sheet?: boolean }) => {
   const { noteStatuses } = useConfigurationContext();
@@ -122,7 +123,7 @@ export const ContactListFilter = ({ sheet = false }: { sheet?: boolean }) => {
       </FilterCategory>
 
       <FilterCategory
-        icon={<CheckSquare />}
+        icon={<ActionGlyph action="select" />}
         label="resources.contacts.filters.tasks"
       >
         <ToggleFilterButton

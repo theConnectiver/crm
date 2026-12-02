@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { useListContext, useTranslate } from "ra-core";
 import matches from "lodash/matches";
 import pickBy from "lodash/pickBy";
-import { CircleX } from "lucide-react";
+import { ActionGlyph } from "@/components/atomic-crm/misc/IconAction";
 
 /**
  * A button that toggles a specific filter value on/off.
@@ -52,7 +52,9 @@ export const ToggleFilterButton = ({
       size={size}
     >
       {typeof label === "string" ? translate(label, { _: label }) : label}
-      {isSelected && <CircleX className="opacity-50" />}
+      {isSelected && (
+        <ActionGlyph action="declineInvitation" className="opacity-50" />
+      )}
     </Button>
   );
 };

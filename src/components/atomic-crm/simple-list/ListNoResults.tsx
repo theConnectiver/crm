@@ -4,7 +4,7 @@ import {
   useResourceContext,
   useTranslate,
 } from "ra-core";
-import { Button } from "@/components/ui/button";
+import { IconAction } from "../misc/IconAction";
 
 export const ListNoResults = (props: ListNoResultsProps) => {
   const translate = useTranslate();
@@ -24,15 +24,14 @@ export const ListNoResults = (props: ListNoResultsProps) => {
               name: getResourceLabel(resource, 0),
               _: "No results found with the current filters.",
             })}{" "}
-            <Button
+            <IconAction
+              action="resetFilters"
               variant="outline"
-              size="sm"
-              onClick={() => setFilters({}, [])}
-            >
-              {translate("ra.navigation.clear_filters", {
+              label={translate("ra.navigation.clear_filters", {
                 _: "Clear filters",
               })}
-            </Button>
+              onClick={() => setFilters({}, [])}
+            />
           </>
         ) : (
           translate("ra.navigation.no_results", {

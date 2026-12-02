@@ -22,7 +22,8 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import { Skeleton } from "@/components/ui/skeleton";
-import { House, List, Shell } from "lucide-react";
+import { House, Shell } from "lucide-react";
+import { ActionGlyph } from "@/components/atomic-crm/misc/IconAction";
 
 /**
  * Navigation sidebar displaying menu items, allowing users to navigate between different sections of the application.
@@ -157,7 +158,11 @@ export const ResourceMenuItem = ({
         }
         isActive={!!match}
       >
-        {resources[name].icon ? createElement(resources[name].icon) : <List />}
+        {resources[name].icon ? (
+          createElement(resources[name].icon)
+        ) : (
+          <ActionGlyph action="formatBullets" />
+        )}
         {getResourceLabel(name, 2)}
       </SidebarMenuButton>
     </SidebarMenuItem>

@@ -221,7 +221,7 @@ export const AppointmentEditor = ({
           <IconAction
             type="submit"
             variant="default"
-            action={appointment ? "saveAppointment" : "createAppointment"}
+            action={appointment ? "save" : "createAppointment"}
             label={appointment ? "Enregistrer" : "Créer le rendez-vous"}
             disabled={busy}
           />

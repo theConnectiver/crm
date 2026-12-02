@@ -4,7 +4,7 @@ import { TextInput } from "@/components/admin/text-input";
 import { FileInput } from "@/components/admin/file-input";
 import { SelectInput } from "@/components/admin/select-input";
 import { DateTimeInput } from "@/components/admin/date-time-input";
-import { Button } from "@/components/ui/button";
+import { IconAction } from "../misc/IconAction";
 import { cn } from "@/lib/utils";
 import { useFormContext, useWatch } from "react-hook-form";
 
@@ -135,16 +135,13 @@ export const NoteInputs = ({
 
       {!displayMore && (
         <div className="flex justify-end items-center gap-2">
-          <Button
-            variant="link"
-            size="sm"
+          <IconAction
+            action="options"
+            label={translate("resources.notes.inputs.show_options")}
             onClick={() => {
               setDisplayMore(!displayMore);
             }}
-            className="text-sm text-muted-foreground underline hover:no-underline p-0 h-auto cursor-pointer"
-          >
-            {translate("resources.notes.inputs.show_options")}
-          </Button>
+          />
           <span className="text-sm text-muted-foreground">
             {translate("resources.notes.inputs.options_hint")}
           </span>

@@ -1,5 +1,5 @@
+import { IconAction } from "../misc/IconAction";
 import { useRef } from "react";
-import { Paperclip } from "lucide-react";
 import {
   required,
   useInput,
@@ -95,16 +95,14 @@ const AttachButton = () => {
 
   return (
     <>
-      <button
-        type="button"
-        className="flex items-center gap-2 py-3 text-sm text-muted-foreground"
-        onClick={() => inputRef.current?.click()}
-      >
-        <Paperclip className="size-4" />
-        {translate("resources.notes.actions.attach_document", {
+      <IconAction
+        action="attach"
+        variant="outline"
+        label={translate("resources.notes.actions.attach_document", {
           _: "Attach document",
         })}
-      </button>
+        onClick={() => inputRef.current?.click()}
+      />
       <input
         ref={inputRef}
         type="file"

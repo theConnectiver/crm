@@ -1,8 +1,6 @@
-import { Plus, X } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 
 import {
@@ -33,6 +31,7 @@ import {
   type RuleCondition,
   type RuleField,
 } from "./sieveRule";
+import { IconAction } from "../misc/IconAction";
 
 type Props = {
   api: SettingsApi;
@@ -168,18 +167,16 @@ export const RulesPanel = ({ api, accounts, accountId, onAccount }: Props) => {
         <div className="flex min-w-0 grow basis-72 flex-col">
           <div className="flex items-center justify-between gap-3 pb-2.5">
             <h2 className="text-base font-semibold">{t("rules.title")}</h2>
-            <Button
-              type="button"
-              size="sm"
+            <IconAction
+              action="add"
               variant="outline"
+              label={t("rules.new")}
+              type="button"
               onClick={() => {
                 setDraft(newDraft());
                 setState("idle");
               }}
-            >
-              <Plus />
-              {t("rules.new")}
-            </Button>
+            />
           </div>
           <p className="pb-2 text-xs text-muted-foreground">
             {t("rules.one_active")}
@@ -212,15 +209,14 @@ export const RulesPanel = ({ api, accounts, accountId, onAccount }: Props) => {
                     </Badge>
                   )}
                 </button>
-                <Button
+                <IconAction
+                  action="trash"
+                  variant="outline"
+                  tone="danger"
+                  label={t("rules.delete_named", { name: filter.name })}
                   type="button"
-                  size="sm"
-                  variant="destructive"
-                  aria-label={t("rules.delete_named", { name: filter.name })}
                   onClick={() => void remove(filter)}
-                >
-                  {t("rules.delete")}
-                </Button>
+                />
               </li>
             ))}
           </ul>
@@ -296,9 +292,13 @@ export const RulesPanel = ({ api, accounts, accountId, onAccount }: Props) => {
               </div>
             )}
             <div className="flex flex-wrap items-center gap-3">
-              <Button type="submit" disabled={!complete}>
-                {t("rules.save")}
-              </Button>
+              <IconAction
+                action="save"
+                variant="default"
+                label={t("rules.save")}
+                type="submit"
+                disabled={!complete}
+              />
               <SaveStatus state={state} />
             </div>
           </form>
@@ -394,23 +394,23 @@ const RuleForm = ({
             />
           </label>
           {rule.conditions.length > 1 && (
-            <Button
+            <IconAction
+              action="remove"
+              label={t("rules.remove_condition")}
               type="button"
-              variant="ghost"
-              size="icon"
-              aria-label={t("rules.remove_condition")}
               onClick={() => onRemove(index)}
-            >
-              <X />
-            </Button>
+            />
           )}
         </div>
       ))}
       <div>
-        <Button type="button" size="sm" variant="outline" onClick={onAdd}>
-          <Plus />
-          {t("rules.add_condition")}
-        </Button>
+        <IconAction
+          action="add"
+          variant="outline"
+          label={t("rules.add_condition")}
+          type="button"
+          onClick={onAdd}
+        />
       </div>
       <div className="flex flex-wrap items-end gap-2">
         <label className="flex grow basis-56 flex-col gap-1.5 text-[13px] font-medium">

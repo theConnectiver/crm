@@ -139,7 +139,7 @@ export const FolderMenu = ({
     <>
       <DropdownMenu>
         <IconMenuTrigger
-          action="folderMenu"
+          action="more"
           label={translate("crm.mail.folder_menu.actions", { name: label })}
           className={`shrink-0 md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100 md:aria-expanded:opacity-100 ${paneControlFocus}`}
         />

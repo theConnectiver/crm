@@ -17,23 +17,18 @@ import {
   useSavedQueries,
   useTranslate,
 } from "ra-core";
-import {
-  Bookmark,
-  BookmarkMinus,
-  BookmarkPlus,
-  Check,
-  Filter,
-  MinusCircle,
-  X,
-} from "lucide-react";
+import { BookmarkMinus } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
+import {
+  ActionGlyph,
+  IconAction,
+  IconMenuTrigger,
+} from "@/components/atomic-crm/misc/IconAction";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
-  DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
   AddSavedQueryDialog,
@@ -188,17 +183,13 @@ export const FilterFormInput = (inProps: FilterFormInputProps) => {
         defaultValue: undefined,
       })}
       {!filterElement.props.alwaysOn && (
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          className="hide-filter h-9 w-9 cursor-pointer mt-auto"
+        <IconAction
+          action="remove"
+          className="hide-filter mt-auto"
           onClick={handleHide}
           data-key={filterElement.props.source}
-          title={translate("ra.action.remove_filter")}
-        >
-          <MinusCircle className="h-4 w-4" />
-        </Button>
+          label={translate("ra.action.remove_filter")}
+        />
       )}
     </div>
   );
@@ -222,14 +213,7 @@ const emptyRecord = {};
  * @see {@link https://marmelab.com/shadcn-admin-kit/docs/list/#filter-button--form-combo FilterForm documentation}
  */
 export const FilterButton = (props: FilterButtonProps) => {
-  const {
-    filters: filtersProp,
-    className,
-    disableSaveQuery,
-    size,
-    variant = "outline",
-    ...rest
-  } = props;
+  const { filters: filtersProp, className, disableSaveQuery, ...rest } = props;
   const filters = useFilterContext() || filtersProp;
   const resource = useResourceContext(props);
   const translate = useTranslate();
@@ -329,20 +313,11 @@ export const FilterButton = (props: FilterButtonProps) => {
   return (
     <div className={cn("inline-block", className)} {...rest}>
       <DropdownMenu open={open} onOpenChange={setOpen}>
-        <DropdownMenuTrigger
-          render={
-            <Button
-              type="button"
-              className="add-filter"
-              variant={variant}
-              size={size}
-              aria-haspopup="true"
-            />
-          }
-        >
-          <Filter className="h-4 w-4" />
-          {translate("ra.action.add_filter")}
-        </DropdownMenuTrigger>
+        <IconMenuTrigger
+          action="addFilter"
+          className="add-filter"
+          label={translate("ra.action.add_filter")}
+        />
         <DropdownMenuContent align="start" className="w-56">
           {allTogglableFilters
             .filter((filterElement) => isValidElement(filterElement))
@@ -398,14 +373,13 @@ export const FilterButton = (props: FilterButtonProps) => {
                 }}
                 key={index}
               >
-                <Bookmark className="h-4 w-4 mr-2" />
                 {savedQuery.label}
               </DropdownMenuItem>
             ),
           )}
           {hasFilterValues && !hasSavedCurrentQuery && !disableSaveQuery && (
             <DropdownMenuItem onClick={showAddSavedQueryDialog}>
-              <BookmarkPlus className="h-4 w-4 mr-2" />
+              <ActionGlyph action="saveQuery" className="h-4 w-4 mr-2" />
               {translate("ra.saved_queries.new_label", {
                 _: "Save current query...",
               })}
@@ -418,7 +392,7 @@ export const FilterButton = (props: FilterButtonProps) => {
                 setOpen(false);
               }}
             >
-              <X className="h-4 w-4 mr-2" />
+              <ActionGlyph action="remove" className="h-4 w-4 mr-2" />
               {translate("ra.action.remove_all_filters", {
                 _: "Remove all filters",
               })}
@@ -486,7 +460,7 @@ export const FilterButtonMenuItem = React.forwardRef<
       aria-checked={displayed}
     >
       <div className="flex items-center justify-center w-4 h-4 mr-2">
-        {displayed && <Check className="h-3 w-3" />}
+        {displayed && <span aria-hidden="true">✓</span>}
       </div>
       <div>
         <FieldTitle

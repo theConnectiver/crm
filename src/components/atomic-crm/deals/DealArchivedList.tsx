@@ -5,7 +5,7 @@ import {
   useTranslate,
 } from "ra-core";
 import { useEffect, useState } from "react";
-import { Button } from "@/components/ui/button";
+import { IconAction } from "../misc/IconAction";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 
 import type { Deal } from "../types";
@@ -56,13 +56,13 @@ export const DealArchivedList = () => {
 
   return (
     <div className="w-full flex flex-row items-center justify-center">
-      <Button
-        variant="ghost"
-        onClick={() => setOpenDialog(true)}
+      <IconAction
+        action="viewArchived"
+        variant="outline"
         className="my-4"
-      >
-        {translate("resources.deals.archived.view")}
-      </Button>
+        label={translate("resources.deals.archived.view")}
+        onClick={() => setOpenDialog(true)}
+      />
       <Dialog open={openDialog} onOpenChange={() => setOpenDialog(false)}>
         <DialogContent className={dealDialogClass}>
           <DialogTitle className="text-[22px] font-semibold">

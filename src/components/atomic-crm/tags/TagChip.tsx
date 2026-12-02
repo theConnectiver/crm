@@ -1,5 +1,6 @@
-import { X } from "lucide-react";
+import { useTranslate } from "ra-core";
 import { useState } from "react";
+import { ActionGlyph } from "../misc/IconAction";
 
 import type { Tag } from "../types";
 import { TagEditModal } from "./TagEditModal";
@@ -11,6 +12,7 @@ type TagChipProps = {
 };
 
 export function TagChip({ tag, onUnlink }: TagChipProps) {
+  const translate = useTranslate();
   const [open, setOpen] = useState(false);
 
   const handleClose = () => {
@@ -30,13 +32,18 @@ export function TagChip({ tag, onUnlink }: TagChipProps) {
       >
         {tag.name}
         <button
+          type="button"
+          aria-label={translate("ra.action.remove")}
           onClick={(e) => {
             e.stopPropagation();
             onUnlink();
           }}
           className="transition-colors p-0 ml-1 cursor-pointer"
         >
-          <X className="w-4 h-4 md:w-3 md:h-3" />
+          <ActionGlyph
+            action="composerClose"
+            className="w-4 h-4 md:w-3 md:h-3"
+          />
         </button>
       </div>
       <TagEditModal tag={tag} open={open} onClose={handleClose} />

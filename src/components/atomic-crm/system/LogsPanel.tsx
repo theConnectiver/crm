@@ -1,12 +1,12 @@
 import { useCallback, useState, type FormEvent } from "react";
 
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 
 import { InputBox, Loading, SubTabs } from "./common";
 import { formatDayTime, useLoad, useServerWord, useSystemText } from "./hooks";
 import { useSystemApi, type LogLevel } from "./systemApi";
+import { IconAction } from "../misc/IconAction";
 
 type LevelChoice = "all" | LogLevel;
 
@@ -36,9 +36,12 @@ const Lines = ({ level, q }: { level: LevelChoice; q: string }) => {
         role="status"
         title={t("logs.unavailable_title", "Logs unavailable")}
         action={
-          <Button variant="outline" onClick={reload}>
-            {t("logs.retry", "Try again")}
-          </Button>
+          <IconAction
+            action="retry"
+            variant="outline"
+            label={t("logs.retry", "Try again")}
+            onClick={reload}
+          />
         }
       >
         {t(
@@ -121,9 +124,12 @@ export const LogsPanel = () => {
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
           />
-          <Button type="submit" variant="outline">
-            {t("logs.apply", "Filter")}
-          </Button>
+          <IconAction
+            action="applyFilter"
+            variant="outline"
+            label={t("logs.apply", "Filter")}
+            type="submit"
+          />
         </form>
       </div>
       <Lines level={level} q={q} />

@@ -1,9 +1,7 @@
-import { RefreshCw } from "lucide-react";
 import { useTranslate } from "ra-core";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
@@ -15,6 +13,7 @@ import { useAdminApi, type AdminDomain } from "./adminApi";
 import { useServerApi, type DnsKind } from "./serverApi";
 import { formatDateTime } from "./serverFormat";
 import { ErrorLine, Section, TextField, WRAPPING_TABS } from "./serverUi";
+import { IconAction } from "../misc/IconAction";
 
 /** Description, enable and delete of one domain: the AD1 actions, one click each. */
 const DomainActions = ({
@@ -51,27 +50,21 @@ const DomainActions = ({
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center gap-1">
-        <Button
+        <IconAction
+          action="edit"
+          label={translate("crm.admin.edit_named", { name: domain.name })}
           type="button"
-          variant="ghost"
-          size="sm"
-          aria-expanded={editing}
-          aria-label={translate("crm.admin.edit_named", { name: domain.name })}
           onClick={() => setEditing((v) => !v)}
-        >
-          {translate("crm.admin.edit")}
-        </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          aria-label={translate("crm.admin.delete_named", {
+          aria-expanded={editing}
+        />
+        <IconAction
+          action="trash"
+          label={translate("crm.admin.delete_named", {
             name: domain.name,
           })}
+          type="button"
           onClick={() => remove.mutate()}
-        >
-          {translate("crm.admin.delete")}
-        </Button>
+        />
       </div>
       <ErrorLine error={update.error ?? remove.error} />
       {editing ? (
@@ -89,18 +82,24 @@ const DomainActions = ({
               onChange={(e) => setDescription(e.target.value)}
             />
           </label>
-          <Button type="submit" disabled={update.isPending}>
-            {translate("crm.admin.save")}
-          </Button>
-          <Button
-            type="button"
+          <IconAction
+            action="save"
+            variant="default"
+            label={translate("crm.admin.save")}
+            type="submit"
+            disabled={update.isPending}
+          />
+          <IconAction
+            action={domain.enabled ? "disable" : "enable"}
             variant="outline"
+            label={
+              domain.enabled
+                ? translate("crm.admin.domains.disable")
+                : translate("crm.admin.domains.enable")
+            }
+            type="button"
             onClick={() => update.mutate({ enabled: !domain.enabled })}
-          >
-            {domain.enabled
-              ? translate("crm.admin.domains.disable")
-              : translate("crm.admin.domains.enable")}
-          </Button>
+          />
         </form>
       ) : null}
     </div>
@@ -168,17 +167,18 @@ export const DomainDetail = ({
               : translate("crm.server.dns.never_checked")}
           </p>
         </div>
-        <Button
-          type="button"
+        <IconAction
+          action="checkDns"
           variant="outline"
-          disabled={run.isPending}
+          label={
+            run.isPending
+              ? translate("crm.server.dns.checking")
+              : translate("crm.server.dns.check")
+          }
+          type="button"
           onClick={() => run.mutate()}
-        >
-          <RefreshCw />
-          {run.isPending
-            ? translate("crm.server.dns.checking")
-            : translate("crm.server.dns.check")}
-        </Button>
+          disabled={run.isPending}
+        />
       </div>
       <ErrorLine error={dns.error ?? run.error} />
       <DomainActions domain={domain} onDeleted={onDeleted} />

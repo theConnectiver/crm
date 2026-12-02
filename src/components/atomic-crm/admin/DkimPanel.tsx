@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { useTranslate } from "ra-core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Button } from "@/components/ui/button";
 
 import { ErrorLine, TextField, SelectField } from "./serverUi";
 import { useAdminApi, type AdminDomain } from "./adminApi";
+import { IconAction } from "../misc/IconAction";
 
 /** DKIM keys of one domain: generate, show the DNS record to publish, delete. */
 export const DkimPanel = ({ domain }: { domain: AdminDomain }) => {
@@ -57,17 +57,14 @@ export const DkimPanel = ({ domain }: { domain: AdminDomain }) => {
                   {key.algorithm === "Dkim1Ed25519Sha256" ? "Ed25519" : "RSA"}
                 </span>
               </span>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                aria-label={translate("crm.admin.dkim.delete_named", {
+              <IconAction
+                action="trash"
+                label={translate("crm.admin.dkim.delete_named", {
                   selector: key.selector,
                 })}
+                type="button"
                 onClick={() => remove.mutate(key.id)}
-              >
-                {translate("crm.admin.delete")}
-              </Button>
+              />
             </div>
             {key.dnsRecord ? (
               <div className="flex flex-col gap-1">
@@ -107,9 +104,13 @@ export const DkimPanel = ({ domain }: { domain: AdminDomain }) => {
             onChange={(e) => setSelector(e.target.value)}
           />
         </label>
-        <Button type="submit" disabled={generate.isPending}>
-          {translate("crm.admin.dkim.generate")}
-        </Button>
+        <IconAction
+          action="generate"
+          variant="default"
+          label={translate("crm.admin.dkim.generate")}
+          type="submit"
+          disabled={generate.isPending}
+        />
       </form>
     </section>
   );

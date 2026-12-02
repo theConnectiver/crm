@@ -8,7 +8,7 @@ import type { ChangeEvent, FormEvent, ReactElement } from "react";
 import { useState } from "react";
 import isEqual from "lodash/isEqual";
 
-import { Button } from "@/components/ui/button";
+import { IconAction } from "@/components/atomic-crm/misc/IconAction";
 import {
   Dialog,
   DialogContent,
@@ -92,10 +92,17 @@ export const AddSavedQueryDialog = ({
           </div>
         </form>
         <DialogFooter>
-          <Button variant="outline" onClick={onClose}>
-            {translate("ra.action.cancel")}
-          </Button>
-          <Button onClick={addQuery}>{translate("ra.action.save")}</Button>
+          <IconAction
+            action="cancel"
+            label={translate("ra.action.cancel")}
+            onClick={onClose}
+          />
+          <IconAction
+            action="save"
+            variant="default"
+            label={translate("ra.action.save")}
+            onClick={addQuery}
+          />
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -157,12 +164,18 @@ export const RemoveSavedQueryDialog = ({
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>
-          <Button variant="outline" onClick={onClose}>
-            {translate("ra.action.cancel")}
-          </Button>
-          <Button onClick={removeQuery} autoFocus>
-            {translate("ra.action.confirm")}
-          </Button>
+          <IconAction
+            action="cancel"
+            label={translate("ra.action.cancel")}
+            onClick={onClose}
+          />
+          <IconAction
+            action="confirm"
+            variant="default"
+            label={translate("ra.action.confirm")}
+            onClick={removeQuery}
+            autoFocus
+          />
         </DialogFooter>
       </DialogContent>
     </Dialog>

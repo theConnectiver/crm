@@ -11,9 +11,8 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { ReferenceField } from "@/components/admin/reference-field";
 import { TextField } from "@/components/admin/text-field";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { Button } from "@/components/ui/button";
+import { IconAction } from "../misc/IconAction";
 import { Separator } from "@/components/ui/separator";
-import { Pencil } from "lucide-react";
 import { Link, useSearchParams } from "react-router";
 import { DeleteButton } from "@/components/admin/delete-button";
 
@@ -120,16 +119,11 @@ const ContactShowContentMobile = () => {
             </h1>
           </Link>
         </div>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          className="size-11 rounded-full"
-          aria-label={translate("resources.contacts.action.edit")}
+        <IconAction
+          action="edit"
+          label={translate("resources.contacts.action.edit")}
           onClick={() => setEditOpen(true)}
-        >
-          <Pencil className="size-5" />
-        </Button>
+        />
       </MobileHeader>
       <MobileContent>
         <div className="mb-6">
@@ -176,13 +170,13 @@ const ContactShowContentMobile = () => {
           </TabsList>
 
           <TabsContent value="notes" className="mt-2">
-            <Button
+            <IconAction
+              action="addNote"
               variant="outline"
-              className="mb-2 h-11 w-full"
+              className="mb-2"
+              label={translate("resources.notes.action.add")}
               onClick={() => setNoteCreateOpen(true)}
-            >
-              {translate("resources.notes.action.add")}
-            </Button>
+            />
             <InfiniteListBase
               resource="contact_notes"
               filter={{ contact_id: record.id }}
@@ -256,13 +250,10 @@ const ContactShowContentMobile = () => {
                 </div>
               </div>
               {/* The same actions as the desktop aside, at thumb size. */}
-              <div className="flex flex-col items-stretch gap-2 border-t pt-6">
-                <ExportVCardButton className="h-11" />
-                <ContactMergeButton className="h-11" />
-                <DeleteButton
-                  size="sm"
-                  className="h-11 cursor-pointer hover:bg-destructive/10! text-destructive! border-destructive! focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40"
-                />
+              <div className="flex flex-row items-center gap-2 border-t pt-6">
+                <ExportVCardButton className="size-11" />
+                <ContactMergeButton className="size-11" />
+                <DeleteButton className="size-11" />
               </div>
             </div>
           </TabsContent>

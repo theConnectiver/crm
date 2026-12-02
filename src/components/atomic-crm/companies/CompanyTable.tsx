@@ -1,4 +1,3 @@
-import { ArrowDown, ArrowUp } from "lucide-react";
 import { Link } from "react-router";
 import {
   useCreatePath,
@@ -15,6 +14,7 @@ import { CompanyAvatar } from "./CompanyAvatar";
 import { getTranslatedCompanySizeLabel } from "./getTranslatedCompanySizeLabel";
 import { useSectorLabel } from "./useSectorLabel";
 import { sizes } from "./sizes";
+import { ActionGlyph } from "../misc/IconAction";
 
 // Columns appear by the width of the table itself (container queries), not of
 // the window: the filter column and the side navigation take a variable share
@@ -64,9 +64,17 @@ const SortHeader = ({
         {label}
         {active &&
           (sort?.order === "ASC" ? (
-            <ArrowUp className="size-3" aria-hidden="true" />
+            <ActionGlyph
+              action="moveUp"
+              className="size-3"
+              aria-hidden="true"
+            />
           ) : (
-            <ArrowDown className="size-3" aria-hidden="true" />
+            <ActionGlyph
+              action="moveDown"
+              className="size-3"
+              aria-hidden="true"
+            />
           ))}
       </button>
     </th>

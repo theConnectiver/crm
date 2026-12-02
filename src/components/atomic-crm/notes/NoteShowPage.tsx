@@ -1,4 +1,3 @@
-import { Pencil } from "lucide-react";
 import {
   useGetRecordRepresentation,
   RecordRepresentation,
@@ -8,7 +7,7 @@ import {
 import { useState } from "react";
 import { Link, useParams } from "react-router";
 import { ReferenceField } from "@/components/admin/reference-field";
-import { Button } from "@/components/ui/button";
+import { IconAction } from "../misc/IconAction";
 
 import { MobileContent } from "../layout/MobileContent";
 import MobileHeader from "../layout/MobileHeader";
@@ -71,18 +70,11 @@ export const NoteShowPage = () => {
             </h1>
           </Link>
         </div>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          className="size-11 rounded-full"
+        <IconAction
+          action="edit"
+          label={translate("resources.notes.action.edit")}
           onClick={() => setEditOpen(true)}
-        >
-          <Pencil className="size-5" />
-          <span className="sr-only">
-            {translate("resources.notes.action.edit")}
-          </span>
-        </Button>
+        />
       </MobileHeader>
       <MobileContent>
         <div className="mb-4">

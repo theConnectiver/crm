@@ -2,14 +2,30 @@ import * as lucide from "lucide-react";
 import { NAV_ITEMS } from "../layout/navModel";
 import { ACTION_ICONS, COMPOSED_ICONS } from "./actionIcons";
 
-// Screens converted to icon buttons (UX-IconActions-1). Contacts, companies,
-// deals, tasks, settings, admin and system come in a later lot.
+// Screens converted to icon buttons (UX-IconActions-1 and 2).
 const screens = import.meta.glob(
   [
     "../mail/**/*.tsx",
     "../calendar/**/*.tsx",
     "../layout/**/*.tsx",
     "../dashboard/**/*.tsx",
+    "../contacts/**/*.tsx",
+    "../companies/**/*.tsx",
+    "../deals/**/*.tsx",
+    "../tasks/**/*.tsx",
+    "../notes/**/*.tsx",
+    "../tags/**/*.tsx",
+    "../settings/**/*.tsx",
+    "../admin/**/*.tsx",
+    "../system/**/*.tsx",
+    "../ai-access/**/*.tsx",
+    "../phones/**/*.tsx",
+    "../dataImport/**/*.tsx",
+    "../misc/**/*.tsx",
+    "../../admin/**/*.tsx",
+    "!../**/*.stories.tsx",
+    "!../misc/IconAction.tsx",
+    "!../misc/actionIcons.ts",
     "!../**/*.test.tsx",
   ],
   { query: "?raw", import: "default", eager: true },

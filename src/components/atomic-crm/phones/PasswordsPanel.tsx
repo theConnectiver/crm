@@ -1,14 +1,13 @@
-import { Check, Copy, Plus, Trash2 } from "lucide-react";
 import { useTranslate } from "ra-core";
 import { useState, type FormEvent } from "react";
 
-import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 import type { Device, NewDevice, PhoneAccount, PhonesApi } from "./phonesApi";
 import { useLongDate } from "./useLongDate";
+import { IconAction } from "../misc/IconAction";
 
 type Props = {
   api: PhonesApi;
@@ -80,10 +79,13 @@ export const PasswordsPanel = ({ api, account, devices, act }: Props) => {
           />
         </div>
         <div>
-          <Button type="submit" disabled={name.trim() === "" || !account}>
-            <Plus />
-            {t("create", "Create app password")}
-          </Button>
+          <IconAction
+            action="add"
+            variant="default"
+            label={t("create", "Create app password")}
+            type="submit"
+            disabled={name.trim() === "" || !account}
+          />
         </div>
       </form>
 
@@ -102,10 +104,13 @@ export const PasswordsPanel = ({ api, account, devices, act }: Props) => {
               >
                 {fresh.secret}
               </code>
-              <Button type="button" variant="outline" size="sm" onClick={copy}>
-                {copied ? <Check /> : <Copy />}
-                {copied ? t("copied", "Copied") : t("copy", "Copy")}
-              </Button>
+              <IconAction
+                action={copied ? "copied" : "copy"}
+                variant="outline"
+                label={copied ? t("copied", "Copied") : t("copy", "Copy")}
+                type="button"
+                onClick={copy}
+              />
             </div>
             {copyFailed && (
               <p role="alert" className="text-sm text-destructive">
@@ -145,23 +150,21 @@ export const PasswordsPanel = ({ api, account, devices, act }: Props) => {
                   })}
                 </span>
               </div>
-              <Button
-                type="button"
-                variant="destructive"
-                size="sm"
-                aria-label={t("revoke_device", "Revoke %{device}", {
+              <IconAction
+                action="revoke"
+                variant="outline"
+                tone="danger"
+                label={t("revoke_device", "Revoke %{device}", {
                   device: device.description,
                 })}
+                type="button"
                 onClick={() =>
                   void act(async (who) => {
                     await api.revoke(who.accountId, device.id);
                     setFresh((f) => (f?.id === device.id ? undefined : f));
                   })
                 }
-              >
-                <Trash2 />
-                {t("revoke", "Revoke")}
-              </Button>
+              />
             </li>
           ))}
         </ul>

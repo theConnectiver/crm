@@ -1,7 +1,5 @@
-import { Download } from "lucide-react";
 import { useGetOne, useRecordContext, useTranslate } from "ra-core";
-import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+import { IconAction } from "../misc/IconAction";
 import type { Contact, Company } from "../types";
 import { localImageSrc } from "../misc/localImageSrc";
 import { exportToVCard } from "./contactModel";
@@ -70,16 +68,14 @@ export const ExportVCardButton = ({ className }: { className?: string }) => {
   if (!contact) return null;
 
   return (
-    <Button
+    <IconAction
+      action="exportVCard"
       variant="outline"
-      size="sm"
-      onClick={handleExport}
-      className={cn("h-6 cursor-pointer", className)}
-    >
-      <Download className="w-4 h-4" />
-      {translate("resources.contacts.action.export_vcard", {
+      label={translate("resources.contacts.action.export_vcard", {
         _: "Export to vCard",
       })}
-    </Button>
+      onClick={handleExport}
+      className={className}
+    />
   );
 };

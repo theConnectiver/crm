@@ -1,6 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { Button } from "@/components/ui/button";
-import { Trash } from "lucide-react";
+import { IconAction } from "@/components/atomic-crm/misc/IconAction";
 import type { RaRecord, UseBulkDeleteControllerParams } from "ra-core";
 import {
   useBulkDeleteController,
@@ -8,8 +7,6 @@ import {
   useResourceContext,
   useResourceTranslation,
 } from "ra-core";
-import { cn } from "@/lib/utils";
-import type { ReactNode } from "react";
 
 /**
  * A button that deletes multiple selected records at once.
@@ -41,7 +38,6 @@ export const BulkDeleteButton = <
   RecordType extends RaRecord = any,
   MutationOptionsError = unknown,
 >({
-  icon = defaultIcon,
   label: labelProp,
   className,
   ...props
@@ -61,17 +57,15 @@ export const BulkDeleteButton = <
   });
 
   return (
-    <Button
-      variant="destructive"
-      type="button"
+    <IconAction
+      action="trash"
+      tone="danger"
+      label={typeof label === "string" ? label : ""}
+      variant="outline"
       onClick={handleDelete}
       disabled={isPending}
-      aria-label={typeof label === "string" ? label : undefined}
-      className={cn("h-9", className)}
-    >
-      {icon}
-      {label}
-    </Button>
+      className={className}
+    />
   );
 };
 
@@ -80,8 +74,5 @@ export type BulkDeleteButtonProps<
   MutationOptionsError = unknown,
 > = {
   label?: string;
-  icon?: ReactNode;
 } & React.ComponentPropsWithoutRef<"button"> &
   UseBulkDeleteControllerParams<RecordType, MutationOptionsError>;
-
-const defaultIcon = <Trash />;

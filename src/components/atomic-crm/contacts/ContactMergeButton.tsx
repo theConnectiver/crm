@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Merge, CircleX, AlertTriangle, ArrowDown } from "lucide-react";
+import { AlertTriangle } from "lucide-react";
 import {
   useDataProvider,
   useRecordContext,
@@ -21,8 +21,7 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+import { ActionGlyph, IconAction } from "../misc/IconAction";
 import { ReferenceInput } from "@/components/admin/reference-input";
 import { AutocompleteInput } from "@/components/admin/autocomplete-input";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -34,17 +33,15 @@ export const ContactMergeButton = ({ className }: { className?: string }) => {
   const [mergeDialogOpen, setMergeDialogOpen] = useState(false);
   return (
     <>
-      <Button
+      <IconAction
+        action="merge"
         variant="outline"
-        className={cn("h-6 cursor-pointer", className)}
-        size="sm"
-        onClick={() => setMergeDialogOpen(true)}
-      >
-        <Merge className="w-4 h-4" />
-        {translate("resources.contacts.merge.action", {
+        className={className}
+        label={translate("resources.contacts.merge.action", {
           _: "Merge with another contact",
         })}
-      </Button>
+        onClick={() => setMergeDialogOpen(true)}
+      />
       <ContactMergeDialog
         open={mergeDialogOpen}
         onClose={() => setMergeDialogOpen(false)}
@@ -200,7 +197,10 @@ export const ContactMergeDialog = ({
             <div className="font-medium text-sm mt-4">{contactOptionText}</div>
 
             <div className="flex justify-center my-4">
-              <ArrowDown className="h-5 w-5 text-muted-foreground" />
+              <ActionGlyph
+                action="moveDown"
+                className="h-5 w-5 text-muted-foreground"
+              />
             </div>
 
             <p className="font-medium text-sm mb-2">
@@ -309,20 +309,27 @@ export const ContactMergeDialog = ({
         </div>
 
         <DialogFooter>
-          <Button variant="ghost" onClick={onClose} disabled={isMerging}>
-            <CircleX />
-            {translate("ra.action.cancel")}
-          </Button>
-          <Button onClick={handleMerge} disabled={!winnerId || isMerging}>
-            <Merge />
-            {isMerging
-              ? translate("resources.contacts.merge.merging", {
-                  _: "Merging...",
-                })
-              : translate("resources.contacts.merge.confirm", {
-                  _: "Merge Contacts",
-                })}
-          </Button>
+          <IconAction
+            action="cancel"
+            label={translate("ra.action.cancel")}
+            onClick={onClose}
+            disabled={isMerging}
+          />
+          <IconAction
+            action="merge"
+            variant="default"
+            label={
+              isMerging
+                ? translate("resources.contacts.merge.merging", {
+                    _: "Merging...",
+                  })
+                : translate("resources.contacts.merge.confirm", {
+                    _: "Merge Contacts",
+                  })
+            }
+            onClick={handleMerge}
+            disabled={!winnerId || isMerging}
+          />
         </DialogFooter>
       </DialogContent>
     </Dialog>

@@ -1,4 +1,3 @@
-import { Download } from "lucide-react";
 import type { RaRecord, UseBulkExportOptions } from "ra-core";
 import {
   useBulkExport,
@@ -7,7 +6,7 @@ import {
   useResourceTranslation,
 } from "ra-core";
 
-import { Button } from "../ui/button";
+import { IconAction } from "@/components/atomic-crm/misc/IconAction";
 
 /**
  * Export the selected rows
@@ -35,7 +34,6 @@ import { Button } from "../ui/button";
  * );
  */
 export const BulkExportButton = <T extends RaRecord>({
-  icon = defaultIcon,
   label: labelProp,
   onClick,
   ...props
@@ -56,7 +54,7 @@ export const BulkExportButton = <T extends RaRecord>({
 
   const handleClick = (
     event: Parameters<
-      NonNullable<React.ComponentProps<typeof Button>["onClick"]>
+      NonNullable<React.ComponentProps<typeof IconAction>["onClick"]>
     >[0],
   ) => {
     bulkExport();
@@ -64,35 +62,26 @@ export const BulkExportButton = <T extends RaRecord>({
   };
 
   return (
-    <Button
+    <IconAction
+      action="export"
+      label={typeof label === "string" ? label : ""}
       onClick={handleClick}
-      role="button"
       variant="outline"
-      size="sm"
-      className="flex items-center gap-2 h-9"
-      aria-label={typeof label === "string" ? label : undefined}
       {...sanitizeRestProps(props)}
-    >
-      {icon}
-      {label}
-    </Button>
+    />
   );
 };
 
-const defaultIcon = <Download className="h-4 w-4" />;
-
 export type BulkExportButtonProps<T extends RaRecord> =
   UseBulkExportOptions<T> & {
-    icon?: React.ReactNode;
     label?: string;
-  } & React.ComponentProps<typeof Button>;
+  } & Omit<React.ComponentProps<typeof IconAction>, "action" | "label">;
 
 const sanitizeRestProps = <T extends RaRecord>({
   resource: _resource,
   exporter: _exporter,
   onClick: _onClick,
   label: _label,
-  icon: _icon,
   meta: _meta,
   ...rest
 }: BulkExportButtonProps<T>) => rest;

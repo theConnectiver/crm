@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useRecordContext, useTranslate } from "ra-core";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Button } from "@/components/ui/button";
+import { IconAction } from "../misc/IconAction";
 
 import { TasksListByDueDate } from "../tasks/TasksListByDueDate";
 import { TaskCreateSheet } from "../tasks/TaskCreateSheet";
@@ -21,13 +21,13 @@ export const ContactTasksList = () => {
         onOpenChange={setTaskCreateOpen}
         contact_id={record.id}
       />
-      <Button
+      <IconAction
+        action="newTask"
         variant="outline"
-        className="mb-4 h-11 w-full"
+        className="mb-4"
+        label={translate("resources.tasks.action.add")}
         onClick={() => setTaskCreateOpen(true)}
-      >
-        {translate("resources.tasks.action.add")}
-      </Button>
+      />
       <TasksListByDueDate
         filterByContact={record.id}
         emptyPlaceholder={

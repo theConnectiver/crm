@@ -69,15 +69,10 @@ export const ContactAside = ({ link = "edit" }: { link?: "edit" | "show" }) => {
 
       {link !== "edit" && (
         <>
-          <div className="mt-6 pt-6 border-t hidden sm:flex flex-col gap-2 items-start">
+          <div className="mt-6 pt-6 border-t hidden sm:flex flex-row gap-2 items-center">
             <ExportVCardButton />
             <ContactMergeButton />
-          </div>
-          <div className="mt-6 pt-6 border-t hidden sm:flex flex-col gap-2 items-start">
-            <DeleteButton
-              className="h-6 cursor-pointer hover:bg-destructive/10! text-destructive! border-destructive! focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40"
-              size="sm"
-            />
+            <DeleteButton />
           </div>
         </>
       )}

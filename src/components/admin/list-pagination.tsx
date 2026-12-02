@@ -13,7 +13,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
+import { ActionGlyph } from "@/components/atomic-crm/misc/IconAction";
 import { useListPaginationContext, Translate, useTranslate } from "ra-core";
 
 /**
@@ -157,16 +157,13 @@ export const ListPagination = ({
                   _: "Previous",
                 })}
               >
-                <ChevronLeftIcon />
+                <ActionGlyph action="previousPage" />
               </PaginationLink>
             ) : (
               <span className="inline-flex items-center justify-center gap-2 whitespace-nowrap text-sm font-medium size-9">
-                <ChevronLeftIcon
-                  aria-label={translate("crm.common.previous", {
-                    _: "Previous",
-                  })}
-                  size="16"
-                  className="text-muted-foreground"
+                <ActionGlyph
+                  action="previousPage"
+                  className="size-4 text-muted-foreground"
                 />
               </span>
             )}
@@ -246,14 +243,13 @@ export const ListPagination = ({
                 )}
                 aria-label={translate("crm.common.next", { _: "Next" })}
               >
-                <ChevronRightIcon />
+                <ActionGlyph action="nextPage" />
               </PaginationLink>
             ) : (
               <span className="inline-flex items-center justify-center gap-2 whitespace-nowrap text-sm font-medium size-9">
-                <ChevronRightIcon
-                  aria-label={translate("crm.common.next", { _: "Next" })}
-                  size="16"
-                  className="text-muted-foreground"
+                <ActionGlyph
+                  action="nextPage"
+                  className="size-4 text-muted-foreground"
                 />
               </span>
             )}

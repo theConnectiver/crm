@@ -1,7 +1,6 @@
 import { CreateButton } from "@/components/admin/create-button";
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Plus } from "lucide-react";
+import { IconAction } from "../misc/IconAction";
 import { useTranslate } from "ra-core";
 
 import useAppBarHeight from "../misc/useAppBarHeight";
@@ -37,14 +36,12 @@ export const ContactEmpty = () => {
         </div>
         <div className="flex flex-row gap-2">
           {isMobile ? (
-            <Button
-              onClick={() => setCreateOpen(true)}
+            <IconAction
+              action="newContact"
               variant="outline"
-              className="gap-2"
-            >
-              <Plus className="h-4 w-4" />
-              {translate("resources.contacts.action.new")}
-            </Button>
+              label={translate("resources.contacts.action.new")}
+              onClick={() => setCreateOpen(true)}
+            />
           ) : (
             <>
               <CreateButton label="resources.contacts.action.new" />

@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import * as React from "react";
 import { useCallback, useId } from "react";
-import { Check, ChevronsUpDown } from "lucide-react";
+import { ChevronsUpDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import {
@@ -41,6 +41,7 @@ import {
 } from "ra-core";
 import { InputHelperText } from "./input-helper-text";
 import { ClearInputButton } from "./clear-input-button";
+import { ActionGlyph } from "@/components/atomic-crm/misc/IconAction";
 
 /**
  * Form control that lets users choose a value from a list using a dropdown with autocompletion.
@@ -314,7 +315,8 @@ export const AutocompleteInput = (
                         onSelect={() => handleChangeWithCreateSupport(choice)}
                         disabled={disabled}
                       >
-                        <Check
+                        <ActionGlyph
+                          action="copied"
                           className={cn(
                             "mr-2 h-4 w-4",
                             field.value === getChoiceValue(choice)

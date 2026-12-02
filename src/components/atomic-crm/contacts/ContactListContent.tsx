@@ -11,8 +11,7 @@ import { type MouseEvent, useCallback, useRef, useState } from "react";
 import { Link } from "react-router";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Button } from "@/components/ui/button";
-import { RotateCcw } from "lucide-react";
+import { IconAction } from "../misc/IconAction";
 
 import { Status } from "../misc/Status";
 import type { Contact } from "../types";
@@ -201,14 +200,14 @@ export const ContactListContentMobile = () => {
           {translate("resources.contacts.list.error_loading")}
         </div>
         <div className="text-center mt-2">
-          <Button
+          <IconAction
+            action="retry"
+            variant="outline"
+            label={translate("crm.common.retry")}
             onClick={() => {
               refetch();
             }}
-          >
-            <RotateCcw />
-            {translate("crm.common.retry")}
-          </Button>
+          />
         </div>
       </div>
     );
@@ -224,26 +223,26 @@ export const ContactListContentMobile = () => {
     <div className="divide-y overflow-x-clip">
       {contacts.length > 0 && (
         <div className="flex min-h-11 items-center justify-between gap-2 pb-2">
-          <Button
+          <IconAction
+            action="select"
             variant="outline"
-            className="min-h-11"
+            className="min-h-11 min-w-11"
+            filled={selecting}
             aria-pressed={selecting}
-            onClick={toggleSelecting}
-          >
-            {translate(
+            label={translate(
               selecting
                 ? "crm.contact_records.select_mode_done"
                 : "crm.contact_records.select_mode",
             )}
-          </Button>
+            onClick={toggleSelecting}
+          />
           {selecting && (
-            <Button
-              variant="ghost"
-              className="min-h-11"
+            <IconAction
+              action="selectAll"
+              className="min-h-11 min-w-11"
+              label={translate("crm.contact_records.select_all")}
               onClick={() => onSelect(contacts.map((contact) => contact.id))}
-            >
-              {translate("crm.contact_records.select_all")}
-            </Button>
+            />
           )}
         </div>
       )}

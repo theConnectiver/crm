@@ -1,9 +1,8 @@
 import type { MouseEvent } from "react";
 import { useState } from "react";
 import type { RaRecord, UseGetListOptions } from "ra-core";
-import { Translate, useListContext } from "ra-core";
-import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+import { useListContext, useTranslate } from "ra-core";
+import { IconAction } from "@/components/atomic-crm/misc/IconAction";
 
 /**
  * A button that selects all records (up to a limit) for the current list.
@@ -29,10 +28,10 @@ export const SelectAllButton = <RecordType extends RaRecord = RaRecord>({
   label = "ra.action.select_all",
   limit,
   queryOptions,
-  className,
   onClick,
   ...props
 }: SelectAllButtonProps<RecordType>) => {
+  const translate = useTranslate();
   const [isSelected, setIsSelected] = useState(false);
   const { getData, onSelect, onSelectAll } = useListContext<RecordType>();
 
@@ -54,16 +53,13 @@ export const SelectAllButton = <RecordType extends RaRecord = RaRecord>({
     return null;
   }
   return (
-    <Button
-      type="button"
+    <IconAction
+      action="selectAll"
+      label={translate(label, { _: label })}
       variant="outline"
-      size="sm"
-      className={cn("h-9", className)}
       onClick={handleClick}
       {...props}
-    >
-      <Translate i18nKey={label}>{label}</Translate>
-    </Button>
+    />
   );
 };
 

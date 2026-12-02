@@ -3,7 +3,7 @@ import { useRecordContext, useTranslate, WithRecord } from "ra-core";
 import { ArrayField } from "@/components/admin/array-field";
 import { SingleFieldList } from "@/components/admin/single-field-list";
 import { EmailField } from "@/components/admin/email-field";
-import { Mail, Phone, Linkedin, Check } from "lucide-react";
+import { Phone, Linkedin } from "lucide-react";
 import type { ReactNode } from "react";
 import {
   contactGender,
@@ -11,6 +11,7 @@ import {
   translatePersonalInfoTypeLabel,
 } from "./contactModel";
 import type { Contact } from "../types";
+import { ActionGlyph } from "../misc/IconAction";
 
 const isHttpsUrl = (value: unknown): value is string => {
   try {
@@ -109,9 +110,9 @@ const EmailRow = () => {
           className="text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
         >
           {copied ? (
-            <Check className="w-4 h-4 text-green-500" />
+            <ActionGlyph action="copied" className="w-4 h-4 text-green-500" />
           ) : (
-            <Mail className="w-4 h-4" />
+            <ActionGlyph action="markUnread" className="w-4 h-4" />
           )}
         </button>
       }

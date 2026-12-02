@@ -1,9 +1,7 @@
 import React from "react";
-import { buttonVariants } from "@/components/ui/button";
-import { Pencil } from "lucide-react";
+import { IconActionLink } from "@/components/atomic-crm/misc/IconAction";
 import type { RaRecord } from "ra-core";
 import {
-  LinkBase,
   useCreatePath,
   useGetRecordRepresentation,
   useGetResourceLabel,
@@ -11,7 +9,6 @@ import {
   useResourceContext,
   useResourceTranslation,
 } from "ra-core";
-import { cn } from "@/lib/utils";
 
 export type EditButtonProps = {
   record?: RaRecord;
@@ -67,15 +64,13 @@ export const EditButton = (props: EditButtonProps) => {
     userText: labelProp,
   });
   return (
-    <LinkBase
-      className={cn(buttonVariants({ variant: "outline" }))}
+    <IconActionLink
+      action="edit"
+      label={typeof label === "string" ? label : ""}
+      variant="outline"
       to={link}
       onClick={stopPropagation}
-      aria-label={typeof label === "string" ? label : undefined}
-    >
-      <Pencil />
-      {label}
-    </LinkBase>
+    />
   );
 };
 

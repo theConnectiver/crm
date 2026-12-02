@@ -1,4 +1,4 @@
-import { Paperclip } from "lucide-react";
+import { ActionGlyph } from "../misc/IconAction";
 
 import type { AttachmentNote, ContactNote, DealNote } from "../types";
 
@@ -49,7 +49,7 @@ export const NoteAttachments = ({ note }: { note: ContactNote | DealNote }) => {
       {otherAttachments.length > 0 &&
         otherAttachments.map((attachment: AttachmentNote, index: number) => (
           <div key={index} className="flex items-center gap-2">
-            <Paperclip className="w-4 h-4" />
+            <ActionGlyph action="attach" className="w-4 h-4" />
             <a
               href={attachment.src}
               target="_blank"

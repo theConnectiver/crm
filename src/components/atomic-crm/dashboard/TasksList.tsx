@@ -1,9 +1,9 @@
-import { CheckSquare } from "lucide-react";
 import { useTranslate } from "ra-core";
 import { Card } from "@/components/ui/card";
 
 import { AddTask } from "../tasks/AddTask";
 import { TasksListContent } from "../tasks/TasksListContent";
+import { ActionGlyph } from "../misc/IconAction";
 
 export const TasksList = () => {
   const translate = useTranslate();
@@ -11,7 +11,10 @@ export const TasksList = () => {
     <div className="flex flex-col gap-2">
       <div className="flex items-center">
         <div className="mr-3 flex">
-          <CheckSquare className="text-muted-foreground w-6 h-6" />
+          <ActionGlyph
+            action="select"
+            className="text-muted-foreground w-6 h-6"
+          />
         </div>
         <h2 className="text-xl font-semibold text-muted-foreground flex-1">
           {translate("crm.dashboard.upcoming_tasks", {

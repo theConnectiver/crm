@@ -1,10 +1,8 @@
-import { SaveIcon } from "lucide-react";
+import { IconAction } from "../misc/IconAction";
 import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import { useTranslate } from "ra-core";
-import { Button, buttonVariants } from "@/components/ui/button";
 import { InputControl } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { cn } from "@/lib/utils";
 
 import type { Tag } from "../types";
 import { fieldContainerClass } from "../companies/CompanyFields";
@@ -99,28 +97,20 @@ export function TagForm({
 
       <div className="flex justify-end gap-2 pt-4">
         {onCancel && (
-          <Button
-            type="button"
-            variant="ghost"
+          <IconAction
+            action="cancel"
+            label={cancelLabel ?? translate("ra.action.cancel")}
             onClick={onCancel}
             disabled={isSubmitting}
-          >
-            {cancelLabel ?? translate("ra.action.cancel")}
-          </Button>
+          />
         )}
-        <Button
+        <IconAction
+          action="save"
           type="submit"
           variant="outline"
+          label={translate("ra.action.save")}
           disabled={isSubmitting || !newTagName.trim()}
-          className={cn(
-            buttonVariants({ variant: "outline" }),
-            "text-primary",
-            isSubmitting ? "cursor-not-allowed" : "cursor-pointer",
-          )}
-        >
-          <SaveIcon />
-          {translate("ra.action.save")}
-        </Button>
+        />
       </div>
     </form>
   );

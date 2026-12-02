@@ -196,9 +196,12 @@ export const IconActionLink = ({
   label,
   className,
   to,
+  state,
   variant = "ghost",
   ...rest
 }: Omit<ComponentProps<"a">, "children" | "aria-label"> & {
+  /** Router state handed to the target screen (a prefilled create form). */
+  state?: unknown;
   action: ActionKey;
   label: string;
   /** An address inside the app: the link is then a router link. */
@@ -217,6 +220,7 @@ export const IconActionLink = ({
           to ? (
             <Link
               to={to}
+              state={state}
               aria-label={label}
               data-action={action}
               className={cn(
@@ -253,6 +257,18 @@ export const IconActionLink = ({
       <TooltipContent>{label}</TooltipContent>
     </Tooltip>
   );
+};
+
+/**
+ * The icon of an action, drawn without a button: the leading icon of a menu
+ * item, or a loading state. Keeps the registry the only place that picks it.
+ */
+export const ActionGlyph = ({
+  action,
+  ...rest
+}: ComponentProps<"svg"> & { action: ActionKey; color?: string }) => {
+  const Icon = ACTION_ICONS[action];
+  return <Icon aria-hidden="true" {...rest} />;
 };
 
 /** The trigger of a menu, drawn as an icon button with the tooltip. Put it inside `DropdownMenu`. */

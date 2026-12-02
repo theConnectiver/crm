@@ -5,11 +5,9 @@ import {
   useTranslate,
 } from "ra-core";
 
-import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/admin/spinner";
-import { RotateCcw } from "lucide-react";
 import {
   COMPANY_CREATED,
   CONTACT_CREATED,
@@ -25,6 +23,7 @@ import { ActivityLogDealCreated } from "./ActivityLogDealCreated";
 import { ActivityLogDealNoteCreated } from "./ActivityLogDealNoteCreated";
 import { InfinitePagination } from "../misc/InfinitePagination";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { IconAction } from "../misc/IconAction";
 
 export function ActivityLogIterator() {
   const isMobile = useIsMobile();
@@ -59,10 +58,12 @@ export function ActivityLogIterator() {
           })}
         </div>
         <div className="text-center mt-2">
-          <Button onClick={() => refetch()}>
-            <RotateCcw />
-            {translate("crm.common.retry")}
-          </Button>
+          <IconAction
+            action="retry"
+            variant="default"
+            label={translate("crm.common.retry")}
+            onClick={() => refetch()}
+          />
         </div>
       </div>
     );

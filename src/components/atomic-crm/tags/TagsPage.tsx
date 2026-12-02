@@ -1,8 +1,7 @@
-import { Pencil, Trash2 } from "lucide-react";
 import { useDelete, useNotify, useRefresh, useTranslate } from "ra-core";
 import { useState } from "react";
 
-import { Button } from "@/components/ui/button";
+import { IconAction } from "../misc/IconAction";
 
 import type { Tag } from "../types";
 import { TagEditModal } from "./TagEditModal";
@@ -56,30 +55,21 @@ export const TagsPage = () => {
                 />
                 <span className="truncate">{tag.name}</span>
               </span>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                className="size-11"
-                aria-label={translate("resources.tags.action.edit_named", {
+              <IconAction
+                action="edit"
+                label={translate("resources.tags.action.edit_named", {
                   name: tag.name,
                 })}
                 onClick={() => setEditing(tag)}
-              >
-                <Pencil />
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                className="size-11"
-                aria-label={translate("resources.tags.action.delete_named", {
+              />
+              <IconAction
+                action="trash"
+                tone="danger"
+                label={translate("resources.tags.action.delete_named", {
                   name: tag.name,
                 })}
                 onClick={() => remove(tag)}
-              >
-                <Trash2 />
-              </Button>
+              />
             </li>
           ))}
         </ul>

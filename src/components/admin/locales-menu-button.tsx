@@ -1,4 +1,3 @@
-import { Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -8,6 +7,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 import { useLocales, useLocaleState } from "ra-core";
+import { ActionGlyph } from "@/components/atomic-crm/misc/IconAction";
 
 /**
  * Language switcher button that displays a menu allowing users to select the interface language.
@@ -55,7 +55,8 @@ export function LocalesMenuButton() {
             onClick={changeLocale(language.locale)}
           >
             {getNameForLocale(language.locale)}
-            <Check
+            <ActionGlyph
+              action="copied"
               className={cn("ml-auto", locale !== language.locale && "hidden")}
             />
           </DropdownMenuItem>

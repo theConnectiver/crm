@@ -3,7 +3,6 @@ import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import {
   Table,
@@ -28,6 +27,7 @@ import {
   useDomains,
   type OwnedAlias,
 } from "./useServerData";
+import { IconAction } from "../misc/IconAction";
 
 const AliasRow = ({ alias }: { alias: OwnedAlias }) => {
   const translate = useTranslate();
@@ -67,35 +67,27 @@ const AliasRow = ({ alias }: { alias: OwnedAlias }) => {
       </TableCell>
       <TableCell>
         <div className="flex flex-wrap gap-1">
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            aria-label={translate(
+          <IconAction
+            action={alias.enabled ? "disable" : "enable"}
+            label={translate(
               alias.enabled
                 ? "crm.server.aliases.disable_named"
                 : "crm.server.aliases.enable_named",
               { address },
             )}
-            onClick={() => toggle.mutate()}
-          >
-            {translate(
-              alias.enabled
-                ? "crm.server.aliases.disable"
-                : "crm.server.aliases.enable",
-            )}
-          </Button>
-          <Button
             type="button"
-            variant="destructive"
-            size="sm"
-            aria-label={translate("crm.server.aliases.delete_named", {
+            onClick={() => toggle.mutate()}
+          />
+          <IconAction
+            action="trash"
+            variant="outline"
+            tone="danger"
+            label={translate("crm.server.aliases.delete_named", {
               address,
             })}
+            type="button"
             onClick={() => remove.mutate()}
-          >
-            {translate("crm.admin.delete")}
-          </Button>
+          />
         </div>
       </TableCell>
     </TableRow>
@@ -187,7 +179,10 @@ export const AliasesSection = () => {
             ))}
           </SelectField>
         </label>
-        <Button
+        <IconAction
+          action="add"
+          variant="default"
+          label={translate("crm.server.aliases.add")}
           type="submit"
           disabled={
             add.isPending ||
@@ -195,9 +190,7 @@ export const AliasesSection = () => {
             chosenDomain === "" ||
             chosenOwner === ""
           }
-        >
-          {translate("crm.server.aliases.add")}
-        </Button>
+        />
       </form>
     </Section>
   );

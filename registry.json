@@ -744,6 +744,10 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/misc/actionIcons.ts",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/misc/Status.tsx",
           "type": "registry:component"
         },
@@ -773,6 +777,10 @@
         },
         {
           "path": "src/components/atomic-crm/misc/ImageEditorField.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/misc/IconAction.tsx",
           "type": "registry:component"
         },
         {
@@ -1236,6 +1244,10 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/contacts/useNarrowContainer.ts",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/contacts/useGridColumns.ts",
           "type": "registry:component"
         },
@@ -1357,6 +1369,10 @@
         },
         {
           "path": "src/components/atomic-crm/contacts/BulkTagButton.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/contacts/BulkMergeButton.tsx",
           "type": "registry:component"
         },
         {

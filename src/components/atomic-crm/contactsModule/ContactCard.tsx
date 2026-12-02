@@ -9,13 +9,14 @@ import {
 import type { FieldValues } from "react-hook-form";
 import { useEffect, useRef } from "react";
 import { Link } from "react-router";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 
 import { OrganizationInput, OwnerInput } from "../ownership/OwnerInput";
 import type { Contact, Ownership } from "../types";
 import { Avatar } from "./Avatar";
 import { fullName } from "./contactName";
 import { FieldRow } from "./FieldRow";
+import { IconAction } from "../misc/IconAction";
 
 type ContactRecord = Contact & Ownership;
 
@@ -136,9 +137,13 @@ export const ContactCard = ({ id }: { id: Identifier }) => {
         <OrganizationInput />
         <OwnerInput />
         <div>
-          <Button type="submit" disabled={isPending}>
-            {translate("ra.action.save")}
-          </Button>
+          <IconAction
+            action="save"
+            variant="default"
+            label={translate("ra.action.save")}
+            type="submit"
+            disabled={isPending}
+          />
         </div>
       </Form>
     </div>

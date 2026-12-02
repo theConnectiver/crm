@@ -1,10 +1,9 @@
 import { useEffect, useState } from "react";
 
-import { Button } from "@/components/ui/button";
-
 import { AccountSelect, SaveStatus, TextField, TextArea } from "./common";
 import { useT } from "./text";
 import type { AutoReply, SettingsAccount, SettingsApi } from "./settingsApi";
+import { IconAction } from "../misc/IconAction";
 
 type Props = {
   api: SettingsApi;
@@ -151,13 +150,14 @@ export const AutoReplyPanel = ({
         </p>
       )}
       <div className="flex flex-wrap items-center gap-3">
-        <Button
+        <IconAction
+          action="save"
+          variant="default"
+          label={t("save")}
           type="button"
           onClick={() => void save()}
           disabled={needsMessage || backwards}
-        >
-          {t("save")}
-        </Button>
+        />
         <SaveStatus state={state} />
       </div>
     </div>

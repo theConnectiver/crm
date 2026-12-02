@@ -5,7 +5,6 @@ import { Cropper } from "react-cropper";
 import { useDropzone } from "react-dropzone";
 import { useFormContext } from "react-hook-form";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -15,6 +14,7 @@ import {
 } from "@/components/ui/dialog";
 
 import "cropperjs/dist/cropper.css";
+import { IconAction } from "./IconAction";
 
 const ImageEditorField = (props: ImageEditorFieldProps) => {
   const translate = useTranslate();
@@ -183,12 +183,21 @@ const ImageEditorDialog = (props: ImageEditorDialogProps) => {
         </div>
 
         <DialogFooter className="flex justify-between w-full">
-          <Button type="button" onClick={updateImage}>
-            {translate("crm.image_editor.update_image")}
-          </Button>
-          <Button type="button" variant="destructive" onClick={deleteImage}>
-            {translate("ra.action.delete")}
-          </Button>
+          <IconAction
+            action="updateImage"
+            variant="default"
+            label={translate("crm.image_editor.update_image")}
+            type="button"
+            onClick={updateImage}
+          />
+          <IconAction
+            action="trash"
+            variant="outline"
+            tone="danger"
+            label={translate("ra.action.delete")}
+            type="button"
+            onClick={deleteImage}
+          />
         </DialogFooter>
       </DialogContent>
     </Dialog>

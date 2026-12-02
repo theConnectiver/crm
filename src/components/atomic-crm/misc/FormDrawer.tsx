@@ -1,13 +1,12 @@
-import { XIcon } from "lucide-react";
 import { type ReactNode, useRef } from "react";
 import { useTranslate } from "ra-core";
-import { Button } from "@/components/ui/button";
 import {
   Drawer,
   DrawerClose,
   DrawerContent,
   DrawerVirtualKeyboardProvider,
 } from "@/components/ui/drawer";
+import { IconAction } from "./IconAction";
 
 export interface FormDrawerProps {
   open: boolean;
@@ -56,16 +55,13 @@ export const FormDrawer = ({
           {children}
           <DrawerClose
             render={
-              <Button
-                variant="ghost"
-                size="icon"
-                className="absolute top-1.5 right-3 size-11 rounded-full"
+              <IconAction
+                action="composerClose"
+                className="absolute top-1.5 right-3"
+                label={translate("ra.action.close")}
               />
             }
-          >
-            <XIcon className="size-5" />
-            <span className="sr-only">{translate("ra.action.close")}</span>
-          </DrawerClose>
+          />
         </DrawerContent>
       </DrawerVirtualKeyboardProvider>
     </Drawer>
