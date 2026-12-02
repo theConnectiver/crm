@@ -106,6 +106,9 @@ Names are read by `server/src/config.ts`. Secrets are set only in Dokploy.
 | `STALWART_SERVICE_TOKEN` | no | yes | JMAP service token |
 | `STALWART_INTERNAL_URL` | no (required once the Stalwart client ships) | no | Internal base URL of Stalwart on the external network, for example `http://172.30.251.10:8080`. Never the public URL |
 | `STALWART_ADMIN_KEY` | no (required once the Stalwart client ships) | yes | Administration API key of Stalwart, restricted to `172.30.251.0/24`. Held in Dokploy only (see below) |
+| `VAPID_PUBLIC_KEY` | no | no | Web Push public key (base64url, 65 bytes). Web Push is off unless all three VAPID variables are set |
+| `VAPID_PRIVATE_KEY` | no | yes | Web Push private key (base64url, 32 bytes). Held in Dokploy only; never in the repo, logs or `config.js` |
+| `VAPID_SUBJECT` | no | no | Contact for push services, `mailto:` or `https:` URL |
 | `SUPER_ADMIN_EMAIL` | no | no | Email of the super admin, `admin@cosmohpi.com` by default. Set in the `users` table at the first successful login of any user (any other holder of the role loses it) |
 | `SUPER_ADMIN_ACCOUNT_ID` | no | no | Stalwart account id stored for the super admin when its row is created (`g` by default) |
 | `STALWART_LOGIN_CLIENT_ID`, `STALWART_LOGIN_REDIRECT_URI` | no | no | OAuth client registered at Stalwart for the login check (`crm-login`, `http://127.0.0.1:9/crm-login`). The redirect is never followed |

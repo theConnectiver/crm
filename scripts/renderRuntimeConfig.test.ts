@@ -35,6 +35,16 @@ describe("renderRuntimeConfig", () => {
     expect(script).not.toContain("secret");
   });
 
+  it("never writes the VAPID private key", () => {
+    const script = renderRuntimeConfig({
+      VITE_SUPABASE_URL: "https://acme.supabase.co",
+      VAPID_PRIVATE_KEY: "vapid-private-value",
+      VITE_VAPID_PRIVATE_KEY: "vapid-private-value",
+    });
+
+    expect(script).not.toContain("vapid-private-value");
+  });
+
   it("leaves out unset and empty settings", () => {
     expect(
       loadConfig({

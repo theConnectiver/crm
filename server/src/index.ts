@@ -17,6 +17,12 @@ async function main(): Promise<void> {
     );
   }
 
+  if (!config.push) {
+    app.log.info(
+      "Web Push is off: VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY and VAPID_SUBJECT are not all set",
+    );
+  }
+
   const backups = startBackupScheduler(db, config.backup, {
     info: (msg) => app.log.info(msg),
     error: (err, msg) => app.log.error({ err }, msg),
