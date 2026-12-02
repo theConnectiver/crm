@@ -283,9 +283,6 @@ describe("HTTP data provider against the records API", () => {
         filter: { "@or": { "name@ilike": "x" } },
       }),
     ).rejects.toThrow(/Not available yet/);
-    await expect(provider.mergeContacts(1, 2)).rejects.toThrow(
-      /Not available yet/,
-    );
     await expect(provider.isInitialized()).rejects.toThrow(/Not available yet/);
   });
 

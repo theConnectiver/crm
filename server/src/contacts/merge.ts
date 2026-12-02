@@ -41,9 +41,6 @@ export const mergeBody = z.strictObject({
 const isEmpty = (value: unknown): boolean =>
   value === null || value === undefined || value === "";
 
-const firstFilled = (winner: unknown, loser: unknown): unknown =>
-  isEmpty(winner) ? loser : winner;
-
 function unionBy<T>(first: T[], second: T[], key: (item: T) => string): T[] {
   const seen = new Set<string>();
   const out: T[] = [];
@@ -157,7 +154,7 @@ function localInput(winner: RecordData, loser: RecordData): RecordData {
   return out;
 }
 
-/** Move what belongs to the loser to the winner, audited. Returns how many rows moved. */
+/** Move what belongs to the loser to the winner, audited. */
 function moveChildren(
   db: Db,
   deps: WriteDeps,
