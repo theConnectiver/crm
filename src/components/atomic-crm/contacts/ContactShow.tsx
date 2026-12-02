@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { Pencil } from "lucide-react";
 import { Link, useSearchParams } from "react-router";
+import { DeleteButton } from "@/components/admin/delete-button";
 
 import MobileHeader from "../layout/MobileHeader";
 import { MobileContent } from "../layout/MobileContent";
@@ -32,6 +33,9 @@ import { Avatar } from "./Avatar";
 import { ContactAside } from "./ContactAside";
 import { useTrackRecentContact } from "./useRecentContacts";
 import { MobileBackButton } from "../misc/MobileBackButton";
+import { ContactMergeButton } from "./ContactMergeButton";
+import { ExportVCardButton } from "./ExportVCardButton";
+import { MobileCompanyLink } from "./MobileCompanyLink";
 
 export const ContactShow = (props: ShowBaseProps = {}) => {
   const isMobile = useIsMobile();
@@ -79,7 +83,7 @@ const ContactShowContentMobile = () => {
   const requestedTab = searchParams.get("tab");
   const activeTab =
     requestedTab && MOBILE_TABS.includes(requestedTab) ? requestedTab : "notes";
-  const { defaultTitle, record, isPending, error } = useShowContext<Contact>();
+  const { record, isPending, error } = useShowContext<Contact>();
   const [noteCreateOpen, setNoteCreateOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   useTrackRecentContact();
@@ -111,7 +115,9 @@ const ContactShowContentMobile = () => {
             to="/contacts"
             className="flex min-h-11 min-w-0 flex-1 items-center"
           >
-            <h1 className="truncate text-xl font-semibold">{defaultTitle}</h1>
+            <h1 className="truncate text-xl font-semibold">
+              <RecordRepresentation />
+            </h1>
           </Link>
         </div>
         <Button
@@ -119,7 +125,7 @@ const ContactShowContentMobile = () => {
           variant="ghost"
           size="icon"
           className="size-11 rounded-full"
-          aria-label={translate("ra.action.edit")}
+          aria-label={translate("resources.contacts.action.edit")}
           onClick={() => setEditOpen(true)}
         >
           <Pencil className="size-5" />
@@ -140,26 +146,13 @@ const ContactShowContentMobile = () => {
                     })} `
                   : record.title}
                 {record.company_id != null && (
-                  <ReferenceField
-                    source="company_id"
-                    reference="companies"
-                    link="show"
-                  >
-                    <TextField source="name" className="underline" />
-                  </ReferenceField>
+                  <MobileCompanyLink companyId={record.company_id} />
                 )}
               </div>
             </div>
-            <div>
-              <ReferenceField
-                source="company_id"
-                reference="companies"
-                link="show"
-                className="no-underline"
-              >
-                <CompanyAvatar />
-              </ReferenceField>
-            </div>
+            {record.company_id != null && (
+              <MobileCompanyLink companyId={record.company_id} avatarOnly />
+            )}
           </div>
         </div>
 
@@ -261,6 +254,15 @@ const ContactShowContentMobile = () => {
                 <div className="mt-3">
                   <TagsListEdit />
                 </div>
+              </div>
+              {/* The same actions as the desktop aside, at thumb size. */}
+              <div className="flex flex-col items-stretch gap-2 border-t pt-6">
+                <ExportVCardButton className="h-11" />
+                <ContactMergeButton className="h-11" />
+                <DeleteButton
+                  size="sm"
+                  className="h-11 cursor-pointer hover:bg-destructive/10! text-destructive! border-destructive! focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40"
+                />
               </div>
             </div>
           </TabsContent>

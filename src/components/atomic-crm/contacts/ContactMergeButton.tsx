@@ -22,20 +22,21 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { ReferenceInput } from "@/components/admin/reference-input";
 import { AutocompleteInput } from "@/components/admin/autocomplete-input";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import type { Contact } from "../types";
 import { contactOptionText } from "../misc/ContactOption";
 
-export const ContactMergeButton = () => {
+export const ContactMergeButton = ({ className }: { className?: string }) => {
   const translate = useTranslate();
   const [mergeDialogOpen, setMergeDialogOpen] = useState(false);
   return (
     <>
       <Button
         variant="outline"
-        className="h-6 cursor-pointer"
+        className={cn("h-6 cursor-pointer", className)}
         size="sm"
         onClick={() => setMergeDialogOpen(true)}
       >

@@ -34,7 +34,7 @@ export const ContactPersonalInfo = () => {
         </SingleFieldList>
       </ArrayField>
 
-      {record.has_newsletter && (
+      {!!record.has_newsletter && (
         <p className="pl-6 py-1 text-sm text-muted-foreground">
           {translate("resources.contacts.fields.has_newsletter")}
         </p>

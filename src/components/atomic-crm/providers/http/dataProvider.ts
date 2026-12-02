@@ -71,6 +71,23 @@ const changedFields = (
     ),
   );
 
+/**
+ * The server stores `contacts.has_newsletter` as 0/1 and rejects a boolean,
+ * while the form's switch produces one: convert on the way out.
+ */
+const toWire = (resource: string, data: Record<string, any>) =>
+  resource === "contacts" && typeof data.has_newsletter === "boolean"
+    ? { ...data, has_newsletter: data.has_newsletter ? 1 : 0 }
+    : data;
+
+/** Reverse of `toWire`: the screens and the form always receive a boolean. */
+const fromWire = (resource: string, row: any) =>
+  (resource === "contacts" || resource === "contacts_summary") &&
+  row &&
+  "has_newsletter" in row
+    ? { ...row, has_newsletter: !!row.has_newsletter }
+    : row;
+
 export const createHttpDataProvider = ({
   baseUrl = "",
   fetchImpl,
@@ -137,7 +154,7 @@ export const createHttpDataProvider = ({
       ])}`,
     );
     return {
-      data,
+      data: data.map((row) => fromWire(resource, row)),
       total: totalOf(headers.get("Content-Range")) ?? offset + data.length,
     };
   };
@@ -232,7 +249,7 @@ export const createHttpDataProvider = ({
     }
     const target = SUMMARY_VIEWS[resource] ?? resource;
     const { data } = await http.request(`/api/${target}/${id}`);
-    return { data: data as any };
+    return { data: fromWire(resource, data) as any };
   };
 
   const getMany: DataProvider["getMany"] = async (resource, { ids }) => {
@@ -287,9 +304,9 @@ export const createHttpDataProvider = ({
   const create: DataProvider["create"] = async (resource, { data }) => {
     const { data: created } = await http.request<any>(`/api/${resource}`, {
       method: "POST",
-      json: changedFields(await withUploads(data)),
+      json: changedFields(toWire(resource, await withUploads(data))),
     });
-    return { data: created };
+    return { data: fromWire(resource, created) };
   };
 
   const update: DataProvider["update"] = async (
@@ -303,10 +320,13 @@ export const createHttpDataProvider = ({
       `/api/${resource}/${id}`,
       {
         method: "PATCH",
-        json: changedFields(await withUploads(data), previousData),
+        json: changedFields(
+          toWire(resource, await withUploads(data)),
+          previousData,
+        ),
       },
     );
-    return { data: updated };
+    return { data: fromWire(resource, updated) };
   };
 
   const remove: DataProvider["delete"] = async (resource, { id }) => {
@@ -325,7 +345,7 @@ export const createHttpDataProvider = ({
     update,
     delete: remove,
     updateMany: (async (resource, { ids, data }) => {
-      const uploaded = await withUploads(data);
+      const uploaded = toWire(resource, await withUploads(data));
       await Promise.all(
         ids.map((id) =>
           http.request(`/api/${resource}/${id}`, {

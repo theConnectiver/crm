@@ -18,7 +18,7 @@ import { Status } from "../misc/Status";
 import type { Contact } from "../types";
 import { Avatar } from "./Avatar";
 import { ContactGridCell } from "./ContactGridCell";
-import type { ContactGridColumn } from "./contactGrid";
+import { isReadOnlyCellEmpty, type ContactGridColumn } from "./contactGrid";
 import { useGridColumns } from "./useGridColumns";
 
 export const ContactListContent = () => {
@@ -210,7 +210,8 @@ export const ContactListContentMobile = () => {
   }
 
   return (
-    <div className="divide-y">
+    // overflow-x-clip: the status tooltip of a card never widens the page.
+    <div className="divide-y overflow-x-clip">
       {contacts.map((contact) => (
         <RecordContextProvider key={contact.id} value={contact}>
           <ContactItemContentMobile contact={contact} />
@@ -230,7 +231,11 @@ export const ContactListContentMobile = () => {
 const ContactItemContentMobile = ({ contact }: { contact: Contact }) => {
   const translate = useTranslate();
   const columns = useGridColumns();
-  const fields = columns.filter((column) => column.key !== "name");
+  // A card leaves out what is empty (a draft has no organization yet): the
+  // fields are still all on the record page.
+  const fields = columns.filter(
+    (column) => column.key !== "name" && !isReadOnlyCellEmpty(column, contact),
+  );
   const showsStatus = !columns.some((column) => column.key === "last_seen");
   return (
     <div className="flex flex-col gap-1 py-2">
