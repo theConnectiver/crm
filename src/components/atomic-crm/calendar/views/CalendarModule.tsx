@@ -64,7 +64,7 @@ type Loaded =
   | { state: "ready"; calendars: CalendarInfo[]; events: CalendarEvent[] };
 
 const tab =
-  "h-11 border-b-2 border-transparent px-3 text-sm font-medium text-muted-foreground outline-0 hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring aria-pressed:border-foreground aria-pressed:font-semibold aria-pressed:text-foreground max-md:min-w-11 max-md:px-2";
+  "h-11 border-b-2 border-transparent px-3 text-sm font-medium text-muted-foreground outline-0 hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring aria-pressed:border-foreground aria-pressed:font-semibold aria-pressed:text-foreground max-md:min-w-0 max-md:px-1";
 
 /**
  * Agenda of one account: "Mes agendas" and the pending invitations on the
@@ -342,14 +342,14 @@ export const CalendarModule = ({ initialDay }: { initialDay?: string }) => {
         aria-label={translate("crm.calendar.title")}
         className="flex min-w-0 flex-[1_1_32rem] flex-col gap-3.5"
       >
-        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 [grid-template-areas:'title_nav'_'tabs_add'] md:flex md:flex-wrap md:gap-x-2">
+        <div className="grid grid-cols-[minmax(0,1fr)_auto_2.75rem] items-center gap-x-3 gap-y-2 [grid-template-areas:'title_nav_nav'_'tabs_tabs_add'] md:flex md:flex-wrap md:gap-x-2">
           <h1
             aria-live="polite"
             className="text-lg leading-tight font-semibold [grid-area:title] first-letter:uppercase md:order-2 md:ml-2 md:text-[22px]"
           >
             {title}
           </h1>
-          <div className="flex items-center gap-2 [grid-area:nav] md:order-1">
+          <div className="flex items-center gap-2 justify-self-end [grid-area:nav] md:order-1">
             <IconAction
               action="previousPeriod"
               label={translate("crm.calendar.previous")}
@@ -369,7 +369,7 @@ export const CalendarModule = ({ initialDay }: { initialDay?: string }) => {
           <div
             role="group"
             aria-label={translate("crm.calendar.views")}
-            className="flex [grid-area:tabs] md:order-3 md:ml-auto"
+            className="grid min-w-0 grid-cols-[repeat(4,minmax(0,1fr))] [grid-area:tabs] md:order-3 md:ml-auto md:flex"
           >
             {VIEWS.map((name) => (
               <button

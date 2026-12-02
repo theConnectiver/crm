@@ -9,7 +9,7 @@ import { naiveMs, parseDayKey } from "./zonedTime";
 /**
  * Wide screens use the lane-based template (`--cols`); a phone uses `--pcols`:
  * three days across (`--col`, a third of the width left of the hour gutter),
- * wider for a crowded day.
+ * at least 7rem per lane for a crowded day.
  */
 const gridColumns = "grid-cols-[var(--cols)] max-md:grid-cols-[var(--pcols)]";
 
@@ -65,8 +65,10 @@ export const TimeGridView = ({
   const columns = `3rem ${days
     .map((day) => `minmax(${lanesOf(day) * 7}rem, 1fr)`)
     .join(" ")}`;
-  const phoneTracks = days.map(
-    (day) => `max(${lanesOf(day) * 7}rem, var(--col))`,
+  // The 7rem floor only applies to a day with overlapping events; any other
+  // day is a plain third, so three whole days fit at 360 and 390 px.
+  const phoneTracks = days.map((day) =>
+    lanesOf(day) > 1 ? `max(${lanesOf(day) * 7}rem, var(--col))` : "var(--col)",
   );
   const phoneColumns =
     days.length > 1 ? `3rem ${phoneTracks.join(" ")}` : columns;

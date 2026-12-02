@@ -2,6 +2,7 @@ import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
 import { vi } from "vitest";
 import { StoryWrapper } from "@/test/StoryWrapper";
+import { i18nProvider as frenchProvider } from "@/components/atomic-crm/providers/commons/i18nProvider";
 import {
   CalendarApiContext,
   type CalendarApi,
@@ -34,10 +35,13 @@ const api: CalendarApi = {
   listEventsBefore: async () => events,
 };
 
-const Screen = () => (
-  <StoryWrapper>
+const Screen = ({ french = false }: { french?: boolean }) => (
+  <StoryWrapper {...(french ? { i18nProvider: frenchProvider } : {})}>
     <CalendarApiContext.Provider value={{ ...api }}>
-      <CalendarModule initialDay={today} />
+      {/* the 16 px of padding the real <main> puts around the page on a phone */}
+      <div className="p-4">
+        <CalendarModule initialDay={today} />
+      </div>
     </CalendarApiContext.Provider>
   </StoryWrapper>
 );
@@ -75,6 +79,26 @@ describe.each([
     expect(add.top).toBeGreaterThan(previous.bottom - 1);
   });
 
+  it("lays the view tabs side by side without overlap, with the French labels", async () => {
+    await render(<Screen french />);
+    await expect.element(page.getByRole("heading", { level: 1 })).toBeVisible();
+    const tabs = page
+      .getByRole("group", { name: "Affichage" })
+      .element()
+      .querySelectorAll("button");
+    expect(tabs).toHaveLength(4);
+    const boxes = [...tabs].map(rect);
+    boxes.forEach((box, i) => {
+      expect(box.left).toBeGreaterThanOrEqual(0);
+      expect(box.right).toBeLessThanOrEqual(width);
+      if (i > 0) expect(boxes[i - 1].right).toBeLessThanOrEqual(box.left);
+    });
+    // the label itself is whole, not cut off
+    [...tabs].forEach((tab) =>
+      expect(tab.scrollWidth).toBeLessThanOrEqual(tab.clientWidth),
+    );
+  });
+
   it("keeps the time zone in the sidebar below the grid, with a label that fits", async () => {
     await render(<Screen />);
     const select = page.getByLabelText("Time zone");
@@ -108,10 +132,18 @@ describe.each([
     const open = page.getByRole("button", { name: /^Open / });
     await vi.waitFor(() => expect(open.elements()).toHaveLength(7));
     const days = open.elements().map(rect);
-    // A third of the width, but 7rem (112 px) at least for a column to stay readable.
-    const column = Math.max(112, (width - 48) / 3);
-    expect(days[1].left - days[0].left).toBeGreaterThan(column - 8);
-    expect(days[1].left - days[0].left).toBeLessThan(column + 8);
+    const scroller = open
+      .elements()[0]
+      .closest<HTMLElement>(".overflow-x-auto")!;
+    // No day holds overlapping events: each column is exactly a third of the
+    // width right of the 48 px hour gutter, and three of them fit whole.
+    const column = (scroller.clientWidth - 48) / 3;
+    expect(days[1].left - days[0].left).toBeGreaterThan(column - 1);
+    expect(days[1].left - days[0].left).toBeLessThan(column + 1);
+    const whole = days.filter(
+      (day) => day.left >= 47 && day.right <= width + 1,
+    );
+    expect(whole.length).toBeGreaterThanOrEqual(3);
     const current = open
       .elements()
       .find((el) => el.getAttribute("aria-current") === "date")!;
@@ -119,7 +151,6 @@ describe.each([
       expect(rect(current).left).toBeGreaterThanOrEqual(47);
       expect(rect(current).right).toBeLessThanOrEqual(width + 1);
     });
-    const scroller = current.closest<HTMLElement>(".overflow-x-auto")!;
     expect(getComputedStyle(scroller).scrollSnapType).toContain("x");
   });
 
