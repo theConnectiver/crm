@@ -11,10 +11,11 @@ const api = createMailApi();
  */
 export const ownAccountId = (
   accounts: MailAccount[] | undefined,
-  email: string | undefined,
+  email: unknown,
 ): string | null => {
   if (!accounts || accounts.length === 0) return null;
-  const wanted = email?.trim().toLowerCase();
+  const wanted =
+    typeof email === "string" ? email.trim().toLowerCase() : undefined;
   const own = wanted
     ? accounts.find((a) => a.email.trim().toLowerCase() === wanted)
     : undefined;

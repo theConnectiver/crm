@@ -951,9 +951,11 @@ describe("Mail module, signed-in mailbox and phone widths", () => {
 
     await page.getByRole("button", { name: "Quote", exact: true }).click();
     await page.getByRole("button", { name: "Reply", exact: true }).click();
-    const remove = await screen
-      .getByRole("button", { name: /Remove ada@analytical.example/ })
-      .element();
+    const removeButton = screen.getByRole("button", {
+      name: /Remove ada@analytical.example/,
+    });
+    await expect.element(removeButton).toBeVisible();
+    const remove = await removeButton.element();
     expect(box(remove).width).toBeGreaterThanOrEqual(44);
     expect(box(remove).height).toBeGreaterThanOrEqual(44);
   });
