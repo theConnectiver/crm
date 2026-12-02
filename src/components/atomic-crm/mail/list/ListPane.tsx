@@ -9,6 +9,7 @@ import type {
   MessageAction,
   MessagePage,
 } from "../mailbox-switch/mailApi";
+import { useErrorText } from "../../providers/commons/errors";
 import { paneControlFocus } from "../paneFocus";
 import { AdvancedSearch } from "../search/AdvancedSearch";
 import { SearchBox } from "../search/SearchBox";
@@ -92,6 +93,7 @@ export const ListPane = ({
   onCompose: () => void;
 }) => {
   const translate = useTranslate();
+  const errorText = useErrorText();
   const [advanced, setAdvanced] = useState(false);
   const shown = page ? filterMessages(page.items, filters) : [];
   const first = page && page.items.length > 0 ? page.position + 1 : 0;
@@ -185,7 +187,7 @@ export const ListPane = ({
       ) : null}
       {error ? (
         <p role="alert" className="p-4 text-sm text-destructive">
-          {translate("crm.mail.list.error")}
+          {errorText(error)}
         </p>
       ) : page && page.items.length === 0 ? (
         <p className="p-10 text-center text-[13px] text-muted-foreground">

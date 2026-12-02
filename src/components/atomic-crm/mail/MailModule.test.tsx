@@ -6,6 +6,7 @@ import { vi } from "vitest";
 import type { ComponentProps } from "react";
 
 import { StoryWrapper } from "@/test/StoryWrapper";
+import { i18nProvider } from "../providers/commons/i18nProvider";
 import { MailModule } from "./MailModule";
 import { createHttpClient } from "../providers/http/httpClient";
 import {
@@ -263,6 +264,7 @@ const Module = ({
   entries,
   authProvider,
   noRetry,
+  i18n,
 }: {
   api: MailApi;
   composeApi?: ComposeApi;
@@ -270,12 +272,14 @@ const Module = ({
   entries?: string[];
   authProvider?: ComponentProps<typeof StoryWrapper>["authProvider"];
   noRetry?: boolean;
+  i18n?: ComponentProps<typeof StoryWrapper>["i18nProvider"];
 }) => (
   <StoryWrapper
     data={{}}
     initialEntries={entries}
     authProvider={authProvider}
     noRetry={noRetry}
+    i18nProvider={i18n}
   >
     <MailModule
       api={api}
@@ -301,12 +305,17 @@ describe("Mail module", () => {
       ...fakeApi([message("m1", "Quote", "inbox")]),
       listMessages: serverDown.listMessages,
     };
-    await render(<Module api={failing} noRetry />);
+    await i18nProvider.changeLocale("fr");
+    try {
+      await render(<Module api={failing} noRetry i18n={i18nProvider} />);
 
-    await expect
-      .poll(() => document.body.textContent, { timeout: 2_000 })
-      .toMatch(/serveur\s+a\s+rencontr/);
-    expect(document.body.textContent).not.toContain("crm.errors.");
+      await expect
+        .poll(() => document.body.textContent, { timeout: 2_000 })
+        .toMatch(/serveur\s+a\s+rencontr/);
+      expect(document.body.textContent).not.toContain("crm.errors.");
+    } finally {
+      await i18nProvider.changeLocale("en");
+    }
   });
 
   it("shows the folders with their counters and the open folder's messages as sender, subject, preview and date", async () => {
