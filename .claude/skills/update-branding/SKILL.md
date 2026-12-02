@@ -52,7 +52,7 @@ Consumers (no edits if you keep the config keys): `layout/Header.tsx` + `dashboa
 | Rationalization | Reality |
 |---|---|
 | "I changed the logo file, that's the whole job." | The logo shows in two themes across five screens and the title lives in three files. One edit leaves a stale variant. |
-| "My code change has no visual effect, so it didn't apply." | The `/settings` store shadows `defaultConfiguration.ts` per browser. Clear the `CRM.app.configuration` localStorage key. |
+| "My code change has no visual effect, so it didn't apply." | A `CRM.app.configuration` store saved by an older version shadows `defaultConfiguration.ts`; clear that localStorage key. |
 | "One image is fine for both themes." | The auth pages always use the dark-mode key; a single asset reads wrong on one background. Warn or derive the second variant. |
 | "I'll regenerate a couple of favicon sizes." | The PWA set is 34 PNGs. Regenerate every size from one source or ask for the set don't hand-edit a few. |
 
