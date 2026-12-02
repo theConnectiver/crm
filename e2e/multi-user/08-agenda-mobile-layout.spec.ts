@@ -140,8 +140,13 @@ for (const [width, height] of [
         current: el.getAttribute("aria-current") === "date",
       })),
     );
-    const column = Math.max(112, (width - 48) / 3);
-    expect(Math.abs(rects[1].left - rects[0].left - column)).toBeLessThan(8);
+    // The first two days hold no overlapping events: a column is a third of the width
+    // right of the 48 px hour gutter (a day with overlapping events is wider).
+    const scrollerWidth = await days
+      .first()
+      .evaluate((el) => el.closest(".overflow-x-auto")!.clientWidth);
+    const column = (scrollerWidth - 48) / 3;
+    expect(Math.abs(rects[1].left - rects[0].left - column)).toBeLessThan(1);
     const current = rects.find((r) => r.current)!;
     expect(current.left).toBeGreaterThanOrEqual(47);
     expect(current.right).toBeLessThanOrEqual(width + 1);
