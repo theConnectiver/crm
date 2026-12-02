@@ -1,4 +1,3 @@
-import { DatabaseSync } from "node:sqlite";
 import {
   expect,
   test,
@@ -8,7 +7,6 @@ import {
   type Response,
 } from "@playwright/test";
 import {
-  account,
   actors,
   baseUrl,
   freshAddress,
@@ -19,14 +17,12 @@ import {
 // The Tâches screen and the notes of a contact record (UX-Tasks), through the
 // page signed in as user A, at phone width (390 px) first: create, complete and
 // filter a task, add and edit a note. Touch targets are at least 44 px, the
-// page never scrolls sideways, nothing is cut off. The Stalwart fixture has no
-// address book, so the contact is seeded straight into the database file when
-// the stack exposes it (E2E_DATABASE_PATH, set by local-stack.ts); without it
-// the data-dependent tests skip and only the clean loads run.
+// page never scrolls sideways, nothing is cut off. The contact and B's task are
+// created through the HTTP surface (the contact lands in the shared address
+// book of the Stalwart fixture).
 
 test.describe.configure({ mode: "serial" });
 
-const databasePath = process.env.E2E_DATABASE_PATH;
 const people = actors();
 const colleagueTask = unique("Tâche de B");
 let contactId = 0;
@@ -39,31 +35,21 @@ type Task = {
   done_date: string | null;
 };
 
-function seed() {
-  const db = new DatabaseSync(databasePath!);
-  try {
-    contactId = Number(
-      db
-        .prepare(
-          "insert into contact_refs (stalwart_id, first_name, last_name) values (?, ?, ?)",
-        )
-        .run(unique("seed"), contactName.first, contactName.last)
-        .lastInsertRowid,
-    );
-    const owner = db
-      .prepare("select id from users where email = ?")
-      .get(account("b").email) as { id: number };
-    db.prepare(
-      "insert into tasks (contact_id, type, text, due_date, owner_id) values (?, 'none', ?, ?, ?)",
-    ).run(
-      contactId,
-      colleagueTask,
-      new Date(Date.now() + 2 * 86_400_000).toISOString(),
-      owner.id,
-    );
-  } finally {
-    db.close();
-  }
+async function seed() {
+  const contact = await people.a.post("/api/contacts", {
+    first_name: contactName.first,
+    last_name: contactName.last,
+    email_jsonb: [],
+  });
+  expect(contact.status).toBe(201);
+  contactId = contact.json<{ id: number }>().id;
+  const task = await people.b.post("/api/tasks", {
+    contact_id: contactId,
+    type: "none",
+    text: colleagueTask,
+    due_date: new Date(Date.now() + 2 * 86_400_000).toISOString(),
+  });
+  expect(task.status).toBe(201);
 }
 
 async function sessionContext(
@@ -164,8 +150,8 @@ async function layoutProblems(page: Page) {
 const tasksOf = async () =>
   (await people.a.get("/api/tasks?limit=1000")).json<Task[]>();
 
-test.beforeAll(() => {
-  if (databasePath) seed();
+test.beforeAll(async () => {
+  await seed();
 });
 
 for (const viewport of [
@@ -210,7 +196,6 @@ for (const width of [390, 360]) {
 }
 
 test.describe("on a phone, 390 px", () => {
-  test.skip(!databasePath, "needs E2E_DATABASE_PATH to seed a contact");
   const viewport = { width: 390, height: 844 };
 
   test("a task is created, completed and filtered", async ({ browser }) => {

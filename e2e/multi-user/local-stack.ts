@@ -113,8 +113,6 @@ try {
         E2E_EXPECTED_STALWART_HOST: stalwartHost,
         E2E_PASSWORD: password,
         E2E_SESSION_FILE: join(dataDir, "sessions.json"),
-        // Lets a spec seed rows the Stalwart fixture cannot provide (contacts).
-        E2E_DATABASE_PATH: join(dataDir, "crm.db"),
       },
     },
   );
