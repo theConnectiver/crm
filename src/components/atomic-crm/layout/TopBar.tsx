@@ -11,9 +11,9 @@ import { TagCreateModal } from "../tags/TagCreateModal";
 import { TaskCreateSheet } from "../tasks/TaskCreateSheet";
 import { primaryActionFor } from "./primaryAction";
 
-// 44 px square (label read by screen readers only) below 760 px, so the command
+// 44 px square (label read by screen readers only) below 768 px, so the command
 // field keeps the width.
-const PRIMARY_CLASS = "shrink-0 max-[759px]:size-11 max-[759px]:px-0";
+const PRIMARY_CLASS = "shrink-0 max-md:size-11 max-md:px-0";
 
 /** The command field (it opens the palette, Ctrl+K) and the screen's primary button. */
 export const TopBar = () => {
@@ -24,7 +24,7 @@ export const TopBar = () => {
   const [tagOpen, setTagOpen] = useState(false);
 
   return (
-    <header className="flex items-center gap-3 px-6 py-3 max-[759px]:px-4">
+    <header className="flex items-center gap-3 px-6 py-3 max-md:px-4">
       <GlobalSearchButton />
       {action?.kind === "link" ? (
         <Link
@@ -32,9 +32,7 @@ export const TopBar = () => {
           className={cn(buttonVariants({ size: "lg" }), PRIMARY_CLASS)}
         >
           <Plus />
-          <span className="max-[759px]:sr-only">
-            {translate(action.labelKey)}
-          </span>
+          <span className="max-md:sr-only">{translate(action.labelKey)}</span>
         </Link>
       ) : null}
       {action?.kind === "new-task" ? (
@@ -45,9 +43,7 @@ export const TopBar = () => {
             onClick={() => setTaskOpen(true)}
           >
             <Plus />
-            <span className="max-[759px]:sr-only">
-              {translate(action.labelKey)}
-            </span>
+            <span className="max-md:sr-only">{translate(action.labelKey)}</span>
           </Button>
           <TaskCreateSheet open={taskOpen} onOpenChange={setTaskOpen} />
         </>
@@ -60,9 +56,7 @@ export const TopBar = () => {
             onClick={() => setTagOpen(true)}
           >
             <Plus />
-            <span className="max-[759px]:sr-only">
-              {translate(action.labelKey)}
-            </span>
+            <span className="max-md:sr-only">{translate(action.labelKey)}</span>
           </Button>
           <TagCreateModal open={tagOpen} onClose={() => setTagOpen(false)} />
         </>

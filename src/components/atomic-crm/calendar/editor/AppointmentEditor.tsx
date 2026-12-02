@@ -9,7 +9,12 @@ import {
   type Appointment,
   type AppointmentsApi,
 } from "./appointmentsApi";
-import { parseForm, toLocalInput, type FormValues } from "./appointmentForm";
+import {
+  parseForm,
+  toLocalInput,
+  toUtc,
+  type FormValues,
+} from "./appointmentForm";
 
 const defaultApi = createAppointmentsApi();
 
@@ -19,6 +24,31 @@ const initial = (appointment?: Appointment): FormValues => ({
   end: appointment ? toLocalInput(appointment.end) : "",
   location: appointment?.location ?? "",
   participants: appointment?.participants.map((p) => p.email).join("\n") ?? "",
+});
+
+const ERROR_ID = "rdv-erreur";
+/** A red asterisk after the label of a required field (drawn, not typed). */
+const REQUIRED = "after:text-destructive after:content-['_*']";
+
+/** The field a validation error is about, for the first one in the form. */
+const fieldWithError = (values: FormValues): string => {
+  if (values.title.trim() === "") return "rdv-titre";
+  if (!toUtc(values.start)) return "rdv-debut";
+  if (!toUtc(values.end)) return "rdv-fin";
+  return Date.parse(toUtc(values.end)!) <= Date.parse(toUtc(values.start)!)
+    ? "rdv-fin"
+    : "rdv-invites";
+};
+
+/** Props that tie a required field to the error shown under the form. */
+const fieldProps = (
+  id: string,
+  errorField: string | null,
+  required = false,
+) => ({
+  "aria-required": required || undefined,
+  "aria-invalid": errorField === id || undefined,
+  "aria-describedby": errorField === id ? ERROR_ID : undefined,
 });
 
 /**
@@ -51,6 +81,7 @@ export const AppointmentEditor = ({
       : { ...v, participants: defaultParticipants.join("\n") };
   });
   const [error, setError] = useState<string | null>(null);
+  const [errorField, setErrorField] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const cancelled = appointment?.status === "cancelled";
 
@@ -61,6 +92,7 @@ export const AppointmentEditor = ({
   const run = async (action: () => Promise<Appointment>) => {
     setBusy(true);
     setError(null);
+    setErrorField(null);
     try {
       // Await first: `onSaved?.(await action())` skips the action itself
       // when no `onSaved` is given.
@@ -81,7 +113,10 @@ export const AppointmentEditor = ({
     event.preventDefault();
     const parsed = parseForm(values);
     if (!parsed.ok) {
+      const field = fieldWithError(values);
       setError(parsed.error);
+      setErrorField(field);
+      document.getElementById(field)?.focus();
       return;
     }
     void run(() =>
@@ -94,18 +129,23 @@ export const AppointmentEditor = ({
   return (
     <form onSubmit={submit} noValidate className="flex w-full flex-col gap-3.5">
       <div className="flex flex-col gap-1">
-        <Label htmlFor="rdv-titre">Titre</Label>
+        <Label htmlFor="rdv-titre" className={REQUIRED}>
+          Titre
+        </Label>
         <Input
           id="rdv-titre"
           value={values.title}
           onChange={set("title")}
           disabled={cancelled}
           required
+          {...fieldProps("rdv-titre", errorField, true)}
         />
       </div>
       <div className="grid grid-cols-[repeat(auto-fit,minmax(min(14rem,100%),1fr))] gap-3">
         <div className="flex flex-col gap-1">
-          <Label htmlFor="rdv-debut">Début</Label>
+          <Label htmlFor="rdv-debut" className={REQUIRED}>
+            Début
+          </Label>
           <Input
             id="rdv-debut"
             type="datetime-local"
@@ -113,10 +153,13 @@ export const AppointmentEditor = ({
             onChange={set("start")}
             disabled={cancelled}
             required
+            {...fieldProps("rdv-debut", errorField, true)}
           />
         </div>
         <div className="flex flex-col gap-1">
-          <Label htmlFor="rdv-fin">Fin</Label>
+          <Label htmlFor="rdv-fin" className={REQUIRED}>
+            Fin
+          </Label>
           <Input
             id="rdv-fin"
             type="datetime-local"
@@ -124,6 +167,7 @@ export const AppointmentEditor = ({
             onChange={set("end")}
             disabled={cancelled}
             required
+            {...fieldProps("rdv-fin", errorField, true)}
           />
         </div>
       </div>
@@ -144,7 +188,12 @@ export const AppointmentEditor = ({
           value={values.participants}
           onChange={set("participants")}
           disabled={cancelled}
-          aria-describedby="rdv-invites-aide"
+          {...fieldProps("rdv-invites", errorField)}
+          aria-describedby={
+            errorField === "rdv-invites"
+              ? `rdv-invites-aide ${ERROR_ID}`
+              : "rdv-invites-aide"
+          }
         />
         <p id="rdv-invites-aide" className="text-xs text-muted-foreground">
           Une adresse par ligne. Les invités du serveur reçoivent l’invitation
@@ -159,7 +208,7 @@ export const AppointmentEditor = ({
         </div>
       )}
       {error && (
-        <p role="alert" className="text-sm text-destructive">
+        <p id={ERROR_ID} role="alert" className="text-sm text-destructive">
           {error}
         </p>
       )}

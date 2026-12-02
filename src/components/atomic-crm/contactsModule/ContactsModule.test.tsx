@@ -168,6 +168,10 @@ describe("Contacts module", () => {
     });
     await expect.element(search).toBeVisible();
     const field = search.element().parentElement as HTMLElement;
+    // the control itself, not only the frame around it, is the touch target
+    expect(
+      search.element().getBoundingClientRect().height,
+    ).toBeGreaterThanOrEqual(44);
     expect(field.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
   });
 
