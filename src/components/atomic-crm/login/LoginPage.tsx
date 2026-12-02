@@ -84,7 +84,7 @@ export const LoginPage = (props: { redirectTo?: string }) => {
   const invalid = error ? true : undefined;
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4">
+    <div className="min-h-dvh flex items-center justify-center p-4 pt-[max(1rem,env(safe-area-inset-top))] pr-[max(1rem,env(safe-area-inset-right))] pb-[max(1rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))]">
       <form
         onSubmit={submit}
         className="w-full max-w-sm space-y-4"

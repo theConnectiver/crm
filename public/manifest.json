@@ -5,7 +5,8 @@
     {
       "src": "favicon.svg",
       "type": "image/svg+xml",
-      "sizes": "any"
+      "sizes": "any",
+      "purpose": "any"
     },
     {
       "src": "favicon.ico",
@@ -71,9 +72,11 @@
       "type": "image/png"
     }
   ],
+  "id": "./",
+  "scope": "./",
+  "lang": "fr",
   "start_url": ".",
   "display": "standalone",
-  "orientation": "portrait",
-  "theme_color": "#1e1b4b",
-  "background_color": "#1e1b4b"
+  "theme_color": "#fafafa",
+  "background_color": "#fafafa"
 }

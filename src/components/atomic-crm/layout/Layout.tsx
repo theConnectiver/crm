@@ -37,9 +37,9 @@ export const Layout = ({ children }: { children: ReactNode }) => {
       >
         {translate("crm.shell.skip_to_content")}
       </a>
-      <div className="min-h-screen md:flex">
+      <div className="min-h-dvh md:flex">
         <Sidebar />
-        <div className="flex min-w-0 flex-1 flex-col">
+        <div className="flex min-w-0 flex-1 flex-col max-md:pr-[env(safe-area-inset-right)] max-md:pl-[env(safe-area-inset-left)]">
           <TopBar />
           <main
             id="main-content"

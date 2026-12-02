@@ -539,7 +539,7 @@ export const GlobalSearchDialog = ({
           <DrawerContent
             // openDialog focuses the input, during the tap
             initialFocus={false}
-            className="h-dvh max-h-none data-[swipe-direction=down]:rounded-t-none pb-(--drawer-keyboard-inset)"
+            className="h-dvh max-h-none data-[swipe-direction=down]:rounded-t-none pb-[max(var(--drawer-keyboard-inset),env(safe-area-inset-bottom))]"
           >
             <DrawerTitle className="sr-only">
               {translate("crm.search.title")}

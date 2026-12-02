@@ -14,7 +14,7 @@ import {
  * @see {@link https://marmelab.com/shadcn-admin-kit/docs/ready/ Ready documentation}
  */
 export const Ready = () => (
-  <div className="flex flex-col h-screen">
+  <div className="flex flex-col h-dvh">
     <div
       className="flex-1 flex flex-col text-white text-center justify-center items-center"
       style={{
