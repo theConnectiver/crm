@@ -3,6 +3,7 @@ import fakeDataProvider from "ra-data-fakerest";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
+import { page } from "vitest/browser";
 
 import { i18nProvider } from "../providers/commons/i18nProvider";
 import { NAV_ITEMS } from "../layout/navModel";
@@ -160,5 +161,43 @@ describe("Home page", () => {
     const link = container.querySelector("a")!;
     expect(getComputedStyle(container).outlineWidth).toBe("2px");
     expect(getComputedStyle(link).outlineWidth).toBe("0px");
+  });
+
+  it("gives every link of the start page a 44 px touch target on a phone", async () => {
+    await page.viewport(390, 844);
+    const screen = await renderHome(
+      [
+        {
+          id: 1,
+          text: "Rappeler Alice",
+          due_date: dueSoon,
+          done_date: null,
+          contact_id: 1,
+          owner_id: 1,
+        },
+      ],
+      [
+        {
+          id: 1,
+          type: "company.created",
+          date: dueSoon,
+          sales_id: 2,
+          company: { id: 7, name: "Boulangerie Martin" },
+        },
+      ],
+    );
+
+    await expect
+      .element(screen.getByRole("link", { name: "Boulangerie Martin" }))
+      .toBeVisible();
+    const links = Array.from(
+      document.querySelectorAll<HTMLElement>("a"),
+    ).filter((link) => link.getClientRects().length > 0);
+    const small = links
+      .filter((link) => link.getBoundingClientRect().height < 44)
+      .map((link) => link.textContent);
+    expect(links.length).toBeGreaterThan(8);
+    expect(small).toEqual([]);
+    await page.viewport(1440, 900);
   });
 });

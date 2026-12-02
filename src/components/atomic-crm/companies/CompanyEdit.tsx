@@ -1,6 +1,7 @@
 import { EditBase, Form, useRecordContext, useTranslate } from "ra-core";
 
 import type { Company } from "../types";
+import { CompanyActions } from "./CompanyActions";
 import { CompanyFormToolbar } from "./CompanyFormToolbar";
 import { CompanyInputs } from "./CompanyInputs";
 import { withHttps } from "./withHttps";
@@ -9,9 +10,12 @@ const EditTitle = () => {
   const translate = useTranslate();
   const record = useRecordContext<Company>();
   return (
-    <h1 className="text-[22px] font-semibold">
-      {record?.name ?? translate("resources.companies.action.edit")}
-    </h1>
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <h1 className="min-w-0 break-words text-[22px] font-semibold">
+        {record?.name ?? translate("resources.companies.action.edit")}
+      </h1>
+      <CompanyActions withEdit={false} />
+    </div>
   );
 };
 

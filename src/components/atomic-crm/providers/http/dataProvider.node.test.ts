@@ -336,3 +336,25 @@ describe("HTTP data provider attachments", () => {
     ).rejects.toMatchObject({ status: 413 });
   });
 });
+
+describe("HTTP data provider note author", () => {
+  it("returns the author e-mail of a note created without owner_id", async () => {
+    const contactId = server.seedContact();
+    const { data: created } = await provider.create("contact_notes", {
+      data: { contact_id: contactId, text: "who wrote this" },
+    });
+
+    const { data: listed } = await provider.getList("contact_notes", {
+      filter: { contact_id: contactId },
+      pagination: { page: 1, perPage: 10 },
+      sort: { field: "id", order: "ASC" },
+    });
+    const { data: one } = await provider.getOne("contact_notes", {
+      id: created.id,
+    });
+
+    expect(listed[0].owner_email).toEqual(expect.stringContaining("@"));
+    expect(one.owner_email).toBe(listed[0].owner_email);
+    expect(one.owner_id).toBe(listed[0].owner_id);
+  });
+});

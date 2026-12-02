@@ -49,7 +49,7 @@ export const Sidebar = () => {
     >
       <Link
         to="/"
-        className="flex shrink-0 items-center gap-3 px-4 py-4 text-foreground no-underline max-[759px]:px-0 max-[759px]:py-2"
+        className="flex shrink-0 items-center gap-3 px-4 py-4 text-foreground no-underline max-[759px]:min-h-11 max-[759px]:min-w-11 max-[759px]:px-0 max-[759px]:py-1"
       >
         <span
           aria-hidden="true"

@@ -2,7 +2,6 @@ import { Pencil } from "lucide-react";
 import {
   useGetRecordRepresentation,
   RecordRepresentation,
-  useGetIdentity,
   useGetOne,
   useTranslate,
 } from "ra-core";
@@ -20,7 +19,7 @@ import { Status } from "../misc/Status";
 import type { ContactNote } from "../types";
 import { NoteAttachments } from "./NoteAttachments";
 import { NoteEditSheet } from "./NoteEditSheet";
-import { useOwnerName } from "../ownership/useOwnerName";
+import { useNoteAuthor } from "./useNoteAuthor";
 
 export const NoteShowPage = () => {
   const translate = useTranslate();
@@ -34,11 +33,7 @@ export const NoteShowPage = () => {
   const { data: note, isPending } = useGetOne<ContactNote>("contact_notes", {
     id: noteId!,
   });
-  const { identity } = useGetIdentity();
-  const isCurrentUser = note?.sales_id === identity?.id;
-  const salesName = useOwnerName(note?.sales_id, {
-    enabled: note && !isCurrentUser,
-  });
+  const { isCurrentUser, isResolving, name: salesName } = useNoteAuthor(note);
 
   if (isPending || !note) return null;
 
@@ -93,7 +88,10 @@ export const NoteShowPage = () => {
         <div className="mb-4">
           <div className="flex items-center space-x-2 w-full text-sm text-muted-foreground">
             <span>
-              {isCurrentUser ? translate("resources.notes.me") : salesName}{" "}
+              {!isResolving &&
+                (isCurrentUser
+                  ? translate("resources.notes.me")
+                  : salesName)}{" "}
             </span>
             {note.status && <Status status={note.status} />}
             <div className="flex-1" />

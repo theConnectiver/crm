@@ -11,6 +11,7 @@ import { useIsMobile } from "@/hooks/use-mobile";
 
 import { useConfigurationContext } from "../root/ConfigurationContext";
 import { useTranslate } from "ra-core";
+import { useStatusLabel } from "../misc/useStatusLabel";
 
 const NONE_VALUE = "__none__";
 
@@ -29,6 +30,7 @@ export const StatusSelector = ({
 }: StatusSelectorProps) => {
   const { noteStatuses } = useConfigurationContext();
   const translate = useTranslate();
+  const statusLabel = useStatusLabel();
   const isMobile = useIsMobile();
   const noneLabel = translate("resources.contacts.background.status_none", {
     _: "None",
@@ -53,7 +55,7 @@ export const StatusSelector = ({
                   className="inline-block w-2.5 h-2.5 rounded-full shrink-0"
                   style={{ backgroundColor: selectedOption.color }}
                 />
-                {selectedOption.label}
+                {statusLabel(selectedOption)}
               </>
             ) : (
               noneLabel
@@ -73,7 +75,7 @@ export const StatusSelector = ({
           <option value="">{noneLabel}</option>
           {noteStatuses.map((opt) => (
             <option key={opt.value} value={opt.value}>
-              {opt.label}
+              {statusLabel(opt)}
             </option>
           ))}
         </select>
@@ -94,7 +96,12 @@ export const StatusSelector = ({
     { value: NONE_VALUE, label: noneLabel },
     ...noteStatuses.map((statusOption) => ({
       value: statusOption.value,
-      label: <StatusOption {...statusOption} />,
+      label: (
+        <StatusOption
+          color={statusOption.color}
+          label={statusLabel(statusOption)}
+        />
+      ),
     })),
   ];
 

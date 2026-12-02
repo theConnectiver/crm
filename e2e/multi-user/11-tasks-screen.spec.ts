@@ -257,6 +257,11 @@ test.describe("on a phone, 390 px", () => {
     expect(layout.overflow).toBeLessThanOrEqual(0);
     expect(layout.small).toEqual([]);
 
+    // D24: due dates follow the application locale, 24-hour clock, no seconds.
+    const main = page.locator("#main-content");
+    await expect(main).toContainText(/\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}(?!:)/);
+    expect(await main.innerText()).not.toMatch(/\bAM\b|\bPM\b|\d:\d{2}:\d{2}/);
+
     await page
       .locator("#main-content div")
       .filter({ has: page.getByText(text, { exact: true }) })
@@ -271,6 +276,14 @@ test.describe("on a phone, 390 px", () => {
           (await tasksOf()).find((t) => t.id === created.id)?.done_date,
       )
       .toBeTruthy();
+
+    // D25: the ticked task moves to its own section, never under "En retard".
+    await expect(
+      page.getByText("Terminées à l'instant", { exact: true }),
+    ).toBeVisible();
+    await expect(page.getByText("En retard", { exact: true })).toHaveCount(0);
+    const done = await layoutProblems(page);
+    expect(done.small).toEqual([]);
 
     expect(problems).toEqual(clean);
     await ctx.close();

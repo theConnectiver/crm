@@ -2,6 +2,7 @@
 export default {
   crm: {
     contacts_module: {
+      title: "Address book",
       views: "List view",
       tab_contacts: "Contacts",
       tab_senders: "Senders without a card",
