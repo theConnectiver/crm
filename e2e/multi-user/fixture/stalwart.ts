@@ -81,6 +81,59 @@ const rootMailbox = () => ({
   blobs: { "root-blob1": { type: "text/plain", body: "secret of root" } },
 });
 
+const contactMailbox = () => ({
+  address: "contact@example.test",
+  identities: [
+    {
+      id: "contact-id1",
+      name: "Contact",
+      email: "contact@example.test",
+      textSignature: "",
+      htmlSignature: "",
+    },
+  ],
+  mailboxes: [
+    {
+      id: "contact-inbox",
+      name: "Inbox",
+      parentId: null,
+      role: "inbox",
+      sortOrder: 1,
+      totalEmails: 1,
+      unreadEmails: 1,
+      isSubscribed: true,
+    },
+    {
+      id: "contact-drafts",
+      name: "Drafts",
+      parentId: null,
+      role: "drafts",
+      sortOrder: 6,
+      isSubscribed: true,
+    },
+    {
+      id: "contact-sent",
+      name: "Sent",
+      parentId: null,
+      role: "sent",
+      sortOrder: 7,
+      isSubscribed: true,
+    },
+  ],
+  emails: [
+    {
+      id: "contact-m1",
+      mailboxIds: { "contact-inbox": true },
+      keywords: {},
+      subject: "Quote request from a prospect",
+      receivedAt: "2026-11-30T10:00:00Z",
+      preview: "Only the contact box",
+      blobId: "contact-blob1",
+    },
+  ],
+  blobs: { "contact-blob1": { type: "text/plain", body: "contact box" } },
+});
+
 function readBody(req: http.IncomingMessage): Promise<Buffer> {
   return new Promise((resolve) => {
     const chunks: Buffer[] = [];
@@ -138,6 +191,15 @@ export async function startStalwartFixture(options: FixtureOptions) {
         : {}),
     });
   }
+  // A shared mailbox that exists in Stalwart only: no CRM `users` row, no
+  // sign-in. The super-admin still opens it from the mailbox picker.
+  admin.seed("x:Account", {
+    ...structuredClone(accountFixture),
+    id: "acc-contact",
+    name: "contact",
+    description: "contact",
+    emailAddress: "contact@example.test",
+  });
   // A group (an address whose members are accounts) and a mailing list.
   admin.seed("x:Account", {
     ...structuredClone(accountFixture),
@@ -171,6 +233,7 @@ export async function startStalwartFixture(options: FixtureOptions) {
     sortOrder: 6,
     isSubscribed: true,
   });
+  mailAccounts["acc-contact"] = contactMailbox();
   const mail = await startFakeMailServer({ key, accounts: mailAccounts });
   const calendar = await startFakeCalendarServer({
     key,

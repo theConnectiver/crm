@@ -6,7 +6,12 @@ import {
   type Page,
   type Response,
 } from "@playwright/test";
-import { baseUrl, freshAddress, sessionCookies } from "./support.ts";
+import {
+  baseUrl,
+  fixtureUrl,
+  freshAddress,
+  sessionCookies,
+} from "./support.ts";
 
 // The Courrier screen (L22 mail), signed in as the super-admin: the mailbox
 // opened is the one of the signed-in user, not the first account the server
@@ -187,6 +192,77 @@ for (const width of [390, 360]) {
     const layout = await layoutProblems(page);
     expect(layout.overflow).toBeLessThanOrEqual(0);
     expect(layout.small).toEqual([]);
+    await ctx.close();
+  });
+}
+
+// MAIL-AllBoxes: the super-admin sees every Stalwart mailbox, including one the
+// CRM has no user for (contact@), and works in the one picked.
+for (const viewport of viewports) {
+  test(`the super-admin picks a Stalwart-only mailbox, reads it and sends from its address at ${viewport.width} px`, async ({
+    browser,
+  }) => {
+    const ctx = await sessionContext(browser, viewport);
+    const page = await ctx.newPage();
+    const problems = watchLoad(page);
+    await page.goto("/#/mail");
+    const picker = page.getByRole("combobox", { name: "Boîte aux lettres" });
+    await expect(picker).toContainText("root@example.test");
+    await page.waitForLoadState("networkidle");
+    // UA 4 on load: nothing is reported before the picker is touched.
+    expect(problems).toEqual(clean);
+
+    await picker.click();
+    const addresses = await page
+      .getByRole("option")
+      .filter({ hasText: /@(example\.test|cosmohpi\.com)$/ })
+      .allTextContents();
+    await page.getByRole("option", { name: "contact@example.test" }).click();
+
+    expect(addresses).toEqual([
+      "a@example.test",
+      "alice@cosmohpi.com",
+      "b@example.test",
+      "contact@example.test",
+      "root@example.test",
+    ]);
+    await expect(picker).toContainText("contact@example.test");
+    await expect(
+      page.getByRole("button", { name: /Quote request from a prospect/ }),
+    ).toBeVisible();
+    await expect(page.getByText("Private to root")).toHaveCount(0);
+
+    await page.getByRole("button", { name: "Nouveau message" }).click();
+    // One identity: the sender shows as text, and it is the box's own address.
+    await expect(
+      page.getByText("Contact <contact@example.test>"),
+    ).toBeVisible();
+    await page.getByRole("combobox", { name: "À" }).fill("bob@example.org");
+    await page.keyboard.press("Enter");
+    await page.getByRole("textbox", { name: "Objet" }).fill("From the box");
+    await page.getByRole("textbox", { name: "Message" }).click();
+    await page.keyboard.type("Hello");
+    await page.getByRole("button", { name: "Envoyer", exact: true }).click();
+    await expect(page.getByText("Message envoyé.")).toBeVisible();
+    await page.waitForLoadState("networkidle");
+
+    const state = await (await fetch(`${fixtureUrl}/__fixture/state`)).json();
+    expect(state.lastSubmission).toContain("contact@example.test");
+    // Opening the picker makes the select library add a <style> element that
+    // the CSP refuses (blocked, no visible effect; reported in the PR). That
+    // one violation is the only one tolerated here; nothing else may appear.
+    expect({
+      ...problems,
+      consoleErrors: problems.consoleErrors.filter(
+        (m) => !/Applying inline style violates/.test(m),
+      ),
+      cspViolations: problems.cspViolations.filter((b) => b !== "inline"),
+    }).toEqual(clean);
+    expect(problems.consoleErrors.length).toBeLessThanOrEqual(1);
+    expect(problems.cspViolations.length).toBeLessThanOrEqual(1);
+    const layout = await layoutProblems(page);
+    expect(layout.overflow).toBeLessThanOrEqual(0);
+    if (viewport.width < 760) expect(layout.small).toEqual([]);
     await ctx.close();
   });
 }
