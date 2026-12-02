@@ -34,8 +34,7 @@ function freePort(): Promise<number> {
 }
 
 const SERVER_PORT = Number(process.env.E2E_SERVER_PORT) || (await freePort());
-const FIXTURE_PORT =
-  Number(process.env.E2E_FIXTURE_PORT) || (await freePort());
+const FIXTURE_PORT = Number(process.env.E2E_FIXTURE_PORT) || (await freePort());
 const serviceToken = process.env.E2E_SERVICE_TOKEN || DEFAULT_SERVICE_TOKEN;
 const key = process.env.E2E_ADMIN_KEY || DEFAULT_ADMIN_KEY;
 const password = process.env.E2E_PASSWORD || DEFAULT_PASSWORD;
