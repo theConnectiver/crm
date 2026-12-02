@@ -439,12 +439,15 @@ for (const width of [390, 360]) {
       await page.goto("/#/calendar");
       const day = page.getByRole("button", { name: /^Ouvrir / }).first();
       const label = (await day.getAttribute("aria-label")) ?? "";
-      const date = /(\d{1,2} \S+ \d{4})/.exec(label)![1]!;
+      // The label is "Ouvrir <full date>", e.g. "Ouvrir jeudi 10 décembre 2026";
+      // the full date (weekday included) is the whole heading, matched exactly
+      // so "1 décembre 2026" cannot match "11 décembre 2026".
+      const fullDate = label.replace(/^Ouvrir /, "");
       await day.tap();
       // The period title is the aria-live level-2 heading; the level-1 heading
       // is the sr-only "Agenda" landmark label and carries no date.
       await expect(
-        page.getByRole("heading", { level: 2, name: date }),
+        page.getByRole("heading", { level: 2, name: fullDate, exact: true }),
       ).toBeVisible();
       await noSideScroll(page);
     });
