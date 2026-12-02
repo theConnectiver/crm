@@ -58,6 +58,7 @@ const DealLayout = () => {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-[22px] font-semibold">
           {translate("crm.deals.title")}
+          <span className="sr-only">, </span>
           <span className="ml-2 text-sm font-normal text-muted-foreground">
             {total}
           </span>
@@ -68,6 +69,9 @@ const DealLayout = () => {
         </div>
       </div>
       <DealListFilter />
+      <p role="status" className="sr-only">
+        {translate("crm.deals.results", { smart_count: total ?? 0 })}
+      </p>
       {data?.length ? (
         <DealListContent />
       ) : (

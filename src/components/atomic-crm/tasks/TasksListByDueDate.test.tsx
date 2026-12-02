@@ -55,4 +55,16 @@ describe("TasksListByDueDate", () => {
       .element(screen.getByText("resources.tasks.filters.recently_done"))
       .not.toBeInTheDocument();
   });
+
+  it("gives the done checkbox of a task an accessible name made of the task text", async () => {
+    const screen = await renderList([task(3, 1)]);
+
+    await expect
+      .element(
+        screen.getByRole("checkbox", {
+          name: "resources.tasks.actions.mark_done",
+        }),
+      )
+      .toBeInTheDocument();
+  });
 });

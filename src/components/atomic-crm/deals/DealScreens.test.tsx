@@ -183,6 +183,100 @@ describe("Deals board", () => {
       .not.toBeInTheDocument();
   });
 
+  it("announces a keyboard move in French with the deal and stage names, never raw identifiers", async () => {
+    stubPipeline([
+      { key: "lead", label: "Piste" },
+      { key: "signed", label: "Signée" },
+    ]);
+    const screen = await render(board({ french: true }));
+    const alpha = screen
+      .getByRole("region", { name: "Piste" })
+      .getByText("Alpha");
+    await expect.element(alpha).toBeVisible();
+    const liveText = () =>
+      [...document.querySelectorAll('[id^="rfd-announcement"], [aria-live]')]
+        .map((el) => el.textContent)
+        .join(" ");
+
+    (alpha.element().closest("[data-rfd-draggable-id]") as HTMLElement).focus();
+    await userEvent.keyboard(" ");
+    await expect.poll(liveText).toContain("Affaire Alpha saisie");
+    await userEvent.keyboard("{ArrowRight}");
+    await expect
+      .poll(liveText)
+      .toContain("Affaire Alpha : étape Signée, position 1.");
+    await userEvent.keyboard(" ");
+    await expect
+      .poll(liveText)
+      .toContain("Affaire Alpha déplacée vers l'étape Signée, position 1.");
+    expect(liveText()).not.toMatch(/You have|list lead|list signed/);
+  });
+
+  it("names each column heading with a separator before the count, and announces the result count", async () => {
+    stubPipeline([
+      { key: "lead", label: "Piste" },
+      { key: "signed", label: "Signée" },
+    ]);
+    const screen = await render(board({ french: true }));
+
+    await expect
+      .element(
+        screen.getByRole("heading", { name: /^Piste\s*,\s*1$/, level: 2 }),
+      )
+      .toBeVisible();
+    await expect
+      .element(
+        screen.getByRole("heading", { name: /^Affaires\s*,\s*2$/, level: 1 }),
+      )
+      .toBeVisible();
+    await expect
+      .element(screen.getByRole("status").first())
+      .toHaveTextContent("2 affaires");
+  });
+
+  it("wraps long deal names, companies and stage names instead of cutting them", async () => {
+    stubPipeline([{ key: "lead", label: "Proposition envoyée au client" }]);
+    await page.viewport(768, 900);
+    const longName = "Contrat de maintenance annuelle des serveurs";
+    const screen = await render(
+      board({
+        french: true,
+        data: {
+          companies: [
+            buildCompany({
+              id: 1,
+              name: "Entreprise au nom particulièrement long",
+            }),
+          ],
+          deals: [buildDeal({ id: 1, name: longName, stage: "lead" })],
+        },
+      }),
+    );
+    await expect.element(screen.getByText(longName)).toBeVisible();
+
+    const clipped = [
+      screen.getByText(longName).element(),
+      screen.getByText("Proposition envoyée au client").element(),
+    ].filter((el) => el.scrollWidth > el.clientWidth + 1);
+    expect(clipped).toEqual([]);
+    for (const el of [
+      screen.getByText(longName).element(),
+      screen.getByText("Proposition envoyée au client").element(),
+    ]) {
+      expect(getComputedStyle(el).textOverflow).not.toBe("ellipsis");
+    }
+    await page.viewport(1440, 900);
+  });
+
+  it("titles the create dialog Nouvelle affaire", async () => {
+    stubPipeline([]);
+    const screen = await render(createForm({}, true));
+
+    await expect
+      .element(screen.getByRole("heading", { name: "Nouvelle affaire" }))
+      .toBeVisible();
+  });
+
   it("moves a deal to another stage from the select of its row, as on a phone", async () => {
     stubPipeline([
       { key: "lead", label: "Piste" },
@@ -285,9 +379,13 @@ describe("Deals board", () => {
       // A chevron, as on the Company field, and a touch sized control (the
       // dialog opens at 95% scale, hence the tolerance).
       expect(surface.querySelector("svg")).not.toBeNull();
-      expect(
-        surface.querySelector("button")!.getBoundingClientRect().height,
-      ).toBeGreaterThanOrEqual(43.5);
+      // Polled: the dialog scales up from 95% while it opens, so the first
+      // measure can be a few tenths of a pixel short on a loaded machine.
+      await expect
+        .poll(
+          () => surface.querySelector("button")!.getBoundingClientRect().height,
+        )
+        .toBeGreaterThanOrEqual(43.5);
     }
     await page.viewport(1440, 900);
   });

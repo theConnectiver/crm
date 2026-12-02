@@ -1,4 +1,10 @@
-import { DragDropContext, type OnDragEndResponder } from "@hello-pangea/dnd";
+import {
+  DragDropContext,
+  type DragStart,
+  type DragUpdate,
+  type DropResult,
+  type ResponderProvided,
+} from "@hello-pangea/dnd";
 import isEqual from "lodash/isEqual";
 import {
   useDataProvider,
@@ -82,8 +88,53 @@ export const DealListContent = () => {
       });
   };
 
-  const onDragEnd: OnDragEndResponder = ({ destination, source }) => {
-    if (destination) move(source, destination);
+  // Screen reader announcements of the drag, in French, with the deal and stage
+  // names instead of the library's English text and raw identifiers.
+  const announceFor = (
+    key: string,
+    source: { droppableId: string; index: number },
+    destination: { droppableId: string; index: number } | null | undefined,
+    provided: ResponderProvided,
+  ) => {
+    const deal = dealsByStage[source.droppableId]?.[source.index];
+    const target = destination ?? source;
+    const stage = dealStages.find((s) => s.value === target.droppableId);
+    if (!deal) return;
+    provided.announce(
+      translate(key, {
+        name: deal.name,
+        stage: stage?.label ?? target.droppableId,
+        position: target.index + 1,
+      }),
+    );
+  };
+
+  const onDragStart = ({ source }: DragStart, provided: ResponderProvided) =>
+    announceFor("crm.deals.announce.start", source, source, provided);
+
+  const onDragUpdate = (
+    { source, destination }: DragUpdate,
+    provided: ResponderProvided,
+  ) =>
+    announceFor(
+      destination
+        ? "crm.deals.announce.update"
+        : "crm.deals.announce.update_none",
+      source,
+      destination,
+      provided,
+    );
+
+  const onDragEnd = (
+    { destination, source, reason }: DropResult,
+    provided: ResponderProvided,
+  ) => {
+    if (reason === "CANCEL" || !destination) {
+      announceFor("crm.deals.announce.cancel", source, source, provided);
+      return;
+    }
+    announceFor("crm.deals.announce.drop", source, destination, provided);
+    move(source, destination);
   };
 
   // The finger-friendly way to move a deal: the stage select of its row. The
@@ -104,6 +155,8 @@ export const DealListContent = () => {
 
   return (
     <DragDropContext
+      onDragStart={onDragStart}
+      onDragUpdate={onDragUpdate}
       onDragEnd={onDragEnd}
       nonce={cspNonce()}
       dragHandleUsageInstructions={translate("crm.deals.drag_instructions")}
