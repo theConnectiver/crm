@@ -7,9 +7,6 @@ import type {
 import { CustomRoutes, localStorageStore, Resource } from "ra-core";
 import { useEffect, useMemo } from "react";
 import { Route } from "react-router";
-import { QueryClient } from "@tanstack/react-query";
-import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
-import { createAsyncStoragePersister } from "@tanstack/query-async-storage-persister";
 import { Admin } from "@/components/admin/admin";
 
 import { AdministrationPage } from "../admin";
@@ -57,6 +54,8 @@ import {
 } from "./defaultConfiguration";
 import { i18nProvider as defaulti18nProvider } from "../providers/commons/i18nProvider";
 import { StartPage } from "../login/StartPage.tsx";
+import { PersistedQueryProvider } from "./PersistedQueryProvider";
+import { createPersistedQueryClient } from "./createPersistedQueryClient";
 import { useIsMobile } from "@/hooks/use-mobile.ts";
 import { NoteShowPage } from "../notes/NoteShowPage.tsx";
 
@@ -210,19 +209,6 @@ export const CRM = ({
   );
 };
 
-const createPersistedQueryClient = () =>
-  new QueryClient({
-    defaultOptions: {
-      queries: {
-        gcTime: 1000 * 60 * 60 * 24, // 24 hours
-        networkMode: "offlineFirst",
-      },
-      mutations: {
-        networkMode: "offlineFirst",
-      },
-    },
-  });
-
 /**
  * One route set for every screen width. Only the shell adapts (the sidebar
  * becomes a row below 760 px), so no address answers "Page manquante" on a phone
@@ -281,22 +267,6 @@ const ResponsiveAdmin = (
 
   if (!persisted) return admin;
   return (
-    <PersistQueryClientProvider
-      client={persisted}
-      persistOptions={{
-        persister: createAsyncStoragePersister({ storage: localStorage }),
-        dehydrateOptions: {
-          // Picks the queries saved to localStorage for offline use: successful
-          // ones (react-query's default rule, inlined because the persister
-          // types its own copy of query-core), except those flagged with
-          // `meta: { persist: false }`, like the global search, which caches one
-          // query per typed term.
-          shouldDehydrateQuery: (query) =>
-            query.state.status === "success" && query.meta?.persist !== false,
-        },
-      }}
-    >
-      {admin}
-    </PersistQueryClientProvider>
+    <PersistedQueryProvider client={persisted}>{admin}</PersistedQueryProvider>
   );
 };
