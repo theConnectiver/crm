@@ -81,7 +81,10 @@ test("/settings loads with no 4xx answer and no configuration request", async ()
   await expect(
     page.getByRole("heading", { name: "Réglages", level: 1 }),
   ).toBeVisible();
-  await expect(page.getByText(A.email).first()).toBeVisible();
+  // The profile shows the address; the account menu repeats it, so look in the panel.
+  await expect(
+    page.getByRole("tabpanel", { name: "Profil" }).getByText(A.email),
+  ).toBeVisible();
   expect(failures).toEqual([]);
   // No console error, uncaught error or CSP violation on load. (A 4xx would
   // also log a console error: the lists must both be empty.)

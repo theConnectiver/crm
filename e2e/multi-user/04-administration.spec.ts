@@ -6,7 +6,7 @@ import {
   freshAddress,
   refreshSessions,
 } from "./support.ts";
-import { signInThroughPage } from "./ui.ts";
+import { mainNav, signInThroughPage } from "./ui.ts";
 
 // Administration is the super-admin's alone: the page is hidden from the users
 // and every /api/admin route answers 403 before Stalwart is asked.
@@ -103,7 +103,7 @@ test("an API token cannot reach Administration or the session routes", async () 
 
 // The page signs people in again (one session per user): store fresh cookies after.
 test.afterAll(async () => {
-  await refreshSessions();
+  await refreshSessions(["root", "a"]);
 });
 
 test("the super-admin sees the Administration entry and page", async ({
@@ -130,7 +130,7 @@ test("a user has no Administration entry and is sent back from its address", asy
   await context.setExtraHTTPHeaders({ "x-forwarded-for": freshAddress() });
   await signInThroughPage(page, account("a"));
   await expect(
-    page.getByRole("link", { name: "Courrier", exact: true }),
+    mainNav(page).getByRole("link", { name: "Courrier", exact: true }),
   ).toBeVisible();
   await expect(
     page.getByRole("link", { name: "Domaines et comptes", exact: true }),

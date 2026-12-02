@@ -1,8 +1,13 @@
 import { spawn, type ChildProcess } from "node:child_process";
+import { createServer } from "node:net";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { DEFAULT_ADMIN_KEY, DEFAULT_PASSWORD } from "./fixture/accounts.ts";
+import {
+  DEFAULT_ADMIN_KEY,
+  DEFAULT_PASSWORD,
+  DEFAULT_SERVICE_TOKEN,
+} from "./fixture/accounts.ts";
 import { startStalwartFixture } from "./fixture/stalwart.ts";
 
 // Local run without Docker: the Stalwart fixture and the server (server/, with
@@ -12,11 +17,26 @@ import { startStalwartFixture } from "./fixture/stalwart.ts";
 //   node e2e/multi-user/local-stack.ts [playwright args...]
 //
 // Docker is the real proof (CI builds the image and runs the same suite); this
-// is the quick loop while writing specs. Set E2E_BASE_URL / E2E_FIXTURE_URL
-// only if the default ports (3000, 8081) are taken.
+// is the quick loop while writing specs. Ports are free ones picked at each run
+// (E2E_SERVER_PORT / E2E_FIXTURE_PORT force them) and the session cookies go to
+// a file inside the run's own data directory, so two runs never collide.
 
-const SERVER_PORT = 3000;
-const FIXTURE_PORT = 8081;
+/** A free loopback port (the OS picks it; closed again right away). */
+function freePort(): Promise<number> {
+  return new Promise((resolve, reject) => {
+    const probe = createServer();
+    probe.once("error", reject);
+    probe.listen(0, "127.0.0.1", () => {
+      const { port } = probe.address() as { port: number };
+      probe.close(() => resolve(port));
+    });
+  });
+}
+
+const SERVER_PORT = Number(process.env.E2E_SERVER_PORT) || (await freePort());
+const FIXTURE_PORT =
+  Number(process.env.E2E_FIXTURE_PORT) || (await freePort());
+const serviceToken = process.env.E2E_SERVICE_TOKEN || DEFAULT_SERVICE_TOKEN;
 const key = process.env.E2E_ADMIN_KEY || DEFAULT_ADMIN_KEY;
 const password = process.env.E2E_PASSWORD || DEFAULT_PASSWORD;
 
@@ -25,6 +45,7 @@ const fixture = await startStalwartFixture({
   port: FIXTURE_PORT,
   key,
   password,
+  serviceToken,
 });
 const stalwartHost = `127.0.0.1:${FIXTURE_PORT}`;
 // The name the server is told to use for Stalwart. Set E2E_CRM_STALWART_HOST=localhost
@@ -37,7 +58,9 @@ const server: ChildProcess = spawn("node", ["src/index.ts"], {
   stdio: ["ignore", "inherit", "inherit"],
   env: {
     PATH: process.env.PATH,
-    NODE_ENV: "production",
+    // "test" only lifts the https-only rule on STALWART_URL (the fixture speaks
+    // plain http on loopback) and the startup canary; nothing else reads it.
+    NODE_ENV: "test",
     HOST: "127.0.0.1",
     PORT: String(SERVER_PORT),
     DATABASE_PATH: join(dataDir, "crm.db"),
@@ -48,7 +71,8 @@ const server: ChildProcess = spawn("node", ["src/index.ts"], {
     SESSION_SECRET: "local-e2e-session-secret-0123456789abcdef",
     SUPER_ADMIN_EMAIL: "root@example.test",
     SUPER_ADMIN_ACCOUNT_ID: "acc-root",
-    STALWART_URL: "https://stalwart-fixture",
+    STALWART_URL: `http://${crmHost}:${FIXTURE_PORT}`,
+    STALWART_SERVICE_TOKEN: serviceToken,
     STALWART_INTERNAL_URL: `http://${crmHost}:${FIXTURE_PORT}`,
     STALWART_ADMIN_KEY: key,
     EGRESS_ALLOWED_HOSTS: crmHost,
@@ -89,6 +113,7 @@ try {
         E2E_FIXTURE_URL: `http://127.0.0.1:${FIXTURE_PORT}`,
         E2E_EXPECTED_STALWART_HOST: stalwartHost,
         E2E_PASSWORD: password,
+        E2E_SESSION_FILE: join(dataDir, "sessions.json"),
         // Lets a spec seed rows the Stalwart fixture cannot provide (contacts).
         E2E_DATABASE_PATH: join(dataDir, "crm.db"),
       },

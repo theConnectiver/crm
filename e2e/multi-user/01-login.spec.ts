@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { ACCOUNTS } from "./fixture/accounts.ts";
 import { account, freshAddress, password, refreshSessions } from "./support.ts";
-import { signInThroughPage } from "./ui.ts";
+import { mainNav, signInThroughPage } from "./ui.ts";
 
 // Login through the page, as a person does it. One sign-in per user at a time:
 // this file replaces the sessions of the three accounts, so it ends by storing
@@ -24,13 +24,13 @@ for (const who of ACCOUNTS) {
 
     // The app is shown: the login form is gone and the main navigation is there.
     await expect(
-      page.getByRole("link", { name: "Courrier", exact: true }),
+      mainNav(page).getByRole("link", { name: "Courrier", exact: true }),
     ).toBeVisible();
     await expect(page.getByLabel("Adresse e-mail")).toBeHidden();
 
     await page.reload();
     await expect(
-      page.getByRole("link", { name: "Courrier", exact: true }),
+      mainNav(page).getByRole("link", { name: "Courrier", exact: true }),
     ).toBeVisible();
 
     const session = await page.request.get("/auth/session");

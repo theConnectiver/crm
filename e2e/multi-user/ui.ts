@@ -16,3 +16,10 @@ export async function signInThroughPage(
   await page.getByLabel("Mot de passe").fill(secret);
   await page.getByRole("button", { name: "Se connecter" }).click();
 }
+
+/**
+ * The main navigation. Several screens repeat a link name elsewhere (the start
+ * page shortcuts also say "Courrier"), so a navigation entry is looked up here.
+ */
+export const mainNav = (page: Page) =>
+  page.getByRole("navigation", { name: "Navigation principale" });

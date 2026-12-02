@@ -177,7 +177,10 @@ for (const size of widths) {
     page.on("response", onResponse);
     try {
       await page.setViewportSize(size);
+      // The previous test may have left the page on this very address: a
+      // same-address goto only changes the hash, so reload to read the new row.
       await page.goto("/#/companies");
+      await page.reload();
       await expect(
         page.getByRole("link", { name: longName }).first(),
       ).toBeVisible();

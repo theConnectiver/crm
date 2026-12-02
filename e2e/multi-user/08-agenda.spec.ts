@@ -17,12 +17,10 @@ const people = actors();
 const A = account("a");
 const B = account("b");
 
-// Page sign-ins replace sessions: start from fresh ones whatever ran before.
-test.beforeAll(async () => {
-  await refreshSessions();
-});
+// Page sign-ins replace sessions: B is signed in through the page, so its
+// stored session is renewed when the file is done (the others are untouched).
 test.afterAll(async () => {
-  await refreshSessions();
+  await refreshSessions(["b"]);
 });
 test.beforeEach(async ({ context }) => {
   await context.setExtraHTTPHeaders({ "x-forwarded-for": freshAddress() });
