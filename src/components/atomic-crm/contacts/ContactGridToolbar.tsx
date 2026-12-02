@@ -1,9 +1,9 @@
 import { useListContext, useNotify, useTranslate } from "ra-core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowDown, ArrowUp, Columns3, Bookmark, Trash2 } from "lucide-react";
 import { useId, useState, type FormEvent, type ReactNode } from "react";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { Button } from "@/components/ui/button";
+import { IconAction } from "../misc/IconAction";
+import type { ActionKey } from "../misc/actionIcons";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Sheet,
@@ -32,19 +32,14 @@ import {
 import { useContactViewsApi } from "./contactViewsApi";
 import { useGridColumnKeys } from "./useGridColumns";
 
-const itemButton =
-  "inline-flex size-11 items-center justify-center rounded-md hover:bg-muted md:size-9";
-
-const triggerClass = "min-h-11 md:min-h-9";
-
 /** A toolbar button opening a popover on a computer and a bottom sheet on a phone. */
 const ToolbarPanel = ({
-  icon,
+  action,
   label,
   title,
   children,
 }: {
-  icon: ReactNode;
+  action: ActionKey;
   label: string;
   title: string;
   /** Receives `closeOnPhone`: closes the sheet on a phone, does nothing in the popover. */
@@ -56,12 +51,7 @@ const ToolbarPanel = ({
   if (isMobile) {
     return (
       <Sheet open={open} onOpenChange={setOpen}>
-        <SheetTrigger
-          render={<Button variant="ghost" className={triggerClass} />}
-        >
-          {icon}
-          {label}
-        </SheetTrigger>
+        <SheetTrigger render={<IconAction action={action} label={label} />} />
         <SheetContent
           side="bottom"
           showCloseButton={false}
@@ -77,10 +67,14 @@ const ToolbarPanel = ({
           </div>
           <div className="p-4">
             <SheetClose
-              render={<Button variant="outline" className="min-h-11 w-full" />}
-            >
-              {translate("crm.contact_grid.close")}
-            </SheetClose>
+              render={
+                <IconAction
+                  action="composerClose"
+                  variant="outline"
+                  label={translate("crm.contact_grid.close")}
+                />
+              }
+            />
           </div>
         </SheetContent>
       </Sheet>
@@ -88,10 +82,7 @@ const ToolbarPanel = ({
   }
   return (
     <Popover>
-      <PopoverTrigger render={<Button variant="ghost" />}>
-        {icon}
-        {label}
-      </PopoverTrigger>
+      <PopoverTrigger render={<IconAction action={action} label={label} />} />
       <PopoverContent
         align="end"
         className="gap-2 bg-background data-open:animate-none"
@@ -113,7 +104,7 @@ const ColumnChooser = () => {
   const isMobile = useIsMobile();
   return (
     <ToolbarPanel
-      icon={<Columns3 aria-hidden="true" />}
+      action="columns"
       label={translate(
         isMobile
           ? "crm.contact_grid.fields_button"
@@ -143,26 +134,20 @@ const ColumnChooser = () => {
               <span className="flex-1">{label}</span>
               {shown && (
                 <>
-                  <button
-                    type="button"
-                    className={itemButton}
-                    aria-label={translate("crm.contact_grid.move_up", {
+                  <IconAction
+                    action="moveUp"
+                    label={translate("crm.contact_grid.move_up", {
                       column: label,
                     })}
                     onClick={() => setKeys(moveColumn(keys, column.key, -1))}
-                  >
-                    <ArrowUp className="size-4" aria-hidden="true" />
-                  </button>
-                  <button
-                    type="button"
-                    className={itemButton}
-                    aria-label={translate("crm.contact_grid.move_down", {
+                  />
+                  <IconAction
+                    action="moveDown"
+                    label={translate("crm.contact_grid.move_down", {
                       column: label,
                     })}
                     onClick={() => setKeys(moveColumn(keys, column.key, 1))}
-                  >
-                    <ArrowDown className="size-4" aria-hidden="true" />
-                  </button>
+                  />
                 </>
               )}
             </li>
@@ -225,7 +210,7 @@ const SavedViews = () => {
 
   return (
     <ToolbarPanel
-      icon={<Bookmark aria-hidden="true" />}
+      action="saveQuery"
       label={translate("crm.contact_grid.views_button")}
       title={translate("crm.contact_grid.views_button")}
     >
@@ -252,16 +237,14 @@ const SavedViews = () => {
                   >
                     {view.name}
                   </button>
-                  <button
-                    type="button"
-                    className={itemButton}
-                    aria-label={translate("crm.contact_grid.view_delete", {
+                  <IconAction
+                    action="trash"
+                    tone="danger"
+                    label={translate("crm.contact_grid.view_delete", {
                       name: view.name,
                     })}
                     onClick={() => remove.mutate(view.id)}
-                  >
-                    <Trash2 className="size-4" aria-hidden="true" />
-                  </button>
+                  />
                 </li>
               ))}
             </ul>
@@ -287,13 +270,13 @@ const SavedViews = () => {
                 className="min-h-11 w-full bg-transparent text-base outline-none md:min-h-9 md:text-sm"
               />
             </div>
-            <Button
+            <IconAction
               type="submit"
-              className={triggerClass}
+              action="save"
+              variant="outline"
+              label={translate("crm.contact_grid.view_save")}
               disabled={name.trim() === ""}
-            >
-              {translate("crm.contact_grid.view_save")}
-            </Button>
+            />
           </form>
         </>
       )}

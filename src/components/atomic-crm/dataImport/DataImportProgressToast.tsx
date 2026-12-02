@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { useTranslate } from "ra-core";
 import { toast } from "sonner";
 
-import { Button } from "@/components/ui/button";
+import { IconAction } from "../misc/IconAction";
 import { Progress } from "@/components/ui/progress";
 
 import type { ImportState } from "../misc/usePapaParse";
@@ -45,14 +45,12 @@ export const DataImportProgressToast = ({
             <p className="text-sm font-medium">
               {translate("crm.data_import.in_progress")}
             </p>
-            <Button
-              variant="link"
-              size="sm"
+            <IconAction
+              action="stop"
+              tone="danger"
+              label={translate("crm.data_import.stop")}
               onClick={onStop}
-              className="text-destructive h-auto p-0 text-xs"
-            >
-              {translate("crm.data_import.stop")}
-            </Button>
+            />
           </div>
           {hasProgress && (
             <>

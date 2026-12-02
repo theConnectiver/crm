@@ -1,13 +1,11 @@
-import { XIcon } from "lucide-react";
 import { useGetIdentity } from "ra-core";
 import { useCallback, useState, type FormEvent } from "react";
-
-import { Button } from "@/components/ui/button";
 
 import { Failure, InputBox, Loading, Section, SelectBox } from "./common";
 import { useLoad, useSystemText } from "./hooks";
 import { classifyEntry } from "./classifyEntry";
 import { useSystemApi, type ListKind } from "./systemApi";
+import { IconAction } from "../misc/IconAction";
 
 type Row = { key: string; address: string; kind: "ip" | "sender"; id: string };
 
@@ -88,9 +86,13 @@ const Column = ({
           value={entry}
           onChange={(event) => setEntry(event.target.value)}
         />
-        <Button type="submit" variant="outline" disabled={entry.trim() === ""}>
-          {t("lists.add", "Add")}
-        </Button>
+        <IconAction
+          action="add"
+          variant="outline"
+          label={t("lists.add", "Add")}
+          type="submit"
+          disabled={entry.trim() === ""}
+        />
       </form>
       {error !== undefined && <Failure error={error} />}
       {pending ? (
@@ -117,10 +119,9 @@ const Column = ({
                       : t("lists.kind_sender", "Sender, selected account")}
                   </span>
                 </span>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  aria-label={t("lists.remove", "Remove %{address}", {
+                <IconAction
+                  action="remove"
+                  label={t("lists.remove", "Remove %{address}", {
                     address: row.address,
                   })}
                   onClick={() =>
@@ -130,9 +131,7 @@ const Column = ({
                         : api.removeSender(accountId!, list, row.id),
                     )
                   }
-                >
-                  <XIcon aria-hidden="true" />
-                </Button>
+                />
               </li>
             ))}
           </ul>

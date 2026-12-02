@@ -1,9 +1,7 @@
-import { X } from "lucide-react";
 import { useTranslate } from "ra-core";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 
 import { useServerApi, type ListView } from "./serverApi";
@@ -15,6 +13,7 @@ import {
   SelectField,
 } from "./serverUi";
 import { KEYS, useDomains } from "./useServerData";
+import { IconAction } from "../misc/IconAction";
 
 const ListRow = ({ list }: { list: ListView }) => {
   const translate = useTranslate();
@@ -50,35 +49,31 @@ const ListRow = ({ list }: { list: ListView }) => {
             })}
           </p>
         </div>
-        <Button
-          type="button"
-          variant="destructive"
-          size="sm"
-          aria-label={translate("crm.server.lists.delete_named", {
+        <IconAction
+          action="trash"
+          variant="outline"
+          tone="danger"
+          label={translate("crm.server.lists.delete_named", {
             address: list.emailAddress,
           })}
+          type="button"
           onClick={() => remove.mutate()}
-        >
-          {translate("crm.admin.delete")}
-        </Button>
+        />
       </div>
       <ErrorLine error={add.error ?? removeMember.error ?? remove.error} />
       <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
         {list.recipients.map((member) => (
           <li key={member} className="flex items-center gap-1">
             {member}
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-xs"
-              aria-label={translate("crm.server.lists.remove_member_named", {
+            <IconAction
+              action="remove"
+              label={translate("crm.server.lists.remove_member_named", {
                 member,
                 address: list.emailAddress,
               })}
+              type="button"
               onClick={() => removeMember.mutate(member)}
-            >
-              <X />
-            </Button>
+            />
           </li>
         ))}
       </ul>
@@ -98,13 +93,13 @@ const ListRow = ({ list }: { list: ListView }) => {
           value={address}
           onChange={(e) => setAddress(e.target.value)}
         />
-        <Button
-          type="submit"
+        <IconAction
+          action="add"
           variant="outline"
+          label={translate("crm.server.lists.add_member")}
+          type="submit"
           disabled={add.isPending || address.trim() === ""}
-        >
-          {translate("crm.server.lists.add_member")}
-        </Button>
+        />
       </form>
     </li>
   );
@@ -182,15 +177,15 @@ export const ListsSection = () => {
             onChange={(e) => setMembers(e.target.value)}
           />
         </label>
-        <Button
+        <IconAction
+          action="add"
+          variant="default"
+          label={translate("crm.server.lists.add")}
           type="submit"
-          className="sm:mt-6"
           disabled={
             create.isPending || name.trim() === "" || chosenDomain === ""
           }
-        >
-          {translate("crm.server.lists.add")}
-        </Button>
+        />
       </form>
     </Section>
   );

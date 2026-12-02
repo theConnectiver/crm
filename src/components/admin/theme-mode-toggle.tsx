@@ -1,4 +1,4 @@
-import { Check, Moon, Sun } from "lucide-react";
+import { Moon, Sun } from "lucide-react";
 import { useTranslate } from "ra-core";
 import { Button } from "@/components/ui/button";
 import {
@@ -9,6 +9,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 import { useTheme } from "@/components/admin/use-theme";
+import { ActionGlyph } from "@/components/atomic-crm/misc/IconAction";
 
 /**
  * Toggle button that lets users switch between light, dark, and system UI themes.
@@ -42,15 +43,24 @@ export function ThemeModeToggle() {
       <DropdownMenuContent align="end">
         <DropdownMenuItem onClick={() => setTheme("light")}>
           {translate("ra.theme.light", { _: "Clair" })}
-          <Check className={cn("ml-auto", theme !== "light" && "hidden")} />
+          <ActionGlyph
+            action="copied"
+            className={cn("ml-auto", theme !== "light" && "hidden")}
+          />
         </DropdownMenuItem>
         <DropdownMenuItem onClick={() => setTheme("dark")}>
           {translate("ra.theme.dark", { _: "Sombre" })}
-          <Check className={cn("ml-auto", theme !== "dark" && "hidden")} />
+          <ActionGlyph
+            action="copied"
+            className={cn("ml-auto", theme !== "dark" && "hidden")}
+          />
         </DropdownMenuItem>
         <DropdownMenuItem onClick={() => setTheme("system")}>
           {translate("ra.theme.system", { _: "Système" })}
-          <Check className={cn("ml-auto", theme !== "system" && "hidden")} />
+          <ActionGlyph
+            action="copied"
+            className={cn("ml-auto", theme !== "system" && "hidden")}
+          />
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

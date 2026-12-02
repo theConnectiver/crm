@@ -201,3 +201,50 @@ describe("IconActionLink", () => {
     expect(onClick).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("IconAction targets and names (UX-IconActions-2)", () => {
+  it("carries an aria-label equal to its label, on the button and on the link", async () => {
+    const screen = await render(
+      <MemoryRouter>
+        <IconAction action="cancel" label="Annuler" />
+        <IconActionLink action="backToRecord" label="Retour" to="/deals/1" />
+      </MemoryRouter>,
+    );
+    await expect
+      .element(screen.getByRole("button", { name: "Annuler" }))
+      .toHaveAttribute("aria-label", "Annuler");
+    await expect
+      .element(screen.getByRole("link", { name: "Retour" }))
+      .toHaveAttribute("aria-label", "Retour");
+  });
+
+  it("shows the name of a link on keyboard focus", async () => {
+    await render(
+      <MemoryRouter>
+        <IconActionLink action="backToRecord" label="Retour" to="/deals/1" />
+      </MemoryRouter>,
+    );
+    await userEvent.tab();
+    await expect.element(page.getByText("Retour")).toBeVisible();
+  });
+
+  it("is 44 px square below 768 px and smaller above", async () => {
+    const screen = await render(
+      <IconAction action="confirm" label="Valider" />,
+    );
+    const size = () =>
+      screen
+        .getByRole("button", { name: "Valider" })
+        .element()
+        .getBoundingClientRect();
+    await page.viewport(390, 800);
+    await vi.waitFor(() => {
+      expect(size().width).toBeGreaterThanOrEqual(44);
+      expect(size().height).toBeGreaterThanOrEqual(44);
+    });
+    await page.viewport(1280, 800);
+    await vi.waitFor(() => {
+      expect(size().width).toBeLessThan(44);
+    });
+  });
+});

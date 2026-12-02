@@ -1,12 +1,10 @@
 import type { Identifier } from "ra-core";
 import { useTranslate, useDeleteController, useRecordContext } from "ra-core";
-import { EllipsisVertical, Trash2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { ActionGlyph, IconMenuTrigger } from "../misc/IconAction";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
 import { EditSheet } from "../misc/EditSheet";
@@ -67,21 +65,17 @@ const ContactEditMenuButton = ({
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger
-        render={<Button variant="ghost" size="icon" className="rounded-full" />}
-      >
-        <EllipsisVertical className="size-5" />
-        <span className="sr-only">
-          {translate("ra.action.open_menu", { _: "More" })}
-        </span>
-      </DropdownMenuTrigger>
+      <IconMenuTrigger
+        action="more"
+        label={translate("ra.action.open_menu", { _: "More" })}
+      />
       <DropdownMenuContent align="end">
         <DropdownMenuItem
           variant="destructive"
           className="h-12 md:h-8 px-4 md:px-2 text-base md:text-sm"
           onClick={onDelete}
         >
-          <Trash2 />
+          <ActionGlyph action="trash" />
           {translate("ra.action.delete")}
         </DropdownMenuItem>
       </DropdownMenuContent>

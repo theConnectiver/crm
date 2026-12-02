@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 
-import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 
 import { AccountSelect, SaveStatus, TextArea } from "./common";
@@ -10,6 +9,7 @@ import type {
   SettingsApi,
   SettingsIdentity,
 } from "./settingsApi";
+import { IconAction } from "../misc/IconAction";
 
 type Props = {
   api: SettingsApi;
@@ -131,13 +131,14 @@ export const SignaturePanel = ({
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-3">
-        <Button
+        <IconAction
+          action="save"
+          variant="default"
+          label={t("save")}
           type="button"
           onClick={() => void save()}
           disabled={!identityId}
-        >
-          {t("save")}
-        </Button>
+        />
         <SaveStatus state={state} />
       </div>
     </div>

@@ -1,4 +1,3 @@
-import { Plus } from "lucide-react";
 import {
   CreateBase,
   Form,
@@ -11,7 +10,7 @@ import {
 } from "ra-core";
 import { useState } from "react";
 import { SaveButton } from "@/components/admin/form";
-import { Button } from "@/components/ui/button";
+import { IconAction } from "../misc/IconAction";
 import {
   Dialog,
   DialogContent,
@@ -19,12 +18,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
 
 import { TaskFormContent } from "./TaskFormContent";
 
@@ -69,37 +62,19 @@ export const AddTask = ({
   return (
     <>
       {display === "icon" ? (
-        <TooltipProvider>
-          <Tooltip>
-            <TooltipTrigger
-              render={
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  className="p-2 cursor-pointer"
-                  onClick={handleOpen}
-                  aria-label={translate("resources.tasks.action.create")}
-                />
-              }
-            >
-              <Plus className="w-4 h-4" />
-            </TooltipTrigger>
-            <TooltipContent>
-              {translate("resources.tasks.action.create")}
-            </TooltipContent>
-          </Tooltip>
-        </TooltipProvider>
+        <IconAction
+          action="newTask"
+          label={translate("resources.tasks.action.create")}
+          onClick={handleOpen}
+        />
       ) : (
         <div className="my-2">
-          <Button
+          <IconAction
+            action="newTask"
             variant="outline"
-            className="h-6 cursor-pointer"
+            label={translate("resources.tasks.action.add")}
             onClick={handleOpen}
-            size="sm"
-          >
-            <Plus className="w-4 h-4" />
-            {translate("resources.tasks.action.add")}
-          </Button>
+          />
         </div>
       )}
 

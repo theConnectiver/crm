@@ -1,4 +1,3 @@
-import { CircleX, Edit, Save, Trash2 } from "lucide-react";
 import {
   Form,
   useDelete,
@@ -10,14 +9,8 @@ import {
 import { useEffect, useRef, useState } from "react";
 import type { FieldValues, SubmitHandler } from "react-hook-form";
 import { ReferenceField } from "@/components/admin/reference-field";
-import { Button } from "@/components/ui/button";
+import { IconAction } from "../misc/IconAction";
 import { cn } from "@/lib/utils";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
 
 import { CompanyAvatar } from "../companies/CompanyAvatar";
 import { Markdown } from "../misc/Markdown";
@@ -120,46 +113,17 @@ export const Note = ({
           )}
         </div>
         <span className={`${isHover ? "visible" : "invisible"}`}>
-          <TooltipProvider>
-            <Tooltip>
-              <TooltipTrigger
-                render={
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={handleEnterEditMode}
-                    className="p-1 h-auto cursor-pointer"
-                    aria-label={translate("resources.notes.action.edit")}
-                  />
-                }
-              >
-                <Edit className="w-4 h-4" />
-              </TooltipTrigger>
-              <TooltipContent>
-                <p>{translate("resources.notes.action.edit")}</p>
-              </TooltipContent>
-            </Tooltip>
-          </TooltipProvider>
-          <TooltipProvider>
-            <Tooltip>
-              <TooltipTrigger
-                render={
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={handleDelete}
-                    className="p-1 h-auto cursor-pointer"
-                    aria-label={translate("resources.notes.action.delete")}
-                  />
-                }
-              >
-                <Trash2 className="w-4 h-4" />
-              </TooltipTrigger>
-              <TooltipContent>
-                <p>{translate("resources.notes.action.delete")}</p>
-              </TooltipContent>
-            </Tooltip>
-          </TooltipProvider>
+          <IconAction
+            action="edit"
+            label={translate("resources.notes.action.edit")}
+            onClick={handleEnterEditMode}
+          />
+          <IconAction
+            action="trash"
+            tone="danger"
+            label={translate("resources.notes.action.delete")}
+            onClick={handleDelete}
+          />
         </span>
         <div className="flex-1"></div>
         <span className="text-sm text-muted-foreground">
@@ -170,23 +134,18 @@ export const Note = ({
         <Form onSubmit={handleNoteUpdate} record={note} className="mt-1">
           <NoteInputs showStatus={showStatus} />
           <div className="flex justify-end mt-2 space-x-4">
-            <Button
-              variant="ghost"
+            <IconAction
+              action="cancel"
+              label={translate("ra.action.cancel")}
               onClick={handleCancelEdit}
-              type="button"
-              className="cursor-pointer"
-            >
-              <CircleX className="w-4 h-4" />
-              {translate("ra.action.cancel")}
-            </Button>
-            <Button
+            />
+            <IconAction
+              action="save"
+              variant="default"
               type="submit"
+              label={translate("resources.notes.action.update")}
               disabled={isPending}
-              className="flex items-center gap-2 cursor-pointer"
-            >
-              <Save className="w-4 h-4" />
-              {translate("resources.notes.action.update")}
-            </Button>
+            />
           </div>
         </Form>
       ) : (
@@ -205,17 +164,19 @@ export const Note = ({
               </div>
             ))}
           {(isTruncated || (isCollapsedCompact && note.attachments)) && (
-            <button
+            <IconAction
+              action={isExpanded ? "collapse" : "expand"}
+              label={
+                isExpanded
+                  ? translate("crm.common.show_less")
+                  : translate("crm.common.read_more")
+              }
+              aria-expanded={isExpanded}
               onClick={(e) => {
                 e.stopPropagation();
                 setExpanded(!isExpanded);
               }}
-              className="text-primary text-sm mt-1 underline hover:no-underline cursor-pointer"
-            >
-              {isExpanded
-                ? translate("crm.common.show_less")
-                : translate("crm.common.read_more")}
-            </button>
+            />
           )}
 
           {note.attachments && !isCollapsedCompact && (

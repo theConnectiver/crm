@@ -1,7 +1,7 @@
 import { useListContext, useTranslate } from "ra-core";
 
-import { Button } from "@/components/ui/button";
 import { useErrorText } from "../providers/commons/errors";
+import { IconAction } from "./IconAction";
 
 /**
  * What a screen shows when its data could not load: the cause in French and a
@@ -27,14 +27,13 @@ export const ErrorState = ({
       </h2>
       <p className="text-sm text-muted-foreground">{errorText(error)}</p>
       {onRetry ? (
-        <Button
-          type="button"
+        <IconAction
+          action="retry"
           variant="outline"
-          className="max-md:h-11 max-md:min-w-11"
+          label={translate("crm.errors.retry")}
+          type="button"
           onClick={onRetry}
-        >
-          {translate("crm.errors.retry")}
-        </Button>
+        />
       ) : null}
     </div>
   );

@@ -1,6 +1,5 @@
 import * as React from "react";
 import { memo } from "react";
-import { ArrowUpDown, ChevronDown } from "lucide-react";
 import {
   shallowEqual,
   useListSortContext,
@@ -8,22 +7,14 @@ import {
   useTranslate,
   useTranslateLabel,
 } from "ra-core";
-import { useIsMobile } from "@/hooks/use-mobile";
-import { Button } from "@/components/ui/button";
+import { IconMenuTrigger } from "@/components/atomic-crm/misc/IconAction";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
 
-type ButtonProps = React.ComponentProps<typeof Button>;
+type ButtonProps = React.ComponentProps<"button">;
 
 /**
  * A button that opens a dropdown menu to change list sorting.
@@ -49,18 +40,11 @@ type ButtonProps = React.ComponentProps<typeof Button>;
  * );
  */
 const SortButtonComponent = (props: SortButtonProps) => {
-  const {
-    fields,
-    label = "ra.sort.sort_by",
-    icon = defaultIcon,
-    resource: _resource,
-    ...rest
-  } = props;
+  const { fields, label = "ra.sort.sort_by", resource: _resource } = props;
   const resource = useResourceContext(props);
   const { sort, setSort } = useListSortContext();
   const translate = useTranslate();
   const translateLabel = useTranslateLabel();
-  const isMobile = useIsMobile();
   const [open, setOpen] = React.useState(false);
 
   const handleChangeSort = (field: string) => {
@@ -90,41 +74,7 @@ const SortButtonComponent = (props: SortButtonProps) => {
 
   return (
     <DropdownMenu open={open} onOpenChange={setOpen}>
-      {isMobile ? (
-        <TooltipProvider>
-          <Tooltip>
-            <DropdownMenuTrigger
-              render={
-                <TooltipTrigger
-                  render={
-                    <Button
-                      variant="outline"
-                      size="icon"
-                      aria-label={buttonLabel}
-                      {...rest}
-                    />
-                  }
-                />
-              }
-            >
-              {icon}
-            </DropdownMenuTrigger>
-            <TooltipContent>
-              <p>{buttonLabel}</p>
-            </TooltipContent>
-          </Tooltip>
-        </TooltipProvider>
-      ) : (
-        <DropdownMenuTrigger
-          render={
-            <Button variant="outline" size="sm" className="h-9" {...rest} />
-          }
-        >
-          {icon}
-          <span className="ml-2">{buttonLabel}</span>
-          <ChevronDown className="ml-2 h-4 w-4" />
-        </DropdownMenuTrigger>
-      )}
+      <IconMenuTrigger action="sort" label={buttonLabel} />
       <DropdownMenuContent align="start">
         {fields.map((field) => (
           <DropdownMenuItem key={field} onClick={() => handleChangeSort(field)}>
@@ -144,8 +94,6 @@ const SortButtonComponent = (props: SortButtonProps) => {
   );
 };
 
-const defaultIcon = <ArrowUpDown className="h-4 w-4" />;
-
 const inverseOrder = (sort: string) => (sort === "ASC" ? "DESC" : "ASC");
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -154,7 +102,6 @@ const arePropsEqual = (prevProps: any, nextProps: any) =>
 
 export interface SortButtonProps extends ButtonProps {
   fields: string[];
-  icon?: React.ReactNode;
   label?: string;
   resource?: string;
 }

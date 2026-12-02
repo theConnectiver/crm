@@ -7,10 +7,8 @@ import {
   useRedirect,
   useTranslate,
 } from "ra-core";
-import { Link } from "react-router";
 import { DeleteButton } from "@/components/admin/delete-button";
-import { buttonVariants } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+import { IconActionLink } from "../misc/IconAction";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 
 import type { Deal } from "../types";
@@ -75,15 +73,13 @@ function EditHeader() {
       </DialogTitle>
       <div className="flex gap-2 max-md:[&_button]:min-h-[44px]">
         <DeleteButton />
-        <Link
+        <IconActionLink
+          action="backToRecord"
+          variant="outline"
           to={`/deals/${deal.id}/show`}
-          className={cn(
-            buttonVariants({ variant: "outline" }),
-            "h-[44px] md:h-10",
-          )}
-        >
-          {translate("resources.deals.action.back_to_deal")}
-        </Link>
+          label={translate("resources.deals.action.back_to_deal")}
+          className="max-md:size-11"
+        />
       </div>
     </div>
   );

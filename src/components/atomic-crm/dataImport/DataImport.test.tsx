@@ -293,7 +293,9 @@ describe("data import", () => {
 
     await openImportDialog(screen);
 
-    await expect.element(screen.getByText(/Download CSV sample/)).toBeVisible();
+    await expect
+      .element(screen.getByRole("link", { name: /Download CSV sample/ }))
+      .toBeVisible();
     await expect
       .element(
         screen

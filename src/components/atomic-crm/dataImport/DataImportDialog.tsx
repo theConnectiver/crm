@@ -5,9 +5,8 @@ import {
   useResourceTranslation,
   useTranslate,
 } from "ra-core";
-import { Link } from "react-router";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { IconAction, IconActionLink } from "../misc/IconAction";
 import {
   Dialog,
   DialogContent,
@@ -118,13 +117,13 @@ export function DataImportDialog({
             <Alert>
               <AlertDescription className="flex flex-col gap-4">
                 {translate("crm.data_import.sample_hint")}
-                <Link
+                <IconActionLink
+                  action="download"
+                  variant="outline"
                   to={sampleUrl}
                   download={sampleFileName(resource.name)}
-                  className={buttonVariants({ variant: "outline", size: "sm" })}
-                >
-                  {translate("crm.data_import.sample_download")}
-                </Link>
+                  label={translate("crm.data_import.sample_download")}
+                />
               </AlertDescription>
             </Alert>
 
@@ -141,9 +140,13 @@ export function DataImportDialog({
 
         <div className="flex justify-start">
           <FormToolbar>
-            <Button onClick={handleStart} disabled={!file}>
-              {translate("crm.data_import.start")}
-            </Button>
+            <IconAction
+              action="startImport"
+              variant="default"
+              label={translate("crm.data_import.start")}
+              onClick={handleStart}
+              disabled={!file}
+            />
           </FormToolbar>
         </div>
       </DialogContent>

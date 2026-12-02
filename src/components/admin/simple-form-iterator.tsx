@@ -23,23 +23,9 @@ import {
   useWrappedSource,
 } from "ra-core";
 import type { UseFieldArrayReturn } from "react-hook-form";
-import {
-  ArrowDownCircle,
-  ArrowUpCircle,
-  PlusCircle,
-  Trash,
-  XCircle,
-} from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
+import { IconAction } from "@/components/atomic-crm/misc/IconAction";
 import { Confirm } from "@/components/admin/confirm";
-import { IconButtonWithTooltip } from "@/components/admin/icon-button-with-tooltip";
 
 type GetItemLabelFunc = (index: number) => string | ReactElement;
 
@@ -280,26 +266,13 @@ export const AddItemButton = (props: React.ComponentProps<"button">) => {
   const { className, ...rest } = props;
   const translate = useTranslate();
   return (
-    <TooltipProvider>
-      <Tooltip>
-        <TooltipTrigger
-          render={
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              onClick={() => add()}
-              aria-label={translate("ra.action.add")}
-              className={cn("button-add", `button-add-${source}`, className)}
-              {...rest}
-            />
-          }
-        >
-          <PlusCircle className="h-5 w-5" />
-        </TooltipTrigger>
-        <TooltipContent>{translate("ra.action.add")}</TooltipContent>
-      </Tooltip>
-    </TooltipProvider>
+    <IconAction
+      action="add"
+      label={translate("ra.action.add")}
+      onClick={() => add()}
+      className={cn("button-add", `button-add-${source}`, className)}
+      {...rest}
+    />
   );
 };
 
@@ -321,6 +294,7 @@ export const AddItemButton = (props: React.ComponentProps<"button">) => {
 export const ReOrderButtons = ({ className }: { className?: string }) => {
   const { index, total, reOrder } = useSimpleFormIteratorItem();
   const { source } = useSimpleFormIterator();
+  const translate = useTranslate();
 
   return (
     <span
@@ -330,20 +304,18 @@ export const ReOrderButtons = ({ className }: { className?: string }) => {
         className,
       )}
     >
-      <IconButtonWithTooltip
-        label="ra.action.move_up"
+      <IconAction
+        action="moveUp"
+        label={translate("ra.action.move_up", { _: "Move up" })}
         onClick={() => reOrder(index - 1)}
         disabled={index <= 0}
-      >
-        <ArrowUpCircle className="h-4 w-4" />
-      </IconButtonWithTooltip>
-      <IconButtonWithTooltip
-        label="ra.action.move_down"
+      />
+      <IconAction
+        action="moveDown"
+        label={translate("ra.action.move_down", { _: "Move down" })}
         onClick={() => reOrder(index + 1)}
         disabled={total == null || index >= total - 1}
-      >
-        <ArrowDownCircle className="h-4 w-4" />
-      </IconButtonWithTooltip>
+      />
     </span>
   );
 };
@@ -403,20 +375,12 @@ export interface SimpleFormIteratorClearButtonProp {
 export const ClearArrayButton = (props: React.ComponentProps<"button">) => {
   const translate = useTranslate();
   return (
-    <TooltipProvider>
-      <Tooltip>
-        <TooltipTrigger
-          render={
-            <Button type="button" variant="ghost" size="icon" {...props} />
-          }
-        >
-          <Trash className="h-5 w-5 text-red-500" />
-        </TooltipTrigger>
-        <TooltipContent>
-          {translate("ra.action.clear_array_input")}
-        </TooltipContent>
-      </Tooltip>
-    </TooltipProvider>
+    <IconAction
+      action="destroy"
+      tone="danger"
+      label={translate("ra.action.clear_array_input")}
+      {...props}
+    />
   );
 };
 
@@ -442,29 +406,18 @@ export const RemoveItemButton = (props: React.ComponentProps<"button">) => {
   const translate = useTranslate();
 
   return (
-    <TooltipProvider>
-      <Tooltip>
-        <TooltipTrigger
-          render={
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              onClick={() => remove()}
-              className={cn(
-                "button-remove",
-                `button-remove-${source}-${index}`,
-                className,
-              )}
-              {...rest}
-            />
-          }
-        >
-          <XCircle className="h-5 w-5 text-red-500" />
-        </TooltipTrigger>
-        <TooltipContent>{translate("ra.action.remove")}</TooltipContent>
-      </Tooltip>
-    </TooltipProvider>
+    <IconAction
+      action="remove"
+      tone="danger"
+      label={translate("ra.action.remove")}
+      onClick={() => remove()}
+      className={cn(
+        "button-remove",
+        `button-remove-${source}-${index}`,
+        className,
+      )}
+      {...rest}
+    />
   );
 };
 

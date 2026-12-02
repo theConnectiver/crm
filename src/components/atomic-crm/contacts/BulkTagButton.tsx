@@ -1,4 +1,3 @@
-import { Plus, Tag as TagIcon } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import {
   useGetMany,
@@ -9,6 +8,7 @@ import {
   useUpdate,
 } from "ra-core";
 import { Button } from "@/components/ui/button";
+import { IconAction } from "../misc/IconAction";
 import { Badge } from "@/components/ui/badge";
 import {
   Dialog,
@@ -121,16 +121,12 @@ export function BulkTagButton() {
 
   return (
     <>
-      <Button
-        type="button"
+      <IconAction
+        action="tagSelection"
         variant="outline"
-        size="sm"
-        className="h-9"
+        label={translate("resources.contacts.bulk_tag.action")}
         onClick={() => setOpen(true)}
-      >
-        <TagIcon />
-        {translate("resources.contacts.bulk_tag.action")}
-      </Button>
+      />
 
       <Dialog
         open={open}
@@ -184,15 +180,13 @@ export function BulkTagButton() {
               </div>
 
               <div className="flex justify-start">
-                <Button
-                  type="button"
+                <IconAction
+                  action="newTag"
                   variant="outline"
                   disabled={isBusy}
+                  label={translate("resources.tags.action.create")}
                   onClick={() => setMode("create")}
-                >
-                  <Plus />
-                  {translate("resources.tags.action.create")}
-                </Button>
+                />
               </div>
             </>
           ) : (

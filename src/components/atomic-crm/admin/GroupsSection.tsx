@@ -1,15 +1,14 @@
-import { X } from "lucide-react";
 import { useTranslate } from "ra-core";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 
 import { useAccountsApi } from "./accountsApi";
 import { useServerApi, type GroupView } from "./serverApi";
 import { ErrorLine, Section, TextField, SelectField } from "./serverUi";
 import { KEYS, useDomains } from "./useServerData";
+import { IconAction } from "../misc/IconAction";
 
 const GroupRow = ({ group }: { group: GroupView }) => {
   const translate = useTranslate();
@@ -48,17 +47,16 @@ const GroupRow = ({ group }: { group: GroupView }) => {
         <strong className="font-mono text-[12.5px]">
           {group.emailAddress}
         </strong>
-        <Button
-          type="button"
-          variant="destructive"
-          size="sm"
-          aria-label={translate("crm.server.groups.delete_named", {
+        <IconAction
+          action="trash"
+          variant="outline"
+          tone="danger"
+          label={translate("crm.server.groups.delete_named", {
             address: group.emailAddress,
           })}
+          type="button"
           onClick={() => remove.mutate()}
-        >
-          {translate("crm.admin.delete")}
-        </Button>
+        />
       </div>
       <ErrorLine error={add.error ?? removeMember.error ?? remove.error} />
       {group.members.length === 0 ? (
@@ -70,18 +68,15 @@ const GroupRow = ({ group }: { group: GroupView }) => {
           {group.members.map((member) => (
             <li key={member.id} className="flex items-center gap-1">
               {member.emailAddress}
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-xs"
-                aria-label={translate("crm.server.groups.remove_member_named", {
+              <IconAction
+                action="remove"
+                label={translate("crm.server.groups.remove_member_named", {
                   member: member.emailAddress,
                   address: group.emailAddress,
                 })}
+                type="button"
                 onClick={() => removeMember.mutate(member.id)}
-              >
-                <X />
-              </Button>
+              />
             </li>
           ))}
         </ul>
@@ -101,14 +96,14 @@ const GroupRow = ({ group }: { group: GroupView }) => {
               </option>
             ))}
           </SelectField>
-          <Button
-            type="button"
+          <IconAction
+            action="add"
             variant="outline"
-            disabled={add.isPending || chosen === ""}
+            label={translate("crm.server.groups.add_member")}
+            type="button"
             onClick={() => add.mutate()}
-          >
-            {translate("crm.server.groups.add_member")}
-          </Button>
+            disabled={add.isPending || chosen === ""}
+          />
         </div>
       ) : null}
     </li>
@@ -168,14 +163,15 @@ export const GroupsSection = () => {
             ))}
           </SelectField>
         </label>
-        <Button
+        <IconAction
+          action="add"
+          variant="default"
+          label={translate("crm.server.groups.add")}
           type="submit"
           disabled={
             create.isPending || name.trim() === "" || chosenDomain === ""
           }
-        >
-          {translate("crm.server.groups.add")}
-        </Button>
+        />
       </form>
     </Section>
   );

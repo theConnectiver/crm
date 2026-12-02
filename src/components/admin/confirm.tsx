@@ -1,10 +1,9 @@
-import { AlertCircle, CheckCircle } from "lucide-react";
 import { useTranslate } from "ra-core";
 import * as React from "react";
-import type { ComponentType, MouseEventHandler } from "react";
+import type { MouseEventHandler } from "react";
 import { useCallback } from "react";
 
-import { Button } from "@/components/ui/button";
+import { IconAction } from "@/components/atomic-crm/misc/IconAction";
 import {
   Dialog,
   DialogContent,
@@ -26,7 +25,7 @@ import {
  * @example
  * import { useState } from "react";
  * import { useDelete, useRecordContext, useResourceContext, useRedirect } from "ra-core";
- * import { Button } from "@/components/ui/button";
+ * import { IconAction } from "@/components/atomic-crm/misc/IconAction";
  * import { Confirm } from "@/components/admin/confirm";
  *
  * const DeleteButton = () => {
@@ -76,8 +75,6 @@ export const Confirm = (props: ConfirmProps) => {
     cancel = "ra.action.cancel",
     confirm = "ra.action.confirm",
     confirmColor = "primary",
-    ConfirmIcon = CheckCircle,
-    CancelIcon = AlertCircle,
     onClose,
     onConfirm,
     translateOptions = {},
@@ -121,24 +118,19 @@ export const Confirm = (props: ConfirmProps) => {
           )}
         </DialogHeader>
         <DialogFooter>
-          <Button
-            variant="ghost"
+          <IconAction
+            action="cancel"
+            label={translate(cancel, { _: cancel })}
             disabled={loading}
             onClick={onClose}
-            className="gap-1"
-          >
-            <CancelIcon className="h-5 w-5" />
-            {translate(cancel, { _: cancel })}
-          </Button>
-          <Button
+          />
+          <IconAction
+            action="confirm"
+            label={translate(confirm, { _: confirm })}
             disabled={loading}
             onClick={handleConfirm}
-            className="gap-1"
             variant={confirmColor === "warning" ? "destructive" : "default"}
-          >
-            <ConfirmIcon className="h-5 w-5" />
-            {translate(confirm, { _: confirm })}
-          </Button>
+          />
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -150,8 +142,6 @@ export interface ConfirmProps {
   className?: string;
   confirm?: string;
   confirmColor?: "primary" | "warning";
-  ConfirmIcon?: ComponentType;
-  CancelIcon?: ComponentType;
   content?: React.ReactNode;
   isOpen?: boolean;
   loading?: boolean;

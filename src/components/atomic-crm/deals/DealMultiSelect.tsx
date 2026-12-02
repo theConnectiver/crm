@@ -1,4 +1,4 @@
-import { Check, ChevronsUpDown, X } from "lucide-react";
+import { ChevronsUpDown } from "lucide-react";
 import {
   useCallback,
   useEffect,
@@ -36,6 +36,7 @@ import {
 import { cn } from "@/lib/utils";
 
 import { fieldContainerClass } from "../companies/CompanyFields";
+import { ActionGlyph } from "../misc/IconAction";
 
 type DealMultiSelectProps = Omit<InputProps, "source"> &
   Omit<SupportCreateSuggestionOptions, "handleChange" | "filter"> &
@@ -308,7 +309,11 @@ export const DealMultiSelect = (props: DealMultiSelectProps) => {
                       onClick={() => remove(choice)}
                       className="pointer-events-auto flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md text-muted-foreground outline-0 hover:bg-muted hover:text-foreground focus-visible:bg-muted focus-visible:text-foreground md:min-h-8 md:min-w-8"
                     >
-                      <X className="h-4 w-4" aria-hidden />
+                      <ActionGlyph
+                        action="composerClose"
+                        className="h-4 w-4"
+                        aria-hidden
+                      />
                     </button>
                   </li>
                 ))}
@@ -358,7 +363,8 @@ export const DealMultiSelect = (props: DealMultiSelectProps) => {
                     }}
                     className="flex min-h-[44px] cursor-default items-center gap-2 rounded-sm px-2 py-1.5 text-sm select-none aria-disabled:opacity-50 data-active:bg-muted md:min-h-8"
                   >
-                    <Check
+                    <ActionGlyph
+                      action="copied"
                       className={cn(
                         "mr-2 h-4 w-4 shrink-0",
                         isChosen ? "opacity-100" : "opacity-0",

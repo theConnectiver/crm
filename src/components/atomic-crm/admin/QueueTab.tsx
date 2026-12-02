@@ -3,7 +3,6 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import {
   Table,
@@ -18,6 +17,7 @@ import { useServerApi, type QueueItem, type QueueState } from "./serverApi";
 import { formatDateTime } from "./serverFormat";
 import { ErrorLine, STACKED_TABLE, TextField, SelectField } from "./serverUi";
 import { KEYS } from "./useServerData";
+import { IconAction } from "../misc/IconAction";
 
 const BADGE = {
   scheduled: "outline",
@@ -96,29 +96,26 @@ const QueueRow = ({ item }: { item: QueueItem }) => {
       </TableCell>
       <TableCell className="align-top">
         <div className="flex flex-wrap gap-1">
-          <Button
-            type="button"
+          <IconAction
+            action="advanceQueue"
             variant="outline"
-            size="sm"
-            disabled={advance.isPending}
-            aria-label={translate("crm.server.queue.advance_named", {
+            label={translate("crm.server.queue.advance_named", {
               from: item.returnPath,
             })}
-            onClick={() => advance.mutate()}
-          >
-            {translate("crm.server.queue.advance")}
-          </Button>
-          <Button
             type="button"
-            variant="destructive"
-            size="sm"
-            aria-label={translate("crm.server.queue.delete_named", {
+            onClick={() => advance.mutate()}
+            disabled={advance.isPending}
+          />
+          <IconAction
+            action="trash"
+            variant="outline"
+            tone="danger"
+            label={translate("crm.server.queue.delete_named", {
               from: item.returnPath,
             })}
+            type="button"
             onClick={() => remove.mutate()}
-          >
-            {translate("crm.admin.delete")}
-          </Button>
+          />
         </div>
       </TableCell>
     </TableRow>

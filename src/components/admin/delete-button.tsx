@@ -1,6 +1,5 @@
 import * as React from "react";
-import { Trash } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { IconAction } from "@/components/atomic-crm/misc/IconAction";
 import { humanize, singularize } from "inflection";
 import type { UseDeleteOptions, RedirectionSideEffect } from "ra-core";
 import {
@@ -46,12 +45,11 @@ export const DeleteButton = (props: DeleteButtonProps) => {
   const {
     label: labelProp,
     onClick,
-    size,
     mutationOptions,
     redirect = "list",
     successMessage,
     variant = "outline",
-    className = "cursor-pointer hover:bg-destructive/10! text-destructive! border-destructive! focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40",
+    className,
   } = props;
   const record = useRecordContext(props);
   const resource = useResourceContext(props);
@@ -92,17 +90,14 @@ export const DeleteButton = (props: DeleteButtonProps) => {
   });
 
   return (
-    <Button
+    <IconAction
+      action="trash"
+      tone="danger"
+      label={typeof label === "string" ? label : ""}
       variant={variant}
-      type="button"
       onClick={handleDelete}
       disabled={isPending}
-      aria-label={typeof label === "string" ? label : undefined}
-      size={size}
       className={className}
-    >
-      <Trash />
-      {label}
-    </Button>
+    />
   );
 };

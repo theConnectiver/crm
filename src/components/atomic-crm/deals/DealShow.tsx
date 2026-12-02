@@ -1,6 +1,5 @@
 import { useMutation } from "@tanstack/react-query";
 import type { ReactNode } from "react";
-import { Archive, ArchiveRestore } from "lucide-react";
 import {
   InfiniteListBase,
   ShowBase,
@@ -17,7 +16,7 @@ import { EditButton } from "@/components/admin/edit-button";
 import { ReferenceArrayField } from "@/components/admin/reference-array-field";
 import { ReferenceField } from "@/components/admin/reference-field";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { IconAction } from "../misc/IconAction";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { TextField } from "@/components/admin/text-field";
 
@@ -238,15 +237,12 @@ const ArchiveButton = ({ record }: { record: Deal }) => {
   };
 
   return (
-    <Button
-      onClick={handleClick}
-      size="sm"
+    <IconAction
+      action="archive"
       variant="outline"
-      className="flex h-[44px] items-center gap-2 md:h-10"
-    >
-      <Archive className="w-4 h-4" />
-      {translate("resources.deals.archived.action")}
-    </Button>
+      label={translate("resources.deals.archived.action")}
+      onClick={handleClick}
+    />
   );
 };
 
@@ -279,14 +275,11 @@ const UnarchiveButton = ({ record }: { record: Deal }) => {
   };
 
   return (
-    <Button
-      onClick={handleClick}
-      size="sm"
+    <IconAction
+      action="unarchive"
       variant="outline"
-      className="flex h-[44px] items-center gap-2 md:h-10"
-    >
-      <ArchiveRestore className="w-4 h-4" />
-      {translate("resources.deals.unarchived.action")}
-    </Button>
+      label={translate("resources.deals.unarchived.action")}
+      onClick={handleClick}
+    />
   );
 };

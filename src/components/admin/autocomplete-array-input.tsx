@@ -1,6 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import * as React from "react";
-import { X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import {
   Command,
@@ -32,6 +31,7 @@ import {
 } from "ra-core";
 import { InputHelperText } from "./input-helper-text";
 import { useCallback } from "react";
+import { ActionGlyph } from "@/components/atomic-crm/misc/IconAction";
 
 /**
  * Form control that lets users choose multiple values from a list using a dropdown with autocompletion.
@@ -253,7 +253,7 @@ export const AutocompleteArrayInput = (
                           _: "Remove",
                         })}
                       </span>
-                      <X className="h-3 w-3" />
+                      <ActionGlyph action="composerClose" className="h-3 w-3" />
                     </button>
                   </Badge>
                 ))}

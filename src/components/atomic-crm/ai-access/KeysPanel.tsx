@@ -1,8 +1,6 @@
-import { Check, Copy, Plus, Trash2 } from "lucide-react";
 import { useTranslate } from "ra-core";
 import { useState, type FormEvent } from "react";
 
-import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { InputControl } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -16,6 +14,7 @@ import {
   type KeyScope,
   type NewKey,
 } from "./aiAccessApi";
+import { IconAction } from "../misc/IconAction";
 
 type Props = {
   api: AiAccessApi;
@@ -98,17 +97,15 @@ export const KeysPanel = ({ api, info, keys, act }: Props) => {
             <span className="font-mono text-[12.5px] break-all">
               {info.apiUrl}
             </span>
-            <Button
-              type="button"
+            <IconAction
+              action={copied === "url" ? "copied" : "copy"}
               variant="outline"
-              size="sm"
+              label={copied === "url" ? t("copied") : t("copy")}
+              type="button"
               onClick={async () =>
                 setCopied((await copyText(info.apiUrl!)) ? "url" : "failed")
               }
-            >
-              {copied === "url" ? <Check /> : <Copy />}
-              {copied === "url" ? t("copied") : t("copy")}
-            </Button>
+            />
           </>
         ) : (
           info && (
@@ -194,10 +191,13 @@ export const KeysPanel = ({ api, info, keys, act }: Props) => {
           )}
         </fieldset>
         <div>
-          <Button type="submit" disabled={!canCreate}>
-            <Plus />
-            {t("create")}
-          </Button>
+          <IconAction
+            action="add"
+            variant="default"
+            label={t("create")}
+            type="submit"
+            disabled={!canCreate}
+          />
         </div>
       </form>
 
@@ -214,17 +214,15 @@ export const KeysPanel = ({ api, info, keys, act }: Props) => {
               >
                 {fresh.token}
               </code>
-              <Button
-                type="button"
+              <IconAction
+                action={copied === "secret" ? "copied" : "copy"}
                 variant="outline"
-                size="sm"
+                label={copied === "secret" ? t("copied") : t("copy")}
+                type="button"
                 onClick={async () =>
                   setCopied((await copyText(fresh.token)) ? "secret" : "failed")
                 }
-              >
-                {copied === "secret" ? <Check /> : <Copy />}
-                {copied === "secret" ? t("copied") : t("copy")}
-              </Button>
+              />
             </div>
             {copied === "failed" && (
               <p role="alert" className="text-sm text-destructive">
@@ -262,21 +260,19 @@ export const KeysPanel = ({ api, info, keys, act }: Props) => {
                     : t("never_used")}
                 </span>
               </div>
-              <Button
+              <IconAction
+                action="revoke"
+                variant="outline"
+                tone="danger"
+                label={t("revoke_key", { name: key.name })}
                 type="button"
-                variant="destructive"
-                size="sm"
-                aria-label={t("revoke_key", { name: key.name })}
                 onClick={() =>
                   void act(async () => {
                     await api.revoke(key.id);
                     setFresh((f) => (f?.id === key.id ? undefined : f));
                   })
                 }
-              >
-                <Trash2 />
-                {t("revoke")}
-              </Button>
+              />
             </li>
           ))}
         </ul>

@@ -1,4 +1,3 @@
-import { Edit, Plus } from "lucide-react";
 import {
   useGetMany,
   useRecordContext,
@@ -8,12 +7,11 @@ import {
 } from "ra-core";
 import { useCallback, useState } from "react";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { ActionGlyph, IconMenuTrigger } from "../misc/IconAction";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
 import { TagChip } from "../tags/TagChip";
@@ -108,18 +106,10 @@ export const TagsListEdit = () => {
 
       <div>
         <DropdownMenu>
-          <DropdownMenuTrigger
-            render={
-              <Button
-                variant="outline"
-                size="sm"
-                className="h-9 md:h-6 cursor-pointer"
-              />
-            }
-          >
-            <Plus className="w-4 h-4 md:w-3 md:h-3 mr-1" />
-            {translate("resources.tags.action.add")}
-          </DropdownMenuTrigger>
+          <IconMenuTrigger
+            action="add"
+            label={translate("resources.tags.action.add")}
+          />
           <DropdownMenuContent align="center">
             {unselectedTags?.map((tag) => (
               <DropdownMenuItem
@@ -138,14 +128,8 @@ export const TagsListEdit = () => {
               </DropdownMenuItem>
             ))}
             <DropdownMenuItem onClick={openTagCreateDialog}>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="w-full justify-start p-0 cursor-pointer text-base md:text-sm"
-              >
-                <Edit className="w-4 h-4 md:w-3 md:h-3 mr-2" />
-                {translate("resources.tags.action.create")}
-              </Button>
+              <ActionGlyph action="newTag" />
+              {translate("resources.tags.action.create")}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

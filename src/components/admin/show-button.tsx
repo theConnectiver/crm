@@ -1,9 +1,7 @@
 import React from "react";
-import { buttonVariants } from "@/components/ui/button";
-import { Eye } from "lucide-react";
+import { IconActionLink } from "@/components/atomic-crm/misc/IconAction";
 import type { RaRecord } from "ra-core";
 import {
-  LinkBase,
   useCreatePath,
   useGetRecordRepresentation,
   useGetResourceLabel,
@@ -11,11 +9,9 @@ import {
   useResourceContext,
   useResourceTranslation,
 } from "ra-core";
-import { cn } from "@/lib/utils";
 
 export type ShowButtonProps = {
   label?: string;
-  icon?: React.ReactNode;
   record?: RaRecord;
   resource?: string;
 } & React.AnchorHTMLAttributes<HTMLAnchorElement>;
@@ -37,7 +33,6 @@ export type ShowButtonProps = {
 export const ShowButton = (props: ShowButtonProps) => {
   const {
     label: labelProp,
-    icon,
     record: _record,
     resource: _resource,
     ...rest
@@ -67,16 +62,14 @@ export const ShowButton = (props: ShowButtonProps) => {
     userText: labelProp,
   });
   return (
-    <LinkBase
-      className={cn(buttonVariants({ variant: "outline" }))}
+    <IconActionLink
+      action="show"
+      label={typeof label === "string" ? label : ""}
+      variant="outline"
       to={link}
       onClick={stopPropagation}
-      aria-label={typeof label === "string" ? label : undefined}
       {...rest}
-    >
-      {icon ?? <Eye />}
-      {label}
-    </LinkBase>
+    />
   );
 };
 

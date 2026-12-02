@@ -1,6 +1,5 @@
-import { useRefresh, useLoading } from "ra-core";
-import { Button } from "@/components/ui/button";
-import { LoaderCircle, RotateCw } from "lucide-react";
+import { useRefresh, useLoading, useTranslate } from "ra-core";
+import { IconAction } from "@/components/atomic-crm/misc/IconAction";
 
 /**
  * A button that refreshes the current view's data.
@@ -13,19 +12,23 @@ import { LoaderCircle, RotateCw } from "lucide-react";
 export const RefreshButton = () => {
   const refresh = useRefresh();
   const loading = useLoading();
+  const translate = useTranslate();
 
   const handleRefresh = () => {
     refresh();
   };
 
   return (
-    <Button
+    <IconAction
+      action="refresh"
+      label={translate("ra.action.refresh", { _: "Refresh" })}
       onClick={handleRefresh}
-      variant="ghost"
-      size="icon"
-      className="hidden sm:inline-flex"
-    >
-      {loading ? <LoaderCircle className="animate-spin" /> : <RotateCw />}
-    </Button>
+      aria-busy={loading}
+      className={
+        loading
+          ? "hidden sm:inline-flex [&_svg]:animate-spin"
+          : "hidden sm:inline-flex"
+      }
+    />
   );
 };

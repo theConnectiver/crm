@@ -6,11 +6,11 @@ import {
   type DataProvider,
 } from "ra-core";
 import { useQueryClient } from "@tanstack/react-query";
-import { Button } from "@/components/ui/button";
 import { Avatar } from "./Avatar";
 import { splitSenderName } from "./contactName";
 import { contactExistsForEmail } from "./contactLookup";
 import type { Sender } from "./useUnknownSenders";
+import { IconAction } from "../misc/IconAction";
 
 export const SendersList = ({ senders }: { senders: Sender[] }) => {
   const translate = useTranslate();
@@ -87,18 +87,16 @@ export const SendersList = ({ senders }: { senders: Sender[] }) => {
                 </div>
               )}
             </div>
-            <Button
-              type="button"
+            <IconAction
+              action="addSenderToContacts"
               variant="outline"
-              size="sm"
-              disabled={pending.has(key(sender))}
-              aria-label={translate("crm.contacts_module.add_named", {
+              label={translate("crm.contacts_module.add_named", {
                 name: label,
               })}
+              type="button"
               onClick={() => void add(sender)}
-            >
-              {translate("crm.contacts_module.add")}
-            </Button>
+              disabled={pending.has(key(sender))}
+            />
           </li>
         );
       })}

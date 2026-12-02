@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react";
-import { Check, X } from "lucide-react";
+import { ACTION_ICONS } from "@/components/atomic-crm/misc/actionIcons";
 import type { RaRecord } from "ra-core";
 import { useFieldValue, useTranslate } from "ra-core";
 
@@ -35,8 +35,8 @@ export const BooleanField = <RecordType extends RaRecord = any>({
   record,
   defaultValue,
   className,
-  TrueIcon = Check,
-  FalseIcon = X,
+  TrueIcon = ACTION_ICONS.copied,
+  FalseIcon = ACTION_ICONS.composerClose,
   valueLabelFalse,
   valueLabelTrue,
   looseValue = false,

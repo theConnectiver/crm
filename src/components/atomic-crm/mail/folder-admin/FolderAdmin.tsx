@@ -1,6 +1,5 @@
 import { useTranslate } from "ra-core";
 import { useState, type FormEvent } from "react";
-import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -59,12 +58,19 @@ const NameDialog = ({
             />
           </label>
           <DialogFooter>
-            <Button type="button" variant="ghost" onClick={onClose}>
-              {translate("crm.mail.folder_menu.cancel")}
-            </Button>
-            <Button type="submit" disabled={busy || name.trim() === ""}>
-              {submitLabel}
-            </Button>
+            <IconAction
+              action="cancel"
+              variant="ghost"
+              label={translate("crm.mail.folder_menu.cancel")}
+              onClick={onClose}
+            />
+            <IconAction
+              action="confirm"
+              variant="default"
+              type="submit"
+              label={submitLabel}
+              disabled={busy || name.trim() === ""}
+            />
           </DialogFooter>
         </form>
       </DialogContent>
@@ -139,7 +145,7 @@ export const FolderMenu = ({
     <>
       <DropdownMenu>
         <IconMenuTrigger
-          action="folderMenu"
+          action="more"
           label={translate("crm.mail.folder_menu.actions", { name: label })}
           className={`shrink-0 md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100 md:aria-expanded:opacity-100 ${paneControlFocus}`}
         />

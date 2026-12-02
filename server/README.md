@@ -7,8 +7,8 @@ get a session. See `docs/OPERATIONS.md` ("Login check and its failure budget").
 | Variable               | Required                                                 | Meaning                                          |
 | ---------------------- | -------------------------------------------------------- | ------------------------------------------------ |
 | `SESSION_SECRET`       | no (default: `session-secret` file next to the database) | Signing secret, at least 32 characters           |
-| `SESSION_IDLE_MINUTES` | no (default 30)                                          | Idle timeout, slides on use                      |
-| `SESSION_MAX_HOURS`    | no (default 12)                                          | Absolute session lifetime, whatever the activity |
+| `SESSION_IDLE_MINUTES` | no (default 43200)                                       | Idle timeout, slides on use                      |
+| `SESSION_MAX_HOURS`    | no (default 2160)                                       | Absolute session lifetime, whatever the activity |
 
 ### Session secret
 

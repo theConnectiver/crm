@@ -1,12 +1,13 @@
-import { Home, SearchX } from "lucide-react";
-import { LinkBase, Translate, useAuthenticated } from "ra-core";
-import { buttonVariants } from "@/components/ui/button";
+import { SearchX } from "lucide-react";
+import { Translate, useAuthenticated, useTranslate } from "ra-core";
+import { IconActionLink } from "@/components/atomic-crm/misc/IconAction";
 import { Loading } from "@/components/admin/loading";
 
 /**
  * Fallback page displayed when no route matches the current URL.
  */
 export const NotFound = () => {
+  const translate = useTranslate();
   const { isPending } = useAuthenticated();
   if (isPending) {
     return <Loading />;
@@ -20,10 +21,13 @@ export const NotFound = () => {
       <p className="max-w-xl text-muted-foreground">
         <Translate i18nKey="crm.not_found.message" />
       </p>
-      <LinkBase to="/" className={buttonVariants({ className: "mt-3" })}>
-        <Home />
-        <Translate i18nKey="crm.not_found.back" />
-      </LinkBase>
+      <IconActionLink
+        action="backToHome"
+        variant="default"
+        to="/"
+        label={translate("crm.not_found.back")}
+        className="mt-3 max-md:size-11"
+      />
     </div>
   );
 };

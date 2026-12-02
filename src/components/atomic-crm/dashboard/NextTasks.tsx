@@ -1,6 +1,7 @@
 import { useGetList, useGetMany, useTranslate } from "ra-core";
 import { Link } from "react-router";
 
+import { IconActionLink } from "../misc/IconAction";
 import { useMyUserId } from "../tasks/useMyUserId";
 import type { Contact, Task } from "../types";
 
@@ -59,12 +60,11 @@ export const NextTasks = () => {
         );
       })}
       <li>
-        <Link
+        <IconActionLink
+          action="viewAllTasks"
           to="/tasks"
-          className="flex min-h-11 items-center rounded-md px-3 py-2 text-sm underline outline-0 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
-        >
-          {translate("crm.home.all_tasks")}
-        </Link>
+          label={translate("crm.home.all_tasks")}
+        />
       </li>
     </ul>
   );

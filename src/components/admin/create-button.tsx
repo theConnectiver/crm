@@ -1,14 +1,11 @@
 import React from "react";
-import { buttonVariants } from "@/components/ui/button";
-import { Plus } from "lucide-react";
+import { IconActionLink } from "@/components/atomic-crm/misc/IconAction";
 import {
-  LinkBase,
   useCreatePath,
   useGetResourceLabel,
   useResourceContext,
   useResourceTranslation,
 } from "ra-core";
-import { cn } from "@/lib/utils";
 
 export type CreateButtonProps = {
   label?: string;
@@ -56,15 +53,13 @@ export const CreateButton = (props: CreateButtonProps) => {
     userText: labelProp,
   });
   return (
-    <LinkBase
-      className={cn(buttonVariants({ variant: "outline" }))}
+    <IconActionLink
+      action="add"
+      label={typeof label === "string" ? label : ""}
+      variant="outline"
       to={link}
       onClick={stopPropagation}
-      aria-label={typeof label === "string" ? label : undefined}
-    >
-      <Plus />
-      {label}
-    </LinkBase>
+    />
   );
 };
 

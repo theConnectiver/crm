@@ -1,7 +1,8 @@
-import { LoaderCircle, RotateCw } from "lucide-react";
+import { LoaderCircle } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useRefreshData } from "./useRefreshData";
+import { ActionGlyph } from "../misc/IconAction";
 
 /** Finger travel below which we cannot tell a pull from a tap, so we stay passive. */
 const GESTURE_SLOP = 8;
@@ -156,7 +157,8 @@ export const PullToRefresh = () => {
         {isRefreshing ? (
           <LoaderCircle className="size-5 animate-spin" />
         ) : (
-          <RotateCw
+          <ActionGlyph
+            action="refresh"
             className="size-5"
             style={{ transform: `rotate(${progress * 270}deg)` }}
           />

@@ -1,10 +1,9 @@
 import { useCallback, useState, type FormEvent } from "react";
 
-import { Button } from "@/components/ui/button";
-
 import { CheckField, Failure, Loading, NumberField, Section } from "./common";
 import { useLoad, useSystemText } from "./hooks";
 import { useSystemApi, type SpamLearning } from "./systemApi";
+import { IconAction } from "../misc/IconAction";
 
 type Draft = {
   learnHamFromCard: boolean;
@@ -118,7 +117,12 @@ const Form = ({ initial }: { initial: SpamLearning }) => {
         })}
       </p>
       <div className="flex flex-wrap items-center gap-3">
-        <Button type="submit">{t("save", "Save")}</Button>
+        <IconAction
+          action="save"
+          variant="default"
+          label={t("save", "Save")}
+          type="submit"
+        />
         {state === "saved" && (
           <span role="status" className="text-[13px] text-muted-foreground">
             {t("saved", "Saved.")}

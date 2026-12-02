@@ -1,6 +1,6 @@
-import { X } from "lucide-react";
 import { useTranslate } from "ra-core";
 import { cn } from "@/lib/utils";
+import { ActionGlyph } from "@/components/atomic-crm/misc/IconAction";
 
 /**
  * Renders the "clear value" button overlaid on the right of select-like inputs.
@@ -25,7 +25,7 @@ export function ClearInputButton({
       )}
       onClick={onClick}
     >
-      <X className="h-4 w-4" />
+      <ActionGlyph action="composerClose" className="h-4 w-4" />
     </button>
   );
 }

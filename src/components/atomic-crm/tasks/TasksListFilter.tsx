@@ -5,6 +5,7 @@ import {
   useTranslate,
 } from "ra-core";
 
+import { IconAction } from "../misc/IconAction";
 import { TasksIterator } from "./TasksIterator";
 
 type TaskListProps = {
@@ -43,16 +44,12 @@ export const TaskListFilter = ({
       </ResourceContextProvider>
       {total > listContext.perPage && (
         <div className="flex justify-center">
-          <a
-            href="#"
-            onClick={(e) => {
-              listContext.setPerPage(listContext.perPage + 10);
-              e.preventDefault();
-            }}
-            className="text-sm underline hover:no-underline"
-          >
-            {translate("crm.common.load_more")}
-          </a>
+          <IconAction
+            action="loadMore"
+            variant="outline"
+            label={translate("crm.common.load_more")}
+            onClick={() => listContext.setPerPage(listContext.perPage + 10)}
+          />
         </div>
       )}
     </div>

@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { useTranslate } from "ra-core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Button } from "@/components/ui/button";
 
 import { useAdminApi } from "./adminApi";
 import { useAccountsApi, type AdminAccount } from "./accountsApi";
 import { formatBytes } from "./serverFormat";
 import { ErrorLine, TextField, SelectField } from "./serverUi";
+import { IconAction } from "../misc/IconAction";
 
 /** Same minimum as the server (access-control review). */
 const MIN_PASSWORD = 15;
@@ -89,61 +89,45 @@ const AccountRow = ({ account }: { account: AdminAccount }) => {
         </div>
         <div className="flex items-center gap-1">
           {account.adopted ? null : (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              aria-label={translate("crm.admin.accounts.adopt_named", {
+            <IconAction
+              action="adopt"
+              label={translate("crm.admin.accounts.adopt_named", {
                 name: account.email,
               })}
+              type="button"
               onClick={() => adopt.mutate()}
-            >
-              {translate("crm.admin.accounts.adopt")}
-            </Button>
+            />
           )}
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            aria-expanded={settingPassword}
-            aria-label={translate("crm.admin.accounts.password_named", {
+          <IconAction
+            action="setPassword"
+            label={translate("crm.admin.accounts.password_named", {
               name: account.email,
             })}
+            type="button"
             onClick={() => setSettingPassword((v) => !v)}
-          >
-            {translate("crm.admin.accounts.password")}
-          </Button>
+            aria-expanded={settingPassword}
+          />
           {account.adopted ? (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              aria-label={translate(
+            <IconAction
+              action={account.disabled ? "enable" : "disable"}
+              label={translate(
                 account.disabled
                   ? "crm.admin.accounts.enable_named"
                   : "crm.admin.accounts.disable_named",
                 { name: account.email },
               )}
+              type="button"
               onClick={() => toggle.mutate()}
-            >
-              {translate(
-                account.disabled
-                  ? "crm.admin.accounts.enable"
-                  : "crm.admin.accounts.disable",
-              )}
-            </Button>
+            />
           ) : null}
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            aria-label={translate("crm.admin.delete_named", {
+          <IconAction
+            action="trash"
+            label={translate("crm.admin.delete_named", {
               name: account.email,
             })}
+            type="button"
             onClick={() => remove.mutate()}
-          >
-            {translate("crm.admin.delete")}
-          </Button>
+          />
         </div>
       </div>
       <ErrorLine error={error} />
@@ -165,14 +149,15 @@ const AccountRow = ({ account }: { account: AdminAccount }) => {
             />
             <PasswordHint value={password} />
           </label>
-          <Button
+          <IconAction
+            action="save"
+            variant="default"
+            label={translate("crm.admin.save")}
             type="submit"
             disabled={
               setPasswordMutation.isPending || password.length < MIN_PASSWORD
             }
-          >
-            {translate("crm.admin.save")}
-          </Button>
+          />
         </form>
       ) : null}
     </li>
@@ -231,17 +216,16 @@ export const AccountsPanel = () => {
           {translate("crm.admin.accounts.title")}
         </h2>
         {waiting > 0 ? (
-          <Button
-            type="button"
+          <IconAction
+            action="adoptAll"
             variant="outline"
-            size="sm"
-            disabled={adoptAll.isPending}
-            onClick={() => adoptAll.mutate()}
-          >
-            {translate("crm.admin.accounts.adopt_all", {
+            label={translate("crm.admin.accounts.adopt_all", {
               smart_count: waiting,
             })}
-          </Button>
+            type="button"
+            onClick={() => adoptAll.mutate()}
+            disabled={adoptAll.isPending}
+          />
         ) : null}
       </div>
       <ErrorLine error={error} />
@@ -298,7 +282,10 @@ export const AccountsPanel = () => {
           />
           <PasswordHint value={password} />
         </label>
-        <Button
+        <IconAction
+          action="add"
+          variant="default"
+          label={translate("crm.admin.accounts.add")}
           type="submit"
           disabled={
             create.isPending ||
@@ -306,9 +293,7 @@ export const AccountsPanel = () => {
             chosenDomain === "" ||
             password.length < MIN_PASSWORD
           }
-        >
-          {translate("crm.admin.accounts.add")}
-        </Button>
+        />
       </form>
     </section>
   );

@@ -1,10 +1,9 @@
 import { useCallback, useState, type FormEvent } from "react";
 
-import { Button } from "@/components/ui/button";
-
 import { CheckField, Failure, Loading, NumberField, Section } from "./common";
 import { useLoad, useSystemText } from "./hooks";
 import { useSystemApi, type SpamSettings } from "./systemApi";
+import { IconAction } from "../misc/IconAction";
 
 const MINUTE_MS = 60_000;
 
@@ -130,7 +129,12 @@ const Form = ({ initial }: { initial: SpamSettings }) => {
         onChange={(v) => set("trustReplies", v)}
       />
       <div className="flex flex-wrap items-center gap-3">
-        <Button type="submit">{t("save", "Save")}</Button>
+        <IconAction
+          action="save"
+          variant="default"
+          label={t("save", "Save")}
+          type="submit"
+        />
         {state === "saved" && (
           <span role="status" className="text-[13px] text-muted-foreground">
             {t("saved", "Saved.")}

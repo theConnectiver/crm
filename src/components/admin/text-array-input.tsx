@@ -1,5 +1,4 @@
 import * as React from "react";
-import { X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import {
   FormControl,
@@ -15,6 +14,7 @@ import {
   useTranslate,
 } from "ra-core";
 import { InputHelperText } from "./input-helper-text";
+import { ActionGlyph } from "@/components/atomic-crm/misc/IconAction";
 
 export type TextArrayInputProps = InputProps & {
   className?: string;
@@ -151,7 +151,7 @@ export const TextArrayInput = (props: TextArrayInputProps) => {
                   <span className="sr-only">
                     {translate("ra.action.remove", { _: "Remove" })}
                   </span>
-                  <X className="h-3 w-3" />
+                  <ActionGlyph action="composerClose" className="h-3 w-3" />
                 </button>
               </Badge>
             ))}

@@ -1,6 +1,5 @@
 import * as React from "react";
 import { useCallback } from "react";
-import { Download } from "lucide-react";
 import type { Exporter } from "ra-core";
 import {
   fetchRelatedRecords,
@@ -10,7 +9,7 @@ import {
   useListContext,
   useResourceTranslation,
 } from "ra-core";
-import { Button } from "@/components/ui/button";
+import { IconAction } from "@/components/atomic-crm/misc/IconAction";
 
 /**
  * A button that exports list data to a file.
@@ -42,10 +41,9 @@ export const ExportButton = (props: ExportButtonProps) => {
     maxResults = 1000,
     onClick,
     label: labelProp,
-    icon = defaultIcon,
     exporter: customExporter,
     meta,
-    className = "cursor-pointer",
+    className,
   } = props;
   const {
     getData,
@@ -105,24 +103,20 @@ export const ExportButton = (props: ExportButtonProps) => {
   );
 
   return (
-    <Button
+    <IconAction
+      action="export"
+      label={typeof label === "string" ? label : ""}
       variant="outline"
       onClick={handleClick}
       disabled={total === 0}
       className={className}
-    >
-      {icon}
-      {label}
-    </Button>
+    />
   );
 };
-
-const defaultIcon = <Download />;
 
 export interface ExportButtonProps {
   className?: string;
   exporter?: Exporter;
-  icon?: React.ReactNode;
   label?: string;
   maxResults?: number;
   onClick?: (e: React.MouseEvent<HTMLButtonElement>) => void;

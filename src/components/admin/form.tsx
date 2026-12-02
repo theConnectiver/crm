@@ -14,12 +14,12 @@ import {
   ValidationError,
   warning,
 } from "ra-core";
-import { Loader2, Save } from "lucide-react";
 import { FormProvider, useFormContext, useFormState } from "react-hook-form";
 import type { UseMutationOptions } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
 import { Label } from "@/components/ui/label";
-import { Button } from "@/components/ui/button";
+import { IconAction } from "@/components/atomic-crm/misc/IconAction";
+import type { ActionKey } from "@/components/atomic-crm/misc/actionIcons";
 
 const Form = FormProvider;
 
@@ -187,7 +187,7 @@ const SaveButton = <RecordType extends RaRecord = RaRecord>(
 ) => {
   const {
     className,
-    icon = defaultIcon,
+    action = "save",
     label = "ra.action.save",
     onClick,
     mutationOptions,
@@ -249,24 +249,19 @@ const SaveButton = <RecordType extends RaRecord = RaRecord>(
   const displayedLabel = label && translate(label, { _: label });
 
   return (
-    <Button
+    <IconAction
+      action={action}
+      label={displayedLabel}
       variant={variant}
       type={type}
       disabled={disabled}
+      aria-busy={isSubmitting}
       onClick={handleClick}
-      className={cn(
-        disabled ? "opacity-50 cursor-not-allowed" : "cursor-pointer",
-        className,
-      )}
+      className={cn(isSubmitting && "[&_svg]:animate-pulse", className)}
       {...rest}
-    >
-      {isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : icon}
-      {displayedLabel}
-    </Button>
+    />
   );
 };
-
-const defaultIcon = <Save className="h-4 w-4" />;
 
 interface Props<
   RecordType extends RaRecord = RaRecord,
@@ -274,7 +269,8 @@ interface Props<
 > {
   className?: string;
   disabled?: boolean;
-  icon?: React.ReactNode;
+  /** The registry icon: `save` unless the button names another action. */
+  action?: ActionKey;
   label?: string;
   mutationOptions?: UseMutationOptions<
     RecordType,
@@ -287,7 +283,8 @@ interface Props<
 }
 
 export type SaveButtonProps<RecordType extends RaRecord = RaRecord> =
-  Props<RecordType> & React.ComponentProps<"button">;
+  Props<RecordType> &
+    Omit<React.ComponentProps<"button">, "children" | "aria-label">;
 
 export {
   // eslint-disable-next-line react-refresh/only-export-components

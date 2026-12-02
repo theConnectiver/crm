@@ -1,45 +1,19 @@
-import { CircleX } from "lucide-react";
-import { Translate, useNavigate } from "ra-core";
+import { useNavigate, useTranslate } from "ra-core";
 
-import { Button } from "../ui/button";
+import { IconAction } from "@/components/atomic-crm/misc/IconAction";
 
-/**
- * A button that navigates back to the previous page.
- *
- * Commonly used in form toolbars alongside SaveButton.
- *
- * @see {@link https://marmelab.com/shadcn-admin-kit/docs/cancelbutton/ CancelButton documentation}
- *
- * @example
- * import { CancelButton, SaveButton, SimpleForm } from '@/components/admin';
- *
- * const FormToolbar = () => (
- *   <div className="flex flex-row gap-2 justify-end">
- *     <CancelButton />
- *     <SaveButton />
- *   </div>
- * );
- *
- * const PostEdit = () => (
- *   <Edit>
- *     <SimpleForm toolbar={<FormToolbar />}>
- *       ...
- *     </SimpleForm>
- *   </Edit>
- * );
- */
-export function CancelButton(props: React.ComponentProps<"button">) {
+/** Leaves the form: an icon button named by the tooltip and the accessible name. */
+export function CancelButton(
+  props: Omit<React.ComponentProps<typeof IconAction>, "action" | "label">,
+) {
   const navigate = useNavigate();
+  const translate = useTranslate();
   return (
-    <Button
-      type="button"
-      variant="ghost"
+    <IconAction
+      action="cancel"
+      label={translate("ra.action.cancel", { _: "Cancel" })}
       onClick={() => navigate(-1)}
-      className="cursor-pointer"
       {...props}
-    >
-      <CircleX />
-      <Translate i18nKey="ra.action.cancel">Cancel</Translate>
-    </Button>
+    />
   );
 }

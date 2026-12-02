@@ -1,14 +1,12 @@
-import { Check, Copy } from "lucide-react";
-import { useTranslate } from "ra-core";
 import { useState, type ComponentProps, type ReactNode } from "react";
 
 import { useErrorText } from "../providers/commons/errors";
-import { Button } from "@/components/ui/button";
 import {
   InputGroup,
   InputGroupInput,
   InputGroupTextarea,
 } from "@/components/ui/input-group";
+import { IconAction } from "../misc/IconAction";
 
 // Fields of this screen: the container (an input group) carries the single
 // focus outline (`:focus-within`); the control inside draws none.
@@ -84,7 +82,6 @@ export const CopyButton = ({
   value: string;
   label: string;
 }) => {
-  const translate = useTranslate();
   const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
   const copy = async () => {
     try {
@@ -95,18 +92,13 @@ export const CopyButton = ({
     }
   };
   return (
-    <Button
-      type="button"
+    <IconAction
+      action={state === "copied" ? "copied" : "copy"}
       variant="outline"
-      size="sm"
-      aria-label={label}
+      label={label}
+      type="button"
       onClick={copy}
-    >
-      {state === "copied" ? <Check /> : <Copy />}
-      {state === "copied"
-        ? translate("crm.server.dns.copied")
-        : translate("crm.server.dns.copy")}
-    </Button>
+    />
   );
 };
 

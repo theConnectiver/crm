@@ -68,7 +68,9 @@ describe("TaskListFilter", () => {
         wrapper: Wrapper,
       },
     );
-    await expect.element(screen.getByText("Load more")).not.toBeInTheDocument();
+    await expect
+      .element(screen.getByRole("button", { name: "Load more" }))
+      .not.toBeInTheDocument();
   });
 
   it("shows Load more when tasks exceed page size", async () => {
@@ -79,12 +81,14 @@ describe("TaskListFilter", () => {
         wrapper: Wrapper,
       },
     );
-    await expect.element(screen.getByText("Load more")).toBeInTheDocument();
+    await expect
+      .element(screen.getByRole("button", { name: "Load more" }))
+      .toBeInTheDocument();
   });
 
   it("Load more increases visible page size", async () => {
     const tasks = Array.from({ length: 8 }, (_, i) => createTask(i + 1, today));
-    const { container, getByText } = await render(
+    const { container, getByRole } = await render(
       <TaskListFilter tasks={tasks} title="Today" isMobile={false} />,
       {
         wrapper: Wrapper,
@@ -92,11 +96,11 @@ describe("TaskListFilter", () => {
     );
 
     expect(container.textContent?.match(/Task \d+/g) ?? []).toHaveLength(5);
-    const loadMore = getByText("Load more");
+    const loadMore = getByRole("button", { name: "Load more" });
 
     await loadMore.click();
 
     expect(container.textContent?.match(/Task \d+/g) ?? []).toHaveLength(8);
-    expect(container.textContent).not.toContain("Load more");
+    await expect.element(loadMore).not.toBeInTheDocument();
   });
 });

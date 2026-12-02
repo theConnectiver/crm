@@ -3,7 +3,6 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 
 import { DomainDetail } from "./DomainDetail";
@@ -12,6 +11,7 @@ import { useAdminApi, type AdminDomain } from "./adminApi";
 import type { DnsCheck } from "./serverApi";
 import { useServerApi } from "./serverApi";
 import { ErrorLine, TextField } from "./serverUi";
+import { IconAction } from "../misc/IconAction";
 
 /** What the last DNS check said about a domain, in one badge (none before a check). */
 const DomainBadge = ({ domain }: { domain: AdminDomain }) => {
@@ -121,12 +121,13 @@ export const DomainsTab = ({
             />
           </label>
           <div>
-            <Button
+            <IconAction
+              action="add"
+              variant="default"
+              label={translate("crm.admin.domains.add")}
               type="submit"
               disabled={create.isPending || name.trim() === ""}
-            >
-              {translate("crm.admin.domains.add")}
-            </Button>
+            />
           </div>
         </form>
       </div>

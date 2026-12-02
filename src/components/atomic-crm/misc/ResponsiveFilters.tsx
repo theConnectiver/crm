@@ -10,9 +10,8 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Filter } from "lucide-react";
+import { IconAction } from "./IconAction";
 
 const FlexForm = (props: React.FormHTMLAttributes<HTMLFormElement>) => (
   <form className="flex-1" {...props} />
@@ -62,26 +61,24 @@ export const ResponsiveFilters = ({
           </FilterLiveForm>
         ) : null}
         <Sheet>
-          <SheetTrigger
-            render={
-              <Button
-                variant="ghost"
-                size="icon"
-                className="relative size-9"
-                aria-label={translate("ra.action.add_filter")}
-              />
-            }
-          >
-            <Filter className="size-5" />
+          <span className="relative inline-flex">
+            <SheetTrigger
+              render={
+                <IconAction
+                  action="addFilter"
+                  label={translate("ra.action.add_filter")}
+                />
+              }
+            />
             {activeFiltersCount > 0 && (
               <Badge
                 variant="destructive"
-                className="absolute -top-1 -right-1 h-5 w-5 p-0 text-xs flex items-center justify-center"
+                className="pointer-events-none absolute -top-1 -right-1 h-5 w-5 p-0 text-xs flex items-center justify-center"
               >
                 {activeFiltersCount}
               </Badge>
             )}
-          </SheetTrigger>
+          </span>
           <SheetContent
             side="bottom"
             className="data-[side=bottom]:h-dvh p-4 flex flex-col"
@@ -99,21 +96,25 @@ export const ResponsiveFilters = ({
               <div className="flex w-full gap-4">
                 <SheetClose
                   render={
-                    <Button
-                      onClick={handleClearFilters}
-                      type="button"
+                    <IconAction
+                      action="resetFilters"
                       variant="secondary"
-                      className="flex-1"
+                      label={translate("ra.navigation.clear_filters", {
+                        _: "Clear filters",
+                      })}
+                      onClick={handleClearFilters}
                     />
                   }
-                >
-                  {translate("ra.navigation.clear_filters", {
-                    _: "Clear filters",
-                  })}
-                </SheetClose>
-                <SheetClose render={<Button className="flex-1" />}>
-                  {translate("ra.action.confirm")}
-                </SheetClose>
+                />
+                <SheetClose
+                  render={
+                    <IconAction
+                      action="confirm"
+                      variant="default"
+                      label={translate("ra.action.confirm")}
+                    />
+                  }
+                />
               </div>
             </SheetFooter>
           </SheetContent>

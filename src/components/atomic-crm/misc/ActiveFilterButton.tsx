@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { useListContext, useTranslate } from "ra-core";
 import matches from "lodash/matches";
 import pickBy from "lodash/pickBy";
-import { CircleX } from "lucide-react";
+import { ActionGlyph } from "./IconAction";
 
 /**
  * A button that renders only if a specific filter is on, and allows to remove the filter.
@@ -46,7 +46,7 @@ export const ActiveFilterButton = ({
       size={size}
     >
       {typeof label === "string" ? translate(label, { _: label }) : label}
-      <CircleX className="opacity-50" />
+      <ActionGlyph action="declineInvitation" className="opacity-50" />
     </Button>
   ) : null;
 };

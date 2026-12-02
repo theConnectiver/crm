@@ -1,13 +1,17 @@
 import type { FallbackProps } from "react-error-boundary";
-import { useResetErrorBoundaryOnLocationChange, Translate } from "ra-core";
-import { CircleAlert, History } from "lucide-react";
+import {
+  useResetErrorBoundaryOnLocationChange,
+  Translate,
+  useTranslate,
+} from "ra-core";
+import { CircleAlert } from "lucide-react";
 import {
   Accordion,
   AccordionContent,
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import { Button } from "@/components/ui/button";
+import { IconAction } from "@/components/atomic-crm/misc/IconAction";
 import type { HtmlHTMLAttributes, ErrorInfo } from "react";
 
 /**
@@ -22,6 +26,7 @@ export const Error = (props: InternalErrorProps & {}) => {
   const { error, errorInfo, resetErrorBoundary, ...rest } = props;
 
   useResetErrorBoundaryOnLocationChange(resetErrorBoundary);
+  const translate = useTranslate();
 
   const errorMessage: string =
     typeof error === "object" &&
@@ -93,10 +98,12 @@ export const Error = (props: InternalErrorProps & {}) => {
         </>
       )}
       <div className="mt-8">
-        <Button onClick={goBack}>
-          <History />
-          <Translate i18nKey="ra.action.back" />
-        </Button>
+        <IconAction
+          action="back"
+          variant="default"
+          label={translate("ra.action.back", { _: "Back" })}
+          onClick={goBack}
+        />
       </div>
     </div>
   );

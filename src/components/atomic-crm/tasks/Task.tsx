@@ -1,5 +1,4 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { MoreVertical } from "lucide-react";
 import {
   useDeleteWithUndoController,
   useGetRecordRepresentation,
@@ -11,13 +10,12 @@ import {
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { ReferenceField } from "@/components/admin/reference-field";
-import { Button } from "@/components/ui/button";
+import { IconMenuTrigger } from "../misc/IconAction";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
 import { useConfigurationContext } from "../root/ConfigurationContext";
@@ -165,18 +163,10 @@ export const Task = ({
         </div>
 
         <DropdownMenu>
-          <DropdownMenuTrigger
-            render={
-              <Button
-                variant="ghost"
-                size="icon"
-                className="size-11 cursor-pointer"
-                aria-label={translate("resources.tasks.actions.title")}
-              />
-            }
-          >
-            <MoreVertical className="size-5 md:size-4" />
-          </DropdownMenuTrigger>
+          <IconMenuTrigger
+            action="more"
+            label={translate("resources.tasks.actions.title")}
+          />
           <DropdownMenuContent align="end">
             <DropdownMenuItem
               className="cursor-pointer h-12 md:h-8 px-4 md:px-2 text-base md:text-sm"

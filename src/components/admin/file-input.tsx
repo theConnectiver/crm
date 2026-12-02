@@ -21,12 +21,11 @@ import type {
   DropzoneInputProps,
 } from "react-dropzone";
 import { useDropzone } from "react-dropzone";
-import { XCircle } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { FormError, FormField, FormLabel } from "@/components/admin/form";
 import { InputHelperText } from "@/components/admin/input-helper-text";
-import { Button } from "@/components/ui/button";
+import { IconAction } from "@/components/atomic-crm/misc/IconAction";
 
 /**
  * File upload input with drag-and-drop support and preview capabilities.
@@ -320,7 +319,6 @@ export const FileInputPreview = (props: FileInputPreviewProps) => {
 
     file,
     onRemove,
-    removeIcon: RemoveIcon = XCircle,
 
     ...rest
   } = props;
@@ -339,17 +337,12 @@ export const FileInputPreview = (props: FileInputPreviewProps) => {
 
   return (
     <div className={cn("flex flex-row gap-1", className)} {...rest}>
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon"
-        className="h-6 w-6 rounded-full shadow-sm cursor-pointer"
+      <IconAction
+        action="trash"
+        tone="danger"
         onClick={onRemove}
-        aria-label={translate("ra.action.delete")}
-        title={translate("ra.action.delete")}
-      >
-        <RemoveIcon className="h-4 w-4" />
-      </Button>
+        label={translate("ra.action.delete")}
+      />
       {children}
     </div>
   );

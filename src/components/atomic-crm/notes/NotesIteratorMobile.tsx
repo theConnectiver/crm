@@ -2,10 +2,9 @@ import type { Identifier } from "ra-core";
 import { useListContext, useTimeout, useTranslate } from "ra-core";
 import { useLayoutEffect } from "react";
 import { Link } from "react-router";
-import { Button } from "@/components/ui/button";
+import { IconAction } from "../misc/IconAction";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
-import { RotateCcw } from "lucide-react";
 
 import { RelativeDate } from "../misc/RelativeDate";
 import { Status } from "../misc/Status";
@@ -67,14 +66,14 @@ export const NotesIteratorMobile = ({
           })}
         </div>
         <div className="text-center mt-2">
-          <Button
+          <IconAction
+            action="retry"
+            variant="outline"
+            label={translate("crm.common.retry")}
             onClick={() => {
               refetch();
             }}
-          >
-            <RotateCcw />
-            {translate("crm.common.retry")}
-          </Button>
+          />
         </div>
       </div>
     );

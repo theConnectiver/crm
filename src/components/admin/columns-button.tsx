@@ -22,22 +22,17 @@ import {
   DataTableColumnRankContext,
   DataTableColumnFilterContext,
 } from "ra-core";
-import { Columns, Search } from "lucide-react";
-import { useIsMobile } from "@/hooks/use-mobile";
-import { Button } from "@/components/ui/button";
+import { Search } from "lucide-react";
+import { IconAction } from "@/components/atomic-crm/misc/IconAction";
 import { Input } from "@/components/ui/input";
 import { FieldToggle } from "@/components/admin/field-toggle";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
+import { ActionGlyph } from "@/components/atomic-crm/misc/IconAction";
 
 /**
  * Renders a button that lets users show / hide columns in a DataTable
@@ -70,7 +65,6 @@ export const ColumnsButton = (props: ColumnsButtonProps) => {
   const storeKey = props.storeKey || `${resource}.datatable`;
 
   const [open, setOpen] = useState(false);
-  const isMobile = useIsMobile();
   const translate = useTranslate();
 
   const title = translate("ra.action.select_columns", { _: "Columns" });
@@ -78,36 +72,9 @@ export const ColumnsButton = (props: ColumnsButtonProps) => {
   return (
     <span className={cn("inline-flex", className)}>
       <Popover open={open} onOpenChange={setOpen}>
-        {isMobile ? (
-          <Tooltip>
-            <PopoverTrigger
-              render={
-                <TooltipTrigger
-                  render={
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      aria-label={title}
-                      {...rest}
-                    />
-                  }
-                />
-              }
-            >
-              <Columns className="size-4" />
-            </PopoverTrigger>
-            <TooltipContent>{title}</TooltipContent>
-          </Tooltip>
-        ) : (
-          <PopoverTrigger
-            render={
-              <Button variant="outline" className="cursor-pointer" {...rest} />
-            }
-          >
-            <Columns />
-            {title}
-          </PopoverTrigger>
-        )}
+        <PopoverTrigger
+          render={<IconAction action="columns" label={title} {...rest} />}
+        />
         <PopoverContent align="start" className="w-72 min-w-[200px] p-0">
           <div id={`${storeKey}-columnsSelector`} className="p-2" />
         </PopoverContent>
@@ -116,7 +83,10 @@ export const ColumnsButton = (props: ColumnsButtonProps) => {
   );
 };
 
-export interface ColumnsButtonProps extends ComponentProps<typeof Button> {
+export interface ColumnsButtonProps extends Omit<
+  ComponentProps<typeof IconAction>,
+  "action" | "label"
+> {
   resource?: string;
   storeKey?: string;
 }
@@ -186,7 +156,7 @@ export const ColumnsSelector = ({ children }: ColumnsSelectorProps) => {
               className="absolute right-8 top-2 h-4 w-4 text-muted-foreground"
               aria-label="Clear"
             >
-              ×
+              <ActionGlyph action="composerClose" className="h-4 w-4" />
             </button>
           )}
         </div>
@@ -204,16 +174,15 @@ export const ColumnsSelector = ({ children }: ColumnsSelectorProps) => {
         ))}
       </ul>
       <div className="text-center py-1">
-        <Button
+        <IconAction
+          action="retry"
+          label={translate("ra.action.reset", { _: "Reset" })}
           variant="outline"
-          size="sm"
           onClick={() => {
             setColumnRanks(undefined);
             setHiddenColumns(defaultHiddenColumns);
           }}
-        >
-          Reset
-        </Button>
+        />
       </div>
     </div>,
     container,

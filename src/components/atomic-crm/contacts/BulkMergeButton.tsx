@@ -1,4 +1,3 @@
-import { Merge } from "lucide-react";
 import {
   RecordContextProvider,
   useGetMany,
@@ -6,7 +5,7 @@ import {
   useTranslate,
 } from "ra-core";
 import { useEffect, useState } from "react";
-import { Button } from "@/components/ui/button";
+import { IconAction } from "../misc/IconAction";
 
 import type { Contact } from "../types";
 import { ContactMergeDialog } from "./ContactMergeButton";
@@ -35,16 +34,12 @@ export const BulkMergeButton = () => {
 
   return (
     <>
-      <Button
-        type="button"
+      <IconAction
+        action="merge"
         variant="outline"
-        size="sm"
-        className="h-9"
+        label={translate("crm.contact_records.bulk_merge")}
         onClick={() => setOpen(true)}
-      >
-        <Merge />
-        {translate("crm.contact_records.bulk_merge")}
-      </Button>
+      />
       {open && loser ? (
         <RecordContextProvider value={loser}>
           <ContactMergeDialog

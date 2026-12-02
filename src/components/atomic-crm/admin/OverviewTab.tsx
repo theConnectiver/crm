@@ -1,13 +1,13 @@
 import { useTranslate } from "ra-core";
 import { useQuery } from "@tanstack/react-query";
 
-import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 
 import { targetOf, type OpenTarget } from "./overviewTarget";
 import { useServerApi, type TodoItem } from "./serverApi";
 import { ErrorLine, Section } from "./serverUi";
 import { KEYS, useAllAliases, useDomains } from "./useServerData";
+import { IconAction } from "../misc/IconAction";
 
 const SERVICES = [
   ["smtp_in", "smtp_in_port"],
@@ -107,17 +107,15 @@ export const OverviewTab = ({
                   </Badge>
                   <span className="min-w-0 break-words">{text(item)}</span>
                 </span>
-                <Button
-                  type="button"
+                <IconAction
+                  action="open"
                   variant="outline"
-                  size="sm"
-                  aria-label={translate("crm.server.overview.open_named", {
+                  label={translate("crm.server.overview.open_named", {
                     text: text(item),
                   })}
+                  type="button"
                   onClick={() => onOpen(targetOf(item))}
-                >
-                  {translate("crm.server.overview.open")}
-                </Button>
+                />
               </li>
             ))}
           </ul>
