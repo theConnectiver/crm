@@ -452,3 +452,41 @@ for (const width of [390, 360]) {
     expect(problems).toEqual([]);
   });
 }
+
+// UX-IconActions-2: the Affaires screen has no sideways scroll at 360 px, empty
+// and filled. The empty list used to put two text buttons side by side (371 px).
+const sidewaysOverflow = () =>
+  page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+
+test("Affaires at 360 px: no sideways scroll, empty list and filled list", async () => {
+  await page.setViewportSize({ width: 360, height: 780 });
+
+  // Empty list: the API answers no deal, whatever the other specs created.
+  const empty = /\/api\/deals(\?.*)?$/;
+  await page.route(empty, (route) =>
+    route.request().method() === "GET"
+      ? route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          headers: { "Content-Range": "items 0-0/0" },
+          body: "[]",
+        })
+      : route.fallback(),
+  );
+  await page.goto("/#/deals");
+  await page.reload();
+  await expect(
+    page.getByRole("heading", { name: /Aucune affaire/i, level: 1 }),
+  ).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  expect(await sidewaysOverflow()).toBeLessThanOrEqual(0);
+  await page.unroute(empty);
+
+  // Filled list.
+  await makeDeal(unique("Remplie"), "opportunity");
+  await page.goto("/#/deals");
+  await page.reload();
+  await expect(page.getByRole("region", { name: "Opportunité" })).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  expect(await sidewaysOverflow()).toBeLessThanOrEqual(0);
+});

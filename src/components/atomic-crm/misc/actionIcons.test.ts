@@ -1,3 +1,4 @@
+import ts from "typescript";
 import * as lucide from "lucide-react";
 import { NAV_ITEMS } from "../layout/navModel";
 import { ACTION_ICONS, COMPOSED_ICONS } from "./actionIcons";
@@ -95,5 +96,277 @@ describe("the converted screens", () => {
       )
       .map(([path]) => path);
     expect(offenders).toEqual([]);
+  });
+});
+
+// UX-IconActions-2: "1 action = 1 button = 1 icon". A button or a link-button
+// whose content is text (or a translation call) is an action drawn as text:
+// it must be an `IconAction`, `IconActionLink` or `IconMenuTrigger` instead.
+const CONTROL_TAGS = new Set([
+  "Button",
+  "button",
+  "a",
+  "Link",
+  "LinkBase",
+  "DrawerClose",
+  "DialogClose",
+  "SheetClose",
+  "AlertDialogAction",
+  "AlertDialogCancel",
+]);
+
+/** Control elements of a source file whose content holds text or a translation. */
+const textControls = (path: string, source: string): string[] => {
+  const file = ts.createSourceFile(
+    path,
+    source,
+    ts.ScriptTarget.Latest,
+    true,
+    ts.ScriptKind.TSX,
+  );
+  const hasText = (node: ts.Node): boolean => {
+    // An icon button may carry its name in an sr-only span: that is not text.
+    if (
+      ts.isJsxElement(node) &&
+      /sr-only/.test(node.openingElement.getText(file))
+    )
+      return false;
+    if (ts.isJsxText(node)) return node.text.trim() !== "";
+    if (ts.isJsxExpression(node) && node.expression) {
+      const code = node.expression.getText(file);
+      if (/\b(translate|t)\(|\blabel\b|Label\b/.test(code)) return true;
+    }
+    if (
+      (ts.isJsxElement(node) || ts.isJsxSelfClosingElement(node)) &&
+      /^(Translate|FieldTitle)$/.test(
+        ts.isJsxElement(node)
+          ? node.openingElement.tagName.getText(file)
+          : node.tagName.getText(file),
+      )
+    )
+      return true;
+    return ts.forEachChild(node, hasText) ?? false;
+  };
+  const found: string[] = [];
+  const visit = (node: ts.Node) => {
+    if (ts.isJsxElement(node)) {
+      const tag = node.openingElement.tagName.getText(file);
+      if (CONTROL_TAGS.has(tag) && node.children.some(hasText))
+        found.push(node.getText(file));
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(file);
+  return found;
+};
+
+/**
+ * The text controls that stay text, each with the reason. `contains` is a
+ * fragment of the element's source; an entry that matches nothing fails, so
+ * this list cannot go stale.
+ */
+const TEXT_CONTROL_EXCEPTIONS: {
+  file: string;
+  contains: string;
+  why: string;
+}[] = [
+  // Breadcrumbs and navigation: a place name is a destination, not an action.
+  { file: "admin/create.tsx", contains: "listLabel", why: "breadcrumb link" },
+  {
+    file: "admin/create.tsx",
+    contains: "ra.page.dashboard",
+    why: "breadcrumb link",
+  },
+  { file: "admin/edit.tsx", contains: "listLabel", why: "breadcrumb link" },
+  {
+    file: "admin/edit.tsx",
+    contains: "ra.page.dashboard",
+    why: "breadcrumb link",
+  },
+  { file: "admin/show.tsx", contains: "listLabel", why: "breadcrumb link" },
+  {
+    file: "admin/show.tsx",
+    contains: "ra.page.dashboard",
+    why: "breadcrumb link",
+  },
+  {
+    file: "admin/list.tsx",
+    contains: "ra.page.dashboard",
+    why: "breadcrumb link",
+  },
+  {
+    file: "companies/CompanyShow.tsx",
+    contains: "forcedCaseName",
+    why: "the title of the screen, a link to the list",
+  },
+  {
+    file: "notes/NoteShowPage.tsx",
+    contains: "/contacts/${contactId}/show",
+    why: "the title of the screen, a link to the contact",
+  },
+  {
+    file: "layout/Sidebar.tsx",
+    contains: "data-nav-id",
+    why: "navigation entry (icon and name), not an action",
+  },
+  {
+    file: "layout/Layout.tsx",
+    contains: "#main-content",
+    why: "skip link: text by design, visible on keyboard focus",
+  },
+  // Titles, tabs and selectable rows: a choice among values or records.
+  {
+    file: "calendar/views/CalendarModule.tsx",
+    contains: "setView(name)",
+    why: "view tabs (day, week, month)",
+  },
+  {
+    file: "companies/CompanyTable.tsx",
+    contains: "setSort(",
+    why: "column header: its title is the text",
+  },
+  {
+    file: "companies/CompanyTable.tsx",
+    contains: 'type: "show"',
+    why: "table row: the company name opens the record",
+  },
+  {
+    file: "contacts/ContactGridCell.tsx",
+    contains: "/contacts/${contact.id}/show",
+    why: "grid cell: the contact name opens the record",
+  },
+  {
+    file: "contacts/ContactListContent.tsx",
+    contains: "/contacts/${contact.id}/show",
+    why: "list row: the contact opens the record",
+  },
+  {
+    file: "contacts/EditableCell.tsx",
+    contains: "cursor-text",
+    why: "grid cell showing a value, edited in place",
+  },
+  {
+    file: "notes/NotesIteratorMobile.tsx",
+    contains: "notes/${note.id}",
+    why: "list row: the note opens the record",
+  },
+  {
+    file: "settings/RulesPanel.tsx",
+    contains: "open(filter)",
+    why: "list row: the rule name opens the rule",
+  },
+  {
+    file: "system/ReportsPanel.tsx",
+    contains: "setPicked(r.id)",
+    why: "list row: the report name picks the report",
+  },
+  {
+    file: "mail/folders/FolderTree.tsx",
+    contains: "onSelect(folder.id)",
+    why: "list row: the folder name picks the folder",
+  },
+  {
+    file: "mail/MailModule.tsx",
+    contains: "setFoldersOpen",
+    why: "disclosure bar that shows the current folder name",
+  },
+  {
+    file: "tasks/Task.tsx",
+    contains: "regarding_contact",
+    why: "sentence: the contact name is a link in the task line",
+  },
+  // Filter value chips: a choice of value, not an action.
+  {
+    file: "admin/toggle-filter-button.tsx",
+    contains: "isSelected",
+    why: "filter value chip",
+  },
+  {
+    file: "ActiveFilterButton.tsx",
+    contains: "handleClick",
+    why: "filter value chip",
+  },
+  // Links inside a sentence or a value shown as a link.
+  {
+    file: "calendar/views/CalendarModule.tsx",
+    contains: "/devices",
+    why: "link inside a sentence",
+  },
+  {
+    file: "deals/DealEmpty.tsx",
+    contains: "add_first",
+    why: "link inside a sentence",
+  },
+  {
+    file: "ImportPage.tsx",
+    contains: "sample_link",
+    why: "link inside a sentence",
+  },
+  {
+    file: "companies/CompanyAside.tsx",
+    contains: "linkedin_url",
+    why: "a value shown as an external link",
+  },
+  {
+    file: "contacts/ContactPersonalInfo.tsx",
+    contains: "linkedin_url",
+    why: "a value shown as an external link",
+  },
+  // Developer pages of the admin kit, English only, never part of the CRM screens.
+  {
+    file: "admin/error.tsx",
+    contains: "href=",
+    why: "links of the error page of the admin kit",
+  },
+  {
+    file: "admin/ready.tsx",
+    contains: "href=",
+    why: "starter page of the admin kit",
+  },
+];
+
+describe("no action drawn as a text button", () => {
+  it("finds no <Button>, <button> or link-button holding text outside the exceptions", () => {
+    const offenders = Object.entries(screens).flatMap(([path, source]) =>
+      textControls(path, source)
+        .filter(
+          (element) =>
+            !TEXT_CONTROL_EXCEPTIONS.some(
+              (entry) =>
+                path.endsWith(entry.file) && element.includes(entry.contains),
+            ),
+        )
+        .map(
+          (element) => `${path}: ${element.replace(/\s+/g, " ").slice(0, 150)}`,
+        ),
+    );
+    expect(offenders).toEqual([]);
+  });
+
+  it("keeps every exception alive and explained", () => {
+    const stale = TEXT_CONTROL_EXCEPTIONS.filter(
+      (entry) =>
+        entry.why.trim() === "" ||
+        !Object.entries(screens).some(
+          ([path, source]) =>
+            path.endsWith(entry.file) &&
+            textControls(path, source).some((element) =>
+              element.includes(entry.contains),
+            ),
+        ),
+    ).map((entry) => `${entry.file}: ${entry.contains}`);
+    expect(stale).toEqual([]);
+  });
+
+  it("catches a text button (guards the scanner itself)", () => {
+    expect(
+      textControls("x.tsx", `const a = <Button>{translate("k")}</Button>;`),
+    ).toHaveLength(1);
+    expect(
+      textControls("x.tsx", `const a = <Link to="/">Home</Link>;`),
+    ).toHaveLength(1);
+    expect(
+      textControls("x.tsx", `const a = <Button><Icon /></Button>;`),
+    ).toHaveLength(0);
   });
 });

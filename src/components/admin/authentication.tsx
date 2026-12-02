@@ -1,12 +1,7 @@
-import {
-  LinkBase,
-  Translate,
-  useHandleAuthCallback,
-  useTranslate,
-} from "ra-core";
-import { CircleAlert, LockIcon } from "lucide-react";
+import { Translate, useHandleAuthCallback, useTranslate } from "ra-core";
+import { CircleAlert } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { buttonVariants } from "@/components/ui/button";
+import { IconActionLink } from "@/components/atomic-crm/misc/IconAction";
 import { Loading } from "@/components/admin/loading";
 
 /**
@@ -80,9 +75,13 @@ export const AuthError = (props: AuthErrorProps) => {
         <Translate i18nKey={title} />
       </h1>
       <p className="my-5">{translate(message, { _: message })}</p>
-      <LinkBase to="/login" className={buttonVariants()}>
-        <LockIcon /> {translate("ra.auth.sign_in", { _: "Sign in" })}
-      </LinkBase>
+      <IconActionLink
+        action="signIn"
+        variant="default"
+        to="/login"
+        label={translate("ra.auth.sign_in", { _: "Sign in" })}
+        className="max-md:size-11"
+      />
     </div>
   );
 };

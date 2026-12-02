@@ -9,7 +9,7 @@ import {
   BreadcrumbList,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
-import { buttonVariants } from "@/components/ui/button";
+import { IconAction } from "@/components/atomic-crm/misc/IconAction";
 import {
   Drawer,
   DrawerClose,
@@ -21,8 +21,7 @@ import {
   DrawerTrigger,
 } from "@/components/ui/drawer";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { Translate } from "ra-core";
-import { cn } from "@/lib/utils";
+import { Translate, useTranslate } from "ra-core";
 
 /**
  * A breadcrumb navigation component with mobile drawer support.
@@ -57,6 +56,7 @@ import { cn } from "@/lib/utils";
  */
 export const Breadcrumb = ({ children, ref }: BreadcrumbProps) => {
   const breadcrumbPortal = document.getElementById("breadcrumb");
+  const translate = useTranslate();
   const isMobile = useIsMobile();
   const [open, setOpen] = React.useState(false);
   if (!breadcrumbPortal) return null;
@@ -95,10 +95,16 @@ export const Breadcrumb = ({ children, ref }: BreadcrumbProps) => {
                     </ol>
                     <DrawerFooter className="pt-4">
                       <DrawerClose
-                        className={cn(buttonVariants({ variant: "outline" }))}
-                      >
-                        <Translate i18nKey="ra.action.close">Close</Translate>
-                      </DrawerClose>
+                        render={
+                          <IconAction
+                            action="composerClose"
+                            variant="outline"
+                            label={translate("ra.action.close", {
+                              _: "Close",
+                            })}
+                          />
+                        }
+                      />
                     </DrawerFooter>
                   </DrawerContent>
                 </Drawer>

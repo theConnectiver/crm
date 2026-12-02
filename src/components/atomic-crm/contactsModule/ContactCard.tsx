@@ -8,15 +8,13 @@ import {
 } from "ra-core";
 import type { FieldValues } from "react-hook-form";
 import { useEffect, useRef } from "react";
-import { Link } from "react-router";
-import { buttonVariants } from "@/components/ui/button";
 
 import { OrganizationInput, OwnerInput } from "../ownership/OwnerInput";
 import type { Contact, Ownership } from "../types";
 import { Avatar } from "./Avatar";
 import { fullName } from "./contactName";
 import { FieldRow } from "./FieldRow";
-import { IconAction } from "../misc/IconAction";
+import { IconAction, IconActionLink } from "../misc/IconAction";
 
 type ContactRecord = Contact & Ownership;
 
@@ -92,12 +90,12 @@ export const ContactCard = ({ id }: { id: Identifier }) => {
             <div className="text-sm text-muted-foreground">{contact.title}</div>
           )}
         </div>
-        <Link
+        <IconActionLink
+          action="open"
+          variant="outline"
           to={`/contacts/${id}/show`}
-          className={buttonVariants({ variant: "outline" })}
-        >
-          {translate("crm.contacts_module.open_in_crm")}
-        </Link>
+          label={translate("crm.contacts_module.open_in_crm")}
+        />
       </div>
       <Form
         record={contact}

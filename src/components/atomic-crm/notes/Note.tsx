@@ -164,17 +164,19 @@ export const Note = ({
               </div>
             ))}
           {(isTruncated || (isCollapsedCompact && note.attachments)) && (
-            <button
+            <IconAction
+              action={isExpanded ? "collapse" : "expand"}
+              label={
+                isExpanded
+                  ? translate("crm.common.show_less")
+                  : translate("crm.common.read_more")
+              }
+              aria-expanded={isExpanded}
               onClick={(e) => {
                 e.stopPropagation();
                 setExpanded(!isExpanded);
               }}
-              className="text-primary text-sm mt-1 underline hover:no-underline cursor-pointer"
-            >
-              {isExpanded
-                ? translate("crm.common.show_less")
-                : translate("crm.common.read_more")}
-            </button>
+            />
           )}
 
           {note.attachments && !isCollapsedCompact && (

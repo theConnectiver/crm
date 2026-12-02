@@ -98,6 +98,14 @@ import {
   UsersRound,
   Layers,
   ExternalLink,
+  FoldVertical,
+  UnfoldVertical,
+  ChevronsDown,
+  CornerUpLeft,
+  ArrowLeftToLine,
+  ImagePlus,
+  LogIn,
+  MoveRight,
   createLucideIcon,
   type LucideIcon,
 } from "lucide-react";
@@ -239,6 +247,15 @@ export const ACTION_ICONS = {
   closeSession: MonitorOff,
   closeOtherSessions: Layers,
   generate: Sparkles,
+  // Screens that had a text button
+  backToRecord: CornerUpLeft,
+  backToHome: ArrowLeftToLine,
+  signIn: LogIn,
+  expand: UnfoldVertical,
+  collapse: FoldVertical,
+  loadMore: ChevronsDown,
+  changeImage: ImagePlus,
+  viewAllTasks: MoveRight,
 } as const satisfies Record<string, LucideIcon>;
 
 export type ActionKey = keyof typeof ACTION_ICONS;

@@ -32,6 +32,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
+import { ActionGlyph } from "@/components/atomic-crm/misc/IconAction";
 
 /**
  * Renders a button that lets users show / hide columns in a DataTable
@@ -155,7 +156,7 @@ export const ColumnsSelector = ({ children }: ColumnsSelectorProps) => {
               className="absolute right-8 top-2 h-4 w-4 text-muted-foreground"
               aria-label="Clear"
             >
-              ×
+              <ActionGlyph action="composerClose" className="h-4 w-4" />
             </button>
           )}
         </div>

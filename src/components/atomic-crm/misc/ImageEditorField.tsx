@@ -69,13 +69,13 @@ const ImageEditorField = (props: ImageEditorFieldProps) => {
           )}
         </div>
         {linkPosition !== "none" && (
-          <button
-            type="button"
+          <IconAction
+            action="changeImage"
+            variant="outline"
+            label={translate("crm.image_editor.change")}
             onClick={() => setIsDialogOpen(true)}
-            className="text-xs underline hover:no-underline cursor-pointer text-center"
-          >
-            {translate("crm.image_editor.change")}
-          </button>
+            className="self-center"
+          />
         )}
       </div>
       <ImageEditorDialog
