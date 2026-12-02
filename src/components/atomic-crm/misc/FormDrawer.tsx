@@ -49,7 +49,7 @@ export const FormDrawer = ({
         <DrawerContent
           ref={popupRef}
           initialFocus={focusField}
-          className="h-dvh max-h-none data-[swipe-direction=down]:rounded-t-none pb-(--drawer-keyboard-inset)"
+          className="h-dvh max-h-none data-[swipe-direction=down]:rounded-t-none pb-[max(var(--drawer-keyboard-inset),env(safe-area-inset-bottom))]"
           aria-describedby={undefined}
         >
           {children}

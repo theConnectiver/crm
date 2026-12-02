@@ -60,3 +60,4 @@ node_modules/
 *.lock
 .vitest/
 affected-plan.json
+/stats.html

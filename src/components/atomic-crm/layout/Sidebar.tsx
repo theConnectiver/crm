@@ -49,8 +49,8 @@ export const Sidebar = () => {
     <aside
       className={cn(
         "flex shrink-0 border-sidebar-border bg-sidebar text-sidebar-foreground",
-        "max-md:flex-wrap max-md:items-center max-md:border-b max-md:px-4",
-        "md:sticky md:top-0 md:h-screen md:w-58 md:flex-col md:border-r",
+        "max-md:flex-wrap max-md:items-center max-md:border-b max-md:pt-[env(safe-area-inset-top)] max-md:pr-[max(1rem,env(safe-area-inset-right))] max-md:pl-[max(1rem,env(safe-area-inset-left))]",
+        "md:sticky md:top-0 md:h-dvh md:w-58 md:flex-col md:border-r",
       )}
     >
       <Link
@@ -144,7 +144,7 @@ const SidebarLink = ({
       aria-current={isActive ? "page" : undefined}
       data-nav-id={entry.id}
       className={cn(
-        "flex h-10 shrink-0 snap-start items-center gap-3 rounded-md px-3 text-sm font-medium whitespace-nowrap text-foreground no-underline hover:bg-sidebar-accent max-md:h-11",
+        "flex h-10 shrink-0 snap-start outline-0 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring items-center gap-3 rounded-md px-3 text-sm font-medium whitespace-nowrap text-foreground no-underline hover:bg-sidebar-accent max-md:h-11",
         isActive && "bg-sidebar-accent font-semibold",
       )}
     >
@@ -206,7 +206,7 @@ const AccountMenu = ({
             <DropdownMenuTrigger
               aria-label={translate("crm.shell.account_menu")}
               className={cn(
-                "flex items-center gap-3 rounded-md text-left hover:bg-sidebar-accent",
+                "flex items-center gap-3 rounded-md text-left hover:bg-sidebar-accent outline-0 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
                 compact ? "size-11 justify-center" : "w-full px-2 py-2",
               )}
             />
