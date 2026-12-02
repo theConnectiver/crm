@@ -6,7 +6,12 @@ import {
   ResourceContextProvider,
 } from "ra-core";
 
-import { buildCompany, buildDeal, StoryWrapper } from "@/test/StoryWrapper";
+import {
+  buildCompany,
+  buildContact,
+  buildDeal,
+  StoryWrapper,
+} from "@/test/StoryWrapper";
 
 type Data = Parameters<typeof StoryWrapper>[0]["data"];
 import { i18nProvider } from "../providers/commons/i18nProvider";
@@ -72,7 +77,7 @@ const board = (props: { french?: boolean; data?: object } = {}) => (
   </StoryWrapper>
 );
 
-const createForm = (dataProvider: object = {}) => (
+const createForm = (dataProvider: object = {}, french = false) => (
   <StoryWrapper
     data={
       {
@@ -85,7 +90,13 @@ const createForm = (dataProvider: object = {}) => (
   >
     <ResourceContextProvider value="deals">
       <ListBase>
-        <DealCreate open />
+        {french ? (
+          <I18nContextProvider value={i18nProvider}>
+            <DealCreate open />
+          </I18nContextProvider>
+        ) : (
+          <DealCreate open />
+        )}
       </ListBase>
     </ResourceContextProvider>
   </StoryWrapper>
@@ -198,6 +209,35 @@ describe("Deals board", () => {
     await page.viewport(1440, 900);
   });
 
+  it("keeps the phone board short: one 44 px stage control per row, and a 44 px clear-search button", async () => {
+    stubPipeline([
+      { key: "lead", label: "Piste" },
+      { key: "signed", label: "Signée" },
+    ]);
+    await page.viewport(390, 844);
+    const screen = await render(board());
+    await expect
+      .element(screen.getByRole("region", { name: "Piste" }).getByText("Alpha"))
+      .toBeVisible();
+
+    const rowControl = screen
+      .getByRole("combobox", { name: "Move Alpha to stage" })
+      .element()
+      .getBoundingClientRect();
+    expect(rowControl.width).toBeGreaterThanOrEqual(43.5);
+    expect(rowControl.width).toBeLessThan(60);
+    expect(rowControl.height).toBeGreaterThanOrEqual(43.5);
+
+    await screen.getByRole("textbox", { name: /search/i }).fill("Alp");
+    const clear = screen
+      .getByRole("button", { name: /clear search/i })
+      .element()
+      .getBoundingClientRect();
+    expect(clear.width).toBeGreaterThanOrEqual(43.5);
+    expect(clear.height).toBeGreaterThanOrEqual(43.5);
+    await page.viewport(1440, 900);
+  });
+
   it("carries the focus outline on the field container, not on the input", async () => {
     stubPipeline([]);
     const screen = await render(createForm());
@@ -211,7 +251,7 @@ describe("Deals board", () => {
     expect(getComputedStyle(input).outlineWidth).toBe("0px");
   });
 
-  it("draws the contacts and categories fields as one surface, with no frame inside a frame", async () => {
+  it("draws the contacts and categories fields as one surface, like the other fields", async () => {
     stubPipeline([]);
     await page.viewport(360, 780);
     await render(createForm());
@@ -228,24 +268,198 @@ describe("Deals board", () => {
         ) || style.boxShadow !== "none"
       );
     };
+    const name = document.querySelector<HTMLElement>('[data-field="name"]')!;
     for (const field of ["contact_ids", "categories"]) {
-      const wrapper = document.querySelector(`[data-field="${field}"]`)!;
-      const command = wrapper.querySelector("[data-slot=form-control]")!;
-      const frame = wrapper.querySelector(".group")!;
-      // The field is the one bordered box; the shared wrapper around it adds
-      // neither padding nor a background, so it lines up with the other fields.
-      expect(isFrame(frame)).toBe(true);
-      expect(getComputedStyle(command).paddingLeft).toBe("0px");
-      expect(getComputedStyle(command).backgroundColor).toBe(
-        "rgba(0, 0, 0, 0)",
+      const surface = document.querySelector<HTMLElement>(
+        `[data-field="${field}"]`,
+      )!;
+      // One bordered surface, aligned with the Name field, with nothing framed inside.
+      expect(isFrame(surface)).toBe(true);
+      expect(surface.getBoundingClientRect().left).toBe(
+        name.getBoundingClientRect().left,
       );
-      expect(frame.getBoundingClientRect().left).toBe(
-        wrapper.getBoundingClientRect().left,
+      expect(surface.getBoundingClientRect().width).toBe(
+        name.getBoundingClientRect().width,
       );
-      const nested = [...frame.querySelectorAll("*")].filter(isFrame);
-      expect(nested).toEqual([]);
+      expect([...surface.querySelectorAll("*")].filter(isFrame)).toEqual([]);
+      // A chevron, as on the Company field, and a touch sized control (the
+      // dialog opens at 95% scale, hence the tolerance).
+      expect(surface.querySelector("svg")).not.toBeNull();
+      expect(
+        surface.querySelector("button")!.getBoundingClientRect().height,
+      ).toBeGreaterThanOrEqual(43.5);
     }
     await page.viewport(1440, 900);
+  });
+
+  it("carries the focus outline of the contacts field on its container, not on the button", async () => {
+    stubPipeline([]);
+    const screen = await render(createForm());
+
+    await expect
+      .element(screen.getByRole("combobox", { name: /contacts/i }))
+      .toBeVisible();
+
+    const field = document.querySelector<HTMLElement>(
+      '[data-field="contact_ids"]',
+    )!;
+    const button = field.querySelector("button")!;
+    button.focus();
+    expect(button.matches(":focus")).toBe(true);
+    expect(getComputedStyle(field).outlineWidth).toBe("2px");
+    expect(getComputedStyle(button).outlineWidth).toBe("0px");
+  });
+
+  it("types the closing date as jj/mm/aaaa and sends the ISO date the server stores", async () => {
+    stubPipeline([]);
+    const create = vi
+      .fn()
+      .mockImplementation((_resource, { data }) =>
+        Promise.resolve({ data: { id: 9, ...data } }),
+      );
+    const screen = await render(createForm({ create }, true));
+
+    const date = screen.getByLabelText(/^Date de clôture prévue/);
+    await expect.element(date).toHaveAttribute("placeholder", "jj/mm/aaaa");
+    await expect.element(date).toHaveAttribute("type", "text");
+    await screen.getByLabelText(/^Nom/).fill("Nova");
+    await screen.getByRole("combobox", { name: /entreprise/i }).click();
+    await screen.getByRole("option", { name: /Acme/ }).click();
+    await date.fill("31/02/2030");
+    await page.getByRole("button", { name: /^enregistrer$/i }).click();
+    await expect.element(screen.getByText("Date invalide")).toBeVisible();
+    expect(create).not.toHaveBeenCalled();
+
+    await date.fill("05/03/2030");
+    await page.getByRole("button", { name: /^enregistrer$/i }).click();
+
+    await expect.poll(() => create.mock.calls.length).toBe(1);
+    expect(create.mock.calls[0][1].data.expected_closing_date).toBe(
+      "2030-03-05",
+    );
+  });
+
+  it("closes the create dialog as soon as the deal is saved, and never again after the reindexing of the stage", async () => {
+    stubPipeline([]);
+    let release: () => void = () => {};
+    const reindexing = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const reindexed = vi.fn();
+    const update = vi.fn().mockImplementation((_resource, { id, data }) =>
+      reindexing.then(() => {
+        reindexed();
+        return { data: { id, ...data } };
+      }),
+    );
+    const create = vi
+      .fn()
+      .mockImplementation((_resource, { data }) =>
+        Promise.resolve({ data: { id: 9, ...data } }),
+      );
+    // The real route: the create dialog opens over the board.
+    const screen = await render(
+      <StoryWrapper
+        initialEntries={["/deals/create"]}
+        data={
+          {
+            companies: [buildCompany({ id: 1, name: "Acme" })],
+            users: [],
+            organizations: [],
+            deals: [
+              buildDeal({
+                id: 5,
+                name: "Alpha",
+                stage: "opportunity",
+                index: 0,
+              }),
+            ],
+          } as unknown as Data
+        }
+        dataProvider={{ create, update }}
+      >
+        {null}
+      </StoryWrapper>,
+    );
+
+    await screen.getByLabelText(/^Name/).fill("Nova");
+    await screen.getByRole("combobox", { name: /company/i }).click();
+    await screen.getByRole("option", { name: /Acme/ }).click();
+    await page.getByRole("button", { name: /^save$/i }).click();
+
+    // the deal is saved and the dialog is closed while the reindexing is pending
+    await expect.poll(() => update.mock.calls.length).toBe(1);
+    await expect.element(screen.getByRole("dialog")).not.toBeInTheDocument();
+
+    // the user opens a record meanwhile; the end of the reindexing must not close it
+    await screen.getByText("Alpha").click();
+    await expect.element(screen.getByRole("dialog")).toBeVisible();
+    release();
+    await expect.poll(() => reindexed.mock.calls.length).toBe(1);
+    await expect.element(screen.getByRole("dialog")).toBeVisible();
+    await expect
+      .element(screen.getByRole("dialog").getByText("Alpha"))
+      .toBeVisible();
+  });
+
+  it("tells the user when the reindexing of the stage fails, and keeps the order of the cards", async () => {
+    stubPipeline([]);
+    const update = vi.fn().mockRejectedValue(new Error("network down"));
+    const create = vi
+      .fn()
+      .mockImplementation((_resource, { data }) =>
+        Promise.resolve({ data: { id: 9, ...data } }),
+      );
+    const screen = await render(
+      <StoryWrapper
+        initialEntries={["/deals/create"]}
+        data={
+          {
+            companies: [buildCompany({ id: 1, name: "Acme" })],
+            users: [],
+            organizations: [],
+            deals: [
+              buildDeal({
+                id: 5,
+                name: "Alpha",
+                stage: "opportunity",
+                index: 0,
+              }),
+              buildDeal({
+                id: 6,
+                name: "Beta",
+                stage: "opportunity",
+                index: 1,
+              }),
+            ],
+          } as unknown as Data
+        }
+        dataProvider={{ create, update }}
+      >
+        {null}
+      </StoryWrapper>,
+    );
+
+    await screen.getByLabelText(/^Name/).fill("Nova");
+    await screen.getByRole("combobox", { name: /company/i }).click();
+    await screen.getByRole("option", { name: /Acme/ }).click();
+    await page.getByRole("button", { name: /^save$/i }).click();
+
+    await expect
+      .element(
+        screen.getByText(
+          /the order of the deals in its stage could not be updated/,
+        ),
+      )
+      .toBeVisible();
+    expect(update).toHaveBeenCalled();
+    // the dialog is closed and the cards are still in their order
+    await expect.element(screen.getByRole("dialog")).not.toBeInTheDocument();
+    const alpha = screen.getByText("Alpha").element();
+    const beta = screen.getByText("Beta").element();
+    expect(
+      alpha.compareDocumentPosition(beta) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 
   it("creates a deal in the first stage, owned through the owner field and never through sales_id", async () => {
@@ -308,5 +522,40 @@ describe("Deal record", () => {
     await expect.element(screen.getByText("Proposition envoyée")).toBeVisible();
     await expect.element(screen.getByText("5 mars 2030")).toBeVisible();
     expect(document.body.textContent).not.toContain("Proposal Sent");
+  });
+});
+
+describe("Deal record on a phone", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    page.viewport(1440, 900);
+  });
+
+  it("gives the contact links of the record a 44 px target", async () => {
+    stubPipeline([]);
+    await page.viewport(390, 844);
+    await render(
+      <StoryWrapper
+        data={
+          {
+            companies: [buildCompany()],
+            contacts: [buildContact({ id: 1 })],
+            users: [],
+            organizations: [],
+            deals: [buildDeal({ contact_ids: [1] })],
+          } as unknown as Data
+        }
+      >
+        <ResourceContextProvider value="deals">
+          <DealShow open id="1" />
+        </ResourceContextProvider>
+      </StoryWrapper>,
+    );
+
+    const link = page.getByRole("link", { name: "Ada Lovelace" });
+    await expect.element(link).toBeVisible();
+    await expect
+      .poll(() => link.element().getBoundingClientRect().height)
+      .toBeGreaterThanOrEqual(43.5);
   });
 });

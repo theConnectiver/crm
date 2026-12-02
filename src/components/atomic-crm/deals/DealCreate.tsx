@@ -5,6 +5,7 @@ import {
   useCreateContext,
   useDataProvider,
   useListContext,
+  useNotify,
   useRedirect,
   type GetListResult,
 } from "ra-core";
@@ -18,6 +19,7 @@ import { dealDialogClass } from "./dealDialog";
 
 export const DealCreate = ({ open }: { open: boolean }) => {
   const redirect = useRedirect();
+  const notify = useNotify();
   const dataProvider = useDataProvider();
   const { data: allDeals } = useListContext<Deal>();
   const { stages, isPending } = useDealStages();
@@ -28,14 +30,21 @@ export const DealCreate = ({ open }: { open: boolean }) => {
 
   const queryClient = useQueryClient();
 
-  const onSuccess = async (deal: Deal) => {
-    if (!allDeals) {
-      redirect("/deals");
-      return;
-    }
-    // increase the index of all deals in the same stage as the new deal
+  // The dialog closes first, the moment the deal is saved. The reindexing of the
+  // stage runs after, in the background, and never navigates: a redirect that
+  // came last used to close a record the user had opened in the meantime.
+  const onSuccess = (deal: Deal) => {
+    redirect("/deals");
+    if (!allDeals) return;
+    reindexStage(deal).catch(() =>
+      notify("crm.deals.reindex_error", { type: "error" }),
+    );
+  };
+
+  // increase the index of all deals in the same stage as the new deal
+  const reindexStage = async (deal: Deal) => {
     // first, get the list of deals in the same stage
-    const deals = allDeals.filter(
+    const deals = (allDeals ?? []).filter(
       (d: Deal) => d.stage === deal.stage && d.id !== deal.id,
     );
     // update the actual deals in the database
@@ -69,7 +78,6 @@ export const DealCreate = ({ open }: { open: boolean }) => {
       },
       { updatedAt: now },
     );
-    redirect("/deals");
   };
 
   return (

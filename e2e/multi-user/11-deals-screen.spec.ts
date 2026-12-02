@@ -188,6 +188,7 @@ test("a deal is created from the screen, owned by the creator, without sales_id"
   await page.getByLabel("Nom", { exact: false }).first().fill(name);
   await page.getByRole("combobox", { name: /Entreprise/ }).click();
   await page.getByRole("option", { name: companyName }).click();
+  await page.getByLabel("Date de clôture prévue").fill("05/03/2030");
   await page.getByRole("button", { name: "Enregistrer" }).click();
 
   await expect(page.getByRole("region", { name: "Opportunité" })).toBeVisible();
@@ -200,6 +201,10 @@ test("a deal is created from the screen, owned by the creator, without sales_id"
     { id: number; role: string }[]
   >();
   expect(list[0].sales_id).toBeNull();
+  expect(
+    (list[0] as unknown as { expected_closing_date: string })
+      .expected_closing_date,
+  ).toBe("2030-03-05");
   expect(users.map((u) => u.id)).toContain(list[0].owner_id);
 });
 
@@ -320,7 +325,7 @@ const alignedWithName = () =>
     };
     return {
       name: edge('[role=dialog] [data-field="name"]'),
-      contacts: edge('[role=dialog] [data-field="contact_ids"] .group'),
+      contacts: edge('[role=dialog] [data-field="contact_ids"]'),
     };
   });
 
@@ -337,8 +342,13 @@ for (const width of [390, 360]) {
     expect(await noPageScroll()).toBeLessThanOrEqual(0);
     expect(await smallControls("main")).toEqual([]);
 
-    // Moving a deal with a finger: the select of its row.
-    const saved = page.waitForResponse(
+    // Moving a deal with a finger: the stage control of its row, one small
+    // control per row, so the board stays short.
+    const stageControl = page.getByLabel(
+      new RegExp(`Déplacer\\W+${name}\\W+vers`),
+    );
+    expect((await stageControl.boundingBox())!.width).toBeLessThan(60);
+    const moved = page.waitForResponse(
       (r) =>
         /\/api\/deals\/\d+$/.test(r.url()) &&
         r.request().method() === "PATCH" &&
@@ -347,7 +357,7 @@ for (const width of [390, 360]) {
     await page
       .getByLabel(new RegExp(`Déplacer\\W+${name}\\W+vers`))
       .selectOption(stageKey);
-    await saved;
+    await moved;
     await page.reload();
     await expect(
       page.getByRole("region", { name: stageLabel }).getByText(name),
@@ -370,12 +380,52 @@ for (const width of [390, 360]) {
     await page.getByLabel("Nom", { exact: false }).first().fill(created);
     await page.getByRole("combobox", { name: /Entreprise/ }).click();
     await page.getByRole("option", { name: companyName }).click();
+    // The closing date is typed in French, whatever the language of the browser.
+    const closing = page.getByLabel("Date de clôture prévue");
+    await expect(closing).toHaveAttribute("placeholder", "jj/mm/aaaa");
+    await closing.fill("05/03/2030");
+    // The contacts and categories lists open over the form, inside the screen.
+    for (const field of ["Contacts", "Catégories"]) {
+      await page.getByRole("combobox", { name: field }).click();
+      const list = page.locator("[data-slot=popover-content][data-open]");
+      await expect(list).toBeVisible();
+      const box = (await list.boundingBox())!;
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(width + 0.5);
+      expect(await noPageScroll()).toBeLessThanOrEqual(0);
+      await page.keyboard.press("Escape");
+      await expect(list).toBeHidden();
+    }
+    // Two chosen categories are chips in the same surface, each removable by a
+    // 44 px button, with no frame of its own.
+    await page.getByRole("combobox", { name: "Catégories" }).click();
+    await page.getByRole("option", { name: "Rédaction" }).click();
+    await page.getByRole("option", { name: "Autre" }).click();
+    await page.keyboard.press("Escape");
+    await expect(
+      page.locator("[data-slot=popover-content][data-open]"),
+    ).toBeHidden();
+    const remove = page.getByRole("button", { name: "Retirer Rédaction" });
+    await expect(remove).toBeVisible();
+    expect((await remove.boundingBox())!.height).toBeGreaterThanOrEqual(43.5);
+    expect(await nestedFrames("[role=dialog]")).toEqual([]);
+    expect(await noPageScroll()).toBeLessThanOrEqual(0);
+    await page.screenshot({
+      path: `${process.env.E2E_SHOTS ?? "test-results"}/after2__${width}.png`,
+    });
+    await remove.click();
+    await expect(remove).toBeHidden();
+    await expect(
+      page.getByRole("button", { name: "Retirer Autre" }),
+    ).toBeVisible();
     await page.getByRole("button", { name: "Enregistrer" }).click();
-    // The create dialog closes by a redirect that runs after the save and the
-    // reindexing of the stage; leaving before it fires would let it close the
-    // next dialog.
-    await expect(page.getByRole("dialog")).toBeHidden();
+    // The dialog closes as soon as the deal is saved.
+    await expect(page.locator("[role=dialog][data-open]")).toBeHidden();
     await expect(page.getByText(created)).toBeVisible();
+    const saved = (
+      await people.root.get(`/api/deals?name=${encodeURIComponent(created)}`)
+    ).json<{ expected_closing_date: string }[]>();
+    expect(saved[0].expected_closing_date).toBe("2030-03-05");
 
     // Edit.
     await page.goto(`/#/deals/${deal.id}/show`);
