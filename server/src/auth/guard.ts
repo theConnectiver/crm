@@ -50,6 +50,12 @@ export function authorizeOperator(): Actor {
   return issueActor({ subject: "operator", role: "super-admin" });
 }
 
+/** The Actor of the Web Push scheduler: a background job with no request. */
+export function authorizePushPoller(): Actor {
+  void POLICIES["push-poller"];
+  return issueActor({ subject: "push-poller", role: "user" });
+}
+
 /**
  * Allowlisted by name (auth/allowlist.ts) or by being the front's own
  * fallback: with the front served, an unknown path outside /api and /auth gets
