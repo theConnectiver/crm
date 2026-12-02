@@ -4,7 +4,7 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { useTranslate } from "ra-core";
+import { useGetIdentity, useTranslate } from "ra-core";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
 import { FolderMenu, NewFolderButton } from "./folder-admin/FolderAdmin";
@@ -26,6 +26,7 @@ import {
   type MessageAction,
   type MessageQuery,
 } from "./mailbox-switch/mailApi";
+import { ownAccountId } from "./mailbox-switch/useMailAccounts";
 import { OpenMessage } from "./OpenMessage";
 import { paneFocusOutline } from "./paneFocus";
 import { ReaderActions } from "./reader/ReaderActions";
@@ -140,7 +141,12 @@ export const MailModule = ({
     queryFn: () => api.listAccounts(),
   });
   const [chosenAccount, setChosenAccount] = useState<string | null>(null);
-  const accountId = chosenAccount ?? accounts.data?.[0]?.accountId ?? null;
+  // The mailbox shown is the signed-in user's own until another is picked;
+  // nothing opens before the identity is known, so no other mailbox flashes.
+  const { data: identity, isPending: identityPending } = useGetIdentity();
+  const accountId =
+    chosenAccount ??
+    (identityPending ? null : ownAccountId(accounts.data, identity?.id));
 
   const [chosenFolder, setChosenFolder] = useState<string | null>(null);
   const [q, setQ] = useState("");
@@ -266,6 +272,7 @@ export const MailModule = ({
       ref={root}
       className="flex min-h-96 flex-col md:h-[calc(100dvh-4.0625rem)] md:flex-row"
     >
+      <h1 className="sr-only">{translate("crm.mail.page_title")}</h1>
       <div
         className={`${detailOpen ? "hidden md:block" : "block"} shrink-0 overflow-y-auto border-b max-md:max-h-56 md:w-56 md:border-r md:border-b-0 ${paneFocusOutline}`}
       >

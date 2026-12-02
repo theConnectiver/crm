@@ -24,7 +24,7 @@ Adaptations decided on 2026-11-30 (they override the mockup):
 - Item: 40 px high, icon plus label 14 / 500; active item has background `--act` and weight 600.
 - Footer: round avatar 32 px, name, account email.
 - Top bar: full-width command field (40 px, 1 px border, radius 8, "Aller à… ou lancer une commande") and one primary button that depends on the screen ("Nouveau message" on Courrier, "Nouvel événement" on Agenda, and so on).
-- Below 760 px: the sidebar becomes one horizontal scrolling row; groups and footer are hidden; touch targets are 44 px. The same routes exist on desktop and on phone: one responsive shell, no separate mobile app.
+- Below 768 px: the sidebar becomes one horizontal scrolling row; groups and footer are hidden; touch targets are 44 px. The same routes exist on desktop and on phone: one responsive shell, no separate mobile app.
 
 ## Grid and layout
 

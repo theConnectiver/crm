@@ -47,12 +47,12 @@ export const ContactsModule = ({ mailApi }: { mailApi?: MailApi }) => {
 
   return (
     <div className="flex flex-col md:flex-row min-h-96 border-t">
-      <div className="max-md:w-full w-80 shrink-0 border-b md:border-b-0 md:border-r flex flex-col focus-within:ring-2 focus-within:ring-inset focus-within:ring-ring">
+      <div className="max-md:w-full w-80 shrink-0 border-b md:border-b-0 md:border-r flex flex-col">
         {available && (
           <div
             role="tablist"
             aria-label={translate("crm.contacts_module.views")}
-            className="flex flex-wrap gap-1 px-2 border-b"
+            className="flex flex-wrap gap-1 px-2 border-b focus-within:ring-2 focus-within:ring-inset focus-within:ring-ring"
           >
             <button
               type="button"
@@ -85,7 +85,7 @@ export const ContactsModule = ({ mailApi }: { mailApi?: MailApi }) => {
               <label htmlFor={searchId} className="text-sm font-medium">
                 {translate("crm.contacts_module.search")}
               </label>
-              <div className="flex items-center gap-2 min-h-10 px-3 rounded-md border border-input text-muted-foreground">
+              <div className="flex items-center gap-2 min-h-11 px-3 rounded-md border border-input text-muted-foreground focus-within:ring-2 focus-within:ring-ring">
                 <Search className="size-4 shrink-0" aria-hidden="true" />
                 <input
                   id={searchId}
@@ -93,7 +93,7 @@ export const ContactsModule = ({ mailApi }: { mailApi?: MailApi }) => {
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}
                   placeholder={translate("crm.contacts_module.search_hint")}
-                  className="w-full min-h-9 bg-transparent text-sm text-foreground outline-none"
+                  className="w-full min-h-10 bg-transparent text-sm text-foreground outline-none"
                 />
               </div>
               <p

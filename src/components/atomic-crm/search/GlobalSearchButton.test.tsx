@@ -15,7 +15,7 @@ import {
 } from "../contacts/useRecentContacts";
 import { GlobalSearchDialog } from "./GlobalSearchButton";
 
-const PLACEHOLDER = "Search contacts, companies, deals, tasks and notes...";
+const PLACEHOLDER = "Search Cosmo";
 
 const data = {
   companies: [

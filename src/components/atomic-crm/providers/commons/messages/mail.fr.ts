@@ -3,6 +3,7 @@
 export default {
   crm: {
     mail: {
+      page_title: "Courrier",
       panes: {
         navigation: "Boîtes et dossiers",
         boxes: "Boîtes",

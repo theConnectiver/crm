@@ -217,12 +217,16 @@ export async function calendarRoutes(
       const email =
         request.principal?.kind === "session" ? request.principal.email : "";
       const all = request.actor?.role === "super-admin";
+      // The caller's own account comes first, then the others by e-mail.
       return db
         .prepare(
           `select stalwart_account_id as accountId, email from users
-           ${all ? "" : "where email = ?"} order by email`,
+           ${all ? "" : "where email = ?"} order by email = ? desc, email`,
         )
-        .all(...(all ? [] : [email])) as { accountId: string; email: string }[];
+        .all(...(all ? [email] : [email, email])) as {
+        accountId: string;
+        email: string;
+      }[];
     },
   );
 

@@ -1,4 +1,9 @@
-import { HttpError, type DataProvider, type SortPayload } from "ra-core";
+import {
+  HttpError,
+  type DataProvider,
+  type Identifier,
+  type SortPayload,
+} from "ra-core";
 import type { ConfigurationContextValue } from "../../root/ConfigurationContext";
 import type { CrmDataProvider } from "../types";
 import type { Deal, SearchResourceName, SearchResult } from "../../types";
@@ -388,7 +393,13 @@ export const createHttpDataProvider = ({
     salesUpdate: notAvailable("user management (removed with Supabase, U2)"),
     updatePassword: notAvailable("passwords (Stalwart owns the login)"),
     isInitialized: notAvailable("the initialization state"),
-    mergeContacts: notAvailable("merging contacts (S6)"),
+    mergeContacts: async (loserId: Identifier, winnerId: Identifier) => {
+      const { data } = await http.request<any>("/api/contacts/merge", {
+        method: "POST",
+        json: { loser_id: Number(loserId), winner_id: Number(winnerId) },
+      });
+      return data;
+    },
   };
   return dataProvider as unknown as CrmDataProvider;
 };

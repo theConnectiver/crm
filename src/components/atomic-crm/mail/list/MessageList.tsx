@@ -83,7 +83,7 @@ export const MessageList = ({
               data-selected={selected.has(m.id)}
               data-open={m.id === openId}
             >
-              <label className="relative z-10 mt-1.5 flex min-h-11 w-10 shrink-0 cursor-pointer items-center justify-center">
+              <label className="relative z-10 mt-1.5 flex min-h-11 w-11 shrink-0 cursor-pointer items-center justify-center">
                 <input
                   type="checkbox"
                   className="size-[18px] accent-primary"
@@ -112,14 +112,16 @@ export const MessageList = ({
                     {formatDate(m.receivedAt, locale)}
                   </span>
                 </div>
-                <div className={`truncate ${unread ? "font-semibold" : ""}`}>
+                <div
+                  className={`truncate max-md:flex max-md:min-h-11 max-md:items-center ${unread ? "font-semibold" : ""}`}
+                >
                   {onOpen ? (
                     <button
                       type="button"
                       data-focus-key={`message:${m.id}`}
                       aria-current={m.id === openId ? "true" : undefined}
                       onClick={() => onOpen(m.id)}
-                      className="max-w-full truncate text-left outline-none after:absolute after:inset-0 focus-visible:underline aria-[current=true]:underline"
+                      className="max-w-full truncate text-left outline-none max-md:min-h-11 after:absolute after:inset-0 focus-visible:underline aria-[current=true]:underline"
                     >
                       {subject}
                     </button>
