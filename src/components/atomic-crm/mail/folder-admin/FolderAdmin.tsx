@@ -185,7 +185,12 @@ export const FolderMenu = ({
               })
             }
           >
-            {translate("crm.mail.folder_admin.delete", { name: label })}
+            <span
+              className="min-w-0 truncate"
+              title={translate("crm.mail.folder_admin.delete", { name: label })}
+            >
+              {translate("crm.mail.folder_admin.delete", { name: label })}
+            </span>
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
