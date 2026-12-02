@@ -398,7 +398,7 @@ const ComposerForm = ({
           {translate(`crm.mail_compose.errors.${issue.key}`, issue.params)}
         </p>
       )}
-      <div className="mt-auto flex items-center justify-between gap-3 border-t px-4 py-3">
+      <div className="mt-auto flex items-center justify-between gap-3 border-t py-3 pr-[max(1rem,env(safe-area-inset-right))] pb-[max(0.75rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))]">
         <p role="status" className="text-sm text-muted-foreground">
           {status === "idle"
             ? ""

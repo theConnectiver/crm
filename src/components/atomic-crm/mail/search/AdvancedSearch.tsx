@@ -1,4 +1,5 @@
 import { useTranslate } from "ra-core";
+import { Checkbox } from "../Checkbox";
 import { IconAction } from "../../misc/IconAction";
 import { NO_FILTERS, type ListFilters } from "../list/filterMessages";
 import { paneControlFocus } from "../paneFocus";
@@ -40,9 +41,7 @@ export const AdvancedSearch = ({
         />
       </label>
       <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm">
-        <input
-          type="checkbox"
-          className="size-5 accent-primary"
+        <Checkbox
           checked={filters.withAttachment}
           onChange={(event) =>
             onChange({ ...filters, withAttachment: event.target.checked })

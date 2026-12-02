@@ -1,4 +1,5 @@
 import { File } from "lucide-react";
+import { Checkbox } from "../Checkbox";
 import { useLocale, useTranslate } from "ra-core";
 import { Badge } from "@/components/ui/badge";
 import { IconAction } from "../../misc/IconAction";
@@ -62,9 +63,7 @@ export const MessageList = ({
   return (
     <div>
       <label className="flex min-h-11 cursor-pointer items-center gap-2.5 border-b px-4 text-[13px]">
-        <input
-          type="checkbox"
-          className="size-5 accent-primary"
+        <Checkbox
           checked={allSelected}
           onChange={(event) => onToggleAll(event.target.checked)}
         />
@@ -84,9 +83,7 @@ export const MessageList = ({
               data-open={m.id === openId}
             >
               <label className="relative z-10 mt-1.5 flex min-h-11 w-11 shrink-0 cursor-pointer items-center justify-center">
-                <input
-                  type="checkbox"
-                  className="size-5 accent-primary"
+                <Checkbox
                   checked={selected.has(m.id)}
                   onChange={() => onToggle(m.id)}
                   aria-label={translate("crm.mail.list.select", { subject })}

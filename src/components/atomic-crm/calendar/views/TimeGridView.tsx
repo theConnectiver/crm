@@ -1,11 +1,23 @@
 import { useTranslate } from "ra-core";
+import { useLayoutEffect, useRef, type CSSProperties } from "react";
 import { cn } from "@/lib/utils";
 import { EventLabel } from "./EventLabel";
 import { toneOf, type ViewContext } from "./viewContext";
 import type { Segment } from "./layout";
 import { naiveMs, parseDayKey } from "./zonedTime";
 
+/**
+ * Wide screens use the lane-based template (`--cols`); a phone uses `--pcols`:
+ * three days across (`--col`, a third of the width left of the hour gutter),
+ * at least 7rem per lane for a crowded day.
+ */
+const gridColumns = "grid-cols-[var(--cols)] max-md:grid-cols-[var(--pcols)]";
+
 const HOUR_PX = 48;
+/** Width of the hour gutter, in px (3rem). */
+const GUTTER_PX = 48;
+/** Days in view at once on a phone: the rest scrolls sideways, snapped to a day. */
+const PHONE_DAYS = 3;
 
 /** Hours down the side, one column per day; the week and the day view. */
 export const TimeGridView = ({
@@ -22,35 +34,76 @@ export const TimeGridView = ({
   onOpenDay?: (day: string) => void;
 }) => {
   const translate = useTranslate();
+  const scroller = useRef<HTMLDivElement>(null);
+  const first = days[0];
+  // On a phone the week opens with the current day in the middle (the first
+  // day when the week does not hold today). Nothing to do when it all fits.
+  useLayoutEffect(() => {
+    const el = scroller.current;
+    const cell = el?.querySelector<HTMLElement>(`[data-day="${today}"]`);
+    if (!el || !cell || el.scrollWidth <= el.clientWidth) return;
+    const left =
+      cell.getBoundingClientRect().left -
+      el.getBoundingClientRect().left +
+      el.scrollLeft -
+      GUTTER_PX;
+    el.scrollLeft = Math.max(
+      0,
+      left - (el.clientWidth - GUTTER_PX - cell.offsetWidth) / 2,
+    );
+    // The week changes with its first day.
+  }, [first, today]);
   // Overlapping events sit side by side: a day gets at least 7rem per lane, so
   // every title stays readable (the grid scrolls inside its frame if needed).
+  const lanesOf = (day: string) =>
+    Math.max(
+      1,
+      ...(byDay.get(day) ?? [])
+        .filter((s) => !s.occ.allDay)
+        .map((s) => s.lanes),
+    );
   const columns = `3rem ${days
-    .map((day) => {
-      const lanes = Math.max(
-        1,
-        ...(byDay.get(day) ?? [])
-          .filter((s) => !s.occ.allDay)
-          .map((s) => s.lanes),
-      );
-      return `minmax(${lanes * 7}rem, 1fr)`;
-    })
+    .map((day) => `minmax(${lanesOf(day) * 7}rem, 1fr)`)
     .join(" ")}`;
+  // The 7rem floor only applies to a day with overlapping events; any other
+  // day is a plain third, so three whole days fit at 360 and 390 px.
+  const phoneTracks = days.map((day) =>
+    lanesOf(day) > 1 ? `max(${lanesOf(day) * 7}rem, var(--col))` : "var(--col)",
+  );
+  const phoneColumns =
+    days.length > 1 ? `3rem ${phoneTracks.join(" ")}` : columns;
+  const frame = {
+    "--cols": columns,
+    "--pcols": phoneColumns,
+    "--col": `calc((100cqw - 3rem) / ${PHONE_DAYS})`,
+    "--pwidth": `calc(3rem + ${phoneTracks.join(" + ")})`,
+  } as CSSProperties;
   const text = (day: string, options: object) =>
     new Intl.DateTimeFormat(ctx.locale, { timeZone: "UTC", ...options }).format(
       naiveMs(parseDayKey(day)),
     );
   return (
-    <div className="overflow-x-auto border-t">
-      <div className={cn(days.length > 1 && "min-w-[36rem]")}>
-        <div
-          className="grid border-b text-xs"
-          style={{ gridTemplateColumns: columns }}
-        >
-          <div />
+    <div
+      ref={scroller}
+      className="@container snap-x snap-mandatory overflow-x-auto scroll-pl-12 border-t"
+      style={frame}
+    >
+      <div
+        className={cn(
+          days.length > 1 &&
+            "relative min-w-[36rem] max-md:w-[var(--pwidth)] max-md:min-w-0",
+        )}
+      >
+        <div className={cn("grid border-b text-xs", gridColumns)}>
+          <div className="sticky left-0 z-10 bg-background" />
           {days.map((day) => {
             const allDay = (byDay.get(day) ?? []).filter((s) => s.occ.allDay);
             return (
-              <div key={day} className="min-w-0 border-l p-2">
+              <div
+                key={day}
+                data-day={day}
+                className="min-w-0 snap-start border-l p-2"
+              >
                 <div className="flex items-center gap-2 max-md:flex-col max-md:gap-0">
                   <span className="text-xs text-muted-foreground">
                     {text(day, { weekday: "short" })}
@@ -104,13 +157,13 @@ export const TimeGridView = ({
           })}
         </div>
         <div
-          className="grid"
-          style={{
-            gridTemplateColumns: columns,
-            height: `${24 * HOUR_PX}px`,
-          }}
+          className={cn("grid", gridColumns)}
+          style={{ height: `${24 * HOUR_PX}px` }}
         >
-          <ol aria-hidden="true" className="text-xs text-muted-foreground">
+          <ol
+            aria-hidden="true"
+            className="sticky left-0 z-10 bg-background text-xs text-muted-foreground"
+          >
             {Array.from({ length: 24 }, (_, hour) => (
               <li key={hour} style={{ height: HOUR_PX }} className="px-1">
                 {String(hour).padStart(2, "0")}:00
@@ -121,7 +174,7 @@ export const TimeGridView = ({
             <ul
               key={day}
               aria-label={text(day, { dateStyle: "full" })}
-              className="relative border-l"
+              className="relative snap-start border-l"
               style={{
                 backgroundImage:
                   "repeating-linear-gradient(to bottom, transparent 0, transparent calc(3rem - 1px), var(--border) calc(3rem - 1px), var(--border) 3rem)",

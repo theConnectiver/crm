@@ -69,7 +69,9 @@ test("the calendars have readable names and the time zone list is short and Fren
   const zone = page.getByLabel("Fuseau horaire");
   const labels = await zone.locator("option").allTextContents();
   expect(labels.length).toBeLessThan(60);
-  expect(labels.some((label) => label.startsWith("Paris · heure"))).toBe(true);
+  expect(labels.some((label) => /^Paris \(UTC\+[12]\)$/.test(label))).toBe(
+    true,
+  );
 });
 
 test("an invited account answers from the page and the answer is stored", async ({
