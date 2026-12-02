@@ -244,6 +244,34 @@ describe("Calendar account and phone layout", () => {
     expect(asked).toContain("acc-root");
   });
 
+  it("offers every account the server lists, including a mailbox with no CRM user", async () => {
+    const api: CalendarApi = {
+      ...fakeApi(),
+      listAccounts: async () => [
+        { accountId: "acc-root", email: "root@example.test" },
+        { accountId: "acc-contact", email: "contact@example.test" },
+      ],
+    };
+    await render(
+      <StoryWrapper
+        authProvider={{
+          getIdentity: async () => ({
+            id: "root@example.test",
+            fullName: "root@example.test",
+          }),
+        }}
+      >
+        <CalendarApiContext.Provider value={api}>
+          <CalendarModule initialDay="2026-12-10" />
+        </CalendarApiContext.Provider>
+      </StoryWrapper>,
+    );
+
+    await expect
+      .element(page.getByRole("option", { name: "contact@example.test" }))
+      .toBeInTheDocument();
+  });
+
   for (const [width, height] of [
     [390, 844],
     [360, 780],

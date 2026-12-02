@@ -59,6 +59,8 @@ export async function startFakeCalendarServer(
     accounts?: string[];
     /** Address of each account; default `<id without "acc-">@example.test`. */
     emails?: Record<string, string>;
+    /** Stalwart accounts listed by `x:Account` that have no calendar seed. */
+    directory?: { id: string; email: string }[];
   } = {},
 ) {
   const key = options.key ?? FAKE_CALENDAR_KEY;
@@ -131,6 +133,29 @@ export async function startFakeCalendarServer(
     args: Record<string, unknown>,
     using: string[],
   ): [string, Record<string, unknown>] {
+    if (method === "x:Account/query" || method === "x:Account/get") {
+      const all = [
+        ...[...accounts.keys()].map((id) => ({ id, email: emailOf(id) })),
+        ...(options.directory ?? []),
+      ];
+      if (method === "x:Account/query") {
+        const ids = all.map((d) => d.id);
+        return [
+          method,
+          { queryState: "d1", position: 0, ids, total: ids.length },
+        ];
+      }
+      const wanted = args.ids as string[] | null;
+      const list = all
+        .filter((d) => !wanted || wanted.includes(d.id))
+        .map((d) => ({
+          "@type": "User",
+          id: d.id,
+          name: d.email.split("@")[0],
+          emailAddress: d.email,
+        }));
+      return [method, { state: "d1", list, notFound: [] }];
+    }
     if (!using.includes(CALENDARS_CAPABILITY)) {
       return ["error", { type: "unknownMethod", description: method }];
     }
