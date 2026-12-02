@@ -7,6 +7,11 @@ import { EmptyState } from "@/components/ui/empty-state"
 import { Input } from "@/components/ui/input"
 import { InputGroup, InputGroupInput } from "@/components/ui/input-group"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
+import { Checkbox } from "@/components/ui/checkbox"
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
+import { Switch } from "@/components/ui/switch"
+import { Toaster } from "@/components/ui/sonner"
+import { toast } from "sonner"
 import { Select, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 
@@ -114,16 +119,40 @@ describe("focus is carried by the container", () => {
     expect(visibleShadow(inputStyle)).toBe("")
   })
 
-  it("draws a single outline, and no ring, on a standalone input", async () => {
+  it("carries the standalone input outline on its field, none on the inner input", async () => {
     const screen = await render(<Input aria-label="Nom" />)
+    const field = screen.container.querySelector<HTMLElement>(
+      '[data-slot="input-field"]'
+    )!
     const input = screen.container.querySelector<HTMLElement>("input")!
 
     await userEvent.click(input)
 
-    const style = getComputedStyle(input)
-    expect(style.outlineWidth).toBe("2px")
-    expect(style.outlineStyle).toBe("solid")
-    expect(visibleShadow(style)).toBe("")
+    const fieldStyle = getComputedStyle(field)
+    expect(document.activeElement).toBe(input)
+    expect(fieldStyle.outlineWidth).toBe("2px")
+    expect(fieldStyle.outlineStyle).toBe("solid")
+    const inputStyle = getComputedStyle(input)
+    expect(
+      inputStyle.outlineStyle === "none" || inputStyle.outlineWidth === "0px"
+    ).toBe(true)
+    expect(visibleShadow(inputStyle)).toBe("")
+    expect(visibleShadow(fieldStyle)).toBe("")
+  })
+
+  it("sends className to the input and fieldClassName to the surface", async () => {
+    const screen = await render(
+      <Input aria-label="Nom" className="pr-8" fieldClassName="max-w-xs" />
+    )
+    const field = screen.container.querySelector<HTMLElement>(
+      '[data-slot="input-field"]'
+    )!
+    const input = screen.container.querySelector<HTMLElement>("input")!
+
+    expect(input.classList.contains("pr-8")).toBe(true)
+    expect(field.classList.contains("pr-8")).toBe(false)
+    expect(field.classList.contains("max-w-xs")).toBe(true)
+    expect(getComputedStyle(input).paddingRight).toBe("32px")
   })
 
   it("draws no outline when the field is not focused", async () => {
@@ -160,7 +189,7 @@ describe("primitives sizes", () => {
 
     const heights = [
       '[data-slot="button"]',
-      '[data-slot="input"]:not([data-slot="input-group-control"])',
+      '[data-slot="input-field"]',
       '[data-slot="input-group"]',
       '[data-slot="select-trigger"]',
     ].map(
@@ -201,7 +230,7 @@ describe("primitives sizes", () => {
     const boxes = [
       ...Array.from(screen.container.querySelectorAll("[data-slot]")).filter(
         (el) =>
-          ["button", "input", "input-group", "select-trigger"].includes(
+          ["button", "input-field", "input-group", "select-trigger"].includes(
             el.getAttribute("data-slot")!
           )
       ),
@@ -216,6 +245,85 @@ describe("primitives sizes", () => {
         expect(width).toBeGreaterThanOrEqual(44)
       }
     }
+    await page.viewport(1440, 900)
+  })
+
+  it("gives checkboxes, radios and switches a 44 px touch box below 768 px without a bigger drawing", async () => {
+    await page.viewport(390, 844)
+    const screen = await render(
+      <div>
+        <Checkbox aria-label="Case" />
+        <Switch aria-label="Interrupteur" />
+        <Switch size="sm" aria-label="Petit interrupteur" />
+        <RadioGroup>
+          <RadioGroupItem value="a" aria-label="Choix" />
+        </RadioGroup>
+      </div>
+    )
+    for (const slot of ["checkbox", "switch", "radio-group-item"]) {
+      for (const el of Array.from(
+        screen.container.querySelectorAll<HTMLElement>(`[data-slot="${slot}"]`)
+      )) {
+        const rect = el.getBoundingClientRect()
+        expect(rect.width, slot).toBeGreaterThanOrEqual(44)
+        expect(rect.height, slot).toBeGreaterThanOrEqual(44)
+      }
+    }
+    const box = getComputedStyle(
+      screen.container.querySelector('[data-slot="checkbox"]')!,
+      "::before"
+    )
+    expect(box.width).toBe("20px")
+    expect(box.height).toBe("20px")
+    await page.viewport(1440, 900)
+  })
+
+  it("keeps checkboxes, radios and switches at their drawn size from md up", async () => {
+    const screen = await render(
+      <div>
+        <Checkbox aria-label="Case" />
+        <Switch aria-label="Interrupteur" />
+        <RadioGroup>
+          <RadioGroupItem value="a" aria-label="Choix" />
+        </RadioGroup>
+      </div>
+    )
+    const size = (slot: string) => {
+      const r = screen.container
+        .querySelector(`[data-slot="${slot}"]`)!
+        .getBoundingClientRect()
+      return [Math.round(r.width), Math.round(r.height)]
+    }
+    expect(size("checkbox")).toEqual([20, 20])
+    expect(size("switch")).toEqual([32, 18])
+    expect(size("radio-group-item")).toEqual([16, 16])
+  })
+
+  it("labels the toast close button in French and makes it a 44 px target on phones", async () => {
+    await page.viewport(390, 844)
+    await render(<Toaster closeButton position="bottom-center" />)
+    toast("Contact enregistré", { duration: Infinity })
+
+    const close = page.getByLabelText("Fermer la notification")
+    await expect.element(close).toBeInTheDocument()
+    const rect = close.element().getBoundingClientRect()
+    expect(rect.width).toBeGreaterThanOrEqual(44)
+    expect(rect.height).toBeGreaterThanOrEqual(44)
+    expect(getComputedStyle(close.element()).transform).toBe("none")
+    // Centred in its 44 px target, flush right, clear of the message text.
+    const toastEl = close.element().closest<HTMLElement>("[data-sonner-toast]")!
+    const toastRect = toastEl.getBoundingClientRect()
+    expect(rect.right).toBeLessThanOrEqual(toastRect.right + 0.5)
+    expect(
+      Math.abs(
+        rect.top + rect.height / 2 - (toastRect.top + toastRect.height / 2)
+      )
+    ).toBeLessThanOrEqual(1)
+    const text = toastEl.querySelector<HTMLElement>("[data-title]")!
+    expect(text.getBoundingClientRect().right).toBeLessThanOrEqual(
+      rect.left + 0.5
+    )
+    toast.dismiss()
     await page.viewport(1440, 900)
   })
 

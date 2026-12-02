@@ -249,6 +249,7 @@ describe("settings page", () => {
     const subject = screen.getByRole("textbox", { name: "Subject" });
     const box = (el: Element) =>
       el.closest<HTMLElement>('[data-slot="input-group"]')!;
+    await expect.element(subject).toBeVisible();
     const subjectEl = subject.element() as HTMLElement;
     subjectEl.focus();
     expect(getComputedStyle(box(subjectEl)).outlineWidth).toBe("2px");

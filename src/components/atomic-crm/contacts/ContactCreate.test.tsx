@@ -48,7 +48,7 @@ describe("ContactCreate", () => {
     await expect
       .poll(() => screen.getByText("Element created"))
       .toBeInTheDocument();
-    await screen.getByLabelText("Close toast").click();
+    await screen.getByLabelText("Fermer la notification").click();
 
     await expect(createMock).toBeCalledTimes(1);
 
