@@ -9,8 +9,9 @@ import {
 
 // Runs once before the specs: the super-admin signs in (the CRM creates its
 // row from configuration), adopts the two Stalwart accounts through
-// Administration, then each account signs in. The image keeps one session per
-// user, so these cookies are the ones every spec file uses.
+// Administration, then each account signs in. These cookies are the ones every
+// spec file uses; a page sign-in later opens a session of its own and leaves
+// them valid (a user keeps up to ten sessions).
 export default async function globalSetup(): Promise<void> {
   const health = await anonymous.get("/healthz");
   if (health.status !== 200) {

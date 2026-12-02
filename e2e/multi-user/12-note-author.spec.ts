@@ -1,4 +1,3 @@
-import { DatabaseSync } from "node:sqlite";
 import {
   expect,
   test,
@@ -9,6 +8,7 @@ import {
 } from "@playwright/test";
 import {
   account,
+  actors,
   baseUrl,
   freshAddress,
   sessionCookies,
@@ -18,56 +18,52 @@ import {
 
 // The author of a note (UX-NoteAuthor), through the page: two users each see
 // the right author on the notes of a contact and of a deal, at 1440 and 390 px.
-// The Stalwart fixture has no address book, so the contact, the deal and the
-// notes are seeded straight into the database file (E2E_DATABASE_PATH, set by
-// local-stack.ts); without it the data-dependent tests skip.
+// The contact, the deal and the notes are created through the HTTP surface,
+// each note by its own author, so the run needs no access to the database file.
 
 test.describe.configure({ mode: "serial" });
 
-const databasePath = process.env.E2E_DATABASE_PATH;
+const people = actors();
 const noteOfA = unique("Note de A");
 const noteOfB = unique("Note de B");
 let contactId = 0;
 let dealId = 0;
 
-function seed() {
-  const db = new DatabaseSync(databasePath!);
-  try {
-    const userId = (key: ActorKey) =>
-      (
-        db
-          .prepare("select id from users where email = ?")
-          .get(account(key).email) as { id: number }
-      ).id;
-    contactId = Number(
-      db
-        .prepare(
-          "insert into contact_refs (stalwart_id, first_name, last_name) values (?, 'Ada', ?)",
-        )
-        .run(unique("seed"), unique("Auteur")).lastInsertRowid,
-    );
-    dealId = Number(
-      db
-        .prepare(
-          "insert into deals (name, stage, amount) values (?, 'lead', 1000)",
-        )
-        .run(unique("Affaire")).lastInsertRowid,
-    );
-    const at = (minutes: number) =>
-      new Date(Date.now() - minutes * 60_000).toISOString();
-    for (const [text, key, minutes] of [
-      [noteOfA, "a", 20],
-      [noteOfB, "b", 10],
-    ] as const) {
-      db.prepare(
-        "insert into contact_notes (contact_id, text, date, owner_id) values (?, ?, ?, ?)",
-      ).run(contactId, text, at(minutes), userId(key));
-      db.prepare(
-        "insert into deal_notes (deal_id, text, date, owner_id) values (?, ?, ?, ?)",
-      ).run(dealId, text, at(minutes), userId(key));
-    }
-  } finally {
-    db.close();
+async function seed() {
+  // The records belong to root, so the owner line never names A or B.
+  const contact = await people.root.post("/api/contacts", {
+    first_name: "Ada",
+    last_name: unique("Auteur"),
+    email_jsonb: [],
+  });
+  expect(contact.status).toBe(201);
+  contactId = contact.json<{ id: number }>().id;
+  const deal = await people.root.post("/api/deals", {
+    name: unique("Affaire"),
+    stage: "lead",
+    amount: 1000,
+    index: 0,
+  });
+  expect(deal.status).toBe(201);
+  dealId = deal.json<{ id: number }>().id;
+  const at = (minutes: number) =>
+    new Date(Date.now() - minutes * 60_000).toISOString();
+  for (const [text, key, minutes] of [
+    [noteOfA, "a", 20],
+    [noteOfB, "b", 10],
+  ] as const) {
+    const onContact = await people[key].post("/api/contact_notes", {
+      contact_id: contactId,
+      text,
+      date: at(minutes),
+    });
+    expect(onContact.status).toBe(201);
+    const onDeal = await people[key].post("/api/deal_notes", {
+      deal_id: dealId,
+      text,
+      date: at(minutes),
+    });
+    expect(onDeal.status).toBe(201);
   }
 }
 
@@ -134,8 +130,9 @@ const clean = {
 };
 
 test.describe("author of a note", () => {
-  test.skip(!databasePath, "needs E2E_DATABASE_PATH to seed notes");
-  test.beforeAll(() => seed());
+  test.beforeAll(async () => {
+    await seed();
+  });
 
   for (const viewport of [
     { width: 1440, height: 900 },

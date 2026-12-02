@@ -96,9 +96,7 @@ for (const viewport of [
 
     await view.goto("/#/contacts");
     await expect(
-      view
-        .getByRole("heading", { name: "Contacts", level: 1 })
-        .or(view.getByRole("heading", { name: "Aucun contact trouvé" })),
+      view.getByRole("heading", { name: "Contacts", level: 1 }),
     ).toBeVisible();
     await view.waitForLoadState("networkidle");
 

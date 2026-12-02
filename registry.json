@@ -56,6 +56,10 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/tasks/formatDueDate.ts",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/tasks/TasksPage.tsx",
           "type": "registry:component"
         },
@@ -640,6 +644,10 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/notes/useNoteAuthor.ts",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/notes/noteModel.ts",
           "type": "registry:component"
         },
@@ -1036,6 +1044,10 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/deals/DealMultiSelect.tsx",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/deals/DealListFilter.tsx",
           "type": "registry:component"
         },
@@ -1069,6 +1081,10 @@
         },
         {
           "path": "src/components/atomic-crm/deals/DealCreate.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/deals/DealContactsInput.tsx",
           "type": "registry:component"
         },
         {
@@ -1228,6 +1244,10 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/contacts/MobileCompanyLink.tsx",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/contacts/ExportVCardButton.tsx",
           "type": "registry:component"
         },
@@ -1332,10 +1352,6 @@
           "type": "registry:component"
         },
         {
-          "path": "src/components/atomic-crm/companies/useCompanyStages.ts",
-          "type": "registry:component"
-        },
-        {
           "path": "src/components/atomic-crm/companies/sizes.ts",
           "type": "registry:component"
         },
@@ -1397,6 +1413,10 @@
         },
         {
           "path": "src/components/atomic-crm/companies/CompanyAside.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/companies/CompanyActions.tsx",
           "type": "registry:component"
         },
         {

@@ -5,7 +5,6 @@ import {
   fixtureUrl,
   freshAddress,
   password,
-  refreshSessions,
   unique,
 } from "./support.ts";
 import { signInThroughPage } from "./ui.ts";
@@ -17,13 +16,6 @@ const people = actors();
 const A = account("a");
 const B = account("b");
 
-// Page sign-ins replace sessions: start from fresh ones whatever ran before.
-test.beforeAll(async () => {
-  await refreshSessions();
-});
-test.afterAll(async () => {
-  await refreshSessions();
-});
 test.beforeEach(async ({ context }) => {
   await context.setExtraHTTPHeaders({ "x-forwarded-for": freshAddress() });
 });
@@ -95,7 +87,7 @@ test("an invited account answers from the page and the answer is stored", async 
   await pending.getByRole("button", { name: "Peut-être" }).click();
 
   await expect(pending.getByText(title)).toHaveCount(0);
-  // Read it back with the page's own session (one session per user).
+  // Read it back with the page's own session (the page signs in with a session of its own).
   const stored = await page.request.get(
     `/api/calendar/accounts/${B.id}/events/${eventId}`,
   );

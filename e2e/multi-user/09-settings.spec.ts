@@ -1,6 +1,7 @@
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import {
   account,
+  actors,
   baseUrl,
   fixtureState,
   freshAddress,
@@ -10,10 +11,11 @@ import {
 
 // The Réglages screen (UX-Settings), through the page: signature, auto-reply,
 // a mail rule and the session list round-trip through the Stalwart fixture.
-// The page reuses the session the global setup stored for A (the image keeps
-// one session per user, and the login page itself is covered by 01-login).
+// The page reuses the session the global setup stored for A (a page sign-in
+// keeps a session of its own, and the login page itself is covered by 01-login).
 
 const A = account("a");
+const people = actors();
 
 test.describe.configure({ mode: "serial" });
 
@@ -81,8 +83,9 @@ test("/settings loads with no 4xx answer and no configuration request", async ()
   await expect(
     page.getByRole("heading", { name: "Réglages", level: 1 }),
   ).toBeVisible();
+  // The profile shows the address; the account menu repeats it, so look in the panel.
   await expect(
-    page.getByText(A.email).filter({ visible: true }).first(),
+    page.getByRole("tabpanel", { name: "Profil" }).getByText(A.email),
   ).toBeVisible();
   expect(failures).toEqual([]);
   // No console error, uncaught error or CSP violation on load. (A 4xx would
@@ -172,10 +175,20 @@ test("a rule is created, read back, edited and deleted", async () => {
 });
 
 test("the session list marks the current session and offers no close button for it", async () => {
+  // Earlier files signed A in again through the page, and each sign-in keeps its
+  // session (up to ten per user): close those left-overs so the list holds the
+  // current session only. Closing another session from the page is covered by
+  // the component test.
+  const { sessions } = (await people.a.get("/api/settings/sessions")).json<{
+    sessions: { id: string; current: boolean }[];
+  }>();
+  for (const other of sessions.filter((s) => !s.current)) {
+    const closed = await people.a.delete(`/api/settings/sessions/${other.id}`);
+    expect(closed.status).toBe(204);
+  }
+
   await page.goto("/#/settings?tab=sessions");
   await expect(page.getByText("Session actuelle")).toBeVisible();
-  // Signing in again ends the earlier session, so the user never holds a second
-  // one to close; closing another session is covered by the component test.
   await expect(
     page.getByRole("button", { name: /^Fermer la session/ }),
   ).toHaveCount(0);

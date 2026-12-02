@@ -14,6 +14,7 @@ import {
   sessionCookies,
   unique,
 } from "./support.ts";
+import { mainNav } from "./ui.ts";
 
 // The Serveur screen (UX-Server): every tab shows the data of the fixture, a
 // user is refused (403) and has no menu entry, accounts can still be created,
@@ -76,7 +77,7 @@ test("a user gets 403 on the server routes, and no menu entry", async ({
   const { context, page } = await open(browser, "a");
   await page.goto("/#/mail");
   await expect(
-    page.getByRole("link", { name: "Courrier", exact: true }),
+    mainNav(page).getByRole("link", { name: "Courrier", exact: true }),
   ).toBeVisible();
   await expect(
     page.getByRole("link", { name: "Domaines et comptes", exact: true }),
