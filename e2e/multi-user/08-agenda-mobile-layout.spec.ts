@@ -159,6 +159,22 @@ for (const [width, height] of [
     ).toBeLessThanOrEqual(0);
     await shot("agenda-semaine");
 
+    // The event editor: French texts, nothing wider than the screen.
+    await page.getByRole("button", { name: "Nouvel événement" }).click();
+    await expect(
+      page.getByRole("dialog", { name: "Nouvel événement" }),
+    ).toBeVisible();
+    await expect(page.getByLabel("Invités")).toBeVisible();
+    expect(
+      await page.evaluate(
+        () =>
+          document.documentElement.scrollWidth -
+          document.documentElement.clientWidth,
+      ),
+    ).toBeLessThanOrEqual(0);
+    await shot("agenda-editeur");
+    await page.keyboard.press("Escape");
+
     // Mail list (audit M02): the select-all box keeps a 44 px zone.
     await page.goto("/#/mail");
     const all = page.getByRole("checkbox").first();
