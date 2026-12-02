@@ -1,0 +1,74 @@
+/* Login page brand: Cosmo palette from CosmoGo (ui/src/styles/tokens.css),
+   local CSS only (no font, no image, nothing loaded from a third party).
+   --void #05050b, --nebula #9e99f1, --nebula-deep #5d55d6, --star #ffcf9e,
+   app icon indigo #1e1b4b. */
+
+.login-page {
+  /* White on #5d55d6: 5.6:1. Focus colour on the page background: above 3:1. */
+  --login-accent: #5d55d6;
+  --login-accent-hover: #4b44c4;
+  --login-on-accent: #ffffff;
+  --login-focus: #5d55d6;
+}
+
+.dark .login-page {
+  /* #05050b on #9e99f1: 7:1. */
+  --login-accent: #9e99f1;
+  --login-accent-hover: #b5b1ff;
+  --login-on-accent: #05050b;
+  --login-focus: #b5b1ff;
+}
+
+/* The brand zone is dark in both themes: a night sky with a nebula glow
+   and a few stars, drawn with gradients only. */
+.login-sky {
+  background-color: #05050b;
+  background-image:
+    radial-gradient(1.5px 1.5px at 11% 17%, #ecebff, transparent),
+    radial-gradient(1px 1px at 27% 41%, #ecebff, transparent),
+    radial-gradient(1.5px 1.5px at 38% 12%, #ffcf9e, transparent),
+    radial-gradient(1px 1px at 52% 33%, #ecebff, transparent),
+    radial-gradient(1.5px 1.5px at 66% 19%, #ecebff, transparent),
+    radial-gradient(1px 1px at 81% 44%, #ffcf9e, transparent),
+    radial-gradient(1.5px 1.5px at 90% 14%, #ecebff, transparent),
+    radial-gradient(1px 1px at 17% 71%, #ecebff, transparent),
+    radial-gradient(1.5px 1.5px at 44% 83%, #ecebff, transparent),
+    radial-gradient(1px 1px at 73% 76%, #ecebff, transparent),
+    radial-gradient(1.5px 1.5px at 92% 88%, #ffcf9e, transparent),
+    radial-gradient(1px 1px at 6% 92%, #ecebff, transparent),
+    radial-gradient(60% 55% at 82% 6%, rgb(93 85 214 / 0.55), transparent 70%),
+    radial-gradient(
+      55% 50% at 6% 100%,
+      rgb(228 143 208 / 0.2),
+      transparent 70%
+    ),
+    linear-gradient(160deg, #1e1b4b 0%, #0d0b26 55%, #05050b 100%);
+}
+
+/* Warm halo behind the mascot (the Cosmo sky gradient: star, pink, nebula). */
+.login-mascot {
+  position: relative;
+  isolation: isolate;
+}
+
+.login-mascot::before {
+  content: "";
+  position: absolute;
+  inset: -45% -30%;
+  z-index: -1;
+  background: radial-gradient(
+    closest-side,
+    rgb(255 207 158 / 0.32),
+    rgb(228 143 208 / 0.16) 45%,
+    rgb(91 85 216 / 0.08) 65%,
+    transparent 75%
+  );
+}
+
+.login-mascot svg {
+  filter: drop-shadow(0 0 18px rgb(158 153 241 / 0.55));
+}
+
+.login-rule {
+  background: linear-gradient(90deg, #ffcf9e, #e48fd0, #5b55d8);
+}
