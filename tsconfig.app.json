@@ -34,5 +34,5 @@
   },
   "include": ["src", "demo", "vitest-browser.d.ts"],
   // Node tests import the server workspace, typed by its own tsconfig.
-  "exclude": ["src/**/*.node.test.ts", "src/**/*.node.ts"]
+  "exclude": ["src/**/*.node.test.ts", "src/**/*.node.ts", "src/sw.ts"]
 }
