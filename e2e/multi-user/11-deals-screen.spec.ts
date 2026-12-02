@@ -387,7 +387,7 @@ for (const width of [390, 360]) {
     // The contacts and categories lists open over the form, inside the screen.
     for (const field of ["Contacts", "Catégories"]) {
       await page.getByRole("combobox", { name: field }).click();
-      const list = page.locator("[data-slot=popover-content]");
+      const list = page.locator("[data-slot=popover-content][data-open]");
       await expect(list).toBeVisible();
       const box = (await list.boundingBox())!;
       expect(box.x).toBeGreaterThanOrEqual(0);
@@ -402,7 +402,9 @@ for (const width of [390, 360]) {
     await page.getByRole("option", { name: "Rédaction" }).click();
     await page.getByRole("option", { name: "Autre" }).click();
     await page.keyboard.press("Escape");
-    await expect(page.locator("[data-slot=popover-content]")).toBeHidden();
+    await expect(
+      page.locator("[data-slot=popover-content][data-open]"),
+    ).toBeHidden();
     const remove = page.getByRole("button", { name: "Retirer Rédaction" });
     await expect(remove).toBeVisible();
     expect((await remove.boundingBox())!.height).toBeGreaterThanOrEqual(43.5);
@@ -418,7 +420,7 @@ for (const width of [390, 360]) {
     ).toBeVisible();
     await page.getByRole("button", { name: "Enregistrer" }).click();
     // The dialog closes as soon as the deal is saved.
-    await expect(page.getByRole("dialog")).toBeHidden();
+    await expect(page.locator("[role=dialog][data-open]")).toBeHidden();
     await expect(page.getByText(created)).toBeVisible();
     const saved = (
       await people.root.get(`/api/deals?name=${encodeURIComponent(created)}`)
