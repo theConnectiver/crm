@@ -83,6 +83,31 @@ export const GlobalSearchButton = ({
   const translate = useTranslate();
   const [open, setOpen] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  // What had the focus before the palette opened: it gets the focus back on
+  // close, whichever way the palette was opened (button or Ctrl+K).
+  const returnFocusRef = useRef<HTMLElement | null>(null);
+  const rememberFocus = () => {
+    returnFocusRef.current =
+      document.activeElement instanceof HTMLElement &&
+      document.activeElement !== document.body
+        ? document.activeElement
+        : null;
+  };
+  const changeOpen = (next: boolean) => {
+    if (next) {
+      rememberFocus();
+    }
+    setOpen(next);
+    if (!next) {
+      const target = returnFocusRef.current;
+      // after the dialog has unmounted and released its focus trap
+      window.setTimeout(() => {
+        if (target?.isConnected) {
+          target.focus({ preventScroll: true });
+        }
+      }, 0);
+    }
+  };
 
   // iOS only opens the virtual keyboard for a focus made during the tap
   // itself, while Base UI focuses the dialog a frame later: render it now and
@@ -90,6 +115,7 @@ export const GlobalSearchButton = ({
   // iOS scrolls the mobile drawer, still sliding in from below the screen, to
   // bring the input into view, pushing it off the top.
   const openDialog = () => {
+    rememberFocus();
     flushSync(() => setOpen(true));
     inputRef.current?.focus({ preventScroll: true });
   };
@@ -103,6 +129,7 @@ export const GlobalSearchButton = ({
         return;
       }
       event.preventDefault();
+      rememberFocus();
       setOpen(true);
     };
     document.addEventListener("keydown", onKeyDown);
@@ -129,7 +156,7 @@ export const GlobalSearchButton = ({
           onClick={openDialog}
           aria-label={translate("crm.search.title")}
           aria-keyshortcuts="Control+K Meta+K"
-          className="h-10 min-w-0 flex-1 justify-start px-3 font-normal text-muted-foreground max-[759px]:h-11"
+          className="h-10 min-w-0 flex-1 justify-start px-3 font-normal text-muted-foreground max-md:h-11"
         >
           <Search />
           <span className="flex-1 truncate text-left">
@@ -142,7 +169,7 @@ export const GlobalSearchButton = ({
       )}
       <GlobalSearchDialog
         open={open}
-        onOpenChange={setOpen}
+        onOpenChange={changeOpen}
         inputRef={inputRef}
       />
     </>
@@ -319,6 +346,7 @@ export const GlobalSearchDialog = ({
     <CommandInput
       ref={inputRef}
       placeholder={translate("crm.shell.search_placeholder")}
+      aria-label={translate("crm.search.title")}
       value={query}
       onValueChange={(value) => {
         setQuery(value);
@@ -371,7 +399,7 @@ export const GlobalSearchDialog = ({
       )}
       <CommandList
         className={cn(
-          "overscroll-contain",
+          "overflow-x-hidden overscroll-contain",
           isMobile ? "max-h-none min-h-0 flex-1" : "max-h-[60vh]",
         )}
         // As in native iOS search, dragging the results closes the
@@ -450,11 +478,14 @@ export const GlobalSearchDialog = ({
                       >
                         <Icon className="mt-0.5 shrink-0" />
                         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                          <div className="flex items-baseline gap-2">
+                          <div className="flex min-w-0 items-baseline gap-2">
                             <span
-                              className={
-                                isTitleFromContent ? "line-clamp-2" : "truncate"
-                              }
+                              className={cn(
+                                "min-w-0",
+                                isTitleFromContent
+                                  ? "line-clamp-2 break-words"
+                                  : "truncate",
+                              )}
                             >
                               <Highlighted
                                 text={displayedTitle}

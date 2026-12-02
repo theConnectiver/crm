@@ -85,7 +85,7 @@ export const ContactsModule = ({ mailApi }: { mailApi?: MailApi }) => {
               <label htmlFor={searchId} className="text-sm font-medium">
                 {translate("crm.contacts_module.search")}
               </label>
-              <div className="flex items-center gap-2 min-h-11 px-3 rounded-md border border-input text-muted-foreground focus-within:ring-2 focus-within:ring-ring">
+              <div className="flex items-center gap-2 px-3 rounded-md border border-input text-muted-foreground has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring">
                 <Search className="size-4 shrink-0" aria-hidden="true" />
                 <input
                   id={searchId}
@@ -93,7 +93,7 @@ export const ContactsModule = ({ mailApi }: { mailApi?: MailApi }) => {
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}
                   placeholder={translate("crm.contacts_module.search_hint")}
-                  className="w-full min-h-10 bg-transparent text-sm text-foreground outline-none"
+                  className="w-full min-h-11 bg-transparent text-sm text-foreground outline-none"
                 />
               </div>
               <p
