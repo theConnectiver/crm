@@ -318,7 +318,9 @@ for (const width of [390, 360]) {
       await page.getByRole("option", { name: holderName }).click();
       await noSideScroll(page);
       await page.getByRole("button", { name: "Enregistrer" }).click();
-      await expect(page.getByRole("dialog")).toBeHidden();
+      await expect(
+        page.getByRole("dialog", { name: "Création : Affaire" }),
+      ).toBeHidden();
       const made = (await rows("/api/deals")).find((d) => d.name === deal)!;
 
       await page.goto(`/#/deals/${made.id}/show`);
