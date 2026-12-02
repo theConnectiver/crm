@@ -102,7 +102,7 @@ for (const viewport of [
 
     await view.goto("/#/contacts/create");
     await expect(
-      view.getByRole("combobox", { name: "Responsable de compte" }),
+      view.getByRole("combobox", { name: "Responsable" }),
     ).toBeVisible();
     await view.waitForLoadState("networkidle");
 
@@ -120,9 +120,9 @@ for (const viewport of [
   });
 }
 
-test("the Responsable de compte picker lists the users", async () => {
+test("the Responsable picker lists the users", async () => {
   await page.goto("/#/contacts/create");
-  await page.getByRole("combobox", { name: "Responsable de compte" }).click();
+  await page.getByRole("combobox", { name: "Responsable" }).click();
   for (const key of ["root", "a", "b"] as const) {
     await expect(
       page.getByRole("option", { name: account(key).email }),

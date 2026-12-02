@@ -4,6 +4,7 @@ import {
   useListContext,
   useTranslate,
 } from "ra-core";
+import { ListErrorState } from "../misc/ErrorState";
 import { matchPath, useLocation } from "react-router";
 import { ExportButton } from "@/components/admin/export-button";
 
@@ -41,10 +42,11 @@ const DealLayout = () => {
   const matchShow = matchPath("/deals/:id/show", location.pathname);
   const matchEdit = matchPath("/deals/:id", location.pathname);
 
-  const { data, isPending, filterValues, total } = useListContext();
+  const { data, isPending, error, filterValues, total } = useListContext();
   const hasFilters = filterValues && Object.keys(filterValues).length > 0;
 
   if (isPending) return null;
+  if (error) return <ListErrorState />;
   if (!data?.length && !hasFilters)
     return (
       <DealEmpty>

@@ -15,7 +15,7 @@ import { baseUrl, freshAddress, sessionCookies } from "./support.ts";
 const SHOTS = process.env.SHELL_SHOTS_DIR;
 
 const ENTRIES = [
-  ["Courrier", "/mail"],
+  ["Messagerie", "/mail"],
   ["Agenda", "/calendar"],
   ["Contacts", "/address-book"],
   ["Appareils", "/devices"],
