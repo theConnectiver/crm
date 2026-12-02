@@ -13,12 +13,14 @@ import {
 } from "../src/mail/jmap/email.ts";
 import { makeBareApp } from "./helpers.ts";
 import {
+  defaultMailAccounts,
   startFakeMailServer,
   type FakeMailServer,
 } from "./fixtures/jmap-mail-server.ts";
 
 let current:
-  { app: FastifyInstance; db: Db; server: FakeMailServer } | undefined;
+  | { app: FastifyInstance; db: Db; server: FakeMailServer }
+  | undefined;
 afterEach(async () => {
   await current?.app.close();
   current?.db.close();
@@ -27,7 +29,14 @@ afterEach(async () => {
 });
 
 async function setup() {
-  const server = await startFakeMailServer();
+  // The super-admin's own Stalwart account too: the list the switcher gets comes
+  // from Stalwart, not from the CRM users table.
+  const server = await startFakeMailServer({
+    accounts: {
+      ...defaultMailAccounts(),
+      "acc-root": { address: "root@example.test", mailboxes: [], emails: [] },
+    },
+  });
   const { app, db } = await makeBareApp(
     {
       STALWART_INTERNAL_URL: server.origin,
@@ -149,7 +158,7 @@ describe("mail accounts route", () => {
     ]);
   });
 
-  it("shows the super-admin every CRM user", async () => {
+  it("shows the super-admin every Stalwart account", async () => {
     const { app, root } = await setup();
     const res = await app.inject({
       url: "/api/mail/accounts",

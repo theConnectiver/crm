@@ -4,10 +4,8 @@ import { z } from "zod";
 import { applyPolicy } from "../../auth/policy.ts";
 import type { Db } from "../../db/open.ts";
 import { errorBodySchema, HttpError } from "../../errors.ts";
-import {
-  stalwartAs,
-  toAdminErrorEnvelope,
-} from "../../stalwart/admin/index.ts";
+import { viaStalwart } from "../../admin/shared.ts";
+import { stalwartAs } from "../../stalwart/admin/index.ts";
 import { listMailAccounts, type Actor } from "../access.ts";
 import { listMailboxes } from "../jmap/mailbox.ts";
 
@@ -50,16 +48,8 @@ export function actorOf(request: FastifyRequest): Actor {
   return request.actor;
 }
 
-/** Run a Stalwart call and turn its failure into a safe HTTP error. */
-export async function viaStalwart<T>(run: () => Promise<T>): Promise<T> {
-  try {
-    return await run();
-  } catch (error) {
-    if (error instanceof HttpError) throw error;
-    const { error: e } = toAdminErrorEnvelope(error);
-    throw new HttpError(e.httpStatus, e.message);
-  }
-}
+/** Run a Stalwart call and turn its failure into a safe HTTP error (an unknown account is a 404). */
+export { viaStalwart } from "../../admin/shared.ts";
 
 /**
  * Mailbox switcher data and the folder list of one account. Session only: a
@@ -83,11 +73,16 @@ export async function mailboxRoutes(
       schema: {
         tags,
         summary:
-          "Mailboxes the caller may open: themselves, or every CRM user for the super-admin",
+          "Mailboxes the caller may open: themselves, or every Stalwart account for the super-admin",
         response: { 200: z.array(accountSchema), ...errors },
       },
     },
-    async (request) => listMailAccounts(db, actorOf(request)),
+    async (request) =>
+      viaStalwart(() =>
+        listMailAccounts(db, actorOf(request), () =>
+          stalwartAs(actorOf(request)),
+        ),
+      ),
   );
 
   r.get(
