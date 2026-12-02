@@ -96,17 +96,21 @@ describe("NoteInputs", () => {
   });
 
   it("should have the current date as default value for the date input", async () => {
-    const screen = await render(<Default />);
+    // Only Date is frozen (timers stay real, polling needs them): the minute
+    // can no longer change between the render and the expectation.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.setSystemTime(new Date(2026, 11, 2, 9, 59, 59, 900));
+      const screen = await render(<Default />);
 
-    await screen.getByRole("button", { name: "Show options" }).click();
+      await screen.getByRole("button", { name: "Show options" }).click();
 
-    const dateInput = screen.getByLabelText("Date");
-    const currentDate = new Date();
-    const offset = currentDate.getTimezoneOffset();
-    const localDate = new Date(currentDate.getTime() - offset * 60 * 1000);
-    const expectedValue = localDate.toISOString().slice(0, 16);
-
-    await expect(dateInput).toHaveValue(expectedValue);
+      await expect
+        .element(screen.getByLabelText("Date"))
+        .toHaveValue("2026-12-02T09:59");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("should use the note date instead of the current date when it is set", async () => {
