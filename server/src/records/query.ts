@@ -35,6 +35,17 @@ const OPERATORS = new Set([
 ]);
 const MAX_CONTAINS_VALUES = 20;
 
+/**
+ * Explicit allow-list of the JSON list columns that take `cs`, per entity table
+ * (the screens use `tags@cs` on contacts and `contact_ids@cs` on deals).
+ * Any other JSON column would become a search oracle on its values.
+ */
+const CONTAINS_COLUMNS: Record<string, readonly string[]> = {
+  contact_refs: ["tags"],
+  contacts_summary: ["tags"],
+  deals: ["contact_ids"],
+};
+
 const RESERVED = new Set(["order", "limit", "offset", "q"]);
 const MAX_SEARCH_WORDS = 8;
 
@@ -111,8 +122,11 @@ function buildFilter(
   const col = quote(field);
 
   if (op === "cs") {
-    if (column.kind !== "json") {
-      throw new HttpError(400, `Operator cs needs a list field`);
+    if (
+      column.kind !== "json" ||
+      !CONTAINS_COLUMNS[entity.table]?.includes(field)
+    ) {
+      throw new HttpError(400, `Operator cs is not allowed on ${show(field)}`);
     }
     return containsFilter(col, raw);
   }

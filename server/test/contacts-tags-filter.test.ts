@@ -56,4 +56,17 @@ describe("contacts filtered by tags@cs", () => {
       c.db.prepare("select count(*) as n from contact_refs").get(),
     ).toEqual({ n: 4 });
   });
+
+  it.each(["custom_data", "email_jsonb", "phone_jsonb"])(
+    "answers 400 to cs on %s, which would leak values",
+    async (field) => {
+      const c = await seed();
+      const res = await c.app.inject({
+        method: "GET",
+        url: `/api/contacts?${field}@cs=${encodeURIComponent("{ada}")}`,
+        headers: c.a.headers,
+      });
+      expect(res.statusCode).toBe(400);
+    },
+  );
 });

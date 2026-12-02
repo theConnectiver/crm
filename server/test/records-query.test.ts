@@ -112,6 +112,31 @@ describe("buildListQuery tags@cs (contains)", () => {
   });
 });
 
+describe("buildListQuery cs allow-list", () => {
+  const contacts = entityOf("contacts");
+  it.each(["custom_data", "email_jsonb", "phone_jsonb", "avatar"])(
+    "refuses cs on contacts.%s",
+    (field) => {
+      expect(() =>
+        buildListQuery(contacts, { [`${field}@cs`]: "{a}" }),
+      ).toThrow(HttpError);
+    },
+  );
+
+  it("refuses cs on an unlisted column of another entity and allows deals.contact_ids", () => {
+    const deals = entityOf("deals");
+    expect(() => buildListQuery(deals, { "custom_data@cs": "{a}" })).toThrow(
+      HttpError,
+    );
+    expect(() => buildListQuery(companies, { "logo@cs": "{a}" })).toThrow(
+      HttpError,
+    );
+    expect(buildListQuery(deals, { "contact_ids@cs": "{3}" }).params).toEqual([
+      3,
+    ]);
+  });
+});
+
 describe("buildListQuery sort and pagination", () => {
   it("defaults to id ascending, 25 rows, offset 0", () => {
     const built = buildListQuery(companies, {});
