@@ -4,7 +4,7 @@
 export default {
   crm: {
     server: {
-      title: "Serveur",
+      title: "Domaines et comptes",
       subtitle:
         "Domaines, comptes, alias, listes de diffusion et file d'envoi du serveur de courrier.",
       sections: "Sections du serveur",
@@ -26,12 +26,12 @@ export default {
         todo_title: "À traiter",
         todo_empty: "Rien à traiter.",
         todo_partial:
-          "Seuls les messages les plus récents de la file sont examinés.",
+          "Nous examinons seulement les messages les plus récents de la file.",
         open: "Ouvrir",
         open_named: "Ouvrir : %{text}",
         todo_domain_without_dkim: "%{label} : aucune clé DKIM",
         todo_domain_without_mx: "%{label} : aucun enregistrement MX à publier",
-        todo_queue_failed: "Message de %{label} : un destinataire est refusé",
+        todo_queue_failed: "Message de %{label} : destinataire refusé",
         todo_queue_stuck: "Message de %{label} : envoi en échec répété",
       },
       services: {
@@ -97,7 +97,7 @@ export default {
         actions: "Actions",
         empty: "La file est vide.",
         partial:
-          "La file contient %{total} messages : seuls les plus récents sont affichés.",
+          "La file contient %{total} messages : nous affichons seulement les plus récents.",
         why_scheduled: "Prochain essai : %{date}",
         why_failing: "Reporté : %{reason}",
         why_failed: "Échec : %{reason}",

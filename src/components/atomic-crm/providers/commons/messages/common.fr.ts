@@ -6,6 +6,21 @@ export default {
       clear_search: "Effacer la recherche",
       toggle_theme: "Changer de thème",
     },
+    message: {
+      authentication_error:
+        "Le serveur d'authentification a renvoyé une erreur : nous n'avons pas pu vérifier vos autorisations.",
+      select_all_limit_reached:
+        "Il y a trop d'éléments pour tous les sélectionner. Nous avons sélectionné les %{max} premiers.",
+      unsaved_changes:
+        "Vos changements ne sont pas enregistrés. Quitter cette page ?",
+    },
+    validation: {
+      oneOf: "Doit être au choix : %{options}",
+      regex: "Doit respecter un format spécifique (regexp) : %{pattern}",
+    },
+    saved_queries: {
+      remove_label_with_name: "Retirer « %{name} » de mes requêtes",
+    },
     navigation: {
       breadcrumb_drawer_title: "Aller à",
       breadcrumb_drawer_instructions: "Choisissez une page.",

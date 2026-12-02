@@ -3,11 +3,8 @@ import { useTranslate } from "ra-core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 
-import { TextField, SelectField } from "./serverUi";
+import { ErrorLine, TextField, SelectField } from "./serverUi";
 import { useAdminApi, type AdminDomain } from "./adminApi";
-
-const messageOf = (error: unknown) =>
-  error instanceof Error ? error.message : String(error);
 
 /** DKIM keys of one domain: generate, show the DNS record to publish, delete. */
 export const DkimPanel = ({ domain }: { domain: AdminDomain }) => {
@@ -44,11 +41,7 @@ export const DkimPanel = ({ domain }: { domain: AdminDomain }) => {
       <h3 className="text-sm font-medium">
         {translate("crm.admin.dkim.title", { domain: domain.name })}
       </h3>
-      {error ? (
-        <p role="alert" className="text-sm text-destructive">
-          {messageOf(error)}
-        </p>
-      ) : null}
+      <ErrorLine error={error} />
       {keys.data?.length === 0 ? (
         <p className="text-sm text-muted-foreground">
           {translate("crm.admin.dkim.empty")}

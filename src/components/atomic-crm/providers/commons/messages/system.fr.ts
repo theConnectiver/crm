@@ -4,7 +4,7 @@ export default {
     system: {
       title: "Antispam et système",
       subtitle:
-        "Rapports, filtrage, journaux et certificats du serveur de messagerie.",
+        "Rapports et antispam, puis journaux et certificats du serveur de messagerie.",
       sections: "Sections",
       tabs: {
         reports: "Rapports",
@@ -121,8 +121,10 @@ export default {
         expired: "Expiré",
         not_yet: "Pas encore valide",
         empty: "Aucun certificat.",
-        days_left: "%{count} jours restants",
-        days_ago: "expiré depuis %{count} jours",
+        days_left:
+          "%{smart_count} jour restant |||| %{smart_count} jours restants",
+        days_ago:
+          "expiré depuis %{smart_count} jour |||| expiré depuis %{smart_count} jours",
         acme: "Renouvellement automatique (ACME)",
         acme_detail:
           "Renouvelé %{before} avant l’expiration, vérification %{challenge}",

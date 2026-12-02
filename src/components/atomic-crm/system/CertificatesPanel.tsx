@@ -70,12 +70,16 @@ export const CertificatesPanel = () => {
                   {formatDay(c.notValidAfter)}
                   <span className="block text-xs text-muted-foreground">
                     {c.daysLeft >= 0
-                      ? t("certs.days_left", "%{count} days left", {
-                          count: c.daysLeft,
-                        })
-                      : t("certs.days_ago", "%{count} days ago", {
-                          count: -c.daysLeft,
-                        })}
+                      ? t(
+                          "certs.days_left",
+                          "%{smart_count} jour restant |||| %{smart_count} jours restants",
+                          { smart_count: c.daysLeft },
+                        )
+                      : t(
+                          "certs.days_ago",
+                          "expiré depuis %{smart_count} jour |||| expiré depuis %{smart_count} jours",
+                          { smart_count: -c.daysLeft },
+                        )}
                   </span>
                 </TableCell>
                 <TableCell data-label={t("certs.state", "State")}>

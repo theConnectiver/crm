@@ -85,7 +85,7 @@ test("a user gets 403 on the server routes, and no menu entry", async ({
   await page.goto("/#/administration");
   await expect(page).not.toHaveURL(/administration/);
   await expect(
-    page.getByRole("heading", { name: "Serveur", level: 1 }),
+    page.getByRole("heading", { name: "Domaines et comptes", level: 1 }),
   ).toHaveCount(0);
   await context.close();
 });
@@ -115,7 +115,7 @@ test("every tab shows the fixture data, with no console error, page error, CSP v
 
   await page.goto("/#/administration");
   await expect(
-    page.getByRole("heading", { name: "Serveur", level: 1 }),
+    page.getByRole("heading", { name: "Domaines et comptes", level: 1 }),
   ).toBeVisible();
   const top = page.getByRole("tablist", { name: "Sections du serveur" });
 
