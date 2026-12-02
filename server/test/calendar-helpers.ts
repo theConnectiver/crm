@@ -23,10 +23,13 @@ export async function makeCalendarApp(
     rateLimits?: Parameters<typeof buildApp>[0]["rateLimits"];
     /** Key the app is configured with (default: the one the fake server accepts). */
     adminKey?: string;
+    /** Stalwart accounts the CRM never adopted (no `users` row). */
+    directory?: { id: string; email: string }[];
   } = {},
 ) {
   const server: FakeCalendarServer = await startFakeCalendarServer({
     accounts: ["acc-a", "acc-b", "acc-root"],
+    directory: options.directory,
   });
   const logs: string[] = [];
   const config = testConfig({

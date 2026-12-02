@@ -354,6 +354,44 @@ describe("calendar client: whose calendar", () => {
     ]);
   });
 
+  it("gives the super-admin a Stalwart account that is not a CRM user, and a plain user only their own", async () => {
+    ctx = await makeCalendarApp({
+      directory: [{ id: "acc-contact", email: "Contact@example.test" }],
+    });
+    const { app, a, root } = ctx;
+    {
+      const all = await app.inject({
+        url: "/api/calendar/accounts",
+        headers: root.headers,
+      });
+      expect(all.json()).toEqual([
+        { accountId: "acc-root", email: root.email },
+        { accountId: "acc-a", email: a.email },
+        { accountId: "acc-b", email: "b@example.test" },
+        { accountId: "acc-contact", email: "contact@example.test" },
+      ]);
+      const own = await app.inject({
+        url: "/api/calendar/accounts",
+        headers: a.headers,
+      });
+      expect(own.json()).toEqual([{ accountId: "acc-a", email: a.email }]);
+    }
+  });
+
+  it("refuses a plain user the events of another account, a Stalwart-only one included", async () => {
+    ctx = await makeCalendarApp({
+      directory: [{ id: "acc-contact", email: "contact@example.test" }],
+    });
+    const { app, a } = ctx;
+    {
+      const denied = await app.inject({
+        url: `${base("acc-contact")}/events`,
+        headers: a.headers,
+      });
+      expect(denied.statusCode).toBe(403);
+    }
+  });
+
   it("puts the caller's own account first for the super-admin, whatever the e-mail order", async () => {
     const { app, b, a, db } = await setup();
     // Only one super-admin exists: move the role to `a`, whose e-mail sorts first.
