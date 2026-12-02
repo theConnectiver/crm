@@ -261,10 +261,9 @@ describe("reply and forward", () => {
 
     await page.getByRole("button", { name: "Envoyer" }).click();
     await expect.element(page.getByText("Message envoyé.")).toBeVisible();
-    expect(sends[0]).toMatchObject({
-      identityId: "id2",
-      reply: { emailId: "m1", mode: "reply" },
-    });
+    expect(sends[0]).toMatchObject({ identityId: "id2" });
+    // The strict server schema refuses any other key than emailId and mode.
+    expect(sends[0]?.reply).toEqual({ emailId: "m1", mode: "reply" });
   });
 
   it("opens a forward with the Tr: subject and no recipient", async () => {
