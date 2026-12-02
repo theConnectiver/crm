@@ -42,11 +42,11 @@ const Toaster = ({ toastOptions, ...props }: ToasterProps) => {
         closeButtonAriaLabel: CLOSE_BUTTON_LABEL,
         ...toastOptions,
         classNames: {
-          toast: "cn-toast max-md:pr-12",
+          toast: "cn-toast max-md:!pr-12",
           // 44 px touch target inside the toast on phones; the default 20 px
           // corner badge stays from md up.
           closeButton:
-            "max-md:!top-1/2 max-md:!right-0 max-md:!left-auto max-md:!size-11 max-md:!-translate-y-1/2 max-md:!translate-x-0 max-md:!rounded-md max-md:!border-0 max-md:!bg-transparent !text-toast-foreground",
+            "max-md:!top-1/2 max-md:!right-0 max-md:!left-auto max-md:!size-11 max-md:![transform:none] max-md:!-mt-[22px] max-md:!rounded-md max-md:!border-0 max-md:!bg-transparent !text-toast-foreground",
           ...toastOptions?.classNames,
         },
       }}

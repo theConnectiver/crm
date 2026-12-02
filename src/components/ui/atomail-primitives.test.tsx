@@ -140,6 +140,21 @@ describe("focus is carried by the container", () => {
     expect(visibleShadow(fieldStyle)).toBe("")
   })
 
+  it("sends className to the input and fieldClassName to the surface", async () => {
+    const screen = await render(
+      <Input aria-label="Nom" className="pr-8" fieldClassName="max-w-xs" />
+    )
+    const field = screen.container.querySelector<HTMLElement>(
+      '[data-slot="input-field"]'
+    )!
+    const input = screen.container.querySelector<HTMLElement>("input")!
+
+    expect(input.classList.contains("pr-8")).toBe(true)
+    expect(field.classList.contains("pr-8")).toBe(false)
+    expect(field.classList.contains("max-w-xs")).toBe(true)
+    expect(getComputedStyle(input).paddingRight).toBe("32px")
+  })
+
   it("draws no outline when the field is not focused", async () => {
     const screen = await render(
       <InputGroup>
@@ -294,6 +309,20 @@ describe("primitives sizes", () => {
     const rect = close.element().getBoundingClientRect()
     expect(rect.width).toBeGreaterThanOrEqual(44)
     expect(rect.height).toBeGreaterThanOrEqual(44)
+    expect(getComputedStyle(close.element()).transform).toBe("none")
+    // Centred in its 44 px target, flush right, clear of the message text.
+    const toastEl = close.element().closest<HTMLElement>("[data-sonner-toast]")!
+    const toastRect = toastEl.getBoundingClientRect()
+    expect(rect.right).toBeLessThanOrEqual(toastRect.right + 0.5)
+    expect(
+      Math.abs(
+        rect.top + rect.height / 2 - (toastRect.top + toastRect.height / 2)
+      )
+    ).toBeLessThanOrEqual(1)
+    const text = toastEl.querySelector<HTMLElement>("[data-title]")!
+    expect(text.getBoundingClientRect().right).toBeLessThanOrEqual(
+      rect.left + 0.5
+    )
     toast.dismiss()
     await page.viewport(1440, 900)
   })

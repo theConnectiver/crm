@@ -24,19 +24,29 @@ function InputControl({
 
 // The field: one surface (the border) that carries the single 2 px focus
 // outline through :focus-within; the inner control draws neither.
-function Input({ className, type, ...props }: React.ComponentProps<"input">) {
+// `className` styles the control, as it always did; `fieldClassName` styles the
+// surface around it.
+function Input({
+  className,
+  fieldClassName,
+  type,
+  ...props
+}: React.ComponentProps<"input"> & { fieldClassName?: string }) {
   if (type === "hidden") return <InputControl type={type} {...props} />
   return (
     <span
       data-slot="input-field"
       className={cn(
         "flex h-10 max-md:h-11 w-full min-w-0 items-center rounded-md border border-input bg-transparent outline-0 focus-within:outline-2 focus-within:outline-ring has-[[aria-invalid=true]]:border-destructive has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50",
-        className
+        fieldClassName
       )}
     >
       <InputControl
         type={type}
-        className="h-full flex-1 rounded-none border-0 outline-none aria-invalid:border-0"
+        className={cn(
+          "h-full flex-1 rounded-none border-0 outline-none aria-invalid:border-0",
+          className
+        )}
         {...props}
       />
     </span>
