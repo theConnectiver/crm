@@ -5,6 +5,7 @@ import { InputControl } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Notification } from "@/components/admin/notification";
 import { CosmoMark } from "../layout/CosmoMark";
+import "./login-brand.css";
 
 /** Code the server answers (401) when the account needs an authenticator code. */
 const TOTP_REQUIRED = "totp_required";
@@ -19,6 +20,7 @@ const MESSAGES = {
   totpHelp:
     "Saisissez le code à 6 chiffres de votre application d'authentification.",
   totpPattern: "6 à 8 chiffres",
+  tagline: "Contacts, messages et agenda, au même endroit.",
 };
 
 /** Maps a failed login to what the person should read. */
@@ -84,110 +86,141 @@ export const LoginPage = (props: { redirectTo?: string }) => {
   const invalid = error ? true : undefined;
 
   return (
-    <div className="min-h-dvh flex items-center justify-center p-4 pt-[max(1rem,env(safe-area-inset-top))] pr-[max(1rem,env(safe-area-inset-right))] pb-[max(1rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))]">
-      <form
-        onSubmit={submit}
-        className="w-full max-w-sm space-y-4"
-        aria-labelledby="login-title"
+    <div
+      data-testid="login-page"
+      className="login-page grid min-h-dvh grid-rows-[1fr_auto] bg-background lg:grid-cols-[1.15fr_1fr] lg:grid-rows-1"
+    >
+      {/* Brand zone: dark in both themes. Its padding carries the top and side safe areas. */}
+      <header
+        data-testid="login-brand"
+        className="login-sky flex flex-col items-center justify-center gap-4 pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))] pt-[max(1.5rem,env(safe-area-inset-top))] pb-8 text-center text-[#ecebff] lg:gap-6 lg:p-16"
       >
-        <div className="flex flex-col items-center gap-3">
-          <span
-            aria-hidden="true"
-            className="flex size-10 items-center justify-center rounded-lg bg-primary text-primary-foreground"
-          >
-            <CosmoMark className="w-7" />
-          </span>
-          <h1
-            id="login-title"
-            className="text-2xl font-semibold tracking-tight"
-          >
-            {brand}
-          </h1>
-        </div>
         <div
-          data-testid="login-surface"
-          className="divide-y divide-input rounded-md border border-input focus-within:outline-2 focus-within:outline-ring has-[[aria-invalid=true]]:border-destructive"
+          data-testid="login-mascot"
+          aria-hidden="true"
+          className="login-mascot w-36 text-white lg:w-72"
         >
-          <div>
-            <Label htmlFor="login-email" className={labelClass}>
-              Adresse e-mail
-            </Label>
-            <InputControl
-              id="login-email"
-              type="email"
-              name="email"
-              autoComplete="username"
-              required
-              autoFocus
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              aria-invalid={invalid}
-              aria-describedby={error ? "login-error" : undefined}
-              className={field}
-            />
-          </div>
-          <div>
-            <Label htmlFor="login-password" className={labelClass}>
-              Mot de passe
-            </Label>
-            <InputControl
-              id="login-password"
-              type="password"
-              name="password"
-              autoComplete="current-password"
-              required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              aria-invalid={invalid}
-              aria-describedby={error ? "login-error" : undefined}
-              className={field}
-            />
-          </div>
-          {needsTotp && (
+          <CosmoMark className="block w-full" />
+        </div>
+        <h1
+          id="login-title"
+          className="text-2xl font-bold tracking-[0.14em] lg:mt-4 lg:text-5xl"
+        >
+          {brand}
+        </h1>
+        <span
+          aria-hidden="true"
+          className="login-rule h-0.5 w-12 rounded-full"
+        />
+        <p className="max-w-xs text-sm text-balance text-[#d4d2f5] lg:max-w-sm lg:text-lg">
+          {MESSAGES.tagline}
+        </p>
+      </header>
+      {/* Form zone: follows the theme. Its padding carries the bottom and side safe areas. */}
+      <div
+        data-testid="login-form-zone"
+        className="flex items-start justify-center pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))] pt-6 pb-[max(1rem,env(safe-area-inset-bottom))] lg:items-center lg:p-16"
+      >
+        <form
+          onSubmit={submit}
+          className="w-full max-w-sm"
+          aria-labelledby="login-heading"
+        >
+          <h2
+            id="login-heading"
+            className="mb-4 text-xl font-semibold tracking-tight"
+          >
+            Connexion
+          </h2>
+          <div
+            data-testid="login-surface"
+            className="divide-y divide-input rounded-md border border-input focus-within:outline-2 focus-within:outline-(--login-focus) has-[[aria-invalid=true]]:border-destructive"
+          >
             <div>
-              <Label htmlFor="login-totp" className={labelClass}>
-                Code de l'application d'authentification
+              <Label htmlFor="login-email" className={labelClass}>
+                Adresse e-mail
               </Label>
               <InputControl
-                id="login-totp"
-                ref={totpRef}
-                type="text"
-                name="totp"
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                aria-describedby={
-                  error ? "login-totp-help login-error" : "login-totp-help"
-                }
-                title={MESSAGES.totpPattern}
+                id="login-email"
+                type="email"
+                name="email"
+                autoComplete="username"
                 required
-                pattern="\d{6,8}"
-                value={totp}
-                onChange={(e) => setTotp(e.target.value)}
+                autoFocus
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
                 aria-invalid={invalid}
+                aria-describedby={error ? "login-error" : undefined}
                 className={field}
               />
             </div>
-          )}
-        </div>
-        {/* Always mounted so screen readers announce the text when it appears. */}
-        <p
-          id="login-totp-help"
-          role="status"
-          className="text-sm text-muted-foreground"
-        >
-          {needsTotp ? MESSAGES.totpHelp : ""}
-        </p>
-        <p
-          id="login-error"
-          role="alert"
-          className="min-h-5 text-sm text-destructive"
-        >
-          {error}
-        </p>
-        <Button type="submit" className="w-full" disabled={loading}>
-          Se connecter
-        </Button>
-      </form>
+            <div>
+              <Label htmlFor="login-password" className={labelClass}>
+                Mot de passe
+              </Label>
+              <InputControl
+                id="login-password"
+                type="password"
+                name="password"
+                autoComplete="current-password"
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                aria-invalid={invalid}
+                aria-describedby={error ? "login-error" : undefined}
+                className={field}
+              />
+            </div>
+            {needsTotp && (
+              <div>
+                <Label htmlFor="login-totp" className={labelClass}>
+                  Code de l'application d'authentification
+                </Label>
+                <InputControl
+                  id="login-totp"
+                  ref={totpRef}
+                  type="text"
+                  name="totp"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  aria-describedby={
+                    error ? "login-totp-help login-error" : "login-totp-help"
+                  }
+                  title={MESSAGES.totpPattern}
+                  required
+                  pattern="\d{6,8}"
+                  value={totp}
+                  onChange={(e) => setTotp(e.target.value)}
+                  aria-invalid={invalid}
+                  className={field}
+                />
+              </div>
+            )}
+          </div>
+          {/* Always mounted so screen readers announce the text when it appears. */}
+          <p
+            id="login-totp-help"
+            role="status"
+            className="mt-3 text-sm text-muted-foreground empty:mt-0"
+          >
+            {needsTotp ? MESSAGES.totpHelp : ""}
+          </p>
+          <p
+            id="login-error"
+            role="alert"
+            className="mt-3 text-sm text-destructive empty:mt-0"
+          >
+            {error}
+          </p>
+          <Button
+            type="submit"
+            className="mt-4 w-full bg-(color:--login-accent) text-(color:--login-on-accent) hover:bg-(color:--login-accent-hover) focus-visible:outline-(--login-focus)"
+            disabled={loading}
+          >
+            Se connecter
+          </Button>
+        </form>
+      </div>
       <Notification />
     </div>
   );

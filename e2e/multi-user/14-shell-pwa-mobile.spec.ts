@@ -123,13 +123,17 @@ for (const [width, height] of SIZES) {
     await anonymous.page.goto("/#/login");
     const form = anonymous.page.locator("form").first();
     await expect(form).toBeVisible();
-    const wrapper = form.locator("..");
-    expect(
-      await wrapper.evaluate((el) => {
+    // The brand zone carries the top and side insets, the form zone the
+    // bottom and side insets: together they pad the page like the old wrapper.
+    const pads = (testId: string) =>
+      anonymous.page.getByTestId(testId).evaluate((el) => {
         const s = getComputedStyle(el);
-        return [s.paddingTop, s.paddingBottom, s.paddingLeft];
-      }),
-    ).toEqual(["47px", "34px", "20px"]);
+        return [s.paddingTop, s.paddingBottom, s.paddingLeft, s.paddingRight];
+      });
+    const [brandTop, , brandLeft, brandRight] = await pads("login-brand");
+    expect([brandTop, brandLeft, brandRight]).toEqual(["47px", "20px", "20px"]);
+    const [, formBottom, formLeft, formRight] = await pads("login-form-zone");
+    expect([formBottom, formLeft, formRight]).toEqual(["34px", "20px", "20px"]);
     await shot(anonymous.page, "M16-login", width);
     await anonymous.context.close();
   });
