@@ -345,11 +345,13 @@ describe("Deals board", () => {
     const reindexing = new Promise<void>((resolve) => {
       release = resolve;
     });
-    const update = vi
-      .fn()
-      .mockImplementation((_resource, { id, data }) =>
-        reindexing.then(() => ({ data: { id, ...data } })),
-      );
+    const reindexed = vi.fn();
+    const update = vi.fn().mockImplementation((_resource, { id, data }) =>
+      reindexing.then(() => {
+        reindexed();
+        return { data: { id, ...data } };
+      }),
+    );
     const create = vi
       .fn()
       .mockImplementation((_resource, { data }) =>
@@ -393,11 +395,71 @@ describe("Deals board", () => {
     await screen.getByText("Alpha").click();
     await expect.element(screen.getByRole("dialog")).toBeVisible();
     release();
-    await new Promise((resolve) => setTimeout(resolve, 300));
+    await expect.poll(() => reindexed.mock.calls.length).toBe(1);
     await expect.element(screen.getByRole("dialog")).toBeVisible();
     await expect
       .element(screen.getByRole("dialog").getByText("Alpha"))
       .toBeVisible();
+  });
+
+  it("tells the user when the reindexing of the stage fails, and keeps the order of the cards", async () => {
+    stubPipeline([]);
+    const update = vi.fn().mockRejectedValue(new Error("network down"));
+    const create = vi
+      .fn()
+      .mockImplementation((_resource, { data }) =>
+        Promise.resolve({ data: { id: 9, ...data } }),
+      );
+    const screen = await render(
+      <StoryWrapper
+        initialEntries={["/deals/create"]}
+        data={
+          {
+            companies: [buildCompany({ id: 1, name: "Acme" })],
+            users: [],
+            organizations: [],
+            deals: [
+              buildDeal({
+                id: 5,
+                name: "Alpha",
+                stage: "opportunity",
+                index: 0,
+              }),
+              buildDeal({
+                id: 6,
+                name: "Beta",
+                stage: "opportunity",
+                index: 1,
+              }),
+            ],
+          } as unknown as Data
+        }
+        dataProvider={{ create, update }}
+      >
+        {null}
+      </StoryWrapper>,
+    );
+
+    await screen.getByLabelText(/^Name/).fill("Nova");
+    await screen.getByRole("combobox", { name: /company/i }).click();
+    await screen.getByRole("option", { name: /Acme/ }).click();
+    await page.getByRole("button", { name: /^save$/i }).click();
+
+    await expect
+      .element(
+        screen.getByText(
+          /the order of the deals in its stage could not be updated/,
+        ),
+      )
+      .toBeVisible();
+    expect(update).toHaveBeenCalled();
+    // the dialog is closed and the cards are still in their order
+    await expect.element(screen.getByRole("dialog")).not.toBeInTheDocument();
+    const alpha = screen.getByText("Alpha").element();
+    const beta = screen.getByText("Beta").element();
+    expect(
+      alpha.compareDocumentPosition(beta) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 
   it("creates a deal in the first stage, owned through the owner field and never through sales_id", async () => {

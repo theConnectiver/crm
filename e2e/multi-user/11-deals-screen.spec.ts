@@ -396,6 +396,26 @@ for (const width of [390, 360]) {
       await page.keyboard.press("Escape");
       await expect(list).toBeHidden();
     }
+    // Two chosen categories are chips in the same surface, each removable by a
+    // 44 px button, with no frame of its own.
+    await page.getByRole("combobox", { name: "Catégories" }).click();
+    await page.getByRole("option", { name: "Rédaction" }).click();
+    await page.getByRole("option", { name: "Autre" }).click();
+    await page.keyboard.press("Escape");
+    await expect(page.locator("[data-slot=popover-content]")).toBeHidden();
+    const remove = page.getByRole("button", { name: "Retirer Rédaction" });
+    await expect(remove).toBeVisible();
+    expect((await remove.boundingBox())!.height).toBeGreaterThanOrEqual(43.5);
+    expect(await nestedFrames("[role=dialog]")).toEqual([]);
+    expect(await noPageScroll()).toBeLessThanOrEqual(0);
+    await page.screenshot({
+      path: `${process.env.E2E_SHOTS ?? "test-results"}/after2__${width}.png`,
+    });
+    await remove.click();
+    await expect(remove).toBeHidden();
+    await expect(
+      page.getByRole("button", { name: "Retirer Autre" }),
+    ).toBeVisible();
     await page.getByRole("button", { name: "Enregistrer" }).click();
     // The dialog closes as soon as the deal is saved.
     await expect(page.getByRole("dialog")).toBeHidden();

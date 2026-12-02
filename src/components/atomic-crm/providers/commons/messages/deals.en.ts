@@ -29,6 +29,10 @@ export default {
         "The deal is created, but the order of the deals in its stage could not be updated.",
       move_error: "The deal could not be moved.",
       empty_filtered: "No deal matches these filters.",
+      none_selected: "Nothing selected",
+      selected_summary:
+        "%{smart_count} selected: %{names} |||| %{smart_count} selected: %{names}",
+      remove_choice: "Remove %{name}",
       organization: "Organization",
     },
   },
