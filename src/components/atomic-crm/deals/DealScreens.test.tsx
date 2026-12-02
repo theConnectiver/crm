@@ -268,6 +268,43 @@ describe("Deals board", () => {
     await page.viewport(1440, 900);
   });
 
+  it.each([390, 360])(
+    "keeps long deal names and companies inside a %i px phone screen",
+    async (width) => {
+      stubPipeline([{ key: "lead", label: "Piste" }]);
+      await page.viewport(width, 844);
+      // Unbroken tokens: only overflow-wrap keeps them inside the phone screen.
+      const longName =
+        "PlateformeEcommerceAvecUnIntituleTresLongSansEspaceDuTout";
+      const longCompany =
+        "BoulangerieDupontEtFilsSocieteAResponsabiliteLimitee";
+      const screen = await render(
+        board({
+          french: true,
+          data: {
+            companies: [buildCompany({ id: 1, name: longCompany })],
+            deals: [buildDeal({ id: 1, name: longName, stage: "lead" })],
+          },
+        }),
+      );
+      await expect.element(screen.getByText(longName)).toBeVisible();
+
+      const nameEl = screen.getByText(longName).element();
+      const companyEl = screen.getByText(longCompany).element();
+      // The rendered text (not the box, which a flex child can keep narrow)
+      // must stay on the screen: measure where the glyphs actually end.
+      for (const el of [nameEl, companyEl]) {
+        const text = document.createRange();
+        text.selectNodeContents(el);
+        const glyphs = text.getBoundingClientRect();
+        expect(glyphs.left).toBeGreaterThanOrEqual(0);
+        expect(glyphs.right).toBeLessThanOrEqual(width);
+      }
+      expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width);
+      await page.viewport(1440, 900);
+    },
+  );
+
   it("titles the create dialog Nouvelle affaire", async () => {
     stubPipeline([]);
     const screen = await render(createForm({}, true));

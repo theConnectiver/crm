@@ -1,8 +1,9 @@
 import React from "react";
 import { render } from "vitest-browser-react";
-import { CoreAdminContext } from "ra-core";
+import { CoreAdminContext, type I18nProvider } from "ra-core";
 import fakeDataProvider from "ra-data-fakerest";
 
+import { i18nProvider } from "../providers/commons/i18nProvider";
 import { TasksListByDueDate } from "./TasksListByDueDate";
 
 const day = 86_400_000;
@@ -16,17 +17,22 @@ const task = (id: number, dueOffset: number, doneAgo?: number) => ({
   text: `Task ${id}`,
 });
 
-const renderList = (tasks: ReturnType<typeof task>[]) =>
+const keyEchoProvider: I18nProvider = {
+  translate: (key: string, options?: Record<string, unknown>) =>
+    typeof options?._ === "string" ? options._ : key,
+  changeLocale: () => Promise.resolve(),
+  getLocale: () => "fr",
+};
+
+const renderList = (
+  tasks: ReturnType<typeof task>[],
+  translations = keyEchoProvider,
+) =>
   render(<TasksListByDueDate />, {
     wrapper: ({ children }: { children: React.ReactNode }) => (
       <CoreAdminContext
         dataProvider={fakeDataProvider({ tasks, contacts: [], sales: [] })}
-        i18nProvider={{
-          translate: (key, options) =>
-            typeof options?._ === "string" ? options._ : key,
-          changeLocale: () => Promise.resolve(),
-          getLocale: () => "fr",
-        }}
+        i18nProvider={translations}
       >
         {children}
       </CoreAdminContext>
@@ -57,14 +63,30 @@ describe("TasksListByDueDate", () => {
   });
 
   it("gives the done checkbox of a task an accessible name made of the task text", async () => {
-    const screen = await renderList([task(3, 1)]);
+    await i18nProvider.changeLocale("fr");
+    const screen = await renderList([task(3, 1)], i18nProvider);
 
     await expect
       .element(
         screen.getByRole("checkbox", {
-          name: "resources.tasks.actions.mark_done",
+          name: "Marquer « Task 3 » comme terminée",
         }),
       )
       .toBeInTheDocument();
+    await i18nProvider.changeLocale("en");
+  });
+
+  it("names the checkbox of a done task as to do again, with the task text", async () => {
+    await i18nProvider.changeLocale("fr");
+    const screen = await renderList([task(4, 1, 60_000)], i18nProvider);
+
+    await expect
+      .element(
+        screen.getByRole("checkbox", {
+          name: "Marquer « Task 4 » comme à faire",
+        }),
+      )
+      .toBeInTheDocument();
+    await i18nProvider.changeLocale("en");
   });
 });
