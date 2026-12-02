@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 
 import { InputBox, Loading, SubTabs } from "./common";
-import { formatDayTime, useLoad, useSystemText } from "./hooks";
+import { formatDayTime, useLoad, useServerWord, useSystemText } from "./hooks";
 import { useSystemApi, type LogLevel } from "./systemApi";
 
 type LevelChoice = "all" | LogLevel;
@@ -15,6 +15,7 @@ const badgeFor = (level: string) =>
 
 const Lines = ({ level, q }: { level: LevelChoice; q: string }) => {
   const t = useSystemText();
+  const word = useServerWord();
   const api = useSystemApi();
   const load = useCallback(
     () =>
@@ -70,7 +71,9 @@ const Lines = ({ level, q }: { level: LevelChoice; q: string }) => {
             <span className="font-mono text-[12.5px] text-muted-foreground">
               {formatDayTime(line.timestamp)}
             </span>
-            <Badge variant={badgeFor(line.level)}>{line.level}</Badge>
+            <Badge variant={badgeFor(line.level)}>
+              {word("level", line.level)}
+            </Badge>
             <span className="font-mono text-[12.5px] font-semibold">
               {line.event}
             </span>

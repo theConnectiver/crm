@@ -2,7 +2,7 @@ import { useTranslate } from "ra-core";
 
 import { PHONE_SETTINGS } from "./phoneSettings";
 
-const { dav, mail } = PHONE_SETTINGS;
+const { mail } = PHONE_SETTINGS;
 
 const Value = ({ children }: { children: string | number }) => (
   <code className="font-mono text-sm">{children}</code>
@@ -22,6 +22,9 @@ export const PhoneGuide = ({ email }: { email?: string }) => {
   const translate = useTranslate();
   const t = (key: string, _: string) =>
     translate(`crm.phones.guide.${key}`, { _ });
+  // DAV is served under the host that serves this very screen (ADR-014), so the
+  // address shown is the one the browser is on, never a copy that could drift.
+  const dav = { ...PHONE_SETTINGS.dav, host: window.location.host };
   const user = email ?? t("your_email", "your e-mail address");
 
   return (

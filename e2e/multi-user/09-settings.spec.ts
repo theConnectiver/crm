@@ -194,6 +194,22 @@ test("the session list marks the current session and offers no close button for 
   ).toHaveCount(0);
 });
 
+test("the lists of a new rule are 44 px touch targets on a phone", async () => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/#/settings?tab=rules");
+  await page.getByRole("button", { name: "Nouvelle règle" }).click();
+  await expect(page.locator("select").first()).toBeVisible();
+  const small = await page.evaluate(() =>
+    [...document.querySelectorAll("select")]
+      .filter((el) => el.offsetHeight > 0 && el.offsetHeight < 44)
+      .map(
+        (el) =>
+          `${el.getAttribute("aria-label") ?? el.id} ${el.offsetHeight}px`,
+      ),
+  );
+  expect(small).toEqual([]);
+});
+
 test("the tabs fit a phone-sized screen without a horizontal page scroll", async () => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/#/settings?tab=rules");
