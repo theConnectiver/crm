@@ -3,7 +3,7 @@ import { CRM } from "@/components/atomic-crm/root/CRM";
 /**
  * Application entry point
  *
- * Customize COSMO CRM by passing props to the CRM component:
+ * Customize Atomic CRM by passing props to the CRM component:
  *  - companySectors
  *  - darkTheme
  *  - dealCategories

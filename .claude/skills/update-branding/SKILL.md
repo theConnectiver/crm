@@ -1,6 +1,6 @@
 ---
 name: update-branding
-description: Rebrand COSMO CRM — change the application logo (the wordmark in the header and on the login/signup pages) and/or the title/name. Use when the user wants to change, swap, update, or rebrand the CRM logo or title. Handles the two light/dark-mode logo variants, the three places the title is hardcoded, the config that points at them, and — optionally — the browser favicon and PWA app icons.
+description: Rebrand Atomic CRM — change the application logo (the wordmark in the header and on the login/signup pages) and/or the title/name. Use when the user wants to change, swap, update, or rebrand the CRM logo or title. Handles the two light/dark-mode logo variants, the three places the title is hardcoded, the config that points at them, and — optionally — the browser favicon and PWA app icons.
 ---
 
 # update-branding
@@ -21,7 +21,7 @@ Not for theme colors or component styling see `Skill({skill: "shadcn-customizati
 
 Confirm which the user means — most requests mean only #1.
 
-1. **App logo / wordmark** (common) — `src/components/atomic-crm/root/logos/`, imported as module assets by `defaultConfiguration.ts` (Vite resolves the URL relative to the JS chunk, so it survives nested routes like `/oauth/consent` and sub-path deploys). `logo_cosmo_dark.svg` is **light-colored** art shown in **dark mode** + all auth pages; `logo_cosmo_light.svg` is **dark-colored** art shown in **light mode**. 
+1. **App logo / wordmark** (common) — `src/components/atomic-crm/root/logos/`, imported as module assets by `defaultConfiguration.ts` (Vite resolves the URL relative to the JS chunk, so it survives nested routes like `/oauth/consent` and sub-path deploys). `logo_cosmo_dark.svg` is **light-colored** art shown in **dark mode** + all auth pages; `logo_cosmo_light.svg` is **dark-colored** art shown in **light mode**.
    > Files are named by **the mode they display in**, not their color — the "dark-mode" logo must read on a dark background.
 2. **Favicon + PWA icons** — only if asked. Much bigger (34 PNGs); see [below](#favicon--app-icons-optional).
 
@@ -76,6 +76,6 @@ Consumers (no edits if you keep the config keys): `layout/Header.tsx` + `dashboa
 
 ## Favicon & app icons (optional)
 
-Only if asked. Referenced by `index.html` + `public/manifest.json`: `public/favicon.ico` and `public/appIcon/*.png` (34 sizes incl. `maskable_icon*`). Regenerate **every** size from one square source (`sharp` / `pwa-asset-generator`) or ask the user for the set — don't hand-edit a few. Confirm scope first; `theme_color`/`background_color` in `manifest.json` may also need updating.
+Only if asked. The current set is the Cosmo mark (`public/favicon.svg`, `public/favicon.ico`, `public/appIcon/*`). Referenced by `index.html` + `public/manifest.json`: `public/favicon.ico` and `public/appIcon/*.png` (34 sizes incl. `maskable_icon*`). Regenerate **every** size from one square source (`sharp` / `pwa-asset-generator`) or ask the user for the set — don't hand-edit a few. Confirm scope first; `theme_color`/`background_color` in `manifest.json` may also need updating.
 
-> The docs-site logo (`doc/astro.config.mjs` → `doc/public/logo_cosmo_*.svg`) is a separate Astro site — leave it unless asked.
+> The docs-site logo (`doc/astro.config.mjs` → `doc/public/logo_atomic_crm_*.svg`) is a separate Astro site — leave it unless asked.

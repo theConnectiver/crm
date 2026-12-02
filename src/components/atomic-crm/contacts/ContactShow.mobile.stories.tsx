@@ -5,7 +5,7 @@ import { ContactShow } from "./ContactShow";
 import { StoryWrapper, buildContact } from "@/test/StoryWrapper";
 
 const meta = {
-  title: "Cosmo CRM/Contacts/Contact Show",
+  title: "Atomic CRM/Contacts/Contact Show",
   parameters: {
     layout: "fullscreen",
   },

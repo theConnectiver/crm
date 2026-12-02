@@ -6,7 +6,7 @@ import { DealShow } from "./DealShow";
 import { StoryWrapper, buildCompany, buildDeal } from "@/test/StoryWrapper";
 
 const meta = {
-  title: "Cosmo CRM/Deals/Deal Show",
+  title: "Atomic CRM/Deals/Deal Show",
   parameters: {
     layout: "fullscreen",
   },

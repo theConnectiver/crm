@@ -5,7 +5,7 @@ import { buildContact, StoryWrapper } from "@/test/StoryWrapper";
 import type { DataProvider } from "ra-core";
 
 const meta = {
-  title: "Cosmo CRM/Contacts/Contact Create",
+  title: "Atomic CRM/Contacts/Contact Create",
   parameters: {
     layout: "fullscreen",
   },

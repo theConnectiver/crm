@@ -15,7 +15,7 @@ const singleNote = {
 };
 
 const meta = {
-  title: "Cosmo CRM/Notes/NotesIteratorMobile",
+  title: "Atomic CRM/Notes/NotesIteratorMobile",
   parameters: {
     layout: "fullscreen",
   },
