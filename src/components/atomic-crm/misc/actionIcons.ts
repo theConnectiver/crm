@@ -106,6 +106,7 @@ import {
   ImagePlus,
   LogIn,
   MoveRight,
+  BellRing,
   createLucideIcon,
   type LucideIcon,
 } from "lucide-react";
@@ -256,6 +257,7 @@ export const ACTION_ICONS = {
   loadMore: ChevronsDown,
   changeImage: ImagePlus,
   viewAllTasks: MoveRight,
+  testNotification: BellRing,
 } as const satisfies Record<string, LucideIcon>;
 
 export type ActionKey = keyof typeof ACTION_ICONS;
