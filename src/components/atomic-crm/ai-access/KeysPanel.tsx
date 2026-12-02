@@ -141,7 +141,7 @@ export const KeysPanel = ({ api, info, keys, act }: Props) => {
               <input
                 type="radio"
                 name="scope"
-                className="size-5 accent-primary"
+                className="size-5 shrink-0 accent-primary"
                 checked={scope === value}
                 onChange={() => setScope(value)}
               />
@@ -155,7 +155,7 @@ export const KeysPanel = ({ api, info, keys, act }: Props) => {
             <input
               type="radio"
               name="reach"
-              className="size-5 accent-primary"
+              className="size-5 shrink-0 accent-primary"
               checked={!limited}
               onChange={() => setLimited(false)}
             />
@@ -165,7 +165,7 @@ export const KeysPanel = ({ api, info, keys, act }: Props) => {
             <input
               type="radio"
               name="reach"
-              className="size-5 accent-primary"
+              className="size-5 shrink-0 accent-primary"
               checked={limited}
               onChange={() => setLimited(true)}
             />
@@ -180,7 +180,7 @@ export const KeysPanel = ({ api, info, keys, act }: Props) => {
                 >
                   <input
                     type="checkbox"
-                    className="size-5 accent-primary"
+                    className="size-5 shrink-0 accent-primary"
                     checked={chosen.includes(domain)}
                     onChange={() => toggleDomain(domain)}
                   />

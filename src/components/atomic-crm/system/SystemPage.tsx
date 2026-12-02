@@ -54,10 +54,14 @@ const SystemTabs = ({ tab, onTab }: Props) => {
       <Tabs value={tab} onValueChange={(value) => onTab(asTab(String(value)))}>
         <TabsList
           aria-label={t("sections", "Sections")}
-          className="w-full justify-start overflow-x-auto"
+          className="w-full justify-start max-md:h-auto! max-md:flex-wrap"
         >
           {SYSTEM_TABS.map((value) => (
-            <TabsTrigger key={value} value={value} className="flex-none">
+            <TabsTrigger
+              key={value}
+              value={value}
+              className="flex-none max-md:flex-auto"
+            >
               {t(`tabs.${value}`, TAB_LABELS[value])}
             </TabsTrigger>
           ))}

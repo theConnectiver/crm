@@ -18,7 +18,9 @@ const CLICK_AFTER_RELEASE_MS = 100;
  * Long press on a touch screen shows the name; a hover or the keyboard focus
  * does the same on a computer (the tooltip itself handles those two).
  */
-const useTouchTip = () => {
+// Shared with the home shortcuts, which are links drawn by the navigation icons.
+// eslint-disable-next-line react-refresh/only-export-components
+export const useTouchTip = () => {
   const [open, setOpen] = useState(false);
   const press = useRef<ReturnType<typeof setTimeout> | null>(null);
   const hide = useRef<ReturnType<typeof setTimeout> | null>(null);

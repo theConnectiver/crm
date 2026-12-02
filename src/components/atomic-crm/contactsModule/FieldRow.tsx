@@ -3,7 +3,7 @@ import { useId, useState } from "react";
 
 /**
  * A labelled text input bound to the form. The wrapper is the field (border,
- * 40 px) and carries the single focus outline; the input inside has none. It
+ * 40 px, 44 px below 768 px) and carries the single focus outline; the input inside has none. It
  * keeps what the person typed as text and hands the parsed value to the form,
  * so a trailing comma or space survives while typing.
  */
@@ -30,7 +30,7 @@ export const FieldRow = ({
       <label htmlFor={id} className="text-[13px] font-medium">
         {label}
       </label>
-      <div className="flex items-center min-h-10 px-3 rounded-md border border-input focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-ring">
+      <div className="flex items-center min-h-10 max-md:min-h-11 px-3 rounded-md border border-input focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-ring">
         <input
           id={id}
           name={field.name}
@@ -44,7 +44,7 @@ export const FieldRow = ({
             setText(event.target.value);
             field.onChange(parse(event.target.value));
           }}
-          className="flex-1 min-w-0 bg-transparent text-sm outline-none border-0 min-h-9"
+          className="flex-1 min-w-0 bg-transparent text-sm outline-none border-0 min-h-9 max-md:min-h-11"
         />
       </div>
     </div>

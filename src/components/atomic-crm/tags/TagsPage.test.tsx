@@ -50,6 +50,22 @@ describe("TagsPage", () => {
     expect(document.querySelector('[role="alertdialog"]')).toBeNull();
   });
 
+  it("offers to undo a deletion: the notice has an Undo action that brings the tag back", async () => {
+    const screen = await render(
+      <StoryWrapper data={{ tags }}>
+        <ResourceContextProvider value="tags">
+          <TagsPage />
+        </ResourceContextProvider>
+      </StoryWrapper>,
+    );
+
+    await screen.getByRole("button", { name: "Delete tag Prospect" }).click();
+
+    await expect.element(screen.getByText("Tag deleted")).toBeVisible();
+    await screen.getByRole("button", { name: "Undo" }).click();
+    await expect.element(screen.getByText("Prospect")).toBeVisible();
+  });
+
   it("carries the focus outline of the name field on its container", async () => {
     const screen = await render(
       <StoryWrapper data={{ tags: [] }}>
@@ -63,6 +79,30 @@ describe("TagsPage", () => {
     const container = input.closest<HTMLElement>(".focus-within\\:outline-2")!;
     expect(getComputedStyle(container).outlineWidth).toBe("2px");
     expect(getComputedStyle(input).outlineWidth).toBe("0px");
+  });
+});
+
+describe("Tag drawer on a phone", () => {
+  beforeAll(() => {
+    page.viewport(390, 780);
+  });
+  afterAll(() => {
+    page.viewport(1440, 900);
+  });
+
+  it("starts the create drawer at the top on a phone, with no gap under the title", async () => {
+    const screen = await render(
+      <StoryWrapper data={{ tags: [] }}>
+        <TagCreateModal open onClose={() => {}} />
+      </StoryWrapper>,
+    );
+    const title = screen.getByRole("heading", { name: "Create a new tag" });
+    await expect.element(title).toBeVisible();
+
+    const gap =
+      screen.getByLabelText("Tag name").element().getBoundingClientRect().top -
+      title.element().getBoundingClientRect().bottom;
+    expect(gap).toBeLessThan(80);
   });
 });
 

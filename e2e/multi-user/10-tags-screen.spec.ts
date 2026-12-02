@@ -149,6 +149,9 @@ test("a tag is created, renamed, recoloured, then deleted", async ({
     .getByRole("button", { name: `Supprimer l'étiquette ${name} bis` })
     .click();
   await expect(page.getByText(`${name} bis`, { exact: true })).toHaveCount(0);
-  await expect.poll(async () => tagNamed(`${name} bis`)).toBeUndefined();
+  // the deletion is undoable: the request leaves when the notice closes
+  await expect
+    .poll(async () => tagNamed(`${name} bis`), { timeout: 20_000 })
+    .toBeUndefined();
   await ctx.close();
 });

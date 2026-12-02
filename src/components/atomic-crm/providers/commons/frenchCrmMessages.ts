@@ -369,6 +369,7 @@ export const frenchCrmMessages = {
         name_placeholder: "Saisir le nom de l'étiquette",
       },
       empty: "Aucune étiquette pour le moment.",
+      deleted: "Étiquette supprimée",
     },
   },
   crm: {

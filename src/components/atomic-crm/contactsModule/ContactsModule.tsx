@@ -124,7 +124,7 @@ export const ContactsModule = ({ mailApi }: { mailApi?: MailApi }) => {
                   >
                     <Avatar name={fullName(contact)} />
                     <span className="min-w-0 flex-1">
-                      <span className="name block truncate text-sm font-medium">
+                      <span className="name block text-sm font-medium max-[399px]:line-clamp-2 min-[400px]:truncate">
                         {fullName(contact)}
                       </span>
                       <OwnershipLine
