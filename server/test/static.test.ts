@@ -9,11 +9,7 @@ import { tempDir, testConfig } from "./helpers.ts";
 let db: Db;
 afterEach(() => db?.close());
 
-async function appWithFront(
-  rateLimits?: {
-    requestsPerMinute?: number;
-  },
-) {
+async function appWithFront(rateLimits?: { requestsPerMinute?: number }) {
   const dist = tempDir();
   mkdirSync(join(dist, "assets"));
   writeFileSync(join(dist, "index.html"), "<html>shell</html>");
@@ -101,7 +97,10 @@ describe("static front", () => {
     expect(page.body).not.toContain("statusCode");
     expect(page.body).not.toContain("<script");
     expect(api.statusCode).toBe(429);
-    expect(api.json()).toMatchObject({ statusCode: 429, error: "Too Many Requests" });
+    expect(api.json()).toMatchObject({
+      statusCode: 429,
+      error: "Too Many Requests",
+    });
     expect(script.statusCode).toBe(429);
     expect(script.headers["content-type"]).toMatch(/application\/json/);
     await app.close();

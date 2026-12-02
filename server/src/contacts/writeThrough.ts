@@ -27,6 +27,7 @@ import { applyCard } from "../stalwart/reconcile.ts";
 import { getSharedBook } from "../stalwart/sharedBook.ts";
 import { updateContact as patchCard } from "../stalwart/update.ts";
 import { cardStore } from "./bookCards.ts";
+import { isBookReady, type BookInit } from "./ensureBook.ts";
 import {
   hasStalwartFields,
   parseStalwartFields,
@@ -50,6 +51,11 @@ export type WriteDeps = {
   admin: () => StalwartAdminClient | null;
   /** Name recorded in the audit log. */
   actor: string | null;
+  /**
+   * Sets the shared book up when a write finds it missing. Absent when the
+   * service token is not configured: the write then answers 503 as before.
+   */
+  initBook?: BookInit;
   now?: () => Date;
 };
 
@@ -63,7 +69,7 @@ export class StalwartWriteError extends HttpError {
   }
 }
 
-function typed(error: unknown): never {
+export function typed(error: unknown): never {
   if (error instanceof HttpError) throw error;
   const { code, httpStatus, message } = toAdminErrorEnvelope(error).error;
   if (code === "unknown") throw error; // logged by the error handler: 500
@@ -74,7 +80,7 @@ function typed(error: unknown): never {
   );
 }
 
-function needAdmin(deps: WriteDeps): StalwartAdminClient {
+export function needAdmin(deps: WriteDeps): StalwartAdminClient {
   let admin: StalwartAdminClient | null;
   try {
     admin = deps.admin();
@@ -90,9 +96,23 @@ function needAdmin(deps: WriteDeps): StalwartAdminClient {
   return admin;
 }
 
-/** Where cards go: the shared book, once the migration of C4 has run. */
-function target(db: Db): { accountId: string; bookId: string } {
-  const book = getSharedBook(db);
+/**
+ * Where cards go: the shared book, once the migration of C4 has run. A book
+ * that is not there yet is prepared on the spot (see `ensureBook.ts`), so the
+ * first write on a fresh install works; with no way to prepare it, 503.
+ */
+export async function target(
+  deps: WriteDeps,
+  admin: StalwartAdminClient,
+): Promise<{ accountId: string; bookId: string }> {
+  if (!isBookReady(deps.db) && deps.initBook) {
+    try {
+      await deps.initBook(admin);
+    } catch (error) {
+      return typed(error);
+    }
+  }
+  const book = getSharedBook(deps.db);
   if (!book?.migratedAt) {
     throw new StalwartWriteError(
       503,
@@ -106,7 +126,7 @@ function target(db: Db): { accountId: string; bookId: string } {
 /** Columns the CRM owns: everything but the Stalwart-owned and internal ones. */
 const INTERNAL = ["stalwart_id", "address_book_id", "state", "synced_at"];
 
-function localEntity(): NamedEntity {
+export function localEntity(): NamedEntity {
   const entity = entityOf("contacts");
   const columns: Entity["columns"] = {};
   for (const [name, column] of Object.entries(entity.columns)) {
@@ -124,7 +144,7 @@ const bookIds = (card: ContactCard): string[] =>
   Object.keys((card.addressBookIds as Record<string, unknown>) ?? {});
 
 /** Read the card back and refresh the mirror row from it. Returns the row id. */
-async function refreshMirror(
+export async function refreshMirror(
   deps: WriteDeps,
   store: ReturnType<typeof cardStore>,
   stalwartId: string,
@@ -148,7 +168,7 @@ async function refreshMirror(
   return card;
 }
 
-function applyLocal(
+export function applyLocal(
   db: Db,
   entity: NamedEntity,
   id: number,
@@ -162,12 +182,16 @@ function applyLocal(
 }
 
 /** Name of the company a `company_id` points to; the card carries it as its organization. */
-function companyName(db: Db, local: RecordData): string | null | undefined {
+export function companyName(
+  db: Db,
+  local: RecordData,
+): string | null | undefined {
   if (!("company_id" in local)) return undefined;
   const id = local["company_id"];
   if (id === null) return null;
   const row = db.prepare("select name from companies where id = ?").get(id) as
-    { name: string } | undefined;
+    | { name: string }
+    | undefined;
   if (!row) throw new HttpError(400, "company_id: no such company");
   return row.name;
 }
@@ -211,7 +235,7 @@ export async function createContact(
   const org = companyName(db, local);
   if (org !== undefined) input.companyName = org;
 
-  const { accountId, bookId } = target(db);
+  const { accountId, bookId } = await target(deps, admin);
   const store = cardStore(admin, accountId);
   let stalwartId: string;
   try {
@@ -263,8 +287,9 @@ export async function updateContact(
     // CRM-only fields: written locally, Stalwart is not involved.
     return updateRecord(db, "contacts", id, rawLocal, actor);
   }
-  const before = fetchRow(db, entityOf("contacts"), id);
-  if (!before) throw new HttpError(404, "Record not found");
+  if (!fetchRow(db, entityOf("contacts"), id)) {
+    throw new HttpError(404, "Record not found");
+  }
   const admin = needAdmin(deps);
   const input = parseStalwartFields(stalwart);
   const local = validateLocal(db, entity, true, rawLocal);
@@ -274,7 +299,10 @@ export async function updateContact(
     throw new HttpError(400, "No field to update");
   }
 
-  const { accountId, bookId } = target(db);
+  const { accountId, bookId } = await target(deps, admin);
+  // Read after `target`: preparing the book rewires `stalwart_id`.
+  const before = fetchRow(db, entityOf("contacts"), id);
+  if (!before) throw new HttpError(404, "Record not found");
   const store = cardStore(admin, accountId);
   const stalwartId = before["stalwart_id"] as string;
   try {
@@ -316,10 +344,12 @@ export async function deleteContact(
 ): Promise<RecordData> {
   const { db } = deps;
   const entity = entityOf("contacts");
+  if (!fetchRow(db, entity, id)) throw new HttpError(404, "Record not found");
+  const admin = needAdmin(deps);
+  const where = await target(deps, admin);
+  // Read after `target`: preparing the book rewires `stalwart_id`.
   const before = fetchRow(db, entity, id);
   if (!before) throw new HttpError(404, "Record not found");
-  const admin = needAdmin(deps);
-  const where = target(db);
   const notes = db
     .prepare("select * from contact_notes where contact_id = ?")
     .all(id) as { id: number }[];
