@@ -167,14 +167,3 @@ export const fixtureState = () => fixtureGet<FixtureState>("/__fixture/state");
 /** A name no earlier run can have used (the image keeps its database). */
 export const unique = (label: string): string =>
   `${label} ${Date.now().toString(36)}${Math.floor(Math.random() * 1e4)}`;
-
-/**
- * Sign the three accounts in again and store the new cookies. A spec that
- * signs a user in through the page replaces that user's session (one per
- * user), so it calls this when it is done.
- */
-export async function refreshSessions(): Promise<void> {
-  const cookies = {} as Record<ActorKey, string>;
-  for (const who of ACCOUNTS) cookies[who.key] = (await login(who)).cookie!;
-  saveSessions(cookies);
-}

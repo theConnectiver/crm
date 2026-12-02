@@ -86,7 +86,7 @@ test("the secret is shown once, the key's actions reach the log, then it is revo
   await expect(page.getByText("Clé de test")).toBeVisible();
 
   await page.getByRole("tab", { name: "Journal" }).click();
-  await page.getByLabel("Clé de test").check();
+  await page.getByRole("radio", { name: "Clé de test" }).check();
   await expect(page.getByText("Création", { exact: true })).toHaveCount(2);
   await expect(page.getByText(/^companies #\d+$/)).toBeVisible();
 

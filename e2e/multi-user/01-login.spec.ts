@@ -1,15 +1,12 @@
 import { expect, test } from "@playwright/test";
 import { ACCOUNTS } from "./fixture/accounts.ts";
-import { account, freshAddress, password, refreshSessions } from "./support.ts";
-import { signInThroughPage } from "./ui.ts";
+import { account, freshAddress, password } from "./support.ts";
+import { mainNav, signInThroughPage } from "./ui.ts";
 
-// Login through the page, as a person does it. One sign-in per user at a time:
-// this file replaces the sessions of the three accounts, so it ends by storing
-// fresh ones for the specs that follow.
-
-test.afterAll(async () => {
-  await refreshSessions();
-});
+// Login through the page, as a person does it. Each sign-in opens its own
+// session (a user keeps up to ten), so the sessions the other files hold stay
+// valid; the image allows ten sign-ins per account in 15 minutes, which the
+// whole suite shares.
 
 // The image counts attempts per address: give each test its own.
 test.beforeEach(async ({ context }) => {
@@ -24,13 +21,13 @@ for (const who of ACCOUNTS) {
 
     // The app is shown: the login form is gone and the main navigation is there.
     await expect(
-      page.getByRole("link", { name: "Courrier", exact: true }),
+      mainNav(page).getByRole("link", { name: "Courrier", exact: true }),
     ).toBeVisible();
     await expect(page.getByLabel("Adresse e-mail")).toBeHidden();
 
     await page.reload();
     await expect(
-      page.getByRole("link", { name: "Courrier", exact: true }),
+      mainNav(page).getByRole("link", { name: "Courrier", exact: true }),
     ).toBeVisible();
 
     const session = await page.request.get("/auth/session");

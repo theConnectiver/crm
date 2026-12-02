@@ -1,4 +1,3 @@
-import { DatabaseSync } from "node:sqlite";
 import {
   expect,
   test,
@@ -7,40 +6,46 @@ import {
   type Page,
   type Response,
 } from "@playwright/test";
-import { baseUrl, freshAddress, sessionCookies, unique } from "./support.ts";
+import {
+  actors,
+  baseUrl,
+  freshAddress,
+  sessionCookies,
+  unique,
+} from "./support.ts";
 
 // The contact screens at phone width (L22-contacts): the create form saves
 // (the server refused the newsletter switch's boolean with a 400), the list has
 // its name search, and the record keeps the desktop actions. Page width is
-// 390 and 360 px; nothing scrolls sideways. The Stalwart fixture has no address
-// book, so contacts are seeded straight into the database file when the stack
-// exposes it (E2E_DATABASE_PATH); without it the data-dependent tests skip.
+// 390 and 360 px; nothing scrolls sideways. The contacts and their company are
+// created through the HTTP surface (the contacts land in the shared address
+// book of the Stalwart fixture).
 
 test.describe.configure({ mode: "serial" });
 
-const databasePath = process.env.E2E_DATABASE_PATH;
+const people = actors();
 const lastName = unique("Lovelace");
 const otherLastName = unique("Hopper");
 const companyName = unique("Acme");
 let contactId = 0;
 
-function seed() {
-  const db = new DatabaseSync(databasePath!);
-  try {
-    const companyId = Number(
-      db.prepare("insert into companies (name) values (?)").run(companyName)
-        .lastInsertRowid,
-    );
-    const insert = db.prepare(
-      "insert into contact_refs (stalwart_id, first_name, last_name, company_id) values (?, ?, ?, ?)",
-    );
-    contactId = Number(
-      insert.run(unique("seed"), "Ada", lastName, companyId).lastInsertRowid,
-    );
-    insert.run(unique("seed"), "Grace", otherLastName, null);
-  } finally {
-    db.close();
-  }
+async function seed() {
+  const company = await people.a.post("/api/companies", { name: companyName });
+  expect(company.status).toBe(201);
+  const ada = await people.a.post("/api/contacts", {
+    first_name: "Ada",
+    last_name: lastName,
+    company_id: company.json<{ id: number }>().id,
+    email_jsonb: [],
+  });
+  expect(ada.status).toBe(201);
+  contactId = ada.json<{ id: number }>().id;
+  const grace = await people.a.post("/api/contacts", {
+    first_name: "Grace",
+    last_name: otherLastName,
+    email_jsonb: [],
+  });
+  expect(grace.status).toBe(201);
 }
 
 async function sessionContext(
@@ -111,8 +116,8 @@ const hscroll = (page: Page) =>
 const heightOf = async (page: Page, role: "button" | "link", name: string) =>
   Math.round((await page.getByRole(role, { name }).boundingBox())!.height);
 
-test.beforeAll(() => {
-  if (databasePath) seed();
+test.beforeAll(async () => {
+  await seed();
 });
 
 for (const width of [1440, 390, 360]) {
@@ -144,16 +149,16 @@ for (const width of [1440, 390, 360]) {
     const response = await answered;
 
     // The newsletter switch sends a boolean the server used to refuse with
-    // "has_newsletter: expected number, received boolean".
-    expect(await response.text()).not.toContain("has_newsletter");
-    expect(response.status()).not.toBe(400);
+    // "has_newsletter: expected number, received boolean" (a 400). The record
+    // itself lists the field, so the answer is judged by its status.
+    expect(response.status()).toBe(201);
+    expect(await response.text()).not.toContain("received boolean");
     await ctx.close();
   });
 }
 
 for (const width of [390, 360]) {
   test.describe(`on a phone, ${width} px`, () => {
-    test.skip(!databasePath, "needs E2E_DATABASE_PATH to seed contacts");
     const viewport = { width, height: 780 };
 
     test("the list has a name search of at least 44 px that narrows the list", async ({

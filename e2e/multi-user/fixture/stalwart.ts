@@ -11,6 +11,7 @@ import {
   startFakeMailServer,
 } from "../../../server/test/fixtures/jmap-mail-server.ts";
 import { startFakeCalendarServer } from "../../../server/test/fixtures/jmap-calendar-server.ts";
+import { startFakeJmapServer } from "../../../server/test/fixtures/jmap-server.ts";
 import { ACCOUNTS } from "./accounts.ts";
 
 // One Stalwart for the multi-user suite, built from the fakes the server tests
@@ -42,7 +43,12 @@ export type FixtureOptions = {
   key: string;
   /** Password of the three accounts. */
   password: string;
+  /** Token of the CRM service account (contacts), sent as Bearer. */
+  serviceToken: string;
 };
+
+/** Account that owns the shared address book (the service account). */
+export const SERVICE_ACCOUNT_ID = "acc-service";
 
 const rootMailbox = () => ({
   address: "root@example.test",
@@ -177,8 +183,18 @@ export async function startStalwartFixture(options: FixtureOptions) {
     accounts: ACCOUNTS.map((a) => a.id),
   });
 
+  // Contacts: ContactCard and AddressBook, from the same fake the server tests
+  // use. The service token reads and writes as the account owner; the
+  // administration key (which creates and shares the book) has full access.
+  const contacts = await startFakeJmapServer({
+    token: options.serviceToken,
+    adminKey: key,
+    accountId: SERVICE_ACCOUNT_ID,
+  });
+
   const origins = {
     auth: auth.url,
+    contacts: contacts.origin,
     admin: admin.origin,
     mail: mail.origin,
     calendar: calendar.origin,
@@ -213,16 +229,25 @@ export async function startStalwartFixture(options: FixtureOptions) {
   function chooseBackend(
     req: http.IncomingMessage,
     body: Buffer,
-  ): keyof typeof origins | undefined {
+  ): keyof typeof origins | "contactsSession" | "wellKnown" | undefined {
     const path = (req.url ?? "").split("?")[0]!;
+    // The contacts client asks here first; the answer is a 404, so it falls back to /jmap/session.
+    if (req.method === "GET" && path === "/.well-known/jmap")
+      return "wellKnown";
     if (req.method === "POST" && path === "/api/auth") return "auth";
     if (path.startsWith("/dav/")) return "calendar";
     if (path.startsWith("/jmap/upload/") || path.startsWith("/jmap/download/"))
       return "mail";
-    if (req.method === "GET" && path === "/jmap/session") return "admin";
+    if (req.method === "GET" && path === "/jmap/session") {
+      return req.headers.authorization === `Bearer ${options.serviceToken}`
+        ? "contactsSession"
+        : "admin";
+    }
     if (req.method === "POST" && path === "/jmap") {
       const method = firstMethod(body);
       if (method.startsWith("x:")) return "admin";
+      if (method.startsWith("ContactCard") || method.startsWith("AddressBook"))
+        return "contacts";
       if (method.startsWith("Calendar")) return "calendar";
       return "mail";
     }
@@ -306,6 +331,35 @@ export async function startStalwartFixture(options: FixtureOptions) {
         res.writeHead(404).end();
         return;
       }
+      if (backend === "wellKnown") {
+        entry.backend = "contacts";
+        res.writeHead(404).end();
+        return;
+      }
+      if (backend === "contactsSession") {
+        // The session of the service account: its API address is this process
+        // (the name the CRM used to reach it), never the fake's own port.
+        entry.backend = "contacts";
+        entry.status = 200;
+        return json(res, {
+          capabilities: {
+            "urn:ietf:params:jmap:core": {
+              maxObjectsInGet: 500,
+              maxCallsInRequest: 16,
+            },
+            "urn:ietf:params:jmap:contacts": {},
+          },
+          accounts: {
+            [SERVICE_ACCOUNT_ID]: { name: "service", isPersonal: true },
+          },
+          primaryAccounts: {
+            "urn:ietf:params:jmap:contacts": SERVICE_ACCOUNT_ID,
+          },
+          username: "service@example.test",
+          apiUrl: `http://${req.headers.host}/jmap`,
+          state: "sess-1",
+        });
+      }
       entry.status = await forward(req, res, backend, body);
     })();
   });
@@ -325,6 +379,7 @@ export async function startStalwartFixture(options: FixtureOptions) {
         admin.close(),
         mail.close(),
         calendar.close(),
+        contacts.close(),
       ]);
     },
   };

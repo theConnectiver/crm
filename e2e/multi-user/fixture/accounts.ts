@@ -40,3 +40,4 @@ export const ACCOUNTS: readonly E2eAccount[] = [
 // real system. CI and the local run can override both through the environment.
 export const DEFAULT_PASSWORD = "e2e-throwaway-password-0123";
 export const DEFAULT_ADMIN_KEY = "e2e-throwaway-admin-key-0123456789";
+export const DEFAULT_SERVICE_TOKEN = "e2e-throwaway-service-token-0123456789";
