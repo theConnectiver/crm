@@ -20,16 +20,24 @@ export const SECRET_ENV_KEYS = [
   "VAPID_PRIVATE_KEY",
 ] as const;
 
-const base64urlBytes = (length: number, label: string) =>
+// `leadingByte` (optional) pins the first byte of the decoded value.
+const base64urlBytes = (
+  length: number,
+  message: string,
+  leadingByte?: number,
+) =>
   z.preprocess(
     (value) => (value === "" ? undefined : value),
     z
       .string()
       .regex(/^[A-Za-z0-9_-]+$/, "must be base64url")
-      .refine(
-        (value) => Buffer.from(value, "base64url").length === length,
-        `must be ${length} bytes (${label})`,
-      )
+      .refine((value) => {
+        const bytes = Buffer.from(value, "base64url");
+        return (
+          bytes.length === length &&
+          (leadingByte === undefined || bytes[0] === leadingByte)
+        );
+      }, message)
       .optional(),
   );
 
@@ -120,8 +128,12 @@ const envSchema = z
       .default(25 * 1024 * 1024),
     MAIL_MAX_RECIPIENTS: z.coerce.number().int().min(1).default(100),
     // Web Push (PUSH-1). All three set enables it; any unset leaves it off.
-    VAPID_PUBLIC_KEY: base64urlBytes(65, "uncompressed P-256 point"),
-    VAPID_PRIVATE_KEY: base64urlBytes(32, "P-256 scalar"),
+    VAPID_PUBLIC_KEY: base64urlBytes(
+      65,
+      "must be an uncompressed P-256 point (65 bytes starting with 0x04)",
+      0x04,
+    ),
+    VAPID_PRIVATE_KEY: base64urlBytes(32, "must be 32 bytes (P-256 scalar)"),
     VAPID_SUBJECT: z.preprocess(
       (value) => (value === "" ? undefined : value),
       z

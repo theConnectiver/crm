@@ -44,6 +44,13 @@ describe("push config", () => {
     ).toThrow(/VAPID_PUBLIC_KEY/);
   });
 
+  it("rejects a 65-byte public key that is not an uncompressed P-256 point", () => {
+    const compressed = b64(Buffer.concat([Buffer.from([2]), randomBytes(64)]));
+    expect(() =>
+      loadConfig({ ...base, ...vapid, VAPID_PUBLIC_KEY: compressed }),
+    ).toThrow(/VAPID_PUBLIC_KEY/);
+  });
+
   it("rejects a subject that is neither mailto: nor https:", () => {
     expect(() =>
       loadConfig({ ...base, ...vapid, VAPID_SUBJECT: "ops@example.test" }),
