@@ -2,13 +2,14 @@ import { HttpError } from "ra-core";
 
 type Filter = Record<string, unknown>;
 
-const NOT_AVAILABLE_OPERATORS = new Set(["cs", "cd", "ov"]);
+const NOT_AVAILABLE_OPERATORS = new Set(["cd", "ov"]);
 
 /**
  * Maps a ra-core filter object to the API query string (`field@op=value`).
  * Same convention as ra-data-postgrest: `field@op` keys pass through, a bare
  * key is `eq`, an array is `in`, `null` is `is.null`.
- * Logical groups (`@or`, `@and`) and the array operators (`cs`, `cd`, `ov`)
+ * `cs` (contains) is served for list fields such as tags: `tags@cs={1,2}`.
+ * Logical groups (`@or`, `@and`) and the array operators (`cd`, `ov`)
  * have no equivalent in the records API: they raise a clear error instead of
  * silently returning wrong rows.
  */

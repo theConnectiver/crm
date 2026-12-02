@@ -17,6 +17,7 @@ import { SelectAllButton } from "@/components/admin/select-all-button";
 import { SortButton } from "@/components/admin/sort-button";
 
 import type { Company, Contact, Ownership, Tag } from "../types";
+import { BulkMergeButton } from "./BulkMergeButton";
 import { BulkTagButton } from "./BulkTagButton";
 import { ContactEmpty } from "./ContactEmpty";
 import { ContactGridToolbar } from "./ContactGridToolbar";
@@ -89,19 +90,26 @@ const ContactListLayoutDesktop = () => {
         {narrow ? <ContactListContentMobile /> : <ContactListContent />}
       </div>
       <BulkActionsToolbar>
-        <ContactBulkActionButtons />
+        <ContactBulkActionButtons withSelectAll={!narrow} />
       </BulkActionsToolbar>
     </div>
   );
 };
 
-const ContactBulkActionButtons = () => (
-  <>
-    <SelectAllButton />
+// The card list has its own "select all" in the selection row, so the bar skips it.
+const ContactBulkActionButtons = ({
+  withSelectAll = true,
+}: {
+  withSelectAll?: boolean;
+}) => (
+  // Wrapped so the buttons keep a 44 px target under 768 px and wrap on a phone.
+  <div className="flex flex-wrap gap-2 [&_button]:min-h-11 md:[&_button]:min-h-0">
+    {withSelectAll ? <SelectAllButton /> : null}
     <BulkTagButton />
     <BulkExportButton />
+    <BulkMergeButton />
     <BulkDeleteButton />
-  </>
+  </div>
 );
 
 const ContactListActions = () => (
@@ -161,6 +169,9 @@ const ContactListLayoutMobile = () => {
           </div>
         )}
       </MobileContent>
+      <BulkActionsToolbar>
+        <ContactBulkActionButtons withSelectAll={false} />
+      </BulkActionsToolbar>
     </div>
   );
 };

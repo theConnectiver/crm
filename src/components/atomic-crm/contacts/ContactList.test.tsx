@@ -40,14 +40,19 @@ describe("ContactList", () => {
       .not.toBeInTheDocument();
   });
 
-  it("offers no tag filter, which the records API cannot serve (U30)", async () => {
-    const screen = await render(<DesktopSuccess />);
+  it("filters the list to the contacts carrying the tag that is clicked (U30)", async () => {
+    await page.viewport(1600, 900);
+    const screen = await render(<BulkTagButton />);
+
+    await expect.element(screen.getByText("Ada Lovelace")).toBeVisible();
+    await expect.element(screen.getByText("Grace Hopper")).toBeVisible();
+
+    await screen.getByRole("button", { name: "VIP" }).click();
 
     await expect.element(screen.getByText("Ada Lovelace")).toBeVisible();
     await expect
-      .element(screen.getByText("Pending tasks", { exact: false }).first())
-      .toBeVisible();
-    expect(screen.getByText("Tags", { exact: true }).query()).toBeNull();
+      .element(screen.getByText("Grace Hopper"))
+      .not.toBeInTheDocument();
   });
 
   it("moves the filters into a sheet and the rows into cards in a narrow box, with no sideways scroll (U24)", async () => {
@@ -389,5 +394,75 @@ describe("ContactList one-surface rule (UA 3)", () => {
     expect(getComputedStyle(element).boxShadow).toBe("none");
     expect(getComputedStyle(element).borderTopWidth).toBe("0px");
     expect(element.closest('[data-slot="card"]')).toBeNull();
+  });
+});
+
+describe("contact selection on tablet and phone cards (owner rule: complete CRM)", () => {
+  const exercise = async (
+    screen: Awaited<ReturnType<typeof render>>,
+    merge = true,
+  ) => {
+    await expect.element(screen.getByText("Ada Lovelace")).toBeVisible();
+    const select = screen.getByRole("button", { name: "Select", exact: true });
+    expect(
+      (select.element() as HTMLElement).getBoundingClientRect().height,
+    ).toBeGreaterThanOrEqual(44);
+    expect(screen.getByRole("checkbox").query()).toBeNull();
+
+    await select.click();
+    const boxes = screen.getByRole("checkbox");
+    await expect.element(boxes.first()).toBeVisible();
+    await boxes.first().click();
+    await expect
+      .element(screen.getByText("1 item selected", { exact: false }))
+      .toBeVisible();
+    for (const name of ["Tag", "Export", "Delete"]) {
+      await expect
+        .element(screen.getByRole("button", { name, exact: true }).last())
+        .toBeVisible();
+    }
+    if (merge) {
+      await expect
+        .element(screen.getByRole("button", { name: "Merge", exact: true }))
+        .toBeVisible();
+    }
+
+    await screen.getByRole("button", { name: "Select all" }).click();
+    await expect
+      .element(screen.getByText("2 items selected", { exact: false }))
+      .toBeVisible();
+
+    await screen.getByRole("button", { name: "Done selecting" }).click();
+    expect(screen.getByRole("checkbox").query()).toBeNull();
+    expect(
+      screen.getByText("2 items selected", { exact: false }).query(),
+    ).toBeNull();
+  };
+
+  it("selects cards and offers the bulk actions at 768 px", async () => {
+    await page.viewport(768, 1024);
+    const screen = await render(
+      <div style={{ width: 700 }}>
+        <DesktopSuccess />
+      </div>,
+    );
+    await exercise(screen);
+  });
+
+  it("selects cards and offers the bulk actions at 390 px", async () => {
+    await page.viewport(390, 844);
+    const screen = await render(<MobileSuccess />);
+    await exercise(screen);
+  });
+
+  it("opens the merge dialog for the selected card at 390 px", async () => {
+    await page.viewport(390, 844);
+    const screen = await render(<MobileSuccess />);
+    await screen.getByRole("button", { name: "Select", exact: true }).click();
+    await screen.getByRole("checkbox").first().click();
+    await screen.getByRole("button", { name: "Merge", exact: true }).click();
+    await expect
+      .element(screen.getByRole("dialog", { name: "Merge Contact" }))
+      .toBeVisible();
   });
 });

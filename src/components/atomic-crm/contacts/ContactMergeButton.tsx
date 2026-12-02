@@ -56,17 +56,25 @@ export const ContactMergeButton = ({ className }: { className?: string }) => {
 interface ContactMergeDialogProps {
   open: boolean;
   onClose: () => void;
+  /** The contact kept when the dialog opens, if the caller already knows it. */
+  initialWinnerId?: Identifier;
 }
 
-const ContactMergeDialog = ({ open, onClose }: ContactMergeDialogProps) => {
+export const ContactMergeDialog = ({
+  open,
+  onClose,
+  initialWinnerId,
+}: ContactMergeDialogProps) => {
   const loserContact = useRecordContext<Contact>();
   const notify = useNotify();
   const redirect = useRedirect();
   const translate = useTranslate();
   const dataProvider = useDataProvider();
-  const [winnerId, setWinnerId] = useState<Identifier | null>(null);
+  const [winnerId, setWinnerId] = useState<Identifier | null>(
+    initialWinnerId ?? null,
+  );
   const [suggestedWinnerId, setSuggestedWinnerId] = useState<Identifier | null>(
-    null,
+    initialWinnerId ?? null,
   );
   const [isMerging, setIsMerging] = useState(false);
   const { mutateAsync } = useMutation({
@@ -122,12 +130,12 @@ const ContactMergeDialog = ({ open, onClose }: ContactMergeDialogProps) => {
   );
 
   useEffect(() => {
-    if (matchingContacts && matchingContacts.length > 0) {
+    if (initialWinnerId == null && matchingContacts?.length) {
       const suggestedWinnerId = matchingContacts[0].id;
       setSuggestedWinnerId(suggestedWinnerId);
       setWinnerId(suggestedWinnerId);
     }
-  }, [matchingContacts]);
+  }, [matchingContacts, initialWinnerId]);
 
   const handleMerge = async () => {
     if (!winnerId || !loserContact) {

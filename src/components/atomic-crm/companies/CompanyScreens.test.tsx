@@ -241,6 +241,34 @@ describe("Companies screens", () => {
     }
   });
 
+  it("makes the phone filters title a visible control that opens the planned filters", async () => {
+    await page.viewport(360, 780);
+    try {
+      const screen = await render(
+        <StoryWrapper data={{ companies: [buildCompany({ id: 1 })] }}>
+          <ResourceContextProvider value="companies">
+            <CompanyList />
+          </ResourceContextProvider>
+        </StoryWrapper>,
+      );
+      const summary = screen.getByText("Filters", { exact: true });
+      await expect.element(summary).toBeVisible();
+      // The title carries an indicator: it is not a bare word above nothing.
+      expect(
+        document.querySelector("summary svg"),
+        "disclosure indicator",
+      ).not.toBeNull();
+      expect(document.querySelector("details")!.open).toBe(false);
+      await summary.click();
+      expect(document.querySelector("details")!.open).toBe(true);
+      await expect
+        .element(screen.getByRole("heading", { name: "Size" }))
+        .toBeVisible();
+    } finally {
+      await page.viewport(1440, 900);
+    }
+  });
+
   it("shows no rows-per-page choice for a short list", async () => {
     const screen = await render(
       <StoryWrapper data={{ companies: [buildCompany({ id: 1 })] }}>

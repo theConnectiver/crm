@@ -1,7 +1,8 @@
 import { endOfYesterday, startOfMonth, startOfWeek, subMonths } from "date-fns";
-import { CheckSquare, Clock, TrendingUp } from "lucide-react";
-import { useListContext } from "ra-core";
+import { CheckSquare, Clock, Tag, TrendingUp } from "lucide-react";
+import { useGetList, useListContext } from "ra-core";
 import { ToggleFilterButton } from "@/components/admin/toggle-filter-button";
+import { Badge } from "@/components/ui/badge";
 
 import { FilterCategory } from "../filters/FilterCategory";
 import { Status } from "../misc/Status";
@@ -17,6 +18,10 @@ export const ContactListFilter = ({ sheet = false }: { sheet?: boolean }) => {
   const { noteStatuses } = useConfigurationContext();
   const statusLabel = useStatusLabel();
   const isMobile = useIsMobile();
+  const { data } = useGetList("tags", {
+    pagination: { page: 1, perPage: 10 },
+    sort: { field: "name", order: "ASC" },
+  });
 
   const categories = (
     <>
@@ -93,6 +98,29 @@ export const ContactListFilter = ({ sheet = false }: { sheet?: boolean }) => {
         ))}
       </FilterCategory>
 
+      <FilterCategory label="resources.contacts.filters.tags" icon={<Tag />}>
+        {data &&
+          data.map((record) => (
+            <ToggleFilterButton
+              className="w-auto md:w-full justify-between h-10 md:h-8"
+              key={record.id}
+              label={
+                <Badge
+                  variant="secondary"
+                  className="text-black text-sm md:text-xs font-normal cursor-pointer"
+                  style={{
+                    backgroundColor: record?.color,
+                  }}
+                >
+                  {record?.name}
+                </Badge>
+              }
+              value={{ "tags@cs": `{${record.id}}` }}
+              size={isMobile ? "lg" : undefined}
+            />
+          ))}
+      </FilterCategory>
+
       <FilterCategory
         icon={<CheckSquare />}
         label="resources.contacts.filters.tasks"
@@ -127,6 +155,10 @@ export const ContactListFilterSummary = () => {
   const statusLabel = useStatusLabel();
   // The identity id is the session e-mail; the account manager is a user id.
   const me = useCurrentUser();
+  const { data } = useGetList("tags", {
+    pagination: { page: 1, perPage: 10 },
+    sort: { field: "name", order: "ASC" },
+  });
   const { filterValues } = useListContext();
   const hasFilters = !!Object.entries(filterValues || {}).filter(
     ([key]) => key !== "q",
@@ -191,6 +223,26 @@ export const ContactListFilterSummary = () => {
           value={{ status: status.value }}
         />
       ))}
+
+      {data &&
+        data.map((record) => (
+          <ActiveFilterButton
+            className="w-auto justify-between h-8"
+            key={record.id}
+            label={
+              <Badge
+                variant="secondary"
+                className="text-black text-sm md:text-xs font-normal cursor-pointer"
+                style={{
+                  backgroundColor: record?.color,
+                }}
+              >
+                {record?.name}
+              </Badge>
+            }
+            value={{ "tags@cs": `{${record.id}}` }}
+          />
+        ))}
 
       <ActiveFilterButton
         className="w-auto justify-between h-8"

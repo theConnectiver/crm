@@ -65,7 +65,7 @@ export const BulkActionsToolbar = ({
       <div className="flex items-center gap-2">
         <Button
           variant="ghost"
-          className="has-[>svg]:px-0"
+          className="has-[>svg]:px-0 min-h-11 min-w-11 md:min-h-0 md:min-w-0"
           onClick={handleUnselectAll}
         >
           <X />

@@ -111,7 +111,8 @@ async function getNewContactsAndNotes(
   const newContacts = contacts
     .filter(
       (contact): contact is Contact & { company_id: Identifier } =>
-        contact.company_id != null,
+        // An old record has no first_seen: no "created" line, never 1 January 1970.
+        contact.company_id != null && !!contact.first_seen,
     )
     .map((contact) => ({
       id: `contact.${contact.id}.created`,

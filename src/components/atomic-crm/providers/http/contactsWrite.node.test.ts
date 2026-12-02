@@ -34,6 +34,31 @@ afterAll(async () => {
 const cardOf = (stalwartId: string) => JSON.stringify(jmap.card(stalwartId));
 
 describe("Contact write-through through the HTTP data provider", () => {
+  it("filters the contact list by tags@cs through the records API", async () => {
+    const { data: tagged } = await provider.create("contacts", {
+      data: { first_name: "Tagged", tags: [41, 42] },
+    });
+    await provider.create("contacts", {
+      data: { first_name: "Plain", tags: [] },
+    });
+    const list = (filter: Record<string, unknown>) =>
+      provider.getList("contacts", {
+        pagination: { page: 1, perPage: 25 },
+        sort: { field: "id", order: "ASC" },
+        filter,
+      });
+
+    const one = await list({ "tags@cs": "{41}" });
+    expect(one.data.map((c) => c.id)).toEqual([tagged.id]);
+    const both = await list({ "tags@cs": "{41,42}" });
+    expect(both.data.map((c) => c.id)).toEqual([tagged.id]);
+    const none = await list({ "tags@cs": "{99}" });
+    expect(none.data).toEqual([]);
+    await expect(list({ "tags@ov": "{41}" })).rejects.toThrow(
+      /Not available yet/,
+    );
+  });
+
   it("creates a contact in the shared book and returns the mirror row", async () => {
     const { data } = await provider.create("contacts", {
       data: {
