@@ -391,14 +391,18 @@ export async function calendarRoutes(
     },
     async (request) => {
       const { accountId, eventId } = request.params;
-      const row = db
-        .prepare("select email from users where stalwart_account_id = ?")
-        .get(accountId) as { email: string } | undefined;
-      if (!row) throw new HttpError(404, "Account not found.");
       try {
+        // The e-mail comes from the same source as the account list, looked
+        // up by the URL's accountId only (never from the request body).
+        const actor = request.actor!;
+        const accounts = await viaStalwart(() =>
+          listMailAccounts(db, actor, () => admin(request)),
+        );
+        const account = accounts.find((x) => x.accountId === accountId);
+        if (!account) throw new HttpError(404, "Account not found.");
         const found = await getEvent(admin(request), accountId, eventId);
         if (!found) throw new HttpError(404, "Event not found.");
-        const participantId = participantIdOf(found, row.email);
+        const participantId = participantIdOf(found, account.email);
         if (participantId === undefined) {
           throw new HttpError(
             422,
