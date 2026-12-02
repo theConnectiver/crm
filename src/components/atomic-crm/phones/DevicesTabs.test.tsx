@@ -122,7 +122,11 @@ describe("devices screen tabs", () => {
       );
     });
     expect(outlined).toHaveLength(1);
-    expect(outlined[0]).toBe(document.getElementById("device-name"));
+    expect(outlined[0]).toBe(
+      document
+        .getElementById("device-name")
+        ?.closest('[data-slot="input-field"]'),
+    );
   });
 
   it("is written in French with the formal register", async () => {
