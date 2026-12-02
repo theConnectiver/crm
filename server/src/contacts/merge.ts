@@ -230,11 +230,15 @@ function moveChildren(
   }
 }
 
+// In-process lock on the ids of the merges in flight. Two crossed merges
+// (A->B and B->A) would each destroy the other's card; the second one is
+// refused with a 409 and can be asked again once the first is over.
+const merging = new Set<number>();
+
 export async function mergeContacts(
   deps: WriteDeps,
   body: unknown,
 ): Promise<RecordData> {
-  const { db } = deps;
   const parsed = mergeBody.safeParse(body);
   if (!parsed.success) {
     throw new HttpError(
@@ -248,6 +252,28 @@ export async function mergeContacts(
   if (loserId === winnerId) {
     throw new HttpError(400, "loser_id and winner_id must differ");
   }
+  if (merging.has(loserId) || merging.has(winnerId)) {
+    throw new HttpError(
+      409,
+      "Une fusion est déjà en cours sur l'une de ces fiches. Réessayez dans un instant.",
+    );
+  }
+  merging.add(loserId);
+  merging.add(winnerId);
+  try {
+    return await runMerge(deps, loserId, winnerId);
+  } finally {
+    merging.delete(loserId);
+    merging.delete(winnerId);
+  }
+}
+
+async function runMerge(
+  deps: WriteDeps,
+  loserId: number,
+  winnerId: number,
+): Promise<RecordData> {
+  const { db } = deps;
   const entity = entityOf("contacts");
   for (const id of [loserId, winnerId]) {
     if (!fetchRow(db, entity, id)) throw new HttpError(404, "Record not found");
