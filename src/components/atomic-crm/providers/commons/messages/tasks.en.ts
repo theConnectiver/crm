@@ -13,6 +13,10 @@ export default {
         ship: "Ship",
         call: "Call",
       },
+      actions: {
+        mark_done: 'Mark "%{text}" as done',
+        mark_undone: 'Mark "%{text}" as to do',
+      },
       scope: {
         label: "Tasks to show",
         mine: "My tasks",

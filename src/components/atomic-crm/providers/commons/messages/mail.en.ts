@@ -9,6 +9,7 @@ export default {
         folders: "Folders",
         reading: "Reading",
         reading_empty: "Pick a conversation to read it.",
+        toggle: "Mailboxes and folders: %{name}",
       },
       roles: {
         inbox: "Inbox",
@@ -25,9 +26,12 @@ export default {
         new_title: "New folder",
       },
       list: {
-        summary: "%{total} messages, %{unread} unread",
+        summary: "%{messages}, %{unread}",
+        messages_count: "%{smart_count} message |||| %{smart_count} messages",
+        unread_count: "%{smart_count} unread |||| %{smart_count} unread",
+        error: "Mail is unavailable right now. Try again in a moment.",
         unread_only: "Unread only",
-        follow: "Flag this message",
+        follow: "Add a star to this message",
         search_scope: "Search the mail",
         attachment: "Attachment",
         filtered_empty: "No message matches the filters.",
@@ -42,7 +46,13 @@ export default {
         reset: "Reset",
         scope: "These filters apply to the messages shown.",
       },
+      folders: {
+        counters:
+          "%{smart_count} unread of %{total} |||| %{smart_count} unread of %{total}",
+      },
       actions: {
+        flag: "Add a star",
+        unflag: "Remove the star",
         junk: "Junk",
       },
       reader: {

@@ -106,6 +106,12 @@ export const Task = ({
               checked={!!task.done_date}
               onCheckedChange={handleCheck()}
               disabled={isUpdatePending}
+              aria-label={translate(
+                task.done_date
+                  ? "resources.tasks.actions.mark_undone"
+                  : "resources.tasks.actions.mark_done",
+                { text: task.text },
+              )}
             />
           </label>
           <div

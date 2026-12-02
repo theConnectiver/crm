@@ -209,9 +209,6 @@ export const frenchCrmMessages = {
       field_categories: {
         misc: "Divers",
       },
-      filters: {
-        only_mine: "Seulement les affaires que je gère",
-      },
       archived: {
         action: "Archiver",
         error: "Erreur : affaire non archivée",
@@ -352,7 +349,7 @@ export const frenchCrmMessages = {
       filters: {
         later: "Plus tard",
         overdue: "En retard",
-        recently_done: "Terminées à l'instant",
+        recently_done: "Terminées récemment",
         this_week: "Cette semaine",
         today: "Aujourd'hui",
         tomorrow: "Demain",

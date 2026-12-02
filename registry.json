@@ -1016,6 +1016,10 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/layout/CosmoMark.tsx",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/filters/FilterCategory.tsx",
           "type": "registry:component"
         },
@@ -1685,6 +1689,10 @@
         },
         {
           "path": "src/hooks/useBulkExport.tsx",
+          "type": "registry:hook"
+        },
+        {
+          "path": "src/hooks/use-mobile.test.tsx",
           "type": "registry:hook"
         },
         {

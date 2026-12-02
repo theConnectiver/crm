@@ -13,6 +13,10 @@ export default {
         ship: "Envoi",
         call: "Appel",
       },
+      actions: {
+        mark_done: "Marquer « %{text} » comme terminée",
+        mark_undone: "Marquer « %{text} » comme à faire",
+      },
       scope: {
         label: "Tâches à afficher",
         mine: "Mes tâches",

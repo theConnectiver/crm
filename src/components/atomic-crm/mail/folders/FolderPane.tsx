@@ -17,6 +17,8 @@ export const FolderPane = ({
   onAccount,
   newFolder,
   error,
+  toggle,
+  foldersOpen,
   children,
 }: {
   accounts: MailAccount[];
@@ -25,40 +27,47 @@ export const FolderPane = ({
   /** The "+" that creates a folder, drawn beside the Dossiers heading. */
   newFolder: ReactNode;
   error: string | null;
+  /** The button that folds the folders below the width of three panes. */
+  toggle: ReactNode;
+  foldersOpen: boolean;
   /** The folder tree. */
   children: ReactNode;
 }) => {
   const translate = useTranslate();
   const own = accounts.find((a) => a.accountId === accountId);
   return (
-    <nav
-      aria-label={translate("crm.mail.panes.navigation")}
-      className="flex flex-col gap-0.5 p-3"
-    >
-      <span className={`${heading} pt-0`}>
-        {translate("crm.mail.panes.boxes")}
-      </span>
-      {accounts.length > 1 ? (
-        <MailboxSwitch
-          accounts={accounts}
-          value={accountId}
-          onChange={onAccount}
-        />
-      ) : own ? (
-        <p className="truncate px-2.5 py-2 text-[13px] font-semibold">
-          {own.email}
-        </p>
-      ) : null}
-      <div className="flex items-center justify-between">
-        <span className={heading}>{translate("crm.mail.panes.folders")}</span>
-        {newFolder}
+    <nav aria-label={translate("crm.mail.panes.navigation")}>
+      <div className="flex flex-col gap-0.5 p-3">
+        <span className={`${heading} pt-0`}>
+          {translate("crm.mail.panes.boxes")}
+        </span>
+        {accounts.length > 1 ? (
+          <MailboxSwitch
+            accounts={accounts}
+            value={accountId}
+            onChange={onAccount}
+          />
+        ) : own ? (
+          <p className="truncate px-2.5 py-2 text-[13px] font-semibold">
+            {own.email}
+          </p>
+        ) : null}
       </div>
-      {children}
-      {error ? (
-        <p role="alert" className="px-2.5 py-2 text-sm text-destructive">
-          {error}
-        </p>
-      ) : null}
+      {toggle}
+      <div
+        className={`${foldersOpen ? "" : "@max-4xl:hidden"} flex flex-col gap-0.5 px-3 pb-3 @max-4xl:max-h-56 @max-4xl:overflow-y-auto`}
+      >
+        <div className="flex items-center justify-between">
+          <span className={heading}>{translate("crm.mail.panes.folders")}</span>
+          {newFolder}
+        </div>
+        {children}
+        {error ? (
+          <p role="alert" className="px-2.5 py-2 text-sm text-destructive">
+            {error}
+          </p>
+        ) : null}
+      </div>
     </nav>
   );
 };

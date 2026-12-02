@@ -264,7 +264,7 @@ test.describe("on a phone, 390 px", () => {
 
     // D25: the ticked task moves to its own section, never under "En retard".
     await expect(
-      page.getByText("Terminées à l'instant", { exact: true }),
+      page.getByText("Terminées récemment", { exact: true }),
     ).toBeVisible();
     await expect(page.getByText("En retard", { exact: true })).toHaveCount(0);
     const done = await layoutProblems(page);

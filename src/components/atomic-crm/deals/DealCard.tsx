@@ -83,15 +83,15 @@ export const DealCardContent = ({
     >
       <RecordContextProvider value={deal}>
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span className="truncate text-sm font-medium">{deal.name}</span>
-          <span className="truncate text-xs text-muted-foreground">
+          <span className="text-sm font-medium break-words">{deal.name}</span>
+          <span className="text-xs text-muted-foreground break-words">
             <ReferenceField
               source="company_id"
               reference="companies"
               link={false}
             />
           </span>
-          <span className="truncate text-xs text-muted-foreground tabular-nums">
+          <span className="text-xs text-muted-foreground tabular-nums break-words">
             {formatDealAmount(deal.amount, currency, locale)}
             {deal.categories?.length
               ? ` · ${formatDealCategories(categories, deal.categories)}`

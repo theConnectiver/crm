@@ -41,7 +41,7 @@ export const ReaderActions = ({
       <Button
         type="button"
         variant="ghost"
-        className={`md:hidden ${small}`}
+        className={`@3xl:hidden ${small}`}
         onClick={onBack}
       >
         <ArrowLeft aria-hidden="true" />

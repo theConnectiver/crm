@@ -38,7 +38,7 @@ Adaptations decided on 2026-11-30 (they override the mockup):
 
 ## Colour tokens
 
-Light: `--bg #fff`, `--fg #09090b`, `--mu #52525b`, `--bd #e4e4e7`, `--sub #f4f4f5`, `--sb #fafafa`, `--act #ececee`, `--pr #18181b`, `--lk #1d4ed8`, `--ok #15803d`, `--wn #b45309`, `--er #b91c1c`, `--ring #2563eb`.
+Light: `--bg #fff`, `--fg #09090b`, `--mu #52525b`, `--bd #e4e4e7`, `--sub #f4f4f5`, `--sb #fafafa`, `--act #ececee`, `--pr #18181b`, `--lk #1d4ed8`, `--ok #166534`, `--wn #92400e`, `--er #991b1b` (contrast >= 4.5:1 on tinted badges), `--ring #2563eb`.
 
 Dark: a full set exists in the mockup (`--bg #09090b`, `--fg #fafafa`, `--bd #27272a`, `--pr #fafafa`, and so on); the parcel UL0-1 derives every dark token and records it in `src/index.css`.
 

@@ -23,6 +23,16 @@ export default {
       column_empty: "Aucune affaire",
       drag_instructions:
         "Pour déplacer cette affaire, appuyez sur la barre d'espace, puis sur les flèches, puis de nouveau sur la barre d'espace pour la déposer.",
+      results: "%{smart_count} affaire |||| %{smart_count} affaires",
+      announce: {
+        start:
+          "Affaire %{name} saisie à l'étape %{stage}, position %{position}. Utilisez les flèches pour la déplacer.",
+        update: "Affaire %{name} : étape %{stage}, position %{position}.",
+        update_none: "Affaire %{name} : aucune destination.",
+        drop: "Affaire %{name} déplacée vers l'étape %{stage}, position %{position}.",
+        cancel:
+          "Déplacement annulé. L'affaire %{name} reste à l'étape %{stage}, position %{position}.",
+      },
       move_to: "Déplacer « %{name} » vers l'étape",
       date_placeholder: "jj/mm/aaaa",
       reindex_error:
