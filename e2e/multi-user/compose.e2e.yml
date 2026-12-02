@@ -20,6 +20,10 @@ services:
       # internal address. "test" is what lifts the https-only rule on this URL
       # (the fixture speaks plain http inside the Docker network).
       NODE_ENV: test
+      # One trusted hop, as in local-stack.ts: with NODE_ENV=test trustProxy
+      # would otherwise be 0 and the per-client login counters (X-Forwarded-For)
+      # would not be isolated.
+      TRUST_PROXY: "1"
       STALWART_URL: http://${E2E_STALWART_HOST:-stalwart-fixture}:8080
       STALWART_SERVICE_TOKEN: ${E2E_SERVICE_TOKEN:-e2e-throwaway-service-token-0123456789}
       STALWART_INTERNAL_URL: http://${E2E_STALWART_HOST:-stalwart-fixture}:8080

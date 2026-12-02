@@ -57,8 +57,12 @@ const server: ChildProcess = spawn("node", ["src/index.ts"], {
   stdio: ["ignore", "inherit", "inherit"],
   env: {
     PATH: process.env.PATH,
-    // "test" only lifts the https-only rule on STALWART_URL (the fixture speaks
-    // plain http on loopback) and the startup canary; nothing else reads it.
+    // NODE_ENV "test" has three effects in the server, and only these:
+    //   1. the contacts client accepts plain http on STALWART_URL (config.ts ~151;
+    //      the fixture speaks http on loopback);
+    //   2. the login canary is off (app.ts ~93);
+    //   3. the Stalwart mirror does not start automatically (app.ts ~183).
+    // So this suite does not test the login canary nor the automatic mirror sync.
     NODE_ENV: "test",
     HOST: "127.0.0.1",
     PORT: String(SERVER_PORT),
