@@ -11,6 +11,7 @@ import {
   NonAdminAccountManagerFilter,
 } from "./ContactList.stories";
 import {
+  MobileEmpty,
   MobileSuccess,
   MobileWithNameSearch,
 } from "./ContactList.mobile.stories";
@@ -300,6 +301,14 @@ describe("ContactList", () => {
       expect(
         (search.element() as HTMLElement).getBoundingClientRect().height,
       ).toBeGreaterThanOrEqual(44);
+    });
+
+    it("keeps the Contacts title on screen when the list is empty", async () => {
+      const screen = await render(<MobileEmpty />);
+
+      await expect
+        .element(screen.getByRole("heading", { level: 1, name: "Contacts" }))
+        .toBeVisible();
     });
 
     it("narrows the list as the name is typed (D03)", async () => {

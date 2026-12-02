@@ -1,13 +1,13 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type BrowserContext } from "@playwright/test";
 import {
   account,
   actors,
+  baseUrl,
   fixtureUrl,
   freshAddress,
-  password,
+  sessionCookies,
   unique,
 } from "./support.ts";
-import { signInThroughPage } from "./ui.ts";
 
 // The Agenda screen (UX-Calendar): readable calendar names, a short French
 // time zone list, and an invitation answered from the page.
@@ -20,15 +20,22 @@ test.beforeEach(async ({ context }) => {
   await context.setExtraHTTPHeaders({ "x-forwarded-for": freshAddress() });
 });
 
-// Waits for the login response itself, so the next navigation never races the sign-in.
-async function signInAndWait(page: Page, who: typeof B): Promise<void> {
-  const login = page.waitForResponse(
-    (response) =>
-      response.request().method() === "POST" &&
-      new URL(response.url()).pathname === "/api/auth/login",
-  );
-  await signInThroughPage(page, who, password);
-  expect((await login).status()).toBe(200);
+// Signs B in with the session the global setup already opened. A login per
+// test would spend B's budget of 10 attempts per 15 minutes (an HTTP 429 from
+// the 11th), so a repeated or full run would fail on the limit, not on a defect.
+async function signInAs(context: BrowserContext, who: typeof B): Promise<void> {
+  const [name, ...value] = sessionCookies()[who.key].split("=");
+  await context.addCookies([
+    {
+      name,
+      value: value.join("="),
+      domain: new URL(baseUrl).hostname,
+      path: "/",
+      secure: true,
+      httpOnly: true,
+      sameSite: "Strict",
+    },
+  ]);
 }
 
 async function seedInvitation(title: string): Promise<string> {
@@ -58,8 +65,9 @@ async function seedInvitation(title: string): Promise<string> {
 
 test("the calendars have readable names and the time zone list is short and French", async ({
   page,
+  context,
 }) => {
-  await signInAndWait(page, B);
+  await signInAs(context, B);
   await page.goto("/#/calendar");
 
   const mine = page.getByRole("group", { name: "Mes agendas" });
@@ -76,17 +84,20 @@ test("the calendars have readable names and the time zone list is short and Fren
 
 test("an invited account answers from the page and the answer is stored", async ({
   page,
+  context,
 }) => {
   const title = unique("Revue");
   const eventId = await seedInvitation(title);
 
-  await signInAndWait(page, B);
+  await signInAs(context, B);
   await page.goto("/#/calendar");
   const pending = page.getByRole("region", { name: "Invitations en attente" });
   await expect(pending.getByText(title)).toBeVisible();
-  await expect(pending.getByText("De Olga")).toBeVisible();
+  // Earlier runs leave their invitations in the image: work on this one's card.
+  const card = pending.getByRole("listitem").filter({ hasText: title });
+  await expect(card.getByText("De Olga")).toBeVisible();
 
-  await pending.getByRole("button", { name: "Peut-être" }).click();
+  await card.getByRole("button", { name: "Peut-être" }).click();
 
   await expect(pending.getByText(title)).toHaveCount(0);
   // Read it back with the page's own session (the page signs in with a session of its own).

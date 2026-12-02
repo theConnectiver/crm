@@ -120,8 +120,14 @@ const Screen = ({ email, api }: { email: string; api: AdminApi }) => (
       <AccountsApiContext.Provider value={noAccounts}>
         <ServerApiContext.Provider value={noServer}>
           <I18nContextProvider value={testI18nProvider}>
-            <Sidebar />
-            <AdministrationPage />
+            {/* The shell's own layout: a stacked, viewport-tall sticky sidebar
+                would cover the page and swallow clicks on its left column. */}
+            <div className="min-h-dvh md:flex">
+              <Sidebar />
+              <main className="min-w-0 flex-1 p-6">
+                <AdministrationPage />
+              </main>
+            </div>
           </I18nContextProvider>
         </ServerApiContext.Provider>
       </AccountsApiContext.Provider>

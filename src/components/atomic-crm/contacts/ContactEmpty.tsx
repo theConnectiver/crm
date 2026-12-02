@@ -8,7 +8,12 @@ import { DataImportButton } from "../dataImport/DataImportButton";
 import { ContactCreateSheet } from "./ContactCreateSheet";
 import { useIsMobile } from "@/hooks/use-mobile";
 
-export const ContactEmpty = () => {
+/** `reservedHeight`: px already taken above it (a page header), so the screen does not scroll. */
+export const ContactEmpty = ({
+  reservedHeight = 0,
+}: {
+  reservedHeight?: number;
+}) => {
   const appbarHeight = useAppBarHeight();
   const isMobile = useIsMobile();
   const translate = useTranslate();
@@ -19,7 +24,7 @@ export const ContactEmpty = () => {
       <div
         className="flex flex-col justify-center items-center gap-3"
         style={{
-          height: `calc(100dvh - ${appbarHeight}px)`,
+          height: `calc(100dvh - ${appbarHeight + reservedHeight}px)`,
         }}
       >
         <img
