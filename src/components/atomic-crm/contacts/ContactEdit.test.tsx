@@ -51,7 +51,7 @@ describe("ContactEdit", () => {
         .poll(() => screen.getByText("Element updated"))
         .toBeInTheDocument();
 
-      await screen.getByLabelText("Close toast").click();
+      await screen.getByLabelText("Fermer la notification").click();
 
       // Verify the transform cleaned up the empty arrays
       expect(updateMock).toBeCalledTimes(1);
@@ -89,7 +89,7 @@ describe("ContactEdit", () => {
         .poll(() => screen.getByText("Element updated"))
         .toBeInTheDocument();
 
-      await screen.getByLabelText("Close toast").click();
+      await screen.getByLabelText("Fermer la notification").click();
 
       // Wait for the update call to complete
       await expect.poll(() => updateMock.mock.calls.length).toBe(1);
@@ -148,7 +148,7 @@ describe("ContactEdit", () => {
         .poll(() => screen.getByText("Element updated"))
         .toBeInTheDocument();
 
-      await screen.getByLabelText("Close toast").click();
+      await screen.getByLabelText("Fermer la notification").click();
 
       // Wait for the update call to complete
       expect(updateMock).toBeCalledTimes(1);

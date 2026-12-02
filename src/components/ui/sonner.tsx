@@ -13,7 +13,10 @@ import {
   TriangleAlertIcon,
 } from "lucide-react"
 
-const Toaster = ({ ...props }: ToasterProps) => {
+// The app is French only: the label sonner ships in English is replaced here.
+const CLOSE_BUTTON_LABEL = "Fermer la notification"
+
+const Toaster = ({ toastOptions, ...props }: ToasterProps) => {
   const { theme = "system" } = useTheme()
 
   return (
@@ -29,15 +32,22 @@ const Toaster = ({ ...props }: ToasterProps) => {
       }}
       style={
         {
-          "--normal-bg": "var(--popover)",
-          "--normal-text": "var(--popover-foreground)",
-          "--normal-border": "var(--border)",
+          "--normal-bg": "var(--toast-bg)",
+          "--normal-text": "var(--toast-fg)",
+          "--normal-border": "var(--toast-bg)",
           "--border-radius": "var(--radius)",
         } as React.CSSProperties
       }
       toastOptions={{
+        closeButtonAriaLabel: CLOSE_BUTTON_LABEL,
+        ...toastOptions,
         classNames: {
-          toast: "cn-toast",
+          toast: "cn-toast max-md:pr-12",
+          // 44 px touch target inside the toast on phones; the default 20 px
+          // corner badge stays from md up.
+          closeButton:
+            "max-md:!top-1/2 max-md:!right-0 max-md:!left-auto max-md:!size-11 max-md:!-translate-y-1/2 max-md:!translate-x-0 max-md:!rounded-md max-md:!border-0 max-md:!bg-transparent !text-toast-foreground",
+          ...toastOptions?.classNames,
         },
       }}
       {...props}
