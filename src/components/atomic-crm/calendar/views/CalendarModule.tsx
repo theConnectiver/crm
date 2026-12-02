@@ -112,8 +112,8 @@ export const CalendarModule = ({ initialDay }: { initialDay?: string }) => {
     };
   }, [api]);
 
-  // The server lists every account to the super-admin, by e-mail: the account
-  // opened first is the signed-in user's own (the identity id is the e-mail),
+  // The server lists every Stalwart account to the super-admin (CRM user or
+  // not), own account first: the account opened first is the signed-in user's own (the identity id is the e-mail),
   // else the first one listed.
   const ownEmail = String(identity?.id ?? "").toLowerCase();
   const defaultAccount =

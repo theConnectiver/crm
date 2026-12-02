@@ -3,6 +3,8 @@ import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { applyPolicy } from "../auth/policy.ts";
 import type { Db } from "../db/open.ts";
+import { viaStalwart } from "../admin/shared.ts";
+import { listMailAccounts } from "../mail/access.ts";
 import { errorBodySchema, HttpError } from "../errors.ts";
 import {
   JmapMethodError,
@@ -214,19 +216,17 @@ export async function calendarRoutes(
       },
     },
     async (request) => {
-      const email =
-        request.principal?.kind === "session" ? request.principal.email : "";
-      const all = request.actor?.role === "super-admin";
-      // The caller's own account comes first, then the others by e-mail.
-      return db
-        .prepare(
-          `select stalwart_account_id as accountId, email from users
-           ${all ? "" : "where email = ?"} order by email = ? desc, email`,
-        )
-        .all(...(all ? [email] : [email, email])) as {
-        accountId: string;
-        email: string;
-      }[];
+      // Same source as the mailbox switcher: the super-admin gets every
+      // Stalwart account, a user only their own.
+      const actor = request.actor!;
+      const accounts = await viaStalwart(() =>
+        listMailAccounts(db, actor, () => admin(request)),
+      );
+      // The caller's own account comes first, the others stay sorted by e-mail.
+      return [
+        ...accounts.filter((x) => x.accountId === actor.subject),
+        ...accounts.filter((x) => x.accountId !== actor.subject),
+      ];
     },
   );
 
