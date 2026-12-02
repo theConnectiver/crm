@@ -4,7 +4,7 @@ import { useState, type FormEvent } from "react";
 
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Input } from "@/components/ui/input";
+import { InputControl } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 import { useLongDate } from "../phones/useLongDate";
@@ -127,7 +127,7 @@ export const KeysPanel = ({ api, info, keys, act }: Props) => {
             data-testid="key-name-field"
             className="rounded-md border border-input outline-0 focus-within:outline-2 focus-within:outline-ring"
           >
-            <Input
+            <InputControl
               id="key-name"
               value={name}
               maxLength={80}

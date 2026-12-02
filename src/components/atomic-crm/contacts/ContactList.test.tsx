@@ -100,7 +100,9 @@ describe("ContactList", () => {
       .poll(() => screen.getByText("VIP").all().length)
       .toBeGreaterThanOrEqual(2);
     // close the notification
-    await screen.getByRole("button", { name: /close/i }).click();
+    await screen
+      .getByRole("button", { name: "Fermer la notification" })
+      .click();
   });
 
   it("removes a tag from selected contacts when they all already have it", async () => {
@@ -118,7 +120,9 @@ describe("ContactList", () => {
     await expect
       .element(screen.getByText("Tag added to 1 contact"))
       .toBeInTheDocument();
-    await screen.getByRole("button", { name: /close/i }).click();
+    await screen
+      .getByRole("button", { name: "Fermer la notification" })
+      .click();
 
     await checkboxes[0].click();
     await checkboxes[1].click();
@@ -131,7 +135,9 @@ describe("ContactList", () => {
     await expect
       .poll(() => screen.getByRole("row").getByText("VIP").all().length)
       .toBe(0);
-    await screen.getByRole("button", { name: /close/i }).click();
+    await screen
+      .getByRole("button", { name: "Fermer la notification" })
+      .click();
   });
 
   it("creates a new tag inline and applies it to the full selected list", async () => {
@@ -164,7 +170,9 @@ describe("ContactList", () => {
       .toBeInTheDocument();
     await expect.element(screen.getByText("Prospect").first()).toBeVisible();
     // close the notification
-    await screen.getByRole("button", { name: /close/i }).click();
+    await screen
+      .getByRole("button", { name: "Fermer la notification" })
+      .click();
   });
 
   it("imports contacts from a dialog with no resource to pick", async () => {

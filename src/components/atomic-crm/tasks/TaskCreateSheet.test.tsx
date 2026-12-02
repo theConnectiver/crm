@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
+import { userEvent } from "vitest/browser";
 import { Mobile } from "./TaskCreateSheet.stories";
 import { useDataProvider, type DataProvider } from "ra-core";
 import { buildContact, StoryWrapper } from "@/test/StoryWrapper";
@@ -120,6 +121,25 @@ describe("TaskCreateSheet", () => {
     const container = input.closest<HTMLElement>('[data-slot="form-item"]')!;
     expect(getComputedStyle(container).outlineWidth).toBe("2px");
     expect(getComputedStyle(input).outlineWidth).toBe("0px");
+  });
+
+  it("draws a single focus outline on a date field: the form item, not its input field", async () => {
+    const screen = await render(<Mobile />);
+
+    await expect
+      .poll(() => document.querySelector('input[type="datetime-local"]'))
+      .not.toBeNull();
+    const date = document.querySelector<HTMLInputElement>(
+      'input[type="datetime-local"]',
+    )!;
+    await userEvent.click(date);
+
+    const item = date.closest<HTMLElement>('[data-slot="form-item"]')!;
+    const field = date.closest<HTMLElement>('[data-slot="input-field"]')!;
+    expect(screen).toBeDefined();
+    expect(getComputedStyle(item).outlineWidth).toBe("2px");
+    expect(getComputedStyle(field).outlineWidth).toBe("0px");
+    expect(getComputedStyle(date).outlineWidth).toBe("0px");
   });
 
   it("creates the task without sales_id, the server sets its owner", async () => {

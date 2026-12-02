@@ -274,6 +274,15 @@ describe("HTTP backend login page", () => {
     expect(field.outlineStyle === "none" || field.outlineWidth === "0px").toBe(
       true,
     );
+    // The cell around the input draws no outline of its own, and the input
+    // sits in the surface without a second frame or extra padding.
+    const cell = getComputedStyle(input.parentElement!);
+    expect(cell.outlineStyle === "none" || cell.outlineWidth === "0px").toBe(
+      true,
+    );
+    expect(input.closest('[data-slot="input-field"]')).toBeNull();
+    expect(field.borderTopWidth).toBe("0px");
+    expect(field.paddingLeft).toBe("12px");
   });
 
   it("shows the Cosmo brand and offers no sign-up or recovery link", async () => {
