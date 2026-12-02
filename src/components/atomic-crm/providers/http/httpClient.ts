@@ -65,16 +65,17 @@ export const createHttpClient = ({
       // A server failure never shows its raw text ("Internal Server Error"):
       // the message is already a sentence in the interface language, and the
       // catalogue key stays in `key` for the toasts that translate it. A 4xx
-      // keeps the server's own sentence, which callers read to tell causes apart.
+      // keeps the server's own sentence, which callers read to tell causes apart
+      // (and which `errorKey` matches against the known validations), so it
+      // carries no `key`.
       const key = errorKeyForStatus(response.status);
-      const error = new HttpError(
-        response.status >= 500
-          ? i18nProvider.translate(key)
-          : messageOf(body, key),
-        response.status,
-        body,
-      );
-      throw Object.assign(error, { key });
+      if (response.status >= 500) {
+        throw Object.assign(
+          new HttpError(i18nProvider.translate(key), response.status, body),
+          { key },
+        );
+      }
+      throw new HttpError(messageOf(body, key), response.status, body);
     }
     return { data: body as never, headers: response.headers };
   },

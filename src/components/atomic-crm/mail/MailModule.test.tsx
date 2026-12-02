@@ -262,14 +262,21 @@ const Module = ({
   readerApi,
   entries,
   authProvider,
+  noRetry,
 }: {
   api: MailApi;
   composeApi?: ComposeApi;
   readerApi?: ReaderApi;
   entries?: string[];
   authProvider?: ComponentProps<typeof StoryWrapper>["authProvider"];
+  noRetry?: boolean;
 }) => (
-  <StoryWrapper data={{}} initialEntries={entries} authProvider={authProvider}>
+  <StoryWrapper
+    data={{}}
+    initialEntries={entries}
+    authProvider={authProvider}
+    noRetry={noRetry}
+  >
     <MailModule
       api={api}
       readerApi={readerApi ?? fakeReader()}
@@ -294,10 +301,10 @@ describe("Mail module", () => {
       ...fakeApi([message("m1", "Quote", "inbox")]),
       listMessages: serverDown.listMessages,
     };
-    await render(<Module api={failing} />);
+    await render(<Module api={failing} noRetry />);
 
     await expect
-      .poll(() => document.body.textContent, { timeout: 15_000 })
+      .poll(() => document.body.textContent, { timeout: 2_000 })
       .toMatch(/serveur\s+a\s+rencontr/);
     expect(document.body.textContent).not.toContain("crm.errors.");
   });
