@@ -58,7 +58,7 @@ function tooManyRequestsPage(nonce: string, retryAfterSeconds: number): string {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="refresh" content="${wait}">
-<title>Cosmo : trop de requêtes</title>
+<title>Cosmo CRM : trop de requêtes</title>
 <style nonce="${nonce}">
 :root{color-scheme:light dark}
 body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;font-family:system-ui,sans-serif;padding:16px;box-sizing:border-box}
@@ -70,7 +70,7 @@ p{margin:0;line-height:1.5}
 <body>
 <main>
 <h1>Trop de requêtes</h1>
-<p>Trop de pages ont été demandées en peu de temps. Cosmo se recharge tout seul dans ${wait} s.</p>
+<p>Trop de pages ont été demandées en peu de temps. Cosmo CRM se recharge tout seul dans ${wait} s.</p>
 </main>
 </body>
 </html>

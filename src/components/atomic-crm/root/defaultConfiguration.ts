@@ -10,7 +10,7 @@ export const defaultLightModeLogo = lightModeLogo;
 
 export const defaultCurrency = "EUR";
 
-export const defaultTitle = "Cosmo";
+export const defaultTitle = "Cosmo CRM";
 
 export const defaultCompanySectors = [
   { value: "communication-services", label: "Communication Services" },

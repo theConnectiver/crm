@@ -19,7 +19,7 @@ export default defineConfig({
   },
   integrations: [
     starlight({
-      title: "Atomic CRM",
+      title: "Cosmo CRM",
       favicon: "./favicon.svg",
       customCss: ["./src/styles/global.css"],
       logo: {
@@ -31,7 +31,7 @@ export default defineConfig({
           tag: "meta",
           attrs: {
             property: "og:title",
-            content: "Atomic CRM Documentation",
+            content: "Cosmo CRM Documentation",
           },
         },
         {

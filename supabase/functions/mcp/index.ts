@@ -1,4 +1,4 @@
-// Atomic CRM MCP server.
+// Cosmo CRM MCP server.
 //
 // Exposes the CRM database to AI assistants over the Model Context Protocol.
 // The `query` and `mutate` tools execute SQL written by the model, so the
@@ -291,7 +291,7 @@ function createMcpServer(postgres: RlsPostgres, userId: string): McpServer {
     {
       title: "Get Database Schema",
       description:
-        "Retrieve the database schema for the user's Atomic CRM instance including all tables, views, columns, types, and foreign key relationships. Views (like contacts_summary, companies_summary) are read-only and provide pre-joined/aggregated data. Use them for search and list queries.",
+        "Retrieve the database schema for the user's Cosmo CRM instance including all tables, views, columns, types, and foreign key relationships. Views (like contacts_summary, companies_summary) are read-only and provide pre-joined/aggregated data. Use them for search and list queries.",
       annotations: { readOnlyHint: true },
     },
     async () => {

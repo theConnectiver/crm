@@ -1,11 +1,11 @@
 ---
 title: Deploying to Production
-description: This document explains how to deploy Atomic CRM to production.
+description: This document explains how to deploy Cosmo CRM to production.
 ---
 
 ## Deploying The Backend
 
-The entire backend of Atomic CRM is hosted on Supabase. The backend is composed of a Postgres database, a REST API, and edge functions. Check out the [Supabase Configuration](../supabase-configuration) section for details.
+The entire backend of Cosmo CRM is hosted on Supabase. The backend is composed of a Postgres database, a REST API, and edge functions. Check out the [Supabase Configuration](../supabase-configuration) section for details.
 
 After [configuring your Supabase instance](../supabase-configuration), you can deploy the backend changes with the following command:
 
@@ -93,7 +93,7 @@ It will apply migrations, deploy edge functions and push the built applications 
 
 ## Automating Deployments With GitHub Actions
 
-Atomic CRM contains GitHub actions for continuous integration and delivery. On every push to the `main` branch, the check GitHub action builds the frontend once and runs the tests against that build. Once all checks pass, the deploy action updates the Supabase instance and deploys that same build to GitHub Pages, with a `config.js` generated from the secrets and variables below (see [Runtime Configuration](#runtime-configuration)).
+Cosmo CRM contains GitHub actions for continuous integration and delivery. On every push to the `main` branch, the check GitHub action builds the frontend once and runs the tests against that build. Once all checks pass, the deploy action updates the Supabase instance and deploys that same build to GitHub Pages, with a `config.js` generated from the secrets and variables below (see [Runtime Configuration](#runtime-configuration)).
 
 The deploy action skips the deployment until Supabase is configured. To enable it:
 
@@ -114,7 +114,7 @@ The deploy action skips the deployment until Supabase is configured. To enable i
     VITE_ATTACHMENTS_BUCKET: The name of the bucket used to store attachments. Optional default to `attachments`
     ```
 
-    > **Note:** The `POSTMARK_*` and `VITE_INBOUND_EMAIL` variables are required for Atomic CRM's inbound email features. Have a look at the [inbound email configuration](../inbound-email-configuration) to learn more about their usage and setup.
+    > **Note:** The `POSTMARK_*` and `VITE_INBOUND_EMAIL` variables are required for Cosmo CRM's inbound email features. Have a look at the [inbound email configuration](../inbound-email-configuration) to learn more about their usage and setup.
 
 3. Push to the `main` branch, or re-run the latest deploy action.
 
