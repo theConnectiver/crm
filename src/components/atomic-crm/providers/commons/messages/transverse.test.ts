@@ -59,6 +59,21 @@ describe("transverse French catalogue", () => {
     expect(t("resources.contacts.fields.sales_id")).toBe("Responsable");
   });
 
+  it("names the owner 'Responsable' in the contact records, never 'Responsable de compte'", () => {
+    expect(t("crm.contact_records.managed_by", { owner: "Alice" })).toBe(
+      "Responsable : Alice",
+    );
+    expect(t("crm.contact_records.account_manager")).toBe("Responsable");
+    const entries = leaves(
+      (frenchScreenMessages as { crm: { contact_records: unknown } }).crm
+        .contact_records,
+    );
+    expect(entries.length).toBeGreaterThan(5);
+    for (const [key, text] of entries) {
+      expect(text, key).not.toMatch(/de compte/);
+    }
+  });
+
   it("titles the administration screen like its menu entry", () => {
     expect(t("crm.server.title")).toBe(t("crm.shell.items.administration"));
   });

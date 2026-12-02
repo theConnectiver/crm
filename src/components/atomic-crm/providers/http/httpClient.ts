@@ -1,6 +1,7 @@
 import { HttpError } from "ra-core";
 
 import { errorKeyForStatus } from "../commons/errors";
+import { i18nProvider } from "../commons/i18nProvider";
 
 export type FetchLike = typeof fetch;
 
@@ -61,15 +62,19 @@ export const createHttpClient = ({
       }
     }
     if (!response.ok) {
-      // The message is a catalogue key a toast translates: a server failure
-      // never shows its raw text ("Internal Server Error"). A 4xx keeps the
-      // server's own sentence, which callers read to tell causes apart.
+      // A server failure never shows its raw text ("Internal Server Error"):
+      // the message is already a sentence in the interface language, and the
+      // catalogue key stays in `key` for the toasts that translate it. A 4xx
+      // keeps the server's own sentence, which callers read to tell causes apart.
       const key = errorKeyForStatus(response.status);
-      throw new HttpError(
-        response.status >= 500 ? key : messageOf(body, key),
+      const error = new HttpError(
+        response.status >= 500
+          ? i18nProvider.translate(key)
+          : messageOf(body, key),
         response.status,
         body,
       );
+      throw Object.assign(error, { key });
     }
     return { data: body as never, headers: response.headers };
   },

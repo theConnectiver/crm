@@ -7,7 +7,13 @@ import type { ComponentProps } from "react";
 
 import { StoryWrapper } from "@/test/StoryWrapper";
 import { MailModule } from "./MailModule";
-import type { MailApi, MailMessage, Mailbox } from "./mailbox-switch/mailApi";
+import { createHttpClient } from "../providers/http/httpClient";
+import {
+  createMailApi,
+  type MailApi,
+  type MailMessage,
+  type Mailbox,
+} from "./mailbox-switch/mailApi";
 import type {
   ComposeApi,
   ComposeBody,
@@ -274,6 +280,29 @@ const Module = ({
 );
 
 describe("Mail module", () => {
+  it("shows a readable sentence, never a catalogue key, when the server answers 500", async () => {
+    const serverDown = createMailApi(
+      createHttpClient({
+        fetchImpl: async () =>
+          new Response("{}", {
+            status: 500,
+            statusText: "Internal Server Error",
+          }),
+      }),
+    );
+    const failing = {
+      ...fakeApi([message("m1", "Quote", "inbox")]),
+      listMessages: serverDown.listMessages,
+    };
+    const screen = await render(<Module api={failing} />);
+
+    await expect
+      .element(screen.getByRole("alert"))
+      .toHaveTextContent("Le serveur a rencontré un problème");
+    const text = document.body.textContent ?? "";
+    expect(text).not.toContain("crm.errors.");
+  });
+
   it("shows the folders with their counters and the open folder's messages as sender, subject, preview and date", async () => {
     const screen = await render(
       <Module

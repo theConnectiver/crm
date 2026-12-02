@@ -22,7 +22,8 @@ describe("http client failures", () => {
 
     await expect(client.request("/api/x")).rejects.toMatchObject({
       status: 500,
-      message: "crm.errors.server",
+      key: "crm.errors.server",
+      message: expect.not.stringContaining("crm.errors."),
     });
   });
 

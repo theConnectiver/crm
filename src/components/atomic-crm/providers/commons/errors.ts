@@ -64,6 +64,8 @@ const messageOf = (error: unknown): string =>
 /** The catalogue key that describes a failed call. */
 export const errorKey = (error: unknown): string => {
   const message = messageOf(error);
+  const key = (error as { key?: unknown } | null)?.key;
+  if (typeof key === "string" && key.startsWith(ERROR_KEY_PREFIX)) return key;
   if (message.startsWith(ERROR_KEY_PREFIX)) return message;
   const status = statusOf(error);
   if (status === undefined) {
