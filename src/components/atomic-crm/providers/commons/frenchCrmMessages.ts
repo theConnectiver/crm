@@ -168,7 +168,7 @@ export const frenchCrmMessages = {
         warning_description:
           "Toutes les données passent au deuxième contact. Vous ne pourrez pas annuler cette action.",
         warning_title: "Avertissement : opération destructrice",
-        what_will_be_merged: "Données à fusionner :",
+        what_will_be_merged: "Données fusionnées :",
       },
       filters: {
         before_last_month: "Avant le mois dernier",
