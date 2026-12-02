@@ -1094,8 +1094,10 @@ describe("Mail module on a 360 px phone", () => {
       name: /Mailboxes and folders: Inbox/,
     });
     await expect.element(screen.getByText("Preview of Quote")).toBeVisible();
+    // The mailbox stays in view; only the folder list folds.
+    await expect.element(screen.getByText("me@example.test")).toBeVisible();
     const folders = () =>
-      document.querySelector("nav")!.parentElement!.checkVisibility();
+      document.querySelector("nav")!.lastElementChild!.checkVisibility();
     expect(folders()).toBe(false);
 
     await toggle.click();
