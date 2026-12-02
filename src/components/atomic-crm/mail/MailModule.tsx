@@ -28,7 +28,6 @@ import {
 } from "./mailbox-switch/mailApi";
 import { ownAccountId } from "./mailbox-switch/useMailAccounts";
 import { OpenMessage } from "./OpenMessage";
-import { paneFocusOutline } from "./paneFocus";
 import { ReaderActions } from "./reader/ReaderActions";
 import type { ReaderApi } from "./reader/readerApi";
 
@@ -274,7 +273,7 @@ export const MailModule = ({
     >
       <h1 className="sr-only">{translate("crm.mail.page_title")}</h1>
       <div
-        className={`${detailOpen ? "hidden md:block" : "block"} shrink-0 overflow-y-auto border-b max-md:max-h-56 md:w-56 md:border-r md:border-b-0 ${paneFocusOutline}`}
+        className={`${detailOpen ? "hidden md:block" : "block"} shrink-0 overflow-y-auto border-b max-md:max-h-56 md:w-56 md:border-r md:border-b-0`}
       >
         <FolderPane
           accounts={accounts.data ?? []}
@@ -333,7 +332,7 @@ export const MailModule = ({
       </div>
       <section
         aria-label={translate("crm.mail.list.label")}
-        className={`${detailOpen ? "hidden md:flex" : "flex"} min-w-0 flex-col md:w-80 md:shrink-0 md:overflow-y-auto md:border-r lg:w-auto lg:shrink lg:flex-[1_1_21rem] ${paneFocusOutline}`}
+        className={`${detailOpen ? "hidden md:flex" : "flex"} min-w-0 flex-col md:w-80 md:shrink-0 md:overflow-y-auto md:border-r lg:w-auto lg:shrink lg:flex-[1_1_21rem]`}
       >
         <ListPane
           title={title}
@@ -400,7 +399,7 @@ export const MailModule = ({
           role="region"
           aria-label={translate("crm.mail.detail")}
           tabIndex={-1}
-          className={`flex min-w-0 flex-1 flex-col outline-none md:min-w-[22rem] md:overflow-y-auto lg:flex-[2_1_28rem] ${paneFocusOutline}`}
+          className={`flex min-w-0 flex-1 flex-col outline-none md:min-w-[22rem] md:overflow-y-auto lg:flex-[2_1_28rem]`}
         >
           <ReaderActions
             openId={openId}

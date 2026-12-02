@@ -35,7 +35,7 @@ const COMMANDS = [
  * The message body. HTML in, HTML out; the server sanitizes what is sent, and
  * what is loaded here goes through DOMPurify too. Pasting and dropping keep
  * the text only, so a page's markup never enters the message. One border and
- * one focus marker (the border colour); the pane carries the outline.
+ * no outline of its own (the caret marks focus); no pane carries one.
  */
 export const RichTextEditor = ({
   label,

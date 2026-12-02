@@ -196,6 +196,77 @@ for (const width of [390, 360]) {
   });
 }
 
+// UA 3 (amendment 2026-12-02): a mouse click inside the list frames no column,
+// pane or window; the keyboard (Tab) shows its place on the control itself.
+const FRAMEABLE =
+  'main, nav, aside, section, ul, ol, table, [role="region"], [role="dialog"], [role="toolbar"], [role="list"]';
+
+for (const width of [1440, 390]) {
+  test(`a click in the mail list frames no column, and Tab marks the control at ${width} px`, async ({
+    browser,
+  }) => {
+    const ctx = await sessionContext(browser, {
+      width,
+      height: width > 760 ? 900 : 844,
+    });
+    const page = await ctx.newPage();
+    await page.route("**/messages/*/render*", (route) =>
+      route.fulfill({
+        contentType: "text/html; charset=utf-8",
+        headers: { "content-security-policy": "default-src 'none'" },
+        body: "<!doctype html><body><p>Hello</p></body>",
+      }),
+    );
+    await page.goto("/#/mail");
+    // A click that keeps focus inside the list column (the complaint): the
+    // row checkbox, not the subject, which would open the reader.
+    await page.getByRole("checkbox").nth(1).click();
+    await expect(page.getByText("1 sélectionné")).toBeVisible();
+
+    const framed = await page.evaluate((selector) => {
+      const found: string[] = [];
+      for (const el of document.querySelectorAll<HTMLElement>(selector)) {
+        const box = el.getBoundingClientRect();
+        if (box.width === 0 || box.height === 0) continue;
+        const style = getComputedStyle(el);
+        const hasOutline =
+          style.outlineStyle !== "none" && parseFloat(style.outlineWidth) > 0;
+        const hasRing =
+          style.boxShadow !== "none" && /rgb/.test(style.boxShadow);
+        if (hasOutline || hasRing)
+          found.push(
+            `${el.tagName.toLowerCase()}[${el.getAttribute("aria-label") ?? ""}]`,
+          );
+      }
+      return found;
+    }, FRAMEABLE);
+    expect(framed).toEqual([]);
+
+    await page.keyboard.press("Tab");
+    const marker = await page.evaluate((selector) => {
+      const el = document.activeElement as HTMLElement;
+      const style = getComputedStyle(el);
+      const outlined =
+        style.outlineStyle !== "none" && parseFloat(style.outlineWidth) > 0;
+      const underlined = style.textDecorationLine.includes("underline");
+      const framedAncestor = el.parentElement?.closest<HTMLElement>(selector);
+      return {
+        focusVisible: el.matches(":focus-visible"),
+        marked: outlined || underlined || /rgb/.test(style.boxShadow),
+        tag: el.tagName.toLowerCase(),
+        ancestorOutline: framedAncestor
+          ? getComputedStyle(framedAncestor).outlineStyle
+          : "none",
+      };
+    }, FRAMEABLE);
+    expect(marker.tag).not.toBe("body");
+    expect(marker.focusVisible).toBe(true);
+    expect(marker.marked).toBe(true);
+    expect(marker.ancestorOutline).toBe("none");
+    await ctx.close();
+  });
+}
+
 // MAIL-AllBoxes: the super-admin sees every Stalwart mailbox, including one the
 // CRM has no user for (contact@), and works in the one picked.
 for (const viewport of viewports) {

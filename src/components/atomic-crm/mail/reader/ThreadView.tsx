@@ -20,8 +20,8 @@ const initials = (name: string): string =>
 /**
  * The messages of one conversation, oldest first. The latest one is open; a
  * click opens or closes another. A single message shows directly, no list.
- * One surface: rows are separated by a thin line, never boxed. The pane that
- * holds the thread carries the single focus outline; a button here only
+ * One surface: rows are separated by a thin line, never boxed. No pane
+ * outline; a button here only
  * underlines its text.
  */
 export const ThreadView = ({
