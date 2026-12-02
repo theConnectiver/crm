@@ -66,4 +66,46 @@ describe("automatic e-mails of COSMO CRM", () => {
       expect(html, path).not.toMatch(ENGLISH_WORDS);
     },
   );
+
+  // Exact French wording the recipient reads, so a regression to English
+  // (or a silently dropped sentence) fails here, not only a blacklist match.
+  const EXPECTED: Record<string, { subject: string; bodyPhrases: string[] }> = {
+    invite: {
+      subject: "Invitation à rejoindre COSMO CRM",
+      bodyPhrases: [
+        "Nous vous invitons à rejoindre COSMO CRM",
+        "Créer mon compte",
+        "L'équipe COSMO CRM",
+      ],
+    },
+    recovery: {
+      subject: "Réinitialisation de votre mot de passe COSMO CRM",
+      bodyPhrases: [
+        "Nous avons reçu une demande de réinitialisation du mot de passe",
+        "Réinitialiser mon mot de passe",
+        "contactez tout de suite",
+      ],
+    },
+  };
+
+  const checked = templates.filter((t) => t.config === "supabase/config.toml");
+
+  it.each(checked.map((t) => [t.name, t] as const))(
+    "%s subject reads exactly as the French wording",
+    (name, template) => {
+      expect(template.subject).toBe(EXPECTED[name].subject);
+    },
+  );
+
+  it.each(checked.map((t) => [t.name, t] as const))(
+    "%s body shows the French sentences the recipient must read",
+    (name, template) => {
+      const path = template.contentPath.replace(/^\.\//, "");
+      const text = read(path).replace(/\s+/g, " ");
+
+      for (const phrase of EXPECTED[name].bodyPhrases) {
+        expect(text, phrase).toContain(phrase);
+      }
+    },
+  );
 });
