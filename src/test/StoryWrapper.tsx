@@ -1,4 +1,5 @@
 /* eslint-disable react-refresh/only-export-components */
+import { QueryClient } from "@tanstack/react-query";
 import { memoryStore, type AuthProvider, type I18nProvider } from "ra-core";
 import { useEffect, useMemo, type ReactNode } from "react";
 import { MemoryRouter } from "react-router";
@@ -134,6 +135,7 @@ export const StoryWrapper = ({
   dataProvider: dataProviderOverrides,
   i18nProvider = testI18nProvider,
   initialEntries,
+  noRetry = false,
   silent = import.meta.env.MODE === "test",
 }: {
   authProvider?: Partial<AuthProvider>;
@@ -142,6 +144,8 @@ export const StoryWrapper = ({
   dataProvider?: Partial<ReturnType<typeof createDataProvider>>;
   i18nProvider?: I18nProvider;
   initialEntries?: string[];
+  /** Fail queries at once instead of retrying them (react-query waits seconds between tries). */
+  noRetry?: boolean;
   silent?: boolean;
 }) => {
   const authProvider = useMemo(
@@ -158,6 +162,14 @@ export const StoryWrapper = ({
     [],
   );
   const store = useMemo(() => memoryStore(), []);
+  const queryClient = useMemo(
+    () =>
+      noRetry
+        ? new QueryClient({ defaultOptions: { queries: { retry: false } } })
+        : undefined,
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
 
   useEffect(() => {
     // Clear localStorage on mount to prevent data pollution from previous story / test, since we persist react-query cache in localStorage.
@@ -177,6 +189,7 @@ export const StoryWrapper = ({
         i18nProvider={i18nProvider}
         dashboard={() => <>{children}</>}
         store={store}
+        {...(queryClient ? { queryClient } : {})}
         layout={({ children }) => (
           <DataImportProvider>
             {children}

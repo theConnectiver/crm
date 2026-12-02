@@ -2,7 +2,7 @@ import { Check, Copy } from "lucide-react";
 import { useTranslate } from "ra-core";
 import { useState, type ComponentProps, type ReactNode } from "react";
 
-import { messageOf } from "./serverFormat";
+import { useErrorText } from "../providers/commons/errors";
 import { Button } from "@/components/ui/button";
 import {
   InputGroup,
@@ -41,12 +41,14 @@ export const SelectField = ({
 );
 
 /** The first error among several mutations or queries, shown as an alert. */
-export const ErrorLine = ({ error }: { error: unknown }) =>
-  error ? (
+export const ErrorLine = ({ error }: { error: unknown }) => {
+  const errorText = useErrorText();
+  return error ? (
     <p role="alert" className="text-sm text-destructive">
-      {messageOf(error)}
+      {errorText(error)}
     </p>
   ) : null;
+};
 
 /** A titled block separated from the previous one by a rule, no frame. */
 export const Section = ({
