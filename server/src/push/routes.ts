@@ -23,8 +23,10 @@ import type { Db } from "../db/open.ts";
 import { errorBodySchema, HttpError } from "../errors.ts";
 import { createRateLimiter } from "../security/rate-limit.ts";
 import { isAllowedPushEndpoint, MAX_ENDPOINT_LENGTH } from "./endpointGuard.ts";
+import type { PushSender } from "./sender.ts";
 
 const SUBSCRIBE_PER_HOUR = 10;
+const TEST_PER_HOUR = 5;
 const HOUR_MS = 3_600_000;
 
 const errors = {
@@ -91,17 +93,24 @@ export type PushRoutesDeps = {
   db: Db;
   config: Config;
   now: () => number;
+  sender: PushSender;
 };
 
 export async function pushRoutes(
   app: FastifyInstance,
-  { db, config, now }: PushRoutesDeps,
+  { db, config, now, sender }: PushRoutesDeps,
 ): Promise<void> {
   applyPolicy(app, "session");
   const r = app.withTypeProvider<ZodTypeProvider>();
   const tags = ["push"];
   const subscribeLimit = createRateLimiter({
     max: SUBSCRIBE_PER_HOUR,
+    windowMs: HOUR_MS,
+    now,
+  });
+
+  const testLimit = createRateLimiter({
+    max: TEST_PER_HOUR,
     windowMs: HOUR_MS,
     now,
   });
@@ -241,6 +250,37 @@ export async function pushRoutes(
           last_success_at: row.last_success_at,
         })),
       };
+    },
+  );
+
+  r.post(
+    "/api/push/test",
+    {
+      schema: {
+        tags,
+        summary: "Send a test notification to the caller's own devices",
+        body: z.object({}).strict().optional(),
+        response: {
+          200: z.object({ sent: z.number(), failed: z.number() }),
+          ...errors,
+        },
+      },
+    },
+    async (request, reply) => {
+      requirePush();
+      const userId = userIdOf(request);
+      const over = testLimit.hit(String(userId));
+      if (!over.allowed) tooMany(reply, over.retryAfterSeconds);
+      return sender.sendToUser(
+        userId,
+        {
+          title: "COSMO CRM",
+          body: "Notifications activées sur cet appareil.",
+          url: "/",
+          tag: "test",
+        },
+        { ttl: 60, topic: "test" },
+      );
     },
   );
 

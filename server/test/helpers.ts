@@ -8,6 +8,7 @@ import { loadConfig, type Config } from "../src/config.ts";
 import { migrate } from "../src/db/migrate.ts";
 import { openDatabase } from "../src/db/open.ts";
 import type { RateLimitSettings } from "../src/security/index.ts";
+import type { Transport } from "../src/push/sender.ts";
 
 export const SESSION_SECRET = "s3cret-session-value-0123456789abcdef";
 
@@ -39,7 +40,7 @@ export function testConfig(overrides: Record<string, string> = {}): Config {
 export async function makeBareApp(
   overrides: Record<string, string> = {},
   rateLimits?: Partial<RateLimitSettings>,
-  extra: { dnsResolver?: DnsResolver } = {},
+  extra: { dnsResolver?: DnsResolver; pushTransport?: Transport } = {},
 ) {
   const config = testConfig(overrides);
   const db = openDatabase(config.databasePath);
