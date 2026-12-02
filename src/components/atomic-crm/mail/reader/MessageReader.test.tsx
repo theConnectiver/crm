@@ -285,6 +285,24 @@ describe("thread view", () => {
     const button = () =>
       page.getByRole("button", { name: "Add Zoe Unknown to contacts" });
 
+    it("wraps a long sender name on a 360 px phone instead of overflowing", async () => {
+      await page.viewport(360, 780);
+      try {
+        const name = "Jean-Baptiste de la Tour-Maubourg-Rousseau";
+        await render(reader({ name, email: "jb@example.test" }));
+        const button = page.getByRole("button", {
+          name: `Add ${name} to contacts`,
+        });
+        await expect.element(button).toBeVisible();
+        const add = await button.element();
+
+        expect(add.getBoundingClientRect().right).toBeLessThanOrEqual(360);
+        expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(360);
+      } finally {
+        await page.viewport(1280, 800);
+      }
+    });
+
     it("offers the button when no card holds the sender address", async () => {
       await render(reader({ name: "Zoe Unknown", email: "new@example.test" }));
       await expect.element(button()).toBeVisible();

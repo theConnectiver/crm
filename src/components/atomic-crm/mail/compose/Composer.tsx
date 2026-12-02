@@ -316,6 +316,12 @@ const ComposerForm = ({
     <form
       className="flex min-h-0 flex-1 flex-col"
       aria-label={translate("crm.mail_compose.title")}
+      onKeyDown={(event) => {
+        if (event.key === "Escape" && !event.defaultPrevented) {
+          event.stopPropagation();
+          void close();
+        }
+      }}
       onSubmit={(event) => {
         event.preventDefault();
         void send();
@@ -374,7 +380,8 @@ const ComposerForm = ({
       <input
         aria-label={translate("crm.mail_compose.subject")}
         placeholder={translate("crm.mail_compose.subject")}
-        className="min-h-11 w-full border-b bg-transparent px-4 text-sm outline-none focus-visible:underline"
+        className="min-h-11 w-full min-w-0 truncate border-b bg-transparent px-4 text-sm outline-none focus-visible:underline"
+        title={fields.subject || undefined}
         value={fields.subject}
         onChange={(event) => set("subject", event.target.value)}
       />

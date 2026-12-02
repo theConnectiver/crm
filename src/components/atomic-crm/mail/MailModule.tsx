@@ -4,6 +4,7 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
+import { ChevronDown } from "lucide-react";
 import { useGetIdentity, useTranslate } from "ra-core";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
@@ -155,6 +156,8 @@ export const MailModule = ({
   const [filters, setFilters] = useState<ListFilters>(NO_FILTERS);
   const [notice, setNotice] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
+  // On a phone the folders fold away behind one button so the list comes first.
+  const [foldersOpen, setFoldersOpen] = useState(false);
 
   const foldersQuery = useQuery({
     queryKey: ["mail", accountId, "folders"],
@@ -243,13 +246,14 @@ export const MailModule = ({
 
   const page = messages.data;
   const boxLabels = useMemo(
-    () => new Map(folders.map((f) => [f.id, folderLabel(f, translate)])),
+    () =>
+      new Map(folders.map((f) => [f.id, folderLabel(f, translate, folders)])),
     [folders, translate],
   );
   const title = q
     ? translate("crm.mail.list.results", { q })
     : folder
-      ? folderLabel(folder, translate)
+      ? folderLabel(folder, translate, folders)
       : "";
   const summary = q
     ? page
@@ -261,8 +265,12 @@ export const MailModule = ({
       : ""
     : folder
       ? translate("crm.mail.list.summary", {
-          total: folder.totalEmails,
-          unread: folder.unreadEmails,
+          messages: translate("crm.mail.list.messages_count", {
+            smart_count: folder.totalEmails,
+          }),
+          unread: translate("crm.mail.list.unread_count", {
+            smart_count: folder.unreadEmails,
+          }),
         })
       : "";
 
@@ -272,8 +280,26 @@ export const MailModule = ({
       className="flex min-h-96 flex-col md:h-[calc(100dvh-4.0625rem)] md:flex-row"
     >
       <h1 className="sr-only">{translate("crm.mail.page_title")}</h1>
+      {detailOpen ? null : (
+        <button
+          type="button"
+          aria-expanded={foldersOpen}
+          onClick={() => setFoldersOpen((on) => !on)}
+          className="flex min-h-11 items-center gap-2 border-b px-4 text-left text-[13px] font-semibold outline-none focus-visible:underline md:hidden"
+        >
+          <span className="min-w-0 flex-1 truncate">
+            {translate("crm.mail.panes.toggle", {
+              name: folder ? folderLabel(folder, translate, folders) : "",
+            })}
+          </span>
+          <ChevronDown
+            aria-hidden="true"
+            className={`size-4 shrink-0 ${foldersOpen ? "rotate-180" : ""}`}
+          />
+        </button>
+      )}
       <div
-        className={`${detailOpen ? "hidden md:block" : "block"} shrink-0 overflow-y-auto border-b max-md:max-h-56 md:w-56 md:border-r md:border-b-0`}
+        className={`${detailOpen ? "hidden lg:block" : foldersOpen ? "block" : "max-md:hidden md:block"} shrink-0 overflow-y-auto border-b max-md:max-h-56 md:w-56 md:border-r md:border-b-0`}
       >
         <FolderPane
           accounts={accounts.data ?? []}
@@ -290,7 +316,7 @@ export const MailModule = ({
           }}
           error={
             foldersQuery.isError
-              ? messageOf(foldersQuery.error)
+              ? translate("crm.mail.list.error")
               : folderJob.error
           }
           newFolder={
@@ -311,6 +337,7 @@ export const MailModule = ({
               setChosenFolder(id);
               setQ("");
               resetView();
+              setFoldersOpen(false);
             }}
             menu={(f) =>
               accountId ? (
@@ -340,7 +367,13 @@ export const MailModule = ({
           folders={folders}
           folderId={folderId}
           page={page}
-          error={messages.isError ? messages.error : null}
+          error={
+            messages.isError
+              ? messages.error
+              : foldersQuery.isError
+                ? foldersQuery.error
+                : null
+          }
           pageSize={PAGE_SIZE}
           position={position}
           accountKey={accountId ?? ""}
