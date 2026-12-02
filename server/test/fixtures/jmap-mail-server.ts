@@ -191,6 +191,8 @@ export async function startFakeMailServer(
   options: {
     key?: string;
     accounts?: Record<string, MailAccountSeed>;
+    /** Extra Stalwart accounts with no mailbox seed, listed by `x:Account`. */
+    directory?: { id: string; email: string }[];
     /** Capture of the accountIds that were asked, for isolation checks. */
     hostname?: string;
   } = {},
@@ -210,7 +212,38 @@ export async function startFakeMailServer(
   /** Methods that fail (a JMAP method error) once a submission has gone through. */
   const failAfterSubmission = new Set<string>();
 
+  /**
+   * The account directory the administration API (`x:Account/query|get`) lists:
+   * every seeded account that has an address, plus `directory` entries that
+   * have a mailbox seed or none (a Stalwart account the CRM never adopted).
+   */
+  const directory = () => [
+    ...Object.entries(accounts)
+      .filter(([, a]) => a.address)
+      .map(([id, a]) => ({ id, email: a.address! })),
+    ...(options.directory ?? []),
+  ];
+
   function call(method: string, args: Json): [string, Json] {
+    if (method === "x:Account/query") {
+      const ids = directory().map((d) => d.id);
+      return [
+        method,
+        { queryState: "d1", position: 0, ids, total: ids.length },
+      ];
+    }
+    if (method === "x:Account/get") {
+      const wanted = args.ids as string[] | null;
+      const list = directory()
+        .filter((d) => !wanted || wanted.includes(d.id))
+        .map((d) => ({
+          "@type": "User",
+          id: d.id,
+          name: d.email.split("@")[0],
+          emailAddress: d.email,
+        }));
+      return [method, { state: "d1", list, notFound: [] }];
+    }
     if (submissions.length > 0 && failAfterSubmission.has(method)) {
       return ["error", { type: "serverFail", description: "injected" }];
     }

@@ -1,5 +1,5 @@
 import type { FastifyRequest } from "fastify";
-import { HttpError } from "../errors.ts";
+import { HttpError, isAccountNotFound } from "../errors.ts";
 import {
   stalwartAs,
   toAdminErrorEnvelope,
@@ -22,6 +22,7 @@ export async function viaStalwart<T>(run: () => Promise<T>): Promise<T> {
     return await run();
   } catch (error) {
     if (error instanceof HttpError) throw error;
+    if (isAccountNotFound(error)) throw notFound("Account");
     const { httpStatus, message } = toAdminErrorEnvelope(error).error;
     throw new HttpError(httpStatus, message);
   }

@@ -1,6 +1,7 @@
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { hasZodFastifySchemaValidationErrors } from "fastify-type-provider-zod";
 import { z } from "zod";
+import { JmapMethodError } from "./stalwart/errors.ts";
 
 /** An error whose status and message are safe to show to the client. */
 export class HttpError extends Error {
@@ -11,6 +12,10 @@ export class HttpError extends Error {
     this.statusCode = statusCode;
   }
 }
+
+/** Stalwart answered `accountNotFound`: the account id of the URL is unknown to it. */
+export const isAccountNotFound = (error: unknown): boolean =>
+  error instanceof JmapMethodError && error.type === "accountNotFound";
 
 /** API and auth paths are never shell routes: they always get a JSON answer. */
 export function isServerPath(url: string): boolean {
@@ -85,6 +90,10 @@ export function registerErrorHandler(app: FastifyInstance): void {
     if (error instanceof HttpError) {
       status = error.statusCode;
       message = error.message;
+    } else if (isAccountNotFound(error)) {
+      // The super-admin named a Stalwart account that does not exist.
+      status = 404;
+      message = "Account not found.";
     } else if (hasZodFastifySchemaValidationErrors(error)) {
       status = 400;
       message = error.validation
