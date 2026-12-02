@@ -134,6 +134,12 @@ const deletion = (page: Page, path: RegExp) =>
     { timeout: 20_000 },
   );
 
+// A tap lifts the finger; Playwright's mouse stays where it clicked. The undo
+// toast that then appears under it counts as hovered, and sonner pauses a
+// hovered toast's timer, so the DELETE (sent when the toast closes) never
+// fires. Move the pointer off the toast like a lifted finger.
+const releasePointer = (page: Page) => page.mouse.move(0, 0);
+
 for (const width of [390, 360]) {
   test(`the main actions work at ${width} px`, async ({ browser }) => {
     const { context, page, problems } = await openPhone(browser, "a", width);
@@ -205,6 +211,7 @@ for (const width of [390, 360]) {
       await page.getByRole("button", { name: "Ouvrir le menu" }).click();
       const deleted = deletion(page, /\/api\/contact_notes\/\d+$/);
       await page.getByRole("menuitem", { name: "Supprimer" }).click();
+      await releasePointer(page);
       await deleted;
       expect(
         (await rows("/api/contact_notes")).filter(
@@ -261,6 +268,7 @@ for (const width of [390, 360]) {
       await page.getByRole("tab", { name: "Détails" }).click();
       const deleted = deletion(page, /\/api\/contacts\/\d+$/);
       await page.getByRole("button", { name: "Supprimer" }).click();
+      await releasePointer(page);
       await deleted;
       expect(
         (await rows("/api/contacts")).filter((c) => c.last_name === last),
@@ -298,6 +306,7 @@ for (const width of [390, 360]) {
 
       const deleted = deletion(page, /\/api\/companies\/\d+$/);
       await page.getByRole("button", { name: "Supprimer" }).click();
+      await releasePointer(page);
       await deleted;
       expect((await people.a.get(`/api/companies/${companyId}`)).status).toBe(
         404,
@@ -350,6 +359,7 @@ for (const width of [390, 360]) {
       await page.getByRole("link", { name: "Éditer" }).click();
       const deleted = deletion(page, /\/api\/deals\/\d+$/);
       await page.getByRole("button", { name: "Supprimer" }).click();
+      await releasePointer(page);
       await deleted;
       expect((await people.a.get(`/api/deals/${made.id}`)).status).toBe(404);
     });
@@ -388,6 +398,7 @@ for (const width of [390, 360]) {
       await menuOf(`${task} bis`).click();
       const deleted = deletion(page, /\/api\/tasks\/\d+$/);
       await page.getByRole("menuitem", { name: "Supprimer" }).click();
+      await releasePointer(page);
       await deleted;
       expect(
         (await rows("/api/tasks")).filter((t) =>

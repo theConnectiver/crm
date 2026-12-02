@@ -306,6 +306,10 @@ describe("ContactList", () => {
     it("keeps the Contacts title on screen when the list is empty", async () => {
       const screen = await render(<MobileEmpty />);
 
+      // The loading state also has a title: wait for the empty state itself.
+      await expect
+        .element(screen.getByText("It seems your contact list is empty."))
+        .toBeVisible();
       await expect
         .element(screen.getByRole("heading", { level: 1, name: "Contacts" }))
         .toBeVisible();
