@@ -45,6 +45,7 @@ import { messageRoutes } from "./mail/routes/messages.ts";
 import { submitRoutes, uploadRoutes } from "./mail/submit/routes.ts";
 import { readerRoutes } from "./mail/render/routes.ts";
 import { appPasswordRoutes } from "./phones/appPasswords.ts";
+import { pushRoutes } from "./push/routes.ts";
 import { staticRoutes } from "./static.ts";
 import { viewsRoutes } from "./records/views-routes.ts";
 import { initStalwartAdmin } from "./stalwart/admin/index.ts";
@@ -260,6 +261,7 @@ export async function buildApp({
     dnsResolver,
   });
   await app.register(settingsRoutes, { db, actorOf });
+  await app.register(pushRoutes, { db, config, now });
   await app.register(systemAdminRoutes, { db, actorOf });
   await app.register(calendarRoutes, { db });
   await app.register(icsFeedRoutes, { db });
