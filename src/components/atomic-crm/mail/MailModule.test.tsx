@@ -924,6 +924,79 @@ describe("Mail module, signed-in mailbox and phone widths", () => {
     expect(opened).toEqual(["acc-root"]);
   });
 
+  it("lists every mailbox, opens the picked one's folders, and sends from that mailbox's address", async () => {
+    // Arrange: a super-admin with three boxes; each box has its own sender address.
+    const opened: string[] = [];
+    const base = fakeApi([message("m1", "Quote", "inbox")]);
+    const api = accountsOf({
+      ...base,
+      listMailboxes: async (accountId) => {
+        opened.push(accountId);
+        return base.listMailboxes(accountId);
+      },
+    });
+    const sentFrom: { accountId: string; identityId: string }[] = [];
+    const compose = fakeCompose();
+    const composeApi = {
+      ...compose.api,
+      identities: async (accountId: string) => ({
+        ...(await compose.api.identities(accountId)),
+        identities: [
+          {
+            id: `${accountId}-id`,
+            name: accountId,
+            email: `${accountId}@example.test`,
+            signatureHtml: "",
+          },
+        ],
+      }),
+      send: async (accountId: string, body: ComposeBody) => {
+        sentFrom.push({ accountId, identityId: body.identityId });
+        return { id: "s1", submissionId: "sub1" };
+      },
+    };
+    const screen = await render(
+      <Module
+        api={api}
+        composeApi={composeApi}
+        authProvider={{
+          getIdentity: async () => ({
+            id: "root@example.test",
+            fullName: "root@example.test",
+          }),
+        }}
+      />,
+    );
+    await expect
+      .element(screen.getByRole("combobox", { name: "Mailbox" }))
+      .toHaveTextContent("root@example.test");
+
+    // Act
+    await page.getByRole("combobox", { name: "Mailbox" }).click();
+    const options = await page
+      .getByRole("option", { name: /@example\.test$/ })
+      .elements();
+    await page.getByRole("option", { name: "b@example.test" }).click();
+    await expect
+      .element(screen.getByRole("combobox", { name: "Mailbox" }))
+      .toHaveTextContent("b@example.test");
+    await page.getByRole("button", { name: "New message" }).click();
+    await page.getByRole("combobox", { name: "To" }).fill("friend@example.org");
+    await userEvent.keyboard("{Enter}");
+    await page.getByRole("textbox", { name: "Subject" }).fill("Hello");
+    await page.getByRole("button", { name: "Send" }).click();
+
+    // Assert
+    expect(options.map((o) => o.textContent)).toEqual([
+      "a@example.test",
+      "b@example.test",
+      "root@example.test",
+    ]);
+    expect([...new Set(opened)]).toEqual(["acc-root", "acc-b"]);
+    await expect.element(screen.getByText("Message sent.")).toBeVisible();
+    expect(sentFrom).toEqual([{ accountId: "acc-b", identityId: "acc-b-id" }]);
+  });
+
   it("keeps the phone layout inside the screen with touch targets of 44 px and one h1", async () => {
     await page.viewport(360, 780);
     const base = fakeApi([message("m1", "Quote", "inbox")]);
