@@ -65,17 +65,24 @@ export async function startFakeCalendarServer(
 ) {
   const key = options.key ?? FAKE_CALENDAR_KEY;
   const accounts = new Map<string, Account>();
+  const newAccount = (id: string): Account => ({
+    calendars: new Map([
+      [
+        `${id}-cal`,
+        { id: `${id}-cal`, name: "Personal", isDefault: true } as Obj,
+      ],
+      [`${id}-work`, { id: `${id}-work`, name: "Work" } as Obj],
+    ]),
+    events: new Map(),
+  });
   for (const id of options.accounts ?? ["acc-a", "acc-b"]) {
-    accounts.set(id, {
-      calendars: new Map([
-        [
-          `${id}-cal`,
-          { id: `${id}-cal`, name: "Personal", isDefault: true } as Obj,
-        ],
-        [`${id}-work`, { id: `${id}-work`, name: "Work" } as Obj],
-      ]),
-      events: new Map(),
-    });
+    accounts.set(id, newAccount(id));
+  }
+  // Directory accounts hold calendars too (a Stalwart mailbox with no CRM row),
+  // but they are listed by `x:Account` from the directory entry, not from here.
+  const directoryIds = new Set((options.directory ?? []).map((d) => d.id));
+  for (const id of directoryIds) {
+    if (!accounts.has(id)) accounts.set(id, newAccount(id));
   }
   const emailOf = (id: string) =>
     options.emails?.[id] ?? `${id.replace(/^acc-/, "")}@example.test`;
@@ -135,7 +142,9 @@ export async function startFakeCalendarServer(
   ): [string, Record<string, unknown>] {
     if (method === "x:Account/query" || method === "x:Account/get") {
       const all = [
-        ...[...accounts.keys()].map((id) => ({ id, email: emailOf(id) })),
+        ...[...accounts.keys()]
+          .filter((id) => !directoryIds.has(id))
+          .map((id) => ({ id, email: emailOf(id) })),
         ...(options.directory ?? []),
       ];
       if (method === "x:Account/query") {
