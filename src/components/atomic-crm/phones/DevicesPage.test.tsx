@@ -115,10 +115,13 @@ describe("devices page", () => {
       .element(screen.getByText("Android", { exact: true }))
       .toBeVisible();
     await expect
-      .element(screen.getByText("crm.cosmohpi.com/dav/cal"))
+      .element(screen.getByText(`${window.location.host}/dav/cal`))
       .toBeVisible();
     await expect
-      .element(screen.getByText("crm.cosmohpi.com/dav/card"))
+      .element(screen.getByText(`${window.location.host}/dav/card`))
+      .toBeVisible();
+    await expect
+      .element(screen.getByText(`https://${window.location.host}`))
       .toBeVisible();
     await expect
       .element(screen.getByText("/.well-known/caldav /.well-known/carddav"))

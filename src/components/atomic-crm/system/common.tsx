@@ -121,9 +121,9 @@ export const NumberField = ({
 // One surface: the container carries the focus outline, the control inside
 // carries none.
 const boxClass =
-  "flex h-10 w-full min-w-0 items-center rounded-md border border-input bg-transparent focus-within:outline-2 focus-within:outline-ring";
+  "flex h-10 max-md:h-11 w-full min-w-0 items-center rounded-md border border-input bg-transparent focus-within:outline-2 focus-within:outline-ring";
 const innerClass =
-  "h-full w-full min-w-0 bg-transparent px-3 text-sm outline-0";
+  "h-10 max-md:h-11 w-full min-w-0 bg-transparent px-3 text-sm outline-0";
 
 export const InputBox = (props: ComponentProps<"input">) => (
   <div data-slot="field" className={boxClass}>

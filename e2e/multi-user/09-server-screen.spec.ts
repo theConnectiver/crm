@@ -218,8 +218,21 @@ test("at 390 px the tabs are whole, the rows are stacked with their buttons and 
         () => document.documentElement.scrollWidth - window.innerWidth,
       ),
     ).toBeLessThanOrEqual(0);
+  // Every list the tab shows is a 44 px touch target (the list itself, not its frame).
+  const smallLists = () =>
+    page.evaluate(() =>
+      [...document.querySelectorAll("select")]
+        .filter((el) => el.offsetHeight > 0 && el.offsetHeight < 44)
+        .map(
+          (el) =>
+            `${el.getAttribute("aria-label") ?? el.id} ${el.offsetHeight}px`,
+        ),
+    );
   await page.goto("/#/administration");
   const top = page.getByRole("tablist", { name: "Sections du serveur" });
+  await top.getByRole("tab", { name: "Comptes" }).click();
+  await expect(page.locator("select").first()).toBeVisible();
+  expect(await smallLists()).toEqual([]);
   for (const name of [
     "Vue d'ensemble",
     "Domaines",
@@ -248,6 +261,7 @@ test("at 390 px the tabs are whole, the rows are stacked with their buttons and 
     }),
   ).toBeVisible();
   await noSidewaysScroll();
+  expect(await smallLists()).toEqual([]);
 
   await top.getByRole("tab", { name: "File d'attente" }).click();
   await expect(
@@ -261,5 +275,7 @@ test("at 390 px the tabs are whole, the rows are stacked with their buttons and 
     }),
   ).toBeVisible();
   await noSidewaysScroll();
+  await expect(page.locator("select").first()).toBeVisible();
+  expect(await smallLists()).toEqual([]);
   await context.close();
 });
