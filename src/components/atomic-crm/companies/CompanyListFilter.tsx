@@ -32,7 +32,10 @@ export const CompanyListFilter = () => {
           />
         </div>
       </FilterLiveForm>
-      <details open={!isMobile} className="group flex flex-col gap-3 md:gap-6">
+      <details
+        open={!isMobile}
+        className="group flex flex-col open:gap-3 md:gap-6"
+      >
         <summary className="flex h-11 cursor-pointer items-center justify-between gap-2 text-sm font-semibold md:hidden">
           {translate("crm.companies.filters")}
           <ChevronDown
@@ -40,7 +43,7 @@ export const CompanyListFilter = () => {
             className="size-5 text-muted-foreground transition-transform group-open:rotate-180"
           />
         </summary>
-        <div className="flex min-w-0 flex-col gap-6 pt-2 md:pt-0 [&_button]:h-auto [&_button]:min-h-11 md:[&_button]:min-h-8 [&_button]:max-w-full [&_button]:whitespace-normal [&_button]:py-1 [&_button]:text-left">
+        <div className="flex min-w-0 flex-col gap-6 pt-2 [details:not([open])>&]:hidden md:pt-0 [&_button]:h-auto [&_button]:min-h-11 md:[&_button]:min-h-8 [&_button]:max-w-full [&_button]:whitespace-normal [&_button]:py-1 [&_button]:text-left">
           <FilterCategory
             icon={<Building className="h-4 w-4" />}
             label="resources.companies.fields.size"

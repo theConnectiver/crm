@@ -58,7 +58,7 @@ export const LogPanel = ({ api, keys, version }: Props) => {
             <input
               type="radio"
               name="log-key"
-              className="size-5 accent-primary"
+              className="size-5 shrink-0 accent-primary"
               checked={keyId === k.id}
               onChange={() => setKeyId(k.id)}
             />

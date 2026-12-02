@@ -99,7 +99,7 @@ export const AutoReplyPanel = ({
       <label className="flex min-h-11 cursor-pointer items-center gap-2.5">
         <input
           type="checkbox"
-          className="size-5 accent-primary"
+          className="size-5 shrink-0 accent-primary"
           checked={form.isEnabled}
           onChange={(e) => set({ isEnabled: e.target.checked })}
         />

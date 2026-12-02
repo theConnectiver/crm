@@ -112,18 +112,18 @@ describe("TaskCreateSheet", () => {
     expect(updatedContact.data.nb_tasks).toBe(1);
   });
 
-  it("carries the focus outline of a field on its container, not on the control", async () => {
+  it("draws the focus outline of the description on its field surface only, never around the label too", async () => {
     const screen = await render(<Mobile />);
 
     await screen.getByLabelText(/description/i).click();
 
     const input = document.activeElement as HTMLElement;
-    const container = input.closest<HTMLElement>('[data-slot="form-item"]')!;
-    expect(getComputedStyle(container).outlineWidth).toBe("2px");
-    expect(getComputedStyle(input).outlineWidth).toBe("0px");
+    const item = input.closest<HTMLElement>('[data-slot="form-item"]')!;
+    expect(getComputedStyle(input).outlineWidth).toBe("2px");
+    expect(getComputedStyle(item).outlineStyle).toBe("none");
   });
 
-  it("draws a single focus outline on a date field: the form item, not its input field", async () => {
+  it("draws a single focus outline on a date field: its input field, not the form item around the label", async () => {
     const screen = await render(<Mobile />);
 
     await expect
@@ -137,8 +137,8 @@ describe("TaskCreateSheet", () => {
     const item = date.closest<HTMLElement>('[data-slot="form-item"]')!;
     const field = date.closest<HTMLElement>('[data-slot="input-field"]')!;
     expect(screen).toBeDefined();
-    expect(getComputedStyle(item).outlineWidth).toBe("2px");
-    expect(getComputedStyle(field).outlineWidth).toBe("0px");
+    expect(getComputedStyle(field).outlineWidth).toBe("2px");
+    expect(getComputedStyle(item).outlineStyle).toBe("none");
     expect(getComputedStyle(date).outlineWidth).toBe("0px");
   });
 

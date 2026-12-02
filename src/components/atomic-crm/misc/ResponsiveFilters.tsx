@@ -81,7 +81,7 @@ export const ResponsiveFilters = ({
           </span>
           <SheetContent
             side="bottom"
-            className="data-[side=bottom]:h-dvh p-4 flex flex-col"
+            className="data-[side=bottom]:h-dvh p-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] flex flex-col"
           >
             <SheetHeader className="-p-4">
               <SheetTitle className="text-xl">

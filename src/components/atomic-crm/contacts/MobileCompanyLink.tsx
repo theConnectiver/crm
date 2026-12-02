@@ -24,6 +24,7 @@ export const MobileCompanyLink = ({
         to={to}
         aria-hidden="true"
         tabIndex={-1}
+        title={company.name}
         className="flex size-11 shrink-0 items-center justify-center rounded-full"
       >
         <CompanyAvatar record={company} />
