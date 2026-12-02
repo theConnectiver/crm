@@ -17,6 +17,10 @@ services:
       # Stalwart internal access (ADR-010). Both optional for now; passed through only when set.
       STALWART_INTERNAL_URL:
       STALWART_ADMIN_KEY:
+      # Web Push (optional): the feature is off unless all three are set.
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+      VAPID_SUBJECT: ${VAPID_SUBJECT:-}
       EGRESS_ALLOWED_HOSTS: ${EGRESS_ALLOWED_HOSTS:-mail.cosmohpi.com}
       SESSION_IDLE_MINUTES: ${SESSION_IDLE_MINUTES:-43200}
       SESSION_MAX_HOURS: ${SESSION_MAX_HOURS:-2160}
