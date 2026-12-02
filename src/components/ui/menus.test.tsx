@@ -15,6 +15,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Badge } from "@/components/ui/badge"
+import indexHtml from "../../../index.html?raw"
 
 const LONG =
   "facturation.comptabilite.clients@theconnective.freshstartnettoyage.fr"
@@ -70,30 +71,40 @@ describe("menus", () => {
 
   it("truncates with the full text in a title when the screen is too narrow", async () => {
     await page.viewport(360, 700)
-    await render(
-      <Select items={items} defaultValue="b">
-        <SelectTrigger aria-label="Boîtes" className="w-full">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {items.map((i) => (
-            <SelectItem key={i.value} value={i.value}>
-              {i.label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    )
-    await userEvent.click(page.getByRole("combobox", { name: "Boîtes" }))
-    const popup = document.querySelector<HTMLElement>(
-      '[data-slot="select-content"]'
-    )!
-    const r = popup.getBoundingClientRect() // scale animation only shrinks
-    expect(r.left).toBeGreaterThanOrEqual(0)
-    expect(r.right).toBeLessThanOrEqual(360)
-    const opt = await page.getByRole("option", { name: LONG }).element()
-    expect(opt.querySelector(`[title="${LONG}"]`)).not.toBeNull()
-    expect((opt as HTMLElement).offsetHeight).toBeGreaterThanOrEqual(44)
+    // Turn off the open animation (zoom-in / slide-in) so the popup is measured
+    // at its final size, not mid-scale.
+    const noAnimation = document.createElement("style")
+    noAnimation.textContent =
+      '[data-slot="select-content"] { animation: none !important; }'
+    document.head.appendChild(noAnimation)
+    try {
+      await render(
+        <Select items={items} defaultValue="b">
+          <SelectTrigger aria-label="Boîtes" className="w-full">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {items.map((i) => (
+              <SelectItem key={i.value} value={i.value}>
+                {i.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      )
+      await userEvent.click(page.getByRole("combobox", { name: "Boîtes" }))
+      const popup = document.querySelector<HTMLElement>(
+        '[data-slot="select-content"]'
+      )!
+      const r = popup.getBoundingClientRect()
+      expect(r.left).toBeGreaterThanOrEqual(0)
+      expect(r.right).toBeLessThanOrEqual(360)
+      const opt = await page.getByRole("option", { name: LONG }).element()
+      expect(opt.querySelector(`[title="${LONG}"]`)).not.toBeNull()
+      expect((opt as HTMLElement).offsetHeight).toBeGreaterThanOrEqual(44)
+    } finally {
+      noAnimation.remove()
+    }
   })
 
   it("gives dropdown entries 44 px under 768 and keeps them inside the screen", async () => {
@@ -137,8 +148,7 @@ describe("menus", () => {
     }
   })
 
-  it("declares the interface language as French", async () => {
-    const html = await (await fetch("/index.html")).text().catch(() => "")
-    if (html) expect(html).toContain('<html lang="fr"')
+  it("declares the interface language as French", () => {
+    expect(indexHtml).toMatch(/<html[^>]*\slang="fr"/)
   })
 })

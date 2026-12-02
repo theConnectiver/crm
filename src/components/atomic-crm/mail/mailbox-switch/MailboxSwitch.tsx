@@ -49,7 +49,7 @@ export const MailboxSwitch = ({
           }}
         </SelectValue>
       </SelectTrigger>
-      <SelectContent>
+      <SelectContent align="start">
         {accounts.map(({ accountId, email }) => (
           <SelectItem key={accountId} value={accountId}>
             {email}
