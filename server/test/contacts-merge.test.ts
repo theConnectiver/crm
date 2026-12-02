@@ -380,4 +380,52 @@ describe("contact merge", () => {
       ),
     ).toBe(1);
   });
+
+  it("refuses a crossed merge started while another is in flight (409), loses nothing, and frees the lock afterwards", async () => {
+    const c = await setup();
+    const a = c.seedContact("Ada", "Lovelace", "ada@x.example");
+    const b = c.seedContact("Ada", "Lovelace", "ada@x.example");
+    c.server.setDelay(150);
+
+    const [first, second] = await Promise.all([
+      merge(c, c.a.headers, { loser_id: a.id, winner_id: b.id }),
+      (async () => {
+        await new Promise((r) => setTimeout(r, 30));
+        return merge(c, c.a.headers, { loser_id: b.id, winner_id: a.id });
+      })(),
+    ]);
+
+    expect(first.statusCode).toBe(200);
+    expect(second.statusCode).toBe(409);
+    expect(second.json().message).toMatch(/en cours/);
+    // One card survives, on both sides.
+    expect(count(c, "select count(*) as n from contact_refs")).toBe(1);
+    expect(c.server.card(a.stalwartId)).toBeUndefined();
+    expect(c.server.card(b.stalwartId)).toBeDefined();
+    // The lock is free: another merge involving the same ids is no longer a 409.
+    const third = await merge(c, c.a.headers, {
+      loser_id: b.id,
+      winner_id: a.id,
+    });
+    expect(third.statusCode).toBe(404);
+  });
+
+  it("frees the lock after a failed merge so it can be asked again", async () => {
+    const c = await setup();
+    const winner = c.seedContact("Ada", "Lovelace", "ada@x.example");
+    const loser = c.seedContact("Ada", "Lovelace", "ada@x.example");
+    c.server.failNext({ status: 403 });
+
+    const first = await merge(c, c.a.headers, {
+      loser_id: loser.id,
+      winner_id: winner.id,
+    });
+    const second = await merge(c, c.a.headers, {
+      loser_id: loser.id,
+      winner_id: winner.id,
+    });
+
+    expect(first.statusCode).toBe(503);
+    expect(second.statusCode).toBe(200);
+  });
 });
