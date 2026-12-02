@@ -5,11 +5,18 @@
 // for tomorrow). A pass after 08:00 (for instance after a restart) still sends.
 
 import { claim, eligibleUsers, release } from "./shared.ts";
-import { PARIS, zonedDay, zonedParts } from "./time.ts";
+import { PARIS, zonedDay, zonedParts, zonedToUtc } from "./time.ts";
 import type { PushTrigger, TriggerDeps } from "./types.ts";
 
 export const DIGEST_HOUR_PARIS = 8;
 export const DIGEST_INTERVAL_MS = 60_000;
+
+/** UTC instant of 00:00 Paris on the Paris day of `now` (the app's startOfToday). */
+export function startOfParisToday(now: Date): string {
+  const midnight = zonedToUtc(`${zonedDay(now, PARIS)}T00:00:00`, PARIS);
+  if (!midnight) throw new Error("push: cannot resolve Paris midnight");
+  return midnight.toISOString();
+}
 
 const label = (n: number) =>
   n === 1 ? "Vous avez 1 tâche en retard." : `Vous avez ${n} tâches en retard.`;
@@ -30,7 +37,9 @@ export function createOverdueTrigger(deps: TriggerDeps): PushTrigger {
       for (const user of eligibleUsers(db, "overdue")) {
         try {
           if (!claim(db, user.id, key, now)) continue;
-          const { n } = count.get(user.id, now.toISOString()) as { n: number };
+          const { n } = count.get(user.id, startOfParisToday(now)) as {
+            n: number;
+          };
           if (n === 0) continue; // day recorded, nothing to say
           let sent = 0;
           try {

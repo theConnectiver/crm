@@ -285,6 +285,38 @@ describe("overdue digest trigger", () => {
     );
   });
 
+  it("does not count a task due on the current Paris day as overdue", async () => {
+    const { db, sent, sender } = withTasks();
+    addTask(db, 1, "2026-12-02T00:00:00Z"); // 01:00 Paris, Dec 2
+    addTask(db, 1, "2026-12-01T23:00:00Z"); // 00:00 Paris, Dec 2
+    addTask(db, 1, "2026-11-30T23:00:00Z"); // 00:00 Paris, Dec 1: overdue
+    await createOverdueTrigger({ db, sender }).run(
+      new Date("2026-12-02T07:00:00Z"),
+    );
+    expect(sent).toHaveLength(1);
+    expect(sent[0]!.payload.body).toBe("Vous avez 1 tâche en retard.");
+  });
+
+  it("counts a task due the previous Paris day as overdue", async () => {
+    const { db, sent, sender } = withTasks();
+    addTask(db, 1, "2026-12-01T00:00:00Z"); // 01:00 Paris, Dec 1
+    addTask(db, 1, "2026-12-01T22:59:00Z"); // 23:59 Paris, Dec 1
+    await createOverdueTrigger({ db, sender }).run(
+      new Date("2026-12-02T07:00:00Z"),
+    );
+    expect(sent).toHaveLength(1);
+    expect(sent[0]!.payload.body).toBe("Vous avez 2 tâches en retard.");
+  });
+
+  it("excludes a done task with a past due date", async () => {
+    const { db, sent, sender } = withTasks();
+    addTask(db, 1, "2026-11-30T00:00:00Z", "2026-12-01T10:00:00Z");
+    await createOverdueTrigger({ db, sender }).run(
+      new Date("2026-12-02T07:00:00Z"),
+    );
+    expect(sent).toHaveLength(0);
+  });
+
   it("sends nothing when nothing is overdue, and not later that day", async () => {
     const { db, sent, sender } = withTasks();
     const trigger = createOverdueTrigger({ db, sender });
