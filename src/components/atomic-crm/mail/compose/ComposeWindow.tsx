@@ -29,7 +29,7 @@ export const ComposeWindow = ({
           : "right-6 bottom-0 max-h-[92vh] w-[min(600px,calc(100%-2rem))] rounded-t-lg border border-b-0 max-md:inset-0 max-md:w-auto max-md:max-h-none max-md:rounded-none max-md:border-0"
       }`}
     >
-      <div className="flex items-center gap-2 border-b py-1.5 pr-2 pl-4">
+      <div className="flex items-center gap-2 border-b pt-[max(0.375rem,env(safe-area-inset-top))] pr-[max(0.5rem,env(safe-area-inset-right))] pb-1.5 pl-[max(1rem,env(safe-area-inset-left))]">
         <strong className="flex-1 text-sm">
           {translate("crm.mail_compose.title")}
         </strong>

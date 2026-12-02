@@ -1,4 +1,5 @@
 import { ChevronDown } from "lucide-react";
+import { Checkbox } from "../../mail/Checkbox";
 import { useGetIdentity, useLocale, useTranslate } from "ra-core";
 import { useEffect, useId, useMemo, useState } from "react";
 import { Link } from "react-router";
@@ -263,6 +264,29 @@ export const CalendarModule = ({ initialDay }: { initialDay?: string }) => {
             </span>
           </div>
         ) : null}
+        <div className="flex flex-col gap-1 text-xs">
+          <label htmlFor={zoneLabel} className="font-semibold">
+            {translate("crm.calendar.time_zone")}
+          </label>
+          <span className="relative block">
+            <select
+              id={zoneLabel}
+              value={zone}
+              onChange={(event) => setZone(event.target.value)}
+              className={select}
+            >
+              {zoneChoices(zone, locale).map(({ value, label }) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+            <ChevronDown
+              aria-hidden="true"
+              className="pointer-events-none absolute top-1/2 right-2 size-4 -translate-y-1/2 text-muted-foreground"
+            />
+          </span>
+        </div>
         <fieldset className="flex flex-col">
           <legend className="mb-1 text-xs font-semibold">
             {translate("crm.calendar.my_calendars")}
@@ -272,8 +296,7 @@ export const CalendarModule = ({ initialDay }: { initialDay?: string }) => {
               key={calendar.id}
               className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm has-[:focus-visible]:underline"
             >
-              <input
-                type="checkbox"
+              <Checkbox
                 checked={!hidden.has(calendar.id)}
                 onChange={(event) =>
                   setHidden((current) => {
@@ -283,7 +306,6 @@ export const CalendarModule = ({ initialDay }: { initialDay?: string }) => {
                     return next;
                   })
                 }
-                className="size-5 shrink-0 accent-primary outline-none"
               />
               <span
                 aria-hidden="true"
@@ -320,40 +342,14 @@ export const CalendarModule = ({ initialDay }: { initialDay?: string }) => {
         aria-label={translate("crm.calendar.title")}
         className="flex min-w-0 flex-[1_1_32rem] flex-col gap-3.5"
       >
-        <div className="flex flex-wrap items-center justify-end gap-3">
-          <div className="flex items-center gap-2 text-sm">
-            <label htmlFor={zoneLabel}>
-              {translate("crm.calendar.time_zone")}
-            </label>
-            <span className="relative block min-w-0 md:w-72">
-              <select
-                id={zoneLabel}
-                value={zone}
-                onChange={(event) => setZone(event.target.value)}
-                className={select}
-              >
-                {zoneChoices(zone, locale).map(({ value, label }) => (
-                  <option key={value} value={value}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown
-                aria-hidden="true"
-                className="pointer-events-none absolute top-1/2 right-2 size-4 -translate-y-1/2 text-muted-foreground"
-              />
-            </span>
-          </div>
-          <IconAction
-            action="newEvent"
-            variant="default"
-            label={translate("crm.calendar.new_event")}
-            disabled={!accountId}
-            onClick={() => setCreating(true)}
-          />
-        </div>
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-          <div className="flex flex-wrap items-center gap-2">
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 [grid-template-areas:'title_nav'_'tabs_add'] md:flex md:flex-wrap md:gap-x-2">
+          <h1
+            aria-live="polite"
+            className="text-lg leading-tight font-semibold [grid-area:title] first-letter:uppercase md:order-2 md:ml-2 md:text-[22px]"
+          >
+            {title}
+          </h1>
+          <div className="flex items-center gap-2 [grid-area:nav] md:order-1">
             <IconAction
               action="previousPeriod"
               label={translate("crm.calendar.previous")}
@@ -369,17 +365,11 @@ export const CalendarModule = ({ initialDay }: { initialDay?: string }) => {
               label={translate("crm.calendar.next")}
               onClick={() => move(1)}
             />
-            <h1
-              aria-live="polite"
-              className="ml-2 text-[22px] leading-tight font-semibold first-letter:uppercase"
-            >
-              {title}
-            </h1>
           </div>
           <div
             role="group"
             aria-label={translate("crm.calendar.views")}
-            className="flex"
+            className="flex [grid-area:tabs] md:order-3 md:ml-auto"
           >
             {VIEWS.map((name) => (
               <button
@@ -393,6 +383,14 @@ export const CalendarModule = ({ initialDay }: { initialDay?: string }) => {
               </button>
             ))}
           </div>
+          <IconAction
+            action="newEvent"
+            variant="default"
+            label={translate("crm.calendar.new_event")}
+            disabled={!accountId}
+            onClick={() => setCreating(true)}
+            className="[grid-area:add] md:order-4 md:ml-3"
+          />
         </div>
         {loaded.state === "error" ? (
           <p role="alert" className="py-10 text-center text-[13px]">

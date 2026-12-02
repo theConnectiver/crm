@@ -48,23 +48,22 @@ const ZONES = [
 
 const place = (zone: string) => zone.split("/").pop()!.replace(/_/g, " ");
 
-/** "Paris · heure d’Europe centrale": the place, then the zone's name in the language. */
+/**
+ * "Paris (UTC+1)": the place and the offset now, short enough for a phone
+ * (the long zone name was cut off at 360 px). UTC stays "UTC".
+ */
 export const zoneLabel = (zone: string, locale: string): string => {
-  if (zone === "UTC") {
-    return new Intl.DateTimeFormat(locale, {
-      timeZone: "UTC",
-      timeZoneName: "long",
-    })
-      .formatToParts(0)
-      .find((part) => part.type === "timeZoneName")!.value;
-  }
-  const name = new Intl.DateTimeFormat(locale, {
+  if (zone === "UTC") return "UTC";
+  const offset = new Intl.DateTimeFormat(locale, {
     timeZone: zone,
-    timeZoneName: "longGeneric",
+    timeZoneName: "shortOffset",
   })
-    .formatToParts(0)
+    .formatToParts(Date.now())
     .find((part) => part.type === "timeZoneName")?.value;
-  return name ? `${place(zone)} · ${name}` : place(zone);
+  // English says "GMT+1", French "UTC+1": one word for both.
+  return offset
+    ? `${place(zone)} (${offset.replace(/^GMT/, "UTC")})`
+    : place(zone);
 };
 
 /** The short list, with the zone in use added when it is not in it. */

@@ -12,15 +12,19 @@ describe("time zone choices", () => {
     );
   });
 
-  it("names the zones in French", () => {
-    expect(zoneLabel("Europe/Paris", "fr")).toMatch(
-      /^Paris · heure .*Europe centrale/,
+  it("labels each zone with its place and its offset, short enough for a phone", () => {
+    expect(zoneLabel("Europe/Paris", "fr")).toMatch(/^Paris \(UTC\+[12]\)$/);
+    expect(zoneLabel("America/New_York", "fr")).toMatch(
+      /^New York \(UTC[-\u2212][45]\)$/,
     );
-    expect(zoneLabel("America/New_York", "fr")).toMatch(/^New York · heure/);
-    expect(zoneLabel("UTC", "fr")).toMatch(/universel/i);
+    expect(zoneLabel("Asia/Kolkata", "fr")).toBe("Kolkata (UTC+5:30)");
+    expect(zoneLabel("UTC", "fr")).toBe("UTC");
     const labels = zoneChoices("Europe/Paris", "fr").map((c) => c.label);
+    expect(labels.every((label) => label.length <= 32)).toBe(true);
     expect(
-      labels.some((label) => /Central European|Standard Time/.test(label)),
+      labels.some((label) =>
+        /Central European|Standard Time|heure/.test(label),
+      ),
     ).toBe(false);
   });
 
