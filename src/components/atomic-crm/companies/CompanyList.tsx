@@ -4,6 +4,7 @@ import {
   useListContext,
   useTranslate,
 } from "ra-core";
+import { ListErrorState } from "../misc/ErrorState";
 import { ExportButton } from "@/components/admin/export-button";
 import { ListPagination } from "@/components/admin/list-pagination";
 
@@ -38,10 +39,11 @@ const CompanyPagination = () => {
 
 const CompanyListLayout = () => {
   const translate = useTranslate();
-  const { data, isPending, filterValues, total } = useListContext();
+  const { data, isPending, error, filterValues, total } = useListContext();
   const hasFilters = filterValues && Object.keys(filterValues).length > 0;
 
   if (isPending) return null;
+  if (error) return <ListErrorState />;
   if (!data?.length && !hasFilters) return <CompanyEmpty />;
 
   return (

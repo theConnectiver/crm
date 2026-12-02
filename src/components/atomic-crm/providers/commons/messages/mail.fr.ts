@@ -1,9 +1,9 @@
-// Texts of the Courrier screen. Merged over the shared catalogue, so a key
+// Texts of the Messagerie screen. Merged over the shared catalogue, so a key
 // repeated here replaces the older wording.
 export default {
   crm: {
     mail: {
-      page_title: "Courrier",
+      page_title: "Messagerie",
       panes: {
         navigation: "Boîtes et dossiers",
         boxes: "Boîtes",
@@ -31,11 +31,11 @@ export default {
         messages_count: "%{smart_count} message |||| %{smart_count} messages",
         unread_count: "%{smart_count} non lu |||| %{smart_count} non lus",
         error:
-          "Le courrier est indisponible pour le moment. Réessayez dans un instant.",
+          "La messagerie est indisponible pour le moment. Réessayez dans un instant.",
         flagged: "Marqué d’une étoile",
         unread_only: "Non lus seulement",
         follow: "Ajouter une étoile à ce message",
-        search_scope: "Rechercher dans le courrier",
+        search_scope: "Rechercher dans la messagerie",
         select_all: "Tout sélectionner",
         attachment: "Pièce jointe",
         filtered_empty: "Aucun message ne correspond aux filtres.",

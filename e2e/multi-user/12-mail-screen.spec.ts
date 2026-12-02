@@ -13,7 +13,7 @@ import {
   sessionCookies,
 } from "./support.ts";
 
-// The Courrier screen (L22 mail), signed in as the super-admin: the mailbox
+// The Messagerie screen (L22 mail), signed in as the super-admin: the mailbox
 // opened is the one of the signed-in user, not the first account the server
 // lists (a@example.test sorts before root@example.test). At 1440, 390 and
 // 360 px: one h1, no sideways scroll, touch targets of 44 px on a phone, and
@@ -144,7 +144,7 @@ for (const viewport of viewports) {
     await page.goto("/#/mail");
 
     await expect(
-      page.getByRole("heading", { name: "Courrier", level: 1 }),
+      page.getByRole("heading", { name: "Messagerie", level: 1 }),
     ).toBeVisible();
     await expect(
       page.getByRole("combobox", { name: "Boîte aux lettres" }),
@@ -359,7 +359,7 @@ test("fits the width left by the sidebar at 768 px, in the list and with a messa
   await page.waitForLoadState("networkidle");
 
   // The sidebar is really there: this is the shell, not the screen alone.
-  await expect(page.getByRole("link", { name: "Courrier" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Messagerie" })).toBeVisible();
   const sideways = () =>
     page.evaluate(() => ({
       page: document.documentElement.scrollWidth - window.innerWidth,

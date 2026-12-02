@@ -80,7 +80,7 @@ for (const viewport of [
 
     await view.goto("/#/address-book");
     await expect(
-      view.getByRole("heading", { name: "Carnet d'adresses", level: 1 }),
+      view.getByRole("heading", { name: "Contacts", level: 1 }),
     ).toBeVisible();
     await expect(view.getByRole("heading", { level: 1 })).toHaveCount(1);
     const search = view.getByRole("searchbox", {

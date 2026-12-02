@@ -127,7 +127,7 @@ test("the owner field hands a company to another user", async () => {
   const name = unique("Propriété");
   await page.goto("/#/companies/create");
   await page.getByLabel("Nom de l'entreprise").fill(name);
-  await page.getByRole("combobox", { name: "Propriétaire" }).click();
+  await page.getByRole("combobox", { name: "Responsable" }).click();
   await page.getByRole("option", { name: account("a").email }).click();
   await page.getByRole("button", { name: "Créer une entreprise" }).click();
 

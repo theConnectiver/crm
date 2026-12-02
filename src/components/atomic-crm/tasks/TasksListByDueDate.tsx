@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { ErrorState } from "../misc/ErrorState";
 import { type Identifier, useGetList, useTimeout, useTranslate } from "ra-core";
 import { useIsMobile } from "@/hooks/use-mobile";
 
@@ -31,7 +32,12 @@ export const TasksListByDueDate = ({
   const isMobile = useIsMobile();
   const translate = useTranslate();
 
-  const { data: tasks, isPending } = useGetList(
+  const {
+    data: tasks,
+    isPending,
+    error,
+    refetch,
+  } = useGetList(
     "tasks",
     {
       pagination: { page: 1, perPage: 1000 },
@@ -97,6 +103,10 @@ export const TasksListByDueDate = ({
 
   if (isPending) {
     return null;
+  }
+
+  if (error) {
+    return <ErrorState error={error} onRetry={() => void refetch()} />;
   }
 
   if (!ongoingTasks.length && !recentlyDoneTasks.length) {
