@@ -61,10 +61,15 @@ describe("sanitizeUrl", () => {
     );
   });
 
+  it("keeps an encoded double slash as a same-origin path", () => {
+    expect(sanitizeUrl("/%2F%2Fevil")).toBe("/%2F%2Fevil");
+  });
+
   it.each([
     "https://evil.example/x",
     "//evil.example",
     "/\\evil.example",
+    "\\evil",
     "javascript:alert(1)",
     "contacts",
     "",
@@ -147,5 +152,47 @@ describe("handleNotificationClick", () => {
     const { clients } = makeClients([]);
     await handleNotificationClick(clients, origin, "//evil.example/x");
     expect(clients.openWindow).toHaveBeenCalledWith(`${origin}/`);
+  });
+
+  it("opens the target when the existing window has no navigate", async () => {
+    const win = {
+      url: `${origin}/contacts`,
+      focus: vi.fn().mockResolvedValue(undefined),
+    };
+    const clients = {
+      matchAll: vi.fn().mockResolvedValue([win]),
+      openWindow: vi.fn().mockResolvedValue(undefined),
+    };
+    await handleNotificationClick(clients, origin, "/tasks");
+    expect(clients.openWindow).toHaveBeenCalledWith(`${origin}/tasks`);
+  });
+
+  it("opens the target when navigate rejects on an uncontrolled window", async () => {
+    const win = {
+      url: `${origin}/contacts`,
+      focus: vi.fn().mockResolvedValue(undefined),
+      navigate: vi.fn().mockRejectedValue(new TypeError("uncontrolled")),
+    };
+    const clients = {
+      matchAll: vi.fn().mockResolvedValue([win]),
+      openWindow: vi.fn().mockResolvedValue(undefined),
+    };
+    await handleNotificationClick(clients, origin, "/tasks");
+    expect(clients.openWindow).toHaveBeenCalledWith(`${origin}/tasks`);
+  });
+
+  it("still navigates the existing window when focus rejects", async () => {
+    const win = {
+      url: `${origin}/contacts`,
+      focus: vi.fn().mockRejectedValue(new Error("no focus")),
+      navigate: vi.fn().mockResolvedValue(undefined),
+    };
+    const clients = {
+      matchAll: vi.fn().mockResolvedValue([win]),
+      openWindow: vi.fn().mockResolvedValue(undefined),
+    };
+    await handleNotificationClick(clients, origin, "/tasks");
+    expect(win.navigate).toHaveBeenCalledWith(`${origin}/tasks`);
+    expect(clients.openWindow).not.toHaveBeenCalled();
   });
 });

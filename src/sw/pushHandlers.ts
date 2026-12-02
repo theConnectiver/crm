@@ -128,9 +128,19 @@ export const handleNotificationClick = async (
   });
   const existing = windows.find((w) => new URL(w.url).origin === origin);
   if (existing) {
-    await existing.focus();
-    if (existing.navigate) await existing.navigate(target);
-    return;
+    try {
+      await existing.focus();
+    } catch {
+      // focus is best effort; navigation below still matters
+    }
+    try {
+      if (existing.navigate) {
+        await existing.navigate(target);
+        return;
+      }
+    } catch {
+      // uncontrolled window or no navigate support: open a fresh one below
+    }
   }
   await clients.openWindow(target);
 };
