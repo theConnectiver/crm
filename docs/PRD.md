@@ -367,3 +367,7 @@ Amendment 2026-12-02 (owner decision): no focus outline on large containers any 
 - No focus outline or ring on a column, pane, list, table, grid, card, whole dialog, sidebar or reading area. Focusable-by-script lists (`tabIndex` -1 or 0) keep keyboard navigation and draw nothing on the container; the active row carries the mark.
 - Keyboard focus (`:focus-visible`, never on a mouse click) stays on small controls only: field (its field box, one surface), button, link, checkbox, tab, active list row. One outline at a time, never a box inside a box.
 - Supersedes the container-carried `:focus-within` outline of UA 3 (`docs/MISSION.md`), E6 and O24 above. Tests are rewritten to the new rule, none removed.
+
+### 13.12 Amendment 2026-12-02: session length
+
+2026-12-02 (owner decision): "the CRM logs me out all the time". The default session lifetime in code is now 30 days idle (`SESSION_IDLE_MINUTES` 43200) and 90 days absolute (`SESSION_MAX_HOURS` 2160), in `server/src/config.ts` and `compose.yml`. Production already sets these two variables.

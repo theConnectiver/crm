@@ -74,12 +74,12 @@ describe("config: login", () => {
     SESSION_SECRET,
   };
 
-  it("defaults the idle timeout to 30 minutes", () => {
-    expect(loadConfig(base).sessionIdleMs).toBe(30 * 60_000);
+  it("defaults the idle timeout to 30 days", () => {
+    expect(loadConfig(base).sessionIdleMs).toBe(43200 * 60_000);
   });
 
-  it("defaults the absolute session lifetime to 12 hours", () => {
-    expect(loadConfig(base).sessionMaxMs).toBe(12 * 3_600_000);
+  it("defaults the absolute session lifetime to 90 days", () => {
+    expect(loadConfig(base).sessionMaxMs).toBe(2160 * 3_600_000);
   });
 });
 

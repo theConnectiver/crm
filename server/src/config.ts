@@ -106,9 +106,9 @@ const envSchema = z
       .default(25 * 1024 * 1024),
     MAIL_MAX_RECIPIENTS: z.coerce.number().int().min(1).default(100),
     ...backupEnvShape,
-    SESSION_IDLE_MINUTES: z.coerce.number().int().min(1).default(30),
+    SESSION_IDLE_MINUTES: z.coerce.number().int().min(1).default(43200),
     // Absolute session lifetime, whatever the activity.
-    SESSION_MAX_HOURS: z.coerce.number().int().min(1).default(12),
+    SESSION_MAX_HOURS: z.coerce.number().int().min(1).default(2160),
     // Number of trusted proxy hops in front of the server (0 = none). The
     // client address is then read that many entries from the right of
     // X-Forwarded-For. Never a boolean: "true" would trust a forged header.
