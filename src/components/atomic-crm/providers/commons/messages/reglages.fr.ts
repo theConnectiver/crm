@@ -11,6 +11,7 @@ export default {
         auto_reply: "Réponse automatique",
         rules: "Règles",
         appearance: "Apparence",
+        notifications: "Notifications",
         sessions: "Sessions",
       },
       mailbox: "Boîte",
@@ -106,6 +107,24 @@ export default {
         dark: "Sombre",
         system: "Système",
         note: "Ce navigateur retient votre choix et l'applique à tous les écrans.",
+      },
+      notifications: {
+        intro: "Choisissez ce que COSMO CRM vous signale.",
+        device: "Recevoir les notifications sur cet appareil",
+        mail: "Nouveaux courriels",
+        invitation: "Invitations à un événement",
+        reminder: "Rappel dix minutes avant un événement",
+        overdue: "Résumé quotidien des tâches en retard",
+        test: "Envoyer une notification de test",
+        test_sent: "Notification de test envoyée.",
+        test_failed:
+          "Aucune notification n'a pu être envoyée. Vérifiez que cet appareil est activé.",
+        unsupported: "Ce navigateur ne gère pas les notifications.",
+        ios_install:
+          "Ajoutez COSMO CRM à l'écran d'accueil, puis ouvrez l'application depuis son icône pour activer les notifications.",
+        denied:
+          "Les notifications sont bloquées pour COSMO CRM. Autorisez-les dans les réglages du navigateur ou du site, puis revenez ici.",
+        disabled: "Les notifications ne sont pas configurées sur ce serveur.",
       },
       sessions: {
         none: "Aucune session.",

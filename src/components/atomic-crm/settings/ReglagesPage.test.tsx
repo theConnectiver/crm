@@ -74,6 +74,17 @@ const memoryApi = (
     deleteFilter: async (_a, id) => {
       filters = filters.filter((f) => f.id !== id);
     },
+    pushPublicKey: async () => "",
+    subscribePush: async () => {},
+    unsubscribePush: async () => {},
+    pushPrefs: async () => ({
+      mail: true,
+      invitation: true,
+      reminder: true,
+      overdue: true,
+    }),
+    savePushPrefs: async (prefs) => prefs,
+    testPush: async () => ({ sent: 1, failed: 0 }),
     sessions: async () => sessions,
     closeSession: async (id) => {
       sessions = sessions.filter((s) => s.id !== id);

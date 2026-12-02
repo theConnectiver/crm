@@ -1,0 +1,247 @@
+import { CoreAdminContext, memoryStore } from "ra-core";
+import { afterEach, beforeEach, vi } from "vitest";
+import { render } from "vitest-browser-react";
+import { page } from "vitest/browser";
+
+import { i18nProvider } from "../providers/commons/i18nProvider";
+import { NotificationsPanel } from "./NotificationsPanel";
+import type { PushPrefs, SettingsApi } from "./settingsApi";
+
+const PUBLIC_KEY = "BAQ";
+const IPHONE =
+  "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Safari/604.1";
+
+type Boundary = {
+  userAgent?: string;
+  standalone?: boolean;
+  permission?: NotificationPermission;
+  answer?: NotificationPermission;
+  subscribed?: boolean;
+  support?: boolean;
+};
+
+/** Stands in for the browser's push surface; returns what the panel did to it. */
+const stubBrowser = ({
+  userAgent,
+  standalone = false,
+  permission = "default",
+  answer = "granted",
+  subscribed = false,
+  support = true,
+}: Boundary = {}) => {
+  const endpoint = "https://push.example.test/abc";
+  let current: unknown = subscribed
+    ? { endpoint, unsubscribe: async () => true }
+    : null;
+  const subscription = {
+    endpoint,
+    toJSON: () => ({ endpoint, keys: { p256dh: "p", auth: "a" } }),
+    unsubscribe: async () => {
+      current = null;
+      return true;
+    },
+  };
+  const pushManager = {
+    getSubscription: async () => current,
+    subscribe: vi.fn(async () => (current = subscription)),
+  };
+  const requestPermission = vi.fn(async () => answer);
+  if (userAgent)
+    vi.spyOn(navigator, "userAgent", "get").mockReturnValue(userAgent);
+  Object.defineProperty(navigator, "standalone", {
+    configurable: true,
+    value: standalone,
+  });
+  if (support) {
+    Object.defineProperty(navigator, "serviceWorker", {
+      configurable: true,
+      value: { ready: Promise.resolve({ pushManager }) },
+    });
+    vi.stubGlobal("PushManager", class {});
+    vi.stubGlobal(
+      "Notification",
+      Object.assign(function () {}, { permission, requestPermission }),
+    );
+  } else {
+    Object.defineProperty(navigator, "serviceWorker", {
+      configurable: true,
+      value: undefined,
+    });
+    // `"serviceWorker" in navigator` stays true on the stub: remove it for real.
+    Reflect.deleteProperty(navigator, "serviceWorker");
+    vi.stubGlobal("PushManager", undefined);
+    Reflect.deleteProperty(window, "PushManager");
+    Reflect.deleteProperty(window, "Notification");
+  }
+  return { pushManager, requestPermission };
+};
+
+const memoryApi = (over: Partial<SettingsApi> = {}) => {
+  let prefs: PushPrefs = {
+    mail: true,
+    invitation: true,
+    reminder: true,
+    overdue: true,
+  };
+  const api = {
+    pushPublicKey: vi.fn(async () => PUBLIC_KEY),
+    subscribePush: vi.fn(async () => {}),
+    unsubscribePush: vi.fn(async () => {}),
+    pushPrefs: vi.fn(async () => prefs),
+    savePushPrefs: vi.fn(async (next: PushPrefs) => (prefs = next)),
+    testPush: vi.fn(async () => ({ sent: 1, failed: 0 })),
+    ...over,
+  };
+  return api as typeof api & SettingsApi;
+};
+
+const renderPanel = (api: SettingsApi) =>
+  render(
+    <CoreAdminContext i18nProvider={i18nProvider} store={memoryStore()}>
+      <NotificationsPanel api={api} />
+    </CoreAdminContext>,
+  );
+
+describe("notifications panel", () => {
+  beforeEach(() => {
+    window.matchMedia = ((query: string) => ({
+      matches: false,
+      media: query,
+    })) as never;
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it("explains that this browser cannot do notifications", async () => {
+    stubBrowser({ support: false });
+    await renderPanel(memoryApi());
+
+    await expect
+      .element(page.getByText("Ce navigateur ne gère pas les notifications."))
+      .toBeVisible();
+    expect(page.getByRole("switch").elements()).toHaveLength(0);
+  });
+
+  it("asks an iPhone visitor to add COSMO CRM to the home screen", async () => {
+    stubBrowser({ userAgent: IPHONE, standalone: false });
+    await renderPanel(memoryApi());
+
+    await expect
+      .element(page.getByText(/Ajoutez COSMO CRM à l'écran d'accueil/))
+      .toBeVisible();
+    expect(page.getByRole("switch").elements()).toHaveLength(0);
+  });
+
+  it("tells how to re-enable notifications when they are blocked", async () => {
+    stubBrowser({ permission: "denied" });
+    await renderPanel(memoryApi());
+
+    await expect
+      .element(page.getByText(/Les notifications sont bloquées/))
+      .toBeVisible();
+    expect(page.getByRole("switch").elements()).toHaveLength(0);
+  });
+
+  it("shows the device switch off, without the test button, until it is turned on", async () => {
+    stubBrowser();
+    await renderPanel(memoryApi());
+
+    await expect
+      .element(page.getByRole("switch", { name: /cet appareil/ }))
+      .not.toBeChecked();
+    expect(
+      page
+        .getByRole("button", { name: "Envoyer une notification de test" })
+        .elements(),
+    ).toHaveLength(0);
+  });
+
+  it("does not ask for the permission until the person clicks", async () => {
+    const browser = stubBrowser();
+    const api = memoryApi();
+    await renderPanel(api);
+    await expect
+      .element(page.getByRole("switch", { name: /cet appareil/ }))
+      .toBeVisible();
+    expect(browser.requestPermission).not.toHaveBeenCalled();
+
+    await page.getByRole("switch", { name: /cet appareil/ }).click();
+
+    await expect
+      .element(page.getByRole("switch", { name: /cet appareil/ }))
+      .toBeChecked();
+    expect(browser.requestPermission).toHaveBeenCalledTimes(1);
+    expect(api.subscribePush).toHaveBeenCalledWith({
+      endpoint: "https://push.example.test/abc",
+      keys: { p256dh: "p", auth: "a" },
+    });
+  });
+
+  it("stays off when the person refuses the permission", async () => {
+    stubBrowser({ answer: "denied" });
+    const api = memoryApi();
+    await renderPanel(api);
+
+    await page.getByRole("switch", { name: /cet appareil/ }).click();
+
+    await expect
+      .element(page.getByRole("switch", { name: /cet appareil/ }))
+      .not.toBeChecked();
+    expect(api.subscribePush).not.toHaveBeenCalled();
+  });
+
+  it("shows the on state and turns this device off", async () => {
+    stubBrowser({ subscribed: true, permission: "granted" });
+    const api = memoryApi();
+    await renderPanel(api);
+
+    const device = page.getByRole("switch", { name: /cet appareil/ });
+    await expect.element(device).toBeChecked();
+    await device.click();
+
+    await expect.element(device).not.toBeChecked();
+    expect(api.unsubscribePush).toHaveBeenCalledWith(
+      "https://push.example.test/abc",
+    );
+  });
+
+  it("saves a trigger switch so it survives a reload", async () => {
+    stubBrowser();
+    const api = memoryApi();
+    const screen = await renderPanel(api);
+    const mail = page.getByRole("switch", { name: "Nouveaux courriels" });
+    await expect.element(mail).toBeChecked();
+
+    await mail.click();
+    await expect.element(mail).not.toBeChecked();
+    await screen.unmount();
+    await renderPanel(api);
+
+    await expect
+      .element(page.getByRole("switch", { name: "Nouveaux courriels" }))
+      .not.toBeChecked();
+    expect(api.savePushPrefs).toHaveBeenCalledWith({
+      mail: false,
+      invitation: true,
+      reminder: true,
+      overdue: true,
+    });
+  });
+
+  it("sends a test notification from the test button", async () => {
+    stubBrowser({ subscribed: true, permission: "granted" });
+    const api = memoryApi();
+    await renderPanel(api);
+
+    await page
+      .getByRole("button", { name: "Envoyer une notification de test" })
+      .click();
+
+    await expect
+      .element(page.getByText("Notification de test envoyée."))
+      .toBeVisible();
+    expect(api.testPush).toHaveBeenCalledTimes(1);
+  });
+});
