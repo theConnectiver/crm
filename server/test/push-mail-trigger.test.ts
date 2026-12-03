@@ -212,11 +212,11 @@ describe("push mail trigger", () => {
     const b = t.addUser("b");
     t.db.prepare("insert into push_prefs (user_id, mail) values (?, 0)").run(b);
     const scheduler = t.makeScheduler();
-    await scheduler.tick();
+    await scheduler.tick("mail");
     t.deliver("a", "n1", 30);
     t.deliver("b", "n2", 30);
     t.at(60);
-    await scheduler.tick();
+    await scheduler.tick("mail");
 
     expect(t.sent).toEqual([]);
     expect(t.jmapCallsFor("acc-a")).toBe(0);

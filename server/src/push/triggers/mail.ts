@@ -20,7 +20,7 @@ import { getEmails, queryEmails } from "../../mail/jmap/email.ts";
 import { listMailboxes } from "../../mail/jmap/mailbox.ts";
 import type { StalwartAdminClient } from "../../stalwart/admin/index.ts";
 import type { PushPayload, PushSender } from "../sender.ts";
-import type { Trigger } from "../scheduler.ts";
+import type { PushTrigger } from "./types.ts";
 
 export const MAIL_POLL_INTERVAL_MS = 60_000;
 const PAGE = 50;
@@ -132,7 +132,7 @@ function payloadFor(messages: Message[]): PushPayload {
   };
 }
 
-export function createMailTrigger(deps: MailTriggerDeps): Trigger {
+export function createMailTrigger(deps: MailTriggerDeps): PushTrigger {
   const { db, sender } = deps;
   const inboxIds = new Map<string, string>();
 

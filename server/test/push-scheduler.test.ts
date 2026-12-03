@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { createPushScheduler, type Trigger } from "../src/push/scheduler.ts";
+import { createPushScheduler } from "../src/push/scheduler.ts";
+import type { PushTrigger as Trigger } from "../src/push/triggers/types.ts";
 
 describe("push scheduler", () => {
   it("keeps running other triggers when one throws, and tries it again", async () => {
