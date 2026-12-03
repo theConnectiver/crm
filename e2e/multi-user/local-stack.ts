@@ -3,6 +3,7 @@ import { createServer } from "node:net";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { createRequire } from "node:module";
 import {
   DEFAULT_ADMIN_KEY,
   DEFAULT_PASSWORD,
@@ -50,6 +51,15 @@ const stalwartHost = `127.0.0.1:${FIXTURE_PORT}`;
 // The name the server is told to use for Stalwart. Set E2E_CRM_STALWART_HOST=localhost
 // to see the egress spec fail: the fixture then sees a Host that is not the expected one.
 const crmHost = process.env.E2E_CRM_STALWART_HOST ?? "127.0.0.1";
+// Web Push on for this stack only. A throwaway VAPID pair made at each run (never a
+// real key), and the web-push transport replaced by a stub (see the stub file for why).
+const serverRequire = createRequire(
+  join(process.cwd(), "server", "package.json"),
+);
+const vapid = serverRequire("web-push").generateVAPIDKeys() as {
+  publicKey: string;
+  privateKey: string;
+};
 const dataDir = mkdtempSync(join(tmpdir(), "crm-e2e-"));
 
 const server: ChildProcess = spawn("node", ["src/index.ts"], {
@@ -80,6 +90,10 @@ const server: ChildProcess = spawn("node", ["src/index.ts"], {
     STALWART_ADMIN_KEY: key,
     EGRESS_ALLOWED_HOSTS: crmHost,
     TRUST_PROXY: "1",
+    VAPID_PUBLIC_KEY: vapid.publicKey,
+    VAPID_PRIVATE_KEY: vapid.privateKey,
+    VAPID_SUBJECT: "mailto:root@example.test",
+    NODE_OPTIONS: `--require=${join(import.meta.dirname, "fixture", "push-transport-stub.cjs")}`,
   },
 });
 
