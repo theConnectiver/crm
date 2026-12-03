@@ -17,7 +17,8 @@ services:
       # Stalwart internal access (ADR-010). Both optional for now; passed through only when set.
       STALWART_INTERNAL_URL:
       STALWART_ADMIN_KEY:
-      # Web Push (optional): the feature is off unless all three are set.
+      # Web Push (optional): unset keys are generated into /data/vapid-keys.json;
+      # set both or neither. The subject defaults to the super admin email.
       VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
       VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
       VAPID_SUBJECT: ${VAPID_SUBJECT:-}

@@ -304,13 +304,14 @@ describe("backup and restore", () => {
   });
 
   it("reads backup settings from the environment with documented defaults", () => {
+    const dataDir = tempDir();
     const env = {
-      DATABASE_PATH: "/data/crm.db",
+      DATABASE_PATH: join(dataDir, "crm.db"),
       SESSION_SECRET,
     };
     expect(loadConfig(env).backup).toEqual({
       intervalMs: 86_400_000,
-      dir: "/data/backups",
+      dir: join(dataDir, "backups"),
       keep: 7,
     });
     expect(

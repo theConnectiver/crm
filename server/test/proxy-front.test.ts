@@ -45,7 +45,7 @@ const get = (
 describe("TRUST_PROXY", () => {
   const hops = (env: Record<string, string>) =>
     loadConfig({
-      DATABASE_PATH: "/tmp/x.db",
+      DATABASE_PATH: join(tempDir(), "crm.db"),
       SESSION_SECRET: "s3cret-session-value-0123456789abcdef",
       STALWART_URL: "https://mail.test",
       ...env,
