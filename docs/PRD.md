@@ -389,7 +389,7 @@ COSMO CRM is an installed PWA with no server-to-device channel: a new mail, an i
 - N5 Each trigger can be turned off per user; the device switch is per device; a disabled trigger sends nothing.
 - N6 A 404 or 410 from a push service deletes the subscription at once; 5 consecutive other failures delete it too.
 - N7 No endpoint outside the allowed push hosts is stored or called (tests with `https://evil.example`, `http://`, an IP literal, `https://x.push.apple.com.evil.com`).
-- N8 The VAPID private key is in no repo file, log, API response, image layer or client bundle.
+- N8 The VAPID private key never leaves the server host (env variable or `0600` file, see 14.8); it is in no repo file, log, API response, image layer, `config.js` or client bundle.
 
 ### 14.3 Scope
 
@@ -410,3 +410,20 @@ R-P1 iOS needs the installed app and a gesture; a denied permission can only be 
 ### 14.7 Definition of done
 
 All parcel acceptance tests green; `[SEC]` reviews signed on PUSH-2 and PUSH-3; ADR merged; `docs/OPERATIONS.md` env table updated; recette on an installed iPhone, Android and desktop signed by the owner; `git grep` and image layers free of the private key.
+
+
+### 14.8 Amendment 2026-12-03: server-generated VAPID keys
+
+Facts: generating the VAPID pair by hand requires an operator to handle the private key; the operator path (OP-PUSH1) is blocked, because no shell access keeps the key out of chat and logs.
+
+Decision: like `SESSION_SECRET` (`docs/OPERATIONS.md`, "Session secret"), the VAPID variables become optional.
+
+- When `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` are both unset, the server reads or creates `vapid-keys.json` in the folder of `DATABASE_PATH` (mode `0600`, written via a temporary file then renamed into place). The private key is never logged; the log states only the path and that the public key is ready.
+- When both env variables are set, they take priority and the file is ignored.
+- When only one of the two env variables is set, startup fails with a clear error.
+- `VAPID_SUBJECT` defaults to `mailto:` + `SUPER_ADMIN_EMAIL`.
+- Web Push is therefore on by default.
+
+Risks: the private key sits in the database volume, so it is in the same backups as the session secret; keep backups private. Rotating the key means deleting the file, which invalidates every existing subscription: browsers must re-subscribe, and the server prunes on 404, 410 or 403.
+
+Objective N8 is reworded: the private key never leaves the server host (env variable or `0600` file), and is never in the repo, chat, logs, API responses or `config.js`.
