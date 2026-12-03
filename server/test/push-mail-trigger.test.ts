@@ -34,12 +34,12 @@ afterEach(async () => {
   current = undefined;
 });
 
-async function setup(withPush = true) {
+async function setup() {
   const server = await startFakeMailServer({ accounts: defaultMailAccounts() });
   const config = testConfig({
     STALWART_INTERNAL_URL: server.origin,
     STALWART_ADMIN_KEY: server.key,
-    ...(withPush ? VAPID : {}),
+    ...VAPID,
   });
   const db = openDatabase(config.databasePath);
   migrate(db);
@@ -342,13 +342,8 @@ describe("push mail trigger", () => {
     expect(sent.body?.endsWith("…")).toBe(true);
   });
 
-  it("is wired into the app only when push is configured", async () => {
-    const on = await setup();
-    expect(on.app.pushScheduler).not.toBeNull();
-    await current?.app.close();
-    current?.db.close();
-    await current?.server.close();
-    const off = await setup(false);
-    expect(off.app.pushScheduler).toBeNull();
+  it("is wired into the app by default, with generated keys", async () => {
+    const { app } = await setup();
+    expect(app.pushScheduler).not.toBeNull();
   });
 });

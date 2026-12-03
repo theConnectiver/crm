@@ -94,7 +94,7 @@ describe("session secret: file fallback", () => {
   it("masks the file secret in the log-masking list", () => {
     const dir = tempDir();
     const config = loadConfig(base(dir));
-    expect(config.secretValues).toEqual([config.sessionSecret]);
+    expect(config.secretValues).toContain(config.sessionSecret);
   });
 
   it("creates the secret in the database folder when it is a sub-folder", () => {

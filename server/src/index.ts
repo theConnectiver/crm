@@ -17,19 +17,11 @@ async function main(): Promise<void> {
     );
   }
 
-  if (!config.push) {
-    // Names only, never values: say which VAPID variables are missing.
-    const vapidKeys = [
-      "VAPID_PUBLIC_KEY",
-      "VAPID_PRIVATE_KEY",
-      "VAPID_SUBJECT",
-    ] as const;
-    const missing = vapidKeys.filter((key) => !process.env[key]);
-    app.log.info(
-      missing.length === vapidKeys.length
-        ? "Web Push is off: VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY and VAPID_SUBJECT are not all set"
-        : `Web Push is off: missing ${missing.join(", ")}`,
-    );
+  if (config.pushKeysSource === "generated") {
+    // Path only: the keys themselves are never logged.
+    app.log.info({ path: config.pushKeysPath }, "Web Push keys generated");
+  } else if (config.pushKeysSource === "file") {
+    app.log.info({ path: config.pushKeysPath }, "Web Push keys read from file");
   }
 
   app.pushScheduler?.start();

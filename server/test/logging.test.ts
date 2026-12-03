@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { buildApp } from "../src/app.ts";
+import { migrate } from "../src/db/migrate.ts";
 import { openDatabase, type Db } from "../src/db/open.ts";
 import { testConfig } from "./helpers.ts";
 
@@ -13,6 +14,7 @@ describe("structured logs", () => {
       STALWART_SERVICE_TOKEN: TOKEN,
     });
     db = openDatabase(config.databasePath);
+    migrate(db);
     const lines: string[] = [];
     const app = await buildApp({ config, db, logSink: (l) => lines.push(l) });
 
@@ -43,6 +45,7 @@ describe("structured logs", () => {
   it("emits one JSON object per line", async () => {
     const config = testConfig();
     db = openDatabase(config.databasePath);
+    migrate(db);
     const lines: string[] = [];
     const app = await buildApp({ config, db, logSink: (l) => lines.push(l) });
     app.log.info("hello");

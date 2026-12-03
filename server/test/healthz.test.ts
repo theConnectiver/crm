@@ -24,6 +24,7 @@ describe("GET /healthz", () => {
   it("registers swagger so the OpenAPI document lists /healthz", async () => {
     const config = testConfig();
     db = openDatabase(config.databasePath);
+    migrate(db);
     const app = await buildApp({ config, db, logSink: () => {} });
     await app.ready();
 

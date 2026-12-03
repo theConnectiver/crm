@@ -63,10 +63,10 @@ afterEach(async () => {
   current = undefined;
 });
 
-async function setup(opts: { enabled?: boolean; transport?: Transport } = {}) {
-  const { enabled = true, transport } = opts;
+async function setup(opts: { transport?: Transport } = {}) {
+  const { transport } = opts;
   const { app, db, config } = await makeBareApp(
-    enabled ? vapid : {},
+    vapid,
     { requestsPerMinute: 10_000, authFailuresPerMinute: 10_000 },
     { pushTransport: transport },
   );
@@ -208,24 +208,6 @@ describe("push sender", () => {
         body: "x".repeat(1100),
       }),
     ).rejects.toThrow(/1024/);
-    expect(calls).toHaveLength(0);
-  });
-
-  it("is a no-op returning sent 0 when push is disabled", async () => {
-    const { calls, transport } = sample(() => "ok" as const);
-    const { db, user, addSub } = await setup({ enabled: false });
-    const u = user("a");
-    addSub(u.id, "https://web.push.apple.com/a");
-    const sender = createPushSender({
-      db,
-      config: testConfig({}),
-      now: Date.now,
-      transport,
-    });
-
-    const result = await sender.sendToUser(u.id, payload);
-
-    expect(result).toEqual({ sent: 0, failed: 0 });
     expect(calls).toHaveLength(0);
   });
 
@@ -390,19 +372,5 @@ describe("POST /api/push/test", () => {
     for (let i = 0; i < 6; i++) codes.push((await call()).statusCode);
 
     expect(codes).toEqual([200, 200, 200, 200, 200, 429]);
-  });
-
-  it("answers 404 when push is disabled", async () => {
-    const { app, user } = await setup({ enabled: false });
-    const a = user("a");
-
-    const res = await app.inject({
-      method: "POST",
-      url: "/api/push/test",
-      headers: a.headers,
-      payload: {},
-    });
-
-    expect(res.statusCode).toBe(404);
   });
 });

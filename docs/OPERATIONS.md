@@ -96,6 +96,27 @@ Traefik labels: Traefik runs on the host network and routes by file.
 The file lives on the same volume as the database, so it is backed up with it. Keep
 that backup private: anyone with the secret can forge a session.
 
+## Web Push keys
+
+`VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` are optional. When both are unset or empty, the
+server uses the file `vapid-keys.json` in the folder of `DATABASE_PATH` (for example
+`/data/vapid-keys.json`):
+
+- If the file is absent, the server creates it on first start with a fresh P-256 key pair
+  (base64url `publicKey` and `privateKey`), mode `0600`, written to a temporary file then
+  renamed into place. The values are never logged; the log only states the path.
+- If the file exists, it is reused on every restart, so push subscriptions survive a restart.
+- If the file exists but is not valid JSON, lacks a key, or its private key does not derive
+  its public key, the server refuses to start and names the file. Fix it, or delete it to
+  generate a new pair.
+- If both variables are set, they take priority and the file is ignored. If only one is set,
+  the server refuses to start and names the missing one.
+- Rotation: delete the file and restart. The new public key invalidates every existing push
+  subscription; users must enable notifications again.
+
+The file lives on the same volume as the database, so it is backed up with it. Keep that
+backup private: anyone with the private key can send pushes as this server.
+
 ## Environment variables
 
 Names are read by `server/src/config.ts`. Secrets are set only in Dokploy.
@@ -106,9 +127,9 @@ Names are read by `server/src/config.ts`. Secrets are set only in Dokploy.
 | `STALWART_SERVICE_TOKEN` | no | yes | JMAP service token |
 | `STALWART_INTERNAL_URL` | no (required once the Stalwart client ships) | no | Internal base URL of Stalwart on the external network, for example `http://172.30.251.10:8080`. Never the public URL |
 | `STALWART_ADMIN_KEY` | no (required once the Stalwart client ships) | yes | Administration API key of Stalwart, restricted to `172.30.251.0/24`. Held in Dokploy only (see below) |
-| `VAPID_PUBLIC_KEY` | no | no | Web Push public key (base64url, 65 bytes). Web Push is off unless all three VAPID variables are set |
-| `VAPID_PRIVATE_KEY` | no | yes | Web Push private key (base64url, 32 bytes). Held in Dokploy only; never in the repo, logs or `config.js` |
-| `VAPID_SUBJECT` | no | no | Contact for push services, `mailto:` or `https:` URL |
+| `VAPID_PUBLIC_KEY` | no | no | Web Push public key (base64url, 65 bytes). Set both keys or neither: unset, a pair is read or created in `vapid-keys.json` next to the database (see Web Push keys) |
+| `VAPID_PRIVATE_KEY` | no | yes | Web Push private key (base64url, 32 bytes). Set together with the public key. Held in Dokploy only; never in the repo, logs or `config.js` |
+| `VAPID_SUBJECT` | no | no | Contact for push services, `mailto:` or `https:` URL. Default: `mailto:` plus `SUPER_ADMIN_EMAIL` |
 | `SUPER_ADMIN_EMAIL` | no | no | Email of the super admin, `admin@cosmohpi.com` by default. Set in the `users` table at the first successful login of any user (any other holder of the role loses it) |
 | `SUPER_ADMIN_ACCOUNT_ID` | no | no | Stalwart account id stored for the super admin when its row is created (`g` by default) |
 | `STALWART_LOGIN_CLIENT_ID`, `STALWART_LOGIN_REDIRECT_URI` | no | no | OAuth client registered at Stalwart for the login check (`crm-login`, `http://127.0.0.1:9/crm-login`). The redirect is never followed |

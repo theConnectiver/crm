@@ -1,7 +1,8 @@
 import { spawnSync } from "node:child_process";
 import { describe, expect, it } from "vitest";
 import { ConfigError, loadConfig } from "../src/config.ts";
-import { SESSION_SECRET } from "./helpers.ts";
+import { join } from "node:path";
+import { SESSION_SECRET, tempDir } from "./helpers.ts";
 
 describe("config", () => {
   it("throws a ConfigError naming each missing required variable", () => {
@@ -11,14 +12,17 @@ describe("config", () => {
 
   it("rejects a short session secret without echoing its value", () => {
     const attempt = () =>
-      loadConfig({ DATABASE_PATH: "/tmp/x.db", SESSION_SECRET: "tooshort" });
+      loadConfig({
+        DATABASE_PATH: join(tempDir(), "crm.db"),
+        SESSION_SECRET: "tooshort",
+      });
     expect(attempt).toThrow(/SESSION_SECRET/);
     expect(attempt).not.toThrow(/tooshort/);
   });
 
   it("defaults the egress allowlist to the Stalwart host only", () => {
     const config = loadConfig({
-      DATABASE_PATH: "/tmp/x.db",
+      DATABASE_PATH: join(tempDir(), "crm.db"),
       SESSION_SECRET,
     });
     expect(config.egressAllowedHosts).toEqual(["mail.cosmohpi.com"]);
@@ -26,7 +30,7 @@ describe("config", () => {
 
   it("defaults STALWART_URL to the Stalwart host and requires https outside tests", () => {
     const env = {
-      DATABASE_PATH: "/tmp/x.db",
+      DATABASE_PATH: join(tempDir(), "crm.db"),
       SESSION_SECRET,
     };
     expect(loadConfig(env).stalwartUrl).toBe("https://mail.cosmohpi.com");
@@ -41,7 +45,7 @@ describe("config", () => {
   it("rejects an allowlist entry that carries a scheme", () => {
     expect(() =>
       loadConfig({
-        DATABASE_PATH: "/tmp/x.db",
+        DATABASE_PATH: join(tempDir(), "crm.db"),
         SESSION_SECRET,
         EGRESS_ALLOWED_HOSTS: "https://mail.cosmohpi.com",
       }),
@@ -50,11 +54,15 @@ describe("config", () => {
 
   it("collects configured secret values for log masking", () => {
     const config = loadConfig({
-      DATABASE_PATH: "/tmp/x.db",
+      DATABASE_PATH: join(tempDir(), "crm.db"),
       SESSION_SECRET,
       STALWART_SERVICE_TOKEN: "tok-123",
     });
-    expect(config.secretValues).toEqual([SESSION_SECRET, "tok-123"]);
+    expect(config.secretValues).toEqual([
+      SESSION_SECRET,
+      "tok-123",
+      config.push.privateKey,
+    ]);
   });
 
   it("makes the server process exit non-zero when a required variable is missing", () => {
@@ -70,7 +78,9 @@ describe("config", () => {
 
 describe("config: login", () => {
   const base = {
-    DATABASE_PATH: "/tmp/x.db",
+    get DATABASE_PATH() {
+      return join(tempDir(), "crm.db");
+    },
     SESSION_SECRET,
   };
 
@@ -85,7 +95,9 @@ describe("config: login", () => {
 
 describe("config: Stalwart administration client", () => {
   const base = {
-    DATABASE_PATH: "/tmp/x.db",
+    get DATABASE_PATH() {
+      return join(tempDir(), "crm.db");
+    },
     SESSION_SECRET: "s3cret-session-value-0123456789abcdef",
     NODE_ENV: "test",
   };

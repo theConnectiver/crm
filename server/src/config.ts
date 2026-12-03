@@ -6,6 +6,11 @@ import {
   type SessionSecretSource,
 } from "./session-secret.ts";
 import {
+  VapidKeysError,
+  resolveVapidKeys,
+  type VapidKeysSource,
+} from "./push/vapidKeys.ts";
+import {
   backupEnvShape,
   toBackupSettings,
   type BackupSettings,
@@ -127,7 +132,8 @@ const envSchema = z
       .min(1)
       .default(25 * 1024 * 1024),
     MAIL_MAX_RECIPIENTS: z.coerce.number().int().min(1).default(100),
-    // Web Push (PUSH-1). All three set enables it; any unset leaves it off.
+    // Web Push. Both keys unset: a generated pair is kept next to the database.
+    // The subject defaults to mailto: plus the super admin email.
     VAPID_PUBLIC_KEY: base64urlBytes(
       65,
       "must be an uncompressed P-256 point (65 bytes starting with 0x04)",
@@ -232,8 +238,11 @@ export type Config = {
   backup: BackupSettings;
   attachments: { dir: string; maxBytes: number };
   mail: { attachmentMaxBytes: number; maxRecipients: number };
-  /** Web Push; null when any VAPID variable is unset (feature off). */
-  push: { publicKey: string; privateKey: string; subject: string } | null;
+  /** Web Push: keys from the environment or the generated key file. */
+  push: { publicKey: string; privateKey: string; subject: string };
+  pushKeysSource: VapidKeysSource;
+  /** Path of the generated key file; unset when both keys are given. */
+  pushKeysPath: string | undefined;
   /** Trusted reverse-proxy hops; 0 ignores X-Forwarded-For. */
   trustProxy: number;
   /** Every secret value currently configured, for log masking. */
@@ -260,13 +269,20 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
       throw new ConfigError(error.message);
     throw error;
   }
+  let vapid;
+  try {
+    vapid = resolveVapidKeys(e, e.DATABASE_PATH);
+  } catch (error) {
+    if (error instanceof VapidKeysError) throw new ConfigError(error.message);
+    throw error;
+  }
   const secretByKey: Record<
     (typeof SECRET_ENV_KEYS)[number],
     string | undefined
   > = {
     SESSION_SECRET: secret.value,
     STALWART_SERVICE_TOKEN: e.STALWART_SERVICE_TOKEN,
-    VAPID_PRIVATE_KEY: e.VAPID_PRIVATE_KEY,
+    VAPID_PRIVATE_KEY: vapid.privateKey,
   };
   const adminKey =
     e.STALWART_INTERNAL_URL && e.STALWART_ADMIN_KEY
@@ -307,14 +323,13 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
       attachmentMaxBytes: e.MAIL_ATTACHMENT_MAX_BYTES,
       maxRecipients: e.MAIL_MAX_RECIPIENTS,
     },
-    push:
-      e.VAPID_PUBLIC_KEY && e.VAPID_PRIVATE_KEY && e.VAPID_SUBJECT
-        ? {
-            publicKey: e.VAPID_PUBLIC_KEY,
-            privateKey: e.VAPID_PRIVATE_KEY,
-            subject: e.VAPID_SUBJECT,
-          }
-        : null,
+    push: {
+      publicKey: vapid.publicKey,
+      privateKey: vapid.privateKey,
+      subject: e.VAPID_SUBJECT ?? `mailto:${e.SUPER_ADMIN_EMAIL}`,
+    },
+    pushKeysSource: vapid.source,
+    pushKeysPath: vapid.path,
     sessionIdleMs: e.SESSION_IDLE_MINUTES * 60_000,
     sessionMaxMs: e.SESSION_MAX_HOURS * 3_600_000,
     trustProxy: Number(e.TRUST_PROXY ?? (e.NODE_ENV === "production" ? 1 : 0)),

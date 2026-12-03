@@ -19,8 +19,8 @@ afterEach(async () => {
   current = undefined;
 });
 
-async function setup(enabled = true) {
-  const { app, db } = await makeBareApp(enabled ? vapid : {}, {
+async function setup() {
+  const { app, db } = await makeBareApp(vapid, {
     requestsPerMinute: 10_000,
     authFailuresPerMinute: 10_000,
   });
@@ -192,22 +192,12 @@ describe("push subscriptions", () => {
   });
 });
 
-describe("push public key and disabled push", () => {
+describe("push public key", () => {
   it("serves the public key when push is enabled", async () => {
     const { a, send } = await setup();
     const res = await send(a, "GET", "/api/push/public-key");
     expect(res.json()).toEqual({ publicKey: vapid.VAPID_PUBLIC_KEY });
     expect(res.body).not.toContain(vapid.VAPID_PRIVATE_KEY);
-  });
-
-  it("answers 404 on the key and subscription routes when push is disabled", async () => {
-    const { a, send } = await setup(false);
-    const codes = [
-      (await send(a, "GET", "/api/push/public-key")).statusCode,
-      (await send(a, "GET", "/api/push/subscriptions")).statusCode,
-      (await send(a, "POST", "/api/push/subscriptions", sub(1))).statusCode,
-    ];
-    expect(codes).toEqual([404, 404, 404]);
   });
 });
 
@@ -227,11 +217,9 @@ describe("push prefs", () => {
     expect((await send(b, "GET", "/api/push/prefs")).json()).toEqual(all);
   });
 
-  it("keeps working when push is disabled and rejects a partial body", async () => {
-    const { a, send } = await setup(false);
-    const get = await send(a, "GET", "/api/push/prefs");
+  it("rejects a partial prefs body", async () => {
+    const { a, send } = await setup();
     const bad = await send(a, "PUT", "/api/push/prefs", { mail: false });
-    expect(get.statusCode).toBe(200);
     expect(bad.statusCode).toBe(400);
   });
 });
