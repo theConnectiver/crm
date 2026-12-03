@@ -45,6 +45,8 @@ export type EmailQuery = {
   ascending?: boolean;
   /** Full-text filter. */
   text?: string;
+  /** Only emails received at or after this ISO date-time (RFC 8621 `after`). */
+  after?: string;
   position?: number;
   limit?: number;
 };
@@ -63,6 +65,7 @@ export async function queryEmails(
   const filter: JsonObject = {};
   if (query.mailboxId !== undefined) filter.inMailbox = query.mailboxId;
   if (query.text !== undefined && query.text !== "") filter.text = query.text;
+  if (query.after !== undefined) filter.after = query.after;
   const answer = await admin.mail("Email/query", {
     accountId,
     filter,

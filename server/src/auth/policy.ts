@@ -52,6 +52,13 @@ export const POLICIES = {
     role: "super-admin",
     noRoute: true,
   },
+  /** The Web Push scheduler (push/): reads mail as the user it polls; no request, no HTTP route. */
+  "push-poller": {
+    session: false,
+    token: false,
+    role: "user",
+    noRoute: true,
+  },
 } as const satisfies Record<string, Policy>;
 
 export type PolicyName = keyof typeof POLICIES;

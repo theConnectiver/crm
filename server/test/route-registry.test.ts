@@ -151,6 +151,7 @@ describe("route registry (deny by default)", () => {
       "ics-feed-token",
       "operator",
       "own-account",
+      "push-poller",
       "session",
       "session-or-token",
       "super-admin",

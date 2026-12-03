@@ -50,6 +50,8 @@ import { createPushSender, type Transport } from "./push/sender.ts";
 import { staticRoutes } from "./static.ts";
 import { viewsRoutes } from "./records/views-routes.ts";
 import { initStalwartAdmin } from "./stalwart/admin/index.ts";
+import type { PushScheduler } from "./push/scheduler.ts";
+import { buildPushScheduler } from "./push/wiring.ts";
 import { createStalwartClient } from "./stalwart/client.ts";
 import { registerContactWriteGate, syncRoutes } from "./stalwart/routes.ts";
 import {
@@ -273,6 +275,17 @@ export async function buildApp({
     transport: pushTransport,
   });
   await app.register(pushRoutes, { db, config, now, sender: pushSender });
+  // Built whenever push is configured; the server entry starts it (tests drive it by hand).
+  const pushScheduler = config.push
+    ? buildPushScheduler({
+        db,
+        sender: pushSender,
+        now,
+        log: { warn: (m) => app.log.warn(m) },
+      })
+    : null;
+  app.decorate("pushScheduler", pushScheduler);
+  app.addHook("onClose", async () => pushScheduler?.stop());
   await app.register(systemAdminRoutes, { db, actorOf });
   await app.register(calendarRoutes, { db });
   await app.register(icsFeedRoutes, { db });
@@ -289,6 +302,8 @@ declare module "fastify" {
     egressFetch: typeof fetch;
     /** The contact mirror; null when STALWART_SERVICE_TOKEN is not set. */
     mirror: Mirror | null;
+    /** The Web Push scheduler; null when push is not configured. */
+    pushScheduler: PushScheduler | null;
     /** Every registered route, for the OpenAPI contract test. */
     routeTable: RouteRecord[];
     /** Present only when STATIC_DIR is set: sends the front's index.html. */

@@ -237,6 +237,22 @@ describe("no export gives access to the administration key (import test)", () =>
     ).toEqual(["stalwart/book-cli.ts"]);
   });
 
+  it("only files under push/ use authorizePushPoller", () => {
+    expect(
+      filesMatching(/\bauthorizePushPoller\b/).filter(
+        (f) => f !== "auth/guard.ts" && !f.startsWith("push/"),
+      ),
+    ).toEqual([]);
+  });
+
+  it("only files under push/ use pushPollerAdmin or import push/poller", () => {
+    expect(
+      filesMatching(/\bpushPollerAdmin\b|\bpush\/poller\b/).filter(
+        (f) => !f.startsWith("push/"),
+      ),
+    ).toEqual([]);
+  });
+
   it("only the guard produces an Actor", () => {
     expect(filesMatching(/\bissueActor\b/)).toEqual([
       "auth/actor.ts",

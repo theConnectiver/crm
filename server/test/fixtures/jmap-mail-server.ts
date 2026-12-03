@@ -204,6 +204,8 @@ export async function startFakeMailServer(
   let nextFolder = 1;
   let nextId = 1;
   const faults: number[] = [];
+  /** Accounts whose JMAP calls answer 500 (one broken mailbox among healthy ones). */
+  const brokenAccounts = new Set<string>();
   const submissions: Submission[] = [];
   /** Submission failure types to answer, one per call (for example `forbiddenFrom`). */
   const submissionFailures: string[] = [];
@@ -278,6 +280,11 @@ export async function startFakeMailServer(
       let found = account.emails.filter(
         (e) => !filter.inMailbox || e.mailboxIds[filter.inMailbox as string],
       );
+      if (typeof filter.after === "string") {
+        // RFC 8621: on or after this instant.
+        const since = Date.parse(filter.after);
+        found = found.filter((e) => Date.parse(String(e.receivedAt)) >= since);
+      }
       if (typeof filter.text === "string") {
         const needle = filter.text.toLowerCase();
         found = found.filter((e) =>
@@ -863,6 +870,9 @@ export async function startFakeMailServer(
         const [method, args, id] = (
           body.methodCalls as [string, Json, string][]
         )[0]!;
+        if (brokenAccounts.has(String(args.accountId))) {
+          return send(500, { error: "injected" });
+        }
         const [name, answer] = call(method, args);
         return send(200, {
           sessionState: "st1",
@@ -925,6 +935,13 @@ export async function startFakeMailServer(
     /** After the first submission, answer these methods with a method error. */
     failAfterSubmission(...methods: string[]) {
       for (const method of methods) failAfterSubmission.add(method);
+    },
+    /** Make every JMAP call for these accounts answer 500, until `healAccount`. */
+    breakAccount(id: string) {
+      brokenAccounts.add(id);
+    },
+    healAccount(id: string) {
+      brokenAccounts.delete(id);
     },
     fail(...statuses: number[]) {
       faults.push(...statuses);
