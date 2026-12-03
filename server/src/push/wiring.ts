@@ -2,7 +2,13 @@ import type { Db } from "../db/open.ts";
 import { createPushScheduler, type PushScheduler } from "./scheduler.ts";
 import { pushPollerAdmin } from "./poller.ts";
 import type { PushSender } from "./sender.ts";
+import { createCalendarReader } from "./calendarReader.ts";
+import {
+  createInvitationTrigger,
+  createReminderTrigger,
+} from "./triggers/calendar.ts";
 import { createMailTrigger } from "./triggers/mail.ts";
+import { createOverdueTrigger } from "./triggers/tasks.ts";
 
 export type PushSchedulerDeps = {
   db: Db;
@@ -17,9 +23,15 @@ export type PushSchedulerDeps = {
  */
 export function buildPushScheduler(deps: PushSchedulerDeps): PushScheduler {
   const { db, sender, now, log } = deps;
+  const calendar = createCalendarReader();
   return createPushScheduler({
     now,
     log,
-    triggers: [createMailTrigger({ db, sender, admin: pushPollerAdmin, log })],
+    triggers: [
+      createMailTrigger({ db, sender, admin: pushPollerAdmin, log }),
+      createInvitationTrigger({ db, sender, calendar, log }),
+      createReminderTrigger({ db, sender, calendar, log }),
+      createOverdueTrigger({ db, sender, log }),
+    ],
   });
 }

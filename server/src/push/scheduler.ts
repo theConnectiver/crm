@@ -4,18 +4,14 @@
 // tried again on the next tick; it never stops the other triggers. A trigger
 // whose previous run is still going is skipped, so runs never overlap.
 
-export type Trigger = {
-  name: string;
-  intervalMs: number;
-  run(now: Date): Promise<void>;
-};
+import type { PushTrigger } from "./triggers/types.ts";
 
 export type SchedulerLog = {
   warn: (msg: string) => void;
 };
 
 export type SchedulerOptions = {
-  triggers: readonly Trigger[];
+  triggers: readonly PushTrigger[];
   /** Clock in ms, replaceable in tests. */
   now?: () => number;
   /** Calls `fn` every `ms` until the returned function is called. Replaceable in tests. */
@@ -45,7 +41,7 @@ export function createPushScheduler(options: SchedulerOptions): PushScheduler {
   const running = new Map<string, Promise<void>>();
   let stops: (() => void)[] = [];
 
-  function runTrigger(trigger: Trigger): Promise<void> {
+  function runTrigger(trigger: PushTrigger): Promise<void> {
     const active = running.get(trigger.name);
     if (active) return active;
     const run = (async () => {
