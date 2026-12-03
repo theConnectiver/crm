@@ -146,7 +146,9 @@ describe("buildPushScheduler", () => {
     db.prepare(
       "insert into tasks (contact_id, text, due_date, owner_id) values (1, 't', '2026-11-01T00:00:00Z', 1)",
     ).run();
-    server.refuse("POST", 500); // JMAP calls fail: mail and calendar triggers throw or log
+    // Every JMAP request fails: the calendar reader behind the invitation and
+    // reminder triggers throws, and each trigger logs it for the user.
+    server.fail(...Array(8).fill(500));
     const logs: string[] = [];
     const { sent, run } = scheduler(
       db,
@@ -154,6 +156,9 @@ describe("buildPushScheduler", () => {
       logs,
     );
     await run.tick();
+    expect(
+      logs.some((m) => m.includes("reminder check failed for user 1")),
+    ).toBe(true);
     expect(sent.map((p) => p.tag)).toContain("overdue-digest");
   });
 });
