@@ -2,14 +2,15 @@ import { randomBytes } from "node:crypto";
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import { actors, baseUrl, freshAddress, sessionCookies } from "./support.ts";
 
-// Web Push from Réglages > Notifications (PUSH-E2E), on a phone-sized screen.
+// Web Push from Settings > Notifications (PUSH-E2E), on a phone-sized screen.
 // The browser side is mocked (PushManager, Notification, the service worker
 // registration): headless Chromium has no push service. The server side is real:
 // VAPID keys (throwaway, made by local-stack.ts), the subscription routes, the
 // endpoint guard and the sender. Only the final HTTPS hop to the vendor push
 // service is replaced by a stub in the server (fixture/push-transport-stub.cjs),
 // so "test push sent" proves the sender ran, not that a vendor delivered it.
-// The suite skips itself on a stack where push is not configured.
+// The suite fails unless push is enabled on the stack (VAPID set by local-stack.ts).
+// The only opt-out is E2E_PUSH=off, which skips the whole suite explicitly.
 
 const people = actors();
 
@@ -29,8 +30,14 @@ let context: BrowserContext;
 let page: Page;
 
 test.beforeAll(async ({ browser }) => {
+  if (process.env.E2E_PUSH === "off") {
+    test.skip(true, "push disabled on this stack (E2E_PUSH=off)");
+  }
   const key = await people.a.get("/api/push/public-key");
-  test.skip(key.status === 404, "push is not configured on this stack");
+  expect(
+    key.status,
+    "push must be enabled on the e2e stack (VAPID set by local-stack.ts)",
+  ).toBe(200);
 
   context = await browser.newContext({
     viewport: { width: 390, height: 844 },
