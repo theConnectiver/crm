@@ -397,7 +397,7 @@ Included: subscription API, public key route, sender service, mail, calendar and
 
 ### 14.4 Constraints
 
-Fastify and SQLite only, no new service. Payload at most 1 KB `{title, body, url, tag}`, aes128gcm; TTL 3600 s (mail), 900 s (reminder), 86400 s (overdue); urgency high only for reminders; topic collapse keys. iOS: the service worker always shows a notification (`userVisibleOnly`). Sends: concurrency 4, timeout 10 s, no redirects, endpoint guard before every send. Rate limits: subscribe 10/h/user, test 5/h/user, 60 pushes/h/user. Env `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` (secret, Dokploy only), `VAPID_SUBJECT` (`mailto:` of a generic project address); when unset the feature is off with one log line and the public key route answers 404. Library: `web-push` (npm, exact pin, at least 1 day old per `.npmrc`), with an ADR; fallback if rejected in review: Node `crypto` implementation (size L).
+Fastify and SQLite only, no new service. Payload at most 1 KB `{title, body, url, tag}`, aes128gcm; TTL 3600 s (mail), 900 s (reminder), 86400 s (overdue); urgency high only for reminders; topic collapse keys. iOS: the service worker always shows a notification (`userVisibleOnly`). Sends: concurrency 4, timeout 10 s, no redirects, endpoint guard before every send. Rate limits: subscribe 10/h/user, test 5/h/user, 60 pushes/h/user. Env `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` (secret, Dokploy only; superseded by 14.8), `VAPID_SUBJECT` (`mailto:` of a generic project address); when unset the feature is off with one log line and the public key route answers 404 (superseded by 14.8: keys come from the env pair or a server-generated `0600` file; feature on by default). Library: `web-push` (npm, exact pin, at least 1 day old per `.npmrc`), with an ADR; fallback if rejected in review: Node `crypto` implementation (size L).
 
 ### 14.5 Dependencies
 
@@ -414,7 +414,7 @@ All parcel acceptance tests green; `[SEC]` reviews signed on PUSH-2 and PUSH-3; 
 
 ### 14.8 Amendment 2026-12-03: server-generated VAPID keys
 
-Facts: generating the VAPID pair by hand requires an operator to handle the private key; the operator path (OP-PUSH1) is blocked, because no shell access keeps the key out of chat and logs.
+Facts: generating the VAPID pair by hand requires an operator to handle the private key; the operator path (OP-PUSH1) is blocked: the orchestration session has no shell access to the host, and generating the pair elsewhere would put the private key in chat or tool logs.
 
 Decision: like `SESSION_SECRET` (`docs/OPERATIONS.md`, "Session secret"), the VAPID variables become optional.
 
@@ -424,6 +424,6 @@ Decision: like `SESSION_SECRET` (`docs/OPERATIONS.md`, "Session secret"), the VA
 - `VAPID_SUBJECT` defaults to `mailto:` + `SUPER_ADMIN_EMAIL`.
 - Web Push is therefore on by default.
 
-Risks: the private key sits in the database volume, so it is in the same backups as the session secret; keep backups private. Rotating the key means deleting the file, which invalidates every existing subscription: browsers must re-subscribe, and the server prunes on 404, 410 or 403.
+Risks: the private key sits in the database volume, so it is in the same backups as the session secret; keep backups private. Rotating the key means deleting the file, which invalidates every existing subscription: browsers must re-subscribe, and the server prunes on 404 or 410.
 
 Objective N8 is reworded: the private key never leaves the server host (env variable or `0600` file), and is never in the repo, chat, logs, API responses or `config.js`.
