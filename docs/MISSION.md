@@ -396,9 +396,9 @@ Source: handoff of 2026-12-02. Three branches were pushed unfinished and unverif
 3. D32 Courrier labels and masked addresses (probe M0, then E1, E2, A1, A2).
 4. "High-end" gap analysis against Google Calendar, Fastmail, Superhuman, Attio, HubSpot and Pipedrive, with no keyboard shortcuts and drag and drop first; it becomes a PRD and plan amendment frozen in its own docs PR.
 
-## Amendment 2026-12-02 (night): Web Push notifications, batches L25 to L31
+## Amendment 2026-12-02 (night): Web Push notifications, batches L25 to L34
 
-Source: `docs/PRD.md` section 14 (owner approval of 2026-12-02 for push service traffic). Batches L25 to L31 run after L24; they may run before the postponed L21 because they share no files with it.
+Source: `docs/PRD.md` section 14 (owner approval of 2026-12-02 for push service traffic). Batches L25 to L34 run after L24; they may run before the postponed L21 because they share no files with it.
 
 ### Domain 25. Web Push notifications
 
@@ -414,8 +414,8 @@ Source: `docs/PRD.md` section 14 (owner approval of 2026-12-02 for push service 
 | PUSH-7 | Réglages > Notifications panel: per-device and per-trigger switches, iOS install hint, denied state, test button, icon buttons from `misc/actionIcons.ts`, French | `src/components/atomic-crm/settings/NotificationsPanel.tsx`, `ReglagesPage.tsx`, `settingsApi.ts`, `misc/actionIcons.ts` | UA; component tests for unsupported, iOS not installed, denied, off, on; permission asked only after a click | PUSH-2, PUSH-6 | L29 | M |
 | PUSH-E2E | Playwright with mocked `PushManager` and `Notification`, fake push service, two-user isolation | `e2e/push.spec.ts`, `e2e/multi-user/` | Subscribe, test push, unsubscribe; user B cannot delete user A's subscription; switches persist after reload | PUSH-4, PUSH-5, PUSH-7 | L30 | M |
 | OP-PUSH1 `[OP][SEC]` | SUPERSEDED by PUSH-KEYS (amendment 2026-12-03): no operator key generation | Dokploy | n/a | none | L25 | S |
-| OP-PUSH2 `[OP]` | SUPERSEDED by PUSH-KEYS, reduced to: redeploy, and check `/api/push/public-key` answers for a signed-in user | Dokploy compose | `/api/push/public-key` answers for a signed-in user on prod | PUSH-KEYS, PUSH-3 | L30 | S |
-| OP-PUSH3 `[OP]` | Recette on an installed iPhone (iOS 16.4+), Android and desktop | devices | Owner signs N1 to N4 on each platform; a tap opens the right page | OP-PUSH2, PUSH-E2E | L31 | M |
+| OP-PUSH2 `[OP]` | SUPERSEDED by PUSH-KEYS, reduced to: redeploy, and check `/api/push/public-key` answers for a signed-in user | Dokploy compose | `/api/push/public-key` answers for a signed-in user on prod | PUSH-KEYS, PUSH-3 | L33 | S |
+| OP-PUSH3 `[OP]` | Recette on an installed iPhone (iOS 16.4+), Android and desktop | devices | Owner signs N1 to N4 on each platform; a tap opens the right page | OP-PUSH2, PUSH-E2E | L34 | M |
 
 No dependency inside a batch. Totals: 10 agent parcels (3 S, 7 M) and 2 operator parcels (OP-PUSH2 reduced to a redeploy check, OP-PUSH3 unchanged); OP-PUSH1 superseded.
 
@@ -426,4 +426,4 @@ Source: `docs/PRD.md` section 14.8. The operator path for the VAPID key pair is 
 
 | ID | Objective | Files | Acceptance test | Deps | Batch | Quota class |
 |---|---|---|---|---|---|---|
-| PUSH-KEYS | Server-generated VAPID key file when the env pair is unset (`vapid-keys.json` next to `DATABASE_PATH`, mode `0600`, temp file then rename); env pair wins; half-set env fails startup; `VAPID_SUBJECT` defaults to `mailto:` + `SUPER_ADMIN_EMAIL` | `server/src/config.ts`, `server/src/push/vapidKeys.ts` (new), `docs/OPERATIONS.md`, `compose.yml` comment | First start creates a valid `0600` file and push is on; restart reuses the file; env pair wins over the file; half-set env fails startup with a clear message; corrupt file fails startup naming the file; the key never appears in logs | PUSH-1 (merged) | L32 | S |
+| PUSH-KEYS | Server-generated VAPID key file when the env pair is unset (`vapid-keys.json` next to `DATABASE_PATH`, mode `0600`, temp file then rename); env pair wins; half-set env fails startup; `VAPID_SUBJECT` defaults to `mailto:` + `SUPER_ADMIN_EMAIL` | `server/src/config.ts`, `server/src/push/vapidKeys.ts` (new), `docs/OPERATIONS.md`, `compose.yml` comment | First start creates a valid `0600` file and push is on; restart reuses the file; env pair wins over the file; half-set env fails startup with a clear message; corrupt file fails startup naming the file; the key never appears in logs | PUSH-1 | L32 | S |
