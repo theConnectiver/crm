@@ -9,6 +9,14 @@ export default {
       title: "Page introuvable",
       message:
         "L'adresse saisie est incorrecte, ou ce lien ne fonctionne plus.",
+      links: {
+        contacts: "Contacts",
+        deals: "Affaires",
+        home: "Accueil",
+      },
+    },
+    access_denied: {
+      title: "Accès réservé à l'administrateur",
       back: "Retour à l'accueil",
     },
     import: {

@@ -1,5 +1,6 @@
 import { useTranslate } from "ra-core";
-import { Navigate, useSearchParams } from "react-router";
+import { useSearchParams } from "react-router";
+import { AccessDenied } from "../misc/AccessDenied";
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
@@ -36,7 +37,7 @@ export const AdministrationPage = () => {
   const access = useAdminAccess();
   const [params, setParams] = useSearchParams();
   if (access === "pending") return null;
-  if (access === "denied") return <Navigate to="/" replace />;
+  if (access === "denied") return <AccessDenied />;
 
   const tab = asTab(params.get("tab"));
   const go = (next: Record<string, string | null>) => {

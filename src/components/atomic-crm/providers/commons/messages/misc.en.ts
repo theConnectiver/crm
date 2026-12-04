@@ -8,6 +8,14 @@ export default {
     not_found: {
       title: "Page not found",
       message: "The address is incorrect, or the link is out of date.",
+      links: {
+        contacts: "Contacts",
+        deals: "Deals",
+        home: "Home",
+      },
+    },
+    access_denied: {
+      title: "Access reserved for the administrator",
       back: "Back to home",
     },
     import: {

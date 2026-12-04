@@ -231,14 +231,14 @@ describe("server screens guard", () => {
     { path: "/ai-access", title: "AI access" },
     { path: "/administration", title: "Server" },
   ]) {
-    it(`sends a plain user from ${path} back to the dashboard`, async () => {
+    it(`shows the access screen at ${path} to a plain user, without redirecting`, async () => {
       const screen = await render(<App email="bob@example.test" path={path} />);
       await expect
-        .element(screen.getByTestId("location"))
-        .toHaveAttribute("data-path", "/");
-      await expect
-        .element(screen.getByRole("heading", { name: "Home", level: 1 }))
+        .element(screen.getByText("Access reserved for the administrator"))
         .toBeVisible();
+      await expect
+        .element(screen.getByTestId("location"))
+        .toHaveAttribute("data-path", path);
       await expect
         .element(screen.getByRole("heading", { name: title, exact: true }))
         .not.toBeInTheDocument();
