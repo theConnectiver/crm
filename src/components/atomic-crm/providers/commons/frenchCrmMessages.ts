@@ -416,6 +416,17 @@ export const frenchCrmMessages = {
       task_default_text: "Traiter ce courrier",
       task_created: "Tâche créée à partir du courrier",
       task_error: "La tâche n’a pas pu être créée. Réessayez dans un instant.",
+      invitation_card: "Invitation",
+      invitation_when: "%{when}",
+      invitation_where: "Lieu : %{where}",
+      invitation_from: "Organisateur : %{who}",
+      invitation_unverified:
+        "Expéditeur non vérifié : l’organisateur n’est pas confirmé. Vérifiez avant de répondre.",
+      invitation_answered: "Réponse envoyée à l’organisateur",
+      invitation_current: "Votre réponse : %{answer}",
+      invitation_error:
+        "La réponse n’a pas pu être envoyée. Réessayez dans un instant.",
+      invitation_not_sent: "Réponse non envoyée : expéditeur non vérifié",
       thread:
         "Conversation de %{smart_count} message |||| Conversation de %{smart_count} messages",
     },

@@ -8,6 +8,8 @@ import type { AddressInfo } from "node:net";
 //
 // Like the real server (spike V1, B(b)), `CalendarEvent/set` stores the event
 // and sends nothing: `sentInvitations` stays empty so a test can say so.
+// Only `sendSchedulingMessages: true` on an attendee status change records a
+// REPLY in `sentReplies`.
 //
 // CalDAV (CA4, ADR-013): `PROPFIND` on `/dav/cal/<email>/` lists one collection,
 // `default/`; `PUT` of an .ics stores it and, for each ATTENDEE whose address is
@@ -101,6 +103,13 @@ export async function startFakeCalendarServer(
   const refusals: { method: string; status: number }[] = [];
   const requests: CalendarRequest[] = [];
   const sentInvitations: unknown[] = [];
+  const sentReplies: {
+    accountId: string;
+    uid: string;
+    from: string;
+    to: string;
+    status: string;
+  }[] = [];
   let authFailures = 0;
   let nextId = 1;
   const faults: number[] = [];
@@ -121,6 +130,32 @@ export async function startFakeCalendarServer(
       else target[last] = value;
     }
     return next as Obj;
+  }
+
+  // With `sendSchedulingMessages: true`, an attendee whose status changed
+  // sends a REPLY to the organizer (what Stalwart 1.2.1 does; spike INT-0).
+  function recordReplies(accountId: string, before: Obj, after: Obj) {
+    const was = (before.participants ?? {}) as Record<string, Obj>;
+    const now = (after.participants ?? {}) as Record<string, Obj>;
+    const owner = Object.values(now).find(
+      (p) => (p.roles as Record<string, boolean> | undefined)?.owner,
+    );
+    for (const [pid, p] of Object.entries(now)) {
+      if (
+        p.participationStatus !== was[pid]?.participationStatus &&
+        owner &&
+        typeof p.email === "string" &&
+        typeof owner.email === "string"
+      ) {
+        sentReplies.push({
+          accountId,
+          uid: String(after.uid),
+          from: p.email,
+          to: owner.email,
+          status: String(p.participationStatus),
+        });
+      }
+    }
   }
 
   function invalid(a: Account, e: Record<string, unknown>): string[] {
@@ -255,6 +290,7 @@ export async function startFakeCalendarServer(
           created[cid] = { id, uid: event.uid };
         }
         const updated: Record<string, unknown> = {};
+        const sending = args.sendSchedulingMessages === true;
         const notUpdated: Record<string, unknown> = {};
         for (const [id, changes] of Object.entries(
           (args.update ?? {}) as Record<string, Record<string, unknown>>,
@@ -272,6 +308,7 @@ export async function startFakeCalendarServer(
           }
           account.events.set(id, next);
           updated[id] = null;
+          if (sending) recordReplies(accountId as string, current, next);
         }
         const destroyed: string[] = [];
         const notDestroyed: Record<string, unknown> = {};
@@ -474,6 +511,8 @@ export async function startFakeCalendarServer(
     requests,
     /** Invitations sent after a JMAP write: always empty, as JMAP sends none. */
     sentInvitations,
+    /** iMIP REPLYs sent to organizers through `sendSchedulingMessages`. */
+    sentReplies,
     /** Invitations and cancellations Stalwart sends to local attendees after a CalDAV PUT. */
     davInvitations,
     /** Attendees at no fixture account: the fixture sends them nothing. */

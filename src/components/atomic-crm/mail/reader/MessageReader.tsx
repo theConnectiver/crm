@@ -4,6 +4,7 @@ import { File } from "lucide-react";
 import { useState } from "react";
 import { IconAction, IconActionLink } from "../../misc/IconAction";
 import { AddSenderToContacts } from "./AddSenderToContacts";
+import { ReaderCards } from "./cards/ReaderCards";
 import {
   blobPath,
   createReaderApi,
@@ -124,6 +125,8 @@ export const MessageReader = ({
           />
         </p>
       ) : null}
+
+      <ReaderCards accountId={accountId} messageId={messageId} />
 
       <iframe
         title={translate("crm.mail_reader.frame_title")}

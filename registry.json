@@ -887,6 +887,18 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/mail/reader/cards/invitationApi.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/mail/reader/cards/ReaderCards.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/mail/reader/cards/InvitationCard.tsx",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/mail/mailbox-switch/useMailAccounts.ts",
           "type": "registry:component"
         },

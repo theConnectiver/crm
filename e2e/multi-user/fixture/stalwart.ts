@@ -66,6 +66,48 @@ const bulkMessages = () =>
     blobId: "root-blob1",
   }));
 
+// INT-2: one invitation in its own folder. The topmost Authentication-Results
+// names the host the CRM is told to use for Stalwart (its authserv-id), as our
+// own server writes it, so the card shows a verified sender.
+const INVITE_ICS = [
+  "BEGIN:VCALENDAR",
+  "METHOD:REQUEST",
+  "VERSION:2.0",
+  "BEGIN:VEVENT",
+  "UID:e2e-invitation-1@example.com",
+  "SEQUENCE:0",
+  "DTSTART:20261210T140000Z",
+  "DTEND:20261210T150000Z",
+  "SUMMARY:Revue trimestrielle e2e",
+  "LOCATION:Salle Pasteur",
+  "ORGANIZER;CN=Alice Martin:mailto:alice@example.com",
+  "ATTENDEE;PARTSTAT=NEEDS-ACTION;RSVP=TRUE:mailto:root@example.test",
+  "END:VEVENT",
+  "END:VCALENDAR",
+  "",
+].join("\r\n");
+
+const inviteMessage = () => ({
+  id: "root-invite",
+  mailboxIds: { "root-invites": true },
+  keywords: {},
+  subject: "Invitation : Revue trimestrielle e2e",
+  receivedAt: "2026-11-24T10:00:00Z",
+  preview: "Invitation",
+  from: [{ name: "Alice Martin", email: "alice@example.com" }],
+  textBody: [
+    {
+      partId: "1",
+      blobId: "root-invite-blob",
+      name: "invite.ics",
+      type: "text/calendar",
+    },
+  ],
+  "header:Authentication-Results:asText:all": [
+    `${process.env.E2E_CRM_STALWART_HOST ?? "127.0.0.1"}; dkim=pass header.d=example.com`,
+  ],
+});
+
 const rootMailbox = () => ({
   address: "root@example.test",
   identities: [
@@ -98,9 +140,20 @@ const rootMailbox = () => ({
       unreadEmails: 120,
       isSubscribed: true,
     },
+    {
+      id: "root-invites",
+      name: "Invitations",
+      parentId: null,
+      role: null,
+      sortOrder: 6,
+      totalEmails: 1,
+      unreadEmails: 1,
+      isSubscribed: true,
+    },
   ],
   emails: [
     ...bulkMessages(),
+    inviteMessage(),
     {
       id: "root-m1",
       mailboxIds: { "root-inbox": true },
@@ -111,7 +164,10 @@ const rootMailbox = () => ({
       blobId: "root-blob1",
     },
   ],
-  blobs: { "root-blob1": { type: "text/plain", body: "secret of root" } },
+  blobs: {
+    "root-blob1": { type: "text/plain", body: "secret of root" },
+    "root-invite-blob": { type: "text/calendar", body: INVITE_ICS },
+  },
 });
 
 const contactMailbox = () => ({
@@ -365,6 +421,7 @@ export async function startStalwartFixture(options: FixtureOptions) {
       return json(res, {
         davInvitations: calendar.davInvitations,
         externalAttendees: calendar.externalAttendees,
+        sentReplies: calendar.sentReplies,
         mailSubmissions: mail.submissions.length,
         // The last message handed to Stalwart, as stored (for signature checks).
         lastSubmission: JSON.stringify(mail.submissions.at(-1)?.email ?? null),

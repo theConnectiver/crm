@@ -158,6 +158,8 @@ export async function fixtureGet<T>(path: string): Promise<T> {
 export type FixtureState = {
   davInvitations: { to: string; uid: string; kind: "invite" | "cancel" }[];
   externalAttendees: { uid: string; email: string }[];
+  /** iMIP REPLYs the calendar fixture recorded (INT-2). */
+  sentReplies: { uid: string; from: string; to: string; status: string }[];
   mailSubmissions: number;
   /** JSON of the last message submitted, or "null". */
   lastSubmission: string;

@@ -157,7 +157,7 @@ const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
 /** The id of the participant who has this address (`email`, else an iMIP address). */
-function participantIdOf(
+export function participantIdOf(
   event: Record<string, unknown>,
   email: string,
 ): string | undefined {
@@ -411,9 +411,16 @@ export async function calendarRoutes(
         }
         // JSON pointer escaping (RFC 6901) of the participant id.
         const pointer = participantId.replace(/~/g, "~0").replace(/\//g, "~1");
-        const changed = await updateEvent(admin(request), accountId, eventId, {
-          [`participants/${pointer}/participationStatus`]: request.body.status,
-        });
+        const changed = await updateEvent(
+          admin(request),
+          accountId,
+          eventId,
+          {
+            [`participants/${pointer}/participationStatus`]:
+              request.body.status,
+          },
+          { sendSchedulingMessages: true },
+        );
         if (!changed) throw new HttpError(404, "Event not found.");
         return changed;
       } catch (error) {
