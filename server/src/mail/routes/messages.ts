@@ -69,6 +69,18 @@ const instantParam = z
   .refine((v) => !Number.isNaN(Date.parse(v)), "Invalid date-time")
   .optional();
 
+/** A free-text filter: trimmed, never empty, no control characters. */
+const textParam = z
+  .string()
+  .max(200)
+  .transform((v) => v.trim())
+  .refine((v) => v !== "", "Must not be empty")
+  .refine(
+    (v) => [...v].every((c) => c.charCodeAt(0) > 0x1f && c !== "\x7f"),
+    "Invalid characters",
+  )
+  .optional();
+
 const str = (v: unknown): string => (typeof v === "string" ? v : "");
 const bag = (v: unknown): Record<string, boolean> =>
   v && typeof v === "object" && !Array.isArray(v)
@@ -148,16 +160,8 @@ export async function messageRoutes(app: FastifyInstance): Promise<void> {
           starred: flagParam.describe("Only flagged messages"),
           after: instantParam.describe("Received at or after (UTC, Z)"),
           before: instantParam.describe("Received before (UTC, Z)"),
-          from: z
-            .string()
-            .max(200)
-            .optional()
-            .describe("Sender name or address"),
-          subject: z
-            .string()
-            .max(200)
-            .optional()
-            .describe("Words of the subject"),
+          from: textParam.describe("Sender name or address"),
+          subject: textParam.describe("Words of the subject"),
           sort: z.enum(SORT_PROPERTIES).default("receivedAt"),
           order: z.enum(["asc", "desc"]).default("desc"),
         }),

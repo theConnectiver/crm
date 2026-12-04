@@ -581,6 +581,23 @@ describe("Mail module", () => {
       .not.toBeInTheDocument();
   });
 
+  it("returns to the first page when a filter changes", async () => {
+    const many = Array.from({ length: 120 }, (_, i) =>
+      message(`m${i}`, `Bulk ${i}`, "inbox", {
+        hasAttachment: i === 5 || i === 90,
+      }),
+    );
+    const screen = await render(<Module api={fakeApi(many)} />);
+    await expect.element(screen.getByText("1 to 50 of 120")).toBeVisible();
+    await page.getByRole("button", { name: "Next" }).click();
+    await expect.element(screen.getByText("51 to 100 of 120")).toBeVisible();
+
+    await page.getByRole("button", { name: "Advanced search" }).click();
+    await page.getByText("With an attachment").click();
+
+    await expect.element(screen.getByText("1 to 2 of 2")).toBeVisible();
+  });
+
   it("draws no focus outline on any pane, and a mouse click inside one leaves it unframed", async () => {
     const screen = await render(
       <Module api={fakeApi([message("m1", "Quote", "inbox")])} />,

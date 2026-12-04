@@ -267,6 +267,50 @@ describe("message list", () => {
       expect(ids(res).sort()).toEqual(["a-bulk-5"]);
     });
 
+    it("filters by sender name or address, case-insensitively and trimmed", async () => {
+      const { a, list } = await setup();
+      const by = async (v: string) =>
+        ids(
+          await list(
+            a.headers,
+            "acc-a",
+            `?mailboxId=a-inbox&from=${encodeURIComponent(v)}`,
+          ),
+        );
+      expect(await by("ZOE")).toEqual(["a-m1"]);
+      expect(await by("  adam@EXAMPLE  ")).toEqual(["a-m2"]);
+      expect(await by("nobody")).toEqual([]);
+    });
+
+    it("filters by subject, case-insensitively and trimmed", async () => {
+      const { a, list } = await setup();
+      const by = async (v: string) =>
+        ids(
+          await list(
+            a.headers,
+            "acc-a",
+            `?mailboxId=a-inbox&subject=${encodeURIComponent(v)}`,
+          ),
+        );
+      expect(await by(" INVOICE ")).toEqual(["a-m2"]);
+      expect(await by("quote")).toEqual(["a-m1"]);
+    });
+
+    it("refuses an empty or control-character from or subject", async () => {
+      const { a, list } = await setup();
+      for (const q of [
+        "from=",
+        "from=%20%20",
+        "subject=",
+        "subject=%20",
+        "from=a%00b",
+        "subject=a%0Db",
+        "subject=a%7Fb",
+      ]) {
+        expect((await list(a.headers, "acc-a", `?${q}`)).statusCode).toBe(400);
+      }
+    });
+
     it("refuses malformed filter values", async () => {
       const { a, list } = await setup(BULK, withExtras);
       for (const q of [

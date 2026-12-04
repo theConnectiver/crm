@@ -14,14 +14,84 @@ describe("filtersToQuery", () => {
     expect(Object.values(q).every((v) => v === undefined)).toBe(true);
   });
 
-  it("turns the last day into the start of the next UTC day", () => {
+  it("reads days as Europe/Paris days, winter time", () => {
     const q = filtersToQuery({
       ...NO_FILTERS,
       after: "2026-01-10",
       before: "2026-01-31",
     });
-    expect(q.after).toBe("2026-01-10T00:00:00Z");
-    expect(q.before).toBe("2026-02-01T00:00:00Z");
+    expect(q.after).toBe("2026-01-09T23:00:00Z");
+    expect(q.before).toBe("2026-01-31T23:00:00Z");
+  });
+
+  it("reads days as Europe/Paris days, summer time", () => {
+    const q = filtersToQuery({
+      ...NO_FILTERS,
+      after: "2026-07-01",
+      before: "2026-07-31",
+    });
+    expect(q.after).toBe("2026-06-30T22:00:00Z");
+    expect(q.before).toBe("2026-07-31T22:00:00Z");
+  });
+
+  it("is correct across the DST changes", () => {
+    const q = filtersToQuery({
+      ...NO_FILTERS,
+      after: "2026-03-29",
+      before: "2026-10-25",
+    });
+    expect(q.after).toBe("2026-03-28T23:00:00Z");
+    expect(q.before).toBe("2026-10-25T23:00:00Z");
+  });
+
+  it("puts a mail at 00:30 Paris on the 1st inside 'from the 1st' and outside 'until the 31st'", () => {
+    const mail = Date.parse("2026-01-01T00:30:00+01:00");
+    const from1st = filtersToQuery({ ...NO_FILTERS, after: "2026-01-01" });
+    const until31st = filtersToQuery({ ...NO_FILTERS, before: "2025-12-31" });
+    expect(mail >= Date.parse(from1st.after!)).toBe(true);
+    expect(mail < Date.parse(until31st.before!)).toBe(false);
+  });
+
+  it("sends unread, from and subject, trimmed", () => {
+    const q = filtersToQuery({
+      ...NO_FILTERS,
+      unreadOnly: true,
+      from: "  hopper ",
+      subject: " invoice  ",
+    });
+    expect(q).toMatchObject({
+      unread: true,
+      from: "hopper",
+      subject: "invoice",
+    });
+    expect(q.starred).toBeUndefined();
+  });
+
+  it("sends a blank from or subject as nothing", () => {
+    const q = filtersToQuery({ ...NO_FILTERS, from: "   ", subject: " " });
+    expect(q.from).toBeUndefined();
+    expect(q.subject).toBeUndefined();
+  });
+
+  it("combines every filter", () => {
+    const q = filtersToQuery({
+      unreadOnly: true,
+      from: "grace",
+      subject: "quote",
+      withAttachment: true,
+      starred: true,
+      after: "2026-07-01",
+      before: "2026-07-02",
+    });
+    expect(q).toEqual({
+      unread: true,
+      from: "grace",
+      subject: "quote",
+      hasAttachment: true,
+      starred: true,
+      after: "2026-06-30T22:00:00Z",
+      before: "2026-07-02T22:00:00Z",
+    });
   });
 });
 
