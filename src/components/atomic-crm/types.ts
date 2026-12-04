@@ -250,8 +250,11 @@ export interface ContactGender {
 export type SearchResourceName =
   "companies" | "contacts" | "deals" | "tasks" | "contact_notes" | "deal_notes";
 
+/** Result groups that come from the user's own mailbox and calendars. */
+export type MessagingSearchResourceName = "mails" | "events";
+
 export type SearchResult = {
-  resource: SearchResourceName;
+  resource: SearchResourceName | MessagingSearchResourceName;
   record_id: Identifier;
   title: string | null;
   subtitle: string | null;

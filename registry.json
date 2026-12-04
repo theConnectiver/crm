@@ -283,6 +283,10 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/search/messagingSearch.ts",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/search/RecentContactsGroup.tsx",
           "type": "registry:component"
         },

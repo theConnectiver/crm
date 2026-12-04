@@ -660,6 +660,8 @@ export const englishCrmMessages = {
         tasks: "Tasks",
         contact_notes: "Contact notes",
         deal_notes: "Deal notes",
+        mails: "Mails",
+        events: "Events",
       },
     },
     image_editor: {
