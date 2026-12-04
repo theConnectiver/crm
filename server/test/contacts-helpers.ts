@@ -1,5 +1,6 @@
 import { buildApp } from "../src/app.ts";
 import { SESSION_COOKIE } from "../src/auth/session.ts";
+import { rebuildAddresses } from "../src/contacts/addresses.ts";
 import { migrate } from "../src/db/migrate.ts";
 import { openDatabase } from "../src/db/open.ts";
 import {
@@ -98,7 +99,9 @@ export async function makeContactsApp(
         last,
         JSON.stringify([{ email, type: "Other" }]),
       );
-    return { id: Number(info.lastInsertRowid), stalwartId };
+    const id = Number(info.lastInsertRowid);
+    rebuildAddresses(db, id, JSON.stringify([{ email, type: "Other" }]));
+    return { id, stalwartId };
   };
   return {
     app,
