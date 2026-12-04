@@ -4,6 +4,7 @@ import {
   CalendarDays,
   Contact,
   DollarSign,
+  Ellipsis,
   Inbox,
   ListTodo,
   Server,
@@ -75,3 +76,47 @@ export const activeNavItem = (pathname: string): NavItem | undefined =>
   NAV_ITEMS.find((entry) =>
     matchPath({ path: entry.to, end: false }, pathname),
   );
+
+export type TabId = "mail" | "calendar" | "address_book" | "crm" | "more";
+
+/** The four destinations of the phone tab bar; the fifth tab opens the sheet of all of them. */
+export const TAB_ITEMS: readonly {
+  id: Exclude<TabId, "more">;
+  labelKey: string;
+  to: string;
+  icon: NavItem["icon"];
+  /** Whether the open entry belongs to this tab. */
+  owns: (entry: NavItem) => boolean;
+}[] = [
+  {
+    id: "mail",
+    labelKey: "crm.shell.items.mail",
+    to: "/mail",
+    icon: Inbox,
+    owns: (entry) => entry.id === "mail",
+  },
+  {
+    id: "calendar",
+    labelKey: "crm.shell.items.calendar",
+    to: "/calendar",
+    icon: CalendarDays,
+    owns: (entry) => entry.id === "calendar",
+  },
+  {
+    id: "address_book",
+    labelKey: "crm.shell.items.address_book",
+    to: "/address-book",
+    icon: Contact,
+    owns: (entry) => entry.id === "address_book",
+  },
+  {
+    id: "crm",
+    labelKey: "crm.shell.groups.crm",
+    to: "/companies",
+    icon: Building2,
+    owns: (entry) => entry.group === "crm",
+  },
+];
+
+/** The icon of the fifth tab (the sheet of every destination). */
+export const MORE_TAB_ICON = Ellipsis;

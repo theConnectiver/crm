@@ -30,9 +30,15 @@ import {
   DrawerTitle,
   DrawerVirtualKeyboardProvider,
 } from "@/components/ui/drawer";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
 
+import { useTouchTip } from "../misc/IconAction";
 import type { CrmDataProvider } from "../providers/types";
 import type { SearchResourceName, SearchResult } from "../types";
 import {
@@ -106,15 +112,10 @@ export const GlobalSearchButton = ({
   return (
     <>
       {variant === "icon" ? (
-        <Button
-          variant="ghost"
-          size="icon"
-          className="rounded-full"
+        <SearchIconButton
+          label={translate("crm.search.title")}
           onClick={openDialog}
-          aria-label={translate("crm.search.title")}
-        >
-          <Search className="size-5" />
-        </Button>
+        />
       ) : (
         // The command field of the top bar: it looks like a field, the real
         // input lives in the palette it opens.
@@ -136,6 +137,43 @@ export const GlobalSearchButton = ({
         inputRef={inputRef}
       />
     </>
+  );
+};
+
+/**
+ * The search icon of the phone top bar: 44 px, its name as tooltip (long press
+ * on touch). Its icon (the magnifier) is the one of the search field, which
+ * the action registry leaves to the fields that draw it.
+ */
+const SearchIconButton = ({
+  label,
+  onClick,
+}: {
+  label: string;
+  onClick: () => void;
+}) => {
+  const tip = useTouchTip();
+  return (
+    <Tooltip open={tip.open} onOpenChange={tip.onOpenChange}>
+      <TooltipTrigger
+        render={
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            aria-label={label}
+            className="size-11 shrink-0"
+            onClick={() => {
+              if (!tip.consumed()) onClick();
+            }}
+            {...tip.handlers}
+          />
+        }
+      >
+        <Search aria-hidden="true" className="size-5" />
+      </TooltipTrigger>
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
   );
 };
 

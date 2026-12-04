@@ -8,9 +8,9 @@ import {
 import { mkdirSync } from "node:fs";
 import { baseUrl, freshAddress, sessionCookies } from "./support.ts";
 
-// The shell on a phone (UX-Shell-Mobile): at 390 and 360 px every entry of the
-// navigation opens, no text is clipped, the page never scrolls sideways and
-// every target is at least 44 px high. 1440 px is shot for the record.
+// The shell on a phone (UI-07): at 360, 390 and 430 px the bottom tab bar and
+// its Plus sheet reach every entry in two taps, no text is clipped and every
+// target is at least 44 px high. 1440 px is shot for the record.
 
 const SHOTS = process.env.SHELL_SHOTS_DIR;
 
@@ -78,10 +78,11 @@ async function open(
 }
 
 for (const [width, height] of [
-  [390, 844],
   [360, 780],
+  [390, 844],
+  [430, 932],
 ] as const) {
-  test(`every entry opens at ${width} px with nothing clipped`, async ({
+  test(`every entry opens in two taps at ${width} px with a 56 px tab bar and one 52 px top bar`, async ({
     browser,
   }) => {
     const { context, page } = await open(browser, width, height);
@@ -92,47 +93,69 @@ for (const [width, height] of [
     // UA 4 for the shell: its own load is clean.
     expect(problems).toEqual([]);
 
-    for (const [label, route] of ENTRIES) {
-      const link = nav.getByRole("link", { name: label, exact: true });
-      await link.scrollIntoViewIfNeeded();
-      await link.click();
-      await expect(page).toHaveURL(new RegExp(`#${route}`));
-      await expect(link).toHaveAttribute("aria-current", "page");
+    // The bar: 56 px, flush with the bottom edge, five tabs.
+    const bar = await nav.boundingBox();
+    expect(bar?.height).toBe(56);
+    expect((bar?.y ?? 0) + (bar?.height ?? 0)).toBe(height);
+    await expect(nav.locator("a, button")).toHaveText([
+      "Messagerie",
+      "Agenda",
+      "Contacts",
+      "CRM",
+      "Plus",
+    ]);
+    // One top bar of 52 px, and the first content right under it.
+    expect((await page.locator("header").first().boundingBox())?.height).toBe(
+      52,
+    );
+    await expect(page.locator("aside")).toHaveCount(0);
 
-      const measure = () =>
-        page.evaluate((text) => {
-          const a = [...document.querySelectorAll("nav a")].find(
-            (el) => el.textContent?.trim() === text,
-          ) as HTMLElement;
-          const box = a.getBoundingClientRect();
-          const row = a.closest("nav") as HTMLElement;
-          const rowBox = row.getBoundingClientRect();
-          return {
-            height: box.height,
-            textClipped: a.scrollWidth > a.clientWidth,
-            // The open entry is whole inside the row and the viewport.
-            inside:
-              box.left >= rowBox.left - 1 && box.right <= rowBox.right + 1,
-            pageOverflow:
-              document.documentElement.scrollWidth - window.innerWidth,
-            // The shell itself (bar and top bar) never reaches past the viewport.
-            shellOverflow: [
-              ...document.querySelectorAll<HTMLElement>("aside, header"),
-            ].some(
-              (el) =>
-                el.scrollWidth > el.clientWidth ||
-                el.getBoundingClientRect().right > window.innerWidth + 0.5,
-            ),
-          };
-        }, label);
-      // The row scrolls the open entry into view on arrival: wait for it.
-      await expect
-        .poll(async () => (await measure()).inside, { message: label })
-        .toBe(true);
-      const measures = await measure();
-      expect(measures.height, label).toBeGreaterThanOrEqual(44);
-      expect(measures.textClipped, label).toBe(false);
+    for (const [label, route] of ENTRIES) {
+      // Two taps from another screen: Plus, then the row.
+      await page.goto("/#/tasks");
+      await expect(nav).toBeVisible();
+      await page.getByRole("button", { name: "Plus", exact: true }).click();
+      const sheet = page.getByRole("dialog");
+      const row = sheet.getByRole("link", { name: label, exact: true });
+      await expect(row).toBeVisible();
+      const box = await row.boundingBox();
+      expect(box?.height ?? 0, label).toBeGreaterThanOrEqual(44);
+      expect(
+        await row.evaluate((el) => el.scrollWidth <= el.clientWidth),
+        `${label}: text not clipped`,
+      ).toBe(true);
+      await row.click();
+      await expect(page).toHaveURL(new RegExp(`#${route}`));
+      await expect(sheet).toHaveCount(0);
+
+      // The open entry is marked: a tab, and its row in the sheet.
+      await expect(
+        nav.locator("[aria-current=page]"),
+        `${label}: a tab marks the open screen`,
+      ).toHaveCount(1);
+      await page.getByRole("button", { name: "Plus", exact: true }).click();
+      await expect(
+        sheet.getByRole("link", { name: label, exact: true }),
+      ).toHaveAttribute("aria-current", "page");
+      await page.keyboard.press("Escape");
+      await expect(sheet).toHaveCount(0);
+
+      const measures = await page.evaluate(() => ({
+        pageOverflow: document.documentElement.scrollWidth - window.innerWidth,
+        shellOverflow: [
+          ...document.querySelectorAll<HTMLElement>("nav, header"),
+        ].some(
+          (el) =>
+            el.scrollWidth > el.clientWidth ||
+            el.getBoundingClientRect().right > window.innerWidth + 0.5,
+        ),
+        firstContentTop:
+          document
+            .getElementById("main-content")
+            ?.firstElementChild?.getBoundingClientRect().top ?? 0,
+      }));
       expect(measures.shellOverflow, label).toBe(false);
+      expect(measures.firstContentTop, label).toBeLessThanOrEqual(112);
       if (SCREENS_ASSERTED.has(route)) {
         expect(measures.pageOverflow, label).toBeLessThanOrEqual(0);
       } else if (measures.pageOverflow > 0) {
@@ -141,6 +164,17 @@ for (const [width, height] of [
           description: `${route} at ${width}: +${measures.pageOverflow}px`,
         });
       }
+    }
+
+    // Every target of the bar and the top bar is at least 44 px.
+    for (const target of [
+      ...(await nav.locator("a, button").all()),
+      page.getByRole("button", { name: "Menu du compte" }),
+      page.getByRole("button", { name: "Rechercher", exact: true }),
+    ]) {
+      const box = await target.boundingBox();
+      expect(box?.width ?? 0).toBeGreaterThanOrEqual(44);
+      expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
     }
 
     // The account menu (profile, import, sign out) stays reachable.
@@ -154,15 +188,11 @@ for (const [width, height] of [
       );
     expect(heights).toHaveLength(3);
     for (const h of heights) expect(h).toBeGreaterThanOrEqual(44);
-    await expect(page.getByRole("menuitem", { name: "Profil" })).toBeVisible();
     await page.keyboard.press("Escape");
-
-    // The row shows it holds more: the last entry is out of view at first.
-    await page.goto("/#/mail");
-    await expect(nav).toHaveAttribute("data-more-after", "true");
 
     if (SHOTS) {
       mkdirSync(SHOTS, { recursive: true });
+      await page.goto("/#/mail");
       await page.screenshot({ path: `${SHOTS}/after__shell__${width}.png` });
     }
     // Errors raised by the screens visited on the way belong to their parcels:

@@ -9,12 +9,13 @@ import { DataImportProvider } from "../dataImport/DataImportProvider";
 import { useConfigurationLoader } from "../root/useConfigurationLoader";
 import { PageSkeleton } from "../misc/PageSkeleton";
 import { PullToRefresh } from "./PullToRefresh";
+import { MobileTabBar } from "./MobileTabBar";
 import { Sidebar } from "./Sidebar";
 import { TopBar } from "./TopBar";
 import { useDocumentTitle } from "./useDocumentTitle";
 
 /**
- * The one shell for every screen width: sidebar (a horizontal row below
+ * The one shell for every screen width: sidebar (a bottom tab bar below
  * 768 px), top bar, page. The routes it wraps are the same on desktop and phone.
  */
 export const Layout = ({ children }: { children: ReactNode }) => {
@@ -37,14 +38,14 @@ export const Layout = ({ children }: { children: ReactNode }) => {
       >
         {translate("crm.shell.skip_to_content")}
       </a>
-      <div className="min-h-dvh md:flex">
-        <Sidebar />
+      <div className="min-h-dvh md:flex max-md:[--tab-bar-height:calc(3.5rem+env(safe-area-inset-bottom))]">
+        {isMobile ? null : <Sidebar />}
         <div className="flex min-w-0 flex-1 flex-col max-md:pr-[env(safe-area-inset-right)] max-md:pl-[env(safe-area-inset-left)]">
           <TopBar />
           <main
             id="main-content"
             tabIndex={-1}
-            className="flex-1 p-6 outline-none max-md:p-4"
+            className="flex-1 p-6 outline-none max-md:p-4 max-md:pt-2 max-md:pb-[calc(var(--tab-bar-height)+1rem)]"
           >
             <ErrorBoundary FallbackComponent={Error}>
               <Suspense fallback={<PageSkeleton />}>{children}</Suspense>
@@ -52,6 +53,7 @@ export const Layout = ({ children }: { children: ReactNode }) => {
           </main>
         </div>
       </div>
+      {isMobile ? <MobileTabBar /> : null}
       <Notification />
     </DataImportProvider>
   );
