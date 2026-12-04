@@ -74,6 +74,7 @@ const memoryApi = (
     deleteFilter: async (_a, id) => {
       filters = filters.filter((f) => f.id !== id);
     },
+    pushDeviceHashes: async () => [],
     pushPublicKey: async () => "",
     subscribePush: async () => {},
     unsubscribePush: async () => {},

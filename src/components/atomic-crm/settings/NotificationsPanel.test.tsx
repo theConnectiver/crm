@@ -74,6 +74,14 @@ const stubBrowser = ({
   return { pushManager, requestPermission };
 };
 
+const sha256Hex = async (text: string) =>
+  Array.from(
+    new Uint8Array(
+      await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)),
+    ),
+    (byte) => byte.toString(16).padStart(2, "0"),
+  ).join("");
+
 const memoryApi = (over: Partial<SettingsApi> = {}) => {
   let prefs: PushPrefs = {
     mail: true,
@@ -85,7 +93,7 @@ const memoryApi = (over: Partial<SettingsApi> = {}) => {
     pushPublicKey: vi.fn(async () => PUBLIC_KEY),
     subscribePush: vi.fn(async () => {}),
     unsubscribePush: vi.fn(async () => {}),
-    pushDeviceHosts: vi.fn(async () => [] as string[]),
+    pushDeviceHashes: vi.fn(async () => [] as string[]),
     pushPrefs: vi.fn(async () => prefs),
     savePushPrefs: vi.fn(async (next: PushPrefs) => (prefs = next)),
     testPush: vi.fn(async () => ({ sent: 1, failed: 0 })),
@@ -268,7 +276,7 @@ describe("notifications panel", () => {
       stubBrowser({ subscribed: true, permission: "granted" });
       localStorage.setItem("crm.push.endpoint", ENDPOINT);
       const api = memoryApi({
-        pushDeviceHosts: vi.fn(async () => ["push.example.test"]),
+        pushDeviceHashes: vi.fn(async () => [await sha256Hex(ENDPOINT)]),
       });
       await renderPanel(api);
 
@@ -276,6 +284,35 @@ describe("notifications panel", () => {
         .element(page.getByRole("switch", { name: /cet appareil/ }))
         .toBeChecked();
       expect(api.subscribePush).not.toHaveBeenCalled();
+    });
+
+    it("re-posts when other devices share the push host but this one is not listed", async () => {
+      stubBrowser({ subscribed: true, permission: "granted" });
+      localStorage.setItem("crm.push.endpoint", ENDPOINT);
+      const api = memoryApi({
+        pushDeviceHashes: vi.fn(async () => [
+          await sha256Hex("https://push.example.test/other-1"),
+          await sha256Hex("https://push.example.test/other-2"),
+        ]),
+      });
+      await renderPanel(api);
+
+      await vi.waitFor(() => expect(api.subscribePush).toHaveBeenCalled());
+    });
+
+    it("keeps the switch on when the resync call fails", async () => {
+      stubBrowser({ subscribed: true, permission: "granted" });
+      const api = memoryApi({
+        subscribePush: vi.fn(async () => {
+          throw new Error("offline");
+        }),
+      });
+      await renderPanel(api);
+
+      await vi.waitFor(() => expect(api.subscribePush).toHaveBeenCalled());
+      await expect
+        .element(page.getByRole("switch", { name: /cet appareil/ }))
+        .toBeChecked();
     });
 
     it("deletes this device's server row when the browser lost its subscription", async () => {

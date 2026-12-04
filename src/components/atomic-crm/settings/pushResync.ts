@@ -21,6 +21,14 @@ export const rememberEndpoint = (endpoint: string | null) => {
   }
 };
 
+const sha256Hex = async (text: string) =>
+  Array.from(
+    new Uint8Array(
+      await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)),
+    ),
+    (byte) => byte.toString(16).padStart(2, "0"),
+  ).join("");
+
 /**
  * Brings the server back in line with the browser. Never asks for the
  * permission: call it only once it is already granted. Resolves to whether
@@ -29,7 +37,7 @@ export const rememberEndpoint = (endpoint: string | null) => {
 export const resyncPushDevice = async (
   api: Pick<
     SettingsApi,
-    "pushDeviceHosts" | "subscribePush" | "unsubscribePush"
+    "pushDeviceHashes" | "subscribePush" | "unsubscribePush"
   >,
 ): Promise<boolean> => {
   const sub = await currentSubscription();
@@ -41,10 +49,9 @@ export const resyncPushDevice = async (
     }
     return false;
   }
-  const host = new URL(sub.endpoint).hostname;
   if (
     remembered !== sub.endpoint ||
-    !(await api.pushDeviceHosts()).includes(host)
+    !(await api.pushDeviceHashes()).includes(await sha256Hex(sub.endpoint))
   ) {
     const { endpoint, keys } = sub.toJSON() as {
       endpoint: string;

@@ -62,7 +62,10 @@ export const NotificationsPanel = ({ api }: { api: SettingsApi }) => {
         Notification.permission === "granted"
           ? resyncPushDevice(api)
           : currentSubscription().then((sub) => sub !== null);
-      resync.then((on) => live && setDeviceOn(on)).catch(() => {});
+      resync
+        .catch(() => currentSubscription().then((sub) => sub !== null))
+        .then((on) => live && setDeviceOn(on))
+        .catch(() => {});
     }
     return () => {
       live = false;
