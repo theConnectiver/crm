@@ -73,10 +73,13 @@ function accounts(extraMessages = 0): Record<string, MailAccountSeed> {
   return base;
 }
 
-async function setup(extraMessages = 0) {
-  const server = await startFakeMailServer({
-    accounts: accounts(extraMessages),
-  });
+async function setup(
+  extraMessages = 0,
+  tweak?: (seed: Record<string, MailAccountSeed>) => void,
+) {
+  const seed = accounts(extraMessages);
+  tweak?.(seed);
+  const server = await startFakeMailServer({ accounts: seed });
   const { app, db } = await makeBareApp(
     { STALWART_INTERNAL_URL: server.origin, STALWART_ADMIN_KEY: server.key },
     { requestsPerMinute: 10_000, authFailuresPerMinute: 10_000 },
@@ -183,6 +186,152 @@ describe("message list", () => {
     const { a, list } = await setup();
     const res = await list(a.headers, "acc-a", "?q=invoice");
     expect(res.json().items.map((m: { id: string }) => m.id)).toEqual(["a-m2"]);
+  });
+
+  describe("advanced filters run on the server", () => {
+    const BULK = 120;
+    // 120 messages, newest first by index; 3 attachments far beyond the first page.
+    const withExtras = (seed: Record<string, MailAccountSeed>) => {
+      const bulk = seed["acc-a"]!.emails.filter((e) =>
+        e.id.startsWith("a-bulk-"),
+      );
+      for (const i of [5, 60, 110]) bulk[i]!.hasAttachment = true;
+      for (const i of [7, 61]) bulk[i]!.keywords = { $seen: true };
+      for (const i of [9, 62]) bulk[i]!.keywords = { $flagged: true };
+      seed["acc-b"]!.emails.push({
+        id: "b-att",
+        mailboxIds: { "b-inbox": true },
+        keywords: {},
+        subject: "Secret of B",
+        receivedAt: "2026-01-01T00:00:00Z",
+        hasAttachment: true,
+      });
+    };
+    const ids = (res: { json: () => { items: { id: string }[] } }) =>
+      res.json().items.map((m) => m.id);
+
+    it("returns all 3 attachments although they lie beyond the first page", async () => {
+      const { a, list } = await setup(BULK, withExtras);
+      const res = await list(
+        a.headers,
+        "acc-a",
+        "?mailboxId=a-clients&hasAttachment=true&limit=50",
+      );
+      expect(res.statusCode).toBe(200);
+      expect(res.json().total).toBe(3);
+      expect(ids(res).sort()).toEqual(
+        ["a-bulk-5", "a-bulk-60", "a-bulk-110"].sort(),
+      );
+    });
+
+    it("keeps only unread messages", async () => {
+      const { a, list } = await setup(BULK, withExtras);
+      const res = await list(
+        a.headers,
+        "acc-a",
+        "?mailboxId=a-clients&unread=true&limit=200",
+      );
+      expect(res.json().total).toBe(BULK - 2);
+      expect(ids(res)).not.toContain("a-bulk-7");
+    });
+
+    it("keeps only starred messages", async () => {
+      const { a, list } = await setup(BULK, withExtras);
+      const res = await list(
+        a.headers,
+        "acc-a",
+        "?mailboxId=a-clients&starred=true",
+      );
+      expect(ids(res).sort()).toEqual(["a-bulk-62", "a-bulk-9"]);
+    });
+
+    it("keeps only the messages of a date range", async () => {
+      const { a, list } = await setup(BULK, withExtras);
+      const after = "2026-01-01T00:00:10Z";
+      const before = "2026-01-01T00:00:13Z";
+      const res = await list(
+        a.headers,
+        "acc-a",
+        `?mailboxId=a-clients&after=${after}&before=${before}&order=asc`,
+      );
+      expect(ids(res)).toEqual(["a-bulk-10", "a-bulk-11", "a-bulk-12"]);
+    });
+
+    it("combines the filters", async () => {
+      const { a, list } = await setup(BULK, withExtras);
+      const res = await list(
+        a.headers,
+        "acc-a",
+        "?mailboxId=a-clients&hasAttachment=true&before=2026-01-01T00:01:00Z",
+      );
+      expect(ids(res).sort()).toEqual(["a-bulk-5"]);
+    });
+
+    it("filters by sender name or address, case-insensitively and trimmed", async () => {
+      const { a, list } = await setup();
+      const by = async (v: string) =>
+        ids(
+          await list(
+            a.headers,
+            "acc-a",
+            `?mailboxId=a-inbox&from=${encodeURIComponent(v)}`,
+          ),
+        );
+      expect(await by("ZOE")).toEqual(["a-m1"]);
+      expect(await by("  adam@EXAMPLE  ")).toEqual(["a-m2"]);
+      expect(await by("nobody")).toEqual([]);
+    });
+
+    it("filters by subject, case-insensitively and trimmed", async () => {
+      const { a, list } = await setup();
+      const by = async (v: string) =>
+        ids(
+          await list(
+            a.headers,
+            "acc-a",
+            `?mailboxId=a-inbox&subject=${encodeURIComponent(v)}`,
+          ),
+        );
+      expect(await by(" INVOICE ")).toEqual(["a-m2"]);
+      expect(await by("quote")).toEqual(["a-m1"]);
+    });
+
+    it("refuses an empty or control-character from or subject", async () => {
+      const { a, list } = await setup();
+      for (const q of [
+        "from=",
+        "from=%20%20",
+        "subject=",
+        "subject=%20",
+        "from=a%00b",
+        "subject=a%0Db",
+        "subject=a%7Fb",
+      ]) {
+        expect((await list(a.headers, "acc-a", `?${q}`)).statusCode).toBe(400);
+      }
+    });
+
+    it("refuses malformed filter values", async () => {
+      const { a, list } = await setup(BULK, withExtras);
+      for (const q of [
+        "hasAttachment=yes",
+        "unread=1",
+        "after=yesterday",
+        "before=2026-13-45T00:00:00Z",
+        "after=2026-01-01",
+      ]) {
+        expect((await list(a.headers, "acc-a", `?${q}`)).statusCode).toBe(400);
+      }
+    });
+
+    it("never shows the mail of user A to user B", async () => {
+      const { b, list } = await setup(BULK, withExtras);
+      const own = await list(b.headers, "acc-b", "?hasAttachment=true");
+      expect(ids(own)).toEqual(["b-att"]);
+      const other = await list(b.headers, "acc-a", "?hasAttachment=true");
+      expect(other.statusCode).toBeGreaterThanOrEqual(403);
+      expect(other.statusCode).toBeLessThanOrEqual(404);
+    });
   });
 
   it("refuses a limit above the maximum", async () => {

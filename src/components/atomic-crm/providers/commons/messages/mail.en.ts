@@ -43,8 +43,13 @@ export default {
         subject: "Subject",
         subject_hint: "Words of the subject",
         attachment: "With an attachment",
+        starred: "Starred",
+        after: "Received from",
+        before: "Received until",
+        after_hint: "First day included",
+        before_hint: "Last day included",
         reset: "Reset",
-        scope: "These filters apply to the messages shown.",
+        scope: "These filters apply to every message of the folder.",
       },
       folders: {
         counters:

@@ -50,6 +50,22 @@ export type FixtureOptions = {
 /** Account that owns the shared address book (the service account). */
 export const SERVICE_ACCOUNT_ID = "acc-service";
 
+/** 120 messages in one folder; 3 with an attachment, all beyond the first page of 50. */
+const ATTACHMENT_AT = [60, 90, 110];
+const bulkMessages = () =>
+  Array.from({ length: 120 }, (_, i) => ({
+    id: `root-bulk-${i}`,
+    mailboxIds: { "root-bulk": true },
+    keywords: {},
+    subject: ATTACHMENT_AT.includes(i)
+      ? `Piece jointe ${ATTACHMENT_AT.indexOf(i) + 1}`
+      : `Dossier ${i}`,
+    receivedAt: new Date(Date.UTC(2026, 0, 1, 0, 0, 120 - i)).toISOString(),
+    preview: `Apercu ${i}`,
+    hasAttachment: ATTACHMENT_AT.includes(i),
+    blobId: "root-blob1",
+  }));
+
 const rootMailbox = () => ({
   address: "root@example.test",
   identities: [
@@ -72,8 +88,19 @@ const rootMailbox = () => ({
       unreadEmails: 1,
       isSubscribed: true,
     },
+    {
+      id: "root-bulk",
+      name: "Dossiers",
+      parentId: null,
+      role: null,
+      sortOrder: 5,
+      totalEmails: 120,
+      unreadEmails: 120,
+      isSubscribed: true,
+    },
   ],
   emails: [
+    ...bulkMessages(),
     {
       id: "root-m1",
       mailboxIds: { "root-inbox": true },

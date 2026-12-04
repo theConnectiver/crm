@@ -63,7 +63,7 @@ describe.each([390, 360])("Mail check boxes at %i px", (width) => {
         <AdvancedSearch filters={NO_FILTERS} onChange={() => {}} />
       </StoryWrapper>,
     );
-    const box = page.getByRole("checkbox");
+    const box = page.getByRole("checkbox", { name: "With an attachment" });
     await expect.element(box).toBeVisible();
     const zone = zoneOf(box.element()).getBoundingClientRect();
     expect(zone.width).toBeGreaterThanOrEqual(44);
