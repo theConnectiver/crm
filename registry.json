@@ -531,6 +531,14 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/providers/commons/messages/hub.fr.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/providers/commons/messages/hub.en.ts",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/providers/commons/messages/home.fr.ts",
           "type": "registry:component"
         },
@@ -1103,6 +1111,34 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/hub/interimSlots.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/hub/hubSlots.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/hub/hubKeys.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/hub/HubProviders.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/hub/HubPage.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/hub/HubHeader.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/hub/HubAside.tsx",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/filters/FilterCategory.tsx",
           "type": "registry:component"
         },
@@ -1307,6 +1343,10 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/contacts/useExportVCard.ts",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/contacts/useContactImport.tsx",
           "type": "registry:component"
         },
@@ -1352,10 +1392,6 @@
         },
         {
           "path": "src/components/atomic-crm/contacts/ContactTasksList.tsx",
-          "type": "registry:component"
-        },
-        {
-          "path": "src/components/atomic-crm/contacts/ContactShow.tsx",
           "type": "registry:component"
         },
         {

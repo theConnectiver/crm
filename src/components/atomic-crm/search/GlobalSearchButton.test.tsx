@@ -7,7 +7,7 @@ import { onlineManager } from "@tanstack/react-query";
 
 import { StoryWrapper, buildContact } from "@/test/StoryWrapper";
 
-import { ContactShow } from "../contacts/ContactShow";
+import { HubPage } from "../hub/HubPage";
 import {
   RECENT_CONTACTS_STORE_KEY,
   RECENT_PERIOD,
@@ -580,8 +580,8 @@ describe("GlobalSearchDialog recently viewed contacts", () => {
   it("lists the contacts viewed on this device before typing, latest first", async () => {
     const screen = await render(
       <StoryWrapper data={twoContacts}>
-        <ContactShow resource="contacts" id={1} />
-        <ContactShow resource="contacts" id={2} />
+        <HubPage resource="contacts" id={1} />
+        <HubPage resource="contacts" id={2} />
         <GlobalSearchDialog open onOpenChange={() => {}} />
       </StoryWrapper>,
     );

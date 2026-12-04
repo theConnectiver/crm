@@ -5,36 +5,38 @@ import {
   type DataProvider,
 } from "ra-core";
 import { useQueryClient } from "@tanstack/react-query";
+import { page } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { createDataProvider } from "@/components/atomic-crm/providers/fakerest";
 import {
   buildCompany,
   buildContact,
+  buildDeal,
   createCrmDb,
   StoryWrapper,
 } from "@/test/StoryWrapper";
 import { NoteCreateSheet } from "../notes/NoteCreateSheet";
 import { TaskCreateSheet } from "../tasks/TaskCreateSheet";
-import { ContactAside } from "./ContactAside";
-import { ContactEditSheet } from "./ContactEditSheet";
-import { ContactShow } from "./ContactShow";
-import { MobileSuccess } from "./ContactShow.mobile.stories";
+import { ContactAside } from "../contacts/ContactAside";
+import { ContactEditSheet } from "../contacts/ContactEditSheet";
+import { HubPage } from "./HubPage";
+import { MobileSuccess } from "./HubPage.mobile.stories";
 
 const mockIsMobile = vi.hoisted(() => vi.fn(() => true));
 vi.mock("@/hooks/use-mobile", () => ({
   useIsMobile: mockIsMobile,
 }));
 
-describe("ContactShow", () => {
+describe("HubPage", () => {
   beforeEach(() => {
     mockIsMobile.mockReturnValue(true);
   });
 
-  it("renders a safe zero-task label before nb_tasks is available", async () => {
+  it("renders the tasks tab with no unresolved plural placeholder before nb_tasks is available", async () => {
     const screen = await render(<MobileSuccess />);
 
     await expect
-      .element(screen.getByRole("tab", { name: "0 tasks" }))
+      .element(screen.getByRole("tab", { name: "Tasks" }))
       .toBeVisible();
     await expect
       .poll(
@@ -63,12 +65,12 @@ describe("ContactShow", () => {
         data={{ contacts: [buildContact({ id: 1 })] }}
         initialEntries={["/?tab=tasks"]}
       >
-        <ContactShow resource="contacts" id={1} />
+        <HubPage resource="contacts" id={1} />
       </StoryWrapper>,
     );
 
     await expect
-      .element(screen.getByRole("tab", { name: "0 tasks" }))
+      .element(screen.getByRole("tab", { name: "Tasks" }))
       .toHaveAttribute("aria-selected", "true");
   });
 
@@ -83,7 +85,7 @@ describe("ContactShow", () => {
     await screen.getByRole("button", { name: /^save$/i }).click();
 
     await expect
-      .element(screen.getByRole("tab", { name: "1 task" }))
+      .element(screen.getByRole("tab", { name: "Tasks" }))
       .toHaveAttribute("aria-selected", "true");
     await expect.element(screen.getByText("Call back")).toBeVisible();
   });
@@ -203,7 +205,7 @@ describe("ContactShow", () => {
           }}
           initialEntries={["/?tab=details"]}
         >
-          <ContactShow resource="contacts" id={1} />
+          <HubPage resource="contacts" id={1} />
         </StoryWrapper>,
       );
 
@@ -237,7 +239,7 @@ describe("ContactShow", () => {
         }}
         initialEntries={["/?tab=details"]}
       >
-        <ContactShow resource="contacts" id={1} />
+        <HubPage resource="contacts" id={1} />
       </StoryWrapper>,
     );
 
@@ -250,7 +252,7 @@ describe("ContactShow", () => {
     const screen = await render(
       <StoryWrapper data={{ contacts: [] }}>
         {/* An id no other test loads, so no persisted query cache can serve it */}
-        <ContactShow resource="contacts" id={404} />
+        <HubPage resource="contacts" id={404} />
       </StoryWrapper>,
     );
 
@@ -285,11 +287,11 @@ describe("ContactShow", () => {
         }}
       >
         <QueryClientListener />
-        <ContactShow resource="contacts" id={contact.id} />
+        <HubPage resource="contacts" id={contact.id} />
       </StoryWrapper>,
     );
     await expect
-      .element(screen.getByRole("tab", { name: "0 tasks" }))
+      .element(screen.getByRole("tab", { name: "Tasks" }))
       .toBeVisible();
 
     isOffline = true;
@@ -299,7 +301,7 @@ describe("ContactShow", () => {
       .element(screen.getByText("Error loading contact"))
       .not.toBeInTheDocument();
     await expect
-      .element(screen.getByRole("tab", { name: "0 tasks" }))
+      .element(screen.getByRole("tab", { name: "Tasks" }))
       .toBeVisible();
   });
 
@@ -387,6 +389,13 @@ describe("ContactShow", () => {
   });
 
   describe("on a phone, 44 px targets and the desktop actions (D02, D05, D06)", () => {
+    beforeEach(async () => {
+      // The 44 px targets come from CSS under 768 px, not from the mocked hook.
+      await page.viewport(390, 844);
+    });
+    afterEach(async () => {
+      await page.viewport(1280, 800);
+    });
     const height = (element: Element) => element.getBoundingClientRect().height;
     const width = (element: Element) => element.getBoundingClientRect().width;
     const Phone = () => (
@@ -403,11 +412,11 @@ describe("ContactShow", () => {
           ],
         }}
       >
-        <ContactShow resource="contacts" id={1} />
+        <HubPage resource="contacts" id={1} />
       </StoryWrapper>
     );
 
-    it("titles the page with the name only and names the edit button like the desktop", async () => {
+    it("titles the page with the name only and offers the edit action like the desktop", async () => {
       const screen = await render(<Phone />);
 
       await expect
@@ -427,38 +436,292 @@ describe("ContactShow", () => {
       );
       expect(visibleNames).toHaveLength(1);
       expect(visibleNames[0].closest("h1")).not.toBeNull();
+      await screen.getByRole("button", { name: "More actions" }).click();
       await expect
-        .element(screen.getByRole("button", { name: "Edit contact" }))
+        .element(screen.getByRole("menuitem", { name: "Edit" }))
         .toBeVisible();
     });
 
-    it("makes the company link and its logo at least 44 px", async () => {
+    it("makes the company link at least 44 px and draws no second company logo", async () => {
       const screen = await render(<Phone />);
 
       const link = screen.getByRole("link", { name: "Acme" });
       await expect.element(link).toBeVisible();
       expect(height(link.element())).toBeGreaterThanOrEqual(44);
-      const logo = screen.container.querySelector(
-        'a[href="/companies/7/show"][aria-hidden="true"]',
-      ) as HTMLElement;
-      expect(height(logo)).toBeGreaterThanOrEqual(44);
-      expect(width(logo)).toBeGreaterThanOrEqual(44);
+      expect(
+        screen.container.querySelector(
+          'a[href="/companies/7/show"][aria-hidden="true"]',
+        ),
+      ).toBeNull();
     });
 
-    it("offers export, merge and delete in the details, as the desktop aside does", async () => {
+    it("offers export, merge and delete in the overflow, as the desktop does", async () => {
       const screen = await render(<Phone />);
 
-      await screen.getByRole("tab", { name: "Details" }).click();
+      await screen.getByRole("button", { name: "More actions" }).click();
+
+      for (const name of ["Export vCard", "Merge", "Delete"]) {
+        const item = screen.getByRole("menuitem", { name });
+        await expect.element(item).toBeVisible();
+        expect(height(item.element())).toBeGreaterThanOrEqual(44);
+      }
+    });
+
+    it("gives every header action a 44 px target", async () => {
+      const screen = await render(<Phone />);
 
       for (const name of [
-        "Export to vCard",
-        "Merge with another contact",
-        "Delete",
+        "Go Back",
+        "Write",
+        "Schedule",
+        "New task",
+        "Add note",
+        "Call",
+        "More actions",
       ]) {
-        const button = screen.getByRole("button", { name });
-        await expect.element(button).toBeVisible();
-        expect(height(button.element())).toBeGreaterThanOrEqual(44);
+        const target = screen.getByLabelText(name, { exact: true });
+        await expect.element(target).toBeVisible();
+        expect(height(target.element())).toBeGreaterThanOrEqual(44);
+        expect(width(target.element())).toBeGreaterThanOrEqual(44);
       }
+    });
+
+    it("shows the tabs Thread, Deals, Tasks, Files and Info", async () => {
+      const screen = await render(<Phone />);
+
+      for (const name of ["Thread", "Deals", "Tasks", "Files", "Info"]) {
+        await expect.element(screen.getByRole("tab", { name })).toBeVisible();
+      }
+      await expect
+        .element(screen.getByRole("tab", { name: "Thread" }))
+        .toHaveAttribute("aria-selected", "true");
+    });
+  });
+
+  describe("the interim slots keep what the contact page showed", () => {
+    const data = {
+      contacts: [
+        buildContact({
+          id: 1,
+          first_name: "Ada",
+          last_name: "Lovelace",
+          phone_jsonb: [{ number: "01 23 45 67 89", type: "Work" }],
+        }),
+      ],
+      contact_notes: [
+        {
+          id: 1,
+          contact_id: 1,
+          text: "Met at the fair",
+          date: "2025-01-01T10:00:00.000Z",
+          sales_id: 0,
+          status: "warm",
+          attachments: [
+            {
+              src: "/files/contract.pdf",
+              title: "contract.pdf",
+              type: "application/pdf",
+            },
+          ],
+        },
+      ],
+      tasks: [
+        {
+          id: 1,
+          contact_id: 1,
+          type: "call",
+          text: "Send the quote",
+          due_date: "2020-01-01T00:00:00.000Z",
+          sales_id: 0,
+        },
+      ],
+      deals: [buildDeal({ id: 1, name: "Big deal", contact_ids: [1] })],
+    } as never;
+
+    it.each([
+      ["thread", "Met at the fair"],
+      ["tasks", "Send the quote"],
+      ["deals", "Big deal"],
+      ["files", "contract.pdf"],
+    ])(
+      "fills the %s tab with the existing contact content",
+      async (tab, text) => {
+        mockIsMobile.mockReturnValue(true);
+        const screen = await render(
+          <StoryWrapper data={data} initialEntries={[`/?tab=${tab}`]}>
+            <HubPage resource="contacts" id={1} />
+          </StoryWrapper>,
+        );
+
+        await expect
+          .element(screen.getByText(new RegExp(text)).first())
+          .toBeVisible();
+      },
+    );
+
+    it("shows an empty state in Deals and Files when the contact has none", async () => {
+      mockIsMobile.mockReturnValue(true);
+      const screen = await render(
+        <StoryWrapper
+          data={{ contacts: [buildContact({ id: 1 })] }}
+          initialEntries={["/?tab=deals"]}
+        >
+          <HubPage resource="contacts" id={1} />
+        </StoryWrapper>,
+      );
+
+      await expect
+        .element(screen.getByText("No deals for this contact."))
+        .toBeVisible();
+      await screen.getByRole("tab", { name: "Files" }).click();
+      await expect
+        .element(screen.getByText("No files for this contact."))
+        .toBeVisible();
+    });
+
+    it("keeps the other query parameters when a tab is picked", async () => {
+      mockIsMobile.mockReturnValue(true);
+      const screen = await render(
+        <StoryWrapper data={data} initialEntries={["/?from=/deals"]}>
+          <HubPage resource="contacts" id={1} />
+        </StoryWrapper>,
+      );
+
+      await screen.getByRole("tab", { name: "Tasks" }).click();
+
+      await expect
+        .element(screen.getByText(/Send the quote/).first())
+        .toBeVisible();
+      expect(window.location.search).not.toContain("tab=");
+    });
+
+    it("lays out the thread and a 320 px side zone on a desktop", async () => {
+      mockIsMobile.mockReturnValue(false);
+      const screen = await render(
+        <StoryWrapper data={data}>
+          <HubPage resource="contacts" id={1} />
+        </StoryWrapper>,
+      );
+
+      await expect.element(screen.getByText("Met at the fair")).toBeVisible();
+      const side = screen.container.querySelector("aside") as HTMLElement;
+      expect(side.getBoundingClientRect().width).toBe(320);
+      expect(getComputedStyle(side).borderLeftWidth).toBe("1px");
+      // Tasks, deals and files stay reachable in the side zone.
+      await expect
+        .element(screen.getByText(/Send the quote/).first())
+        .toBeVisible();
+      await expect.element(screen.getByText("Big deal")).toBeVisible();
+      await expect
+        .element(screen.getByText("contract.pdf").first())
+        .toBeVisible();
+      expect(screen.getByRole("tab").query()).toBeNull();
+    });
+
+    it("draws a 64 px header with a 40 px avatar and the five actions plus an overflow", async () => {
+      mockIsMobile.mockReturnValue(false);
+      const screen = await render(
+        <StoryWrapper data={data}>
+          <HubPage resource="contacts" id={1} />
+        </StoryWrapper>,
+      );
+
+      await expect
+        .element(
+          screen.getByRole("heading", { level: 1, name: "Ada Lovelace" }),
+        )
+        .toBeVisible();
+      const header = screen.container.querySelector(
+        '[data-slot="hub-header"]',
+      ) as HTMLElement;
+      expect(header.firstElementChild!.getBoundingClientRect().height).toBe(64);
+      const avatar = header.querySelector(
+        '[data-slot="avatar"]',
+      ) as HTMLElement;
+      expect(avatar.getBoundingClientRect().width).toBe(40);
+      for (const name of [
+        "Write",
+        "Schedule",
+        "New task",
+        "Add note",
+        "Call",
+        "More actions",
+      ]) {
+        await expect
+          .element(screen.getByLabelText(name, { exact: true }))
+          .toBeVisible();
+      }
+      await expect
+        .element(screen.getByLabelText("Call", { exact: true }))
+        .toHaveAttribute("href", "tel:0123456789");
+    });
+
+    it("disables Call when the contact has no phone number", async () => {
+      mockIsMobile.mockReturnValue(false);
+      const screen = await render(
+        <StoryWrapper data={{ contacts: [buildContact({ id: 1 })] }}>
+          <HubPage resource="contacts" id={1} />
+        </StoryWrapper>,
+      );
+
+      await expect
+        .element(screen.getByLabelText("Call", { exact: true }))
+        .toBeDisabled();
+    });
+
+    it("opens the task form from the header icon", async () => {
+      mockIsMobile.mockReturnValue(false);
+      const screen = await render(
+        <StoryWrapper data={data}>
+          <HubPage resource="contacts" id={1} />
+        </StoryWrapper>,
+      );
+
+      await screen.getByLabelText("New task", { exact: true }).click();
+
+      await expect.element(screen.getByLabelText(/description/i)).toBeVisible();
+    });
+
+    it("deletes with an Undo toast, no dialog, and Undo brings the contact back", async () => {
+      mockIsMobile.mockReturnValue(false);
+      let dataProvider: DataProvider | null = null;
+      const Probe = () => {
+        dataProvider = useDataProvider();
+        return null;
+      };
+      const screen = await render(
+        <StoryWrapper data={data}>
+          <Probe />
+          <HubPage resource="contacts" id={1} />
+        </StoryWrapper>,
+      );
+
+      await screen.getByLabelText("More actions", { exact: true }).click();
+      await screen.getByRole("menuitem", { name: "Delete" }).click();
+
+      await expect
+        .element(screen.getByText("Ada Lovelace deleted"))
+        .toBeVisible();
+      expect(
+        screen.container.ownerDocument.querySelector('[role="dialog"]'),
+      ).toBeNull();
+      await expect
+        .element(
+          screen.getByRole("heading", { level: 1, name: "Ada Lovelace" }),
+        )
+        .not.toBeInTheDocument();
+
+      await screen.getByRole("button", { name: "Undo" }).click();
+
+      await expect
+        .element(
+          screen.getByRole("heading", { level: 1, name: "Ada Lovelace" }),
+        )
+        .toBeVisible();
+      const { data: contact } = await dataProvider!.getOne("contacts", {
+        id: 1,
+      });
+      expect(contact.first_name).toBe("Ada");
     });
   });
 });

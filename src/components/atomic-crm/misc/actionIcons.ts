@@ -45,6 +45,7 @@ import {
   Maximize2,
   PenLine,
   Paperclip,
+  PhoneCall,
   Quote,
   RefreshCw,
   Reply,
@@ -282,6 +283,8 @@ export const ACTION_ICONS = {
   previousMonth: CircleChevronLeft,
   nextMonth: CircleChevronRight,
   clearDate: CalendarOff,
+  // Contact hub (HUB-15)
+  call: PhoneCall,
 } as const satisfies Record<string, LucideIcon>;
 
 export type ActionKey = keyof typeof ACTION_ICONS;

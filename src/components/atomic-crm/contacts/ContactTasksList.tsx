@@ -7,7 +7,8 @@ import { TasksListByDueDate } from "../tasks/TasksListByDueDate";
 import { TaskCreateSheet } from "../tasks/TaskCreateSheet";
 import type { Contact } from "../types";
 
-export const ContactTasksList = () => {
+/** `withAdd=false` when the page already carries the add-task icon (the hub header). */
+export const ContactTasksList = ({ withAdd = true }: { withAdd?: boolean }) => {
   const record = useRecordContext<Contact>();
   const translate = useTranslate();
   const [taskCreateOpen, setTaskCreateOpen] = useState(false);
@@ -16,18 +17,22 @@ export const ContactTasksList = () => {
 
   return (
     <>
-      <TaskCreateSheet
-        open={taskCreateOpen}
-        onOpenChange={setTaskCreateOpen}
-        contact_id={record.id}
-      />
-      <IconAction
-        action="newTask"
-        variant="outline"
-        className="mb-4"
-        label={translate("resources.tasks.action.add")}
-        onClick={() => setTaskCreateOpen(true)}
-      />
+      {withAdd ? (
+        <>
+          <TaskCreateSheet
+            open={taskCreateOpen}
+            onOpenChange={setTaskCreateOpen}
+            contact_id={record.id}
+          />
+          <IconAction
+            action="newTask"
+            variant="outline"
+            className="mb-4"
+            label={translate("resources.tasks.action.add")}
+            onClick={() => setTaskCreateOpen(true)}
+          />
+        </>
+      ) : null}
       <TasksListByDueDate
         filterByContact={record.id}
         emptyPlaceholder={

@@ -11,6 +11,7 @@ const screens = import.meta.glob(
     "../layout/**/*.tsx",
     "../dashboard/**/*.tsx",
     "../contacts/**/*.tsx",
+    "../hub/**/*.tsx",
     "../companies/**/*.tsx",
     "../deals/**/*.tsx",
     "../tasks/**/*.tsx",
@@ -331,6 +332,11 @@ const TEXT_CONTROL_EXCEPTIONS: {
     file: "contacts/ContactPersonalInfo.tsx",
     contains: "linkedin_url",
     why: "a value shown as an external link",
+  },
+  {
+    file: "hub/interimSlots.tsx",
+    contains: "/deals/",
+    why: "a deal of the contact listed as a link to its page",
   },
   {
     file: "admin/not-found.tsx",

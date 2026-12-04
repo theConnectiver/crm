@@ -4,7 +4,7 @@ import { ResourceContextProvider } from "ra-core";
 
 import { buildContact, StoryWrapper } from "@/test/StoryWrapper";
 import { ContactList } from "../contacts/ContactList";
-import { ContactShow } from "../contacts/ContactShow";
+import { HubPage } from "../hub/HubPage";
 import { TagsPage } from "./TagsPage";
 import { TagCreateModal } from "./TagCreateModal";
 
@@ -128,7 +128,7 @@ describe("Tags on contacts", () => {
   it("shows a tag put on a contact in the contact record", async () => {
     const screen = await render(
       <StoryWrapper data={data}>
-        <ContactShow resource="contacts" id={1} />
+        <HubPage resource="contacts" id={1} />
       </StoryWrapper>,
     );
 
