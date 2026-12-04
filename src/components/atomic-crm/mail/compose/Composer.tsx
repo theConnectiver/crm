@@ -352,26 +352,42 @@ const ComposerForm = ({
           search={search}
         />
       )}
-      {(!showCc || !showBcc) && (
-        <div className="flex gap-1 border-b px-3 py-1">
-          {!showCc && (
-            <IconAction
-              action="showCc"
-              label={translate("crm.mail_compose.show_cc")}
-              className={paneControlFocus}
-              onClick={() => setShowCc(true)}
-            />
-          )}
-          {!showBcc && (
-            <IconAction
-              action="showBcc"
-              label={translate("crm.mail_compose.show_bcc")}
-              className={paneControlFocus}
-              onClick={() => setShowBcc(true)}
-            />
-          )}
-        </div>
-      )}
+      <div className="flex gap-1 border-b px-3 py-1">
+        <span
+          className="inline-flex"
+          title={
+            showCc && fields.cc.length > 0
+              ? translate("crm.mail_compose.locked_cc")
+              : undefined
+          }
+        >
+          <IconAction
+            action="showCc"
+            label={translate("crm.mail_compose.show_cc")}
+            aria-pressed={showCc}
+            disabled={showCc && fields.cc.length > 0}
+            className={paneControlFocus}
+            onClick={() => setShowCc((on) => !on)}
+          />
+        </span>
+        <span
+          className="inline-flex"
+          title={
+            showBcc && fields.bcc.length > 0
+              ? translate("crm.mail_compose.locked_bcc")
+              : undefined
+          }
+        >
+          <IconAction
+            action="showBcc"
+            label={translate("crm.mail_compose.show_bcc")}
+            aria-pressed={showBcc}
+            disabled={showBcc && fields.bcc.length > 0}
+            className={paneControlFocus}
+            onClick={() => setShowBcc((on) => !on)}
+          />
+        </span>
+      </div>
       <input
         aria-label={translate("crm.mail_compose.subject")}
         placeholder={translate("crm.mail_compose.subject")}

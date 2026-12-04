@@ -502,3 +502,208 @@ describe("address parameter", () => {
     }
   });
 });
+
+describe("recipient and attachment chips", () => {
+  it("turns an address into a chip on a separator, a space and on leaving the field", async () => {
+    const { api } = fakeApi();
+    await open(api);
+
+    await recipients().fill("a@example.test");
+    await userEvent.keyboard(",");
+    await recipients().fill("b@example.test");
+    await userEvent.keyboard(" ");
+    await recipients().fill("c@example.test");
+    await userEvent.click(page.getByRole("textbox", { name: "Objet" }));
+
+    for (const address of ["a", "b", "c"]) {
+      await expect
+        .element(
+          page.getByRole("button", { name: `Retirer ${address}@example.test` }),
+        )
+        .toBeVisible();
+    }
+  });
+
+  it("removes a chip with its icon", async () => {
+    const { api } = fakeApi();
+    await open(api);
+    await recipients().fill("a@example.test");
+    await userEvent.keyboard("{Enter}");
+
+    await page.getByRole("button", { name: "Retirer a@example.test" }).click();
+
+    await expect
+      .element(page.getByRole("button", { name: "Retirer a@example.test" }))
+      .not.toBeInTheDocument();
+  });
+
+  it("marks an invalid address as a chip that can be removed and is not sent", async () => {
+    const { api, sends } = fakeApi();
+    await open(api);
+    await recipients().fill("bob@example.test");
+    await userEvent.keyboard("{Enter}");
+    await recipients().fill("oops");
+    await userEvent.keyboard(";");
+
+    const chip = page.getByText("oops");
+    await expect.element(chip).toBeVisible();
+    await expect
+      .element(
+        page.getByRole("button", { name: "Retirer l'adresse invalide oops" }),
+      )
+      .toBeVisible();
+    await page.getByRole("button", { name: "Envoyer" }).click();
+    await expect.poll(() => sends.length).toBe(1);
+    expect(sends[0]!.to).toEqual([{ email: "bob@example.test" }]);
+  });
+
+  it("removes an invalid address chip with its icon", async () => {
+    const { api } = fakeApi();
+    await open(api);
+    await recipients().fill("oops");
+    await userEvent.keyboard(";");
+    const chip = page.getByText("oops");
+    await expect.element(chip).toBeVisible();
+
+    await page
+      .getByRole("button", { name: "Retirer l'adresse invalide oops" })
+      .click();
+
+    await expect.element(chip).not.toBeInTheDocument();
+  });
+
+  it("shows and hides Cc and Cci with labelled toggles", async () => {
+    const { api } = fakeApi();
+    await open(api);
+    const cc = page.getByRole("button", { name: "Afficher le champ Cc" });
+    await expect
+      .element(page.getByRole("combobox", { name: "Cc" }))
+      .not.toBeInTheDocument();
+
+    await cc.click();
+    await expect
+      .element(page.getByRole("combobox", { name: "Cc" }))
+      .toBeVisible();
+    await page.getByRole("button", { name: "Afficher le champ Cci" }).click();
+    await expect
+      .element(page.getByRole("combobox", { name: "Cci" }))
+      .toBeVisible();
+
+    await expect.element(cc).toHaveAttribute("aria-pressed", "true");
+    await cc.click();
+    await expect
+      .element(page.getByRole("combobox", { name: "Cc" }))
+      .not.toBeInTheDocument();
+    await expect.element(cc).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("keeps the Cc toggle disabled, with the reason, while the field holds recipients", async () => {
+    const { api } = fakeApi();
+    await open(api);
+    const cc = page.getByRole("button", { name: "Afficher le champ Cc" });
+    await cc.click();
+    await page.getByRole("combobox", { name: "Cc" }).fill("c@example.test");
+    await userEvent.keyboard("{Enter}");
+
+    await expect.element(cc).toBeDisabled();
+    await expect
+      .element(
+        page.getByTitle("Retirez les destinataires Cc pour masquer le champ"),
+      )
+      .toBeInTheDocument();
+  });
+
+  it("keeps a two-word name search in the field and still asks for suggestions", async () => {
+    const { api } = fakeApi();
+    await open(api);
+
+    await recipients().fill("Mar");
+    await userEvent.keyboard(" Martin");
+
+    await expect.element(recipients()).toHaveValue("Mar Martin");
+    await expect
+      .element(page.getByRole("button", { name: /^Retirer/ }))
+      .not.toBeInTheDocument();
+    await expect
+      .poll(() => vi.mocked(api.suggest).mock.calls.at(-1)?.[1])
+      .toBe("Mar Martin");
+  });
+
+  it("removes the last chip with Backspace on an empty field, invalid ones first", async () => {
+    const { api, sends } = fakeApi();
+    await open(api);
+    await recipients().fill("a@example.test");
+    await userEvent.keyboard("{Enter}");
+    await recipients().fill("oops");
+    await userEvent.keyboard(";");
+
+    await userEvent.keyboard("{Backspace}");
+    await expect.element(page.getByText("oops")).not.toBeInTheDocument();
+    await expect
+      .element(page.getByRole("button", { name: "Retirer a@example.test" }))
+      .toBeVisible();
+
+    await userEvent.keyboard("{Backspace}");
+    await expect
+      .element(page.getByRole("button", { name: "Retirer a@example.test" }))
+      .not.toBeInTheDocument();
+    expect(sends).toHaveLength(0);
+  });
+
+  it("splits a pasted list into one chip per address", async () => {
+    const { api } = fakeApi();
+    await open(api);
+
+    await recipients().fill("a@example.test; d@example.test");
+
+    for (const address of ["a", "d"]) {
+      await expect
+        .element(
+          page.getByRole("button", { name: `Retirer ${address}@example.test` }),
+        )
+        .toBeVisible();
+    }
+  });
+
+  it("gives one chip per part of a mixed pasted list and never sends the invalid one", async () => {
+    const { api, sends } = fakeApi();
+    await open(api);
+
+    await recipients().fill("a@example.test; oops");
+
+    await expect
+      .element(page.getByRole("button", { name: "Retirer a@example.test" }))
+      .toBeVisible();
+    await expect
+      .element(
+        page.getByRole("button", { name: "Retirer l'adresse invalide oops" }),
+      )
+      .toBeVisible();
+    await page.getByRole("button", { name: "Envoyer" }).click();
+    await expect.poll(() => sends.length).toBe(1);
+    expect(sends[0]!.to).toEqual([{ email: "a@example.test" }]);
+  });
+
+  it("adds a removable chip for a file dropped on the attachment zone", async () => {
+    const { api } = fakeApi();
+    await open(api);
+    const data = new DataTransfer();
+    data.items.add(new File(["x"], "devis.pdf", { type: "application/pdf" }));
+
+    await expect.element(page.getByTestId("attachment-drop")).toBeVisible();
+    page
+      .getByTestId("attachment-drop")
+      .element()
+      .dispatchEvent(
+        new DragEvent("drop", {
+          dataTransfer: data,
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+
+    await expect.element(page.getByText(/devis\.pdf/)).toBeVisible();
+    await page.getByRole("button", { name: "Retirer devis.pdf" }).click();
+    await expect.element(page.getByText(/devis\.pdf/)).not.toBeInTheDocument();
+  });
+});

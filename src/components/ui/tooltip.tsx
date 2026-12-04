@@ -1,25 +1,75 @@
 "use client"
 
+import * as React from "react"
 import { Tooltip as TooltipPrimitive } from "@base-ui/react/tooltip"
 import { cn } from "@/lib/utils"
 
+// Delay 500 ms, no close delay, 300 ms skip window (docs/PRD.md 16.3).
+const TOOLTIP_DELAY_MS = 500
+const TOOLTIP_SKIP_MS = 300
+
+// One tooltip open at a time: opening one closes the one still open (a touch
+// long press keeps its tip for a moment, so two could stack).
+let closeActive: (() => void) | null = null
+
 function TooltipProvider({
-  delay = 0,
+  delay = TOOLTIP_DELAY_MS,
+  closeDelay = 0,
+  timeout = TOOLTIP_SKIP_MS,
   ...props
 }: TooltipPrimitive.Provider.Props) {
   return (
     <TooltipPrimitive.Provider
       data-slot="tooltip-provider"
       delay={delay}
+      closeDelay={closeDelay}
+      timeout={timeout}
       {...props}
     />
   )
 }
 
-function Tooltip({ ...props }: TooltipPrimitive.Root.Props) {
+function Tooltip({
+  open: openProp,
+  onOpenChange,
+  ...props
+}: TooltipPrimitive.Root.Props) {
+  const [inner, setInner] = React.useState(false)
+  const open = openProp ?? inner
+  const latest = React.useRef(onOpenChange)
+  latest.current = onOpenChange
+  const close = React.useRef<() => void>(() => {
+    setInner(false)
+    // The close is requested by the sibling that opens, not by a DOM event.
+    latest.current?.(false, undefined as never)
+  })
+
+  // Whoever opens (hover, focus, or a controlled long press) closes the
+  // tooltip that is still open.
+  React.useEffect(() => {
+    const me = close.current
+    if (open) {
+      if (closeActive && closeActive !== me) closeActive()
+      closeActive = me
+    } else if (closeActive === me) {
+      closeActive = null
+    }
+    return () => {
+      if (closeActive === me) closeActive = null
+    }
+  }, [open])
+
   return (
     <TooltipProvider>
-      <TooltipPrimitive.Root data-slot="tooltip" {...props} />
+      <TooltipPrimitive.Root
+        data-slot="tooltip"
+        open={open}
+        onOpenChange={(next, details) => {
+          setInner(next)
+          onOpenChange?.(next, details)
+        }}
+        {...props}
+      />
     </TooltipProvider>
   )
 }
@@ -53,7 +103,7 @@ function TooltipContent({
         <TooltipPrimitive.Popup
           data-slot="tooltip-content"
           className={cn(
-            "z-50 inline-flex w-fit max-w-xs origin-(--transform-origin) items-center gap-1.5 rounded-md bg-foreground px-3 py-1.5 text-xs text-background has-data-[slot=kbd]:pr-1.5 data-[side=bottom]:slide-in-from-top-2 data-[side=inline-end]:slide-in-from-left-2 data-[side=inline-start]:slide-in-from-right-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 **:data-[slot=kbd]:relative **:data-[slot=kbd]:isolate **:data-[slot=kbd]:z-50 **:data-[slot=kbd]:rounded-sm data-[state=delayed-open]:animate-in data-[state=delayed-open]:fade-in-0 data-[state=delayed-open]:zoom-in-95 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
+            "z-50 inline-flex w-fit max-w-xs origin-(--transform-origin) items-center gap-1.5 rounded-md bg-foreground px-3 py-1.5 text-xs text-background has-data-[slot=kbd]:pr-1.5 data-[side=bottom]:slide-in-from-top-2 data-[side=inline-end]:slide-in-from-left-2 data-[side=inline-start]:slide-in-from-right-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 **:data-[slot=kbd]:relative **:data-[slot=kbd]:isolate **:data-[slot=kbd]:z-50 **:data-[slot=kbd]:rounded-sm data-[state=delayed-open]:animate-in data-[state=delayed-open]:fade-in-0 data-[state=delayed-open]:zoom-in-95 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 duration-[120ms]",
             className
           )}
           {...props}

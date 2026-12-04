@@ -15,11 +15,13 @@ import {
   ChevronsRight,
   CircleDot,
   CircleX,
+  ClipboardPlus,
   Copy,
   Check,
   Download,
   EllipsisVertical,
   Eraser,
+  EyeClosed,
   EyeOff,
   FilterX,
   FolderInput,
@@ -28,6 +30,7 @@ import {
   HandCoins,
   ImageDown,
   Italic,
+  Laptop,
   Link2,
   List,
   ListOrdered,
@@ -109,6 +112,10 @@ import {
   BellRing,
   createLucideIcon,
   type LucideIcon,
+  MoonStar,
+  ScanEye,
+  SunMedium,
+  SquareArrowDown,
 } from "lucide-react";
 
 /**
@@ -155,6 +162,7 @@ export const ACTION_ICONS = {
   forward: Forward,
   back: ArrowLeft,
   addSenderToContacts: BookUser,
+  taskFromMail: ClipboardPlus,
   download: Download,
   showImages: ImageDown,
   // Mail: list
@@ -258,6 +266,13 @@ export const ACTION_ICONS = {
   changeImage: ImagePlus,
   viewAllTasks: MoveRight,
   testNotification: BellRing,
+  // Design system (UI-01)
+  reveal: ScanEye,
+  hide: EyeClosed,
+  install: SquareArrowDown,
+  themeLight: SunMedium,
+  themeDark: MoonStar,
+  themeSystem: Laptop,
 } as const satisfies Record<string, LucideIcon>;
 
 export type ActionKey = keyof typeof ACTION_ICONS;
