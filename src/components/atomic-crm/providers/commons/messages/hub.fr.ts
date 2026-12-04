@@ -18,7 +18,7 @@ export default {
         more: "Plus d'actions",
         edit: "Modifier",
         merge: "Fusionner",
-        export_vcard: "Exporter la vCard",
+        export_vcard: "Exporter vCard",
         delete: "Supprimer",
       },
       deleted: "%{name} supprimé",

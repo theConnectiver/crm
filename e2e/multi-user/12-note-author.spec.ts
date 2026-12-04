@@ -194,7 +194,7 @@ test.describe("author of a note", () => {
     const page = await ctx.newPage();
     const text = unique("Ajout de B");
     await page.goto(`/#/contacts/${contactId}/show`);
-    await page.getByRole("button", { name: "Ajouter une note" }).click();
+    await page.getByRole("button", { name: "Noter" }).click();
     const sent: string[] = [];
     page.on("request", (request) => {
       if (request.method() === "POST" && request.url().includes("_notes"))

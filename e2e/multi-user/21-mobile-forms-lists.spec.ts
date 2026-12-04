@@ -253,10 +253,8 @@ for (const width of [390, 360]) {
       await expect(
         page.getByRole("heading", { level: 1, name: new RegExp(longLast) }),
       ).toBeVisible();
-      // the company logo beside the title is named by a tooltip (M14)
-      await expect(
-        page.locator('a[aria-hidden="true"][title]').first(),
-      ).toBeVisible();
+      // the hub header draws the company once, as a link: no second logo (HUB-15)
+      await expect(page.locator('a[aria-hidden="true"][title]')).toHaveCount(0);
       await ctx.close();
     });
 

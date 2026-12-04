@@ -291,7 +291,7 @@ test.describe("on a phone, 390 px", () => {
     };
     await expectTouchable();
 
-    await page.getByRole("button", { name: "Ajouter une note" }).click();
+    await page.getByRole("button", { name: "Noter" }).click();
     const field = page.getByRole("textbox", { name: "Ajouter une note" });
     await field.fill(note);
     await expectTouchable();
