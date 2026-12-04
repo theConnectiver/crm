@@ -2,7 +2,8 @@
 //  - the endpoint guard runs before EVERY send on the stored endpoint; a row
 //    that fails it is deleted and the network is never touched;
 //  - web-push's own https.request is used (no redirect following), with a 10 s
-//    timeout and never a proxy;
+//    timeout and never a proxy, through an agent that resolves the host,
+//    refuses any non-public address and connects to the checked one;
 //  - at most 4 sends in flight (small in-module limiter), and at most 60 sends
 //    per user per hour. The hourly cap is an in-memory fixed window: one
 //    process, so a restart resets it (acceptable, it is an abuse brake only);
@@ -18,6 +19,7 @@ import type { Config } from "../config.ts";
 import type { Db } from "../db/open.ts";
 import { createRateLimiter } from "../security/rate-limit.ts";
 import { isAllowedPushEndpoint } from "./endpointGuard.ts";
+import { createPinnedAgent, type Resolver } from "./pinnedAgent.ts";
 
 // web-push is CommonJS and exports a class instance, which ESM named imports
 // cannot see; load it through require.
@@ -112,9 +114,13 @@ export function createPushSender(deps: {
   log?: SenderLog;
   /** Replaceable in tests; defaults to web-push's own HTTPS request. */
   transport?: Transport;
+  /** DNS resolver for the connect-time address pin; tests inject one. */
+  resolver?: Resolver;
 }): PushSender {
   const { db, config, now } = deps;
   const log = deps.log ?? { info: () => {}, warn: () => {} };
+  // One agent for all sends: every socket connects to a checked public address.
+  const agent = createPinnedAgent(deps.resolver);
   const transport: Transport =
     deps.transport ??
     ((sub, body, options) => webpush.sendNotification(sub, body, options));
@@ -171,6 +177,7 @@ export function createPushSender(deps: {
       TTL: opts.ttl ?? DEFAULT_TTL_SECONDS,
       urgency: opts.urgency ?? "normal",
       timeout: SEND_TIMEOUT_MS,
+      agent,
     };
     const topic = sanitizeTopic(opts.topic);
     if (topic) options.topic = topic;
