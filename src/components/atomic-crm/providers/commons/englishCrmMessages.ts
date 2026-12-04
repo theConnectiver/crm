@@ -407,6 +407,10 @@ export const englishCrmMessages = {
       download: "Download",
       download_named: "Download %{name}",
       add_contact: "Add %{name} to contacts",
+      create_task: "Create a task from this mail",
+      task_default_text: "Handle this mail",
+      task_created: "Task created from the mail",
+      task_error: "The task could not be created. Try again in a moment.",
       thread:
         "Conversation of %{smart_count} message |||| Conversation of %{smart_count} messages",
     },

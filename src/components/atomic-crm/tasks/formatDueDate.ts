@@ -4,7 +4,12 @@
  * clock without seconds (fr: "29/11/2026 23:04"). A date-only value
  * ("2026-11-29") has no time of day, so it is shown without one.
  */
-export const formatDueDate = (value: string, locale: string): string => {
+export const formatDueDate = (
+  value: string | null | undefined,
+  locale: string,
+): string => {
+  // A task made from a mail has no due date.
+  if (!value) return "";
   const isDateOnly = value.length <= 10;
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "";

@@ -412,6 +412,10 @@ export const frenchCrmMessages = {
       download: "Télécharger",
       download_named: "Télécharger %{name}",
       add_contact: "Ajouter %{name} aux contacts",
+      create_task: "Créer une tâche à partir du courrier",
+      task_default_text: "Traiter ce courrier",
+      task_created: "Tâche créée à partir du courrier",
+      task_error: "La tâche n’a pas pu être créée. Réessayez dans un instant.",
       thread:
         "Conversation de %{smart_count} message |||| Conversation de %{smart_count} messages",
     },

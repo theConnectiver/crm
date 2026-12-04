@@ -205,4 +205,11 @@ describe("tasksPredicate", () => {
       expect(isDueLater(twoDaysFromNow)).toBe(false);
     });
   });
+
+  describe("a task with no due date", () => {
+    it("is not overdue and waits under later", () => {
+      expect(isOverdue(null)).toBe(false);
+      expect(isDueLater(null)).toBe(true);
+    });
+  });
 });
