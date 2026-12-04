@@ -94,8 +94,11 @@ type Props = Omit<ComponentProps<typeof Button>, "children" | "aria-label"> & {
   action: ActionKey;
   /** The name of the action: tooltip text and accessible name. */
   label: string;
-  /** `danger` draws the destructive colour (delete). */
-  tone?: "normal" | "danger";
+  /**
+   * `danger` draws the destructive colour at rest; `destructive` stays neutral
+   * and turns red on hover and keyboard focus (delete).
+   */
+  tone?: "normal" | "danger" | "destructive";
   /** Draws the icon solid: the on state of a toggle (a flagged star). */
   filled?: boolean;
 };
@@ -129,7 +132,12 @@ export const IconAction = ({
             size={size}
             aria-label={label}
             data-action={action}
-            className={cn(tone === "danger" && "text-destructive", className)}
+            className={cn(
+              tone === "danger" && "text-destructive",
+              tone === "destructive" &&
+                "hover:text-destructive focus-visible:text-destructive",
+              className,
+            )}
             onClick={(event) => {
               if (tip.consumed()) {
                 event.preventDefault();

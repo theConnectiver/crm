@@ -66,7 +66,7 @@ describe("Atomail tokens", () => {
       expect(light[name], name).not.toBe("")
     }
     expect(light["--pr"]).toBe("#18181b")
-    expect(light["--ring"]).toBe("#2563eb")
+    expect(light["--ring"]).toBe("#5d55d6")
   })
 
   it("defines every token in dark mode with its own value", async () => {

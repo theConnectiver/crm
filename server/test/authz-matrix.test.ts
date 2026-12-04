@@ -829,6 +829,8 @@ describe("authorization matrix: mail routes (ML1)", () => {
                 "/messages/m1/invitation",
                 "/messages/:messageId/invitation",
               )
+              .replace("/messages/m1/links", "/messages/:messageId/links")
+              .replace("/links/1", "/links/:id")
               .replace("/threads/t1", "/threads/:threadId")}`,
         ),
       ].sort(),
@@ -925,7 +927,27 @@ describe("authorization matrix: mail routes (ML1)", () => {
 const ALL_MAIL_PROBES = (account: string) => [
   ...ML2_PROBES(account),
   ...ML5_PROBES(account),
+  ...LINK_PROBES(account),
 ];
+
+/** The mail link routes (INT-9). */
+function LINK_PROBES(account: string): {
+  method: "GET" | "POST" | "DELETE";
+  url: string;
+  payload?: object;
+}[] {
+  const base = `/api/mail/accounts/${account}`;
+  return [
+    {
+      method: "POST",
+      url: `${base}/links`,
+      payload: { messageId: "m1", entityType: "task", entityId: 1 },
+    },
+    { method: "GET", url: `${base}/messages/m1/links` },
+    { method: "GET", url: `${base}/links?entityType=task&entityId=1` },
+    { method: "DELETE", url: `${base}/links/1` },
+  ];
+}
 
 /** The ML5 routes, for the account given (same placeholder rule as ML2_PROBES). */
 function ML5_PROBES(account: string): {
