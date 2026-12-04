@@ -118,6 +118,13 @@ export const createSettingsApi = (client: HttpClient = createHttpClient()) => {
         json: { endpoint },
       });
     },
+    /** Hosts of this person's registered devices (the server never lists endpoints). */
+    pushDeviceHosts: async () =>
+      (
+        await call<{ subscriptions: { host: string }[] }>(
+          "/api/push/subscriptions",
+        )
+      ).subscriptions.map((device) => device.host),
     pushPrefs: () => call<PushPrefs>("/api/push/prefs"),
     savePushPrefs: (prefs: PushPrefs) =>
       call<PushPrefs>("/api/push/prefs", { method: "PUT", json: prefs }),

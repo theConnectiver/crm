@@ -30,9 +30,6 @@ const stubBrowser = ({
   support = true,
 }: Boundary = {}) => {
   const endpoint = "https://push.example.test/abc";
-  let current: unknown = subscribed
-    ? { endpoint, unsubscribe: async () => true }
-    : null;
   const subscription = {
     endpoint,
     toJSON: () => ({ endpoint, keys: { p256dh: "p", auth: "a" } }),
@@ -41,6 +38,7 @@ const stubBrowser = ({
       return true;
     },
   };
+  let current: unknown = subscribed ? subscription : null;
   const pushManager = {
     getSubscription: async () => current,
     subscribe: vi.fn(async () => (current = subscription)),
@@ -87,6 +85,7 @@ const memoryApi = (over: Partial<SettingsApi> = {}) => {
     pushPublicKey: vi.fn(async () => PUBLIC_KEY),
     subscribePush: vi.fn(async () => {}),
     unsubscribePush: vi.fn(async () => {}),
+    pushDeviceHosts: vi.fn(async () => [] as string[]),
     pushPrefs: vi.fn(async () => prefs),
     savePushPrefs: vi.fn(async (next: PushPrefs) => (prefs = next)),
     testPush: vi.fn(async () => ({ sent: 1, failed: 0 })),
@@ -109,6 +108,7 @@ describe("notifications panel", () => {
       media: query,
     })) as never;
   });
+  beforeEach(() => localStorage.clear());
   afterEach(() => {
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
@@ -243,5 +243,71 @@ describe("notifications panel", () => {
       .element(page.getByText("Notification de test envoyée."))
       .toBeVisible();
     expect(api.testPush).toHaveBeenCalledTimes(1);
+  });
+
+  describe("resync on open", () => {
+    const ENDPOINT = "https://push.example.test/abc";
+
+    it("re-posts a browser subscription the server does not know", async () => {
+      stubBrowser({ subscribed: true, permission: "granted" });
+      const api = memoryApi();
+      await renderPanel(api);
+
+      await expect
+        .element(page.getByRole("switch", { name: /cet appareil/ }))
+        .toBeChecked();
+      await vi.waitFor(() =>
+        expect(api.subscribePush).toHaveBeenCalledWith({
+          endpoint: ENDPOINT,
+          keys: { p256dh: "p", auth: "a" },
+        }),
+      );
+    });
+
+    it("does not re-post a subscription the server already lists", async () => {
+      stubBrowser({ subscribed: true, permission: "granted" });
+      localStorage.setItem("crm.push.endpoint", ENDPOINT);
+      const api = memoryApi({
+        pushDeviceHosts: vi.fn(async () => ["push.example.test"]),
+      });
+      await renderPanel(api);
+
+      await expect
+        .element(page.getByRole("switch", { name: /cet appareil/ }))
+        .toBeChecked();
+      expect(api.subscribePush).not.toHaveBeenCalled();
+    });
+
+    it("deletes this device's server row when the browser lost its subscription", async () => {
+      stubBrowser({ subscribed: false, permission: "granted" });
+      localStorage.setItem("crm.push.endpoint", ENDPOINT);
+      const api = memoryApi();
+      await renderPanel(api);
+
+      await vi.waitFor(() =>
+        expect(api.unsubscribePush).toHaveBeenCalledWith(ENDPOINT),
+      );
+      await expect
+        .element(page.getByRole("switch", { name: /cet appareil/ }))
+        .not.toBeChecked();
+      expect(localStorage.getItem("crm.push.endpoint")).toBeNull();
+    });
+
+    it.each(["default", "denied"] as const)(
+      "writes nothing and never asks when the permission is %s",
+      async (permission) => {
+        const browser = stubBrowser({ subscribed: true, permission });
+        localStorage.setItem("crm.push.endpoint", ENDPOINT);
+        const api = memoryApi();
+        await renderPanel(api);
+        await expect
+          .element(page.getByRole("heading", { name: "Notifications" }))
+          .toBeVisible();
+
+        expect(browser.requestPermission).not.toHaveBeenCalled();
+        expect(api.subscribePush).not.toHaveBeenCalled();
+        expect(api.unsubscribePush).not.toHaveBeenCalled();
+      },
+    );
   });
 });
