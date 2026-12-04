@@ -78,6 +78,8 @@ export type EventQuery = {
   after?: string;
   /** UTC date-time: events that start before it. */
   before?: string;
+  /** Only the events with this iCalendar UID (`filter.uid`). */
+  uid?: string;
   position: number;
   limit: number;
 };
@@ -91,6 +93,7 @@ export async function listEvents(
   if (query.calendarId !== undefined) filter.inCalendars = [query.calendarId];
   if (query.after !== undefined) filter.after = query.after;
   if (query.before !== undefined) filter.before = query.before;
+  if (query.uid !== undefined) filter.uid = query.uid;
   const found = await admin.calendars("CalendarEvent/query", {
     accountId,
     ...(Object.keys(filter).length > 0 ? { filter } : {}),

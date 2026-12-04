@@ -9,6 +9,9 @@ import {
   CalendarPlus2,
   CalendarPlus,
   CalendarX2,
+  CalendarOff,
+  CircleChevronLeft,
+  CircleChevronRight,
   ChevronLeft,
   ChevronRight,
   ChevronsLeft,
@@ -116,6 +119,7 @@ import {
   ScanEye,
   SunMedium,
   SquareArrowDown,
+  OctagonAlert,
 } from "lucide-react";
 
 /**
@@ -273,6 +277,11 @@ export const ACTION_ICONS = {
   themeLight: SunMedium,
   themeDark: MoonStar,
   themeSystem: Laptop,
+  loadError: OctagonAlert,
+  // Date-time field (UI-06)
+  previousMonth: CircleChevronLeft,
+  nextMonth: CircleChevronRight,
+  clearDate: CalendarOff,
 } as const satisfies Record<string, LucideIcon>;
 
 export type ActionKey = keyof typeof ACTION_ICONS;

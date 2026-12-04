@@ -94,6 +94,22 @@ describe("contact cards on a phone", () => {
     await expect.element(screen.getByText("Ada Lovelace")).toBeVisible();
   });
 
+  it("keeps the fields sheet at 85% of the viewport height with no extra padding", async () => {
+    const screen = await render(<Phone />);
+    await screen.getByRole("button", { name: "Fields" }).click();
+
+    const sheet = document.querySelector<HTMLElement>(
+      "[data-slot=sheet-content]",
+    )!;
+    await expect
+      .element(screen.getByRole("checkbox", { name: "Job title" }))
+      .toBeVisible();
+    const style = getComputedStyle(sheet);
+    expect(parseFloat(style.maxHeight)).toBeCloseTo(844 * 0.85, 0);
+    expect(style.paddingBottom).toBe("0px");
+    expect(style.borderTopLeftRadius).toBe("0px");
+  });
+
   it("saves, recalls and deletes a view from the views sheet", async () => {
     const screen = await render(<Phone />);
     await screen.getByRole("button", { name: "Views" }).click();

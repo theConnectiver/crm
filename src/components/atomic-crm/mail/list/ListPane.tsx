@@ -12,11 +12,7 @@ import { useErrorText } from "../../providers/commons/errors";
 import { paneControlFocus } from "../paneFocus";
 import { AdvancedSearch } from "../search/AdvancedSearch";
 import { SearchBox } from "../search/SearchBox";
-import {
-  filterMessages,
-  hasAdvancedFilters,
-  type ListFilters,
-} from "./filterMessages";
+import { hasAdvancedFilters, type ListFilters } from "./filterMessages";
 import { MessageList } from "./MessageList";
 
 const SORT_KEYS = ["newest", "oldest", "sender", "subject", "size"] as const;
@@ -94,7 +90,7 @@ export const ListPane = ({
   const translate = useTranslate();
   const errorText = useErrorText();
   const [advanced, setAdvanced] = useState(false);
-  const shown = page ? filterMessages(page.items, filters) : [];
+  const shown = page ? page.items : [];
   const first = page && page.items.length > 0 ? page.position + 1 : 0;
   const last = page ? page.position + page.items.length : 0;
   return (
@@ -181,12 +177,12 @@ export const ListPane = ({
       ) : page && page.items.length === 0 ? (
         <p className="p-10 text-center text-[13px] text-muted-foreground">
           {translate(
-            isSearch ? "crm.mail.list.no_result" : "crm.mail.list.empty",
+            isSearch
+              ? "crm.mail.list.no_result"
+              : hasAdvancedFilters(filters) || filters.unreadOnly
+                ? "crm.mail.list.filtered_empty"
+                : "crm.mail.list.empty",
           )}
-        </p>
-      ) : page && shown.length === 0 ? (
-        <p className="p-10 text-center text-[13px] text-muted-foreground">
-          {translate("crm.mail.list.filtered_empty")}
         </p>
       ) : page ? (
         <MessageList
@@ -214,9 +210,6 @@ export const ListPane = ({
               last,
               total: page.total,
             })}
-            {hasAdvancedFilters(filters) || filters.unreadOnly
-              ? ` (${shown.length})`
-              : ""}
           </span>
           <IconAction
             action="previousPage"

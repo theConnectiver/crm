@@ -16,7 +16,8 @@ const openTips = () =>
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
-it("opens after a delay of 400 to 600 ms on hover, not before", async () => {
+it("stays closed until the 400 ms hover delay has elapsed, then opens by 600 ms", async () => {
+  // Arrange
   const screen = await render(
     <Tooltip>
       <TooltipTrigger render={<button type="button" />}>
@@ -25,24 +26,18 @@ it("opens after a delay of 400 to 600 ms on hover, not before", async () => {
       <TooltipContent>Helpful</TooltipContent>
     </Tooltip>
   )
-
   const button = screen.getByRole("button", { name: "Hover me" })
-  // The tooltip opens on the pointer entering the trigger: time from there.
-  let started = 0
-  const mark = () => {
-    if (!started) started = performance.now()
-  }
-  document.addEventListener("pointermove", mark, { capture: true })
-  const before = performance.now()
+  // Fake clock: the open delay is driven by timers, never by wall-clock time.
+  vi.useFakeTimers()
+
+  // Act
   await button.hover()
-  document.removeEventListener("pointermove", mark, { capture: true })
 
-  await vi.waitFor(() => expect(openTips()).toBe(1), { interval: 10 })
-  const now = performance.now()
-  const elapsed = now - (started || before)
-
-  expect(elapsed).toBeGreaterThanOrEqual(400)
-  expect(elapsed).toBeLessThanOrEqual(700)
+  // Assert
+  vi.advanceTimersByTime(399)
+  expect(openTips()).toBe(0)
+  vi.advanceTimersByTime(201)
+  expect(openTips()).toBe(1)
   await expect.element(screen.getByText("Helpful")).toBeVisible()
 })
 

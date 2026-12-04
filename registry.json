@@ -559,6 +559,14 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/providers/commons/messages/datetime.fr.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/providers/commons/messages/datetime.en.ts",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/providers/commons/messages/crm-contacts.fr.ts",
           "type": "registry:component"
         },
@@ -759,6 +767,10 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/misc/PageSkeleton.tsx",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/misc/MobileBackButton.tsx",
           "type": "registry:component"
         },
@@ -788,6 +800,10 @@
         },
         {
           "path": "src/components/atomic-crm/misc/ErrorState.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/misc/EmptyState.tsx",
           "type": "registry:component"
         },
         {
@@ -1036,6 +1052,10 @@
         },
         {
           "path": "src/components/atomic-crm/layout/PullToRefresh.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/layout/PageShell.tsx",
           "type": "registry:component"
         },
         {

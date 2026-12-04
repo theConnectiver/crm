@@ -38,6 +38,7 @@ import { contactMergeRoutes } from "./contacts/mergeRoutes.ts";
 import { calendarRoutes } from "./calendar/routes.ts";
 import { icsFeedRoutes } from "./calendar/icsFeed.ts";
 import { appointmentRoutes } from "./calendar/appointments-routes.ts";
+import { intakeDetectRoutes } from "./intake/detectRoute.ts";
 import { metaRoutes } from "./meta/routes.ts";
 import { folderRoutes } from "./mail/routes/folders.ts";
 import { mailboxRoutes } from "./mail/routes/mailboxes.ts";
@@ -45,6 +46,7 @@ import { messageRoutes } from "./mail/routes/messages.ts";
 import { submitRoutes, uploadRoutes } from "./mail/submit/routes.ts";
 import { mailLinksRoutes } from "./mail/links/linksRoute.ts";
 import { readerRoutes } from "./mail/render/routes.ts";
+import { invitationRoutes } from "./mail/render/invitationRoute.ts";
 import { peopleRoutes } from "./mail/people/peopleRoute.ts";
 import { appPasswordRoutes } from "./phones/appPasswords.ts";
 import { pushRoutes } from "./push/routes.ts";
@@ -262,6 +264,9 @@ export async function buildApp({
   await app.register(submitRoutes, { db, limits: config.mail });
   await app.register(uploadRoutes, { limits: config.mail });
   await app.register(readerRoutes);
+  await app.register(invitationRoutes, {
+    authservId: new URL(config.stalwartUrl).hostname,
+  });
   await app.register(peopleRoutes, { db });
   await app.register(appPasswordRoutes, { db });
   await app.register(adminRoutes, {
@@ -293,6 +298,7 @@ export async function buildApp({
   await app.register(icsFeedRoutes, { db });
   await app.register(appointmentRoutes, { db });
   await app.register(messagingSearchRoutes);
+  await app.register(intakeDetectRoutes, { now });
   await app.register(mailLinksRoutes, { db });
   registerOpenApi(app);
   if (config.staticDir)
