@@ -8,7 +8,7 @@ import { TagCreateModal } from "../tags/TagCreateModal";
 import { TaskCreateSheet } from "../tasks/TaskCreateSheet";
 import { primaryActionFor } from "./primaryAction";
 
-/** The command field (it opens the palette, Ctrl+K) and the screen's primary button, an icon with its name as tooltip. */
+/** The command field (it opens the palette) and the screen's primary button, an icon with its name as tooltip. */
 export const TopBar = () => {
   const translate = useTranslate();
   const { pathname } = useLocation();
