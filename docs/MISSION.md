@@ -427,3 +427,18 @@ Source: `docs/PRD.md` section 14.8. The operator path for the VAPID key pair is 
 | ID | Objective | Files | Acceptance test | Deps | Batch | Quota class |
 |---|---|---|---|---|---|---|
 | PUSH-KEYS | Server-generated VAPID key file when the env pair is unset (`vapid-keys.json` next to `DATABASE_PATH`, mode `0600`, temp file then rename); env pair wins; half-set env fails startup; `VAPID_SUBJECT` defaults to `mailto:` + `SUPER_ADMIN_EMAIL` | `server/src/config.ts`, `server/src/push/vapidKeys.ts` (new), `docs/OPERATIONS.md`, `compose.yml` comment | First start creates a valid `0600` file and push is on; restart reuses the file; env pair wins over the file; half-set env fails startup with a clear message; corrupt file fails startup naming the file; the key never appears in logs | PUSH-1 | L32 | S |
+
+## Amendment 2026-12-04: batch L35, push hardening and D32 probe
+
+Source: `docs/PRD.md` section 14.9 (owner order of 2026-12-04). Batch L35 runs in parallel with the high-end UI audit.
+
+### Domain 26. Push hardening and D32 probe
+
+| ID | Objective | Files | Acceptance test | Deps | Batch | Quota class |
+|---|---|---|---|---|---|---|
+| PUSH-PIN `[SEC]` | (a) Resolve the endpoint host, refuse private, loopback, link-local and multicast addresses, connect to the checked address | `server/src/push/sender.ts`, `server/src/push/endpointGuard.ts`, tests | Endpoint whose host resolves to 127.0.0.1, 10.x, 169.254.x or ::1 is refused before any connection; a public address sends; the socket connects to the address that was checked | PUSH-3 | L35 | M |
+| PUSH-RESYNC | (b) Resync the device subscription when the Notifications panel opens | `src/components/atomic-crm/settings/NotificationsPanel.tsx`, `pushSupport.ts`, `settingsApi.ts`, tests | Component tests: unknown browser subscription is re-posted on open; missing browser subscription deletes the server row of this device; no permission prompt on open | PUSH-7 | L35 | S |
+| PUSH-CLEAN | (c) Remove dead `!config.push` guards, type `Config.push` non-null, race-free VAPID key file | `server/src/config.ts`, `server/src/push/vapidKeys.ts`, `server/src/push/routes.ts`, `server/src/push/sender.ts`, `server/src/app.ts`, tests | Typecheck with `Config.push` non-null; two concurrent first resolves end with one file and the same pair in both; existing push tests green | PUSH-KEYS | L35 | S |
+| PROBE-D32 | (d) Spike on Stalwart labels (JMAP keywords and mailboxes) and masked addresses (aliases) | `docs/spikes/d32-labels-masked.md` | Spike notes run against the Stalwart fixture or documented API, with the recommended data model and the parcels it implies | none | L35 | S |
+
+No dependency inside the batch. Totals: 4 agent parcels (3 S, 1 M). Runs in parallel with the high-end UI audit; shares no files with UI parcels except PUSH-RESYNC (Notifications panel).
