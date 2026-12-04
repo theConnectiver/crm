@@ -235,6 +235,10 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/settings/pushResync.ts",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/settings/common.tsx",
           "type": "registry:component"
         },
@@ -723,6 +727,10 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/misc/undoableDelete.ts",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/misc/localImageSrc.ts",
           "type": "registry:component"
         },
@@ -819,6 +827,10 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/mail/Checkbox.tsx",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/mail/search/SearchBox.tsx",
           "type": "registry:component"
         },
@@ -832,6 +844,10 @@
         },
         {
           "path": "src/components/atomic-crm/mail/reader/ThreadView.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/mail/reader/TaskFromMail.tsx",
           "type": "registry:component"
         },
         {
@@ -868,6 +884,10 @@
         },
         {
           "path": "src/components/atomic-crm/mail/list/ListPane.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/mail/links/mailLinksApi.ts",
           "type": "registry:component"
         },
         {
