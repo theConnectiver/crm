@@ -14,7 +14,7 @@
 
 import type { FastifyInstance } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { z } from "zod";
 import { tooMany } from "../auth/guard.ts";
 import { applyPolicy } from "../auth/policy.ts";
@@ -76,6 +76,7 @@ const deviceOut = z.object({
   id: z.string(),
   label: z.string().nullable(),
   host: z.string(),
+  endpointHash: z.string(),
   created_at: z.string(),
   last_success_at: z.string().nullable(),
 });
@@ -217,7 +218,7 @@ export async function pushRoutes(
       schema: {
         tags,
         summary:
-          "The caller's devices (host only, never keys or full endpoint)",
+          "The caller's devices (host and endpoint hash only, never keys or full endpoint)",
         response: {
           200: z.object({ subscriptions: z.array(deviceOut) }),
           ...errors,
@@ -243,6 +244,7 @@ export async function pushRoutes(
           id: row.id,
           label: row.user_agent_label,
           host: new URL(row.endpoint).hostname,
+          endpointHash: createHash("sha256").update(row.endpoint).digest("hex"),
           created_at: row.created_at,
           last_success_at: row.last_success_at,
         })),

@@ -8,6 +8,7 @@ import {
   readPushSupport,
   subscribeThisDevice,
 } from "./pushSupport";
+import { rememberEndpoint, resyncPushDevice } from "./pushResync";
 import type { PushPrefs, SettingsApi } from "./settingsApi";
 import { SaveStatus } from "./common";
 import { useT } from "./text";
@@ -56,10 +57,16 @@ export const NotificationsPanel = ({ api }: { api: SettingsApi }) => {
       .pushPrefs()
       .then((value) => live && setPrefs(value))
       .catch(() => live && setState("failed"));
-    if (usable)
-      currentSubscription()
-        .then((sub) => live && setDeviceOn(sub !== null))
+    if (usable) {
+      const resync =
+        Notification.permission === "granted"
+          ? resyncPushDevice(api)
+          : currentSubscription().then((sub) => sub !== null);
+      resync
+        .catch(() => currentSubscription().then((sub) => sub !== null))
+        .then((on) => live && setDeviceOn(on))
         .catch(() => {});
+    }
     return () => {
       live = false;
     };
@@ -72,6 +79,7 @@ export const NotificationsPanel = ({ api }: { api: SettingsApi }) => {
         const input = await subscribeThisDevice(api.pushPublicKey);
         if (!input) return;
         await api.subscribePush(input);
+        rememberEndpoint(input.endpoint);
         setDeviceOn(true);
       } else {
         const sub = await currentSubscription();
@@ -79,6 +87,7 @@ export const NotificationsPanel = ({ api }: { api: SettingsApi }) => {
           await api.unsubscribePush(sub.endpoint);
           await sub.unsubscribe();
         }
+        rememberEndpoint(null);
         setDeviceOn(false);
       }
     } catch (error) {

@@ -1,5 +1,6 @@
 // Minimal typing of the parts of `web-push` 4.0.0 we use (no @types package).
 declare module "web-push" {
+  import type { Agent } from "node:https";
   export type PushSubscription = {
     endpoint: string;
     keys: { p256dh: string; auth: string };
@@ -10,6 +11,8 @@ declare module "web-push" {
     urgency?: "very-low" | "low" | "normal" | "high";
     topic?: string;
     timeout?: number;
+    /** https.Agent used for the request (web-push ignores it if not an Agent). */
+    agent?: Agent;
   };
   export type RequestDetails = {
     endpoint: string;
