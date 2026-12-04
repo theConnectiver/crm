@@ -427,3 +427,18 @@ Decision: like `SESSION_SECRET` (`docs/OPERATIONS.md`, "Session secret"), the VA
 Risks: the private key sits in the database volume, so it is in the same backups as the session secret; keep backups private. Rotating the key means deleting the file, which invalidates every existing subscription: browsers must re-subscribe, and the server prunes on 404 or 410.
 
 Objective N8 is reworded: the private key never leaves the server host (env variable or `0600` file), and is never in the repo, chat, logs, API responses or `config.js`.
+
+### 14.9 Amendment 2026-12-04: push hardening and Courrier labels probe
+
+Context: review findings on PUSH-3 (the endpoint guard checks the hostname only, so a public-looking name that resolves to a private address is not refused, and the connection re-resolves DNS after the check) and on PUSH-KEYS (dead `!config.push` guards remain after the env pair became optional, and two concurrent first resolves can race on `vapid-keys.json`). Owner order of 2026-12-04: keep moving on the batch.
+
+Objectives (acceptance):
+
+- (a) A push send resolves the endpoint host and refuses private, loopback, link-local and multicast addresses (IPv4 and IPv6), and connects to the address it checked (no DNS rebinding). A public address sends normally.
+- (b) The Notifications panel resyncs the device subscription when it opens: a browser subscription that the server does not know is re-posted; a server row whose browser subscription is gone is deleted. Opening the panel never asks for permission.
+- (c) Dead `!config.push` guards are removed and `Config.push` is typed non-null. The VAPID key file is created race-free: the temporary file is linked to the final path, and EEXIST means another process won, so the process re-reads and verifies that file.
+- (d) A spike documents what Stalwart 1.2.1 offers for Courrier labels (JMAP keywords and mailboxes) and masked addresses (aliases). It is the input to D32.
+
+Scope excluded: any UI redesign (handled by the high-end amendment to come).
+
+Definition of done: each parcel merged on `dev` after independent review and a fresh Haiku test (verdict VERT).
