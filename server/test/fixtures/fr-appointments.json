@@ -1,0 +1,1041 @@
+{
+ "referenceDate": "2026-12-04T10:00:00+01:00",
+ "timezone": "Europe/Paris",
+ "note": "Corpus rows come from docs/spikes/int-detection-corpus.md. Held-out rows were written before the detector was tuned. expected is the local Europe/Paris start, null means no card; kind excluded (row 23) counts in no metric.",
+ "entries": [
+  {
+   "id": "c1",
+   "set": "corpus",
+   "text": "On se voit mardi à 14h pour le point budget",
+   "kind": "timed",
+   "expected": "2026-12-08T14:00"
+  },
+  {
+   "id": "c2",
+   "set": "corpus",
+   "text": "rdv mardi 14h",
+   "kind": "timed",
+   "expected": "2026-12-08T14:00"
+  },
+  {
+   "id": "c3",
+   "set": "corpus",
+   "text": "RDV mardi 14h au bureau",
+   "kind": "timed",
+   "expected": "2026-12-08T14:00",
+   "place": "bureau"
+  },
+  {
+   "id": "c4",
+   "set": "corpus",
+   "text": "Le 12 décembre à 10h30 au bureau",
+   "kind": "timed",
+   "expected": "2026-12-12T10:30",
+   "place": "bureau"
+  },
+  {
+   "id": "c5",
+   "set": "corpus",
+   "text": "Rendez-vous le 12/12 à 10h30",
+   "kind": "timed",
+   "expected": "2026-12-12T10:30"
+  },
+  {
+   "id": "c6",
+   "set": "corpus",
+   "text": "Rendez-vous le 12/12/2026 à 9h",
+   "kind": "timed",
+   "expected": "2026-12-12T09:00"
+  },
+  {
+   "id": "c7",
+   "set": "corpus",
+   "text": "Demain à 9h devant la gare",
+   "kind": "timed",
+   "expected": "2026-12-05T09:00",
+   "place": "la gare"
+  },
+  {
+   "id": "c8",
+   "set": "corpus",
+   "text": "Après-demain 16h30, salle Hugo",
+   "kind": "timed",
+   "expected": "2026-12-06T16:30",
+   "place": "salle Hugo"
+  },
+  {
+   "id": "c9",
+   "set": "corpus",
+   "text": "Lundi prochain à 11h",
+   "kind": "timed",
+   "expected": "2026-12-07T11:00"
+  },
+  {
+   "id": "c10",
+   "set": "corpus",
+   "text": "Mercredi 9 à 15h",
+   "kind": "timed",
+   "expected": "2026-12-09T15:00"
+  },
+  {
+   "id": "c11",
+   "set": "corpus",
+   "text": "Jeudi 10 décembre 2026 à 18h00",
+   "kind": "timed",
+   "expected": "2026-12-10T18:00"
+  },
+  {
+   "id": "c12",
+   "set": "corpus",
+   "text": "Je suis disponible vendredi à 10 h 15",
+   "kind": "timed",
+   "expected": "2026-12-04T10:15"
+  },
+  {
+   "id": "c13",
+   "set": "corpus",
+   "text": "Appel prévu le 15 janvier à 17h",
+   "kind": "timed",
+   "expected": "2027-01-15T17:00"
+  },
+  {
+   "id": "c14",
+   "set": "corpus",
+   "text": "On déjeune le 8 décembre à midi ?",
+   "kind": "timed",
+   "expected": "2026-12-08T12:00"
+  },
+  {
+   "id": "c15",
+   "set": "corpus",
+   "text": "Réunion samedi matin à 8h45",
+   "kind": "timed",
+   "expected": "2026-12-05T08:45"
+  },
+  {
+   "id": "c16",
+   "set": "corpus",
+   "text": "Le point est fixé au 14/12 à 14h",
+   "kind": "timed",
+   "expected": "2026-12-14T14:00"
+  },
+  {
+   "id": "c17",
+   "set": "corpus",
+   "text": "Rendez-vous lundi 7 décembre à 9h30, 12 rue de la Paix",
+   "kind": "timed",
+   "expected": "2026-12-07T09:30",
+   "place": "12 rue de la Paix"
+  },
+  {
+   "id": "c18",
+   "set": "corpus",
+   "text": "Passe me voir mardi prochain vers 17h",
+   "kind": "timed",
+   "expected": "2026-12-08T17:00"
+  },
+  {
+   "id": "c19",
+   "set": "corpus",
+   "text": "Nous nous retrouvons dans deux jours à 10h",
+   "kind": "timed",
+   "expected": "2026-12-06T10:00"
+  },
+  {
+   "id": "c20",
+   "set": "corpus",
+   "text": "Je vous propose jeudi 14h ou vendredi 16h",
+   "kind": "timed",
+   "expected": "2026-12-10T14:00"
+  },
+  {
+   "id": "c21",
+   "set": "corpus",
+   "text": "Visio ce soir à 20h",
+   "kind": "timed",
+   "expected": "2026-12-04T20:00"
+  },
+  {
+   "id": "c22",
+   "set": "corpus",
+   "text": "Rdv demain 8h30 chez le client",
+   "kind": "timed",
+   "expected": "2026-12-05T08:30",
+   "place": "chez le client"
+  },
+  {
+   "id": "c23",
+   "set": "corpus",
+   "text": "Séminaire du 20 au 21 décembre",
+   "kind": "excluded",
+   "expected": null
+  },
+  {
+   "id": "c24",
+   "set": "corpus",
+   "text": "Livraison prévue le 18 décembre",
+   "kind": "negative",
+   "expected": null
+  },
+  {
+   "id": "c25",
+   "set": "corpus",
+   "text": "La signature aura lieu le mardi 22 décembre à 15h chez le notaire",
+   "kind": "timed",
+   "expected": "2026-12-22T15:00",
+   "place": "chez le notaire"
+  },
+  {
+   "id": "c26",
+   "set": "corpus",
+   "text": "Le 1er décembre à 9h",
+   "kind": "negative",
+   "expected": null
+  },
+  {
+   "id": "c27",
+   "set": "corpus",
+   "text": "Rendez-vous à 14h30 mardi",
+   "kind": "timed",
+   "expected": "2026-12-08T14:30"
+  },
+  {
+   "id": "c28",
+   "set": "corpus",
+   "text": "On se call mercredi à 11h00 ?",
+   "kind": "timed",
+   "expected": "2026-12-09T11:00"
+  },
+  {
+   "id": "c29",
+   "set": "corpus",
+   "text": "Peux-tu passer à 16h ?",
+   "kind": "timed",
+   "expected": "2026-12-04T16:00"
+  },
+  {
+   "id": "c30",
+   "set": "corpus",
+   "text": "Réunion équipe le 3 février 2027 à 10h",
+   "kind": "timed",
+   "expected": "2027-02-03T10:00"
+  },
+  {
+   "id": "c31",
+   "set": "corpus",
+   "text": "On se voit bientôt",
+   "kind": "negative",
+   "expected": null
+  },
+  {
+   "id": "c32",
+   "set": "corpus",
+   "text": "À très vite, bonne journée",
+   "kind": "negative",
+   "expected": null
+  },
+  {
+   "id": "c33",
+   "set": "corpus",
+   "text": "Je reviens vers vous la semaine prochaine",
+   "kind": "negative",
+   "expected": null
+  },
+  {
+   "id": "c34",
+   "set": "corpus",
+   "text": "Merci pour votre retour du 3 décembre",
+   "kind": "negative",
+   "expected": null
+  },
+  {
+   "id": "c35",
+   "set": "corpus",
+   "text": "Facture n° 2026-1204 du 30/11/2026, échéance à 30 jours",
+   "kind": "negative",
+   "expected": null
+  },
+  {
+   "id": "c36",
+   "set": "corpus",
+   "text": "Nous avons échangé hier à 17h, je confirme ma demande",
+   "kind": "negative",
+   "expected": null
+  },
+  {
+   "id": "c37",
+   "set": "corpus",
+   "text": "Mon numéro : 06 12 14 16 18",
+   "kind": "negative",
+   "expected": null
+  },
+  {
+   "id": "c38",
+   "set": "corpus",
+   "text": "La réunion de mardi dernier était très utile",
+   "kind": "negative",
+   "expected": null
+  },
+  {
+   "id": "c39",
+   "set": "corpus",
+   "text": "Il y a 14 invités à la conférence",
+   "kind": "negative",
+   "expected": null
+  },
+  {
+   "id": "c40",
+   "set": "corpus",
+   "text": "Disponible du lundi au vendredi de 9h à 18h (horaires d'ouverture)",
+   "kind": "negative",
+   "expected": null
+  },
+  {
+   "id": "c41",
+   "set": "corpus",
+   "text": "Je serai en congé le 24 décembre",
+   "kind": "negative",
+   "expected": null
+  },
+  {
+   "id": "c42",
+   "set": "corpus",
+   "text": "Réponse sous 48h",
+   "kind": "negative",
+   "expected": null
+  },
+  {
+   "id": "c43",
+   "set": "corpus",
+   "text": "Cordialement, rdv dans le futur",
+   "kind": "negative",
+   "expected": null
+  },
+  {
+   "id": "c44",
+   "set": "corpus",
+   "text": "Voir le devis du 12/10/2026",
+   "kind": "negative",
+   "expected": null
+  },
+  {
+   "id": "c45",
+   "set": "corpus",
+   "text": "On en reparle quand tu veux",
+   "kind": "negative",
+   "expected": null
+  },
+  {
+   "id": "h1",
+   "set": "heldout",
+   "text": "Pouvez-vous confirmer le rendez-vous du mercredi 16 décembre à 11h ?",
+   "kind": "timed",
+   "expected": "2026-12-16T11:00"
+  },
+  {
+   "id": "h2",
+   "set": "heldout",
+   "text": "Réunion de projet lundi 14 décembre à 9h00, salle Curie",
+   "kind": "timed",
+   "expected": "2026-12-14T09:00",
+   "place": "salle Curie"
+  },
+  {
+   "id": "h3",
+   "set": "heldout",
+   "text": "Je passerai vous voir jeudi à 15h30",
+   "kind": "timed",
+   "expected": "2026-12-10T15:30"
+  },
+  {
+   "id": "h4",
+   "set": "heldout",
+   "text": "Rdv demain à 14h chez le dentiste",
+   "kind": "timed",
+   "expected": "2026-12-05T14:00",
+   "place": "chez le dentiste"
+  },
+  {
+   "id": "h5",
+   "set": "heldout",
+   "text": "Dîner le 19 décembre à 20h30 au restaurant Le Zinc",
+   "kind": "timed",
+   "expected": "2026-12-19T20:30",
+   "place": "restaurant Le Zinc"
+  },
+  {
+   "id": "h6",
+   "set": "heldout",
+   "text": "Entretien d'embauche le 9 décembre à 10h",
+   "kind": "timed",
+   "expected": "2026-12-09T10:00"
+  },
+  {
+   "id": "h7",
+   "set": "heldout",
+   "text": "On fait un point lundi à 8h30 ?",
+   "kind": "timed",
+   "expected": "2026-12-07T08:30"
+  },
+  {
+   "id": "h8",
+   "set": "heldout",
+   "text": "Rendez-vous vendredi 11 décembre à 16h45",
+   "kind": "timed",
+   "expected": "2026-12-11T16:45"
+  },
+  {
+   "id": "h9",
+   "set": "heldout",
+   "text": "Peux-tu m'appeler demain à 11h ?",
+   "kind": "timed",
+   "expected": "2026-12-05T11:00"
+  },
+  {
+   "id": "h10",
+   "set": "heldout",
+   "text": "Je suis disponible mardi 15 à 14h",
+   "kind": "timed",
+   "expected": "2026-12-15T14:00"
+  },
+  {
+   "id": "h11",
+   "set": "heldout",
+   "text": "Le rendez-vous est fixé au 21/12 à 15h",
+   "kind": "timed",
+   "expected": "2026-12-21T15:00"
+  },
+  {
+   "id": "h12",
+   "set": "heldout",
+   "text": "RDV le 5 janvier 2027 à 9h30",
+   "kind": "timed",
+   "expected": "2027-01-05T09:30"
+  },
+  {
+   "id": "h13",
+   "set": "heldout",
+   "text": "Conseil d'administration le 17 décembre à 18h",
+   "kind": "timed",
+   "expected": "2026-12-17T18:00"
+  },
+  {
+   "id": "h14",
+   "set": "heldout",
+   "text": "Visio samedi à 10h pour finaliser",
+   "kind": "timed",
+   "expected": "2026-12-05T10:00"
+  },
+  {
+   "id": "h15",
+   "set": "heldout",
+   "text": "Je vous attends mercredi à 13h30 à l'accueil",
+   "kind": "timed",
+   "expected": "2026-12-09T13:30",
+   "place": "l'accueil"
+  },
+  {
+   "id": "h16",
+   "set": "heldout",
+   "text": "Pause café ce soir à 18h ?",
+   "kind": "timed",
+   "expected": "2026-12-04T18:00"
+  },
+  {
+   "id": "h17",
+   "set": "heldout",
+   "text": "Rendez-vous après-demain à 9h au garage",
+   "kind": "timed",
+   "expected": "2026-12-06T09:00",
+   "place": "garage"
+  },
+  {
+   "id": "h18",
+   "set": "heldout",
+   "text": "Nous sommes convenus de nous voir le 11 janvier à 14h",
+   "kind": "timed",
+   "expected": "2027-01-11T14:00"
+  },
+  {
+   "id": "h19",
+   "set": "heldout",
+   "text": "Atelier jeudi 17 décembre de 14h à 16h",
+   "kind": "timed",
+   "expected": "2026-12-17T14:00"
+  },
+  {
+   "id": "h20",
+   "set": "heldout",
+   "text": "Cours de yoga samedi 12 à 9h",
+   "kind": "timed",
+   "expected": "2026-12-12T09:00"
+  },
+  {
+   "id": "h21",
+   "set": "heldout",
+   "text": "La réunion aura lieu lundi 21 décembre à 10 h 30",
+   "kind": "timed",
+   "expected": "2026-12-21T10:30"
+  },
+  {
+   "id": "h22",
+   "set": "heldout",
+   "text": "Rendez-vous chez le médecin jeudi à 8h15",
+   "kind": "timed",
+   "expected": "2026-12-10T08:15",
+   "place": "chez le médecin"
+  },
+  {
+   "id": "h23",
+   "set": "heldout",
+   "text": "On se retrouve dimanche à midi",
+   "kind": "timed",
+   "expected": "2026-12-06T12:00"
+  },
+  {
+   "id": "h24",
+   "set": "heldout",
+   "text": "Je viendrai chercher les clés mardi à 18h",
+   "kind": "timed",
+   "expected": "2026-12-08T18:00"
+  },
+  {
+   "id": "h25",
+   "set": "heldout",
+   "text": "Soutenance le 7 janvier à 14h en salle B12",
+   "kind": "timed",
+   "expected": "2027-01-07T14:00",
+   "place": "salle B12"
+  },
+  {
+   "id": "h26",
+   "set": "heldout",
+   "text": "Peux-tu venir demain à 10h ?",
+   "kind": "timed",
+   "expected": "2026-12-05T10:00"
+  },
+  {
+   "id": "h27",
+   "set": "heldout",
+   "text": "Point hebdo mercredi 9 décembre à 9h15",
+   "kind": "timed",
+   "expected": "2026-12-09T09:15"
+  },
+  {
+   "id": "h28",
+   "set": "heldout",
+   "text": "Rendez-vous le 14 décembre à 14h30, 3 avenue Foch",
+   "kind": "timed",
+   "expected": "2026-12-14T14:30",
+   "place": "3 avenue Foch"
+  },
+  {
+   "id": "h29",
+   "set": "heldout",
+   "text": "Je te propose lundi à 12h30 pour déjeuner",
+   "kind": "timed",
+   "expected": "2026-12-07T12:30"
+  },
+  {
+   "id": "h30",
+   "set": "heldout",
+   "text": "Réunion de rentrée le 4 janvier 2027 à 9h",
+   "kind": "timed",
+   "expected": "2027-01-04T09:00"
+  },
+  {
+   "id": "h31",
+   "set": "heldout",
+   "text": "On se rappelle vendredi à 17h",
+   "kind": "timed",
+   "expected": "2026-12-04T17:00"
+  },
+  {
+   "id": "h32",
+   "set": "heldout",
+   "text": "Rdv samedi 19 décembre à 11h au salon",
+   "kind": "timed",
+   "expected": "2026-12-19T11:00",
+   "place": "salon"
+  },
+  {
+   "id": "h33",
+   "set": "heldout",
+   "text": "Appel avec le client mardi à 16h",
+   "kind": "timed",
+   "expected": "2026-12-08T16:00"
+  },
+  {
+   "id": "h34",
+   "set": "heldout",
+   "text": "Je serai là demain à 8h",
+   "kind": "timed",
+   "expected": "2026-12-05T08:00"
+  },
+  {
+   "id": "h35",
+   "set": "heldout",
+   "text": "Le mariage a lieu le 26 décembre à 15h",
+   "kind": "timed",
+   "expected": "2026-12-26T15:00"
+  },
+  {
+   "id": "h36",
+   "set": "heldout",
+   "text": "Rendez-vous téléphonique le 10/12 à 11h",
+   "kind": "timed",
+   "expected": "2026-12-10T11:00"
+  },
+  {
+   "id": "h37",
+   "set": "heldout",
+   "text": "Mardi 22 à 10h, réunion avec la direction",
+   "kind": "timed",
+   "expected": "2026-12-22T10:00"
+  },
+  {
+   "id": "h38",
+   "set": "heldout",
+   "text": "RDV ce soir à 19h30 devant le cinéma",
+   "kind": "timed",
+   "expected": "2026-12-04T19:30",
+   "place": "le cinéma"
+  },
+  {
+   "id": "h39",
+   "set": "heldout",
+   "text": "Vous êtes attendu jeudi 10 décembre à 9h",
+   "kind": "timed",
+   "expected": "2026-12-10T09:00"
+  },
+  {
+   "id": "h40",
+   "set": "heldout",
+   "text": "Passe me voir lundi à 9h",
+   "kind": "timed",
+   "expected": "2026-12-07T09:00"
+  },
+  {
+   "id": "h41",
+   "set": "heldout",
+   "text": "Rendez-vous le 18 décembre à 13h",
+   "kind": "timed",
+   "expected": "2026-12-18T13:00"
+  },
+  {
+   "id": "h42",
+   "set": "heldout",
+   "text": "On peut se voir mercredi à 10h ?",
+   "kind": "timed",
+   "expected": "2026-12-09T10:00"
+  },
+  {
+   "id": "h43",
+   "set": "heldout",
+   "text": "Formation le 11 janvier 2027 à 9h à Lyon",
+   "kind": "timed",
+   "expected": "2027-01-11T09:00",
+   "place": "Lyon"
+  },
+  {
+   "id": "h44",
+   "set": "heldout",
+   "text": "Entretien lundi 14 décembre à 16h00",
+   "kind": "timed",
+   "expected": "2026-12-14T16:00"
+  },
+  {
+   "id": "h45",
+   "set": "heldout",
+   "text": "Réunion dans 3 jours à 14h",
+   "kind": "timed",
+   "expected": "2026-12-07T14:00"
+  },
+  {
+   "id": "h46",
+   "set": "heldout",
+   "text": "Je suis libre jeudi à 11h30",
+   "kind": "timed",
+   "expected": "2026-12-10T11:30"
+  },
+  {
+   "id": "h47",
+   "set": "heldout",
+   "text": "Rendez-vous demain matin à 9h30",
+   "kind": "timed",
+   "expected": "2026-12-05T09:30"
+  },
+  {
+   "id": "h48",
+   "set": "heldout",
+   "text": "Réservation confirmée pour samedi 19 à 20h",
+   "kind": "timed",
+   "expected": "2026-12-19T20:00"
+  },
+  {
+   "id": "h49",
+   "set": "heldout",
+   "text": "Visite de l'appartement mercredi à 18h30",
+   "kind": "timed",
+   "expected": "2026-12-09T18:30"
+  },
+  {
+   "id": "h50",
+   "set": "heldout",
+   "text": "On déjeune lundi 14 à midi ?",
+   "kind": "timed",
+   "expected": "2026-12-14T12:00"
+  },
+  {
+   "id": "h51",
+   "set": "heldout",
+   "text": "RDV avec Mme Durand le 16/12 à 10h",
+   "kind": "timed",
+   "expected": "2026-12-16T10:00"
+  },
+  {
+   "id": "h52",
+   "set": "heldout",
+   "text": "Pouvons-nous nous voir le mardi 15 décembre à 11h ?",
+   "kind": "timed",
+   "expected": "2026-12-15T11:00"
+  },
+  {
+   "id": "h53",
+   "set": "heldout",
+   "text": "Soirée d'équipe vendredi 18 à 19h",
+   "kind": "timed",
+   "expected": "2026-12-18T19:00"
+  },
+  {
+   "id": "h54",
+   "set": "heldout",
+   "text": "Je passe à 15h",
+   "kind": "timed",
+   "expected": "2026-12-04T15:00"
+  },
+  {
+   "id": "h55",
+   "set": "heldout",
+   "text": "Réunion jeudi à 9h",
+   "kind": "timed",
+   "expected": "2026-12-10T09:00"
+  },
+  {
+   "id": "h56",
+   "set": "heldout",
+   "text": "Rendez-vous le 2 février 2027 à 16h",
+   "kind": "timed",
+   "expected": "2027-02-02T16:00"
+  },
+  {
+   "id": "h57",
+   "set": "heldout",
+   "text": "Séance de signature le 23 décembre à 10h chez le notaire",
+   "kind": "timed",
+   "expected": "2026-12-23T10:00",
+   "place": "chez le notaire"
+  },
+  {
+   "id": "h58",
+   "set": "heldout",
+   "text": "Rdv dimanche 13 à 17h",
+   "kind": "timed",
+   "expected": "2026-12-13T17:00"
+  },
+  {
+   "id": "h59",
+   "set": "heldout",
+   "text": "Passons un coup de fil lundi à 17h",
+   "kind": "timed",
+   "expected": "2026-12-07T17:00"
+  },
+  {
+   "id": "h60",
+   "set": "heldout",
+   "text": "Je peux vous recevoir vendredi à 15h",
+   "kind": "timed",
+   "expected": "2026-12-04T15:00"
+  },
+  {
+   "id": "hn1",
+   "set": "heldout",
+   "text": "Merci de régler la facture avant le 15 décembre",
+   "kind": "negative",
+   "expected": null
+  },
+  {
+   "id": "hn2",
+   "set": "heldout",
+   "text": "Ouvert du mardi au samedi de 10h à 19h",
+   "kind": "negative",
+   "expected": null
+  },
+  {
+   "id": "hn3",
+   "set": "heldout",
+   "text": "Nous avons reçu votre commande le 2 décembre à 14h32",
+   "kind": "negative",
+   "expected": null
+  },
+  {
+   "id": "hn4",
+   "set": "heldout",
+   "text": "Il y a 3 jours, je vous ai écrit",
+   "kind": "negative",
+   "expected": null
+  },
+  {
+   "id": "hn5",
+   "set": "heldout",
+   "text": "La réunion de lundi dernier a été reportée sans date",
+   "kind": "negative",
+   "expected": null
+  },
+  {
+   "id": "hn6",
+   "set": "heldout",
+   "text": "Livraison estimée entre le 10 et le 12 décembre",
+   "kind": "negative",
+   "expected": null
+  },
+  {
+   "id": "hn7",
+   "set": "heldout",
+   "text": "À bientôt !",
+   "kind": "negative",
+   "expected": null
+  },
+  {
+   "id": "hn8",
+   "set": "heldout",
+   "text": "Mon code postal est 75011",
+   "kind": "negative",
+   "expected": null
+  },
+  {
+   "id": "hn9",
+   "set": "heldout",
+   "text": "Le colis pèse 14 kg et mesure 30 x 20 cm",
+   "kind": "negative",
+   "expected": null
+  },
+  {
+   "id": "hn10",
+   "set": "heldout",
+   "text": "Je pars en vacances le 20 décembre",
+   "kind": "negative",
+   "expected": null
+  },
+  {
+   "id": "hn11",
+   "set": "heldout",
+   "text": "Votre abonnement expire le 31/12/2026",
+   "kind": "negative",
+   "expected": null
+  },
+  {
+   "id": "hn12",
+   "set": "heldout",
+   "text": "Rappel : la facture n° 2026-1130 est payable à 30 jours",
+   "kind": "negative",
+   "expected": null
+  },
+  {
+   "id": "hn13",
+   "set": "heldout",
+   "text": "J'ai appelé hier à 15h mais personne n'a répondu",
+   "kind": "negative",
+   "expected": null
+  },
+  {
+   "id": "hn14",
+   "set": "heldout",
+   "text": "Total : 14 h de travail facturées",
+   "kind": "negative",
+   "expected": null
+  },
+  {
+   "id": "hn15",
+   "set": "heldout",
+   "text": "Bureau fermé le 24 décembre",
+   "kind": "negative",
+   "expected": null
+  },
+  {
+   "id": "hn16",
+   "set": "heldout",
+   "text": "Réponse attendue sous 24h",
+   "kind": "negative",
+   "expected": null
+  },
+  {
+   "id": "hn17",
+   "set": "heldout",
+   "text": "Appelez-moi quand vous pouvez",
+   "kind": "negative",
+   "expected": null
+  },
+  {
+   "id": "hn18",
+   "set": "heldout",
+   "text": "Je suis joignable de 9h à 17h en semaine",
+   "kind": "negative",
+   "expected": null
+  },
+  {
+   "id": "hn19",
+   "set": "heldout",
+   "text": "Le vol AF1234 décolle à 7h45",
+   "kind": "negative",
+   "expected": null
+  },
+  {
+   "id": "hn20",
+   "set": "heldout",
+   "text": "Nous avons rendez-vous la semaine prochaine, je vous recontacte",
+   "kind": "negative",
+   "expected": null
+  },
+  {
+   "id": "hn21",
+   "set": "heldout",
+   "text": "Semaine du 14 au 18 décembre : congés",
+   "kind": "negative",
+   "expected": null
+  },
+  {
+   "id": "hn22",
+   "set": "heldout",
+   "text": "Le 3 novembre à 10h, nous avons signé le contrat",
+   "kind": "negative",
+   "expected": null
+  },
+  {
+   "id": "hn23",
+   "set": "heldout",
+   "text": "Hier à 9h, la réunion s'est très bien passée",
+   "kind": "negative",
+   "expected": null
+  },
+  {
+   "id": "hn24",
+   "set": "heldout",
+   "text": "Merci pour le rendez-vous de mardi dernier à 14h",
+   "kind": "negative",
+   "expected": null
+  },
+  {
+   "id": "hn25",
+   "set": "heldout",
+   "text": "Ma ligne : 01 23 45 67 89",
+   "kind": "negative",
+   "expected": null
+  },
+  {
+   "id": "hn26",
+   "set": "heldout",
+   "text": "Dossier archivé le 10/12/2025 à 14h",
+   "kind": "negative",
+   "expected": null
+  },
+  {
+   "id": "hn27",
+   "set": "heldout",
+   "text": "Horaires d'ouverture : lundi à vendredi 9h-18h",
+   "kind": "negative",
+   "expected": null
+  },
+  {
+   "id": "hn28",
+   "set": "heldout",
+   "text": "Je serai absent du 21 au 28 décembre",
+   "kind": "negative",
+   "expected": null
+  },
+  {
+   "id": "hn29",
+   "set": "heldout",
+   "text": "Salon professionnel du 8 au 10 janvier, entrée libre",
+   "kind": "negative",
+   "expected": null
+  },
+  {
+   "id": "hn30",
+   "set": "heldout",
+   "text": "On se tient au courant",
+   "kind": "negative",
+   "expected": null
+  },
+  {
+   "id": "hn31",
+   "set": "heldout",
+   "text": "Le paiement de 1400 € est dû le 20 décembre",
+   "kind": "negative",
+   "expected": null
+  },
+  {
+   "id": "hn32",
+   "set": "heldout",
+   "text": "Date limite de candidature : le 15 janvier",
+   "kind": "negative",
+   "expected": null
+  },
+  {
+   "id": "hn33",
+   "set": "heldout",
+   "text": "Il y a 12 participants inscrits",
+   "kind": "negative",
+   "expected": null
+  },
+  {
+   "id": "hn34",
+   "set": "heldout",
+   "text": "Mise à jour effectuée le 1er décembre à 23h",
+   "kind": "negative",
+   "expected": null
+  },
+  {
+   "id": "hn35",
+   "set": "heldout",
+   "text": "Ça fait 2 h que j'attends",
+   "kind": "negative",
+   "expected": null
+  },
+  {
+   "id": "hn36",
+   "set": "heldout",
+   "text": "Je t'ai envoyé le dossier lundi dernier à 18h",
+   "kind": "negative",
+   "expected": null
+  },
+  {
+   "id": "hn37",
+   "set": "heldout",
+   "text": "Température prévue demain : 14 degrés",
+   "kind": "negative",
+   "expected": null
+  },
+  {
+   "id": "hn38",
+   "set": "heldout",
+   "text": "Chambre 14, étage 2",
+   "kind": "negative",
+   "expected": null
+  },
+  {
+   "id": "hn39",
+   "set": "heldout",
+   "text": "Merci, à demain",
+   "kind": "negative",
+   "expected": null
+  },
+  {
+   "id": "hn40",
+   "set": "heldout",
+   "text": "Votre colis arrivera demain",
+   "kind": "negative",
+   "expected": null
+  }
+ ]
+}
