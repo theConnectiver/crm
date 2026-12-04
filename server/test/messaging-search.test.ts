@@ -14,8 +14,7 @@ const URL = "/api/search/messaging";
 
 describe("global search: own mails", () => {
   let current:
-    | { app: FastifyInstance; db: Db; server: FakeMailServer }
-    | undefined;
+    { app: FastifyInstance; db: Db; server: FakeMailServer } | undefined;
   afterEach(async () => {
     await current?.app.close();
     current?.db.close();
@@ -87,6 +86,7 @@ describe("global search: own mails", () => {
     const { a, search } = await setup();
     const res = await search(a, "q=quote");
     expect(res.statusCode).toBe(200);
+    expect(res.headers["cache-control"]).toBe("private, no-store");
     expect(res.json().mails).toEqual([
       {
         id: "a-m1",

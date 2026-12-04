@@ -61,7 +61,8 @@ export async function messagingSearchRoutes(
         },
       },
     },
-    async (request) => {
+    async (request, reply) => {
+      reply.header("cache-control", "private, no-store");
       const { q, limit } = request.query;
       const words = searchWords(q);
       if (words.length === 0) return { mails: [], events: [], unavailable: [] };

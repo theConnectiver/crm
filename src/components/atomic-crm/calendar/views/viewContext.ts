@@ -5,6 +5,8 @@ export type ViewContext = {
   locale: string;
   /** The pastel pair of each calendar. */
   tones: Record<string, Tone>;
+  /** An event to scroll to and focus on its day (a search result). */
+  foundEvent?: string;
 };
 
 export const toneOf = (ctx: ViewContext, calendarId: string): Tone =>

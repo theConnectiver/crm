@@ -498,7 +498,7 @@ describe("GlobalSearchDialog with mails and events", () => {
       .element(screen.getByRole("heading", { level: 1, name: "Calendar" }))
       .toBeInTheDocument();
     await expect
-      .element(screen.getByRole("heading", { name: /December 2026/ }))
+      .element(screen.getByRole("heading", { name: /December 2, 2026/ }))
       .toBeInTheDocument();
   });
 
