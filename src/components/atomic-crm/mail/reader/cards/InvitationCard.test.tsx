@@ -106,6 +106,25 @@ describe("Invitation card", () => {
     ]);
   });
 
+  it("does not claim the answer was sent when no REPLY was sent", async () => {
+    await open(invitation({ verified: false }), 360, {
+      created: true,
+      previousStatus: null,
+      replied: false,
+    });
+    await page.getByRole("button", { name: "Accept" }).click();
+    await expect
+      .element(page.getByText("Reply not sent: sender not verified"))
+      .toBeVisible();
+
+    expect(
+      page.getByText("Answer sent to the organizer").elements(),
+    ).toHaveLength(0);
+    await expect
+      .element(page.getByRole("button", { name: "Undo" }))
+      .toBeVisible();
+  });
+
   it("only removes the event on Undo when no REPLY was sent, and says so", async () => {
     const { answer, removeEvent } = await open(
       invitation({ verified: false }),

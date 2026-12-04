@@ -49,7 +49,6 @@ export const InvitationCard = ({
   const inFlight = useRef(false);
   const [current, setCurrent] = useState<InvitationAnswer | null>(null);
   const [failed, setFailed] = useState(false);
-  const [notSent, setNotSent] = useState(false);
 
   const query = useQuery({
     queryKey: ["mail", accountId, "invitation", messageId],
@@ -73,7 +72,6 @@ export const InvitationCard = ({
     try {
       const done = await api.answer(accountId, messageId, status);
       setCurrent(status);
-      setNotSent(!done.replied);
       const undoable =
         done.created || KNOWN.includes(done.previousStatus ?? "");
       if (undoable) {
@@ -101,7 +99,12 @@ export const InvitationCard = ({
             );
         });
       }
-      notify("crm.mail_reader.invitation_answered", { undoable });
+      notify(
+        done.replied
+          ? "crm.mail_reader.invitation_answered"
+          : "crm.mail_reader.invitation_not_sent",
+        { undoable },
+      );
     } catch {
       setFailed(true);
     } finally {
@@ -160,11 +163,6 @@ export const InvitationCard = ({
           </span>
         ) : null}
       </div>
-      {notSent ? (
-        <p role="status" className="text-muted-foreground">
-          {translate("crm.mail_reader.invitation_not_sent")}
-        </p>
-      ) : null}
       {failed ? (
         <p role="alert" className="text-destructive">
           {translate("crm.mail_reader.invitation_error")}
