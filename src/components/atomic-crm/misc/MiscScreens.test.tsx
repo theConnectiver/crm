@@ -84,7 +84,7 @@ describe("Misc screens", () => {
     expect(getComputedStyle(input).outlineWidth).toBe("0px");
   });
 
-  it("shows the not-found page in French with a link back to the home page", async () => {
+  it("shows the not-found page in French with three links into the app", async () => {
     await render(
       <StoryWrapper>
         <I18nContextProvider value={i18nProvider}>
@@ -94,9 +94,19 @@ describe("Misc screens", () => {
     );
 
     await expect.element(page.getByText("Page introuvable")).toBeVisible();
-    const back = page.getByRole("link", { name: "Retour à l'accueil" });
-    await expect.element(back).toBeVisible();
-    expect(back.element().getAttribute("href")).toMatch(/\/$/);
+    const links = [
+      { name: "Contacts", href: "/address-book" },
+      { name: "Affaires", href: "/deals" },
+      { name: "Accueil", href: "/" },
+    ];
+    for (const { name, href } of links) {
+      const link = page.getByRole("link", { name, exact: true });
+      await expect.element(link).toBeVisible();
+      expect(link.element().getAttribute("href")).toBe(href);
+      expect(
+        link.element().getBoundingClientRect().height,
+      ).toBeGreaterThanOrEqual(44);
+    }
     const text = document.body.innerText;
     for (const pattern of ENGLISH) expect(text).not.toMatch(pattern);
   });

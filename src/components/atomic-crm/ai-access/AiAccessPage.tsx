@@ -1,6 +1,6 @@
 import { useTranslate } from "ra-core";
 import { useCallback, useEffect, useState } from "react";
-import { Navigate } from "react-router";
+import { AccessDenied } from "../misc/AccessDenied";
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
@@ -92,7 +92,7 @@ const AiAccessScreen = ({ api = defaultApi }: { api?: AiAccessApi }) => {
 export const AiAccessPage = (props: { api?: AiAccessApi }) => {
   const access = useAdminAccess();
   if (access === "pending") return null;
-  if (access === "denied") return <Navigate to="/" replace />;
+  if (access === "denied") return <AccessDenied />;
   return <AiAccessScreen {...props} />;
 };
 AiAccessPage.path = "/ai-access";

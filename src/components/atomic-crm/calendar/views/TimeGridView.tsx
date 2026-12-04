@@ -1,5 +1,5 @@
 import { useTranslate } from "ra-core";
-import { useLayoutEffect, useRef, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useRef, type CSSProperties } from "react";
 import { cn } from "@/lib/utils";
 import { EventLabel } from "./EventLabel";
 import { toneOf, type ViewContext } from "./viewContext";
@@ -19,6 +19,16 @@ const GUTTER_PX = 48;
 /** Days in view at once on a phone: the rest scrolls sideways, snapped to a day. */
 const PHONE_DAYS = 3;
 
+/** Marks the searched-for event so that it can be scrolled to and focused. */
+const foundProps = (eventId: string, ctx: ViewContext) =>
+  ctx.foundEvent === eventId
+    ? ({
+        "data-found-event": "",
+        tabIndex: -1,
+      } as const)
+    : {};
+const FOUND = "outline-0 focus:outline-2 focus:outline-ring focus:z-10";
+
 /** Hours down the side, one column per day; the week and the day view. */
 export const TimeGridView = ({
   days,
@@ -36,6 +46,18 @@ export const TimeGridView = ({
   const translate = useTranslate();
   const scroller = useRef<HTMLDivElement>(null);
   const first = days[0];
+  const focused = useRef<string | undefined>(undefined);
+  // A search result for an event: scroll to it and focus it, once.
+  useEffect(() => {
+    const id = ctx.foundEvent;
+    if (!id || focused.current === id) return;
+    const el =
+      scroller.current?.querySelector<HTMLElement>("[data-found-event]");
+    if (!el) return;
+    focused.current = id;
+    el.scrollIntoView({ block: "center", inline: "center" });
+    el.focus({ preventScroll: true });
+  }, [ctx.foundEvent, byDay]);
   // On a phone the week opens with the current day in the middle (the first
   // day when the week does not hold today). Nothing to do when it all fits.
   useLayoutEffect(() => {
@@ -137,7 +159,9 @@ export const TimeGridView = ({
                     {allDay.map((segment) => (
                       <li
                         key={segment.occ.key}
+                        {...foundProps(segment.occ.eventId, ctx)}
                         className={cn(
+                          FOUND,
                           "mt-1 rounded px-1.5 py-0.5 text-xs",
                           toneOf(ctx, segment.occ.calendarId).chip,
                         )}
@@ -186,7 +210,9 @@ export const TimeGridView = ({
                   <li
                     key={`${segment.occ.key}/${day}`}
                     title={segment.occ.title}
+                    {...foundProps(segment.occ.eventId, ctx)}
                     className={cn(
+                      FOUND,
                       "absolute overflow-hidden rounded px-1.5 py-0.5 text-xs leading-tight",
                       toneOf(ctx, segment.occ.calendarId).chip,
                     )}

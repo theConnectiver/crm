@@ -54,6 +54,7 @@ import { pushRoutes } from "./push/routes.ts";
 import { createPushSender, type Transport } from "./push/sender.ts";
 import { staticRoutes } from "./static.ts";
 import { viewsRoutes } from "./records/views-routes.ts";
+import { messagingSearchRoutes } from "./mail/search/routes.ts";
 import { initStalwartAdmin } from "./stalwart/admin/index.ts";
 import type { PushScheduler } from "./push/scheduler.ts";
 import { buildPushScheduler } from "./push/wiring.ts";
@@ -301,6 +302,7 @@ export async function buildApp({
   await app.register(calendarRoutes, { db });
   await app.register(icsFeedRoutes, { db });
   await app.register(appointmentRoutes, { db });
+  await app.register(messagingSearchRoutes);
   await app.register(intakeDetectRoutes, { now });
   await app.register(mailLinksRoutes, { db });
   registerOpenApi(app);
