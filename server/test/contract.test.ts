@@ -130,6 +130,7 @@ describe("OpenAPI document", () => {
       "/api/push/subscriptions",
       "/api/push/test",
       "/api/search",
+      "/api/search/messaging",
       "/api/settings/accounts/{accountId}/auto-reply",
       "/api/settings/accounts/{accountId}/filters",
       "/api/settings/accounts/{accountId}/filters/{filterId}",
