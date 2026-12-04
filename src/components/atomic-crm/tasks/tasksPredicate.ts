@@ -8,7 +8,7 @@ import { getDay, isAfter } from "date-fns";
 export const isBeforeFriday = () => getDay(new Date()) < 5; // Friday is represented by 5
 
 type Task = {
-  due_date: string;
+  due_date: string | null;
   done_date: string | null;
 };
 
@@ -20,7 +20,9 @@ export const isRecentlyDone = (task: Task) =>
   task.done_date != null &&
   isAfter(new Date(task.done_date), new Date(Date.now() - 5 * 60 * 1000));
 
-export const isOverdue = (dateString: string) => {
+// A task with no due date (one made from a mail) is never overdue: it waits under "Later".
+export const isOverdue = (dateString: string | null) => {
+  if (!dateString) return false;
   return new Date(dateString) < startOfToday();
 };
 
@@ -42,7 +44,8 @@ export const isDueThisWeek = (dateString: string) => {
   );
 };
 
-export const isDueLater = (dateString: string) => {
+export const isDueLater = (dateString: string | null) => {
+  if (!dateString) return true;
   const dueDate = new Date(dateString);
   return dueDate >= endOfWeek(new Date(), { weekStartsOn: 0 });
 };
