@@ -7,6 +7,7 @@ import {
 import type { ConfigurationContextValue } from "../../root/ConfigurationContext";
 import type { CrmDataProvider } from "../types";
 import type { Deal, SearchResourceName, SearchResult } from "../../types";
+import type { MessagingSearch } from "../../search/messagingSearch";
 import { filterToParams } from "./filters";
 import { createHttpClient, type FetchLike } from "./httpClient";
 
@@ -401,6 +402,18 @@ export const createHttpDataProvider = ({
         ])}`,
       );
       return data ?? [];
+    },
+    async searchMessaging(
+      query: string,
+      limit: number,
+    ): Promise<MessagingSearch> {
+      const { data } = await http.request<MessagingSearch>(
+        `/api/search/messaging${encode([
+          ["q", query],
+          ["limit", String(limit)],
+        ])}`,
+      );
+      return data ?? { mails: [], events: [], unavailable: [] };
     },
     // The settings store is a metadata parcel (S2/U4): until its entity
     // exists the app starts from its built-in defaults, with no request.

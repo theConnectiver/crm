@@ -261,6 +261,27 @@ describe("getSearchResultUrl", () => {
     ).toBeNull();
   });
 
+  it("links a mail to its message and an event to its day in the Agenda", () => {
+    const base = { contact_id: null, deal_id: null };
+    expect(
+      getSearchResultUrl(
+        { ...base, resource: "mails", record_id: "m 1" },
+        true,
+      ),
+    ).toBe("/mail?message=m%201");
+    expect(
+      getSearchResultUrl(
+        {
+          ...base,
+          resource: "events",
+          record_id: "e1",
+          date: "2026-12-02T12:00:00",
+        },
+        false,
+      ),
+    ).toBe("/calendar?date=2026-12-02&event=e1");
+  });
+
   it("links records whose parent id is 0", () => {
     // FakeRest generators assign array-index ids, so 0 is a real record.
     expect(
