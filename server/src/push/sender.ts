@@ -154,7 +154,6 @@ export function createPushSender(deps: {
     opts: SendOptions = {},
   ): Promise<SendOutcome> {
     const push = config.push;
-    if (!push) return "dropped";
     const body = encodePayload(payload);
     const host = hostOf(row.endpoint);
     if (!isAllowedPushEndpoint(row.endpoint)) {
@@ -229,7 +228,6 @@ export function createPushSender(deps: {
     payload: PushPayload,
     opts?: SendOptions,
   ): Promise<SendSummary> {
-    if (!config.push) return { sent: 0, failed: 0 };
     encodePayload(payload); // reject an oversize payload before touching rows
     const rows = db
       .prepare(
