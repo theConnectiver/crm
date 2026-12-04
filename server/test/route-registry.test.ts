@@ -150,6 +150,7 @@ describe("route registry (deny by default)", () => {
     expect(Object.keys(POLICIES).sort()).toEqual([
       "ics-feed-token",
       "intake-scanner",
+      "mail-indexer",
       "operator",
       "own-account",
       "push-poller",

@@ -422,6 +422,105 @@ describe("GlobalSearchDialog with many results in a group", () => {
   });
 });
 
+const messaging = {
+  mails: [
+    {
+      id: "m-1",
+      subject: "Sourdough quote",
+      from: { name: "Zoe Martin", email: "zoe@example.test" },
+      receivedAt: "2026-11-20T10:00:00Z",
+    },
+  ],
+  events: [
+    {
+      id: "e-1",
+      title: "Sourdough tasting",
+      place: "Chez Marcel",
+      start: "2026-12-02T12:00:00",
+    },
+  ],
+  unavailable: [],
+};
+
+describe("GlobalSearchDialog with mails and events", () => {
+  const withMessaging = (searchMessaging: () => Promise<unknown>) => (
+    <StoryWrapper data={data} dataProvider={{ searchMessaging } as any}>
+      <GlobalSearchDialog open onOpenChange={() => {}} />
+    </StoryWrapper>
+  );
+
+  beforeEach(async () => {
+    await page.viewport(1600, 900);
+  });
+
+  it("lists mails and events after the records, in their own groups", async () => {
+    const screen = await render(withMessaging(async () => messaging));
+
+    await screen.getByPlaceholder(PLACEHOLDER).fill("sourdough");
+
+    await expect
+      .element(
+        screen.getByRole("group", { name: "Mails" }).getByText("Zoe Martin"),
+      )
+      .toBeVisible();
+    await expect
+      .element(
+        screen.getByRole("group", { name: "Events" }).getByText("Chez Marcel"),
+      )
+      .toBeVisible();
+    const headings = [...document.querySelectorAll("[cmdk-group-heading]")].map(
+      (el) => el.textContent,
+    );
+    expect(headings.slice(-3)).toEqual(["Contact notes", "Mails", "Events"]);
+  });
+
+  it("opens the message in Messagerie when a mail is chosen", async () => {
+    const screen = await render(withMessaging(async () => messaging));
+
+    await screen.getByPlaceholder(PLACEHOLDER).fill("sourdough");
+    await screen.getByRole("option", { name: /Sourdough quote/ }).click();
+
+    await expect
+      .element(screen.getByRole("heading", { level: 1, name: /mail/i }))
+      .toBeInTheDocument();
+    await expect
+      .element(screen.getByPlaceholder(PLACEHOLDER))
+      .not.toBeInTheDocument();
+  });
+
+  it("opens the Agenda on the day of the event when an event is chosen", async () => {
+    const screen = await render(withMessaging(async () => messaging));
+
+    await screen.getByPlaceholder(PLACEHOLDER).fill("sourdough");
+    await screen.getByRole("option", { name: /Sourdough tasting/ }).click();
+
+    await expect
+      .element(screen.getByRole("heading", { level: 1, name: "Calendar" }))
+      .toBeInTheDocument();
+    await expect
+      .element(screen.getByRole("heading", { name: /December 2, 2026/ }))
+      .toBeInTheDocument();
+  });
+
+  it("still shows the records when mails and events cannot be searched", async () => {
+    const screen = await render(
+      withMessaging(async () => {
+        throw new Error("Failed to fetch");
+      }),
+    );
+
+    await screen.getByPlaceholder(PLACEHOLDER).fill("Boulangerie");
+
+    await expect
+      .element(
+        screen
+          .getByRole("group", { name: "Companies" })
+          .getByText("Boulangerie Martin"),
+      )
+      .toBeVisible();
+  });
+});
+
 describe("GlobalSearchDialog on mobile", () => {
   beforeEach(async () => {
     await page.viewport(375, 667);

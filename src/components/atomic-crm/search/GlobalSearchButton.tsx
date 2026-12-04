@@ -36,6 +36,7 @@ import { cn } from "@/lib/utils";
 import type { CrmDataProvider } from "../providers/types";
 import type { SearchResourceName, SearchResult } from "../types";
 import {
+  type SearchResourceDescriptor,
   DESKTOP_SEARCH_RESOURCES,
   MOBILE_SEARCH_RESOURCES,
   SEARCH_RESOURCES,
@@ -45,6 +46,10 @@ import {
   highlight,
 } from "./searchModel";
 import { RecentContactsGroup } from "./RecentContactsGroup";
+import {
+  messagingResults,
+  type MessagingSearchProvider,
+} from "./messagingSearch";
 import { useIsSuperAdmin } from "../admin";
 import { paletteDestinations } from "../layout/paletteDestinations";
 
@@ -137,6 +142,7 @@ export const GlobalSearchButton = ({
 const MIN_SEARCH_LENGTH = 2;
 const DEBOUNCE_MS = 300;
 const MAX_RESULTS_PER_RESOURCE = 10;
+const MAX_MESSAGING_RESULTS = 10;
 // Results shown per group until the user asks for more, so a busy group does
 // not push the others out of view.
 const GROUP_PREVIEW_SIZE = 3;
@@ -171,10 +177,27 @@ const useGlobalSearch = (
     networkMode: "always",
   });
 
+  // The user's own mails and events, from providers that have them. A failure
+  // here only leaves those groups out: the records still show.
+  const searchMessaging = (dataProvider as MessagingSearchProvider)
+    .searchMessaging;
+  const messaging = useQuery({
+    queryKey: ["globalSearch", "messaging", debouncedQuery],
+    queryFn: () => searchMessaging!(debouncedQuery, MAX_MESSAGING_RESULTS),
+    enabled: isEnabled && !!searchMessaging,
+    meta: { persist: false },
+    networkMode: "always",
+    retry: false,
+  });
+
   return {
     // on an expired session, ra-core logs out and resolves with { data: {} }
-    results: isEnabled && Array.isArray(data) ? data : [],
-    isPending: isEnabled && isPending,
+    results: [
+      ...(isEnabled && Array.isArray(data) ? data : []),
+      ...(isEnabled && messaging.data ? messagingResults(messaging.data) : []),
+    ],
+    isPending:
+      isEnabled && (isPending || (!!searchMessaging && messaging.isPending)),
     error,
   };
 };
@@ -253,7 +276,7 @@ export const GlobalSearchDialog = ({
   const [query, setQuery] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
   const [expandedGroups, setExpandedGroups] = useState<
-    ReadonlySet<SearchResourceName>
+    ReadonlySet<SearchResourceDescriptor["name"]>
   >(new Set());
   const updateDebouncedQuery = useDebouncedEvent(
     setDebouncedQuery,

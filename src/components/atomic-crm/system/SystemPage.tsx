@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Navigate, useInRouterContext, useSearchParams } from "react-router";
+import { useInRouterContext, useSearchParams } from "react-router";
+import { AccessDenied } from "../misc/AccessDenied";
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
@@ -107,7 +108,7 @@ const Tabbed = () => {
 export const SystemPage = ({ api }: { api?: SystemApi }) => {
   const access = useAdminAccess();
   if (access === "pending") return null;
-  if (access === "denied") return <Navigate to="/" replace />;
+  if (access === "denied") return <AccessDenied />;
   return (
     <SystemApiContext.Provider value={api}>
       <Tabbed />

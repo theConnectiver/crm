@@ -1,7 +1,19 @@
-import { Building2, DollarSign, FileText, ListTodo, User } from "lucide-react";
+import {
+  Building2,
+  CalendarDays,
+  DollarSign,
+  FileText,
+  ListTodo,
+  Mail,
+  User,
+} from "lucide-react";
 import type { ComponentType } from "react";
 
-import type { SearchResourceName, SearchResult } from "../types";
+import type {
+  MessagingSearchResourceName,
+  SearchResourceName,
+  SearchResult,
+} from "../types";
 
 /**
  * Global search helpers, shared by the search dialog and the FakeRest
@@ -154,7 +166,7 @@ export const getSnippet = (
 };
 
 export type SearchResourceDescriptor = {
-  name: SearchResourceName;
+  name: SearchResourceName | MessagingSearchResourceName;
   icon: ComponentType<{ className?: string }>;
   labelKey: string;
 };
@@ -179,10 +191,17 @@ export const SEARCH_RESOURCES: SearchResourceDescriptor[] = [
     icon: FileText,
     labelKey: "crm.search.groups.deal_notes",
   },
+  // The user's own mailbox and calendars: never sent to the records search.
+  { name: "mails", icon: Mail, labelKey: "crm.search.groups.mails" },
+  { name: "events", icon: CalendarDays, labelKey: "crm.search.groups.events" },
 ];
 
+const isRecordResource = (
+  name: SearchResourceDescriptor["name"],
+): name is SearchResourceName => name !== "mails" && name !== "events";
+
 export const DESKTOP_SEARCH_RESOURCES: SearchResourceName[] =
-  SEARCH_RESOURCES.map(({ name }) => name);
+  SEARCH_RESOURCES.map(({ name }) => name).filter(isRecordResource);
 
 export const MOBILE_SEARCH_RESOURCES: SearchResourceName[] =
   DESKTOP_SEARCH_RESOURCES.filter(
@@ -192,7 +211,8 @@ export const MOBILE_SEARCH_RESOURCES: SearchResourceName[] =
 type LinkableResult = Pick<
   SearchResult,
   "resource" | "record_id" | "contact_id" | "deal_id"
->;
+> &
+  Partial<Pick<SearchResult, "date">>;
 
 /**
  * Resolve the in-app URL for a global search result.
@@ -236,6 +256,15 @@ export const getSearchResultUrl = (
       return isMobile || result.deal_id == null
         ? null
         : `/deals/${result.deal_id}/show`;
+    case "mails":
+      return `/mail?message=${encodeURIComponent(String(result.record_id))}`;
+    case "events": {
+      // The Agenda opens on the day of the event, whose start is local time
+      const day = result.date?.slice(0, 10);
+      return day
+        ? `/calendar?date=${day}&event=${encodeURIComponent(String(result.record_id))}`
+        : "/calendar";
+    }
     default:
       return null;
   }

@@ -7,7 +7,7 @@ import type { Config } from "../config.ts";
 import type { Db } from "../db/open.ts";
 import { isMutation, isSameSiteMutation } from "../security/csrf.ts";
 import type { RateLimiter } from "../security/rate-limit.ts";
-import { issueActor, type Actor } from "./actor.ts";
+import { isMintedActor, issueActor, type Actor } from "./actor.ts";
 import { isAllowlisted } from "./allowlist.ts";
 import {
   POLICIES,
@@ -60,6 +60,17 @@ export function authorizePushPoller(): Actor {
 export function authorizeIntakeScanner(): Actor {
   void POLICIES["intake-scanner"];
   return issueActor({ subject: "intake-scanner", role: "user" });
+}
+
+/** The Actor of the mail feed worker (mail/index/): writes the private index; no request, no HTTP route. */
+export function authorizeMailIndexer(): Actor {
+  void POLICIES["mail-indexer"];
+  return issueActor({ subject: "mail-indexer", role: "user" });
+}
+
+/** True for an Actor minted by `authorizeMailIndexer`. */
+export function isMailIndexerActor(value: unknown): boolean {
+  return isMintedActor(value) && value.subject === "mail-indexer";
 }
 
 /**

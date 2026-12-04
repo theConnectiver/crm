@@ -71,13 +71,19 @@ const tab =
  * side; month, list, week and day as tabs. The server returns stored events;
  * recurrence and time zones are worked out here.
  */
-export const CalendarModule = ({ initialDay }: { initialDay?: string }) => {
+export const CalendarModule = ({
+  initialDay,
+  foundEvent,
+}: {
+  initialDay?: string;
+  foundEvent?: string;
+}) => {
   const translate = useTranslate();
   const locale = useLocale() || "fr";
   const api = useCalendarApi();
   const invitationsApi = useInvitationsApi();
   const [zone, setZone] = useState(browserZone);
-  const [view, setView] = useState<View>("month");
+  const [view, setView] = useState<View>(foundEvent ? "day" : "month");
   const [anchor, setAnchor] = useState(
     () => initialDay ?? dayKey(fieldsIn(Date.now(), browserZone())),
   );
@@ -195,7 +201,7 @@ export const CalendarModule = ({ initialDay }: { initialDay?: string }) => {
     );
   };
 
-  const ctx: ViewContext = { zone, locale, tones };
+  const ctx: ViewContext = { zone, locale, tones, foundEvent };
   const today = dayKey(fieldsIn(Date.now(), zone));
   const titleFormat = (options: Intl.DateTimeFormatOptions) =>
     new Intl.DateTimeFormat(locale, { timeZone: "UTC", ...options });

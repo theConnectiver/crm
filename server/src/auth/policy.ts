@@ -66,6 +66,13 @@ export const POLICIES = {
     role: "user",
     noRoute: true,
   },
+  /** The mail feed worker (mail/index/): writes the private mail index; no request, no HTTP route. */
+  "mail-indexer": {
+    session: false,
+    token: false,
+    role: "user",
+    noRoute: true,
+  },
 } as const satisfies Record<string, Policy>;
 
 export type PolicyName = keyof typeof POLICIES;
