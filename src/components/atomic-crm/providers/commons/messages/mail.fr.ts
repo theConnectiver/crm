@@ -47,8 +47,13 @@ export default {
         subject: "Objet",
         subject_hint: "Mots de l’objet",
         attachment: "Avec pièce jointe",
+        starred: "Suivis (étoile)",
+        after: "Reçus à partir du",
+        before: "Reçus jusqu’au",
+        after_hint: "Premier jour inclus",
+        before_hint: "Dernier jour inclus",
         reset: "Réinitialiser",
-        scope: "Ces filtres s’appliquent aux messages affichés.",
+        scope: "Ces filtres s’appliquent à tous les messages du dossier.",
       },
       folders: {
         counters:

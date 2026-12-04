@@ -129,12 +129,12 @@ export const CreateSheet = ({
               in, it grows the scroller and pushes the footer under the keyboard.
               FormDrawer already keeps the whole form above the keyboard.
               FIXME: remove once Base UI fixes https://github.com/mui/base-ui/issues/6025 */}
-          <div className="flex-1 overflow-y-auto flex flex-col gap-3 p-4 pb-4!">
+          <div className="flex-1 overflow-y-auto scroll-pb-4 flex flex-col gap-3 p-4 pb-4!">
             {children}
           </div>
 
           <div className="mt-auto border-t flex flex-row w-full gap-4 p-4">
-            <SaveButton className="flex-1 h-12" />
+            <SaveButton className="flex-1 h-12 min-h-11" />
           </div>
         </Form>
       </CreateBase>
