@@ -236,6 +236,10 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/settings/pushResync.ts",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/settings/common.tsx",
           "type": "registry:component"
         },
@@ -837,6 +841,10 @@
         },
         {
           "path": "src/components/atomic-crm/mail/MailModule.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/mail/Checkbox.tsx",
           "type": "registry:component"
         },
         {
