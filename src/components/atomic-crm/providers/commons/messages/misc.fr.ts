@@ -1,6 +1,10 @@
 // Texts of the miscellaneous screens (not-found page, JSON import page).
 export default {
   crm: {
+    undo: {
+      action: "Annuler",
+      failed: "La suppression a échoué",
+    },
     not_found: {
       title: "Page introuvable",
       message:

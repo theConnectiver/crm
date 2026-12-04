@@ -2,13 +2,29 @@ import { render } from "vitest-browser-react";
 import { CoreAdminContext } from "ra-core";
 import { Toaster } from "@/components/ui/sonner";
 import { vi } from "vitest";
+import { i18nProvider } from "../providers/commons/i18nProvider";
 import { useUndoableDelete } from "./undoableDelete";
 
-const Rows = ({ run }: { run: (id: number) => Promise<unknown> }) => {
+const Rows = ({
+  run,
+  delayMs,
+}: {
+  run: (id: number) => Promise<unknown>;
+  delayMs?: number;
+}) => {
   const { undoableDelete, isHidden } = useUndoableDelete();
   return (
     <ul>
-      {[1, 2].map((id) =>
+      <button
+        onClick={() => {
+          const o = { id: 1, message: "Double", run: () => run(1), delayMs };
+          undoableDelete(o);
+          undoableDelete(o);
+        }}
+      >
+        Double
+      </button>
+      {[1, 2, 3].map((id) =>
         isHidden(id) ? null : (
           <li key={id}>
             <span>Ligne {id}</span>
@@ -18,6 +34,7 @@ const Rows = ({ run }: { run: (id: number) => Promise<unknown> }) => {
                   id,
                   message: `Entreprise ${id} supprimée`,
                   run: () => run(id),
+                  delayMs,
                 })
               }
             >
@@ -30,13 +47,21 @@ const Rows = ({ run }: { run: (id: number) => Promise<unknown> }) => {
   );
 };
 
-const setup = async (run: (id: number) => Promise<unknown>) =>
+const setup = async (run: (id: number) => Promise<unknown>, delayMs?: number) =>
   await render(
-    <CoreAdminContext dataProvider={{} as never}>
-      <Toaster />
-      <Rows run={run} />
-    </CoreAdminContext>,
+    <>
+      <CoreAdminContext dataProvider={{} as never} i18nProvider={i18nProvider}>
+        <Toaster />
+        <Rows run={run} delayMs={delayMs} />
+      </CoreAdminContext>
+    </>,
   );
+
+const undoButtons = () => {
+  return [
+    ...document.body.querySelectorAll<HTMLElement>('[aria-label="Annuler"]'),
+  ];
+};
 
 const byText = (text: string) =>
   [...document.body.querySelectorAll<HTMLElement>("*")].filter(
@@ -52,7 +77,8 @@ const press = async (text: string, index = 0) => {
 const wait = (ms: number) => vi.advanceTimersByTimeAsync(ms);
 
 describe("useUndoableDelete", () => {
-  beforeEach(() => {
+  beforeEach(async () => {
+    await i18nProvider.changeLocale("fr");
     vi.useFakeTimers();
   });
   afterEach(() => {
@@ -65,7 +91,7 @@ describe("useUndoableDelete", () => {
     await press("Supprimer 1");
     expect(has("Ligne 1")).toBe(false);
     expect(has("Entreprise 1 supprimée")).toBe(true);
-    expect(has("Annuler")).toBe(true);
+    expect(undoButtons().length).toBe(1);
     expect(run).not.toHaveBeenCalled();
   });
 
@@ -73,7 +99,8 @@ describe("useUndoableDelete", () => {
     const run = vi.fn().mockResolvedValue(undefined);
     await setup(run);
     await press("Supprimer 1");
-    await press("Annuler");
+    undoButtons()[0].click();
+    await wait(0);
     await wait(20000);
     expect(has("Ligne 1")).toBe(true);
     expect(run).not.toHaveBeenCalled();
@@ -103,7 +130,8 @@ describe("useUndoableDelete", () => {
     await setup(run);
     await press("Supprimer 1");
     await press("Supprimer 2");
-    await press("Annuler");
+    undoButtons()[0].click();
+    await wait(0);
     await wait(20000);
     expect(run).toHaveBeenCalledTimes(1);
     const deleted = run.mock.calls[0][0];
@@ -117,5 +145,57 @@ describe("useUndoableDelete", () => {
     await press("Supprimer 1");
     unmount();
     expect(run).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ["6 s default", undefined, 6000],
+    ["10 s long", 10000, 10000],
+    ["custom", 3000, 3000],
+  ])("sends the DELETE only after the %s delay", async (_n, delay, ms) => {
+    const run = vi.fn().mockResolvedValue(undefined);
+    await setup(run, delay);
+    await press("Supprimer 1");
+    await wait(ms - 100);
+    expect(run).not.toHaveBeenCalled();
+    await wait(200);
+    expect(run).toHaveBeenCalledTimes(1);
+  });
+
+  it("commits the oldest delete when a third toast stacks", async () => {
+    const run = vi.fn().mockResolvedValue(undefined);
+    await setup(run);
+    await press("Supprimer 1");
+    await press("Supprimer 2");
+    expect(run).not.toHaveBeenCalled();
+    await press("Supprimer 3");
+    expect(run).toHaveBeenCalledTimes(1);
+    expect(run).toHaveBeenCalledWith(1);
+    await wait(1000);
+    expect(undoButtons().length).toBe(2);
+  });
+
+  it("ignores a repeated delete of the same id: one toast, one DELETE", async () => {
+    const run = vi.fn().mockResolvedValue(undefined);
+    await setup(run);
+    await press("Double");
+    expect(undoButtons().length).toBe(1);
+    await wait(7000);
+    expect(run).toHaveBeenCalledTimes(1);
+  });
+
+  it("is never a dialog, sits bottom-centre under the safe area, with a 44 px Annuler", async () => {
+    const run = vi.fn().mockResolvedValue(undefined);
+    await setup(run);
+    await press("Supprimer 1");
+    expect(document.body.querySelector('[role="dialog"]')).toBeNull();
+    const toastEl = document.body.querySelector<HTMLElement>(
+      "[data-sonner-toast]",
+    );
+    expect(toastEl?.getAttribute("data-x-position")).toBe("center");
+    expect(toastEl?.getAttribute("data-y-position")).toBe("bottom");
+    expect(toastEl?.style.marginBottom).toContain("safe-area-inset-bottom");
+    const rect = undoButtons()[0].getBoundingClientRect();
+    expect(rect.width).toBeGreaterThanOrEqual(44);
+    expect(rect.height).toBeGreaterThanOrEqual(44);
   });
 });
