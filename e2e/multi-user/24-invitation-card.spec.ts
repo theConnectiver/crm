@@ -111,7 +111,7 @@ async function openInvitation(
 }
 
 for (const viewport of viewports) {
-  test(`answers an invitation, changes the answer and undoes it, at ${viewport.width} px`, async ({
+  test(`answers an invitation and changes the answer, at ${viewport.width} px`, async ({
     browser,
   }) => {
     const mobile = viewport.width < 760;
@@ -147,16 +147,25 @@ for (const viewport of viewports) {
     expect((await replies()).at(-1)?.status).toBe("tentative");
     expect(await eventsNamed()).toHaveLength(1);
 
-    await page
-      .getByRole("button", { name: "Annuler", exact: true })
-      .last()
-      .click();
-    await expect
-      .poll(async () => (await replies()).at(-1)?.status)
-      .toBe("accepted");
     expect(await page.locator("body").innerText()).not.toMatch(
       /\b(Accept|Decline|Undo|Unverified)\b/,
     );
+    await ctx.close();
+  });
+}
+
+for (const viewport of viewports) {
+  test(`removes the added event when the user taps Annuler, at ${viewport.width} px`, async ({
+    browser,
+  }) => {
+    const ctx = await sessionContext(browser, viewport);
+    const { page, card } = await openInvitation(ctx, viewport.width < 760);
+
+    await card.getByRole("button", { name: "Accepter" }).click();
+    await expect.poll(async () => (await eventsNamed()).length).toBe(1);
+    await page.getByRole("button", { name: "Annuler", exact: true }).click();
+
+    await expect.poll(async () => (await eventsNamed()).length).toBe(0);
     await ctx.close();
   });
 }
