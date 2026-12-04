@@ -12,22 +12,29 @@ describe("renderRuntimeConfig", () => {
   it("exposes the deployment settings to the app", () => {
     expect(
       loadConfig({
-        VITE_SUPABASE_URL: "https://acme.supabase.co",
-        VITE_SB_PUBLISHABLE_KEY: "sb_publishable_acme",
+        VITE_BACKEND: "http",
         VITE_INBOUND_EMAIL: "crm@inbound.acme.com",
         VITE_ATTACHMENTS_BUCKET: "files",
       }),
     ).toEqual({
-      supabaseUrl: "https://acme.supabase.co",
-      supabasePublishableKey: "sb_publishable_acme",
+      backend: "http",
       inboundEmail: "crm@inbound.acme.com",
       attachmentsBucket: "files",
     });
   });
 
+  it("no longer writes the Supabase settings", () => {
+    expect(
+      loadConfig({
+        VITE_SUPABASE_URL: "https://acme.supabase.co",
+        VITE_SB_PUBLISHABLE_KEY: "sb_publishable_acme",
+      }),
+    ).toEqual({});
+  });
+
   it("never writes other environment variables, which may be secrets", () => {
     const script = renderRuntimeConfig({
-      VITE_SUPABASE_URL: "https://acme.supabase.co",
+      VITE_BACKEND: "http",
       SERVICE_ROLE_KEY: "secret-service-role-key",
       SUPABASE_DB_PASSWORD: "secret-db-password",
     });
@@ -37,7 +44,7 @@ describe("renderRuntimeConfig", () => {
 
   it("never writes the VAPID private key", () => {
     const script = renderRuntimeConfig({
-      VITE_SUPABASE_URL: "https://acme.supabase.co",
+      VITE_BACKEND: "http",
       VAPID_PRIVATE_KEY: "vapid-private-value",
       VITE_VAPID_PRIVATE_KEY: "vapid-private-value",
     });
@@ -48,10 +55,10 @@ describe("renderRuntimeConfig", () => {
   it("leaves out unset and empty settings", () => {
     expect(
       loadConfig({
-        VITE_SUPABASE_URL: "https://acme.supabase.co",
+        VITE_BACKEND: "http",
         VITE_INBOUND_EMAIL: "",
       }),
-    ).toEqual({ supabaseUrl: "https://acme.supabase.co" });
+    ).toEqual({ backend: "http" });
   });
 
   it("turns the flags into booleans", () => {

@@ -53,7 +53,10 @@ export const RichTextEditor = ({
 
   useEffect(() => {
     if (surface.current) {
-      surface.current.innerHTML = DOMPurify.sanitize(initialHtml);
+      surface.current.innerHTML = DOMPurify.sanitize(initialHtml, {
+        // The CSP forbids inline styles: drop them rather than loosen it.
+        FORBID_ATTR: ["style"],
+      });
     }
     // Only the first value: later edits live in the DOM.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -115,6 +118,8 @@ export const RichTextEditor = ({
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => {
                 surface.current?.focus();
+                // Format with tags (<b>, <i>), never style attributes (CSP).
+                document.execCommand("styleWithCSS", false, "false");
                 document.execCommand(
                   item.command,
                   false,

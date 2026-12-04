@@ -597,24 +597,39 @@ describe("GlobalSearchButton: keyboard and focus", () => {
     await expect.poll(() => document.activeElement).toBe(opener.element());
   });
 
-  it("gives the focus back to the field that had it when Ctrl+K opened the palette", async () => {
+  it("does not open the palette on Ctrl+K or Cmd+K", async () => {
     await render(
       <StoryWrapper data={data}>
-        <div>
-          <GlobalSearchButton />
-          <button type="button">Other control</button>
-        </div>
+        <GlobalSearchButton />
       </StoryWrapper>,
     );
-    const other = page.getByRole("button", { name: "Other control" });
-    await expect.element(other).toBeVisible();
-    other.element().focus();
-    await userEvent.keyboard("{Control>}k{/Control}");
-    await expect.element(page.getByPlaceholder(PLACEHOLDER)).toBeVisible();
-
+    await page.getByRole("button", { name: "Search", exact: true }).click();
     await userEvent.keyboard("{Escape}");
+    await expect
+      .element(page.getByPlaceholder(PLACEHOLDER))
+      .not.toBeInTheDocument();
 
-    await expect.poll(() => document.activeElement).toBe(other.element());
+    await userEvent.keyboard("{Control>}k{/Control}");
+    await expect
+      .element(page.getByPlaceholder(PLACEHOLDER))
+      .not.toBeInTheDocument();
+
+    await userEvent.keyboard("{Meta>}k{/Meta}");
+    await expect
+      .element(page.getByPlaceholder(PLACEHOLDER))
+      .not.toBeInTheDocument();
+  });
+
+  it("renders no Ctrl or Cmd shortcut hint on the search button", async () => {
+    await render(
+      <StoryWrapper data={data}>
+        <GlobalSearchButton />
+      </StoryWrapper>,
+    );
+    const opener = page.getByRole("button", { name: "Search", exact: true });
+    await expect.element(opener).toBeVisible();
+    const text = opener.element().textContent ?? "";
+    expect(text).not.toMatch(/Ctrl|⌘/);
   });
 });
 
