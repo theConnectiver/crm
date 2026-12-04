@@ -24,7 +24,7 @@ export const ComposeWindow = ({
       role="dialog"
       aria-label={translate("crm.mail.reader.compose_window")}
       tabIndex={-1}
-      className={`fixed z-40 flex flex-col bg-background shadow-lg outline-none ${
+      className={`fixed z-40 max-md:z-50 flex flex-col bg-background shadow-lg outline-none ${
         full
           ? "inset-0 overflow-auto"
           : "right-6 bottom-0 max-h-[92vh] w-[min(600px,calc(100%-2rem))] rounded-t-lg border border-b-0 max-md:inset-0 max-md:w-auto max-md:max-h-none max-md:rounded-none max-md:border-0"
