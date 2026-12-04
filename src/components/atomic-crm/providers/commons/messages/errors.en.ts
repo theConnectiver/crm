@@ -15,6 +15,7 @@ export default {
       server: "The server ran into a problem. Try again in a moment.",
       load_title: "Cannot load the data",
       retry: "Try again",
+      loading: "Loading",
       validation: {
         domain: "Enter a valid domain name, for example example.com.",
         email: "Enter a valid e-mail address.",

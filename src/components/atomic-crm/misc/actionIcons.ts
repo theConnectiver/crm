@@ -116,6 +116,7 @@ import {
   ScanEye,
   SunMedium,
   SquareArrowDown,
+  OctagonAlert,
 } from "lucide-react";
 
 /**
@@ -273,6 +274,7 @@ export const ACTION_ICONS = {
   themeLight: SunMedium,
   themeDark: MoonStar,
   themeSystem: Laptop,
+  loadError: OctagonAlert,
 } as const satisfies Record<string, LucideIcon>;
 
 export type ActionKey = keyof typeof ACTION_ICONS;

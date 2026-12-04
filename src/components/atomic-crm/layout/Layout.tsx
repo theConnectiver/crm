@@ -3,11 +3,11 @@ import { ErrorBoundary } from "react-error-boundary";
 import { useTranslate } from "ra-core";
 import { Notification } from "@/components/admin/notification";
 import { Error } from "@/components/admin/error";
-import { Skeleton } from "@/components/ui/skeleton";
 import { useIsMobile } from "@/hooks/use-mobile";
 
 import { DataImportProvider } from "../dataImport/DataImportProvider";
 import { useConfigurationLoader } from "../root/useConfigurationLoader";
+import { PageSkeleton } from "../misc/PageSkeleton";
 import { PullToRefresh } from "./PullToRefresh";
 import { Sidebar } from "./Sidebar";
 import { TopBar } from "./TopBar";
@@ -47,11 +47,7 @@ export const Layout = ({ children }: { children: ReactNode }) => {
             className="flex-1 p-6 outline-none max-md:p-4"
           >
             <ErrorBoundary FallbackComponent={Error}>
-              <Suspense
-                fallback={<Skeleton className="h-12 w-12 rounded-full" />}
-              >
-                {children}
-              </Suspense>
+              <Suspense fallback={<PageSkeleton />}>{children}</Suspense>
             </ErrorBoundary>
           </main>
         </div>
