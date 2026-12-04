@@ -144,22 +144,3 @@ export async function resolveColour(
     return resolved;
   }, colour);
 }
-
-/**
-/** The outline colour and width of the second focusable element after two `Tab` presses. */
-export async function focusOutline(
-  page: Page,
-): Promise<{ color: string; width: number } | null> {
-  await page.evaluate(() => (document.activeElement as HTMLElement)?.blur());
-  await page.keyboard.press("Tab");
-  await page.keyboard.press("Tab");
-  return page.evaluate(() => {
-    const el = document.activeElement;
-    if (!el || el === document.body) return null;
-    const style = getComputedStyle(el);
-    return {
-      color: style.outlineColor,
-      width: Number.parseFloat(style.outlineWidth),
-    };
-  });
-}

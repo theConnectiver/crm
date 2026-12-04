@@ -289,15 +289,17 @@ describe("IconAction targets and names (UX-IconActions-2)", () => {
       ).color;
     const neutral = colour("Archiver");
     await vi.waitFor(() => expect(colour("Supprimer")).toBe(neutral));
-    const red = getComputedStyle(document.documentElement)
-      .getPropertyValue("--er")
-      .trim();
-    expect(red).not.toBe("");
+    const probe = document.createElement("span");
+    probe.style.color = "var(--destructive)";
+    document.body.append(probe);
+    const red = getComputedStyle(probe).color;
+    probe.remove();
+    expect(red).not.toBe(neutral);
     await screen.getByRole("button", { name: "Supprimer" }).hover();
-    await vi.waitFor(() => expect(colour("Supprimer")).not.toBe(neutral));
+    await vi.waitFor(() => expect(colour("Supprimer")).toBe(red));
     await screen.getByRole("button", { name: "Archiver" }).hover();
     await vi.waitFor(() => expect(colour("Supprimer")).toBe(neutral));
     await userEvent.tab();
-    await vi.waitFor(() => expect(colour("Supprimer")).not.toBe(neutral));
+    await vi.waitFor(() => expect(colour("Supprimer")).toBe(red));
   });
 });

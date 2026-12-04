@@ -209,3 +209,21 @@ test("the probe reports a 20 px button below 768 px and ignores a 44 px one", as
   expect(labels.some((label) => label.includes("probe large"))).toBe(false);
   await context.close();
 });
+
+test("form fields render at 16 px or more below 768 px so iOS does not zoom", async ({
+  browser,
+}) => {
+  const { context, page } = await openApp(browser, UI_WIDTHS[1], "light");
+  await page.goto("/#/tags");
+  await page.getByRole("button", { name: "Nouvelle étiquette" }).click();
+  const field = page
+    .locator('[data-slot="dialog-content"]')
+    .locator("input")
+    .first();
+  await expect(field).toBeVisible();
+  const size = await field.evaluate((el) =>
+    Number.parseFloat(getComputedStyle(el).fontSize),
+  );
+  expect(size).toBeGreaterThanOrEqual(16);
+  await context.close();
+});

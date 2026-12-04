@@ -42,7 +42,7 @@ it("opens after a delay of 400 to 600 ms on hover, not before", async () => {
   const elapsed = now - (started || before)
 
   expect(elapsed).toBeGreaterThanOrEqual(400)
-  expect(elapsed).toBeLessThanOrEqual(800)
+  expect(elapsed).toBeLessThanOrEqual(700)
   await expect.element(screen.getByText("Helpful")).toBeVisible()
 })
 
