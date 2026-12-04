@@ -411,6 +411,15 @@ export const englishCrmMessages = {
       task_default_text: "Handle this mail",
       task_created: "Task created from the mail",
       task_error: "The task could not be created. Try again in a moment.",
+      invitation_card: "Invitation",
+      invitation_when: "%{when}",
+      invitation_where: "Where: %{where}",
+      invitation_from: "Organizer: %{who}",
+      invitation_unverified:
+        "Unverified sender: the organizer is not confirmed. Check before answering.",
+      invitation_answered: "Answer sent to the organizer",
+      invitation_current: "Your answer: %{answer}",
+      invitation_error: "The answer could not be sent. Try again in a moment.",
       thread:
         "Conversation of %{smart_count} message |||| Conversation of %{smart_count} messages",
     },

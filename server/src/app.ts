@@ -46,6 +46,7 @@ import { messageRoutes } from "./mail/routes/messages.ts";
 import { submitRoutes, uploadRoutes } from "./mail/submit/routes.ts";
 import { mailLinksRoutes } from "./mail/links/linksRoute.ts";
 import { readerRoutes } from "./mail/render/routes.ts";
+import { invitationAnswerRoutes } from "./calendar/invitationAnswer.ts";
 import { invitationRoutes } from "./mail/render/invitationRoute.ts";
 import { peopleRoutes } from "./mail/people/peopleRoute.ts";
 import { appPasswordRoutes } from "./phones/appPasswords.ts";
@@ -264,6 +265,10 @@ export async function buildApp({
   await app.register(uploadRoutes, { limits: config.mail });
   await app.register(readerRoutes);
   await app.register(invitationRoutes, {
+    authservId: new URL(config.stalwartUrl).hostname,
+  });
+  await app.register(invitationAnswerRoutes, {
+    db,
     authservId: new URL(config.stalwartUrl).hostname,
   });
   await app.register(peopleRoutes, { db });

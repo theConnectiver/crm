@@ -165,12 +165,18 @@ export async function updateEvent(
   accountId: string,
   id: string,
   patch: Json,
+  options: { sendSchedulingMessages?: boolean } = {},
 ): Promise<CalendarEvent | undefined> {
   try {
     throwOnFailures(
       await admin.calendars("CalendarEvent/set", {
         accountId,
         update: { [id]: patch },
+        // Stalwart 1.2.1 sends the iMIP REPLY of an attendee only on request
+        // (spike INT-0, section 2).
+        ...(options.sendSchedulingMessages
+          ? { sendSchedulingMessages: true }
+          : {}),
       }),
     );
   } catch (error) {

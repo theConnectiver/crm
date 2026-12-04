@@ -994,6 +994,12 @@ function ML2_PROBES(account: string): {
     { method: "GET", url: `${base}/messages/m1/appointments` },
     { method: "POST", url: `${base}/messages/m1/appointments` },
     { method: "GET", url: `${base}/messages/m1/invitation` },
+    // INT-2: answer the invitation of a message.
+    {
+      method: "POST",
+      url: `${base}/messages/m1/invitation/answer`,
+      payload: { status: "accepted" },
+    },
     { method: "GET", url: `${base}/threads/t1` },
     { method: "POST", url: `${base}/mailboxes`, payload: { name: "Probe" } },
     {
