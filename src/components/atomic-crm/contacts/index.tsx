@@ -2,11 +2,11 @@ import type { Contact } from "../types";
 import { ContactCreate } from "./ContactCreate";
 import { ContactEdit } from "./ContactEdit";
 import { ContactList } from "./ContactList";
-import { ContactShow } from "./ContactShow";
+import { HubPage } from "../hub/HubPage";
 
 export default {
   list: ContactList,
-  show: ContactShow,
+  show: HubPage,
   edit: ContactEdit,
   create: ContactCreate,
   recordRepresentation: (record: Contact) =>

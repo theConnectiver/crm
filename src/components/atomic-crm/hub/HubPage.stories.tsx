@@ -1,16 +1,13 @@
 import type { Meta } from "@storybook/react-vite";
 
-import { ContactShow } from "./ContactShow";
+import { HubPage } from "./HubPage";
 
 import { StoryWrapper, buildContact } from "@/test/StoryWrapper";
 
 const meta = {
-  title: "Atomic CRM/Contacts/Contact Show",
+  title: "Atomic CRM/Hub/Contact Hub",
   parameters: {
     layout: "fullscreen",
-  },
-  globals: {
-    viewport: { value: "mobile1", isRotated: false },
   },
 } satisfies Meta;
 
@@ -26,8 +23,8 @@ const successContacts = [
   }),
 ];
 
-export const MobileSuccess = () => (
+export const DesktopSuccess = () => (
   <StoryWrapper data={{ contacts: successContacts }}>
-    <ContactShow resource="contacts" id={1} />
+    <HubPage resource="contacts" id={1} />
   </StoryWrapper>
 );

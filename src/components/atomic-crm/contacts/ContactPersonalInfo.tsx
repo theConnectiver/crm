@@ -123,7 +123,8 @@ const EmailRow = () => {
 
 // tel: lets a phone offer to call or text the number. An extension
 // ("x123", "ext. 123") becomes a pause, which dialers send once connected.
-const toTelHref = (number: string) =>
+// eslint-disable-next-line react-refresh/only-export-components
+export const toTelHref = (number: string) =>
   `tel:${number
     .replace(/\s*(?:x|ext\.?)\s*(\d+)\s*$/i, ",$1")
     .replace(/[^\d+,]/g, "")}`;

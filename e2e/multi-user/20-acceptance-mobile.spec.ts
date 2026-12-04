@@ -176,7 +176,8 @@ for (const width of [390, 360]) {
       expect(made).toBeDefined();
       contactId = made!.id;
 
-      await page.getByRole("button", { name: "Modifier le contact" }).click();
+      await page.getByRole("button", { name: "Plus d'actions" }).click();
+      await page.getByRole("menuitem", { name: "Modifier" }).click();
       await page.getByLabel("Titre").fill("Directrice");
       await page.getByRole("button", { name: "Enregistrer" }).click();
       await expect
@@ -193,7 +194,7 @@ for (const width of [390, 360]) {
       await page.goto(`/#/contacts/${contactId}/show`);
       const save = page.getByRole("button", { name: "Enregistrer" });
       const field = page.getByRole("textbox", { name: "Ajouter une note" });
-      await page.getByRole("button", { name: "Ajouter une note" }).click();
+      await page.getByRole("button", { name: "Noter" }).click();
       await field.fill("Première note");
       await save.click();
       await expect(save).toHaveCount(0);
@@ -241,10 +242,8 @@ for (const width of [390, 360]) {
       const twinId = twin.json<Row>().id;
 
       await page.goto(`/#/contacts/${contactId}/show`);
-      await page.getByRole("tab", { name: "Détails" }).click();
-      await page
-        .getByRole("button", { name: "Fusionner avec un autre contact" })
-        .click();
+      await page.getByRole("button", { name: "Plus d'actions" }).click();
+      await page.getByRole("menuitem", { name: "Fusionner" }).click();
       const dialog = page.getByRole("dialog", {
         name: "Fusionner les contacts",
       });
@@ -265,9 +264,9 @@ for (const width of [390, 360]) {
 
     await test.step("contact: delete", async () => {
       await page.goto(`/#/contacts/${contactId}/show`);
-      await page.getByRole("tab", { name: "Détails" }).click();
       const deleted = deletion(page, /\/api\/contacts\/\d+$/);
-      await page.getByRole("button", { name: "Supprimer" }).click();
+      await page.getByRole("button", { name: "Plus d'actions" }).click();
+      await page.getByRole("menuitem", { name: "Supprimer" }).click();
       await releasePointer(page);
       await deleted;
       expect(

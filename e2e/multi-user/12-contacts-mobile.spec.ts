@@ -186,7 +186,7 @@ for (const width of [390, 360]) {
       await ctx.close();
     });
 
-    test("the record keeps its desktop actions and 44 px targets", async ({
+    test("the record keeps its actions in the overflow and 44 px targets", async ({
       browser,
     }) => {
       const ctx = await sessionContext(browser, viewport);
@@ -194,28 +194,30 @@ for (const width of [390, 360]) {
       const problems = watchLoad(page);
       await page.goto(`/#/contacts/${contactId}/show`);
 
-      // The title is the name, not "Contact <name>"; the edit button is named
-      // like the desktop link.
+      // The title is the name, not "Contact <name>"; the edit action sits in
+      // the overflow of the hub header, as export, merge and delete do.
       await expect(
         page.getByRole("heading", { name: `Ada ${lastName}`, level: 1 }),
-      ).toBeVisible();
-      await expect(
-        page.getByRole("button", { name: "Modifier le contact" }),
       ).toBeVisible();
       await expect(page.getByRole("link", { name: companyName })).toBeVisible();
       expect(await heightOf(page, "link", companyName)).toBeGreaterThanOrEqual(
         44,
       );
 
-      await page.getByRole("tab", { name: "Détails" }).click();
+      await page.getByRole("button", { name: "Plus d'actions" }).click();
       for (const name of [
-        "Exporter en vCard",
-        "Fusionner avec un autre contact",
+        "Modifier",
+        "Exporter vCard",
+        "Fusionner",
         "Supprimer",
       ]) {
-        await expect(page.getByRole("button", { name })).toBeVisible();
-        expect(await heightOf(page, "button", name)).toBeGreaterThanOrEqual(44);
+        const item = page.getByRole("menuitem", { name, exact: true });
+        await expect(item).toBeVisible();
+        expect(
+          Math.round((await item.boundingBox())!.height),
+        ).toBeGreaterThanOrEqual(44);
       }
+      await page.keyboard.press("Escape");
 
       await page.waitForLoadState("networkidle");
       expect(problems).toEqual(clean);
