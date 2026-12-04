@@ -464,6 +464,7 @@ Delivery status of the earlier L21 and L21b (checked on `dev` by the CRM audit; 
 - U-R5 Phones at 360, 390 and 430 px: every interactive target at least 44 px, no horizontal overflow, safe areas respected.
 - U-R6 No keyboard shortcuts and no shortcut hints; keyboard operation of ordinary controls (tab, enter, escape) is not a shortcut and stays.
 - U-R7 Drag and drop first for moving things (events, deals, mails, columns), with a touch equivalent (long press) and an icon alternative.
+- U-R8 Single entry: the only sign-in is the Stalwart admin@-provisioned account; no account creation, sign-up or forgot-password route or link reachable from /login; Stalwart web pages not exposed. Test: at 360, 390, 430 and 1440 px, /login contains no link or button to sign-up, register or forgot-password; a request to /signup, /sign-up, /register and /forgot-password returns the login page or 404; the Stalwart web UI paths are not served by the app origin.
 
 ### 16.3 Design-system targets
 
@@ -519,4 +520,4 @@ Frozen by this docs PR; execution follows `docs/MISSION.md` Domain 28. UI parcel
 
 ### 16.8 Definition of done
 
-Each UI parcel: its acceptance test green and Playwright run at 360, 390, 430 and 1440 px in light and dark; screenshots of those eight states attached to the PR; no English text; no console or CSP error; no element under 44 px below 768 px; no new shortcut, native select or `datetime-local`; independent review and a fresh Haiku test (verdict VERT), merged on `dev`. The amendment as a whole: UI-55 (acceptance sweep) green over every route, all objectives H1 to H12 met, and the owner recette of the phone widths and the agenda drag on iOS and Android signed.
+Owner rules U-R1 to U-R8 (including the single-entry rule U-R8) are checked by UI-11 and UI-55. Each UI parcel: its acceptance test green and Playwright run at 360, 390, 430 and 1440 px in light and dark; screenshots of those eight states attached to the PR; no English text; no console or CSP error; no element under 44 px below 768 px; no new shortcut, native select or `datetime-local`; independent review and a fresh Haiku test (verdict VERT), merged on `dev`. The amendment as a whole: UI-55 (acceptance sweep) green over every route, all objectives H1 to H12 met, and the owner recette of the phone widths and the agenda drag on iOS and Android signed.
