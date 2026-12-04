@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Browser } from "@playwright/test";
 import { baseUrl, freshAddress, sessionCookies } from "./support.ts";
 
 // UI-05: the create sheet is bounded. At 1440 px it is a side sheet of at most
@@ -15,6 +15,29 @@ const intersects = (
   a.y < b.y + b.height &&
   b.y < a.y + a.height;
 
+const signedIn = async (
+  browser: Browser,
+  viewport: { width: number; height: number },
+) => {
+  const context = await browser.newContext({
+    viewport,
+    extraHTTPHeaders: { "x-forwarded-for": freshAddress() },
+  });
+  const [name, ...value] = sessionCookies().root.split("=");
+  await context.addCookies([
+    {
+      name,
+      value: value.join("="),
+      domain: new URL(baseUrl).hostname,
+      path: "/",
+      secure: true,
+      httpOnly: true,
+      sameSite: "Strict",
+    },
+  ]);
+  return context;
+};
+
 for (const [width, height] of [
   [360, 780],
   [390, 844],
@@ -22,22 +45,7 @@ for (const [width, height] of [
   [1440, 900],
 ] as const) {
   test(`the task sheet is bounded at ${width} px`, async ({ browser }) => {
-    const context = await browser.newContext({
-      viewport: { width, height },
-      extraHTTPHeaders: { "x-forwarded-for": freshAddress() },
-    });
-    const [name, ...value] = sessionCookies().root.split("=");
-    await context.addCookies([
-      {
-        name,
-        value: value.join("="),
-        domain: new URL(baseUrl).hostname,
-        path: "/",
-        secure: true,
-        httpOnly: true,
-        sameSite: "Strict",
-      },
-    ]);
+    const context = await signedIn(browser, { width, height });
     const page = await context.newPage();
     await page.goto("/#/tasks");
     await page.getByRole("button", { name: "Nouvelle tâche" }).click();
@@ -76,8 +84,25 @@ for (const [width, height] of [
 
     // the footer covers no field
     const save = page.getByRole("button", { name: "Enregistrer" });
-    const footer = (await save.locator("xpath=..").boundingBox())!;
     expect((await save.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    if (width < 768) {
+      // every target of the sheet, the close icon and the footer included
+      const targets = sheet.locator(
+        "button, [role=combobox], input:not([type=hidden]):not([type=checkbox]):not([type=radio]), textarea",
+      );
+      for (const target of await targets.all()) {
+        const targetBox = await target.boundingBox();
+        if (!targetBox) continue;
+        expect(
+          targetBox.height,
+          (await target.evaluate((el) => el.outerHTML)).slice(0, 120),
+        ).toBeGreaterThanOrEqual(44);
+      }
+      const close = (await sheet
+        .getByRole("button", { name: "Fermer" })
+        .boundingBox())!;
+      expect(close.width).toBeGreaterThanOrEqual(44);
+    }
     const fields = sheet.locator("input, textarea, [role=combobox], label");
     for (const field of await fields.all()) {
       await field.scrollIntoViewIfNeeded();
@@ -88,7 +113,43 @@ for (const [width, height] of [
         false,
       );
     }
-    expect(footer.width).toBeGreaterThan(0);
     await context.close();
   });
+}
+
+// The create contact form is the long one, with a help text under the
+// Entreprise field. Its sticky footer must leave the last help text fully
+// visible once scrolled. The 420 px height emulates the on-screen keyboard
+// taking the lower half of the screen (a reduced visual viewport).
+for (const width of [360, 390, 430]) {
+  for (const height of [844, 420]) {
+    test(`the long contact form keeps its last help text above the footer at ${width}x${height}`, async ({
+      browser,
+    }) => {
+      const context = await signedIn(browser, { width, height });
+      const page = await context.newPage();
+      await page.goto("/#/contacts/create");
+      const hint = page.getByText("L’organisation règle l’accès");
+      await expect(hint).toBeVisible();
+      const footer = page.getByRole("toolbar");
+      await expect(footer).toBeVisible();
+
+      await hint.scrollIntoViewIfNeeded();
+      await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+      for (const target of [
+        hint,
+        page.getByRole("button", { name: "Enregistrer" }),
+      ]) {
+        await target.scrollIntoViewIfNeeded();
+      }
+      const hintBox = (await hint.boundingBox())!;
+      const footerBox = (await footer.boundingBox())!;
+      expect(intersects(hintBox, footerBox)).toBe(false);
+      expect(hintBox.y).toBeGreaterThanOrEqual(0);
+      for (const button of await footer.getByRole("button").all()) {
+        expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      }
+      await context.close();
+    });
+  }
 }

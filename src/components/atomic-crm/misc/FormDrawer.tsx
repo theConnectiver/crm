@@ -8,6 +8,11 @@ import {
 } from "@/components/ui/drawer";
 import { IconAction } from "./IconAction";
 
+const TEXT_FIELD_SELECTOR = [
+  "input:not([type=hidden], [type=checkbox], [type=radio], [type=file], [type=button], [type=submit], [type=reset], [type=image], [disabled])",
+  "textarea:not([disabled])",
+].join(", ");
+
 const DESKTOP_QUERY = "(min-width: 768px)";
 
 const subscribeDesktop = (notify: () => void) => {
@@ -31,9 +36,9 @@ export interface FormDrawerProps {
 
 /**
  * A form sheet: a bounded side sheet (560 px at most, anchored right so the
- * sidebar stays visible) on desktop and a bottom sheet on a phone. Unlike a Sheet, it keeps its
- * content above the iOS software keyboard and stops drags from panning the
- * page behind it.
+ * sidebar stays visible) on desktop and a bottom sheet on a phone. Unlike a
+ * Sheet, it keeps its content above the iOS software keyboard and stops drags
+ * from panning the page behind it.
  *
  * It focuses the field marked with `data-autofocus` on open, with the caret at
  * the end of its text. The field must not focus itself (e.g. with `autoFocus`):
@@ -54,9 +59,7 @@ export const FormDrawer = ({
     // Neutral initial focus: the marked or first field, never the close icon.
     const field =
       popup?.querySelector<HTMLElement>("[data-autofocus]") ??
-      popup?.querySelector<HTMLElement>(
-        "input:not([type=hidden]):not([disabled]), textarea:not([disabled])",
-      );
+      popup?.querySelector<HTMLElement>(TEXT_FIELD_SELECTOR);
     field?.focus({ preventScroll: true });
     if (field instanceof HTMLTextAreaElement) {
       // move cursor to end of text
