@@ -45,6 +45,24 @@ describe("VAPID keys: file fallback", () => {
     expect(readFileSync(join(dir, "vapid-keys.json"), "utf8")).toBe(before);
   });
 
+  it("keeps one file and returns the same pair when another process wins the race", () => {
+    const dir = tempDir();
+    const dbPath = join(dir, "crm.db");
+    const path = join(dir, "vapid-keys.json");
+    let winner: ReturnType<typeof resolveVapidKeys> | undefined;
+
+    const loser = resolveVapidKeys({}, dbPath, () => {
+      winner = resolveVapidKeys({}, dbPath);
+    });
+
+    expect(winner?.source).toBe("generated");
+    expect(loser.source).toBe("file");
+    expect(loser.publicKey).toBe(winner?.publicKey);
+    expect(loser.privateKey).toBe(winner?.privateKey);
+    expect(readdirSync(dir).sort()).toEqual(["vapid-keys.json"]);
+    expect(statSync(path).mode & 0o777).toBe(0o600);
+  });
+
   it("prefers the environment pair and writes no file", () => {
     const dir = tempDir();
     const keys = resolveVapidKeys(

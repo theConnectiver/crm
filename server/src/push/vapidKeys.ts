@@ -1,8 +1,8 @@
 import { createECDH, generateKeyPairSync, randomBytes } from "node:crypto";
 import {
   chmodSync,
+  linkSync,
   readFileSync,
-  renameSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
@@ -40,6 +40,8 @@ type VapidEnv = {
 export function resolveVapidKeys(
   env: VapidEnv,
   databasePath: string,
+  /** Test seam: runs after the temporary file is written, before it is linked. */
+  beforeLink?: () => void,
 ): ResolvedVapidKeys {
   const publicKey = env.VAPID_PUBLIC_KEY;
   const privateKey = env.VAPID_PRIVATE_KEY;
@@ -56,8 +58,15 @@ export function resolveVapidKeys(
   if (existing) return { ...existing, source: "file", path };
 
   const created = generatePair();
-  writeKeyFileAtomic(path, created);
-  return { ...created, source: "generated", path };
+  if (writeKeyFileExclusive(path, created, beforeLink))
+    return { ...created, source: "generated", path };
+  // Another process created the file first: use its pair.
+  const winner = readKeyFile(path);
+  if (!winner)
+    throw new VapidKeysError(
+      `cannot read the Web Push key file ${path} (ENOENT)`,
+    );
+  return { ...winner, source: "file", path };
 }
 
 type Pair = { publicKey: string; privateKey: string };
@@ -117,8 +126,16 @@ function parsePair(raw: string): Pair | undefined {
   }
 }
 
-/** Temporary file created exclusively, then renamed over the target. */
-function writeKeyFileAtomic(path: string, pair: Pair): void {
+/**
+ * Write a private temporary file, then hard-link it to the target: the link
+ * fails with EEXIST if another process won the race, and the target never
+ * appears half-written. Returns true when this process created the file.
+ */
+function writeKeyFileExclusive(
+  path: string,
+  pair: Pair,
+  beforeLink?: () => void,
+): boolean {
   const tmp = `${path}.${randomBytes(6).toString("hex")}.tmp`;
   try {
     writeFileSync(tmp, `${JSON.stringify(pair)}\n`, {
@@ -126,12 +143,16 @@ function writeKeyFileAtomic(path: string, pair: Pair): void {
       mode: 0o600,
     });
     chmodSync(tmp, 0o600);
-    renameSync(tmp, path);
+    beforeLink?.();
+    linkSync(tmp, path);
+    return true;
   } catch (error) {
-    rmSync(tmp, { force: true });
+    if (errorCode(error) === "EEXIST") return false;
     throw new VapidKeysError(
       `cannot create the Web Push key file ${path} (${errorCode(error)})`,
     );
+  } finally {
+    rmSync(tmp, { force: true });
   }
 }
 
