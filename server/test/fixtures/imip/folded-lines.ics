@@ -1,0 +1,19 @@
+BEGIN:VCALENDAR
+PRODID:-//Test//EN
+VERSION:2.0
+CALSCALE:GREGORIAN
+METHOD:REQUEST
+BEGIN:VEVENT
+UID:folded-1
+DTSTART:20261214T090000Z
+DTEND:20261214T100000Z
+DTSTAMP:20261201T090000Z
+SEQUENCE:0
+SUMMARY:Reunion de lancement du projet avec toute l'equipe commerciale et t
+ echnique\, ordre du jour: budget\, planning\, risques\, responsabilites et
+  prochaines etapes
+ORGANIZER;CN=Organisateur avec un nom vraiment tres tres long pour forcer l
+ e pliage:mailto:orga@example.com
+ATTENDEE;PARTSTAT=NEEDS-ACTION;CN=Bob:mailto:bob@example.test
+END:VEVENT
+END:VCALENDAR
