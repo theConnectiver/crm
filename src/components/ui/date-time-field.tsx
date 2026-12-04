@@ -1,8 +1,17 @@
 "use client"
 
 import * as React from "react"
+import { useTranslate } from "ra-core"
 
+import { IconAction } from "@/components/atomic-crm/misc/IconAction"
 import { Button } from "@/components/ui/button"
+import { ChipGrid } from "@/components/ui/date-time-chip-grid"
+import {
+  instantToParts,
+  partsToInstant,
+  wallTimeExists,
+  type Parts,
+} from "@/components/ui/date-time-zone"
 import {
   Drawer,
   DrawerContent,
@@ -18,65 +27,29 @@ import { Switch } from "@/components/ui/switch"
 import { useIsMobile } from "@/hooks/use-mobile"
 import { cn } from "@/lib/utils"
 
-// French 24 h date-time picker, independent of the browser locale. Wall-clock
-// values are read and written in `timeZone` (Europe/Paris), whatever the
-// device zone is. The value is an ISO instant ("2026-12-04T13:30:00.000Z"), or
-// a date-only "2026-12-04" when `allDay` is on.
+export { instantToParts, partsToInstant, wallTimeExists }
 
+/**
+ * French 24 h date-time picker, independent of the browser locale. Wall-clock
+ * values are read and written in `timeZone` (Europe/Paris), whatever the
+ * device zone is. Daylight saving: see `date-time-zone.ts` (nonexistent hours
+ * are disabled, an ambiguous hour resolves to its first occurrence).
+ *
+ * Value contract:
+ * - `allDay` false: an ISO instant, e.g. "2026-12-04T13:30:00.000Z".
+ * - `allDay` true: a date-only string "YYYY-MM-DD" (the day in `timeZone`).
+ *
+ * Toggling all-day on keeps the day and drops the time (remembered by the
+ * field); toggling it off restores the remembered time, or 09:00 in
+ * `timeZone` when there is none.
+ *
+ * Texts and weekday names come from the `crm.datetime.*` messages
+ * (`providers/commons/messages/datetime.{fr,en}.ts`), read with `useTranslate`.
+ */
 export const DATE_TIME_FIELD_TIME_ZONE = "Europe/Paris"
-
-const LABELS = {
-  today: "Aujourd'hui",
-  tomorrow: "Demain",
-  nextWeek: "Semaine prochaine",
-  allDay: "Toute la journée",
-  hour: "Heure",
-  minute: "Minute",
-  pick: "Choisir une date",
-  previousMonth: "Mois précédent",
-  nextMonth: "Mois suivant",
-  done: "Valider",
-  clear: "Effacer",
-}
-
-type Parts = { y: number; m: number; d: number; h: number; min: number }
-
-const partsFormatters = new Map<string, Intl.DateTimeFormat>()
-function formatterFor(timeZone: string) {
-  let f = partsFormatters.get(timeZone)
-  if (!f) {
-    f = new Intl.DateTimeFormat("en-US", {
-      timeZone,
-      hourCycle: "h23",
-      year: "numeric",
-      month: "numeric",
-      day: "numeric",
-      hour: "numeric",
-      minute: "numeric",
-    })
-    partsFormatters.set(timeZone, f)
-  }
-  return f
-}
-
-export function instantToParts(ms: number, timeZone: string): Parts {
-  const get: Record<string, number> = {}
-  for (const p of formatterFor(timeZone).formatToParts(ms)) {
-    if (p.type !== "literal") get[p.type] = Number(p.value)
-  }
-  return { y: get.year, m: get.month, d: get.day, h: get.hour, min: get.minute }
-}
-
-export function partsToInstant(p: Parts, timeZone: string): number {
-  const asUtc = Date.UTC(p.y, p.m - 1, p.d, p.h, p.min)
-  let guess = asUtc
-  // Two passes settle the offset, including across a DST change.
-  for (let i = 0; i < 2; i++) {
-    const w = instantToParts(guess, timeZone)
-    guess += asUtc - Date.UTC(w.y, w.m - 1, w.d, w.h, w.min)
-  }
-  return guess
-}
+const DEFAULT_LOCALE = "fr-FR"
+const DEFAULT_TIME = { h: 9, min: 0 }
+const WEEKDAY_KEYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
 
 const pad = (n: number) => String(n).padStart(2, "0")
 const dateOnly = (p: Pick<Parts, "y" | "m" | "d">) =>
@@ -90,19 +63,28 @@ function parseValue(value: string | null | undefined, timeZone: string) {
   return Number.isNaN(ms) ? null : instantToParts(ms, timeZone)
 }
 
+const utcFormat = (
+  locale: string,
+  options: Intl.DateTimeFormatOptions,
+  p: Pick<Parts, "y" | "m" | "d">
+) =>
+  new Intl.DateTimeFormat(locale, { timeZone: "UTC", ...options }).format(
+    Date.UTC(p.y, p.m - 1, p.d)
+  )
+
 export function formatDateTimeFr(
   value: string,
   allDay = false,
-  timeZone = DATE_TIME_FIELD_TIME_ZONE
+  timeZone = DATE_TIME_FIELD_TIME_ZONE,
+  locale = DEFAULT_LOCALE
 ) {
   const p = parseValue(value, timeZone)
   if (!p) return ""
-  const date = new Intl.DateTimeFormat("fr-FR", {
-    timeZone: "UTC",
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  }).format(Date.UTC(p.y, p.m - 1, p.d))
+  const date = utcFormat(
+    locale,
+    { day: "numeric", month: "short", year: "numeric" },
+    p
+  )
   return allDay ? date : `${date}, ${pad(p.h)}:${pad(p.min)}`
 }
 
@@ -116,16 +98,8 @@ const addDays = (p: Parts, n: number): Parts => {
   }
 }
 
-const monthTitle = (y: number, m: number) =>
-  new Intl.DateTimeFormat("fr-FR", {
-    timeZone: "UTC",
-    month: "long",
-    year: "numeric",
-  }).format(Date.UTC(y, m - 1, 1))
-
-const WEEKDAYS = ["lun.", "mar.", "mer.", "jeu.", "ven.", "sam.", "dim."]
-
 type DateTimeFieldProps = {
+  /** ISO instant, or "YYYY-MM-DD" when `allDay` is true. */
   value: string | null | undefined
   onChange: (value: string | null) => void
   allDay?: boolean
@@ -139,8 +113,7 @@ type DateTimeFieldProps = {
   "aria-label"?: string
 }
 
-const cell =
-  "inline-flex h-11 min-w-11 items-center justify-center rounded-md text-base md:h-9 md:min-w-9 md:text-sm"
+type RememberedTime = React.MutableRefObject<{ h: number; min: number } | null>
 
 function DateTimeFieldPanel({
   value,
@@ -149,8 +122,14 @@ function DateTimeFieldPanel({
   onAllDayChange,
   now,
   timeZone,
+  remembered,
 }: Required<Pick<DateTimeFieldProps, "allDay" | "now" | "timeZone">> &
-  Pick<DateTimeFieldProps, "value" | "onChange" | "onAllDayChange">) {
+  Pick<DateTimeFieldProps, "value" | "onChange" | "onAllDayChange"> & {
+    remembered: RememberedTime
+  }) {
+  const translate = useTranslate()
+  const t = (key: string) => translate(`crm.datetime.${key}`)
+  const locale = translate("crm.datetime.locale")
   const current = parseValue(value, timeZone)
   const today = instantToParts(now(), timeZone)
   const [view, setView] = React.useState({
@@ -165,147 +144,144 @@ function DateTimeFieldPanel({
         : new Date(partsToInstant(p, timeZone)).toISOString()
     )
 
-  const base = current ?? { ...today, h: 9, min: 0 }
-  const chips: [string, number][] = [
-    [LABELS.today, 0],
-    [LABELS.tomorrow, 1],
-    [LABELS.nextWeek, 7],
+  const base = current ?? { ...today, ...DEFAULT_TIME }
+  const sameDay = (p: Pick<Parts, "y" | "m" | "d">) =>
+    current?.y === p.y && current.m === p.m && current.d === p.d
+  const quick: [string, number][] = [
+    [t("today"), 0],
+    [t("tomorrow"), 1],
+    [t("next_week"), 7],
   ]
 
-  const first = new Date(Date.UTC(view.y, view.m - 1, 1))
-  const lead = (first.getUTCDay() + 6) % 7
+  const lead = (new Date(Date.UTC(view.y, view.m - 1, 1)).getUTCDay() + 6) % 7
   const days = new Date(Date.UTC(view.y, view.m, 0)).getUTCDate()
   const shiftMonth = (n: number) => {
-    const t = new Date(Date.UTC(view.y, view.m - 1 + n, 1))
-    setView({ y: t.getUTCFullYear(), m: t.getUTCMonth() + 1 })
+    const d = new Date(Date.UTC(view.y, view.m - 1 + n, 1))
+    setView({ y: d.getUTCFullYear(), m: d.getUTCMonth() + 1 })
   }
   const minutes = Array.from({ length: 12 }, (_, i) => i * 5)
   if (current && !minutes.includes(current.min)) minutes.push(current.min)
   minutes.sort((a, b) => a - b)
-  const selectClass =
-    "h-11 rounded-md border border-input bg-transparent px-2 text-base md:h-9 md:text-sm"
+
+  const toggleAllDay = (checked: boolean) => {
+    onAllDayChange?.(checked)
+    if (!current) return
+    if (checked) {
+      if (!allDay) remembered.current = { h: current.h, min: current.min }
+      emit(current, true)
+    } else {
+      emit({ ...current, ...(remembered.current ?? DEFAULT_TIME) }, false)
+    }
+  }
 
   return (
     <div className="flex flex-col gap-3 p-1" data-slot="date-time-field-panel">
-      <div className="flex flex-wrap gap-2">
-        {chips.map(([label, n]) => (
-          <Button
-            key={label}
-            type="button"
-            variant="outline"
-            className="h-11 md:h-9"
-            onClick={() =>
-              emit({ ...addDays(today, n), h: base.h, min: base.min })
-            }
-          >
-            {label}
-          </Button>
-        ))}
-      </div>
-      <div className="flex items-center justify-between">
-        <Button
-          type="button"
-          variant="ghost"
-          className="h-11 w-11 md:h-9 md:w-9"
-          aria-label={LABELS.previousMonth}
-          onClick={() => shiftMonth(-1)}
-        >
-          ‹
-        </Button>
-        <span className="font-medium capitalize" aria-live="polite">
-          {monthTitle(view.y, view.m)}
-        </span>
-        <Button
-          type="button"
-          variant="ghost"
-          className="h-11 w-11 md:h-9 md:w-9"
-          aria-label={LABELS.nextMonth}
-          onClick={() => shiftMonth(1)}
-        >
-          ›
-        </Button>
-      </div>
-      <div className="grid grid-cols-7 justify-items-center gap-y-1">
-        {WEEKDAYS.map((w) => (
-          <span key={w} className="text-xs text-muted-foreground">
-            {w}
-          </span>
-        ))}
-        {Array.from({ length: lead }, (_, i) => (
-          <span key={`b${i}`} />
-        ))}
-        {Array.from({ length: days }, (_, i) => {
-          const d = i + 1
-          const selected =
-            current?.y === view.y && current.m === view.m && current.d === d
-          const label = new Intl.DateTimeFormat("fr-FR", {
-            timeZone: "UTC",
-            weekday: "long",
-            day: "numeric",
-            month: "long",
-            year: "numeric",
-          }).format(Date.UTC(view.y, view.m - 1, d))
+      <div className="flex flex-wrap items-center gap-2">
+        {quick.map(([label, n]) => {
+          const target = addDays(today, n)
           return (
-            <button
-              key={d}
+            <Button
+              key={label}
               type="button"
-              aria-label={label}
-              aria-pressed={selected}
-              data-day={d}
-              className={cn(
-                cell,
-                "hover:bg-accent",
-                selected &&
-                  "bg-primary text-primary-foreground hover:bg-primary"
-              )}
-              onClick={() =>
-                emit({ y: view.y, m: view.m, d, h: base.h, min: base.min })
-              }
+              variant="outline"
+              className="h-11 md:h-9"
+              aria-pressed={sameDay(target)}
+              onClick={() => emit({ ...target, h: base.h, min: base.min })}
             >
-              {d}
-            </button>
+              {label}
+            </Button>
           )
         })}
+        {value && (
+          <IconAction
+            action="clearDate"
+            label={t("clear")}
+            className="ml-auto"
+            onClick={() => onChange(null)}
+          />
+        )}
       </div>
+      <div className="flex items-center justify-between">
+        <IconAction
+          action="previousMonth"
+          label={t("previous_month")}
+          onClick={() => shiftMonth(-1)}
+        />
+        <span className="font-medium capitalize" aria-live="polite">
+          {utcFormat(
+            locale,
+            { month: "long", year: "numeric" },
+            { y: view.y, m: view.m, d: 1 }
+          )}
+        </span>
+        <IconAction
+          action="nextMonth"
+          label={t("next_month")}
+          onClick={() => shiftMonth(1)}
+        />
+      </div>
+      <div className="grid grid-cols-7 justify-items-center" aria-hidden>
+        {WEEKDAY_KEYS.map((k) => (
+          <span key={k} className="text-xs text-muted-foreground">
+            {t(`weekdays.${k}`)}
+          </span>
+        ))}
+      </div>
+      <ChipGrid
+        label={t("calendar")}
+        columns={7}
+        lead={lead}
+        chipClassName="md:h-9 md:w-9 md:text-sm"
+        chips={Array.from({ length: days }, (_, i) => {
+          const d = i + 1
+          const day = { y: view.y, m: view.m, d }
+          return {
+            key: d,
+            label: d,
+            ariaLabel: utcFormat(
+              locale,
+              {
+                weekday: "long",
+                day: "numeric",
+                month: "long",
+                year: "numeric",
+              },
+              day
+            ),
+            pressed: sameDay(day),
+            onPick: () => emit({ ...day, h: base.h, min: base.min }),
+          }
+        })}
+      />
       {!allDay && (
-        <div className="flex items-center gap-2">
-          <select
-            aria-label={LABELS.hour}
-            className={selectClass}
-            value={base.h}
-            onChange={(e) => emit({ ...base, h: Number(e.target.value) })}
-          >
-            {Array.from({ length: 24 }, (_, h) => (
-              <option key={h} value={h}>
-                {pad(h)}
-              </option>
-            ))}
-          </select>
-          <span aria-hidden>:</span>
-          <select
-            aria-label={LABELS.minute}
-            className={selectClass}
-            value={base.min}
-            onChange={(e) => emit({ ...base, min: Number(e.target.value) })}
-          >
-            {minutes.map((m) => (
-              <option key={m} value={m}>
-                {pad(m)}
-              </option>
-            ))}
-          </select>
-        </div>
+        <>
+          <ChipGrid
+            label={t("hour")}
+            columns={6}
+            chips={Array.from({ length: 24 }, (_, h) => ({
+              key: h,
+              label: pad(h),
+              pressed: current?.h === h,
+              disabled: !wallTimeExists({ ...base, h, min: 0 }, timeZone),
+              onPick: () => emit({ ...base, h }),
+            }))}
+          />
+          <ChipGrid
+            label={t("minute")}
+            columns={6}
+            chips={minutes.map((min) => ({
+              key: min,
+              label: pad(min),
+              pressed: current?.min === min,
+              onPick: () => emit({ ...base, min }),
+            }))}
+          />
+        </>
       )}
       {onAllDayChange && (
         <label className="flex min-h-11 items-center justify-between gap-3">
-          <span>{LABELS.allDay}</span>
-          <Switch
-            checked={allDay}
-            onCheckedChange={(checked) => {
-              onAllDayChange(checked)
-              if (current) emit(current, checked)
-            }}
-          />
+          <span>{t("all_day")}</span>
+          <Switch checked={allDay} onCheckedChange={toggleAllDay} />
         </label>
       )}
     </div>
@@ -324,9 +300,19 @@ function DateTimeField({
   disabled,
   "aria-label": ariaLabel,
 }: DateTimeFieldProps) {
+  const translate = useTranslate()
   const isMobile = useIsMobile()
   const [open, setOpen] = React.useState(false)
-  const text = value ? formatDateTimeFr(value, allDay, timeZone) : ""
+  const remembered: RememberedTime = React.useRef(null)
+  const text = value
+    ? formatDateTimeFr(
+        value,
+        allDay,
+        timeZone,
+        translate("crm.datetime.locale")
+      )
+    : ""
+  const pick = translate("crm.datetime.pick")
   const trigger = (
     <Button
       id={id}
@@ -341,7 +327,7 @@ function DateTimeField({
         className
       )}
     >
-      {text || LABELS.pick}
+      {text || pick}
     </Button>
   )
   const panel = (
@@ -352,6 +338,7 @@ function DateTimeField({
       onAllDayChange={onAllDayChange}
       now={now}
       timeZone={timeZone}
+      remembered={remembered}
     />
   )
 
@@ -362,17 +349,17 @@ function DateTimeField({
         <Drawer open={open} onOpenChange={setOpen}>
           <DrawerContent>
             <DrawerHeader>
-              <DrawerTitle>{LABELS.pick}</DrawerTitle>
+              <DrawerTitle>{pick}</DrawerTitle>
             </DrawerHeader>
             <div className="overflow-y-auto p-4">{panel}</div>
             <div className="p-4 pt-0">
-              <Button
-                type="button"
+              <IconAction
+                action="confirm"
+                label={translate("crm.datetime.done")}
+                variant="default"
                 className="h-11 w-full"
                 onClick={() => setOpen(false)}
-              >
-                {LABELS.done}
-              </Button>
+              />
             </div>
           </DrawerContent>
         </Drawer>
@@ -382,7 +369,9 @@ function DateTimeField({
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger render={trigger} />
-      <PopoverContent className="w-80">{panel}</PopoverContent>
+      <PopoverContent className="w-80" role="dialog" aria-label={pick}>
+        {panel}
+      </PopoverContent>
     </Popover>
   )
 }
