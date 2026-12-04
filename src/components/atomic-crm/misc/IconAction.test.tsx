@@ -247,4 +247,57 @@ describe("IconAction targets and names (UX-IconActions-2)", () => {
       expect(size().width).toBeLessThan(44);
     });
   });
+
+  it("keeps one tooltip open at a time when two are held on a touch screen", async () => {
+    const screen = await render(
+      <>
+        <IconAction action="trash" label="Supprimer" />
+        <IconAction action="archive" label="Archiver" />
+      </>,
+    );
+    const first = screen
+      .getByRole("button", { name: "Supprimer" })
+      .element() as HTMLElement;
+    const second = screen
+      .getByRole("button", { name: "Archiver" })
+      .element() as HTMLElement;
+    fire(first, "pointerdown");
+    await wait(600);
+    await expect.element(page.getByText("Supprimer")).toBeVisible();
+    fire(second, "pointerdown");
+    await wait(600);
+    await expect.element(page.getByText("Archiver")).toBeVisible();
+    await vi.waitFor(() =>
+      expect(
+        document.querySelectorAll('[data-slot="tooltip-content"]'),
+      ).toHaveLength(1),
+    );
+    fire(first, "pointerup");
+    fire(second, "pointerup");
+  });
+
+  it("draws the destructive tone red on hover and on keyboard focus, neutral at rest", async () => {
+    const screen = await render(
+      <>
+        <IconAction action="trash" label="Supprimer" tone="destructive" />
+        <IconAction action="archive" label="Archiver" />
+      </>,
+    );
+    const colour = (name: string) =>
+      getComputedStyle(
+        screen.getByRole("button", { name }).element() as HTMLElement,
+      ).color;
+    const neutral = colour("Archiver");
+    await vi.waitFor(() => expect(colour("Supprimer")).toBe(neutral));
+    const red = getComputedStyle(document.documentElement)
+      .getPropertyValue("--er")
+      .trim();
+    expect(red).not.toBe("");
+    await screen.getByRole("button", { name: "Supprimer" }).hover();
+    await vi.waitFor(() => expect(colour("Supprimer")).not.toBe(neutral));
+    await screen.getByRole("button", { name: "Archiver" }).hover();
+    await vi.waitFor(() => expect(colour("Supprimer")).toBe(neutral));
+    await userEvent.tab();
+    await vi.waitFor(() => expect(colour("Supprimer")).not.toBe(neutral));
+  });
 });
