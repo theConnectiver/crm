@@ -84,6 +84,19 @@ function fakeApi(initial: MailMessage[]) {
         .filter((m) => !q.mailboxId || m.mailboxIds[q.mailboxId])
         .filter(
           (m) => !q.q || m.subject.toLowerCase().includes(q.q.toLowerCase()),
+        )
+        // The server runs the advanced filters over the whole folder.
+        .filter((m) => !q.hasAttachment || m.hasAttachment)
+        .filter((m) => !q.unread || !m.keywords.$seen)
+        .filter((m) => !q.starred || m.keywords.$flagged)
+        .filter(
+          (m) =>
+            !q.from ||
+            m.from.some((a) =>
+              `${a.name ?? ""} ${a.email}`
+                .toLowerCase()
+                .includes(q.from!.toLowerCase()),
+            ),
         );
       const position = q.position ?? 0;
       return {
@@ -539,7 +552,7 @@ describe("Mail module", () => {
     await expect.element(star).toHaveAttribute("aria-pressed", "true");
   });
 
-  it("filters the messages shown by sender, subject and attachment from the advanced search", async () => {
+  it("asks the server for the advanced search filters and shows what it returns", async () => {
     const screen = await render(
       <Module
         api={fakeApi([
@@ -561,7 +574,7 @@ describe("Mail module", () => {
       .not.toBeInTheDocument();
 
     await page.getByRole("button", { name: "Reset" }).click();
-    await page.getByRole("checkbox", { name: "With an attachment" }).click();
+    await page.getByText("With an attachment").click();
     await expect.element(screen.getByText("Preview of Invoice")).toBeVisible();
     await expect
       .element(screen.getByText("Preview of Quote"))

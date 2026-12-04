@@ -56,6 +56,19 @@ const actionResult = z.object({
   ),
 });
 
+/** A boolean flag in a query string: only `true` turns it on. */
+const flagParam = z
+  .enum(["true", "false"])
+  .optional()
+  .transform((v) => v === "true");
+
+/** ISO 8601 instant (`2026-01-31T23:59:59Z`), the JMAP UTCDate the filter needs. */
+const instantParam = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/, "Invalid date-time")
+  .refine((v) => !Number.isNaN(Date.parse(v)), "Invalid date-time")
+  .optional();
+
 const str = (v: unknown): string => (typeof v === "string" ? v : "");
 const bag = (v: unknown): Record<string, boolean> =>
   v && typeof v === "object" && !Array.isArray(v)
@@ -130,6 +143,21 @@ export async function messageRoutes(app: FastifyInstance): Promise<void> {
             .min(1)
             .max(MAX_PAGE)
             .default(DEFAULT_PAGE),
+          hasAttachment: flagParam.describe("Only messages with an attachment"),
+          unread: flagParam.describe("Only unread messages"),
+          starred: flagParam.describe("Only flagged messages"),
+          after: instantParam.describe("Received at or after (UTC, Z)"),
+          before: instantParam.describe("Received before (UTC, Z)"),
+          from: z
+            .string()
+            .max(200)
+            .optional()
+            .describe("Sender name or address"),
+          subject: z
+            .string()
+            .max(200)
+            .optional()
+            .describe("Words of the subject"),
           sort: z.enum(SORT_PROPERTIES).default("receivedAt"),
           order: z.enum(["asc", "desc"]).default("desc"),
         }),
@@ -138,12 +166,33 @@ export async function messageRoutes(app: FastifyInstance): Promise<void> {
     },
     async (request) => {
       const { accountId } = request.params;
-      const { mailboxId, q, position, limit, sort, order } = request.query;
+      const {
+        mailboxId,
+        q,
+        position,
+        limit,
+        sort,
+        order,
+        hasAttachment,
+        unread,
+        starred,
+        after,
+        before,
+        from,
+        subject,
+      } = request.query;
       const admin = stalwartAs(actorOf(request));
       return viaStalwart(async () => {
         const page = await queryEmails(admin, accountId, {
           mailboxId,
           text: q,
+          hasAttachment,
+          unread,
+          flagged: starred,
+          after,
+          before,
+          from,
+          subject,
           position,
           limit,
           sortBy: sort,

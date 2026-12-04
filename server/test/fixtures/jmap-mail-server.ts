@@ -285,6 +285,39 @@ export async function startFakeMailServer(
         const since = Date.parse(filter.after);
         found = found.filter((e) => Date.parse(String(e.receivedAt)) >= since);
       }
+      if (typeof filter.before === "string") {
+        const until = Date.parse(filter.before);
+        found = found.filter((e) => Date.parse(String(e.receivedAt)) < until);
+      }
+      if (filter.hasAttachment === true) {
+        found = found.filter((e) => e.hasAttachment === true);
+      }
+      if (typeof filter.notKeyword === "string") {
+        const k = filter.notKeyword;
+        found = found.filter(
+          (e) => (e.keywords as Json | undefined)?.[k] !== true,
+        );
+      }
+      if (typeof filter.hasKeyword === "string") {
+        const k = filter.hasKeyword;
+        found = found.filter(
+          (e) => (e.keywords as Json | undefined)?.[k] === true,
+        );
+      }
+      if (typeof filter.from === "string") {
+        const n = filter.from.toLowerCase();
+        found = found.filter((e) =>
+          ((e.from as Json[] | undefined) ?? []).some((a) =>
+            `${a.name ?? ""} ${a.email ?? ""}`.toLowerCase().includes(n),
+          ),
+        );
+      }
+      if (typeof filter.subject === "string") {
+        const n = filter.subject.toLowerCase();
+        found = found.filter((e) =>
+          String(e.subject).toLowerCase().includes(n),
+        );
+      }
       if (typeof filter.text === "string") {
         const needle = filter.text.toLowerCase();
         found = found.filter((e) =>
