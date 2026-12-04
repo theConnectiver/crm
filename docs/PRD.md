@@ -504,3 +504,82 @@ Definition of done: each parcel merged on `dev` after independent review and a f
 | D-I6 | External test mailbox | Pending owner. INT-0 runs with what is available and documents the gap |
 
 Related finding: the Ctrl/Cmd+K shortcut in `search/GlobalSearchButton.tsx` contradicts the owner's no-shortcut rule. Parcel INT-17 removes the shortcut and its hint and keeps the search button (acceptance: pressing Ctrl/Cmd+K does nothing; the button still opens search; batch A).
+
+## 16. Amendment 2026-12-04: high-end interface (UI)
+
+Owner demand of 2026-12-04: a "masterpiece" interface, on every screen and every phone width. Plan: `docs/MISSION.md`, Domain 28 (batches L42 to L51). Section 15 (interconnection, INT) is a separate amendment; nothing here repeats its scope.
+
+### 16.1 Context
+
+Three audits of 2026-12-04, run on the real app (dev at b6963b94, light and dark, 1440, 430, 390 and 360 px, roles super-admin and user) produced 93 findings: shell, login, Réglages, Administration and System 35 (SH-01 to SH-35), Courrier and Agenda 36 (MA-*), CRM 22 (CR-01 to CR-22). Reference products: Linear and Stripe (density, states, motion), Apple (touch targets, sheets), Google Calendar (week grid, drag), Fastmail and Superhuman (mail list and reader), Attio and Pipedrive (contacts grid, views, deal board), taken without their keyboard shortcuts (forbidden here). What already meets the bar and stays untouched: the distinctive login identity, French everywhere, the COSMO CRM name, registry icons with names and tooltips, 0 horizontal overflow at 390 and 360 px, no console, CSP or 4xx and 5xx errors on normal routes, HTML mail sanitised in an isolated frame, mobile tables that become cards, the not-found page, safe areas and pull-to-refresh.
+
+Main gaps (facts from the audits): Administration deletes accounts, domains, aliases, groups, lists and the queue at once with no toast and no Annuler (SH-01); mail delete has no Annuler (MA-10); no event is clickable or draggable in the Agenda, and at 1440 px Monday and Tuesday of the week are hidden under the gutter (MA-30 to MA-32); event creation uses a native `datetime-local` in US format (MA-37, CR-11); on a phone three stacked rows push content to y = 165 of 740 and a scrolling strip cuts the 4th entry (SH-04, MA-02); the Ctrl K hint and listener exist (INT-17); two accents (brand violet on login, blue ring in the app); dark popovers have no edge or shadow; native selects beside custom inputs; no skeletons and no retry on load errors; the contacts grid orders columns with arrows, has no header sort or resize and hides views behind an icon, and its "Organisation" column reads "Non rattaché" on every row.
+
+Delivery status of the earlier L21 and L21b (checked on `dev` by the CRM audit; PRs #78 to #87 merged): SV-TaskOwner, SV-MultiSession, UX-Deals, UX-Tags, UX-Misc and UX-Tasks are DELIVERED. CLEAN-Legacy is PARTIAL: the Supabase provider (`providers/supabase/*`, the `backend: "supabase"` branch of `providers/default.ts`) and the Supabase keys of `RuntimeConfig` remain, which become UI-54; FakeRest and the English message catalogue are left as they are and reported. UX-ContactsGrid is PARTIAL: inline edit, column chooser and saved views work, but column drag order, header sort, resize, the active view marker and view tabs are missing (UI-28, UI-33, UI-34). The "L21 postponed until 2026-12-07" statements in the plan are obsolete.
+
+### 16.2 Owner rules, restated as acceptance constraints
+
+- U-R1 All text French; the name is COSMO CRM; no English string in any screen, tooltip, toast or accessible name (checked at 360, 390, 430 and 1440 px).
+- U-R2 One surface and a single focus ring: one page surface, one accent (`--brand`), the focus outline is the same on every control.
+- U-R3 1 action = 1 registry icon (`misc/actionIcons.ts`, `IconAction`) with a tooltip, long press on touch; no text buttons.
+- U-R4 No new confirmation: a delete is immediate with a toast "<objet> supprimé" and Annuler (6 s, 10 s for accounts and domains); no dialog.
+- U-R5 Phones at 360, 390 and 430 px: every interactive target at least 44 px, no horizontal overflow, safe areas respected.
+- U-R6 No keyboard shortcuts and no shortcut hints; keyboard operation of ordinary controls (tab, enter, escape) is not a shortcut and stays.
+- U-R7 Drag and drop first for moving things (events, deals, mails, columns), with a touch equivalent (long press) and an icon alternative.
+- U-R8 Single entry: the only sign-in is the Stalwart admin@-provisioned account; no account creation, sign-up or forgot-password route or link reachable from /login; Stalwart web pages not exposed. Test: at 360, 390, 430 and 1440 px, /login contains no link or button to sign-up, register or forgot-password; a request to /signup, /sign-up, /register and /forgot-password returns the login page or 404; the Stalwart web UI paths are not served by the app origin.
+
+### 16.3 Design-system targets
+
+Defined once (UI-01, UI-03 to UI-06) and adopted by every screen parcel.
+
+- Brand: `--brand` #5d55d6 light, #9e99f1 dark; `--ring` = `--brand`; primary buttons stay zinc; active navigation (3 px bar), focus ring, switches and links use `--brand`; the login reads the same token.
+- Surfaces: one page surface; `--elevated` #fff light and #121216 dark with a 1 px edge `--elevated-border`; `--shadow-pop` 0 8px 30px oklch(0 0 0 / .18); `--shadow-menu` 0 4px 16px oklch(0 0 0 / .12); dark sidebar #0d0d10.
+- Type: xs 12/16, sm 13/20 (default UI), base 14/22, lg 16/24 weight 600 (section), xl 20/28 weight 600 (page title), 2xl 28/34 (figures); no `text-[13px]` or `text-[22px]`; mono 12.5 px only for addresses, DNS and logs.
+- Spacing: 4 px base (4, 8, 12, 16, 24, 32); rows 48 px desktop and 56 px mobile; field gap 16, section gap 32; page gutter 16 px mobile and 24 px desktop owned by one `PageShell`; content max width 1120 px, forms 720 px.
+- Control heights: 36 px desktop (32 dense); 44 px everywhere under 768 px, enforced by a bounding-box probe.
+- Radius 8 px, popovers 12 px, pills 999 px.
+- Motion: `--ease-out` cubic-bezier(.2, .8, .2, 1); 120, 200 and 320 ms; sliding tab underline; row fade stagger 20 ms (at most 8 rows); route fade of 8 px; `prefers-reduced-motion` respected.
+- Tooltips: delay 500 ms, close delay 0, skip window 300 ms, one open at a time, 120 ms fade.
+- Toasts: bottom-centre on desktop, top under the safe area on a phone, 4 s (6 s with Annuler), at most 2 stacked.
+- Shared parts: `EmptyState` (40 px icon, title, optional icon action), `PageSkeleton`, `ErrorState` with a retry icon, `Select` (Base UI, styled as an input), `SwitchRow`, segmented control, chips, sheets (side sheet on desktop at most 560 px, bottom sheet on a phone), French 24 h date-time field. One tab style (level 1 underline), segmented for level 2, chips for filters.
+- Mobile shell: bottom tab bar of 56 px plus safe area (Messagerie, Agenda, Contacts, CRM, Plus), Plus is a sheet of grouped 44 px rows, one 52 px top bar (title, search icon, avatar).
+
+### 16.4 Objectives (acceptance, measured by Playwright and component tests)
+
+- H1 0 immediate delete without Annuler, anywhere (Administration, mail, tasks, companies, contacts, agenda); Annuler restores and sends no DELETE; one DELETE after the toast expires; no dialog.
+- H2 0 native `<select>` and 0 `datetime-local` on every route.
+- H3 At 360, 390 and 430 px, content starts at y <= 112 px under the shell, and the first mail message at y <= 200 px.
+- H4 0 interactive element below 44 px under 768 px on every route (probe over all routes and both roles, both themes).
+- H5 Agenda: every event is clickable (detail sheet) and draggable (move, resize, create by drag); at 1440 px the week shows 7 columns with no horizontal scroll, 3 days at 390 px; month shows at most 3 chips and "+N".
+- H6 Every load error shows `ErrorState` with a retry that refetches; every empty list uses `EmptyState`; every slow load shows a skeleton and the content does not jump.
+- H7 One accent: the focus outline equals `--brand` on every route; dark overlays have a 1 px edge and a shadow; tooltips open after 400 to 600 ms and never two at once.
+- H8 Page rhythm: the h1 is at x = 16 px (phone) and 24 px (desktop) on every page; Réglages sections never clip at 390 px.
+- H9 Contacts grid: columns reorder by drag, headers sort, widths resize, all three persist after reload; saved views are tabs with the active one marked; the Organisation column no longer reads "Non rattaché" for a contact with a company; Responsable shows a name.
+- H10 Mail: attachments, recipients and quotes keep structure (chips, inline reply, no empty drafts); advanced search filters apply on the server; drag onto a folder moves with Annuler.
+- H11 PWA: install affordance where the browser allows it, `theme-color` follows the chosen theme, manifest shortcuts.
+- H12 0 console or CSP error, 0 English text, no `Ctrl` or `⌘K` text, Ctrl/Cmd+K does nothing (INT-17), on every route at the four widths.
+
+### 16.5 Scope
+
+Included: the design-system kit; mobile shell and navigation; undo on every delete; agenda (week grid, event detail, drag and drop, French event form, side column, month and list views, invitations panel); mail list, reader, compose, drag and swipe, server-side search filters; CRM screens (home, contacts grid and record and forms, deals board and phone, tasks, tags, companies, import, skeletons); Réglages master-detail and panels; Administration and System screens; Devices and AI access; login polish; PWA metadata and install; removal of the dead Supabase provider and its `RuntimeConfig` keys; one acceptance sweep.
+
+Excluded: all INT scope (section 15: invitations in mail, mail side panel, mail to task, deal and note, contact timeline, event and contact linking with guest chips, global search over mail and events, the Ctrl/Cmd+K removal which is INT-17); server features that no screen here needs (recurrence rules, shared mailboxes, labels and masked addresses D32, new calendar sync); removal of FakeRest and of the English message catalogue; badge counts; offline mode. One server change is inside the scope because a screen needs it: the device and browser label of a session (UI-22) and the server-side mail search filters (UI-41). Forbidden: keyboard shortcuts, text buttons, new confirmation dialogs, English text, a second accent colour.
+
+### 16.6 Constraints and dependencies
+
+Frozen by this docs PR; execution follows `docs/MISSION.md` Domain 28. UI parcels that edit a file that an INT parcel also edits depend on that INT parcel (listed per parcel). UI and INT batches may run concurrently only when their file sets are disjoint; ORCHA decides at launch. Registries (`misc/actionIcons.ts`, the FR message catalogue, `server/src/app.ts`) take append-only one-line edits from several parcels of one batch; every other file is edited by one parcel per batch. The new date-time field and `Select` use the existing Base UI and Tailwind stack; no new runtime dependency is planned (an ADR is needed if one is proposed).
+
+### 16.7 Risks
+
+- R-U1 Concurrency with INT on shared screens (reader, list, agenda, contacts, deals, settings): mitigated by explicit dependencies and file-disjoint launch checks; cost: the agenda parcels wait for INT-8 and INT-15.
+- R-U2 Size: 55 parcels, 67.5 agent-days (range 51 to 101); the quota curve may spread the ten batches over several windows.
+- R-U3 The audits ran on repo JMAP and CalDAV fakes, not on real Stalwart, and on seeded data: findings marked [Likely] or [Guessing] in the audits (CR-09, CR-11, CR-12, CR-17, MA-14, MA-22) are re-verified at parcel start; a finding that no longer reproduces is closed in the PR body, not coded.
+- R-U4 Replacing the scrolling strip by a bottom tab bar changes habits and the content height on every phone screen; the sweep measures y <= 112 px and 44 px targets.
+- R-U5 Drag and drop on touch (long press) differs between iOS Safari and Android Chrome and cannot be fully proven in Chromium: each drag parcel keeps an icon alternative and the owner recette checks both.
+- R-U6 Token and overlay changes touch every screen at once (UI-01); mitigated by screenshots at four widths in both themes on each later PR.
+- R-U7 The session device label (UI-22) may need a stored user agent and a small migration; sized M for that reason.
+- R-U8 Home counts (UI-20) read several endpoints; a count that disagrees with its list is a defect, tested against the API.
+
+### 16.8 Definition of done
+
+Owner rules U-R1 to U-R8 (including the single-entry rule U-R8) are checked by UI-11 and UI-55. Each UI parcel: its acceptance test green and Playwright run at 360, 390, 430 and 1440 px in light and dark; screenshots of those eight states attached to the PR; no English text; no console or CSP error; no element under 44 px below 768 px; no new shortcut, native select or `datetime-local`; independent review and a fresh Haiku test (verdict VERT), merged on `dev`. The amendment as a whole: UI-55 (acceptance sweep) green over every route, all objectives H1 to H12 met, and the owner recette of the phone widths and the agenda drag on iOS and Android signed.

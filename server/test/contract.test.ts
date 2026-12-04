@@ -124,6 +124,7 @@ describe("OpenAPI document", () => {
       "/api/meta/stages/{id}",
       "/api/meta/views",
       "/api/meta/views/{id}",
+      "/api/people",
       "/api/phones/account",
       "/api/phones/app-passwords/{accountId}",
       "/api/phones/app-passwords/{accountId}/{passwordId}",
