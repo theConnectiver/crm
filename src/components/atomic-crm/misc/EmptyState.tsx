@@ -1,0 +1,31 @@
+import type { LucideIcon } from "lucide-react";
+import type { ComponentProps } from "react";
+
+import { IconAction } from "./IconAction";
+
+/**
+ * What a screen shows when there is nothing to list: a 40 px icon, a title and,
+ * when a next step exists, one icon action. The caller passes the icon of its
+ * own screen (the navigation icon), never an action icon.
+ */
+export const EmptyState = ({
+  icon: Icon,
+  title,
+  action,
+}: {
+  icon: LucideIcon;
+  title: string;
+  action?: Pick<
+    ComponentProps<typeof IconAction>,
+    "action" | "label" | "onClick" | "variant"
+  >;
+}) => (
+  <div
+    data-slot="empty-state"
+    className="flex flex-col items-center gap-3 px-4 py-12 text-center max-md:py-8"
+  >
+    <Icon aria-hidden="true" className="size-10 text-muted-foreground" />
+    <p className="text-base font-semibold">{title}</p>
+    {action ? <IconAction variant="outline" {...action} /> : null}
+  </div>
+);

@@ -1,7 +1,7 @@
 import { useListContext, useTranslate } from "ra-core";
 
 import { useErrorText } from "../providers/commons/errors";
-import { IconAction } from "./IconAction";
+import { ActionGlyph, IconAction } from "./IconAction";
 
 /**
  * What a screen shows when its data could not load: the cause in French and a
@@ -20,8 +20,13 @@ export const ErrorState = ({
   return (
     <div
       role="alert"
-      className="flex flex-col items-start gap-3 px-1 py-10 max-md:py-8"
+      className="flex flex-col items-center gap-3 px-4 py-12 text-center max-md:py-8"
     >
+      <ActionGlyph
+        action="loadError"
+        data-slot="error-icon"
+        className="size-10 text-muted-foreground"
+      />
       <h2 className="text-base font-semibold">
         {translate("crm.errors.load_title")}
       </h2>

@@ -38,6 +38,11 @@ describe("ErrorState", () => {
         ),
       )
       .toBeVisible();
+    expect(
+      (
+        document.querySelector('[data-slot="error-icon"]') as SVGElement
+      ).getBoundingClientRect().width,
+    ).toBe(40);
     await page.getByRole("button", { name: "Réessayer" }).click();
     expect(retries).toBe(1);
     expect(document.body.innerText).not.toMatch(/Internal Server Error/i);

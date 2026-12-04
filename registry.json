@@ -763,6 +763,10 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/misc/PageSkeleton.tsx",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/misc/MobileBackButton.tsx",
           "type": "registry:component"
         },
@@ -792,6 +796,10 @@
         },
         {
           "path": "src/components/atomic-crm/misc/ErrorState.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/misc/EmptyState.tsx",
           "type": "registry:component"
         },
         {
@@ -1040,6 +1048,10 @@
         },
         {
           "path": "src/components/atomic-crm/layout/PullToRefresh.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/layout/PageShell.tsx",
           "type": "registry:component"
         },
         {

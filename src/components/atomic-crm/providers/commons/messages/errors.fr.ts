@@ -18,6 +18,7 @@ export default {
       server: "Le serveur a rencontré un problème. Réessayez dans un instant.",
       load_title: "Impossible de charger les données",
       retry: "Réessayer",
+      loading: "Chargement en cours",
       validation: {
         domain: "Saisissez un nom de domaine valide, par exemple exemple.fr.",
         email: "Saisissez une adresse e-mail valide.",
