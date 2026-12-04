@@ -316,26 +316,6 @@
           "type": "registry:component"
         },
         {
-          "path": "src/components/atomic-crm/providers/supabase/supabase.ts",
-          "type": "registry:component"
-        },
-        {
-          "path": "src/components/atomic-crm/providers/supabase/searchDealCategories.ts",
-          "type": "registry:component"
-        },
-        {
-          "path": "src/components/atomic-crm/providers/supabase/index.ts",
-          "type": "registry:component"
-        },
-        {
-          "path": "src/components/atomic-crm/providers/supabase/dataProvider.ts",
-          "type": "registry:component"
-        },
-        {
-          "path": "src/components/atomic-crm/providers/supabase/authProvider.ts",
-          "type": "registry:component"
-        },
-        {
           "path": "src/components/atomic-crm/providers/http/testServer.node.ts",
           "type": "registry:component"
         },
