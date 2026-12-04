@@ -440,6 +440,8 @@ export const MailModule = ({
               className={`flex min-w-0 flex-1 flex-col outline-none @3xl:min-w-[22rem] @3xl:overflow-y-auto @4xl:flex-[2_1_28rem]`}
             >
               <ReaderActions
+                accountId={accountId}
+                readerApi={readerApi}
                 openId={openId}
                 junkId={junk && junk.id !== folderId ? junk.id : null}
                 inTrash={folder?.role === "trash"}

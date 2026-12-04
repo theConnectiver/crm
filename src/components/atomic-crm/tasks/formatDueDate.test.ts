@@ -20,4 +20,8 @@ describe("formatDueDate", () => {
   it("returns an empty string for an invalid value", () => {
     expect(formatDueDate("not a date", "fr")).toBe("");
   });
+
+  it("returns an empty string when the task has no due date", () => {
+    expect(formatDueDate(null, "fr")).toBe("");
+  });
 });

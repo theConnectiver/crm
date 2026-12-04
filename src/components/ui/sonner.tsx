@@ -34,7 +34,7 @@ const Toaster = ({ toastOptions, ...props }: ToasterProps) => {
         {
           "--normal-bg": "var(--toast-bg)",
           "--normal-text": "var(--toast-fg)",
-          "--normal-border": "var(--toast-bg)",
+          "--normal-border": "var(--elevated-border)",
           "--border-radius": "var(--radius)",
         } as React.CSSProperties
       }
@@ -42,7 +42,7 @@ const Toaster = ({ toastOptions, ...props }: ToasterProps) => {
         closeButtonAriaLabel: CLOSE_BUTTON_LABEL,
         ...toastOptions,
         classNames: {
-          toast: "cn-toast max-md:!pr-12",
+          toast: "cn-toast max-md:!pr-12 [box-shadow:var(--shadow-menu)]!",
           // 44 px touch target inside the toast on phones; the default 20 px
           // corner badge stays from md up.
           closeButton:

@@ -643,9 +643,12 @@ describe("administration: accounts", () => {
         .map((fk) => ({ table: name, column: fk.from })),
     );
     // Appointment links cascade with their organizer's account (their calendar is gone with it).
-    // Push rows (subscriptions, prefs, cursors, ledger) cascade the same way.
+    // Push rows (subscriptions, prefs, cursors, ledger) and mail links cascade the same way.
     const reassigned = referencing.filter(
-      (r) => r.table !== "appointments" && !r.table.startsWith("push_"),
+      (r) =>
+        r.table !== "appointments" &&
+        !r.table.startsWith("push_") &&
+        r.table !== "mail_links",
     );
     expect(referencing.map((r) => r.table).sort()).toEqual([
       "appointments",
@@ -654,6 +657,7 @@ describe("administration: accounts", () => {
       "contact_refs",
       "deal_notes",
       "deals",
+      "mail_links",
       "push_cursors",
       "push_prefs",
       "push_sent",
