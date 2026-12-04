@@ -3,12 +3,16 @@ import { IconAction } from "../../misc/IconAction";
 import { composeParam } from "../compose/composeParam";
 import type { MessageAction } from "../mailbox-switch/mailApi";
 import { paneControlFocus } from "../paneFocus";
+import { TaskFromMail } from "./TaskFromMail";
+import type { ReaderApi } from "./readerApi";
 
 /**
  * Actions of the reading pane: reply, reply to all, forward, then the actions on
  * the open message (unread, archive, junk, delete). Each runs at once.
  */
 export const ReaderActions = ({
+  accountId,
+  readerApi,
   openId,
   junkId,
   inTrash,
@@ -17,6 +21,9 @@ export const ReaderActions = ({
   onReply,
   onAct,
 }: {
+  /** The mailbox of the open message; the task action is drawn only with it. */
+  accountId?: string;
+  readerApi?: ReaderApi;
   openId: string | null;
   /** The junk folder of the mailbox, if it has one (and the open folder is not it). */
   junkId: string | null;
@@ -61,6 +68,13 @@ export const ReaderActions = ({
               }
             />
           ))}
+          {accountId ? (
+            <TaskFromMail
+              accountId={accountId}
+              messageId={openId}
+              api={readerApi}
+            />
+          ) : null}
           <span className="flex-1" />
           <IconAction
             action="markUnread"

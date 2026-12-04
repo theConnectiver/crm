@@ -15,6 +15,7 @@ import {
   ChevronsRight,
   CircleDot,
   CircleX,
+  ClipboardPlus,
   Copy,
   Check,
   Download,
@@ -155,6 +156,7 @@ export const ACTION_ICONS = {
   forward: Forward,
   back: ArrowLeft,
   addSenderToContacts: BookUser,
+  taskFromMail: ClipboardPlus,
   download: Download,
   showImages: ImageDown,
   // Mail: list
