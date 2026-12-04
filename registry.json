@@ -823,6 +823,10 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/misc/AccessDenied.tsx",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/mail/route.ts",
           "type": "registry:component"
         },

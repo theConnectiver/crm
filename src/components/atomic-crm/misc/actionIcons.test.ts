@@ -312,6 +312,11 @@ const TEXT_CONTROL_EXCEPTIONS: {
     contains: "linkedin_url",
     why: "a value shown as an external link",
   },
+  {
+    file: "admin/not-found.tsx",
+    contains: "inline-flex min-h-11",
+    why: "page navigation links of the 404 page (Contacts, Affaires, Accueil), not actions",
+  },
   // Developer pages of the admin kit, English only, never part of the CRM screens.
   {
     file: "admin/error.tsx",

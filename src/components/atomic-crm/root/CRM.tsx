@@ -15,6 +15,7 @@ import { Admin } from "@/components/admin/admin";
 import { AdministrationPage } from "../admin";
 import { SystemPage } from "../system";
 import { AiAccessPage } from "../ai-access/AiAccessPage";
+import { AccessDenied } from "../misc/AccessDenied";
 import companies from "../companies";
 import contacts from "../contacts";
 import { Dashboard } from "../dashboard/Dashboard";
@@ -246,6 +247,7 @@ const ResponsiveAdmin = (
       queryClient={persisted}
       layout={props.layout ?? Layout}
       dashboard={props.dashboard ?? (isMobile ? MobileDashboard : Dashboard)}
+      accessDenied={AccessDenied}
       {...props}
     >
       <CustomRoutes>
