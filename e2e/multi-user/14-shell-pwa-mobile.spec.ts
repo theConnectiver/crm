@@ -69,16 +69,16 @@ const outline = (locator: ReturnType<Page["locator"]>) =>
   });
 
 for (const [width, height] of SIZES) {
-  test(`M01: the sidebar entries and the account button draw one focus outline, never the native one, at ${width} px`, async ({
+  test(`M01: the tab bar entries and the account button draw one focus outline, never the native one, at ${width} px`, async ({
     browser,
   }) => {
     const { context, page } = await open(browser, width, height);
     await page.goto("/#/tasks");
-    await expect(page.locator("[data-nav-id=calendar]")).toBeVisible();
+    await expect(page.locator("[data-tab-id=calendar]")).toBeVisible();
     await page.keyboard.press("Tab");
     for (const target of [
-      page.locator("[data-nav-id=calendar]"),
-      page.locator("[data-nav-id=tasks]"),
+      page.locator("[data-tab-id=calendar]"),
+      page.locator("[data-tab-id=more]"),
       page.getByRole("button", { name: "Menu du compte" }),
     ]) {
       await target.focus();
@@ -98,15 +98,19 @@ for (const [width, height] of SIZES) {
     const { context, page } = await open(browser, width, height);
     await insets(page, { top: 47, bottom: 34, left: 20, right: 20 });
     await page.goto("/#/tasks");
-    await expect(page.locator("aside")).toBeVisible();
-    const bar = await page
-      .locator("aside")
+    await expect(page.locator("[data-tab-id=more]")).toBeVisible();
+    const top = await page
+      .locator("header")
+      .first()
       .evaluate((el) => getComputedStyle(el).paddingTop);
-    expect(bar).toBe("47px");
-    const column = await page
-      .locator("aside + div")
-      .evaluate((el) => getComputedStyle(el).paddingLeft);
-    expect(column).toBe("20px");
+    expect(top).toBe("47px");
+    const tabBar = await page
+      .locator("nav:has([data-tab-id=more])")
+      .evaluate((el) => {
+        const s = getComputedStyle(el);
+        return [s.paddingBottom, s.paddingLeft];
+      });
+    expect(tabBar).toEqual(["34px", "20px"]);
 
     await page.getByRole("button", { name: "Nouvelle tâche" }).click();
     const drawer = page.getByRole("dialog");
@@ -144,7 +148,7 @@ test("M17 and M19: the page asks for the full screen and every declared icon exi
 }) => {
   const { context, page } = await open(browser, 390, 844);
   await page.goto("/#/tasks");
-  await expect(page.locator("aside")).toBeVisible();
+  await expect(page.locator("[data-tab-id=more]")).toBeVisible();
   expect(
     await page.locator("meta[name=viewport]").getAttribute("content"),
   ).toContain("viewport-fit=cover");

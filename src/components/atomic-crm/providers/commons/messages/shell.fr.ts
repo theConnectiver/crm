@@ -37,6 +37,8 @@ export default {
       new_deal: "Nouvelle affaire",
       new_task: "Nouvelle tâche",
       new_tag: "Nouvelle étiquette",
+      more: "Plus",
+      all_destinations: "Toutes les destinations",
       account_menu: "Menu du compte",
       profile: "Profil",
       import: "Importer des données",

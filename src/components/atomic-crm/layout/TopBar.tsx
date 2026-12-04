@@ -1,24 +1,52 @@
-import { useTranslate } from "ra-core";
+import { useGetIdentity, useTranslate } from "ra-core";
 import { useState } from "react";
 import { useLocation } from "react-router";
 
+import { useIsMobile } from "@/hooks/use-mobile";
 import { IconAction, IconActionLink } from "../misc/IconAction";
 import { GlobalSearchButton } from "../search/GlobalSearchButton";
 import { TagCreateModal } from "../tags/TagCreateModal";
 import { TaskCreateSheet } from "../tasks/TaskCreateSheet";
+import { accountIdentity } from "./accountIdentity";
+import { activeNavItem } from "./navModel";
 import { primaryActionFor } from "./primaryAction";
+import { AccountMenu } from "./Sidebar";
 
-/** The command field (it opens the palette) and the screen's primary button, an icon with its name as tooltip. */
+/**
+ * Desktop: the command field (it opens the palette) and the screen's primary
+ * button. Phone: one 52 px bar with the screen title, the search icon, the
+ * primary button and the account avatar.
+ */
 export const TopBar = () => {
   const translate = useTranslate();
   const { pathname } = useLocation();
   const action = primaryActionFor(pathname);
   const [taskOpen, setTaskOpen] = useState(false);
   const [tagOpen, setTagOpen] = useState(false);
+  const isMobile = useIsMobile();
+  const { data: identity } = useGetIdentity();
+  const account = accountIdentity(identity);
+  const entry = activeNavItem(pathname);
+  const title = entry
+    ? translate(entry.labelKey)
+    : pathname === "/"
+      ? translate("crm.shell.home")
+      : translate("crm.shell.brand");
 
   return (
-    <header className="flex items-center gap-3 px-6 py-3 max-md:px-4">
-      <GlobalSearchButton />
+    <header
+      className={
+        isMobile
+          ? "sticky top-0 z-30 flex h-[calc(52px+env(safe-area-inset-top))] items-center gap-1 border-b bg-background pt-[env(safe-area-inset-top)] pr-2 pl-4"
+          : "flex items-center gap-3 px-6 py-3"
+      }
+    >
+      {isMobile ? (
+        <p className="min-w-0 flex-1 truncate text-base font-semibold">
+          {title}
+        </p>
+      ) : null}
+      <GlobalSearchButton variant={isMobile ? "icon" : "labelled"} />
       {action?.kind === "link" ? (
         <IconActionLink
           action={action.icon}
@@ -51,6 +79,14 @@ export const TopBar = () => {
           />
           <TagCreateModal open={tagOpen} onClose={() => setTagOpen(false)} />
         </>
+      ) : null}
+      {isMobile ? (
+        <AccountMenu
+          compact
+          name={account.name}
+          email={account.email}
+          avatar={identity?.avatar}
+        />
       ) : null}
     </header>
   );

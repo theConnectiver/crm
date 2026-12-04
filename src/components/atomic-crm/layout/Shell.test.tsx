@@ -193,7 +193,9 @@ describe.each([
         <App email="root@example.test" path={path} />,
       );
       await expect
-        .element(screen.getByRole("link", { name: "Tags" }))
+        .element(
+          screen.getByRole("navigation", { name: "Main navigation" }).first(),
+        )
         .toBeVisible();
       await expect
         .element(screen.getByText("Page not found", { exact: true }))
@@ -214,6 +216,9 @@ describe.each([
     const screen = await render(
       <App email="root@example.test" path="/settings" />,
     );
+    if (width < 768) {
+      await screen.getByRole("button", { name: "More" }).click();
+    }
     await screen.getByRole("link", { name: "Tags" }).click();
     await expect
       .element(screen.getByRole("heading", { name: "Tags" }))
@@ -267,43 +272,182 @@ describe("search on a phone", () => {
   });
 });
 
-describe("shell touch targets on a phone", () => {
-  for (const [width, height] of [
-    [390, 844],
+describe("mobile shell", () => {
+  const PHONES = [
     [360, 780],
-  ]) {
-    it(`gives the brand link, the account menu and the palette field 44 px at ${width} px`, async () => {
+    [390, 844],
+    [430, 932],
+  ] as const;
+
+  // Every destination of the super-admin: label and route.
+  const DESTINATIONS = [
+    ["Mail", "/mail"],
+    ["Calendar", "/calendar"],
+    ["Contacts", "/address-book"],
+    ["Devices", "/devices"],
+    ["Companies", "/companies"],
+    ["Deals", "/deals"],
+    ["Tasks", "/tasks"],
+    ["Tags", "/tags"],
+    ["Domains and accounts", "/administration"],
+    ["Antispam and system", "/system"],
+    ["AI access", "/ai-access"],
+    ["Settings", "/settings"],
+  ] as const;
+
+  for (const [width, height] of PHONES) {
+    it(`shows a 56 px tab bar and one 52 px top bar at ${width} px, with 44 px targets`, async () => {
       await page.viewport(width, height);
       const screen = await render(
-        <App email="root@example.test" path="/settings" />,
+        <App email="root@example.test" path="/mail" />,
       );
-
-      const brand = screen.getByRole("link", { name: /COSMO CRM/ }).element();
-      const account = screen
-        .getByRole("button", { name: "Account menu" })
+      const bar = screen
+        .getByRole("navigation", { name: "Main navigation" })
         .element();
-      for (const target of [brand, account]) {
+      await expect
+        .element(screen.getByRole("link", { name: "Calendar" }))
+        .toBeVisible();
+      const barBox = bar.getBoundingClientRect();
+      expect(barBox.height).toBe(56);
+      expect(Math.round(barBox.bottom)).toBe(height);
+      const tabs = [...bar.querySelectorAll("a, button")];
+      expect(tabs.map((tab) => tab.textContent?.trim())).toEqual([
+        "Mail",
+        "Calendar",
+        "Contacts",
+        "CRM",
+        "More",
+      ]);
+
+      const headers = document.querySelectorAll("header");
+      const top = headers[0].getBoundingClientRect();
+      expect(top.height).toBe(52);
+
+      const targets = [
+        ...tabs,
+        screen.getByRole("button", { name: "Search", exact: true }).element(),
+        screen.getByRole("button", { name: "Account menu" }).element(),
+        screen.getByRole("link", { name: "New message" }).element(),
+      ];
+      for (const target of targets) {
         const box = target.getBoundingClientRect();
         expect(box.width).toBeGreaterThanOrEqual(44);
         expect(box.height).toBeGreaterThanOrEqual(44);
       }
+      // One bar: the sidebar is gone from the page.
+      expect(document.querySelector("aside")).toBeNull();
+    });
 
-      await screen.getByRole("button", { name: "Search", exact: true }).click();
-      const field = document.querySelector<HTMLElement>("[cmdk-input]")!;
-      expect(field.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
-      await expect
-        .element(screen.getByRole("button", { name: "Close search" }))
-        .toBeVisible();
-      // the placeholder fits its field, it is not cut off
-      const probe = document.createElement("span");
-      probe.style.cssText = `position:absolute;visibility:hidden;white-space:nowrap;font:${getComputedStyle(field).font}`;
-      probe.textContent = field.getAttribute("placeholder");
-      document.body.append(probe);
-      const textWidth = probe.getBoundingClientRect().width;
-      probe.remove();
-      expect(textWidth).toBeLessThanOrEqual(field.clientWidth - 12);
+    it(`starts the first content at y <= 112 px at ${width} px`, async () => {
+      await page.viewport(width, height);
+      await render(<App email="root@example.test" path="/tasks" />);
+      const main = document.getElementById("main-content")!;
+      await expect.poll(() => main.firstElementChild).not.toBeNull();
+      const first = main.firstElementChild!.getBoundingClientRect();
+      expect(first.top).toBeLessThanOrEqual(112);
     });
   }
+
+  it.each(DESTINATIONS)(
+    "reaches %s in two taps through the Plus sheet",
+    async (label, route) => {
+      await page.viewport(390, 844);
+      const screen = await render(
+        <App email="root@example.test" path="/settings" />,
+      );
+      await screen.getByRole("button", { name: "More" }).click();
+      const sheet = screen.getByRole("dialog");
+      await screen.getByRole("link", { name: label, exact: true }).click();
+      await expect
+        .element(screen.getByTestId("location"))
+        .toHaveAttribute("data-path", route);
+      await expect.element(sheet).not.toBeInTheDocument();
+    },
+  );
+
+  it("groups the sheet rows at 44 px minimum", async () => {
+    await page.viewport(360, 780);
+    const screen = await render(<App email="root@example.test" path="/mail" />);
+    await screen.getByRole("button", { name: "More" }).click();
+    // the account role loads after the first paint
+    await expect
+      .element(screen.getByRole("link", { name: "AI access", exact: true }))
+      .toBeVisible();
+    const rows = [
+      ...screen.getByRole("dialog").element().querySelectorAll("a"),
+    ];
+    expect(rows).toHaveLength(12);
+    for (const row of rows) {
+      expect(row.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+    }
+    for (const group of ["Messaging", "CRM", "Server", "Tools"]) {
+      await expect
+        .element(screen.getByRole("dialog").getByText(group, { exact: true }))
+        .toBeVisible();
+    }
+  });
+
+  it.each([
+    ["/settings", "Settings"],
+    ["/administration", "Domains and accounts"],
+  ])(
+    "marks the open entry as current after a direct load of %s",
+    async (path, label) => {
+      await page.viewport(390, 844);
+      const screen = await render(
+        <App email="root@example.test" path={path} />,
+      );
+      const more = screen.getByRole("button", { name: "More" });
+      await expect.element(more).toHaveAttribute("aria-current", "page");
+      await more.click();
+      await expect
+        .element(screen.getByRole("link", { name: label, exact: true }))
+        .toHaveAttribute("aria-current", "page");
+    },
+  );
+
+  it("marks the tab that holds the open screen, and only that one", async () => {
+    await page.viewport(390, 844);
+    const screen = await render(
+      <App email="root@example.test" path="/deals" />,
+    );
+    await expect
+      .element(screen.getByRole("link", { name: "CRM" }))
+      .toHaveAttribute("aria-current", "page");
+    await expect
+      .element(screen.getByRole("button", { name: "More" }))
+      .not.toHaveAttribute("aria-current");
+  });
+
+  it("keeps the desktop sidebar and search field, with no tab bar, at 1440 px", async () => {
+    await page.viewport(1440, 900);
+    const screen = await render(
+      <App email="root@example.test" path="/settings" />,
+    );
+    await expect
+      .element(screen.getByRole("link", { name: "Tags" }))
+      .toBeVisible();
+    await expect
+      .element(screen.getByRole("button", { name: "More" }))
+      .not.toBeInTheDocument();
+    expect(document.querySelectorAll("nav")).toHaveLength(1);
+    await expect
+      .element(screen.getByText("Go to… or run a command"))
+      .toBeVisible();
+  });
+
+  it("opens one search from the top bar icon", async () => {
+    await page.viewport(390, 844);
+    const screen = await render(
+      <App email="root@example.test" path="/settings" />,
+    );
+    await screen.getByRole("button", { name: "Search", exact: true }).click();
+    const field = document.querySelector<HTMLElement>("[cmdk-input]")!;
+    expect(field.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+    await expect
+      .element(screen.getByRole("button", { name: "Close search" }))
+      .toBeVisible();
+  });
 });
 
 describe("command palette", () => {
@@ -390,20 +534,24 @@ describe("skip link, document title and breakpoint", () => {
   });
 
   it.each([
-    { width: 767, position: "static" },
-    { width: 768, position: "sticky" },
+    { width: 767, sidebar: false },
+    { width: 768, sidebar: true },
   ])(
-    "switches the sidebar at 768 px (sticky column from 768): $width px",
-    async ({ width, position }) => {
+    "switches the sidebar for the tab bar at 768 px: $width px",
+    async ({ width, sidebar }) => {
       await page.viewport(width, 900);
       const screen = await render(
         <App email="root@example.test" path="/settings" />,
       );
       await expect
-        .element(screen.getByRole("link", { name: "Tags" }))
+        .element(
+          screen.getByRole("navigation", { name: "Main navigation" }).first(),
+        )
         .toBeVisible();
-      const sidebar = document.querySelector("aside")!;
-      expect(getComputedStyle(sidebar).position).toBe(position);
+      expect(document.querySelector("aside") !== null).toBe(sidebar);
+      expect(document.querySelector("[data-tab-id=more]") !== null).toBe(
+        !sidebar,
+      );
     },
   );
 });

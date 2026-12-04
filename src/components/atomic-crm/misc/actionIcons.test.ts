@@ -210,6 +210,26 @@ const TEXT_CONTROL_EXCEPTIONS: {
     why: "navigation entry (icon and name), not an action",
   },
   {
+    file: "layout/Sidebar.tsx",
+    contains: 'to="/"',
+    why: "brand link to the home page, not an action",
+  },
+  {
+    file: "layout/MobileTabBar.tsx",
+    contains: "data-tab-id={id}",
+    why: "tab bar destination (icon and name), not an action",
+  },
+  {
+    file: "layout/MobileTabBar.tsx",
+    contains: 'data-tab-id="more"',
+    why: "tab that opens the sheet of destinations (icon and name)",
+  },
+  {
+    file: "layout/MobileTabBar.tsx",
+    contains: "data-nav-id",
+    why: "navigation row of the sheet (icon and name), not an action",
+  },
+  {
     file: "layout/Layout.tsx",
     contains: "#main-content",
     why: "skip link: text by design, visible on keyboard focus",
