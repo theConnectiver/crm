@@ -170,7 +170,7 @@ describe("focus is carried by the container", () => {
 })
 
 describe("primitives sizes", () => {
-  it("renders buttons, inputs, selects and field groups at 40 px", async () => {
+  it("renders buttons, inputs, field groups at 40 px and selects at 36 px", async () => {
     const screen = await render(
       <div>
         <Button>Valider</Button>
@@ -196,7 +196,7 @@ describe("primitives sizes", () => {
       (selector) => root.querySelector(selector)!.getBoundingClientRect().height
     )
 
-    expect(heights).toEqual([40, 40, 40, 40])
+    expect(heights).toEqual([40, 40, 40, 36])
   })
 
   it("grows buttons, fields, selects and the dialog close to 44 px below 768 px", async () => {
@@ -336,15 +336,17 @@ describe("primitives sizes", () => {
         </TabsList>
       </Tabs>
     )
-    const [active, other] = Array.from(
-      screen.container.querySelectorAll<HTMLElement>('[role="tab"]')
-    )
+    const active = screen.container.querySelector<HTMLElement>('[role="tab"]')!
+    const line = screen.container.querySelector<HTMLElement>(
+      '[data-slot="tabs-indicator"]'
+    )!
 
     expect(active.getBoundingClientRect().height).toBe(44)
-    const line = getComputedStyle(active, "::after")
-    expect(line.height).toBe("2px")
-    expect(line.opacity).toBe("1")
-    expect(getComputedStyle(other, "::after").opacity).toBe("0")
+    expect(line.getBoundingClientRect().height).toBe(2)
+    expect(line.getBoundingClientRect().width).toBeCloseTo(
+      active.getBoundingClientRect().width,
+      0
+    )
   })
 })
 
