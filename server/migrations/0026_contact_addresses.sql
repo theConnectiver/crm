@@ -21,10 +21,17 @@ from (
     select contact_id, norm, kind, row_number() over (partition by contact_id order by key) as rn
     from (
         select c.id as contact_id,
-               lower(trim(json_extract(e.value, '$.email'), ' ' || char(9, 10, 13))) as norm,
-               json_extract(e.value, '$.type') as kind,
+               case when e.type = 'object' and json_type(e.value, '$.email') = 'text'
+                    then lower(trim(json_extract(e.value, '$.email'), ' ' || char(9, 10, 13))) end as norm,
+               case when e.type = 'object' and json_type(e.value, '$.type') = 'text'
+                    then json_extract(e.value, '$.type') end as kind,
                e.key as key
-        from contact_refs c, json_each(coalesce(c.email_jsonb, '[]')) e
+        -- Malformed email_jsonb (empty, non-JSON, not an array, non-object
+        -- elements) yields no rows instead of aborting the migration; the
+        -- server's addressRows tolerates the same shapes.
+        from contact_refs c,
+             json_each(case when json_valid(c.email_jsonb) and json_type(c.email_jsonb) = 'array'
+                            then c.email_jsonb else '[]' end) e
     )
     where norm is not null and norm <> ''
 )
