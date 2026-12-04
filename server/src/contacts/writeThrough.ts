@@ -190,7 +190,8 @@ export function companyName(
   const id = local["company_id"];
   if (id === null) return null;
   const row = db.prepare("select name from companies where id = ?").get(id) as
-    { name: string } | undefined;
+    | { name: string }
+    | undefined;
   if (!row) throw new HttpError(400, "company_id: no such company");
   return row.name;
 }
