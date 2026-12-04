@@ -43,6 +43,7 @@ import { folderRoutes } from "./mail/routes/folders.ts";
 import { mailboxRoutes } from "./mail/routes/mailboxes.ts";
 import { messageRoutes } from "./mail/routes/messages.ts";
 import { submitRoutes, uploadRoutes } from "./mail/submit/routes.ts";
+import { mailLinksRoutes } from "./mail/links/linksRoute.ts";
 import { readerRoutes } from "./mail/render/routes.ts";
 import { appPasswordRoutes } from "./phones/appPasswords.ts";
 import { pushRoutes } from "./push/routes.ts";
@@ -288,6 +289,7 @@ export async function buildApp({
   await app.register(calendarRoutes, { db });
   await app.register(icsFeedRoutes, { db });
   await app.register(appointmentRoutes, { db });
+  await app.register(mailLinksRoutes, { db });
   registerOpenApi(app);
   if (config.staticDir)
     await app.register(staticRoutes, { root: config.staticDir });
