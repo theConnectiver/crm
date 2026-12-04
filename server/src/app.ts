@@ -38,6 +38,7 @@ import { contactMergeRoutes } from "./contacts/mergeRoutes.ts";
 import { calendarRoutes } from "./calendar/routes.ts";
 import { icsFeedRoutes } from "./calendar/icsFeed.ts";
 import { appointmentRoutes } from "./calendar/appointments-routes.ts";
+import { intakeDetectRoutes } from "./intake/detectRoute.ts";
 import { metaRoutes } from "./meta/routes.ts";
 import { folderRoutes } from "./mail/routes/folders.ts";
 import { mailboxRoutes } from "./mail/routes/mailboxes.ts";
@@ -295,6 +296,7 @@ export async function buildApp({
   await app.register(calendarRoutes, { db });
   await app.register(icsFeedRoutes, { db });
   await app.register(appointmentRoutes, { db });
+  await app.register(intakeDetectRoutes, { now });
   await app.register(mailLinksRoutes, { db });
   registerOpenApi(app);
   if (config.staticDir)

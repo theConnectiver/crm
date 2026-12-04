@@ -107,6 +107,7 @@ describe("OpenAPI document", () => {
       "/api/mail/accounts/{accountId}/messages",
       "/api/mail/accounts/{accountId}/messages/actions",
       "/api/mail/accounts/{accountId}/messages/{emailId}/reply",
+      "/api/mail/accounts/{accountId}/messages/{messageId}/appointments",
       "/api/mail/accounts/{accountId}/messages/{messageId}/content",
       "/api/mail/accounts/{accountId}/messages/{messageId}/invitation",
       "/api/mail/accounts/{accountId}/messages/{messageId}/links",

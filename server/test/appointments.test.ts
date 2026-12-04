@@ -514,7 +514,9 @@ describe("appointments: OpenAPI (O20)", () => {
     const { app, a } = await setup();
     const res = await app.inject({ url: "/openapi.json", headers: a.headers });
     const paths = res.json().paths as Record<string, object>;
-    const own = Object.keys(paths).filter((p) => p.includes("/appointments"));
+    const own = Object.keys(paths).filter(
+      (p) => p.startsWith("/api/calendar/") && p.includes("/appointments"),
+    );
     expect(own.sort()).toEqual([
       "/api/calendar/accounts/{accountId}/appointments",
       "/api/calendar/accounts/{accountId}/appointments/{uid}",

@@ -826,6 +826,10 @@ describe("authorization matrix: mail routes (ML1)", () => {
               .replace("/messages/m1/content", "/messages/:messageId/content")
               .replace("/messages/m1/render", "/messages/:messageId/render")
               .replace(
+                "/messages/m1/appointments",
+                "/messages/:messageId/appointments",
+              )
+              .replace(
                 "/messages/m1/invitation",
                 "/messages/:messageId/invitation",
               )
@@ -986,6 +990,9 @@ function ML2_PROBES(account: string): {
     // ML3: safe reading and threads.
     { method: "GET", url: `${base}/messages/m1/content` },
     { method: "GET", url: `${base}/messages/m1/render` },
+    // INT-6: appointments proposed in a message's text.
+    { method: "GET", url: `${base}/messages/m1/appointments` },
+    { method: "POST", url: `${base}/messages/m1/appointments` },
     { method: "GET", url: `${base}/messages/m1/invitation` },
     { method: "GET", url: `${base}/threads/t1` },
     { method: "POST", url: `${base}/mailboxes`, payload: { name: "Probe" } },
@@ -1173,7 +1180,10 @@ describe("authorization matrix: appointments (CA4)", () => {
     cal = await makeCalendarApp();
     const registered = cal.app.routeTable
       .filter(
-        ({ url, method }) => method !== "HEAD" && url.includes("/appointments"),
+        ({ url, method }) =>
+          method !== "HEAD" &&
+          url.startsWith("/api/calendar/") &&
+          url.includes("/appointments"),
       )
       .map(({ method, url }) => `${method} ${url}`)
       .sort();
