@@ -213,7 +213,7 @@ const ComposerForm = ({
     (b: ComposeBody) => api.saveDraft(accountId, b),
     [api, accountId],
   );
-  const { status, flush } = useDraftAutosave({
+  const { status, flush, touch } = useDraftAutosave({
     body,
     baseline,
     initialDraftId,
@@ -222,8 +222,10 @@ const ComposerForm = ({
     delayMs: autosaveDelayMs,
   });
 
-  const set = <K extends keyof Fields>(key: K, value: Fields[K]) =>
+  const set = <K extends keyof Fields>(key: K, value: Fields[K]) => {
+    touch();
     setFields((f) => ({ ...f, [key]: value }));
+  };
   const search = useCallback(
     (q: string) => api.suggest(accountId, q),
     [api, accountId],
@@ -257,6 +259,7 @@ const ComposerForm = ({
       setUploading((names) => [...names, file.name]);
       try {
         const ref: AttachmentRef = await api.upload(accountId, file);
+        touch();
         setFields((f) => ({ ...f, attachments: [...f.attachments, ref] }));
       } catch (error) {
         setIssue(issueOf(error, limits));
