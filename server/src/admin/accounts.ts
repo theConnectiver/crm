@@ -17,6 +17,7 @@ import {
   type AccountView,
 } from "./accountsCore.ts";
 import { adminErrors, stalwartId } from "./domains.ts";
+import { purgeMailIndexOf } from "../mail/index/purge.ts";
 import { adminClient, notFound, viaStalwart } from "./shared.ts";
 
 const ENTITY = "stalwart_account";
@@ -347,8 +348,10 @@ export async function accountRoutes(
           db.prepare(
             "update users set disabled_at = ? where stalwart_account_id = ?",
           ).run(disabled ? Date.now() : null, id);
-          if (disabled)
+          if (disabled) {
             db.prepare("delete from sessions where subject = ?").run(id);
+            purgeMailIndexOf(db, id);
+          }
         })();
       }
       const after = await view(request, id);

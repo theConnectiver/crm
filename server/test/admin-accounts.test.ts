@@ -9,6 +9,7 @@ import {
   type FakeAdminServer,
 } from "./fixtures/stalwart-admin-server.ts";
 import { roleFor } from "../src/admin/accountsCore.ts";
+import { mailScope } from "../src/mail/index/mailScope.ts";
 import { testConfig } from "./helpers.ts";
 
 const SAME_ORIGIN = {
@@ -110,8 +111,9 @@ const audits = (db: Db) =>
   }[];
 const crmRow = (db: Db, email: string) =>
   db
-    .prepare("select role, disabled_at from users where email = ?")
-    .get(email) as { role: string; disabled_at: number | null } | undefined;
+    .prepare("select id, role, disabled_at from users where email = ?")
+    .get(email) as
+    { id: number; role: string; disabled_at: number | null } | undefined;
 
 /** Everything the CRM keeps: every table of the database, as text. */
 const wholeDatabase = (db: Db) => {
@@ -439,6 +441,50 @@ describe("administration: accounts", () => {
     expect(crmRow(db, "ev@mail.theconnective.fr")?.disabled_at).toBeNull();
   });
 
+  it("disabling an account purges its private mail index and leaves the others", async () => {
+    const { app, root, fake, db } = await setup();
+    fake.seed("x:Account", account("p1", "ev") as never);
+    await app.inject({
+      method: "POST",
+      url: "/api/admin/accounts/adopt",
+      headers: root.headers,
+      payload: {},
+    });
+    const ev = crmRow(db, "ev@mail.theconnective.fr")!;
+    const other = (
+      db
+        .prepare("select id from users where email = ?")
+        .get("a@example.test") as {
+        id: number;
+      }
+    ).id;
+    const scope = mailScope(db);
+    const msg = (emailId: string) => ({
+      emailId,
+      threadId: null,
+      receivedAt: 1,
+      direction: "in" as const,
+      mailboxRole: null,
+      subject: "s",
+      hasAttachment: false,
+      senderVerified: null,
+      parties: [{ role: "from" as const, address: "x@example.test" }],
+    });
+    scope.upsertMessages(ev.id, [msg("m1")]);
+    scope.upsertMessages(other, [msg("m1")]);
+
+    await app.inject({
+      method: "PATCH",
+      url: "/api/admin/accounts/p1",
+      headers: root.headers,
+      payload: { disabled: true },
+    });
+
+    expect(scope.getMessage(ev.id, "m1")).toBeNull();
+    expect(scope.getCorrespondent(ev.id, "x@example.test")).toBeNull();
+    expect(scope.getMessage(other, "m1")).not.toBeNull();
+  });
+
   const adoptedWithAppPassword = async (
     ctx: Awaited<ReturnType<typeof setup>>,
   ) => {
@@ -643,12 +689,12 @@ describe("administration: accounts", () => {
         .map((fk) => ({ table: name, column: fk.from })),
     );
     // Appointment links cascade with their organizer's account (their calendar is gone with it).
-    // Push rows (subscriptions, prefs, cursors, ledger) and mail links cascade the same way.
+    // Push rows (subscriptions, prefs, cursors, ledger), mail links and the private mail index cascade the same way.
     const reassigned = referencing.filter(
       (r) =>
         r.table !== "appointments" &&
         !r.table.startsWith("push_") &&
-        r.table !== "mail_links",
+        !r.table.startsWith("mail_"),
     );
     expect(referencing.map((r) => r.table).sort()).toEqual([
       "appointments",
@@ -657,6 +703,9 @@ describe("administration: accounts", () => {
       "contact_refs",
       "deal_notes",
       "deals",
+      "mail_correspondent",
+      "mail_index",
+      "mail_index_state",
       "mail_links",
       "push_cursors",
       "push_prefs",
