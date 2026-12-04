@@ -7,6 +7,7 @@ import { fetchRow, translate, type RecordData } from "../records/service.ts";
 import { throwOnSetFailures } from "../stalwart/client.ts";
 import type { MirrorInput } from "../stalwart/mapping.ts";
 import { updateContact as patchCard } from "../stalwart/update.ts";
+import { moveAddresses } from "./addresses.ts";
 import { cardStore } from "./bookCards.ts";
 import {
   applyLocal,
@@ -314,6 +315,7 @@ async function runMerge(
       const winnerNow = fetchRow(db, entity, winnerId) as RecordData;
       const loserNow = fetchRow(db, entity, loserId) as RecordData;
       moveChildren(db, deps, loserId, winnerId);
+      moveAddresses(db, loserId, winnerId);
       applyLocal(db, localEnt, winnerId, local);
       const winnerAfter = fetchRow(db, entity, winnerId) as RecordData;
       writeAudit(db, {

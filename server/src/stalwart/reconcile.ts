@@ -2,6 +2,7 @@ import { writeAudit } from "../audit.ts";
 import type { Db } from "../db/open.ts";
 import type { ContactCard, JmapClient } from "./client.ts";
 import { JmapProtocolError } from "./errors.ts";
+import { addressDrift, rebuildAddresses } from "../contacts/addresses.ts";
 import { toMirror } from "./mapping.ts";
 
 // Mirror rows <-> Stalwart cards: write a card into `contact_refs`, remove a
@@ -121,8 +122,9 @@ export function applyCard(
           .get(company) as { id: number } | undefined
       )?.id ?? null)
     : null;
-  db.prepare(
-    `insert into contact_refs (stalwart_id, state, ${COLUMNS.join(", ")}, company_id, synced_at, address_book_id)
+  const write = db.transaction(() => {
+    db.prepare(
+      `insert into contact_refs (stalwart_id, state, ${COLUMNS.join(", ")}, company_id, synced_at, address_book_id)
      values (@stalwart_id, @state, ${COLUMNS.map((c) => `@${c}`).join(", ")}, @company_id, @synced_at, @address_book_id)
      on conflict (stalwart_id) do update set
        state = excluded.state,
@@ -130,14 +132,20 @@ export function applyCard(
        ${COLUMNS.map((c) => `${c} = excluded.${c}`).join(", ")},
        company_id = coalesce(excluded.company_id, company_id),
        synced_at = excluded.synced_at`,
-  ).run({
-    stalwart_id: card.id,
-    state,
-    ...values,
-    company_id: companyId,
-    synced_at: syncedAt,
-    address_book_id: addressBookId,
+    ).run({
+      stalwart_id: card.id,
+      state,
+      ...values,
+      company_id: companyId,
+      synced_at: syncedAt,
+      address_book_id: addressBookId,
+    });
+    const row = db
+      .prepare("select id from contact_refs where stalwart_id = ?")
+      .get(card.id) as { id: number };
+    rebuildAddresses(db, row.id, values.email_jsonb);
   });
+  write();
 }
 
 /**
@@ -180,6 +188,7 @@ export function compareMirror(
     )
     .all() as ({ id: number; stalwart_id: string } & Values)[];
   const byId = new Map(rows.map((r) => [r.stalwart_id, r]));
+  const drift = addressDrift(db);
   const onStalwart = new Set(cards.map((c) => c.id));
   const report: DriftReport = {
     checkedAt,
@@ -199,9 +208,10 @@ export function compareMirror(
       continue;
     }
     const want = valuesOf(card);
-    const fields = COLUMNS.filter(
+    const fields: string[] = COLUMNS.filter(
       (c) => canon(c, row[c]) !== canon(c, want[c]),
     );
+    if (drift.has(row.id)) fields.push("contact_addresses");
     if (fields.length > 0) {
       report.mismatched.push({
         stalwartId: card.id,

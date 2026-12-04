@@ -829,6 +829,10 @@ describe("authorization matrix: mail routes (ML1)", () => {
                 "/messages/m1/appointments",
                 "/messages/:messageId/appointments",
               )
+              .replace(
+                "/messages/m1/invitation",
+                "/messages/:messageId/invitation",
+              )
               .replace("/messages/m1/links", "/messages/:messageId/links")
               .replace("/links/1", "/links/:id")
               .replace("/threads/t1", "/threads/:threadId")}`,
@@ -989,6 +993,7 @@ function ML2_PROBES(account: string): {
     // INT-6: appointments proposed in a message's text.
     { method: "GET", url: `${base}/messages/m1/appointments` },
     { method: "POST", url: `${base}/messages/m1/appointments` },
+    { method: "GET", url: `${base}/messages/m1/invitation` },
     { method: "GET", url: `${base}/threads/t1` },
     { method: "POST", url: `${base}/mailboxes`, payload: { name: "Probe" } },
     {

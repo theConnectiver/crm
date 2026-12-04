@@ -47,6 +47,15 @@ export type EmailQuery = {
   text?: string;
   /** Only emails received at or after this ISO date-time (RFC 8621 `after`). */
   after?: string;
+  /** Only emails received before this ISO date-time (RFC 8621 `before`). */
+  before?: string;
+  hasAttachment?: boolean;
+  /** Only emails not yet read (`notKeyword: $seen`). */
+  unread?: boolean;
+  /** Only flagged emails (`hasKeyword: $flagged`). */
+  flagged?: boolean;
+  from?: string;
+  subject?: string;
   position?: number;
   limit?: number;
 };
@@ -66,6 +75,12 @@ export async function queryEmails(
   if (query.mailboxId !== undefined) filter.inMailbox = query.mailboxId;
   if (query.text !== undefined && query.text !== "") filter.text = query.text;
   if (query.after !== undefined) filter.after = query.after;
+  if (query.before !== undefined) filter.before = query.before;
+  if (query.hasAttachment === true) filter.hasAttachment = true;
+  if (query.unread === true) filter.notKeyword = "$seen";
+  if (query.flagged === true) filter.hasKeyword = "$flagged";
+  if (query.from) filter.from = query.from;
+  if (query.subject) filter.subject = query.subject;
   const answer = await admin.mail("Email/query", {
     accountId,
     filter,

@@ -4,7 +4,7 @@ import { SaveButton } from "@/components/admin/form";
 export const FormToolbar = () => (
   <div
     role="toolbar"
-    className="sticky flex pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] md:pb-0 bottom-0 bg-linear-to-b from-transparent to-card to-10% flex-row justify-end gap-2"
+    className="sticky bottom-0 mt-4 flex flex-row justify-end gap-2 border-t bg-card pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:pb-3 [&_button]:min-h-11 md:[&_button]:min-h-9"
   >
     <CancelButton />
     <SaveButton />
