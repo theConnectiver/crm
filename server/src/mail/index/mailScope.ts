@@ -1,0 +1,276 @@
+import type { Db } from "../../db/open.ts";
+
+// The single choke point of the private mail index (HUB-2, D-H3, D-H4). It is
+// the only module that names the mail_* tables, and every function takes the
+// caller's `userId` first, so a query can never be unscoped. The caller passes
+// the id of the session's user, never a value from the URL or the body.
+
+export const MAX_SUBJECT = 200;
+
+export type Direction = "in" | "out";
+export type PartyRole = "from" | "to" | "cc";
+
+export type MailRow = {
+  emailId: string;
+  threadId: string | null;
+  receivedAt: number;
+  direction: Direction;
+  mailboxRole: string | null;
+  subject: string;
+  hasAttachment: boolean;
+  senderVerified: boolean | null;
+  parties: { role: PartyRole; address: string }[];
+};
+
+export type MailSummary = Omit<MailRow, "parties">;
+
+export type Correspondent = {
+  address: string;
+  messageCount: number;
+  lastAt: number;
+};
+
+export type IndexState = { cursor: string | null; backfillPos: string | null };
+
+function requireUser(userId: number): number {
+  if (!Number.isSafeInteger(userId) || userId <= 0) {
+    throw new TypeError("mailScope needs a positive integer userId");
+  }
+  return userId;
+}
+
+const clip = (subject: string): string => subject.slice(0, MAX_SUBJECT);
+
+type IndexRow = {
+  email_id: string;
+  thread_id: string | null;
+  received_at: number;
+  direction: Direction;
+  mailbox_role: string | null;
+  subject: string;
+  has_attachment: number;
+  sender_verified: number | null;
+};
+
+const summary = (r: IndexRow): MailSummary => ({
+  emailId: r.email_id,
+  threadId: r.thread_id,
+  receivedAt: r.received_at,
+  direction: r.direction,
+  mailboxRole: r.mailbox_role,
+  subject: r.subject,
+  hasAttachment: r.has_attachment === 1,
+  senderVerified: r.sender_verified === null ? null : r.sender_verified === 1,
+});
+
+const COLUMNS =
+  "email_id, thread_id, received_at, direction, mailbox_role, subject, has_attachment, sender_verified";
+
+export function mailScope(db: Db) {
+  /** Recount the correspondents of one user for the given addresses. */
+  const recount = (userId: number, addresses: Iterable<string>): void => {
+    const count = db.prepare(
+      `select count(distinct p.email_id) as n, max(m.received_at) as last_at
+         from mail_party p join mail_index m using (user_id, email_id)
+        where p.user_id = ? and p.address_norm = ?`,
+    );
+    const del = db.prepare(
+      "delete from mail_correspondent where user_id = ? and address_norm = ?",
+    );
+    const put = db.prepare(
+      `insert into mail_correspondent (user_id, address_norm, message_count, last_at)
+       values (?, ?, ?, ?)
+       on conflict (user_id, address_norm)
+       do update set message_count = excluded.message_count, last_at = excluded.last_at`,
+    );
+    for (const address of addresses) {
+      const r = count.get(userId, address) as {
+        n: number;
+        last_at: number | null;
+      };
+      if (r.n === 0 || r.last_at === null) del.run(userId, address);
+      else put.run(userId, address, r.n, r.last_at);
+    }
+  };
+
+  const partyAddresses = (userId: number, emailIds: string[]): Set<string> => {
+    const out = new Set<string>();
+    const q = db.prepare(
+      "select address_norm from mail_party where user_id = ? and email_id = ?",
+    );
+    for (const id of emailIds) {
+      for (const r of q.all(userId, id) as { address_norm: string }[]) {
+        out.add(r.address_norm);
+      }
+    }
+    return out;
+  };
+
+  return {
+    /** Insert or replace messages (idempotent) and keep the counters in step. */
+    upsertMessages(userId: number, rows: MailRow[]): void {
+      requireUser(userId);
+      db.transaction(() => {
+        const touched = partyAddresses(
+          userId,
+          rows.map((r) => r.emailId),
+        );
+        const put = db.prepare(
+          `insert into mail_index (user_id, ${COLUMNS})
+           values (?, ?, ?, ?, ?, ?, ?, ?, ?)
+           on conflict (user_id, email_id) do update set
+             thread_id = excluded.thread_id, received_at = excluded.received_at,
+             direction = excluded.direction, mailbox_role = excluded.mailbox_role,
+             subject = excluded.subject, has_attachment = excluded.has_attachment,
+             sender_verified = excluded.sender_verified`,
+        );
+        const clear = db.prepare(
+          "delete from mail_party where user_id = ? and email_id = ?",
+        );
+        const party = db.prepare(
+          "insert or ignore into mail_party (user_id, email_id, role, address_norm) values (?, ?, ?, ?)",
+        );
+        for (const r of rows) {
+          put.run(
+            userId,
+            r.emailId,
+            r.threadId,
+            r.receivedAt,
+            r.direction,
+            r.mailboxRole,
+            clip(r.subject),
+            r.hasAttachment ? 1 : 0,
+            r.senderVerified === null ? null : r.senderVerified ? 1 : 0,
+          );
+          clear.run(userId, r.emailId);
+          for (const p of r.parties) {
+            party.run(userId, r.emailId, p.role, p.address);
+            touched.add(p.address);
+          }
+        }
+        recount(userId, touched);
+      })();
+    },
+
+    /** Drop messages (moved or deleted in the mailbox) and fix the counters. */
+    deleteMessages(userId: number, emailIds: string[]): void {
+      requireUser(userId);
+      db.transaction(() => {
+        const touched = partyAddresses(userId, emailIds);
+        const del = db.prepare(
+          "delete from mail_index where user_id = ? and email_id = ?",
+        );
+        for (const id of emailIds) del.run(userId, id);
+        recount(userId, touched);
+      })();
+    },
+
+    getMessage(userId: number, emailId: string): MailSummary | null {
+      requireUser(userId);
+      const r = db
+        .prepare(
+          `select ${COLUMNS} from mail_index where user_id = ? and email_id = ?`,
+        )
+        .get(userId, emailId) as IndexRow | undefined;
+      return r ? summary(r) : null;
+    },
+
+    /** The caller's messages exchanged with an address, newest first. */
+    listByAddress(
+      userId: number,
+      address: string,
+      opts: { limit?: number; before?: number } = {},
+    ): MailSummary[] {
+      requireUser(userId);
+      const limit = Math.min(Math.max(opts.limit ?? 30, 1), 200);
+      const rows = db
+        .prepare(
+          `select ${COLUMNS} from mail_index m
+            where m.user_id = ? and m.received_at < ?
+              and exists (select 1 from mail_party p
+                           where p.user_id = m.user_id and p.email_id = m.email_id
+                             and p.address_norm = ?)
+            order by m.received_at desc, m.email_id desc limit ?`,
+        )
+        .all(userId, opts.before ?? Number.MAX_SAFE_INTEGER, address, limit);
+      return (rows as IndexRow[]).map(summary);
+    },
+
+    getCorrespondent(userId: number, address: string): Correspondent | null {
+      requireUser(userId);
+      const r = db
+        .prepare(
+          "select address_norm, message_count, last_at from mail_correspondent where user_id = ? and address_norm = ?",
+        )
+        .get(userId, address) as
+        | { address_norm: string; message_count: number; last_at: number }
+        | undefined;
+      return r
+        ? {
+            address: r.address_norm,
+            messageCount: r.message_count,
+            lastAt: r.last_at,
+          }
+        : null;
+    },
+
+    listCorrespondents(userId: number, limit = 100): Correspondent[] {
+      requireUser(userId);
+      const rows = db
+        .prepare(
+          `select address_norm, message_count, last_at from mail_correspondent
+            where user_id = ? order by last_at desc, address_norm limit ?`,
+        )
+        .all(userId, Math.min(Math.max(limit, 1), 1000)) as {
+        address_norm: string;
+        message_count: number;
+        last_at: number;
+      }[];
+      return rows.map((r) => ({
+        address: r.address_norm,
+        messageCount: r.message_count,
+        lastAt: r.last_at,
+      }));
+    },
+
+    getState(userId: number): IndexState {
+      requireUser(userId);
+      const r = db
+        .prepare(
+          "select cursor, backfill_pos from mail_index_state where user_id = ?",
+        )
+        .get(userId) as
+        { cursor: string | null; backfill_pos: string | null } | undefined;
+      return {
+        cursor: r?.cursor ?? null,
+        backfillPos: r?.backfill_pos ?? null,
+      };
+    },
+
+    setState(userId: number, state: IndexState, now = Date.now()): void {
+      requireUser(userId);
+      db.prepare(
+        `insert into mail_index_state (user_id, cursor, backfill_pos, updated_at)
+         values (?, ?, ?, ?)
+         on conflict (user_id) do update set cursor = excluded.cursor,
+           backfill_pos = excluded.backfill_pos, updated_at = excluded.updated_at`,
+      ).run(userId, state.cursor, state.backfillPos, now);
+    },
+
+    /** Remove everything the index holds for one user. */
+    purgeUser(userId: number): void {
+      requireUser(userId);
+      db.transaction(() => {
+        db.prepare("delete from mail_index where user_id = ?").run(userId);
+        db.prepare("delete from mail_correspondent where user_id = ?").run(
+          userId,
+        );
+        db.prepare("delete from mail_index_state where user_id = ?").run(
+          userId,
+        );
+      })();
+    },
+  };
+}
+
+export type MailScope = ReturnType<typeof mailScope>;
