@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { ChevronDown, Search, XIcon } from "lucide-react";
 import { useDataProvider, useDebouncedEvent, useTranslate } from "ra-core";
-import { type RefObject, useEffect, useMemo, useRef, useState } from "react";
+import { type RefObject, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useNavigate } from "react-router";
 
@@ -48,28 +48,6 @@ import { RecentContactsGroup } from "./RecentContactsGroup";
 import { useIsSuperAdmin } from "../admin";
 import { paletteDestinations } from "../layout/paletteDestinations";
 
-// Whether the keyboard shortcut fired while the user is typing in a field, in
-// which case it must not open the dialog. contenteditable covers rich text
-// editors (Tiptap, Lexical...), which have no such field today but commonly
-// bind Ctrl/Cmd+K to "insert link".
-const isEditableTarget = (target: EventTarget | null): boolean => {
-  if (!(target instanceof HTMLElement)) {
-    return false;
-  }
-  return (
-    target.isContentEditable ||
-    target.tagName === "INPUT" ||
-    target.tagName === "TEXTAREA" ||
-    target.tagName === "SELECT"
-  );
-};
-
-const SHORTCUT_LABEL =
-  typeof navigator !== "undefined" &&
-  /Mac|iPhone|iPad/.test(navigator.userAgent)
-    ? "⌘K"
-    : "Ctrl K";
-
 /**
  * Opens the global search dialog. `variant="icon"` renders the compact
  * icon-only trigger used on mobile; the default renders an input-like trigger
@@ -84,7 +62,7 @@ export const GlobalSearchButton = ({
   const [open, setOpen] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   // What had the focus before the palette opened: it gets the focus back on
-  // close, whichever way the palette was opened (button or Ctrl+K).
+  // close.
   const returnFocusRef = useRef<HTMLElement | null>(null);
   const rememberFocus = () => {
     returnFocusRef.current =
@@ -120,22 +98,6 @@ export const GlobalSearchButton = ({
     inputRef.current?.focus({ preventScroll: true });
   };
 
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "k" || !(event.metaKey || event.ctrlKey)) {
-        return;
-      }
-      if (isEditableTarget(event.target)) {
-        return;
-      }
-      event.preventDefault();
-      rememberFocus();
-      setOpen(true);
-    };
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-  }, []);
-
   return (
     <>
       {variant === "icon" ? (
@@ -155,16 +117,12 @@ export const GlobalSearchButton = ({
           variant="outline"
           onClick={openDialog}
           aria-label={translate("crm.search.title")}
-          aria-keyshortcuts="Control+K Meta+K"
           className="h-10 min-w-0 flex-1 justify-start px-3 font-normal text-muted-foreground max-md:h-11"
         >
           <Search />
           <span className="flex-1 truncate text-left">
             {translate("crm.shell.command")}
           </span>
-          <kbd className="pointer-events-none hidden font-sans text-xs lg:inline">
-            {SHORTCUT_LABEL}
-          </kbd>
         </Button>
       )}
       <GlobalSearchDialog
