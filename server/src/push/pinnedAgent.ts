@@ -96,6 +96,8 @@ function isPublicV6(ip: string): boolean {
     return false; // unspecified, loopback
   }
   if (g[0] === 0x2001 && g[1] === 0x0db8) return false; // documentation
+  if (g[0] === 0x2002) return false; // 6to4 tunnels embed an IPv4 address
+  if (g[0] === 0x2001 && g[1] === 0) return false; // Teredo tunnels
   // Only global unicast 2000::/3 is routable on the public Internet.
   return (g[0] & 0xe000) === 0x2000;
 }
