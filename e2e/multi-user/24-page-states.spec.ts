@@ -65,7 +65,7 @@ for (const size of UI_WIDTHS) {
     await page.goto("/#/companies");
 
     // The query client retries a failed read before it reports it.
-    const alert = page.getByRole("alert");
+    const alert = page.locator("main").getByRole("alert");
     await expect(alert).toContainText("Impossible de charger les données", {
       timeout: 20_000,
     });

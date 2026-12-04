@@ -1,7 +1,7 @@
 import { I18nContextProvider } from "ra-core";
 import { Inbox } from "lucide-react";
 import { render } from "vitest-browser-react";
-import { page } from "vitest/browser";
+import { cdp, page } from "vitest/browser";
 
 import { StoryWrapper } from "@/test/StoryWrapper";
 import { i18nProvider } from "../providers/commons/i18nProvider";
@@ -35,7 +35,7 @@ describe("page states", () => {
       .toBeInTheDocument();
   });
 
-  it("shimmers a skeleton, and stops under reduced motion", async () => {
+  it("shimmers a skeleton while the page loads", async () => {
     await render(wrap(<PageSkeleton />));
     await expect
       .element(page.getByText("Chargement en cours"))
@@ -43,6 +43,25 @@ describe("page states", () => {
     const block = document.querySelector('[data-slot="skeleton"]') as Element;
     expect(getComputedStyle(block).animationName).toBe("skeleton-shimmer");
     expect(getComputedStyle(block).animationDuration).toBe("1.6s");
+  });
+
+  it("stops the skeleton shimmer under prefers-reduced-motion", async () => {
+    const session = cdp();
+    await session.send("Emulation.setEmulatedMedia", {
+      features: [{ name: "prefers-reduced-motion", value: "reduce" }],
+    });
+    try {
+      await render(wrap(<PageSkeleton />));
+      await expect
+        .element(page.getByText("Chargement en cours"))
+        .toBeInTheDocument();
+      const block = document.querySelector('[data-slot="skeleton"]') as Element;
+      expect(getComputedStyle(block).animationName).toBe("none");
+    } finally {
+      await session.send("Emulation.setEmulatedMedia", {
+        features: [{ name: "prefers-reduced-motion", value: "" }],
+      });
+    }
   });
 
   it("shows a 40 px icon, a title and an icon action with a name", async () => {
