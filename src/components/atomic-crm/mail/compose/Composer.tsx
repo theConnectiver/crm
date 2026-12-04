@@ -349,26 +349,28 @@ const ComposerForm = ({
           search={search}
         />
       )}
-      {(!showCc || !showBcc) && (
-        <div className="flex gap-1 border-b px-3 py-1">
-          {!showCc && (
-            <IconAction
-              action="showCc"
-              label={translate("crm.mail_compose.show_cc")}
-              className={paneControlFocus}
-              onClick={() => setShowCc(true)}
-            />
+      <div className="flex gap-1 border-b px-3 py-1">
+        <IconAction
+          action="showCc"
+          label={translate(
+            showCc ? "crm.mail_compose.hide_cc" : "crm.mail_compose.show_cc",
           )}
-          {!showBcc && (
-            <IconAction
-              action="showBcc"
-              label={translate("crm.mail_compose.show_bcc")}
-              className={paneControlFocus}
-              onClick={() => setShowBcc(true)}
-            />
+          aria-pressed={showCc}
+          disabled={showCc && fields.cc.length > 0}
+          className={paneControlFocus}
+          onClick={() => setShowCc((on) => !on)}
+        />
+        <IconAction
+          action="showBcc"
+          label={translate(
+            showBcc ? "crm.mail_compose.hide_bcc" : "crm.mail_compose.show_bcc",
           )}
-        </div>
-      )}
+          aria-pressed={showBcc}
+          disabled={showBcc && fields.bcc.length > 0}
+          className={paneControlFocus}
+          onClick={() => setShowBcc((on) => !on)}
+        />
+      </div>
       <input
         aria-label={translate("crm.mail_compose.subject")}
         placeholder={translate("crm.mail_compose.subject")}

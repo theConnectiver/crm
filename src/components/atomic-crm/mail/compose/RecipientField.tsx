@@ -5,6 +5,20 @@ import type { Recipient, Suggestion } from "./composeApi";
 import { parseAddress } from "./parseAddress";
 
 const MIN_LETTERS = 3;
+/** The parts of a pasted list, or null when the text is a single entry. */
+const splitPasted = (text: string): string[] | null => {
+  if (text.includes("<")) return null;
+  const spaced = text
+    .trim()
+    .split(/[,;\s]+/)
+    .filter(Boolean);
+  if (spaced.length > 1 && spaced.every((p) => parseAddress(p))) return spaced;
+  const marked = text
+    .split(/[,;]/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+  return /[,;]/.test(text) && marked.length > 0 ? marked : null;
+};
 const labelOf = (r: Recipient): string =>
   r.name ? `${r.name} <${r.email}>` : r.email;
 
@@ -31,6 +45,9 @@ export const RecipientField = ({
   const [active, setActive] = useState(-1);
   const [open, setOpen] = useState(false);
   const [invalid, setInvalid] = useState<string | null>(null);
+  // Texts that were turned into a chip but are not addresses: shown marked,
+  // never sent, removable.
+  const [bad, setBad] = useState<string[]>([]);
   const asked = useRef(0);
   const input = useRef<HTMLInputElement>(null);
 
@@ -72,11 +89,40 @@ export const RecipientField = ({
     setInvalid(null);
   };
 
-  const commitText = () => {
-    if (text.trim() === "") return;
-    const parsed = parseAddress(text);
+  const commitMany = (parts: string[]) => {
+    const taken = new Set(value.map((r) => r.email.toLowerCase()));
+    const fresh: Recipient[] = [];
+    const refused: string[] = [];
+    for (const part of parts) {
+      const parsed = parseAddress(part);
+      if (!parsed) refused.push(part);
+      else if (!taken.has(parsed.email.toLowerCase())) {
+        taken.add(parsed.email.toLowerCase());
+        fresh.push(parsed);
+      }
+    }
+    if (fresh.length > 0) onChange([...value, ...fresh]);
+    if (refused.length > 0) {
+      setBad((list) => [...list, ...refused.filter((r) => !list.includes(r))]);
+      setInvalid(refused[refused.length - 1]!);
+    }
+    setText("");
+    setOptions([]);
+    setOpen(false);
+  };
+
+  const commitText = (raw: string = text) => {
+    const trimmed = raw.trim();
+    if (trimmed === "") return;
+    const parsed = parseAddress(trimmed);
     if (parsed) add(parsed);
-    else setInvalid(text.trim());
+    else {
+      setBad((list) => (list.includes(trimmed) ? list : [...list, trimmed]));
+      setInvalid(trimmed);
+      setText("");
+      setOptions([]);
+      setOpen(false);
+    }
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
@@ -92,6 +138,9 @@ export const RecipientField = ({
       event.preventDefault();
       event.stopPropagation();
       setOpen(false);
+    } else if (event.key === " " && text.trim() !== "" && !text.includes("<")) {
+      event.preventDefault();
+      commitText();
     } else if (
       event.key === "Enter" ||
       event.key === "," ||
@@ -101,8 +150,9 @@ export const RecipientField = ({
       const chosen = open ? options[active] : undefined;
       if (chosen) add(chosen);
       else commitText();
-    } else if (event.key === "Backspace" && text === "" && value.length > 0) {
-      onChange(value.slice(0, -1));
+    } else if (event.key === "Backspace" && text === "") {
+      if (bad.length > 0) setBad((list) => list.slice(0, -1));
+      else if (value.length > 0) onChange(value.slice(0, -1));
     }
   };
 
@@ -122,19 +172,41 @@ export const RecipientField = ({
         {value.map((recipient) => (
           <span
             key={recipient.email}
-            className="inline-flex items-center gap-1"
+            className="inline-flex max-w-full items-center gap-1 rounded-full border bg-muted py-0.5 pr-0.5 pl-3"
           >
-            {labelOf(recipient)}
+            <span className="min-w-0 break-all">{labelOf(recipient)}</span>
             <IconAction
               action="removeRecipient"
-              size="icon-xs"
+              size="icon-sm"
               label={translate("crm.mail_compose.recipients.remove", {
                 address: recipient.email,
               })}
-              className="text-muted-foreground"
+              className="shrink-0 text-muted-foreground"
               onClick={(event) => {
                 event.stopPropagation();
                 onChange(value.filter((r) => r.email !== recipient.email));
+              }}
+            />
+          </span>
+        ))}
+        {bad.map((address) => (
+          <span
+            key={`bad-${address}`}
+            data-invalid="true"
+            className="inline-flex max-w-full items-center gap-1 rounded-full border border-destructive bg-destructive/10 py-0.5 pr-0.5 pl-3 text-destructive"
+          >
+            <span className="min-w-0 break-all">{address}</span>
+            <IconAction
+              action="removeRecipient"
+              size="icon-sm"
+              label={translate("crm.mail_compose.recipients.remove_invalid", {
+                address,
+              })}
+              className="shrink-0"
+              onClick={(event) => {
+                event.stopPropagation();
+                setBad((list) => list.filter((a) => a !== address));
+                setInvalid(null);
               }}
             />
           </span>
@@ -153,8 +225,15 @@ export const RecipientField = ({
           className="min-w-40 flex-1 bg-transparent outline-none max-md:min-h-11"
           value={text}
           onChange={(event) => {
-            setText(event.target.value);
+            const next = event.target.value;
             setInvalid(null);
+            // A pasted list ("a@b.c; d@e.f") becomes one chip per address.
+            const parts = splitPasted(next);
+            if (parts) {
+              commitMany(parts);
+              return;
+            }
+            setText(next);
           }}
           onKeyDown={onKeyDown}
           onBlur={() => {
