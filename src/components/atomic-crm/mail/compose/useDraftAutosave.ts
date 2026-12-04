@@ -13,8 +13,9 @@ const isBlank = (body: ComposeBody): boolean =>
 
 /**
  * Saves the draft shortly after the last change and on demand (`flush`).
- * Nothing is saved for an empty message or for a body equal to the one
- * already saved or loaded. Saves never overlap: the next one waits for the
+ * Nothing is saved before the user has edited something (`touch`), so opening
+ * a reply and closing it untouched leaves no draft behind. Nothing is saved
+ * for an empty message or for a body equal to the one already saved or loaded. Saves never overlap: the next one waits for the
  * running one, and `draftId` follows the server's answer.
  */
 export function useDraftAutosave({
@@ -38,10 +39,15 @@ export function useDraftAutosave({
   const saved = useRef(JSON.stringify({ ...baseline, draftId: undefined }));
   const latest = useRef(body);
   latest.current = body;
+  const touched = useRef(false);
+  const touch = useCallback(() => {
+    touched.current = true;
+  }, []);
   const running = useRef<Promise<void>>(Promise.resolve());
 
   const flush = useCallback((): Promise<string | undefined> => {
     running.current = running.current.then(async () => {
+      if (!touched.current) return;
       const current = latest.current;
       const key = JSON.stringify({ ...current, draftId: undefined });
       if (key === saved.current || (isBlank(current) && !draftId.current)) {
@@ -63,10 +69,10 @@ export function useDraftAutosave({
 
   const serialized = JSON.stringify({ ...body, draftId: undefined });
   useEffect(() => {
-    if (serialized === saved.current) return;
+    if (!touched.current || serialized === saved.current) return;
     const timer = setTimeout(() => void flush(), delayMs);
     return () => clearTimeout(timer);
   }, [serialized, flush, delayMs]);
 
-  return { status, flush };
+  return { status, flush, touch };
 }

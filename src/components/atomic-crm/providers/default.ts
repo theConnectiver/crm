@@ -1,18 +1,9 @@
 import type { AuthProvider } from "ra-core";
 
-import { config } from "../root/config";
 import * as http from "./http";
-import * as supabase from "./supabase";
 import type { CrmDataProvider } from "./types";
 
-// The runtime config picks the backend: `backend: "http"` is the CRM's own
-// API; anything else keeps the Supabase provider.
-export const getDataProvider = (): CrmDataProvider =>
-  config.backend === "http"
-    ? http.getDataProvider()
-    : supabase.getDataProvider();
+// The CRM's own API and login are the only real backend.
+export const getDataProvider = (): CrmDataProvider => http.getDataProvider();
 
-export const getAuthProvider = (): AuthProvider =>
-  config.backend === "http"
-    ? http.getAuthProvider()
-    : supabase.getAuthProvider();
+export const getAuthProvider = (): AuthProvider => http.getAuthProvider();
