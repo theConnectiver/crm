@@ -166,6 +166,8 @@ for (const viewport of viewports) {
     await page.getByRole("button", { name: "Annuler", exact: true }).click();
 
     await expect.poll(async () => (await eventsNamed()).length).toBe(0);
+    // The organizer is not left with "accepted".
+    expect((await replies()).at(-1)?.status).toBe("declined");
     await ctx.close();
   });
 }

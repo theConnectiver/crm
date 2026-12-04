@@ -121,6 +121,19 @@ function newEvent(inv: Invitation, calendarId: string): Json {
   };
 }
 
+/** The invitation organizer is the owner of the stored event. */
+function sameOrganizer(event: object, inv: Invitation) {
+  const wanted = inv.organizer?.email.toLowerCase();
+  if (!wanted) return false;
+  const all = Object.values(
+    ((event as Json).participants ?? {}) as Record<string, Json>,
+  );
+  return all.some((p) => {
+    const roles = p.roles as Record<string, boolean> | undefined;
+    return roles?.owner === true && String(p.email).toLowerCase() === wanted;
+  });
+}
+
 const params = z.object({
   accountId: z.string().regex(/^[A-Za-z0-9_-]{1,64}$/),
   messageId: z.string().regex(/^[A-Za-z0-9_-]{1,64}$/),
@@ -133,6 +146,8 @@ const answer = z.object({
   created: z.boolean(),
   previousStatus: z.string().nullable(),
   status: z.enum(["accepted", "tentative", "declined"]),
+  /** False when no scheduling message was sent (sender not verified). */
+  replied: z.boolean(),
 });
 
 export async function invitationAnswerRoutes(
@@ -184,6 +199,9 @@ export async function invitationAnswerRoutes(
           );
         }
 
+        // A REPLY goes out, and a stored event is updated, only for a sender
+        // we trust: verified, or the organizer is the From address.
+        const trusted = inv.verified || inv.verification.senderMatches;
         let event = inv.localCopy.eventId
           ? await getEvent(admin, accountId, inv.localCopy.eventId)
           : undefined;
@@ -195,7 +213,11 @@ export async function invitationAnswerRoutes(
           if (!target) throw new HttpError(422, "No calendar available.");
           event = await createEvent(admin, accountId, newEvent(inv, target.id));
           created = true;
-        } else if (inv.localCopy.state === "older") {
+        } else if (
+          inv.localCopy.state === "older" &&
+          trusted &&
+          sameOrganizer(event, inv)
+        ) {
           event =
             (await updateEvent(admin, accountId, event.id, eventFields(inv))) ??
             event;
@@ -215,7 +237,7 @@ export async function invitationAnswerRoutes(
           accountId,
           event.id,
           { [`participants/${pointer}/participationStatus`]: status },
-          { sendSchedulingMessages: true },
+          trusted ? { sendSchedulingMessages: true } : {},
         );
         if (!changed) throw new HttpError(404, "Event not found.");
         return reply.header("cache-control", "private, no-store").send({
@@ -227,6 +249,7 @@ export async function invitationAnswerRoutes(
               ? previous
               : null,
           status,
+          replied: trusted,
         });
       } catch (error) {
         return fail(request, error);

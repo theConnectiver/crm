@@ -426,6 +426,7 @@ export const frenchCrmMessages = {
       invitation_current: "Votre réponse : %{answer}",
       invitation_error:
         "La réponse n’a pas pu être envoyée. Réessayez dans un instant.",
+      invitation_not_sent: "Réponse non envoyée : expéditeur non vérifié",
       thread:
         "Conversation de %{smart_count} message |||| Conversation de %{smart_count} messages",
     },

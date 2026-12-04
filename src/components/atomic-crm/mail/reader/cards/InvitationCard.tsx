@@ -49,6 +49,7 @@ export const InvitationCard = ({
   const inFlight = useRef(false);
   const [current, setCurrent] = useState<InvitationAnswer | null>(null);
   const [failed, setFailed] = useState(false);
+  const [notSent, setNotSent] = useState(false);
 
   const query = useQuery({
     queryKey: ["mail", accountId, "invitation", messageId],
@@ -72,13 +73,18 @@ export const InvitationCard = ({
     try {
       const done = await api.answer(accountId, messageId, status);
       setCurrent(status);
+      setNotSent(!done.replied);
       const undoable =
         done.created || KNOWN.includes(done.previousStatus ?? "");
       if (undoable) {
         addUndoable(({ isUndo }) => {
           if (!isUndo) return;
+          // The organizer was told "accepted": decline before removing.
           const revert = done.created
-            ? api.removeEvent(accountId, done.eventId)
+            ? (done.replied
+                ? api.answer(accountId, messageId, "declined")
+                : Promise.resolve()
+              ).then(() => api.removeEvent(accountId, done.eventId))
             : api.answer(
                 accountId,
                 messageId,
@@ -154,6 +160,11 @@ export const InvitationCard = ({
           </span>
         ) : null}
       </div>
+      {notSent ? (
+        <p role="status" className="text-muted-foreground">
+          {translate("crm.mail_reader.invitation_not_sent")}
+        </p>
+      ) : null}
       {failed ? (
         <p role="alert" className="text-destructive">
           {translate("crm.mail_reader.invitation_error")}

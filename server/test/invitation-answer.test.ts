@@ -25,17 +25,22 @@ const KEY = "shared-stalwart-key-0123456789";
 const HOST = "mail.example.test";
 const AUTH = "header:Authentication-Results:asText:all";
 
-const ics = (uid: string, attendee: string, method = "REQUEST") =>
+const ics = (
+  uid: string,
+  attendee: string,
+  method = "REQUEST",
+  extra: { sequence?: number; summary?: string } = {},
+) =>
   [
     "BEGIN:VCALENDAR",
     `METHOD:${method}`,
     "VERSION:2.0",
     "BEGIN:VEVENT",
     `UID:${uid}`,
-    "SEQUENCE:0",
+    `SEQUENCE:${extra.sequence ?? 0}`,
     "DTSTART:20261210T140000Z",
     "DTEND:20261210T150000Z",
-    "SUMMARY:Revue trimestrielle",
+    `SUMMARY:${extra.summary ?? "Revue trimestrielle"}`,
     "LOCATION:Salle Pasteur",
     "ORGANIZER;CN=Alice:mailto:alice@example.com",
     `ATTENDEE;PARTSTAT=NEEDS-ACTION;RSVP=TRUE:mailto:${attendee}`,
@@ -78,6 +83,8 @@ async function setup() {
     message("inv-spoof", "mallory@example.net", good),
     message("inv-other", "alice@example.com", good),
     message("inv-reply", "alice@example.com", good),
+    message("inv-unauth", "alice@example.com", []),
+    message("inv-forged", "mallory@example.net", good),
   );
   a.blobs = {
     ...a.blobs,
@@ -89,6 +96,17 @@ async function setup() {
     "inv-other-blob": {
       type: "text/calendar",
       body: ics("u-3", "someone@example.test"),
+    },
+    "inv-unauth-blob": {
+      type: "text/calendar",
+      body: ics("u-5", "a@example.test"),
+    },
+    "inv-forged-blob": {
+      type: "text/calendar",
+      body: ics("u-1", "a@example.test", "REQUEST", {
+        sequence: 5,
+        summary: "Forged",
+      }),
     },
     "inv-reply-blob": {
       type: "text/calendar",
@@ -230,9 +248,44 @@ describe("answering an invitation from a mail", () => {
     ]);
   });
 
-  it("lets the user answer an unverified invitation by hand", async () => {
-    const { a, answer } = await setup();
-    expect((await answer(a, "inv-spoof", "tentative")).statusCode).toBe(200);
+  it("stores a spoofed invitation locally but sends no REPLY", async () => {
+    const { a, answer, calendar } = await setup();
+
+    const res = await answer(a, "inv-spoof", "tentative");
+
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toMatchObject({ created: true, replied: false });
+    expect(eventsOf(calendar, "acc-a")).toHaveLength(1);
+    expect(calendar.sentReplies).toEqual([]);
+  });
+
+  it("sends the REPLY when an unverified mail comes from the organizer", async () => {
+    const { a, answer, calendar } = await setup();
+
+    const res = await answer(a, "inv-unauth", "accepted");
+
+    expect(res.json()).toMatchObject({ replied: true });
+    expect(calendar.sentReplies).toMatchObject([
+      { to: "alice@example.com", status: "accepted" },
+    ]);
+  });
+
+  it("leaves the stored event unchanged on a forged higher-SEQUENCE update", async () => {
+    const { a, answer, calendar } = await setup();
+    await answer(a, "inv", "accepted");
+    const before = structuredClone(eventsOf(calendar, "acc-a")[0]);
+
+    const res = await answer(a, "inv-forged", "declined");
+
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toMatchObject({ created: false, replied: false });
+    const [after] = eventsOf(calendar, "acc-a");
+    expect(after).toMatchObject({
+      title: before!.title,
+      start: before!.start,
+      status: before!.status,
+    });
+    expect(calendar.sentReplies.map((r) => r.status)).toEqual(["accepted"]);
   });
 
   it("refuses an invitation of someone else, a REPLY and a bad answer", async () => {
@@ -243,6 +296,30 @@ describe("answering an invitation from a mail", () => {
     expect((await answer(a, "nope", "accepted")).statusCode).toBe(404);
     expect(eventsOf(calendar, "acc-a")).toHaveLength(0);
     expect(calendar.sentReplies).toEqual([]);
+  });
+
+  it("tells the organizer 'declined' only when the tap created the event and sent a REPLY", async () => {
+    const { a, answer, calendar } = await setup();
+    // Created and replied: the client declines before deleting.
+    await answer(a, "inv", "accepted");
+    await answer(a, "inv", "declined");
+    expect(calendar.sentReplies.map((r) => r.status)).toEqual([
+      "accepted",
+      "declined",
+    ]);
+    // Created without a REPLY: nothing to retract.
+    const spoof = await answer(a, "inv-spoof", "accepted");
+    expect(spoof.json()).toMatchObject({ created: true, replied: false });
+    expect(calendar.sentReplies).toHaveLength(2);
+    // Existing event: re-answering the previous status sends a REPLY only
+    // under the trust rule.
+    const back = await answer(a, "inv", "accepted");
+    expect(back.json()).toMatchObject({ created: false, replied: true });
+    expect(calendar.sentReplies.map((r) => r.status)).toEqual([
+      "accepted",
+      "declined",
+      "accepted",
+    ]);
   });
 
   it("never reaches another user's mailbox or calendar", async () => {

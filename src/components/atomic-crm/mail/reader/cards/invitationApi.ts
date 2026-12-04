@@ -22,6 +22,7 @@ export type AnswerResult = {
   created: boolean;
   previousStatus: string | null;
   status: InvitationAnswer;
+  replied: boolean;
 };
 
 const message = (accountId: string, messageId: string) =>

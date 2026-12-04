@@ -420,6 +420,7 @@ export const englishCrmMessages = {
       invitation_answered: "Answer sent to the organizer",
       invitation_current: "Your answer: %{answer}",
       invitation_error: "The answer could not be sent. Try again in a moment.",
+      invitation_not_sent: "Reply not sent: sender not verified",
       thread:
         "Conversation of %{smart_count} message |||| Conversation of %{smart_count} messages",
     },

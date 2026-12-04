@@ -22,11 +22,17 @@ const invitation = (over: Partial<MailInvitation> = {}): MailInvitation => ({
   ...over,
 });
 
-const apiOf = (inv: MailInvitation | null) => {
+const apiOf = (
+  inv: MailInvitation | null,
+  result: {
+    created: boolean;
+    previousStatus: string | null;
+    replied: boolean;
+  } = { created: true, previousStatus: null, replied: true },
+) => {
   const answer = vi.fn(async (_a: string, _m: string, status) => ({
     eventId: "ev1",
-    created: true,
-    previousStatus: null,
+    ...result,
     status,
   }));
   const removeEvent = vi.fn(async () => {});
@@ -38,8 +44,12 @@ const apiOf = (inv: MailInvitation | null) => {
   return { api, answer, removeEvent };
 };
 
-const open = async (inv: MailInvitation | null, width = 360) => {
-  const fake = apiOf(inv);
+const open = async (
+  inv: MailInvitation | null,
+  width = 360,
+  result?: Parameters<typeof apiOf>[1],
+) => {
+  const fake = apiOf(inv, result);
   await page.viewport(width, 740);
   await render(
     <StoryWrapper data={{ contacts: [] }}>
@@ -80,8 +90,8 @@ describe("Invitation card", () => {
       .toEqual(["accepted", "tentative"]);
   });
 
-  it("removes the event when the user taps Undo", async () => {
-    const { removeEvent } = await open(invitation());
+  it("declines then removes the event when Undo follows a sent REPLY", async () => {
+    const { answer, removeEvent } = await open(invitation());
     await page.getByRole("button", { name: "Accept" }).click();
     await expect
       .element(page.getByText("Answer sent to the organizer"))
@@ -90,6 +100,27 @@ describe("Invitation card", () => {
     await page.getByRole("button", { name: "Undo" }).click();
 
     await expect.poll(() => removeEvent.mock.calls).toEqual([["acc", "ev1"]]);
+    expect(answer.mock.calls.map((c) => c[2])).toEqual([
+      "accepted",
+      "declined",
+    ]);
+  });
+
+  it("only removes the event on Undo when no REPLY was sent, and says so", async () => {
+    const { answer, removeEvent } = await open(
+      invitation({ verified: false }),
+      360,
+      { created: true, previousStatus: null, replied: false },
+    );
+    await page.getByRole("button", { name: "Accept" }).click();
+    await expect
+      .element(page.getByText("Reply not sent: sender not verified"))
+      .toBeVisible();
+
+    await page.getByRole("button", { name: "Undo" }).click();
+
+    await expect.poll(() => removeEvent.mock.calls).toEqual([["acc", "ev1"]]);
+    expect(answer.mock.calls.map((c) => c[2])).toEqual(["accepted"]);
   });
 
   it("warns about an unverified sender and still leaves the choice to the user", async () => {
