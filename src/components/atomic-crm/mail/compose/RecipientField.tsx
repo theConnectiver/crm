@@ -138,7 +138,8 @@ export const RecipientField = ({
       event.preventDefault();
       event.stopPropagation();
       setOpen(false);
-    } else if (event.key === " " && text.trim() !== "" && !text.includes("<")) {
+    } else if (event.key === " " && parseAddress(text.trim())) {
+      // A space ends a complete address; otherwise it is part of a name search.
       event.preventDefault();
       commitText();
     } else if (

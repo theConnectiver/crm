@@ -44,9 +44,9 @@ for (const width of [360, 390, 430, 1440]) {
       await to.press(",");
     }
     await to.fill("oops");
-    await to.press(" ");
+    await to.press(";");
     await page
-      .getByRole("button", { name: "Afficher Cc", exact: true })
+      .getByRole("button", { name: "Afficher le champ Cc", exact: true })
       .click();
     await expect(page.getByRole("combobox", { name: "Cc" })).toBeVisible();
     await page.getByTestId("attachment-input").setInputFiles({
