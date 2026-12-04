@@ -307,7 +307,7 @@ describe("shell touch targets on a phone", () => {
 });
 
 describe("command palette", () => {
-  it("opens with Ctrl+K and navigates to a screen", async () => {
+  it("opens from the search button and navigates to a screen", async () => {
     await page.viewport(1440, 900);
     const screen = await render(
       <App email="root@example.test" path="/settings" />,
@@ -315,7 +315,7 @@ describe("command palette", () => {
     await expect
       .element(screen.getByRole("link", { name: "Tags" }))
       .toBeVisible();
-    await userEvent.keyboard("{Control>}k{/Control}");
+    await screen.getByRole("button", { name: "Search", exact: true }).click();
     await expect.element(screen.getByText("Go to")).toBeVisible();
     await userEvent.keyboard("tags");
     await screen.getByRole("option", { name: "Tags" }).click();
