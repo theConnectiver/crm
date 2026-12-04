@@ -503,6 +503,8 @@ Definition of done: each parcel merged on `dev` after independent review and a f
 | D-I5 | iMIP `REPLY` | Sent to the organizer when the user answers an invitation |
 | D-I6 | External test mailbox | Pending owner. INT-0 runs with what is available and documents the gap |
 
+**Amended 2026-12-04 by section 17 (contact hub).** D-H5 amends D-I1 and the suggestion-only rule of objective I4: a detected appointment with an explicit date and time, in a mail from a known contact, is inserted automatically as tentative with an undo toast. D-H4 moves the triggers of INT-3 and INT-6 onto one shared per-user mail feed. INT-5 (correspondent panel) is dropped and INT-12 (timeline) is superseded by the hub; objectives I3 and I6 are met by the hub (section 17.4, mapping in 17.10).
+
 Related finding: the Ctrl/Cmd+K shortcut in `search/GlobalSearchButton.tsx` contradicts the owner's no-shortcut rule. Parcel INT-17 removes the shortcut and its hint and keeps the search button (acceptance: pressing Ctrl/Cmd+K does nothing; the button still opens search; batch A).
 
 ## 16. Amendment 2026-12-04: high-end interface (UI)
@@ -583,3 +585,159 @@ Frozen by this docs PR; execution follows `docs/MISSION.md` Domain 28. UI parcel
 ### 16.8 Definition of done
 
 Owner rules U-R1 to U-R8 (including the single-entry rule U-R8) are checked by UI-11 and UI-55. Each UI parcel: its acceptance test green and Playwright run at 360, 390, 430 and 1440 px in light and dark; screenshots of those eight states attached to the PR; no English text; no console or CSP error; no element under 44 px below 768 px; no new shortcut, native select or `datetime-local`; independent review and a fresh Haiku test (verdict VERT), merged on `dev`. The amendment as a whole: UI-55 (acceptance sweep) green over every route, all objectives H1 to H12 met, and the owner recette of the phone widths and the agenda drag on iOS and Android signed.
+
+## 17. Amendment 2026-12-04: contact hub and conversation mail (HUB)
+
+Owner demand of 2026-12-04, in three parts: the e-mail client must work like a messaging app, "a real masterpiece where everything is interconnected"; the contact is the main node and everything else (mails, appointments, tasks, actions) hangs from it, while global views are kept; and, from the earlier report in section 15, an appointment written in a mail is not placed in the calendar and nothing is detected automatically. Plan: `docs/MISSION.md`, Domain 29 (batches L52 to L58, then the deferred pool L59 and the acceptance sweep L60). Sections 15 (INT) and 16 (UI) stay in force except where this section amends them (17.3, 17.10).
+
+### 17.1 Context
+
+Three expert framing notes of 2026-12-04, treated as data: the CPO note (vision, object model, top-10 user jobs, MVP slice, postponements, risks), the CTO decision note (facts, sizing, data model, options, freshness, isolation, API, budgets, security items) and the design note (information architecture, hub layouts at 1440 and 390 px, conversation list, cards, drag and drop, accessibility, eight acceptance checks). ORCHA decided the open questions of those notes (17.3) under the owner's standing autonomy order.
+
+Facts at dev 05337379 (CTO note, verified against the code by its author):
+
+- Mail and calendar are read live from Stalwart with the admin key and an `accountId`; there is no mail copy in SQLite and no `Email/changes`, EventSource or JMAP push in the code. Web Push polls every 60 s with a `receivedAt` cursor, for subscribed users only.
+- Contacts are a mirror (`contact_refs`); addresses live in `email_jsonb` with no index; one address per contact is assumed by the current UI.
+- `appointments.contact_id` exists but nothing writes it; INT-4 (address to CRM context) is done and reads live.
+- JMAP `Email/query` filters by from, to, cc and bcc but cannot group by correspondent, so a conversation list and a per-contact thread need an index.
+- Untested on a real Stalwart 1.2.1: `Email/changes`, `CalendarEvent/changes`, EventSource with an impersonated `accountId`, and from/to query latency on 10 000 mails (gate HUB-0).
+
+### 17.2 Vision
+
+- Each person you work with is one conversation: mails, appointments, tasks, deals, notes and links in one chronological thread, on the contact page `/contacts/:id`.
+- The mailbox is the same conversation seen from the inbox, with the contact one tap away; folders remain one icon away for what is not a conversation.
+- Nothing is typed twice: the app detects, inserts or proposes, and the user confirms or undoes with one icon. Nothing is ever sent without a user tap.
+
+### 17.3 Decisions (ORCHA; the owner may override any of them)
+
+| ID | Question | Decision |
+|---|---|---|
+| D-H1 | Centre of the product | The contact hub `/contacts/:id` is the centre: a unified timeline (mail bubbles and system cards for appointments, invitations, tasks, deal stage changes, notes, links), a docked composer, and a side panel on desktop or tabs on a phone. It replaces `ContactShow` and subsumes UI-29 |
+| D-H2 | Where mail opens | "Messagerie" opens on a conversation list, one row per contact with all its addresses; unknown senders are grouped per address under "Nouveaux expéditeurs" with a "Créer le contact" icon; the classic folder view is one icon away and keeps Corbeille, Indésirables, Brouillons and search. Global views kept: Messagerie, Agenda, Contacts, CRM (Affaires, Tâches, Entreprises), Tableau de bord; every person avatar or name anywhere links to the hub |
+| D-H3 | Privacy | Mailboxes are private, records are shared. On a shared contact a collaborator never sees another user's mails, subjects, counts or mail links; other users' appointments show date and owner only |
+| D-H4 | Architecture | CTO option C (hybrid): `contact_addresses` (migration 0026); a per-user private metadata-only mail index (0027; no bodies, no previews); an event index (0028); one feed worker per user shared by push, INT-3 invitations and INT-6 detection; an SSE channel `/api/events` carrying ids only; one choke point `mailScope`; the index is a rebuildable cache. Migrations 0024 and 0025 stay reserved for INT-9 and INT-3 |
+| D-H5 | Detection and the calendar | INT-6 and INT-7 stay in the MVP (the owner's explicit pain). Amends D-I1 and I4: a detected appointment with an explicit date AND time, in a mail from a KNOWN contact, whose sender is verified by the INT-1 rule, read from the feed, is inserted automatically as tentative with an undo toast ("Annuler") and a timeline card; everything else is a suggestion card ("Ajouter à l'agenda"). A verified iMIP invitation is inserted as tentative (D-I2 unchanged). No outbound message without a user tap |
+| D-H6 | LLM | None in the MVP; D-I1 holds (mail content never leaves the server) |
+| D-H7 | Look | Messaging genre with the project's own palette and tokens (section 16.3); no WhatsApp branding, colours, bubble tails, double ticks or wallpaper |
+| D-H8 | Spike gate | HUB-0 (Email/changes, EventSource with an impersonated `accountId`, from/to latency on 10 000 mails) runs on the local Stalwart fixture if one can be started without Docker; otherwise it is an Operator parcel run by ORCHA, read-only, against production with the owner's admin mailbox. HUB-3 to HUB-5 depend on it. Fallback: polling every 15 to 20 s plus a 30-day reconcile |
+
+Interpretations made while writing the plan (owner may override): "verified" in D-H5 means the INT-1 verified flag (sender authenticated), so an unverified sender only ever produces a suggestion card [Likely]; the conversation row shows the last subject, not a body preview, because D-H4 forbids storing previews; pinning, swipe actions on conversations, "ignore this sender", a newsletter class ("Bulletins") and thread attachments in the Fichiers section are later work.
+
+### 17.4 Objectives (acceptance, measured by Playwright, component and server tests)
+
+Baselines were not measured; the numbers below are targets proposed by the notes [Guessing].
+
+Jobs (CPO note, top 10):
+
+- HJ1 Reply with the full history in view: opening a conversation from the inbox shows the thread with 0 extra taps; a reply needs at most 2 taps from the thread.
+- HJ2 Accept an invitation received by mail: 1 tap, event in the Agenda, organizer notified, at most 5 s; 100 % of the fixture iMIP set (INT-2).
+- HJ3 Free-text French appointment: a card or an automatic tentative event on at least 85 % of true appointments and at most 5 % false positives on the corpus (INT-6 spike: 26 of 28 and 1 of 15); added or undone in 1 tap. Automatic insertions on the 17 corpus negatives: 0.
+- HJ4 Unknown sender to contact: 1 tap; the past mails of that address appear in the thread at once.
+- HJ5 Prepare a meeting: from an Agenda event reach the contact's last 5 exchanges in at most 2 taps.
+- HJ6 Task from a mail: 1 icon; the task is linked and visible in the thread and in Tâches.
+- HJ7 Everything about a person: the hub timeline holds 100 % of linked mails, events, tasks, deals and notes; the global search returns the contact in the first 3 hits.
+- HJ8 Follow a deal: from a deal card to the contact's hub in 1 tap.
+- HJ9 Morning triage on a phone (390 px): 20 messages in under 2 minutes with 44 px targets and Annuler (classic list actions of UI-10 and UI-43; conversation swipe is later work).
+- HJ10 Dashboard "À traiter" is later work (17.5); its job is covered by the Non lus chip and the hub for now.
+- Every job: no new confirmation dialog, French UI, verified at 360, 390 and 430 px.
+
+Performance budgets (CTO note, p95, 10 000 mails, local SQLite):
+
+- HP1 Timeline first page (30 rows) under 300 ms (expected 50 to 120 ms).
+- HP2 Conversation list (50 rows) under 200 ms.
+- HP3 Send acknowledged in the UI under 1 s.
+- HP4 Backfill of 10 000 mails under 5 min, throttled to at most 1 request per second.
+- HP5 Index size under 5 MB per 10 000 mails.
+- HP6 Index lag p95 under 20 s by polling, under 3 s with EventSource (if HUB-0 proves it); one JMAP query per user per tick regardless of the number of consumers.
+
+Design acceptance checks (design note, Playwright at 360, 390, 430 and 1440 px):
+
+- HD1 One tap on the avatar or name from each of mail row, agenda event sheet, deal card, task row and search result lands on `/contacts/:id` of the same id (5 origins by 4 widths).
+- HD2 Hub at 1440 px: `scrollWidth = clientWidth`, three zones visible; at 360, 390 and 430 px: no horizontal scroll, the composer, the tab strip and the tab bar have disjoint boxes, the first timeline item is at y <= 200.
+- HD3 A fixture contact with 2 mails, 1 appointment, 1 task, 1 deal stage change and 1 note shows 6 items in date order with the right card types.
+- HD4 Every interactive element under 768 px is at least 44 px on the conversation list and the hub; no text button; duplicate-icon test green.
+- HD5 Conversation list: 3 rows for 5 mails of 3 senders; an unknown sender row shows "Créer le contact"; one tap creates the contact, the row moves, Annuler restores it, no dialog.
+- HD6 A fixture iMIP REQUEST shows the invitation card in at most 1 s; one tap on Accepter sends one REPLY and the event is in the Agenda; Annuler removes it. A text mail "jeudi 14h" from a known verified contact inserts one tentative event with a toast and a card; from an unknown sender it shows a suggestion card, and "Ajouter à l'agenda" creates exactly one event with the contact as guest.
+- HD7 Drop a `.pdf` on the composer: a chip appears and the send includes it; the icon alternative does the same. (Drop of a mail on a deal card and drag to the agenda stay in INT-11 and INT-8.)
+- HD8 Delete (contact, note, task) shows "<objet> supprimé" with Annuler, no `[role=dialog]`; 0 English text, 0 console error, no Ctrl K text, at 4 widths in both themes.
+
+Security (CTO note, section 10):
+
+- HS1 The cross-user test list of 17.6 is green; it is a merge gate for every parcel that touches the index or a hub route and a release gate (HUB-14) before any `dev` to `main` release that contains them.
+- HS2 Zero new outbound connection from the server; every new route is `own-account` and zod-validated; the mail index is absent from the `ENTITIES` whitelist and from exports; every automatic insertion and every send writes an audit row.
+
+### 17.5 Scope
+
+In: `contact_addresses` and address resolution; the private mail index and the feed worker (incremental, backfill, reconcile); the event index; the timeline, conversations, send and SSE APIs; the hub UI (header, timeline bubbles, system cards, docked composer, side panel or tabs); the conversation list and unknown senders; deep links from every global view; the shared feed adopted by push, INT-3 and INT-6; automatic tentative insertion with undo (D-H5); the HUB-0 spike; the cross-user gate; the acceptance run.
+
+Out (later): conversation swipe, pinning, "ignore this sender" and a "Bulletins" class; company roll-up hub; thread attachments in the Fichiers section (note attachments only for now); dashboard "À traiter"; last-exchange date on deal cards and as a contacts grid column; shared colleague threads or per-mail sharing; LLM extraction; free-busy and scheduling assistant; sending iMIP for CRM-created appointments (ADR-013, recipe OP8); keyboard shortcuts; read tracking.
+
+Forbidden: text buttons, new confirmation dialogs, English text, keyboard shortcuts, a second accent colour, mail bodies or previews stored outside Stalwart, another user's mail data in any response, any outbound message without a user tap, WhatsApp branding (D-H7).
+
+Postponed to keep the plan small (CPO note, section 6): UI-09, UI-11 to UI-16, UI-18, UI-23, UI-25, UI-26, UI-28, UI-33, UI-34, UI-48, UI-49 and UI-52, plus UI-36 (depends on UI-33), form a deferred pool executed after the MVP; INT-8, INT-11, INT-14 and INT-7 are not deferred because they are already planned in L37 to L40 and none touches the hub files. The deferral of UI-09 keeps Administration deletes without Annuler (objective H1) until the pool runs; the owner may pull UI-09 forward.
+
+### 17.6 Constraints
+
+- Owner rules U-R1 to U-R8 (16.2) apply unchanged: French only, one accent, one registry icon per action, no new confirmation, phones at 360, 390 and 430 px with 44 px targets, no keyboard shortcut, drag and drop with an icon alternative, single entry.
+- Stack unchanged; no new runtime dependency; no new outbound host; server only (mail content reaches only the user's browser).
+- Data model (D-H4): `contact_addresses(contact_id, address_norm, is_primary, kind)` with `address_norm` = trim, lowercase, IDN to ASCII (no plus-tag or dot stripping), indexed non-unique, rebuilt in the same transaction as mirror sync, write-through and merge, backfilled from `email_jsonb`; `contact_id` is never stored in mail rows (resolved by join, so merges stay correct). Index (0027): `mail_index`, `mail_party`, `mail_correspondent`, `mail_index_state`, metadata only (subject clipped to 200 characters). Event index (0028): `event_index` plus attendee addresses. Each migration is additive and the index tables can be dropped and rebuilt.
+- API (all `own-account`, zod): `GET /api/contacts/:id/timeline?kinds=&cursor=&limit=30` (keyset on `(ts, kind, id)`, no bodies); `GET /api/mail/conversations` and `GET /api/mail/conversations/:key/messages`; `POST /api/contacts/:id/messages` (recipient chosen from that contact's addresses, never a free address; threading headers from the last message; idempotency key; audit row; rate limit); `GET /api/events` (SSE, ids only, per-user connection cap); `POST /api/intake/:id/undo`. Bodies and attachments stay live in JMAP through the existing render routes.
+- Freshness: one feed worker per user, running only for users with an open session or a push subscription; mode (changes, EventSource or polling) set by HUB-0; backfill resumable and throttled; moves and deletes by `Email/changes` or a 30-day reconcile every 5 min plus validate-on-open (a 404 drops the row).
+- Isolation: every index query takes `actor.userId` from the session, never from the URL or body; all access goes through `mailScope`, whose functions all require `userId`; the timeline never accepts an `accountId`; a super-admin switching mailbox sees only their own mail in the hub.
+- [SEC] items: (1) the privacy leak on a shared contact, one choke point and a test that enumerates every route touching `mail_*`; (2) From-header spoofing: match by address only, "unverified" badge from `Authentication-Results`, no automatic action for an unverified sender, no silent use of `Reply-To`; (3) `authorizeMailIndexer`, import-restricted like `authorizePushPoller`, with a test; (4) subjects rendered as text and clipped, all SQL parameterised; (5) the index is not in `ENTITIES`, rows are purged when a user is disabled or deleted, backups hold private subjects (documented in `docs/OPERATIONS.md`); (6) SSE authenticated, per-user, ids only; (7) send from the hub: CSRF, recipient bound to the contact, `assertHeaderText`, recipient and rate caps; (8) denial of service: indexer throttle and clipping of poison messages; (9) merge safety: `contact_addresses` rewritten transactionally on merge.
+- Cross-user tests (merge gate): B reads the timeline of a contact where only A exchanged mail and gets zero mail rows; B's conversation list and SSE never include A's data; a super-admin switching mailbox still sees only their own mail in the hub; B cannot send with A's identity; a disabled user's index rows are purged; two users with the same correspondent keep separate counts; a forged From matching a contact shows as unverified and triggers no automatic action.
+
+### 17.7 Dependencies
+
+Stalwart 1.2.1 behaviours measured by HUB-0; INT-0 (merged), INT-1, INT-4, INT-6 and INT-9 (in progress or done), INT-2, INT-3, INT-7 and INT-13 (planned L37, L38); design kit UI-01 to UI-05 and UI-07; existing `submit/send.ts`, `recipients.ts`, the push scheduler and `calendarReader.ts`, `useUndoableDelete`, `IconAction`. An external test mailbox (D-I6) remains pending and still limits the real-sender evidence of INT-0 and the 200-mail gate of INT-16.
+
+### 17.8 Risks
+
+| ID | Risk | Likelihood, impact | Action |
+|---|---|---|---|
+| R-H1 | Cross-user leak on shared contacts: the one place where private mail meets shared records, and SQLite has no row-level security (critical) | Medium, High | Single `mailScope` choke point, mandatory `userId` in every signature, route-enumeration test, the seven cross-user tests as merge gate, HUB-14 as release gate |
+| R-H2 | Index drift or Stalwart gaps (`Email/changes`, EventSource unproven) | Medium, Medium | HUB-0 gate, rebuildable cache, 30-day reconcile, validate-on-open, polling fallback |
+| R-H3 | Wrong identity matching: one person with two addresses, shared mailboxes such as contact@, mailing lists merge or split threads | Medium, Medium | Never auto-merge; non-unique address index with ambiguity flag (oldest wins); manual merge exists; unmatched addresses stay under "Nouveaux expéditeurs" |
+| R-H4 | Chat feel against e-mail reality: HTML newsletters, long quoted threads, cc lists, subject changes break a strict bubble view | High, Medium | Bubbles show the new part with the quote collapsed; "Voir l'original" in the sandboxed frame is mandatory; subject shown as a divider when it changes; a "Bulletins" class is later work |
+| R-H5 | Automatic insertion of a false positive erodes trust (D-H5) | Medium, Medium | Known contact, verified sender, explicit date and time only; tentative state; undo toast and card; per-user switch; audit row; 0 insertions on the corpus negatives; the 200-real-mail gate of INT-16 |
+| R-H6 | Spoofed From or forged iMIP triggers an action | Medium, High | Address-only matching, verified flag, no action for unverified senders, reply never uses `Reply-To` silently |
+| R-H7 | Scope and churn: the hub replaces several parcels already planned or in progress | High, Medium | Reconciliation by annotation (MISSION Domain 29), no in-progress parcel re-planned, ORCHA decides launch order, the hub ships read-only first then actions |
+| R-H8 | Performance of the index or of a thread build on large histories | Low, Medium | HP1 to HP6 budgets measured in HUB-6, HUB-7 and HUB-25 |
+| R-H9 | Admin-key blast radius of a new background reader | Low, High | `authorizeMailIndexer` import restriction and test; throttle; read-only queries |
+| R-H10 | The design resembles WhatsApp | Low, Medium | D-H7; own palette and tokens; design review in HUB-15 and HUB-16 |
+| R-H11 | Drag across routes is heavy and differs between iOS and Android | Medium, Low | Only the file drop on the composer is in this scope, always with an icon alternative; mail-to-deal and mail-to-agenda drags stay in INT-11 and INT-8 |
+| R-H12 | Stalwart iMIP behaviour with a real external sender is unknown (D-I6) | Medium, High | INT-0 first; fallback of R-I1 |
+| R-H13 | Rendering and layout collisions with the high-end UI plan on mail and contact files | Medium, Low | Explicit dependencies in Domain 29; a rescoped parcel (UI-44) moves behind the API it needs |
+
+### 17.9 Definition of done
+
+Objectives HJ1 to HJ9, HP1 to HP6, HD1 to HD8 and HS1 to HS2 verified on the deployed instance with an external mailbox (or, until D-I6 is settled, with the fixtures and the documented gap); the HUB-0 notes record the chosen freshness mode; the seven cross-user tests and the route-enumeration test green (HUB-14); every parcel merged on `dev` after an independent review and a fresh Haiku test (VERT); `[SEC]` reviews signed on every parcel tagged `[SEC]`; screenshots at 360, 390, 430 and 1440 px in both themes on every UI parcel; `docs/OPERATIONS.md` updated (feed worker, index backups, SSE caps, kill switch of automatic insertion); decisions D-H1 to D-H8 recorded above; the owner recette of the hub and the conversation list on a phone signed.
+
+### 17.10 Mapping and reconciliation
+
+| Item | Where it lands |
+|---|---|
+| D-H1 hub | HUB-15, HUB-16, HUB-17, HUB-18, HUB-19, HUB-20 (UI-29 superseded) |
+| D-H2 conversation list, folders, unknown senders | UI-44 (rescoped), HUB-7, HUB-21 (UI-19 folded) |
+| D-H2 every avatar links to the hub | HUB-23, HUB-24 |
+| D-H3 privacy | HUB-2, HUB-6, HUB-7, HUB-14 |
+| D-H4 architecture | HUB-1 to HUB-5, HUB-10, HUB-11, HUB-13 |
+| D-H5 detection and automatic insertion | HUB-12, HUB-17 (INT-3 and INT-6 triggers move to the feed: HUB-11, HUB-12) |
+| D-H6 no LLM | no parcel (constraint) |
+| D-H7 look | HUB-15, HUB-16 (design review) |
+| D-H8 spike | HUB-0 |
+| HJ1 | HUB-8, HUB-16, HUB-19, UI-44 |
+| HJ2 | INT-2, HUB-17 |
+| HJ3 | INT-6, INT-7, HUB-12, HUB-17 |
+| HJ4 | HUB-21 |
+| HJ5 | HUB-24 |
+| HJ6 | INT-9, HUB-18 |
+| HJ7 | HUB-6, HUB-16, HUB-18, INT-14 |
+| HJ8 | HUB-24 |
+| HJ9 | UI-10, UI-43 (classic list) |
+| HP1 to HP6 | HUB-2 to HUB-8, HUB-25 |
+| HD1 | HUB-23, HUB-24, HUB-25 |
+| HD2 to HD8 | HUB-15 to HUB-21, HUB-25 |
+| HS1, HS2 | HUB-2, HUB-6 to HUB-8, HUB-13, HUB-14 |
+
+Reconciliation of existing plans (annotated in place in `docs/MISSION.md`, nothing deleted): INT-5 dropped (replaced by the hub header and an "open hub" entry in the mail view); INT-12 superseded by the timeline API (HUB-6) and the hub UI; INT-3 and INT-6 keep their parcels and consume the shared feed (INT-3, not yet started, ships a temporary own trigger that HUB-11 removes; INT-6 is in progress, its detector stays and only its trigger moves, HUB-12); INT-4 stays done and HUB-9 adapts it to `contact_addresses`; INT-13 no longer edits the contact page (its contact appointments block moves into the hub timeline); UI-29 merged into the hub; UI-44 rescoped to conversation per contact and moved behind HUB-7; UI-19 folded into unknown senders; the deferred pool of 17.5; UI-55 moved behind the pool.
