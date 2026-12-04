@@ -305,6 +305,21 @@ export async function startFakeMailServer(
         const since = Date.parse(filter.after);
         found = found.filter((e) => Date.parse(String(e.receivedAt)) >= since);
       }
+      // RFC 8621 from/to/cc: substring of the header's addresses, OR-combined.
+      if (filter.operator === "OR" && Array.isArray(filter.conditions)) {
+        const conds = filter.conditions as Json[];
+        const has = (e: Email, p: string, needle: string) =>
+          ((e[p] as Json[] | undefined) ?? []).some((a) =>
+            String(a.email).toLowerCase().includes(needle.toLowerCase()),
+          );
+        found = found.filter((e) =>
+          conds.some((c) =>
+            (["from", "to", "cc"] as const).some(
+              (p) => typeof c[p] === "string" && has(e, p, c[p]),
+            ),
+          ),
+        );
+      }
       if (typeof filter.text === "string") {
         const needle = filter.text.toLowerCase();
         found = found.filter((e) =>

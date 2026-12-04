@@ -45,6 +45,7 @@ import { messageRoutes } from "./mail/routes/messages.ts";
 import { submitRoutes, uploadRoutes } from "./mail/submit/routes.ts";
 import { readerRoutes } from "./mail/render/routes.ts";
 import { invitationRoutes } from "./mail/render/invitationRoute.ts";
+import { peopleRoutes } from "./mail/people/peopleRoute.ts";
 import { appPasswordRoutes } from "./phones/appPasswords.ts";
 import { pushRoutes } from "./push/routes.ts";
 import { createPushSender, type Transport } from "./push/sender.ts";
@@ -263,6 +264,7 @@ export async function buildApp({
   await app.register(invitationRoutes, {
     authservId: new URL(config.stalwartUrl).hostname,
   });
+  await app.register(peopleRoutes, { db });
   await app.register(appPasswordRoutes, { db });
   await app.register(adminRoutes, {
     db,
