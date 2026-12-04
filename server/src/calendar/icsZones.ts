@@ -6,66 +6,71 @@
 export type OffsetFn = (utcMs: number) => number | null;
 
 /** Windows zone names Exchange and Outlook send, mapped to IANA. */
-const WINDOWS_ZONES: Record<string, string> = {
-  UTC: "UTC",
-  "Romance Standard Time": "Europe/Paris",
-  "W. Europe Standard Time": "Europe/Berlin",
-  "Central Europe Standard Time": "Europe/Budapest",
-  "Central European Standard Time": "Europe/Warsaw",
-  "GMT Standard Time": "Europe/London",
-  "Greenwich Standard Time": "Atlantic/Reykjavik",
-  "E. Europe Standard Time": "Europe/Chisinau",
-  "FLE Standard Time": "Europe/Kiev",
-  "GTB Standard Time": "Europe/Bucharest",
-  "Russian Standard Time": "Europe/Moscow",
-  "Turkey Standard Time": "Europe/Istanbul",
-  "Eastern Standard Time": "America/New_York",
-  "Central Standard Time": "America/Chicago",
-  "Mountain Standard Time": "America/Denver",
-  "Pacific Standard Time": "America/Los_Angeles",
-  "US Mountain Standard Time": "America/Phoenix",
-  "Alaskan Standard Time": "America/Anchorage",
-  "Atlantic Standard Time": "America/Halifax",
-  "SA Pacific Standard Time": "America/Bogota",
-  "E. South America Standard Time": "America/Sao_Paulo",
-  "Argentina Standard Time": "America/Argentina/Buenos_Aires",
-  "India Standard Time": "Asia/Kolkata",
-  "China Standard Time": "Asia/Shanghai",
-  "Tokyo Standard Time": "Asia/Tokyo",
-  "Korea Standard Time": "Asia/Seoul",
-  "Singapore Standard Time": "Asia/Singapore",
-  "Arabian Standard Time": "Asia/Dubai",
-  "Israel Standard Time": "Asia/Jerusalem",
-  "South Africa Standard Time": "Africa/Johannesburg",
-  "Egypt Standard Time": "Africa/Cairo",
-  "W. Central Africa Standard Time": "Africa/Lagos",
-  "AUS Eastern Standard Time": "Australia/Sydney",
-  "New Zealand Standard Time": "Pacific/Auckland",
-};
+const WINDOWS_ZONES = new Map<string, string>(
+  Object.entries({
+    UTC: "UTC",
+    "Romance Standard Time": "Europe/Paris",
+    "W. Europe Standard Time": "Europe/Berlin",
+    "Central Europe Standard Time": "Europe/Budapest",
+    "Central European Standard Time": "Europe/Warsaw",
+    "GMT Standard Time": "Europe/London",
+    "Greenwich Standard Time": "Atlantic/Reykjavik",
+    "E. Europe Standard Time": "Europe/Chisinau",
+    "FLE Standard Time": "Europe/Kiev",
+    "GTB Standard Time": "Europe/Bucharest",
+    "Russian Standard Time": "Europe/Moscow",
+    "Turkey Standard Time": "Europe/Istanbul",
+    "Eastern Standard Time": "America/New_York",
+    "Central Standard Time": "America/Chicago",
+    "Mountain Standard Time": "America/Denver",
+    "Pacific Standard Time": "America/Los_Angeles",
+    "US Mountain Standard Time": "America/Phoenix",
+    "Alaskan Standard Time": "America/Anchorage",
+    "Atlantic Standard Time": "America/Halifax",
+    "SA Pacific Standard Time": "America/Bogota",
+    "E. South America Standard Time": "America/Sao_Paulo",
+    "Argentina Standard Time": "America/Argentina/Buenos_Aires",
+    "India Standard Time": "Asia/Kolkata",
+    "China Standard Time": "Asia/Shanghai",
+    "Tokyo Standard Time": "Asia/Tokyo",
+    "Korea Standard Time": "Asia/Seoul",
+    "Singapore Standard Time": "Asia/Singapore",
+    "Arabian Standard Time": "Asia/Dubai",
+    "Israel Standard Time": "Asia/Jerusalem",
+    "South Africa Standard Time": "Africa/Johannesburg",
+    "Egypt Standard Time": "Africa/Cairo",
+    "W. Central Africa Standard Time": "Africa/Lagos",
+    "AUS Eastern Standard Time": "Australia/Sydney",
+    "New Zealand Standard Time": "Pacific/Auckland",
+  }),
+);
 
-const formatters = new Map<string, Intl.DateTimeFormat | null>();
+const MAX_FORMATTERS = 256;
+const MAX_ZONE_NAME = 64;
+const formatters = new Map<string, Intl.DateTimeFormat>();
 
+/** A cached formatter for a valid zone name; null for an invalid or overlong one (never cached). */
 function formatterFor(zone: string): Intl.DateTimeFormat | null {
-  if (!formatters.has(zone)) {
-    try {
-      formatters.set(
-        zone,
-        new Intl.DateTimeFormat("en-US", {
-          timeZone: zone,
-          hourCycle: "h23",
-          year: "numeric",
-          month: "numeric",
-          day: "numeric",
-          hour: "numeric",
-          minute: "numeric",
-          second: "numeric",
-        }),
-      );
-    } catch {
-      formatters.set(zone, null);
-    }
+  if (zone.length > MAX_ZONE_NAME) return null;
+  const cached = formatters.get(zone);
+  if (cached) return cached;
+  try {
+    const made = new Intl.DateTimeFormat("en-US", {
+      timeZone: zone,
+      hourCycle: "h23",
+      year: "numeric",
+      month: "numeric",
+      day: "numeric",
+      hour: "numeric",
+      minute: "numeric",
+      second: "numeric",
+    });
+    if (formatters.size >= MAX_FORMATTERS) formatters.clear();
+    formatters.set(zone, made);
+    return made;
+  } catch {
+    return null;
   }
-  return formatters.get(zone) ?? null;
 }
 
 function ianaOffset(zone: string): OffsetFn | null {
@@ -182,15 +187,16 @@ export function resolveZone(
   locationHint?: string,
 ): { name: string; offset: OffsetFn } | null {
   const tail = tzid.split("/").slice(-2).join("/");
-  const candidates = [tzid, WINDOWS_ZONES[tzid], tail, locationHint].filter(
+  const windows = WINDOWS_ZONES.get(tzid);
+  const candidates = [tzid, windows, tail, locationHint].filter(
     (c): c is string => typeof c === "string" && c !== "",
   );
   for (const name of candidates) {
     const offset = ianaOffset(name);
-    if (offset) return { name: WINDOWS_ZONES[tzid] ?? name, offset };
+    if (offset) return { name: windows ?? name, offset };
   }
   const offset = fromVtimezone();
-  return offset ? { name: tzid, offset } : null;
+  return offset ? { name: tzid.slice(0, MAX_ZONE_NAME), offset } : null;
 }
 
 /** Wall time (ms as if UTC) to the UTC instant, given the zone offset. */

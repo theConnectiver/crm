@@ -28,6 +28,8 @@ export type MailAccountSeed = {
   identities?: Json[];
   /** The address that delivers into this account's Inbox when a message is submitted. */
   address?: string;
+  /** Calendar events (`CalendarEvent/query|get`, `filter.uid` only); absent means no calendar. */
+  calendarEvents?: { id: string; uid: string; sequence?: number }[];
   /** The VacationResponse singleton (SV-Settings); absent means an empty, disabled one. */
   vacation?: Json;
   /** Sieve scripts (`SieveScript/*`, RFC 9661); one at most is active. */
@@ -251,6 +253,24 @@ export async function startFakeMailServer(
     }
     const account = accounts[args.accountId as string];
     if (!account) return ["error", { type: "accountNotFound" }];
+    if (method === "CalendarEvent/query" && account.calendarEvents) {
+      const uid = (args.filter as Json | undefined)?.uid;
+      const ids = account.calendarEvents
+        .filter((e) => uid === undefined || e.uid === uid)
+        .map((e) => e.id);
+      return [
+        method,
+        { accountId: args.accountId, ids, total: ids.length, position: 0 },
+      ];
+    }
+    if (method === "CalendarEvent/get" && account.calendarEvents) {
+      const wanted = new Set(args.ids as string[]);
+      const list = account.calendarEvents.filter((e) => wanted.has(e.id));
+      return [
+        method,
+        { accountId: args.accountId, state: "c1", list, notFound: [] },
+      ];
+    }
     if (method === "Mailbox/get") {
       const props = args.properties as string[] | undefined;
       const counted = account.mailboxes.map((m) => {

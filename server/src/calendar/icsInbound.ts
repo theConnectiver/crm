@@ -21,6 +21,7 @@ const MAX_DEPTH = 6;
 export const MAX_ATTENDEES = 100;
 const MAX_TEXT = 500;
 const MAX_ADDRESS = 254;
+const MAX_YEAR = 9999;
 
 export type InvitationError =
   | "too_large"
@@ -204,6 +205,9 @@ function parseTree(lines: string[]): Comp | null {
   return root.children.find((c) => c.name === "VCALENDAR") ?? null;
 }
 
+/** Zero-width and bidirectional control characters, which can disguise text. */
+const INVISIBLE = /[\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/;
+
 /** Plain text: unescaped, control characters dropped, capped. No markup is kept as markup. */
 function plain(value: string | undefined, max = MAX_TEXT): string {
   if (!value) return "";
@@ -213,7 +217,7 @@ function plain(value: string | undefined, max = MAX_TEXT): string {
   let out = "";
   for (const ch of unescaped) {
     const n = ch.codePointAt(0)!;
-    if (n < 32 || (n >= 127 && n <= 159)) continue;
+    if (n < 32 || (n >= 127 && n <= 159) || INVISIBLE.test(ch)) continue;
     out += ch;
     if (out.length >= max) break;
   }
@@ -246,6 +250,7 @@ function timeOf(
   const [y, mo, d, h, mi, s] = [m[1], m[2], m[3], m[4], m[5], m[6]].map((x) =>
     Number(x ?? 0),
   ) as [number, number, number, number, number, number];
+  if (y > MAX_YEAR) throw new Reject("malformed");
   const localMs = Date.UTC(y, mo - 1, d, h, mi, s);
   const back = new Date(localMs);
   if (
@@ -445,7 +450,13 @@ export function parseInvitation(text: string): ParsedInvitation {
         ms,
       };
     }
-    if (end.ms < start.ms) throw new Reject("malformed");
+    if (
+      end.ms < start.ms ||
+      new Date(end.ms).getUTCFullYear() > MAX_YEAR ||
+      Number.isNaN(end.ms)
+    ) {
+      throw new Reject("malformed");
+    }
 
     const sequence = Number.parseInt(
       first(event, "SEQUENCE")?.value ?? "0",

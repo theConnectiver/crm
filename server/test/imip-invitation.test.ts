@@ -325,6 +325,78 @@ describe("inbound iMIP: hostile input", () => {
     expect(parsed.invitation.location!.length).toBeLessThanOrEqual(500);
   });
 
+  it.each(PROTO_TZIDS)(
+    "never resolves the TZID %s to an inherited property",
+    (tzid) => {
+      const tz = `BEGIN:VTIMEZONE\r\nTZID:${tzid}\r\nX-LIC-LOCATION:Europe/Paris\r\nEND:VTIMEZONE\r\n`;
+      const bare = event("").replace(
+        "DTSTART:20261210T100000Z",
+        `DTSTART;TZID=${tzid}:20261210T100000`,
+      );
+      for (const text of [wrap(tz + bare), wrap(bare)]) {
+        const parsed = parseInvitation(text);
+        if (parsed.ok) {
+          const zone = parsed.invitation.start.zone;
+          expect(zone === null || typeof zone === "string").toBe(true);
+          expect(zone).not.toBe("function");
+        } else {
+          expect(parsed.error).toBe("unsupported_timezone");
+        }
+      }
+    },
+  );
+
+  it("rejects an end beyond year 9999", () => {
+    const far = event("").replace(
+      "DTSTART:20261210T100000Z\r\nDTEND:20261210T110000Z",
+      "DTSTART:99991231T235959Z\r\nDURATION:P9999W",
+    );
+    expect(parseInvitation(wrap(far))).toEqual({
+      ok: false,
+      error: "malformed",
+    });
+  });
+
+  it("strips bidi and zero-width characters from text and names", () => {
+    const parsed = parseInvitation(
+      wrap(
+        event(
+          "SUMMARY:pay\u202Egnp.exe\u200B\uFEFF\u2066x\r\nLOCATION:Ro\u200Fom\r\nORGANIZER;CN=Al\u202Eice:mailto:a@example.test\r\n",
+        ),
+      ),
+    );
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) return;
+    expect(parsed.invitation.summary).toBe("paygnp.exex");
+    expect(parsed.invitation.location).toBe("Room");
+    expect(parsed.invitation.organizer?.name).toBe("Alice");
+  });
+
+  it("keeps zone names short and survives many distinct invalid zones", () => {
+    const long = "A".repeat(300);
+    const text = wrap(
+      `BEGIN:VTIMEZONE\r\nTZID:${long}\r\nBEGIN:STANDARD\r\nDTSTART:19700101T000000\r\nTZOFFSETFROM:+0100\r\nTZOFFSETTO:+0100\r\nEND:STANDARD\r\nEND:VTIMEZONE\r\n` +
+        event("").replace(
+          "DTSTART:20261210T100000Z",
+          `DTSTART;TZID=${long}:20261210T100000`,
+        ),
+    );
+    const parsed = parseInvitation(text);
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) return;
+    expect(parsed.invitation.start.zone!.length).toBeLessThanOrEqual(64);
+    for (let n = 0; n < 600; n++) {
+      parseInvitation(
+        wrap(
+          event("").replace(
+            "DTSTART:20261210T100000Z",
+            `DTSTART;TZID=Bad/Zone${n}:20261210T100000`,
+          ),
+        ),
+      );
+    }
+  });
+
   it("survives pathological quoting and nesting quickly", () => {
     const started = performance.now();
     const quotes = `ATTENDEE;CN=${'"a;'.repeat(1300)}:mailto:a@example.test\r\n`;
@@ -464,6 +536,21 @@ afterEach(async () => {
   current = undefined;
 });
 
+const PROTO_TZIDS = ["constructor", "toString", "__proto__", "hasOwnProperty"];
+const SEQ_STATES = ["none", "same", "older", "newer"];
+const customIcs = (uid: string, sequence: number, tzid?: string) => ({
+  type: "text/calendar",
+  body:
+    "BEGIN:VCALENDAR\r\nMETHOD:REQUEST\r\nVERSION:2.0\r\n" +
+    (tzid
+      ? `BEGIN:VTIMEZONE\r\nTZID:${tzid}\r\nX-LIC-LOCATION:Europe/Paris\r\nEND:VTIMEZONE\r\n`
+      : "") +
+    `BEGIN:VEVENT\r\nUID:${uid}\r\nSEQUENCE:${sequence}\r\n` +
+    (tzid
+      ? `DTSTART;TZID=${tzid}:20261210T100000\r\n`
+      : "DTSTART:20261210T100000Z\r\n") +
+    "DTEND:20261210T110000Z\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n",
+});
 const ics = (name: string) => ({ type: "text/calendar", body: fixture(name) });
 
 function accounts() {
@@ -548,8 +635,39 @@ function accounts() {
       `${SERVER_ID}; dmarc=pass header.from=example.test`,
     ]),
   );
+  for (const tzid of PROTO_TZIDS) {
+    a.emails.push(
+      mail(
+        `a-tz-${tzid}`,
+        "alice@example.com",
+        { type: "text/calendar" },
+        good,
+      ),
+    );
+  }
+  for (const state of SEQ_STATES) {
+    a.emails.push(
+      mail(
+        `a-seq-${state}`,
+        "alice@example.com",
+        { type: "text/calendar" },
+        good,
+      ),
+    );
+  }
+  a.calendarEvents = [
+    { id: "ev-same", uid: "seq-same", sequence: 2 },
+    { id: "ev-older", uid: "seq-older", sequence: 1 },
+    { id: "ev-newer", uid: "seq-newer", sequence: 3 },
+  ];
   a.blobs = {
     ...a.blobs,
+    ...Object.fromEntries(
+      PROTO_TZIDS.map((t) => [`a-tz-${t}-blob`, customIcs("tz-uid", 0, t)]),
+    ),
+    ...Object.fromEntries(
+      SEQ_STATES.map((st) => [`a-seq-${st}-blob`, customIcs(`seq-${st}`, 2)]),
+    ),
     "a-inline-blob": ics("gmail-request"),
     "a-attached-blob": ics("outlook-windows-tz"),
     "a-spoof-blob": ics("gmail-request"),
@@ -609,7 +727,7 @@ async function setup() {
 }
 
 describe("invitation route", () => {
-  it("returns the typed invitation of an inline part, verified, with no local copy known", async () => {
+  it("returns the typed invitation of an inline part, verified, with no local copy", async () => {
     const { a, get } = await setup();
     const res = await get(a, "a-inline");
     expect(res.statusCode).toBe(200);
@@ -626,8 +744,7 @@ describe("invitation route", () => {
       verification: { senderMatches: true, authenticated: true },
     });
     expect(invitation.attendees).toHaveLength(3);
-    // The calendar endpoint is not part of this fake: the copy state is honest about it.
-    expect(invitation.localCopy).toEqual({ state: "unknown", eventId: null });
+    expect(invitation.localCopy).toEqual({ state: "none", eventId: null });
   });
 
   it("reads an .ics attachment with a Windows zone", async () => {
@@ -717,10 +834,47 @@ describe("invitation route", () => {
     const { b, get, server } = await setup();
     const before = server.requests.length;
     const res = await get(b, "a-inline", "acc-a");
-    expect([403, 404]).toContain(res.statusCode);
+    expect(res.statusCode).toBe(403);
     expect(res.body).not.toContain("gmail-1111");
     expect(server.requests.length).toBe(before);
   });
+
+  it.each(PROTO_TZIDS)(
+    "answers 200, never a 500, for the TZID %s",
+    async (tzid) => {
+      const { a, get } = await setup();
+      const res = await get(a, `a-tz-${tzid}`);
+      expect(res.statusCode).toBe(200);
+      const { invitation, error } = res.json();
+      if (invitation) expect(typeof invitation.start.zone).toBe("string");
+      else expect(error).toBe("unsupported_timezone");
+    },
+  );
+
+  it.each([
+    ["none", null],
+    ["same", "ev-same"],
+    ["older", "ev-older"],
+    ["newer", "ev-newer"],
+  ])(
+    "reports the local copy as %s by comparing sequences of the event found by uid",
+    async (state, eventId) => {
+      const { a, get, server } = await setup();
+      const res = await get(a, `a-seq-${state}`);
+      expect(res.statusCode).toBe(200);
+      expect(res.json().invitation.localCopy).toEqual({ state, eventId });
+      const queries = server.requests
+        .map(
+          (r) =>
+            (r.body as { methodCalls?: unknown[][] } | null)?.methodCalls?.[0],
+        )
+        .filter((c) => c?.[0] === "CalendarEvent/query");
+      expect(queries).toHaveLength(1);
+      expect((queries[0]![1] as { filter: { uid: string } }).filter.uid).toBe(
+        `seq-${state}`,
+      );
+    },
+  );
 
   it("is listed in the OpenAPI document", async () => {
     const { a } = await setup();
