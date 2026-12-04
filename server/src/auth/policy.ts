@@ -59,6 +59,13 @@ export const POLICIES = {
     role: "user",
     noRoute: true,
   },
+  /** The invitation scanner (intake/): reads mail and writes the calendar as the user it scans; no request, no HTTP route. */
+  "intake-scanner": {
+    session: false,
+    token: false,
+    role: "user",
+    noRoute: true,
+  },
 } as const satisfies Record<string, Policy>;
 
 export type PolicyName = keyof typeof POLICIES;

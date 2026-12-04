@@ -194,6 +194,9 @@ export async function startFakeCalendarServer(
             inCalendars.some((c) => (e.calendarIds as object)[c as never]),
           );
         }
+        if (typeof filter.uid === "string") {
+          found = found.filter((e) => e.uid === filter.uid);
+        }
         if (typeof filter.after === "string") {
           const after = Date.parse(filter.after);
           found = found.filter(
@@ -243,7 +246,11 @@ export async function startFakeCalendarServer(
             continue;
           }
           const id = `ev${nextId++}`;
-          const event = { ...value, id, uid: `uid-${id}@fake` } as Obj;
+          const event = {
+            ...value,
+            id,
+            uid: typeof value.uid === "string" ? value.uid : `uid-${id}@fake`,
+          } as Obj;
           account.events.set(id, event);
           created[cid] = { id, uid: event.uid };
         }
