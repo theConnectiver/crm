@@ -127,10 +127,7 @@ export async function pushRoutes(
     if (!row) throw new HttpError(403, "This route needs a session.");
     return row.id;
   };
-  const requirePush = () => {
-    if (!config.push) throw new HttpError(404, "Push is not enabled.");
-    return config.push;
-  };
+  const requirePush = () => config.push;
 
   r.get(
     "/api/push/public-key",

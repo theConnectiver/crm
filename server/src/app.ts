@@ -275,17 +275,15 @@ export async function buildApp({
     transport: pushTransport,
   });
   await app.register(pushRoutes, { db, config, now, sender: pushSender });
-  // Built whenever push is configured; the server entry starts it (tests drive it by hand).
-  const pushScheduler = config.push
-    ? buildPushScheduler({
-        db,
-        sender: pushSender,
-        now,
-        log: { warn: (m) => app.log.warn(m) },
-      })
-    : null;
+  // The server entry starts it (tests drive it by hand).
+  const pushScheduler = buildPushScheduler({
+    db,
+    sender: pushSender,
+    now,
+    log: { warn: (m) => app.log.warn(m) },
+  });
   app.decorate("pushScheduler", pushScheduler);
-  app.addHook("onClose", async () => pushScheduler?.stop());
+  app.addHook("onClose", async () => pushScheduler.stop());
   await app.register(systemAdminRoutes, { db, actorOf });
   await app.register(calendarRoutes, { db });
   await app.register(icsFeedRoutes, { db });
@@ -303,7 +301,7 @@ declare module "fastify" {
     /** The contact mirror; null when STALWART_SERVICE_TOKEN is not set. */
     mirror: Mirror | null;
     /** The Web Push scheduler; null when push is not configured. */
-    pushScheduler: PushScheduler | null;
+    pushScheduler: PushScheduler;
     /** Every registered route, for the OpenAPI contract test. */
     routeTable: RouteRecord[];
     /** Present only when STATIC_DIR is set: sends the front's index.html. */

@@ -24,7 +24,7 @@ async function main(): Promise<void> {
     app.log.info({ path: config.pushKeysPath }, "Web Push keys read from file");
   }
 
-  app.pushScheduler?.start();
+  app.pushScheduler.start();
 
   const backups = startBackupScheduler(db, config.backup, {
     info: (msg) => app.log.info(msg),
@@ -33,7 +33,7 @@ async function main(): Promise<void> {
 
   const stop = async () => {
     await backups.stop();
-    await app.pushScheduler?.stop();
+    await app.pushScheduler.stop();
     await app.close();
     db.close();
   };
