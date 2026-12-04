@@ -56,6 +56,12 @@ export function authorizePushPoller(): Actor {
   return issueActor({ subject: "push-poller", role: "user" });
 }
 
+/** The Actor of the invitation scanner (INT-3): a background job with no request. */
+export function authorizeIntakeScanner(): Actor {
+  void POLICIES["intake-scanner"];
+  return issueActor({ subject: "intake-scanner", role: "user" });
+}
+
 /** The Actor of the mail feed worker (mail/index/): writes the private index; no request, no HTTP route. */
 export function authorizeMailIndexer(): Actor {
   void POLICIES["mail-indexer"];

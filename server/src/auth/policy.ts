@@ -59,6 +59,13 @@ export const POLICIES = {
     role: "user",
     noRoute: true,
   },
+  /** The invitation scanner (intake/): reads mail and writes the calendar as the user it scans; no request, no HTTP route. */
+  "intake-scanner": {
+    session: false,
+    token: false,
+    role: "user",
+    noRoute: true,
+  },
   /** The mail feed worker (mail/index/): writes the private mail index; no request, no HTTP route. */
   "mail-indexer": {
     session: false,

@@ -149,6 +149,7 @@ describe("route registry (deny by default)", () => {
   it("names the policies: session, Sluice token, own account, super-admin and operator", () => {
     expect(Object.keys(POLICIES).sort()).toEqual([
       "ics-feed-token",
+      "intake-scanner",
       "mail-indexer",
       "operator",
       "own-account",

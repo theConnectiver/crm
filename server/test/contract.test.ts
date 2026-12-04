@@ -94,6 +94,7 @@ describe("OpenAPI document", () => {
       "/api/calendar/accounts/{accountId}/ics-feed",
       "/api/contacts/merge",
       "/api/feeds/ics/{token}/calendar.ics",
+      "/api/intake/prefs",
       "/api/mail/accounts",
       "/api/mail/accounts/{accountId}/blobs",
       "/api/mail/accounts/{accountId}/blobs/{blobId}",

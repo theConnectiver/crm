@@ -245,6 +245,14 @@ describe("no export gives access to the administration key (import test)", () =>
     ).toEqual([]);
   });
 
+  it("only files under intake/ use authorizeIntakeScanner", () => {
+    expect(
+      filesMatching(/\bauthorizeIntakeScanner\b/).filter(
+        (f) => f !== "auth/guard.ts" && !f.startsWith("intake/"),
+      ),
+    ).toEqual([]);
+  });
+
   it("only files under push/ use pushPollerAdmin or import push/poller", () => {
     expect(
       filesMatching(/\bpushPollerAdmin\b|\bpush\/poller\b/).filter(

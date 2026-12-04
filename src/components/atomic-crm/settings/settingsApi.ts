@@ -32,6 +32,7 @@ export type PushPrefs = {
   reminder: boolean;
   overdue: boolean;
 };
+export type IntakePrefs = { autoInvitations: boolean };
 /** What the browser hands back for a push subscription (the fields the server stores). */
 export type PushSubscriptionInput = {
   endpoint: string;
@@ -133,6 +134,10 @@ export const createSettingsApi = (client: HttpClient = createHttpClient()) => {
         method: "POST",
         json: {},
       }),
+
+    intakePrefs: () => call<IntakePrefs>("/api/intake/prefs"),
+    saveIntakePrefs: (prefs: IntakePrefs) =>
+      call<IntakePrefs>("/api/intake/prefs", { method: "PUT", json: prefs }),
 
     sessions: async () =>
       (await call<{ sessions: CrmSession[] }>("/api/settings/sessions"))
