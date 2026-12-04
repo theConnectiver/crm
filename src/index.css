@@ -48,6 +48,11 @@
   --color-ok: var(--ok);
   --color-warning: var(--wn);
   --color-error: var(--er);
+  --color-brand: var(--brand);
+  --color-elevated: var(--elevated);
+  --color-elevated-border: var(--elevated-border);
+  --radius-pop: var(--radius-popover);
+  --ease-out: var(--ease-out-token);
   --color-toast: var(--toast-bg);
   --color-toast-foreground: var(--toast-fg);
   --color-pastel-1: var(--c1b);
@@ -60,7 +65,52 @@
   --color-pastel-4-foreground: var(--c4f);
 }
 
+/* Type scale (docs/PRD.md 16.3): size / line height. */
+@theme {
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1rem;
+  --text-sm: 0.8125rem;
+  --text-sm--line-height: 1.25rem;
+  --text-base: 0.875rem;
+  --text-base--line-height: 1.375rem;
+  --text-lg: 1rem;
+  --text-lg--line-height: 1.5rem;
+  --text-lg--font-weight: 600;
+  --text-xl: 1.25rem;
+  --text-xl--line-height: 1.75rem;
+  --text-xl--font-weight: 600;
+  --text-2xl: 1.75rem;
+  --text-2xl--line-height: 2.125rem;
+}
+
 :root {
+  /* Brand accent: the only accent of the app, shared with the login page. */
+  --brand: #5d55d6;
+  --elevated: #ffffff;
+  --elevated-border: #e4e4e7;
+  --shadow-pop: 0 8px 30px oklch(0 0 0 / 0.18);
+  --shadow-menu: 0 4px 16px oklch(0 0 0 / 0.12);
+  /* Spacing (4 px base), rows, gutters, content widths */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --row-h: 48px;
+  --gutter: 24px;
+  --content-max: 1120px;
+  --form-max: 720px;
+  /* Control heights: 36 px (32 dense) on a computer, 44 px under 768 px */
+  --control-h: 36px;
+  --control-h-dense: 32px;
+  --radius-popover: 12px;
+  --radius-pill: 999px;
+  /* Motion */
+  --ease-out-token: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --dur-fast: 120ms;
+  --dur-base: 200ms;
+  --dur-slow: 320ms;
   /* Atomail tokens (docs/design/ui-spec.md). The shadcn names below are
      derived from them, so a screen can use either family. */
   --bg: #ffffff;
@@ -76,7 +126,7 @@
   --ok: #166534;
   --wn: #92400e;
   --er: #991b1b;
-  --ring: #2563eb;
+  --ring: var(--brand);
   /* Four pastel pairs (background, text) for calendars and labels */
   --c1b: #dbeafe;
   --c1f: #1e3a8a;
@@ -96,7 +146,7 @@
   --foreground: var(--fg);
   --card: var(--bg);
   --card-foreground: var(--fg);
-  --popover: var(--bg);
+  --popover: var(--elevated);
   --popover-foreground: var(--fg);
   --primary: var(--pr);
   --primary-foreground: var(--prf);
@@ -140,7 +190,6 @@
   --mu: #a1a1aa;
   --bd: #27272a;
   --sub: #18181b;
-  --sb: #0c0c0e;
   --act: #27272a;
   --pr: #fafafa;
   --prf: #09090b;
@@ -148,7 +197,13 @@
   --ok: #4ade80;
   --wn: #fbbf24;
   --er: #f87171;
-  --ring: #60a5fa;
+  --brand: #9e99f1;
+  --elevated: #121216;
+  --elevated-border: #2a2a31;
+  --sb: #0d0d10;
+  --ring: var(--brand);
+  --popover: var(--elevated);
+  --sidebar-ring: var(--brand);
   --c1b: #1e3a8a;
   --c1f: #dbeafe;
   --c2b: #7c2d12;
@@ -172,6 +227,15 @@
   --avatar-7: oklch(0.38 0.14 10);
   --avatar-8: oklch(0.4 0.11 80);
   --avatar-9: oklch(0.36 0.13 270);
+}
+
+@media (max-width: 767px) {
+  :root {
+    --control-h: 44px;
+    --control-h-dense: 44px;
+    --row-h: 56px;
+    --gutter: 16px;
+  }
 }
 
 a,

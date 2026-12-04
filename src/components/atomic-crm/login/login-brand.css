@@ -5,18 +5,18 @@
 
 .login-page {
   /* White on #5d55d6: 5.6:1. Focus colour on the page background: above 3:1. */
-  --login-accent: #5d55d6;
+  --login-accent: var(--brand);
   --login-accent-hover: #4b44c4;
   --login-on-accent: #ffffff;
-  --login-focus: #5d55d6;
+  --login-focus: var(--brand);
 }
 
 .dark .login-page {
   /* #05050b on #9e99f1: 7:1. */
-  --login-accent: #9e99f1;
+  --login-accent: var(--brand);
   --login-accent-hover: #b5b1ff;
   --login-on-accent: #05050b;
-  --login-focus: #b5b1ff;
+  --login-focus: var(--brand);
 }
 
 /* The brand zone is dark in both themes: a night sky with a nebula glow
