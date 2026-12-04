@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { randomBytes } from "node:crypto";
 import { afterEach, describe, expect, it } from "vitest";
 import type { FastifyInstance } from "fastify";
@@ -74,8 +75,10 @@ describe("push subscriptions", () => {
       expect.objectContaining({
         label: "My phone",
         host: "web.push.apple.com",
+        endpointHash: createHash("sha256").update(body.endpoint).digest("hex"),
       }),
     ]);
+    expect(list.body).not.toContain(body.endpoint);
     for (const text of [created.body, list.body]) {
       expect(text).not.toContain(body.keys.p256dh);
       expect(text).not.toContain(body.keys.auth);

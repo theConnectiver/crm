@@ -118,6 +118,13 @@ export const createSettingsApi = (client: HttpClient = createHttpClient()) => {
         json: { endpoint },
       });
     },
+    /** SHA-256 hex of each registered device endpoint (the server never lists endpoints). */
+    pushDeviceHashes: async () =>
+      (
+        await call<{ subscriptions: { endpointHash: string }[] }>(
+          "/api/push/subscriptions",
+        )
+      ).subscriptions.map((device) => device.endpointHash),
     pushPrefs: () => call<PushPrefs>("/api/push/prefs"),
     savePushPrefs: (prefs: PushPrefs) =>
       call<PushPrefs>("/api/push/prefs", { method: "PUT", json: prefs }),
