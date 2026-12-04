@@ -44,6 +44,15 @@ export type MessageQuery = {
   limit?: number;
   sort?: "receivedAt" | "from" | "subject" | "size";
   order?: "asc" | "desc";
+  /** Server-side filters; `true` turns one on. */
+  hasAttachment?: boolean;
+  unread?: boolean;
+  starred?: boolean;
+  /** UTC instants (`2026-01-31T00:00:00Z`): received at or after / before. */
+  after?: string;
+  before?: string;
+  from?: string;
+  subject?: string;
 };
 
 export type MessageAction =

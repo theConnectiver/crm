@@ -18,7 +18,11 @@ import { ComposeHost } from "./compose/ComposeHost";
 import type { ComposeApi } from "./compose/composeApi";
 import { composeParam, parseComposeParam } from "./compose/composeParam";
 import { ComposeWindow } from "./compose/ComposeWindow";
-import { NO_FILTERS, type ListFilters } from "./list/filterMessages";
+import {
+  filtersToQuery,
+  NO_FILTERS,
+  type ListFilters,
+} from "./list/filterMessages";
 import { ListPane, type SortKey } from "./list/ListPane";
 import {
   createMailApi,
@@ -179,7 +183,7 @@ export const MailModule = ({
       "mail",
       accountId,
       "messages",
-      { folderId, q, sortKey, position },
+      { folderId, q, sortKey, position, filters },
     ],
     queryFn: () =>
       api.listMessages(accountId!, {
@@ -189,6 +193,7 @@ export const MailModule = ({
         position,
         limit: PAGE_SIZE,
         ...SORTS[sortKey],
+        ...filtersToQuery(filters),
       }),
     enabled: accountId !== null && (q !== "" || folderId !== undefined),
     placeholderData: keepPreviousData,
@@ -405,6 +410,7 @@ export const MailModule = ({
               }}
               onFilters={(next) => {
                 setFilters(next);
+                setPosition(0);
                 setSelected(new Set());
               }}
               onSort={(key) => {
