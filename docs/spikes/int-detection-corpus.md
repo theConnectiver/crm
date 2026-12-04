@@ -2,13 +2,13 @@
 
 Test data for parcel INT-6 (`server/src/intake/frenchAppointments.ts`). The sentences are French runtime data on purpose; headings and notes are English.
 
-Reference clock: Friday 2026-12-04 10:00, Europe/Paris. Expected is the local timestamp; `∅` means no suggestion card. Rows 1 to 30 are positive, rows 31 to 45 are negative.
+Reference clock: Friday 2026-12-04 10:00, Europe/Paris. Expected is the local timestamp; `∅` means no suggestion card. Rows 1 to 30 are nominally positive, rows 31 to 45 are negative; rows 23, 24 and 26 are special (see notes).
 
 Notes:
 
-- Rows 23, 24 and 26 are owner-validation items (all-day span, date only, past day). Row 26 (past day) is treated as negative after the guard layer. The count of 28 timed positives excludes rows 23 and 24.
-- Expected values are the framing author's own and not independent of the development set: precision figures from this set are orders of magnitude, not the real precision. INT-6 gates on a distinct held-out set (100 sentences, 40 negatives) plus 200 hand-labelled real mails processed locally.
-- Gates: card precision at least 95 %, recall at least 85 % on explicit date-and-time sentences, exact time at least 95 % of correct cards, 0 cards on the 15 negatives, each parse under 20 ms, 100 KB input cap.
+- Rows 23, 24 and 26 are owner-validation items (all-day span, date only, past day). Rows 24 (no intent word) and 26 (past day) are negatives, so the effective negatives are 17 (rows 24, 26, 31 to 45). Row 23 (all-day span) is excluded from the recall denominator. The timed positives are therefore 27 (rows 1 to 30 without 23, 24, 26): this is the recall denominator.
+- Expected values are the framing author's own and not independent of the development set: precision figures from this set are orders of magnitude, not the real precision. INT-6 gates on a distinct held-out set (100 sentences, 40 negatives) (the 200 hand-labelled real mails need owner data and are a measured gate of INT-16, processed locally).
+- Gates: card precision at least 95 %, recall at least 85 % on explicit date-and-time sentences, exact time at least 95 % of correct cards, 0 cards on the 17 negatives, each parse under 20 ms, 100 KB input cap.
 
 | # | Sentence | Expected |
 |---|---|---|

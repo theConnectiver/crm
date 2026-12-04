@@ -449,10 +449,10 @@ Definition of done: each parcel merged on `dev` after independent review and a f
 
 **Objectives (measurable).**
 
-- I1: An iMIP `REQUEST` received from a verified sender shows an invitation card in the mail view within 1 s of opening, with Accepter, Peut-être, Refuser icons; one tap adds the event to the user's calendar and sends the `REPLY` to the organizer (tested on 20 real-world `.ics` fixtures from Gmail, Outlook, Apple, Zoom, Teams, Calendly, OVH).
+- I1: An iMIP `REQUEST` received from a verified sender shows an invitation card in the mail view within 1 s of opening, with Accepter, Peut-être, Refuser icons; one tap adds the event to the user's calendar and sends the `REPLY` to the organizer (INT-1 and INT-2; tested on 20 real-world `.ics` fixtures from Gmail, Outlook, Apple, Zoom, Teams, Calendly, OVH).
 - I2: With the setting on (default on, decision D-I2), a verified `REQUEST` is inserted as tentative within 90 s without notifying the organizer; a higher `SEQUENCE` updates it; `CANCEL` cancels it; an unverified sender is never added automatically.
 - I3: The mail view shows a correspondent panel (contact, company, open deals, open tasks, 5 last exchanges, next appointment) for each sender and recipient; a missing contact is created with one icon.
-- I4: Free-text French appointments produce a suggestion card: precision of displayed cards at least 95 %, recall at least 85 % on explicit date-and-time sentences, exact time at least 95 % of correct cards, 0 cards on the 15 negative sentences of the corpus (`docs/spikes/int-detection-corpus.md`; held-out set of 100 sentences and 200 labelled real mails).
+- I4: Free-text French appointments produce a suggestion card: precision of displayed cards at least 95 %, recall at least 85 % on explicit date-and-time sentences, exact time at least 95 % of correct cards, 0 cards on the 17 negatives of the corpus (`docs/spikes/int-detection-corpus.md`: rows 24, 26 and 31 to 45; recall denominator: 27 timed positives); held-out set of 100 sentences (INT-6) and 200 hand-labelled real mails, a measured gate of INT-16 because it needs owner data (D-I6).
 - I5: One icon creates a task, a note or a deal from a mail (undo toast); dragging a mail onto an agenda day creates an event, onto a deal card links the mail.
 - I6: The contact and company records show a timeline of mails, events, notes and tasks; the event editor links participants to contacts and an event to a deal; global search finds mails and events; push notifications open the exact message, event or task.
 - I7: Zero new outbound connection from the server; every route is `own-account`; a user receives 404 for another user's message (test); audit rows exist for every CRM write and every automatic insertion.
@@ -462,7 +462,7 @@ Definition of done: each parcel merged on `dev` after independent review and a f
 
 **Scope out.** LLM detection (D-I1); automatic reply or any reply without a user gesture; recurrence editing of foreign events beyond display and update by `SEQUENCE`; free-busy lookup and scheduling assistant; conferencing-link creation; copy of mail bodies into CRM notes; shared mailboxes; sending iMIP to external guests from CRM-created appointments (stays with ADR-013 and recipe OP8); keyboard shortcuts; read tracking; automatic contact capture from all mail.
 
-**Constraints.** Stack unchanged (Fastify and SQLite, React, ra-core, Tailwind); server only (mail content never leaves the server except to the user's browser); no new outbound host (egress guard unchanged); one dependency at most (`chrono-node`, exact pin, at least 1 day old per `.npmrc`, ADR, `[SEC]` review); inbound `.ics` capped at 256 KB and 100 attendees; text analysis capped at 100 KB; every action is one registry icon with tooltip (E21), no new confirmation dialog (undo toast); mobile 360, 390 and 430 px with 44 px targets (O21, O24); French UI, English in committed files; the guard `own-account` on every route; new migration `0024_mail_links.sql` only.
+**Constraints.** Stack unchanged (Fastify and SQLite, React, ra-core, Tailwind); server only (mail content never leaves the server except to the user's browser); no new outbound host (egress guard unchanged); one dependency at most (`chrono-node`, exact pin, at least 1 day old per `.npmrc`, ADR, `[SEC]` review); inbound `.ics` capped at 256 KB and 100 attendees; text analysis capped at 100 KB; every action is one registry icon with tooltip (E21), no new confirmation dialog (undo toast); mobile 360, 390 and 430 px with 44 px targets (O21, O24); French UI, English in committed files; the guard `own-account` on every route; new migrations `0024_mail_links.sql` and `0025_intake.sql` only.
 
 **Dependencies.** Stalwart 1.2.1 behaviours to verify in INT-0 (inbound iMIP processing with a real external sender, attendee reply propagation by CalDAV `PUT`, `Authentication-Results` readable through JMAP, `uid` filter on `CalendarEvent/query`); `chrono-node` (ADR); existing: `appointments` table and routes, `AppointmentEditor`, `PendingInvitations`, mail poll cursor pattern of `push/triggers/mail.ts`, `@hello-pangea/dnd`, `IconAction` and `actionIcons`; an external test mailbox (D-I6, pending owner; also settles OP8).
 
@@ -474,10 +474,23 @@ Definition of done: each parcel merged on `dev` after independent review and a f
 - R-I4 Background scan of every mailbox loads Stalwart (the push poll only covers users with a subscription, `push/triggers/shared.ts:17-35`). Medium, Medium. Action: cursor per user, 1 request per minute per account, backoff, measure on the real server before enabling by default.
 - R-I5 Recurring or time-zoned foreign events mis-rendered. Medium, Medium. Action: reader maps `TZID` to IANA; recurrence shown as text and kept as received; no editing of foreign series.
 - R-I6 Shared notes leak mail content. Low, High. Action: default note holds subject, date, sender and link only (D-I3).
-- R-I7 File collisions between UI parcels on `MessageReader.tsx`, `ReaderActions.tsx`, `MailModule.tsx`. Medium, Low. Action: INT-2 creates the `ReaderCards` host; later parcels add one file and one registry line; the batch plan separates parcels that edit the same file.
+- R-I7 File collisions between UI parcels on `MessageReader.tsx`, `ReaderActions.tsx`, `MailModule.tsx`. Medium, Low. Action: INT-2 creates the `ReaderCards` host; later parcels add one file and one registry line; the batch plan separates parcels that edit the same file, and shared registries take one appended line each (Domain 27 shared-file rule).
 - R-I8 `chrono-node` maintenance stops or a release is compromised. Low, Medium. Action: exact pin, lockfile, `ignore-scripts` check, in-house fallback for the six main patterns.
 
-**Definition of done.** Objectives I1 to I8 verified on the deployed instance with an external mailbox (or, until D-I6 is settled, with the fixtures and the documented gap); every parcel merged on `dev` after independent review and a fresh Haiku test (VERT); `[SEC]` reviews signed on INT-1, INT-2, INT-3, INT-6, INT-9; ADR for `chrono-node` merged; held-out corpus results attached to INT-6; screenshots at 360, 390 and 430 px attached to every UI parcel; `docs/OPERATIONS.md` updated (new setting, new poll, `mail_links`); decisions D-I1 to D-I6 recorded below.
+**Definition of done.** Objectives I1 to I8 verified on the deployed instance with an external mailbox (or, until D-I6 is settled, with the fixtures and the documented gap); every parcel merged on `dev` after independent review and a fresh Haiku test (VERT); `[SEC]` reviews signed on INT-1, INT-2, INT-3, INT-4, INT-6, INT-9, INT-12, INT-14 (cross-user mail isolation included); ADR-018 for `chrono-node` merged; held-out corpus results attached to INT-6 and the 200-real-mail result to INT-16; screenshots at 360, 390 and 430 px attached to every UI parcel; `docs/OPERATIONS.md` updated (new setting, new poll, `mail_links`); decisions D-I1 to D-I6 recorded below.
+
+**Objective to parcel mapping.**
+
+| Objective | Parcels |
+|---|---|
+| I1 | INT-1, INT-2, INT-16 |
+| I2 | INT-3 |
+| I3 | INT-4, INT-5 |
+| I4 | INT-6, INT-7, INT-16 |
+| I5 | INT-8, INT-9, INT-10, INT-11 |
+| I6 | INT-12, INT-13, INT-14, INT-15 |
+| I7 | INT-1, INT-3, INT-4, INT-9, INT-12, INT-14 (own-account and isolation tests), INT-3 (egress and audit) |
+| I8 | INT-2, INT-3, INT-5, INT-7 to INT-17 (every UI parcel), INT-17 (shortcut), INT-16 (three widths) |
 
 ### 15.1 Decisions (ORCHA, under the owner's standing autonomy order)
 
@@ -486,7 +499,7 @@ Definition of done: each parcel merged on `dev` after independent review and a f
 | D-I1 | LLM detection through an external service | No external LLM: mail content never leaves our server. Detection is local (`chrono-node` plus guard layer) |
 | D-I2 | Automatic insertion of verified invitations | Verified invitations are auto-inserted as tentative by default; per-user switch in Réglages |
 | D-I3 | Note created from a mail | The note holds subject, date, sender and link only; the body is not copied |
-| D-I4 | `chrono-node` dependency | Accepted behind an ADR, exact pin, `[SEC]` review (INT-6) |
+| D-I4 | `chrono-node` dependency | Accepted behind `adr/ADR-018-chrono-node.md`, exact pin, `[SEC]` review (INT-6) |
 | D-I5 | iMIP `REPLY` | Sent to the organizer when the user answers an invitation |
 | D-I6 | External test mailbox | Pending owner. INT-0 runs with what is available and documents the gap |
 
