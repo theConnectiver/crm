@@ -5,6 +5,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 import { AppearancePanel } from "./AppearancePanel";
 import { AutoReplyPanel } from "./AutoReplyPanel";
+import { IntakeSwitches } from "./IntakeSwitches";
 import { NotificationsPanel } from "./NotificationsPanel";
 import { useT } from "./text";
 import { ProfilePanel } from "./ProfilePanel";
@@ -105,6 +106,7 @@ const Screen = ({ api = defaultApi, tab, onTab }: Props) => {
         </TabsContent>
         <TabsContent value="rules" className="pt-5">
           {withMailbox(<RulesPanel {...mailbox} />)}
+          <IntakeSwitches api={api} />
         </TabsContent>
         <TabsContent value="appearance" className="pt-5">
           <AppearancePanel />

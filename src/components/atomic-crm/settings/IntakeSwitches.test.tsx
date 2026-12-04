@@ -1,0 +1,76 @@
+import { CoreAdminContext, memoryStore } from "ra-core";
+import { beforeEach, vi } from "vitest";
+import { render } from "vitest-browser-react";
+import { page } from "vitest/browser";
+
+import { i18nProvider } from "../providers/commons/i18nProvider";
+import { IntakeSwitches } from "./IntakeSwitches";
+import type { IntakePrefs } from "./settingsApi";
+
+const memoryApi = (
+  over: Partial<Parameters<typeof IntakeSwitches>[0]["api"]> = {},
+) => {
+  let prefs: IntakePrefs = { autoInvitations: true };
+  return {
+    intakePrefs: vi.fn(async () => prefs),
+    saveIntakePrefs: vi.fn(async (next: IntakePrefs) => (prefs = next)),
+    ...over,
+  };
+};
+
+const renderSwitches = (api: ReturnType<typeof memoryApi>) =>
+  render(
+    <CoreAdminContext i18nProvider={i18nProvider} store={memoryStore()}>
+      <IntakeSwitches api={api} />
+    </CoreAdminContext>,
+  );
+
+const SWITCH = /invitations vérifiées/;
+
+describe("intake switches", () => {
+  beforeEach(() => {
+    window.matchMedia = ((query: string) => ({
+      matches: false,
+      media: query,
+    })) as never;
+  });
+
+  it("shows the invitation switch on by default, in French, with a target of at least 44 px", async () => {
+    await renderSwitches(memoryApi());
+
+    const toggle = page.getByRole("switch", { name: SWITCH });
+    await expect.element(toggle).toBeChecked();
+    const row = toggle.element().closest("label")!;
+    expect(row.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+  });
+
+  it("saves the switch when the person turns it off", async () => {
+    const api = memoryApi();
+    await renderSwitches(api);
+
+    await page.getByRole("switch", { name: SWITCH }).click();
+
+    await expect
+      .element(page.getByRole("switch", { name: SWITCH }))
+      .not.toBeChecked();
+    expect(api.saveIntakePrefs).toHaveBeenCalledWith({
+      autoInvitations: false,
+    });
+  });
+
+  it("puts the switch back and says so when the save fails", async () => {
+    const api = memoryApi({
+      saveIntakePrefs: vi.fn(async () => {
+        throw new Error("down");
+      }),
+    });
+    await renderSwitches(api);
+
+    await page.getByRole("switch", { name: SWITCH }).click();
+
+    await expect
+      .element(page.getByRole("switch", { name: SWITCH }))
+      .toBeChecked();
+    await expect.element(page.getByText(/Réessayez/)).toBeVisible();
+  });
+});

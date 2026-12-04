@@ -125,6 +125,10 @@ export default {
           "Notifications are blocked for COSMO CRM. Allow them in the browser or site settings, then come back here.",
         disabled: "Notifications are not set up on this server.",
       },
+      intake: {
+        auto_invitations:
+          "Automatically add verified invitations to the calendar as tentative",
+      },
       sessions: {
         none: "No session.",
         opened: "Session opened on %{date}",
