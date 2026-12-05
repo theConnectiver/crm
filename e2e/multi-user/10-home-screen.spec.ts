@@ -84,7 +84,7 @@ test("every summary card opens a screen that is not the not-found page", async (
   );
   expect(hrefs).toHaveLength(4);
   for (const href of hrefs) {
-    await page.goto(`/#${href}`);
+    await page.goto(`/${href}`);
     await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
     await expect(page.locator("body")).not.toContainText("Page introuvable");
   }
