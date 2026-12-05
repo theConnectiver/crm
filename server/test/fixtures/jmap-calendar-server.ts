@@ -112,6 +112,42 @@ export async function startFakeCalendarServer(
   }[] = [];
   let authFailures = 0;
   let nextId = 1;
+  // Change log for `CalendarEvent/changes`: one sequence per account.
+  const logs = new Map<
+    string,
+    {
+      seq: number;
+      floor: number;
+      born: Map<string, number>;
+      mod: Map<string, number>;
+      gone: Map<string, number>;
+    }
+  >();
+  const logOf = (accountId: string) => {
+    let l = logs.get(accountId);
+    if (!l) {
+      l = {
+        seq: 0,
+        floor: 0,
+        born: new Map(),
+        mod: new Map(),
+        gone: new Map(),
+      };
+      logs.set(accountId, l);
+    }
+    return l;
+  };
+  const touch = (
+    accountId: string,
+    id: string,
+    kind: "new" | "mod" | "gone",
+  ) => {
+    const l = logOf(accountId);
+    l.seq += 1;
+    if (kind === "new") l.born.set(id, l.seq);
+    if (kind === "gone") l.gone.set(id, l.seq);
+    else l.mod.set(id, l.seq);
+  };
   const faults: number[] = [];
 
   function patch(event: Obj, changes: Record<string, unknown>): Obj {
@@ -263,9 +299,42 @@ export async function startFakeCalendarServer(
           method,
           {
             accountId,
-            state,
+            state: `v${logOf(String(accountId)).seq}`,
             list: ids.flatMap((id) => account.events.get(id) ?? []),
             notFound: ids.filter((id) => !account.events.has(id)),
+          },
+        ];
+      }
+      case "CalendarEvent/changes": {
+        const l = logOf(String(accountId));
+        const since = /^v(\d+)$/.exec(String(args.sinceState))?.[1];
+        // Like Stalwart 1.2.1 (spike HUB-0): an unknown state is invalidArguments.
+        if (since === undefined) return ["error", { type: "invalidArguments" }];
+        if (Number(since) < l.floor) {
+          return ["error", { type: "cannotCalculateChanges" }];
+        }
+        const n = Number(since);
+        const createdIds = [...l.born]
+          .filter(([id, q]) => q > n && !l.gone.has(id))
+          .map(([id]) => id);
+        const updated = [...l.mod]
+          .filter(
+            ([id, q]) => q > n && (l.born.get(id) ?? 0) <= n && !l.gone.has(id),
+          )
+          .map(([id]) => id);
+        const destroyed = [...l.gone]
+          .filter(([, q]) => q > n)
+          .map(([id]) => id);
+        return [
+          method,
+          {
+            accountId,
+            oldState: String(args.sinceState),
+            newState: `v${l.seq}`,
+            hasMoreChanges: false,
+            created: createdIds,
+            updated,
+            destroyed,
           },
         ];
       }
@@ -287,6 +356,7 @@ export async function startFakeCalendarServer(
             uid: typeof value.uid === "string" ? value.uid : `uid-${id}@fake`,
           } as Obj;
           account.events.set(id, event);
+          touch(String(accountId), id, "new");
           created[cid] = { id, uid: event.uid };
         }
         const updated: Record<string, unknown> = {};
@@ -307,14 +377,17 @@ export async function startFakeCalendarServer(
             continue;
           }
           account.events.set(id, next);
+          touch(String(accountId), id, "mod");
           updated[id] = null;
           if (sending) recordReplies(accountId as string, current, next);
         }
         const destroyed: string[] = [];
         const notDestroyed: Record<string, unknown> = {};
         for (const id of (args.destroy ?? []) as string[]) {
-          if (account.events.delete(id)) destroyed.push(id);
-          else notDestroyed[id] = { type: "notFound" };
+          if (account.events.delete(id)) {
+            touch(String(accountId), id, "gone");
+            destroyed.push(id);
+          } else notDestroyed[id] = { type: "notFound" };
         }
         return [
           method,
@@ -518,6 +591,21 @@ export async function startFakeCalendarServer(
     /** Attendees at no fixture account: the fixture sends them nothing. */
     externalAttendees,
     emailOf,
+    /** Change an event straight in the store (seeded or not), logged for `/changes`. */
+    reseed(accountId: string, id: string, event: Record<string, unknown>) {
+      accounts.get(accountId)!.events.set(id, { ...event, id } as Obj);
+      touch(accountId, id, "mod");
+    },
+    /** Remove an event straight from the store, logged for `/changes`. */
+    unseed(accountId: string, id: string) {
+      accounts.get(accountId)!.events.delete(id);
+      touch(accountId, id, "gone");
+    },
+    /** Forget the change log up to now: older states answer cannotCalculateChanges. */
+    truncateChanges(accountId: string) {
+      const l = logOf(accountId);
+      l.floor = l.seq;
+    },
     /** Answer the next CalDAV request of this method with this status. */
     refuse(method: string, status: number) {
       refusals.push({ method, status });
@@ -554,6 +642,7 @@ export async function startFakeCalendarServer(
     seed(accountId: string, event: Record<string, unknown>): string {
       const id = `ev${nextId++}`;
       accounts.get(accountId)!.events.set(id, { ...event, id } as Obj);
+      touch(accountId, id, "new");
       return id;
     },
     events: (accountId: string) => [

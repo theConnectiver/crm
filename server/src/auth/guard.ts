@@ -73,6 +73,17 @@ export function isMailIndexerActor(value: unknown): boolean {
   return isMintedActor(value) && value.subject === "mail-indexer";
 }
 
+/** The Actor of the calendar feed worker (calendar/): writes the private event index; no request, no HTTP route. */
+export function authorizeCalendarIndexer(): Actor {
+  void POLICIES["calendar-indexer"];
+  return issueActor({ subject: "calendar-indexer", role: "user" });
+}
+
+/** True for an Actor minted by `authorizeCalendarIndexer`. */
+export function isCalendarIndexerActor(value: unknown): boolean {
+  return isMintedActor(value) && value.subject === "calendar-indexer";
+}
+
 /**
  * Allowlisted by name (auth/allowlist.ts) or by being the front's own
  * fallback: with the front served, an unknown path outside /api and /auth gets

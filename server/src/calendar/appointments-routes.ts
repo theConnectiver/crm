@@ -5,6 +5,7 @@ import { applyPolicy } from "../auth/policy.ts";
 import type { Db } from "../db/open.ts";
 import { errorBodySchema } from "../errors.ts";
 import { stalwartAs } from "../stalwart/admin/index.ts";
+import { buildAppointmentSink } from "./eventIndexWiring.ts";
 import { createAppointments } from "./appointments.ts";
 import { fail } from "./routes.ts";
 
@@ -123,8 +124,9 @@ export async function appointmentRoutes(
   const r = app.withTypeProvider<ZodTypeProvider>();
   const tags = ["calendar"];
   // The guard set `request.actor` before any handler runs.
+  const sink = buildAppointmentSink(db);
   const appointments = (request: FastifyRequest) =>
-    createAppointments(db, stalwartAs(request.actor!));
+    createAppointments(db, stalwartAs(request.actor!), sink);
 
   r.post(
     "/api/calendar/accounts/:accountId/appointments",

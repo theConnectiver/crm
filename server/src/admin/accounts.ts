@@ -17,6 +17,7 @@ import {
   type AccountView,
 } from "./accountsCore.ts";
 import { adminErrors, stalwartId } from "./domains.ts";
+import { purgeEventIndexOf } from "../calendar/eventIndexPurge.ts";
 import { purgeMailIndexOf } from "../mail/index/purge.ts";
 import { adminClient, notFound, viaStalwart } from "./shared.ts";
 
@@ -351,6 +352,7 @@ export async function accountRoutes(
           if (disabled) {
             db.prepare("delete from sessions where subject = ?").run(id);
             purgeMailIndexOf(db, id);
+            purgeEventIndexOf(db, id);
           }
         })();
       }
