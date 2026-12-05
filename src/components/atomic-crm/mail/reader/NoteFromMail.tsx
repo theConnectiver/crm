@@ -11,6 +11,7 @@ import { IconAction } from "../../misc/IconAction";
 import { findContactIdByEmail } from "../../contactsModule/contactLookup";
 import { splitSenderName } from "../../contactsModule/contactName";
 import { createMailLinksApi, type MailLinksApi } from "../links/mailLinksApi";
+import { deleteContactIfUnused } from "./deleteContactIfUnused";
 import { paneControlFocus } from "../paneFocus";
 import { createReaderApi, type ReaderApi } from "./readerApi";
 
@@ -73,7 +74,7 @@ export const NoteFromMail = ({
         if (made.note !== undefined)
           await dataProvider.delete("contact_notes", { id: made.note });
         if (made.contact !== undefined)
-          await dataProvider.delete("contacts", { id: made.contact });
+          await deleteContactIfUnused(dataProvider, made.contact);
       } catch {
         if (!silent) notify("crm.mail_reader.note_error", { type: "error" });
       }

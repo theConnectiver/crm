@@ -11,6 +11,7 @@ import { IconAction } from "../../misc/IconAction";
 import { findContactIdByEmail } from "../../contactsModule/contactLookup";
 import { splitSenderName } from "../../contactsModule/contactName";
 import { createMailLinksApi, type MailLinksApi } from "../links/mailLinksApi";
+import { deleteContactIfUnused } from "./deleteContactIfUnused";
 import { paneControlFocus } from "../paneFocus";
 import { createReaderApi, type ReaderApi } from "./readerApi";
 
@@ -67,7 +68,7 @@ export const TaskFromMail = ({
         if (made.task !== undefined)
           await dataProvider.delete("tasks", { id: made.task });
         if (made.contact !== undefined)
-          await dataProvider.delete("contacts", { id: made.contact });
+          await deleteContactIfUnused(dataProvider, made.contact);
       } catch {
         notify("crm.mail_reader.task_error", { type: "error" });
       }

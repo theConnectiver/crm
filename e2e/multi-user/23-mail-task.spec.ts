@@ -56,7 +56,11 @@ async function sessionContext(
 }
 
 /** The fixture message has no sender: give it one, keep everything else real. */
-async function withSender(page: Page, subject: string, email: string) {
+async function withSender(
+  page: Page,
+  subject: string | (() => string),
+  email: string,
+) {
   await page.route("**/messages/*/render*", (route) =>
     route.fulfill({
       contentType: "text/html; charset=utf-8",
@@ -69,7 +73,11 @@ async function withSender(page: Page, subject: string, email: string) {
     const body = (await real.json()) as Record<string, unknown>;
     await route.fulfill({
       response: real,
-      json: { ...body, subject, from: [{ name: "Zoé Martin", email }] },
+      json: {
+        ...body,
+        subject: typeof subject === "function" ? subject() : subject,
+        from: [{ name: "Zoé Martin", email }],
+      },
     });
   });
 }
@@ -157,4 +165,58 @@ for (const viewport of viewports) {
 
     await ctx.close();
   });
+}
+
+// Two tasks from the same sender share the contact the first one made: undoing
+// either toast removes only its own task, its own link, and never the contact
+// (and so never the other task, which cascades from it).
+for (const viewport of viewports) {
+  for (const undone of ["older", "newer"] as const) {
+    test(`undoing the ${undone} task keeps the other one and its link, at ${viewport.width} px`, async ({
+      browser,
+    }) => {
+      const older = unique("Devis ancien");
+      const newer = unique("Devis recent");
+      made.push(older, newer);
+      let subject = older;
+      const email =
+        `${unique("zoe").replace(/\s+/g, "-")}@example.test`.toLowerCase();
+      const ctx = await sessionContext(browser, viewport);
+      const page = await ctx.newPage();
+      await withSender(page, () => subject, email);
+      await page.goto("/#/mail");
+      await page.getByRole("button", { name: "Private to root" }).click();
+      const before = (await links()).length;
+
+      await page.getByRole("button", { name: ICON }).click();
+      await expect.poll(async () => (await links()).length).toBe(before + 1);
+      subject = newer;
+      // Open the mail again so the reader fetches the second subject.
+      await page.goto("/#/mail");
+      await page.getByRole("button", { name: "Private to root" }).click();
+      await page.getByRole("button", { name: ICON }).click();
+      await expect.poll(async () => (await links()).length).toBe(before + 2);
+      const olderTask = (await tasksNamed(older))[0]!;
+      const newerTask = (await tasksNamed(newer))[0]!;
+      expect(olderTask.id).not.toBe(newerTask.id);
+
+      // Sonner lists the newest toast first.
+      const undo = page.getByRole("button", { name: "Annuler", exact: true });
+      await (undone === "older" ? undo.last() : undo.first()).click();
+
+      const [gone, kept] =
+        undone === "older" ? [olderTask, newerTask] : [newerTask, olderTask];
+      const [goneText, keptText] =
+        undone === "older" ? [older, newer] : [newer, older];
+      await expect
+        .poll(async () => (await tasksNamed(goneText)).length)
+        .toBe(0);
+      expect((await tasksNamed(keptText)).map((t) => t.id)).toEqual([kept.id]);
+      const entityIds = (await links()).map((l) => l.entity_id);
+      expect(entityIds).toContain(kept.id);
+      expect(entityIds).not.toContain(gone.id);
+
+      await ctx.close();
+    });
+  }
 }
