@@ -192,10 +192,18 @@ test("M18: the service worker precaches only files the server answers and has no
   const worker = await page.request.get(new URL("/sw.js", baseUrl).toString());
   expect(worker.status()).toBe(200);
   const source = await worker.text();
-  expect(source).not.toContain("index.html");
+  // Workbox itself carries the string "index.html" (its directoryIndex
+  // default), so assert on the precache manifest, not on the source text.
   expect(source).not.toContain("NavigationRoute");
-  const urls = [...source.matchAll(/url:\s*"([^"]+)"/g)].map((m) => m[1]);
+  const urls = [...source.matchAll(/"?\burl"?\s*:\s*"([^"]+)"/g)].map(
+    (m) => m[1],
+  );
   expect(urls.length).toBeGreaterThan(0);
+  for (const url of urls) {
+    expect(url, "no page in the precache manifest").not.toMatch(
+      /(^|\/)index\.html$|\.html?$/,
+    );
+  }
   for (const url of urls) {
     const answer = await page.request.get(new URL(url, baseUrl).toString());
     expect(answer.status(), url).toBe(200);
