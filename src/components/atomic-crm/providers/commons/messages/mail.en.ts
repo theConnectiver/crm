@@ -61,6 +61,7 @@ export default {
         junk: "Junk",
       },
       undo: {
+        failed: "Cannot undo: the message could not be put back in its folder",
         archived:
           "%{smart_count} message archived |||| %{smart_count} messages archived",
         trashed:
