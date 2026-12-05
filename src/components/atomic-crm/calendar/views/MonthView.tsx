@@ -99,8 +99,11 @@ export const MonthView = ({
                   </span>
                 ) : null}
                 {segments.length > 0 ? (
-                  // Phone: the grid shows dots; the titles stay for screen readers.
-                  <ul aria-label={label} className="max-md:sr-only">
+                  // Phone: the grid shows dots; the titles stay for screen readers, wrapped inside the cell (sr-only would not wrap and overflow).
+                  <ul
+                    aria-label={label}
+                    className="max-md:pointer-events-none max-md:absolute max-md:inset-0 max-md:overflow-hidden max-md:opacity-0"
+                  >
                     {segments.map((segment) => (
                       <li
                         key={segment.occ.key}
