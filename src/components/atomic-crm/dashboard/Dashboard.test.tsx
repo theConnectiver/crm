@@ -7,7 +7,7 @@ import fakeDataProvider from "ra-data-fakerest";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
-import { page } from "vitest/browser";
+import { page, userEvent } from "vitest/browser";
 
 import {
   CalendarApiContext,
@@ -454,7 +454,8 @@ describe("Home page: empty cards and links (A3, A5)", () => {
     const card = document.querySelector<HTMLElement>(
       '[data-testid="home-card-mail"]',
     )!;
-    card.focus();
+    await userEvent.tab();
+    expect(document.activeElement).toBe(card);
 
     const grid = document.querySelector('[data-testid="home-summary"]')!;
     expect(getComputedStyle(grid).outlineStyle).toBe("none");
