@@ -41,6 +41,7 @@ import { appointmentRoutes } from "./calendar/appointments-routes.ts";
 import { intakeDetectRoutes } from "./intake/detectRoute.ts";
 import { intakePrefsRoutes } from "./intake/prefsRoute.ts";
 import { buildIntakeScheduler } from "./intake/wiring.ts";
+import { buildEventIndexScheduler } from "./calendar/eventIndexWiring.ts";
 import { metaRoutes } from "./meta/routes.ts";
 import { folderRoutes } from "./mail/routes/folders.ts";
 import { mailboxRoutes } from "./mail/routes/mailboxes.ts";
@@ -309,6 +310,13 @@ export async function buildApp({
   });
   app.decorate("intakeScheduler", intakeScheduler);
   app.addHook("onClose", async () => intakeScheduler.stop());
+  const eventIndexScheduler = buildEventIndexScheduler({
+    db,
+    now,
+    log: { warn: (m) => app.log.warn(m) },
+  });
+  app.decorate("eventIndexScheduler", eventIndexScheduler);
+  app.addHook("onClose", async () => eventIndexScheduler.stop());
   await app.register(systemAdminRoutes, { db, actorOf });
   await app.register(calendarRoutes, { db });
   await app.register(icsFeedRoutes, { db });
@@ -333,6 +341,7 @@ declare module "fastify" {
     pushScheduler: PushScheduler;
     /** The intake scheduler (INT-3); started by the server entry. */
     intakeScheduler: PushScheduler;
+    eventIndexScheduler: PushScheduler;
     /** Every registered route, for the OpenAPI contract test. */
     routeTable: RouteRecord[];
     /** Present only when STATIC_DIR is set: sends the front's index.html. */

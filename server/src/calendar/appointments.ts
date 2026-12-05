@@ -116,7 +116,16 @@ async function findCollection(
 const unavailable = (what: string, status: number) =>
   new HttpError(502, `The calendar refused the ${what} (HTTP ${status}).`);
 
-export function createAppointments(db: Db, admin: StalwartAdminClient) {
+/** Told after each saved change, so the event index follows at once (HUB-5). */
+export type AppointmentSink = {
+  record(accountId: string, view: AppointmentView): void;
+};
+
+export function createAppointments(
+  db: Db,
+  admin: StalwartAdminClient,
+  sink?: AppointmentSink,
+) {
   const userEmails = () =>
     new Set(
       (db.prepare("select email from users").all() as { email: string }[]).map(
@@ -268,7 +277,9 @@ export function createAppointments(db: Db, admin: StalwartAdminClient) {
         }
         throw error;
       }
-      return view(link, event, userEmails());
+      const created = view(link, event, userEmails());
+      sink?.record(accountId, created);
+      return created;
     },
 
     async get(accountId: string, uid: string): Promise<AppointmentView> {
@@ -354,7 +365,9 @@ export function createAppointments(db: Db, admin: StalwartAdminClient) {
         throw new HttpError(422, "The end must be after the start.");
       }
       await write(link, next, etag ? { "if-match": etag } : {}, "update");
-      return view(link, next, userEmails());
+      const updated = view(link, next, userEmails());
+      sink?.record(accountId, updated);
+      return updated;
     },
 
     /** Mark the event cancelled: Stalwart tells the participants. Idempotent. */
@@ -373,7 +386,9 @@ export function createAppointments(db: Db, admin: StalwartAdminClient) {
         sequence: current.sequence + 1,
       };
       await write(link, next, etag ? { "if-match": etag } : {}, "cancellation");
-      return view(link, next, userEmails());
+      const cancelled = view(link, next, userEmails());
+      sink?.record(accountId, cancelled);
+      return cancelled;
     },
   };
 }

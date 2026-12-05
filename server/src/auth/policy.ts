@@ -73,6 +73,13 @@ export const POLICIES = {
     role: "user",
     noRoute: true,
   },
+  /** The calendar feed worker (calendar/): writes the private event index; no request, no HTTP route. */
+  "calendar-indexer": {
+    session: false,
+    token: false,
+    role: "user",
+    noRoute: true,
+  },
 } as const satisfies Record<string, Policy>;
 
 export type PolicyName = keyof typeof POLICIES;
