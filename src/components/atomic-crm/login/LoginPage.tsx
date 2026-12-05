@@ -5,6 +5,7 @@ import { InputControl } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Notification } from "@/components/admin/notification";
 import { CosmoMark } from "../layout/CosmoMark";
+import { ActionGlyph, IconAction } from "../misc/IconAction";
 import "./login-brand.css";
 
 /** Code the server answers (401) when the account needs an authenticator code. */
@@ -21,6 +22,8 @@ const MESSAGES = {
     "Saisissez le code à 6 chiffres de votre application d'authentification.",
   totpPattern: "6 à 8 chiffres",
   tagline: "Contacts, messages et agenda, au même endroit.",
+  showInput: "Afficher la saisie",
+  hideInput: "Masquer la saisie",
 };
 
 /** Maps a failed login to what the person should read. */
@@ -50,6 +53,7 @@ export const LoginPage = (props: { redirectTo?: string }) => {
   const [password, setPassword] = useState("");
   const [totp, setTotp] = useState("");
   const [needsTotp, setNeedsTotp] = useState(false);
+  const [revealed, setRevealed] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string>();
   const totpRef = useRef<HTMLInputElement>(null);
@@ -112,7 +116,7 @@ export const LoginPage = (props: { redirectTo?: string }) => {
           aria-hidden="true"
           className="login-rule h-0.5 w-12 rounded-full"
         />
-        <p className="max-w-xs text-sm text-balance text-[#d4d2f5] lg:max-w-sm lg:text-lg">
+        <p className="login-tagline max-w-xs text-sm text-balance text-[#d4d2f5] lg:max-w-sm lg:text-lg">
           {MESSAGES.tagline}
         </p>
       </header>
@@ -154,13 +158,13 @@ export const LoginPage = (props: { redirectTo?: string }) => {
                 className={field}
               />
             </div>
-            <div>
+            <div className="relative">
               <Label htmlFor="login-password" className={labelClass}>
                 Mot de passe
               </Label>
               <InputControl
                 id="login-password"
-                type="password"
+                type={revealed ? "text" : "password"}
                 name="password"
                 autoComplete="current-password"
                 required
@@ -168,7 +172,14 @@ export const LoginPage = (props: { redirectTo?: string }) => {
                 onChange={(e) => setPassword(e.target.value)}
                 aria-invalid={invalid}
                 aria-describedby={error ? "login-error" : undefined}
-                className={field}
+                className={`${field} pr-14`}
+              />
+              {/* The container carries the only focus outline: the button draws none. */}
+              <IconAction
+                action={revealed ? "hide" : "reveal"}
+                label={revealed ? MESSAGES.hideInput : MESSAGES.showInput}
+                onClick={() => setRevealed((current) => !current)}
+                className="absolute right-1 bottom-1 focus-visible:bg-muted focus-visible:outline-none max-md:right-0 max-md:bottom-0"
               />
             </div>
             {needsTotp && (
@@ -208,9 +219,18 @@ export const LoginPage = (props: { redirectTo?: string }) => {
           <p
             id="login-error"
             role="alert"
-            className="mt-3 text-sm text-destructive empty:mt-0"
+            aria-live="assertive"
+            className="mt-3 flex items-start gap-2 text-sm text-destructive empty:mt-0"
           >
-            {error}
+            {error && (
+              <>
+                <ActionGlyph
+                  action="loadError"
+                  className="mt-0.5 size-4 shrink-0"
+                />
+                <span>{error}</span>
+              </>
+            )}
           </p>
           <Button
             type="submit"
@@ -221,7 +241,10 @@ export const LoginPage = (props: { redirectTo?: string }) => {
           </Button>
         </form>
       </div>
-      <Notification />
+      <Notification
+        position="top-center"
+        className="toaster group max-md:!top-[max(1rem,env(safe-area-inset-top))] max-md:[--width:calc(100vw-2rem)]!"
+      />
     </div>
   );
 };

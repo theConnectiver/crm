@@ -4,17 +4,18 @@
    app icon indigo #1e1b4b. */
 
 .login-page {
-  /* White on #5d55d6: 5.6:1. Focus colour on the page background: above 3:1. */
+  /* The accent is the app-wide --brand (src/index.css); only the hover is
+     derived from it. White on #5d55d6: 5.6:1, on the hover: above 7:1. */
   --login-accent: var(--brand);
-  --login-accent-hover: #4b44c4;
+  --login-accent-hover: color-mix(in oklab, var(--brand) 85%, black);
   --login-on-accent: #ffffff;
   --login-focus: var(--brand);
 }
 
 .dark .login-page {
-  /* #05050b on #9e99f1: 7:1. */
+  /* #05050b on #9e99f1: 7:1, and higher on the lighter hover. */
   --login-accent: var(--brand);
-  --login-accent-hover: #b5b1ff;
+  --login-accent-hover: color-mix(in oklab, var(--brand) 80%, white);
   --login-on-accent: #05050b;
   --login-focus: var(--brand);
 }
@@ -71,4 +72,31 @@
 
 .login-rule {
   background: linear-gradient(90deg, #ffcf9e, #e48fd0, #5b55d8);
+}
+
+/* Short stacked screens (a phone at 360x640): the hero shrinks to the mark and
+   the name, at most 30 % of the height, so the form and its button stay in
+   view. The selectors carry two classes so they win over the Tailwind
+   utilities on the same elements. */
+@media (max-width: 1023px) and (max-height: 699px) {
+  .login-page {
+    grid-template-rows: auto 1fr;
+  }
+
+  .login-page .login-sky {
+    gap: 0.5rem;
+    padding-top: max(0.75rem, env(safe-area-inset-top));
+    padding-bottom: 0.75rem;
+    max-height: 30dvh;
+    overflow: hidden;
+  }
+
+  .login-page .login-mascot {
+    width: 3.5rem;
+  }
+
+  .login-page .login-rule,
+  .login-page .login-tagline {
+    display: none;
+  }
 }
