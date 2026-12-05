@@ -9,6 +9,7 @@ import {
   type FakeAdminServer,
 } from "./fixtures/stalwart-admin-server.ts";
 import { roleFor } from "../src/admin/accountsCore.ts";
+import { eventScope } from "../src/calendar/eventIndex.ts";
 import { mailScope } from "../src/mail/index/mailScope.ts";
 import { testConfig } from "./helpers.ts";
 
@@ -485,6 +486,48 @@ describe("administration: accounts", () => {
     expect(scope.getMessage(other, "m1")).not.toBeNull();
   });
 
+  it("disabling an account purges its private event index and leaves the others", async () => {
+    const { app, root, fake, db } = await setup();
+    fake.seed("x:Account", account("p1", "ev") as never);
+    await app.inject({
+      method: "POST",
+      url: "/api/admin/accounts/adopt",
+      headers: root.headers,
+      payload: {},
+    });
+    const ev = crmRow(db, "ev@mail.theconnective.fr")!;
+    const other = (
+      db
+        .prepare("select id from users where email = ?")
+        .get("a@example.test") as { id: number }
+    ).id;
+    const scope = eventScope(db);
+    const event = {
+      uid: "u1",
+      jmapId: "j1",
+      start: 1,
+      end: 2,
+      title: "t",
+      organizer: "",
+      attendees: ["x@example.test"],
+    };
+    scope.upsertEvents(ev.id, [event]);
+    scope.upsertEvents(other, [event]);
+    scope.setState(ev.id, { cursor: "v1", reconciledAt: 1 }, 1);
+
+    await app.inject({
+      method: "PATCH",
+      url: "/api/admin/accounts/p1",
+      headers: root.headers,
+      payload: { disabled: true },
+    });
+
+    expect(scope.getEvent(ev.id, "u1")).toBeNull();
+    expect(scope.listByAddress(ev.id, "x@example.test")).toEqual([]);
+    expect(scope.getState(ev.id).cursor).toBeNull();
+    expect(scope.getEvent(other, "u1")).not.toBeNull();
+  });
+
   const adoptedWithAppPassword = async (
     ctx: Awaited<ReturnType<typeof setup>>,
   ) => {
@@ -695,7 +738,8 @@ describe("administration: accounts", () => {
         r.table !== "appointments" &&
         !r.table.startsWith("push_") &&
         !r.table.startsWith("intake_") &&
-        !r.table.startsWith("mail_"),
+        !r.table.startsWith("mail_") &&
+        !r.table.startsWith("event_"),
     );
     expect(referencing.map((r) => r.table).sort()).toEqual([
       "appointments",
@@ -704,6 +748,8 @@ describe("administration: accounts", () => {
       "contact_refs",
       "deal_notes",
       "deals",
+      "event_index",
+      "event_index_state",
       "intake_cursors",
       "intake_log",
       "intake_prefs",

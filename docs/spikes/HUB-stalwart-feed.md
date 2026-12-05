@@ -102,11 +102,15 @@ Results table for the Operator run:
 
 | Item | Result | Date |
 | --- | --- | --- |
-| Email/changes since current state | not run | |
-| Email/changes old or invalid state (cannotCalculateChanges) | not run | |
-| CalendarEvent/changes | not run | |
-| EventSource, admin key, impersonated accountId | not run | |
-| p95 Email/query from / to, Email/get 200 | not run, mailbox total: | |
+| Email/changes since current state | works, 47 ms, 0 created | 2026-12-05 |
+| Email/changes old or invalid state (cannotCalculateChanges) | error `invalidArguments` (not `cannotCalculateChanges`): treated as `cannotCalculateChanges`, drop the state and rebuild | 2026-12-05 |
+| CalendarEvent/changes | works, 20 ms; with state "0": `invalidArguments`, same handling | 2026-12-05 |
+| EventSource, admin key, impersonated accountId | not measured (not runnable through the operator tools): not relied on | 2026-12-05 |
+| p95 Email/query from / to, Email/get 200 | from 53 ms, to 33 ms, Email/get 41 ms; not representative (mailbox total: 4 mails). Per-contact lookups go through the local index only | 2026-12-05 |
+
+Measured on production Stalwart 1.2.1 with the service account mailbox.
+
+Mode decision (D-H8, HUB-5): polling with `CalendarEvent/changes` every 20 s per user (bounded concurrency of 4, one cursor per user, per-user isolation) plus a reconcile over the last 30 days every 5 min; a full rebuild on `invalidArguments` or `cannotCalculateChanges`.
 
 ## (c) Provisional mode decision (D-H8) and gate
 
