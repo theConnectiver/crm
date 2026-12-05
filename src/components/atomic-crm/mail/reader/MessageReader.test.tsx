@@ -189,6 +189,10 @@ describe("message reader", () => {
     const chip = page.getByRole("link", { name: "Download quote.pdf" });
     await expect.element(chip).toBeVisible();
     expect(chip.element().textContent).toBe("quote.pdf2 Ko");
+    // The glyph comes from the action registry, so it carries the action key.
+    expect(
+      chip.element().querySelector('[data-action="download"]'),
+    ).not.toBeNull();
     await expect
       .element(chip)
       .toHaveAttribute(
