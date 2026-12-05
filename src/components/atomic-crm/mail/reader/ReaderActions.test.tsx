@@ -51,4 +51,118 @@ describe("Reading pane actions on a phone", () => {
     touch(reply.element(), "pointerup");
     expect(onReply).not.toHaveBeenCalled();
   });
+
+  for (const width of [360, 390, 430]) {
+    it(`keeps the whole bar on one line inside the screen at ${width} px`, async () => {
+      await page.viewport(width, 740);
+      try {
+        await render(
+          <StoryWrapper>
+            <ReaderActions
+              openId="m1"
+              junkId="junk"
+              inTrash={false}
+              disabled={false}
+              onBack={() => {}}
+              onReply={() => {}}
+              onAct={() => {}}
+            />
+          </StoryWrapper>,
+        );
+        const bar = page.getByRole("group", { name: "Message actions" });
+        await expect.element(bar).toBeVisible();
+        const buttons = [...bar.element().querySelectorAll("button")];
+        expect(buttons).toHaveLength(8);
+        const tops = new Set(
+          buttons.map((b) => Math.round(b.getBoundingClientRect().top)),
+        );
+        expect(tops.size).toBe(1);
+        for (const button of buttons) {
+          const box = button.getBoundingClientRect();
+          expect(box.width).toBeGreaterThanOrEqual(44);
+          expect(box.left).toBeGreaterThanOrEqual(0);
+          expect(box.right).toBeLessThanOrEqual(width);
+        }
+        expect(
+          [...bar.element().querySelectorAll("[data-separator]")].every(
+            (separator) => getComputedStyle(separator).display === "none",
+          ),
+        ).toBe(true);
+        expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width);
+      } finally {
+        await page.viewport(1280, 800);
+      }
+    });
+  }
+});
+
+describe("Reading pane actions on a computer", () => {
+  it("draws the actions as three groups on one line, back hidden", async () => {
+    await page.viewport(1280, 800);
+    await render(
+      <StoryWrapper>
+        <div className="@container">
+          <ReaderActions
+            openId="m1"
+            junkId="junk"
+            inTrash={false}
+            disabled={false}
+            onBack={() => {}}
+            onReply={() => {}}
+            onAct={() => {}}
+          />
+        </div>
+      </StoryWrapper>,
+    );
+    const bar = page.getByRole("group", { name: "Message actions" });
+    await expect.element(bar).toBeVisible();
+    expect(
+      getComputedStyle(bar.element().querySelector('[data-action="back"]')!)
+        .display,
+    ).toBe("none");
+    const x = (name: string) =>
+      page
+        .getByRole("button", { name, exact: true })
+        .element()
+        .getBoundingClientRect().left;
+    const separators = [...bar.element().querySelectorAll("[data-separator]")];
+    expect(separators).toHaveLength(2);
+    const sx = separators.map((s) => s.getBoundingClientRect().left);
+    expect(x("Reply")).toBeLessThan(x("Reply to all"));
+    expect(x("Forward")).toBeLessThan(sx[0]!);
+    expect(sx[0]!).toBeLessThan(x("Unread"));
+    expect(x("Junk")).toBeLessThan(sx[1]!);
+    expect(sx[1]!).toBeLessThan(x("Delete"));
+    const tops = new Set(
+      [...bar.element().querySelectorAll("button")]
+        .filter((b) => b.getBoundingClientRect().width > 0)
+        .map((b) => Math.round(b.getBoundingClientRect().top)),
+    );
+    expect(tops.size).toBe(1);
+  });
+
+  it("offers the task and note actions in the message header, not in the bar", async () => {
+    await render(
+      <StoryWrapper>
+        <ReaderActions
+          accountId="acc"
+          openId="m1"
+          junkId={null}
+          inTrash={false}
+          disabled={false}
+          onBack={() => {}}
+          onReply={() => {}}
+          onAct={() => {}}
+        />
+      </StoryWrapper>,
+    );
+    const bar = page.getByRole("group", { name: "Message actions" });
+    await expect.element(bar).toBeVisible();
+    expect(
+      bar.element().querySelector('[data-action="taskFromMail"]'),
+    ).toBeNull();
+    expect(
+      bar.element().querySelector('[data-action="noteFromMail"]'),
+    ).toBeNull();
+  });
 });

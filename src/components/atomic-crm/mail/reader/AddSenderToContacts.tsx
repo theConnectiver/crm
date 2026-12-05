@@ -7,12 +7,13 @@ import {
 } from "ra-core";
 import { useRef, useState } from "react";
 import { IconAction } from "../../misc/IconAction";
+import { paneControlFocus } from "../paneFocus";
 import { contactExistsForEmail } from "../../contactsModule/contactLookup";
 import { splitSenderName } from "../../contactsModule/contactName";
 import type { ReaderAddress } from "./readerApi";
 
 /**
- * "Add <name> to contacts" under a message. Drawn only once the server says no
+ * "Add <name> to contacts": one icon in the message header. Drawn only once the server says no
  * card holds this exact address; the lookup runs again right before the card is
  * created, and a second click while the first is running does nothing.
  */
@@ -62,13 +63,12 @@ export const AddSenderToContacts = ({ sender }: { sender: ReaderAddress }) => {
   };
 
   return (
-    <div className="border-t pt-3">
-      <IconAction
-        action="addSenderToContacts"
-        disabled={pending}
-        label={translate("crm.mail_reader.add_contact", { name: label })}
-        onClick={() => void add()}
-      />
-    </div>
+    <IconAction
+      action="addSenderToContacts"
+      disabled={pending}
+      className={paneControlFocus}
+      label={translate("crm.mail_reader.add_contact", { name: label })}
+      onClick={() => void add()}
+    />
   );
 };
