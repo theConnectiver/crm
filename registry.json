@@ -1031,6 +1031,10 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/mail/actions/useMailUndo.ts",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/mail/actions/MessageActions.tsx",
           "type": "registry:component"
         },

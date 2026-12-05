@@ -387,10 +387,10 @@ describe("Mail module", () => {
       .toBeVisible();
   });
 
-  it("sends a message to the Trash, then deletes it for good from the Trash", async () => {
-    const screen = await render(
-      <Module api={fakeApi([message("m1", "Quote", "inbox")])} />,
-    );
+  it("sends a message to the Trash, then deletes it for good from the Trash once the toast expires", async () => {
+    const api = fakeApi([message("m1", "Quote", "inbox")]);
+    const act = vi.spyOn(api, "act");
+    const screen = await render(<Module api={api} />);
     await page.getByRole("checkbox", { name: "Select message Quote" }).click();
     await page.getByRole("button", { name: "Delete", exact: true }).click();
     await expect
@@ -399,14 +399,49 @@ describe("Mail module", () => {
 
     await page.getByRole("button", { name: /^Trash/ }).click();
     await page.getByRole("checkbox", { name: "Select message Quote" }).click();
-    await page.getByRole("button", { name: "Delete permanently" }).click();
-
-    await expect
-      .element(screen.getByText("This folder is empty."))
-      .toBeVisible();
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      await page.getByRole("button", { name: "Delete permanently" }).click();
+      await expect
+        .element(screen.getByText("This folder is empty."))
+        .toBeVisible();
+      // Held back: nothing is sent while the "Undo" toast is up.
+      expect(act).not.toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({ action: "destroy" }),
+      );
+      await vi.advanceTimersByTimeAsync(6000);
+    } finally {
+      vi.useRealTimers();
+    }
     await expect
       .element(screen.getByRole("button", { name: /Trash.*0 unread of 0/ }))
       .toBeVisible();
+    expect(act).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ ids: ["m1"], action: "destroy" }),
+    );
+  });
+
+  it("sends the held-back permanent delete when the mail page is left before the toast expires", async () => {
+    const api = fakeApi([message("m1", "Quote", "trash")]);
+    const act = vi.spyOn(api, "act");
+    const screen = await render(<Module api={api} />);
+    await page.getByRole("button", { name: /^Trash/ }).click();
+    await page.getByRole("checkbox", { name: "Select message Quote" }).click();
+    await page.getByRole("button", { name: "Delete permanently" }).click();
+    await expect
+      .element(screen.getByText("This folder is empty."))
+      .toBeVisible();
+
+    await screen.unmount();
+
+    await vi.waitFor(() =>
+      expect(act).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({ ids: ["m1"], action: "destroy" }),
+      ),
+    );
   });
 
   it("returns the matches of a search over the whole mailbox", async () => {
@@ -1235,5 +1270,170 @@ describe("Mail counters", () => {
     );
 
     await expect.element(screen.getByText("1 message, 1 unread")).toBeVisible();
+  });
+});
+
+describe.each([360, 390, 430])("Mail undo at %i px, in French", (width) => {
+  beforeEach(async () => {
+    await page.viewport(width, 780);
+    await i18nProvider.changeLocale("fr");
+  });
+  afterEach(async () => {
+    await i18nProvider.changeLocale("en");
+    await page.viewport(1280, 800);
+  });
+
+  const setup = async () => {
+    const api = fakeApi([message("m1", "Quote", "inbox")]);
+    const screen = await render(<Module api={api} i18n={i18nProvider} />);
+    await expect.element(screen.getByText("Preview of Quote")).toBeVisible();
+    return screen;
+  };
+  const undoButton = () => page.getByRole("button", { name: "Annuler" });
+  const inboxHasQuote = async (screen: Awaited<ReturnType<typeof setup>>) => {
+    await expect.element(screen.getByText("Preview of Quote")).toBeVisible();
+    // The folder count is back to its value.
+    await expect.element(screen.getByText("1 message, 1 non lu")).toBeVisible();
+  };
+  const expectBigUndo = async () => {
+    await expect.element(undoButton()).toBeVisible();
+    const box = (await undoButton().element()).getBoundingClientRect();
+    expect(box.width).toBeGreaterThanOrEqual(44);
+    expect(box.height).toBeGreaterThanOrEqual(44);
+  };
+
+  it.each([
+    ["Archiver", "archivé"],
+    ["Pourriel", "déplacé"],
+    ["Supprimer", "supprimé"],
+  ])(
+    "list: %s shows an Annuler toast and Annuler brings the message back",
+    async (label, text) => {
+      const screen = await setup();
+      await page.getByRole("checkbox", { name: /Quote/ }).click();
+      await page.getByRole("button", { name: label, exact: true }).click();
+
+      await expect.element(screen.getByText(new RegExp(text))).toBeVisible();
+      await expectBigUndo();
+      await expect
+        .element(screen.getByText("Preview of Quote"))
+        .not.toBeInTheDocument();
+
+      await undoButton().click();
+      await inboxHasQuote(screen);
+    },
+  );
+
+  it("list: moving to a folder shows the toast and Annuler puts the message back", async () => {
+    const screen = await setup();
+    await page.getByRole("checkbox", { name: /Quote/ }).click();
+    await page
+      .getByRole("combobox", { name: "Déplacer vers" })
+      .selectOptions("clients");
+
+    await expect.element(screen.getByText(/déplacé/)).toBeVisible();
+    await undoButton().click();
+    await inboxHasQuote(screen);
+  });
+
+  it.each([
+    ["Archiver", "archivé"],
+    ["Pourriel", "déplacé"],
+    ["Supprimer", "supprimé"],
+  ])(
+    "reader: %s shows an Annuler toast and Annuler brings the message back",
+    async (label, text) => {
+      const screen = await setup();
+      await page.getByRole("button", { name: "Quote", exact: true }).click();
+      await page.getByRole("button", { name: label, exact: true }).click();
+
+      await expect.element(screen.getByText(new RegExp(text))).toBeVisible();
+      await expectBigUndo();
+      await undoButton().click();
+      await inboxHasQuote(screen);
+    },
+  );
+
+  it("deleting for good from the Trash is held back until the toast expires, and Annuler cancels it", async () => {
+    const api = fakeApi([message("m1", "Quote", "trash")]);
+    const screen = await render(<Module api={api} i18n={i18nProvider} />);
+    await page.getByRole("button", { name: /^Boîtes et dossiers/ }).click();
+    await page.getByRole("button", { name: /^Corbeille/ }).click();
+    await page.getByRole("checkbox", { name: /Quote/ }).click();
+    await page
+      .getByRole("button", { name: "Supprimer définitivement" })
+      .click();
+    await expect.element(screen.getByText(/définitivement/)).toBeVisible();
+
+    await undoButton().click();
+    await expect.element(screen.getByText("Preview of Quote")).toBeVisible();
+  });
+
+  it("shows an error toast when Annuler cannot put the message back", async () => {
+    const api = fakeApi([message("m1", "Quote", "inbox")]);
+    const act = api.act;
+    api.act = vi.fn(async (acc, req) =>
+      req.action === "move"
+        ? { updated: [], failed: [{ id: "m1", type: "x", message: "no" }] }
+        : act(acc, req),
+    );
+    const screen = await render(<Module api={api} i18n={i18nProvider} />);
+    await expect.element(screen.getByText("Preview of Quote")).toBeVisible();
+    await page.getByRole("checkbox", { name: /Quote/ }).click();
+    await page.getByRole("button", { name: "Archiver", exact: true }).click();
+    await undoButton().click();
+
+    await expect
+      .element(screen.getByText("La suppression a échoué"))
+      .toBeVisible();
+  });
+
+  it("shows an error toast when Annuler is rejected by the server", async () => {
+    const api = fakeApi([message("m1", "Quote", "inbox")]);
+    const act = api.act;
+    api.act = vi.fn(async (acc, req) => {
+      if (req.action === "move") throw new Error("offline");
+      return act(acc, req);
+    });
+    const screen = await render(<Module api={api} i18n={i18nProvider} />);
+    await expect.element(screen.getByText("Preview of Quote")).toBeVisible();
+    await page.getByRole("checkbox", { name: /Quote/ }).click();
+    await page.getByRole("button", { name: "Archiver", exact: true }).click();
+    await undoButton().click();
+
+    await expect
+      .element(screen.getByText("La suppression a échoué"))
+      .toBeVisible();
+  });
+
+  it("brings the message back with an error toast when the held-back permanent delete fails", async () => {
+    const api = fakeApi([message("m1", "Quote", "trash")]);
+    api.act = vi.fn(async () => ({
+      updated: [],
+      failed: [{ id: "m1", type: "x", message: "no" }],
+    }));
+    const screen = await render(<Module api={api} i18n={i18nProvider} />);
+    await page.getByRole("button", { name: /^Boîtes et dossiers/ }).click();
+    await page.getByRole("button", { name: /^Corbeille/ }).click();
+    await page.getByRole("checkbox", { name: /Quote/ }).click();
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      await page
+        .getByRole("button", { name: "Supprimer définitivement" })
+        .click();
+      await expect
+        .element(screen.getByText("Preview of Quote"))
+        .not.toBeInTheDocument();
+      await vi.advanceTimersByTimeAsync(6000);
+      // Timers stay faked until the answer has settled: queries schedule theirs.
+      await vi.waitFor(async () => {
+        await vi.advanceTimersByTimeAsync(50);
+        expect(document.body.textContent).toContain("La suppression a échoué");
+      });
+    } finally {
+      vi.useRealTimers();
+    }
+
+    await expect.element(screen.getByText("Preview of Quote")).toBeVisible();
   });
 });
