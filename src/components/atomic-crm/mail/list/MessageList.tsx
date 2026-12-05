@@ -99,7 +99,7 @@ export const MessageList = ({
               data-selecting={selecting}
             >
               <div className="pointer-events-none relative z-10 mt-1.5 flex shrink-0 items-start md:grid md:size-11 md:place-items-center">
-                <label className="pointer-events-auto flex min-h-11 w-11 cursor-pointer items-center justify-center md:col-start-1 md:row-start-1 md:opacity-0 md:group-hover/row:opacity-100 md:group-focus-within/row:opacity-100 md:group-data-[selecting=true]/row:opacity-100">
+                <label className="pointer-events-auto flex min-h-11 w-11 cursor-pointer items-center justify-center rounded-md has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-[-2px] has-[input:focus-visible]:outline-ring md:col-start-1 md:row-start-1 md:opacity-0 md:group-hover/row:opacity-100 md:group-focus-within/row:opacity-100 md:group-data-[selecting=true]/row:opacity-100">
                   <Checkbox
                     checked={selected.has(m.id)}
                     onChange={() => onToggle(m.id)}

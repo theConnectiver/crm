@@ -34,71 +34,88 @@ const pageOf = (items: MailMessage[]): MessagePage => ({
   items,
 });
 
-// A stand-in for the module's own queries: it lives under the "mail" key, so
-// the pane's "Try again" must fetch it again.
-const Probe = ({ fetcher }: { fetcher: () => Promise<string> }) => {
-  useQuery({ queryKey: ["mail", "probe"], queryFn: fetcher });
-  return null;
-};
-
-const Pane = ({
-  data,
-  error = null,
-  isSearch = false,
-  filters = NO_FILTERS,
-  fetcher,
-}: {
+type PaneProps = {
   data: MessagePage | undefined;
   error?: unknown;
   isSearch?: boolean;
   filters?: ListFilters;
-  fetcher?: () => Promise<string>;
-}) => {
+};
+
+const PaneView = ({
+  data,
+  error = null,
+  isSearch = false,
+  filters = NO_FILTERS,
+}: PaneProps) => {
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   return (
-    <StoryWrapper>
-      {fetcher ? <Probe fetcher={fetcher} /> : null}
-      <ListPane
-        title="Inbox"
-        isSearch={isSearch}
-        folders={[]}
-        folderId="inbox"
-        page={data}
-        error={error}
-        pageSize={50}
-        position={0}
-        accountKey="acc"
-        q=""
-        filters={filters}
-        sortKey="newest"
-        selected={selected}
-        openId={null}
-        notice={null}
-        sent={false}
-        acting={false}
-        toolbarRef={{ current: null }}
-        summary=""
-        boxName={() => null}
-        onSearch={noop}
-        onFilters={noop}
-        onSort={noop}
-        onPosition={noop}
-        onToggle={(id) =>
-          setSelected((previous) => {
-            const next = new Set(previous);
-            if (!next.delete(id)) next.add(id);
-            return next;
-          })
-        }
-        onToggleAll={(ids) => setSelected(new Set(ids ?? []))}
-        onAction={noop}
-        onFlag={noop}
-        onOpen={noop}
-        onCompose={noop}
-      />
-    </StoryWrapper>
+    <ListPane
+      title="Inbox"
+      isSearch={isSearch}
+      folders={[]}
+      folderId="inbox"
+      page={data}
+      error={error}
+      pageSize={50}
+      position={0}
+      accountKey="acc"
+      q=""
+      filters={filters}
+      sortKey="newest"
+      selected={selected}
+      openId={null}
+      notice={null}
+      sent={false}
+      acting={false}
+      toolbarRef={{ current: null }}
+      summary=""
+      boxName={() => null}
+      onSearch={noop}
+      onFilters={noop}
+      onSort={noop}
+      onPosition={noop}
+      onToggle={(id) =>
+        setSelected((previous) => {
+          const next = new Set(previous);
+          if (!next.delete(id)) next.add(id);
+          return next;
+        })
+      }
+      onToggleAll={(ids) => setSelected(new Set(ids ?? []))}
+      onAction={noop}
+      onFlag={noop}
+      onOpen={noop}
+      onCompose={noop}
+    />
   );
 };
+
+// Loads the list through the query client, as the module does. The pane's
+// "Try again" invalidates the "mail" queries, so it runs this fetcher again.
+const QueriedPane = ({
+  fetcher,
+  ...props
+}: PaneProps & { fetcher: () => Promise<MessagePage> }) => {
+  const query = useQuery({
+    queryKey: ["mail", "list"],
+    queryFn: fetcher,
+    retry: false,
+  });
+  return <PaneView {...props} data={query.data} error={query.error} />;
+};
+
+const Pane = ({
+  fetcher,
+  ...props
+}: PaneProps & { fetcher?: () => Promise<MessagePage> }) => (
+  <StoryWrapper>
+    {fetcher ? (
+      <QueriedPane fetcher={fetcher} {...props} />
+    ) : (
+      <PaneView {...props} />
+    )}
+  </StoryWrapper>
+);
 
 describe("Mail list pane states", () => {
   it("shows a loading state, not the empty text, while the first page loads", async () => {
@@ -113,18 +130,22 @@ describe("Mail list pane states", () => {
   });
 
   it("shows the error state with a Try again action that loads the mail data again", async () => {
-    const fetcher = vi.fn(async () => "ok");
-    await render(
-      <Pane data={undefined} error={new Error("boom")} fetcher={fetcher} />,
-    );
+    const retried = { ...quote, id: "m2", subject: "Retry worked" };
+    const fetcher = vi
+      .fn<() => Promise<MessagePage>>()
+      .mockRejectedValueOnce(new Error("boom"))
+      .mockResolvedValueOnce(pageOf([retried]));
+    await render(<Pane data={undefined} fetcher={fetcher} />);
     await expect
       .element(page.getByRole("heading", { name: "Cannot load the data" }))
       .toBeVisible();
-    await vi.waitFor(() => expect(fetcher).toHaveBeenCalledTimes(1));
 
     await page.getByRole("button", { name: "Try again" }).click();
 
-    await vi.waitFor(() => expect(fetcher).toHaveBeenCalledTimes(2));
+    await expect.element(page.getByText("Retry worked")).toBeVisible();
+    await expect
+      .element(page.getByRole("heading", { name: "Cannot load the data" }))
+      .not.toBeInTheDocument();
   });
 
   it("shows the empty state of a folder", async () => {

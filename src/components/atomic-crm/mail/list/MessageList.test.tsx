@@ -158,6 +158,23 @@ describe("Mail list rows on a wide screen", () => {
     expect(boxOpacity("Select message Invoice")).toBe("0");
   });
 
+  it("shows one focus outline around the check box when reached with the keyboard (UI-37)", async () => {
+    await render(list([mail("m1", { subject: "Quote" })]));
+    const checkbox = page.getByRole("checkbox", {
+      name: "Select message Quote",
+    });
+
+    for (let press = 0; press < 5; press++) {
+      await userEvent.tab();
+      if (document.activeElement === checkbox.element()) break;
+    }
+
+    await expect.element(checkbox).toHaveFocus();
+    expect(
+      getComputedStyle(checkbox.element().closest("label")!).outlineWidth,
+    ).toBe("2px");
+  });
+
   it("shows every check box once a message is selected", async () => {
     await render(
       list(
