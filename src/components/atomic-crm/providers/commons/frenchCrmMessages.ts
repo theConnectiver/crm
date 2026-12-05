@@ -541,6 +541,7 @@ export const frenchCrmMessages = {
         description: "Description",
         add: "Ajouter le domaine",
         disabled: "(désactivé)",
+        deleted: "Domaine %{name} supprimé",
         disable: "Désactiver",
         enable: "Activer",
       },
@@ -569,6 +570,7 @@ export const frenchCrmMessages = {
         password_too_short:
           "Le mot de passe doit faire au moins %{min} caractères.",
         no_password: "sans mot de passe",
+        deleted: "Compte %{name} supprimé",
       },
       dkim: {
         title: "Clés DKIM de %{domain}",

@@ -534,6 +534,7 @@ export const englishCrmMessages = {
         description: "Description",
         add: "Add domain",
         disabled: "(disabled)",
+        deleted: "Domain %{name} deleted",
         disable: "Disable",
         enable: "Enable",
       },
@@ -562,6 +563,7 @@ export const englishCrmMessages = {
         password_too_short:
           "The password must be at least %{min} characters long.",
         no_password: "no password",
+        deleted: "Account %{name} deleted",
       },
       dkim: {
         title: "DKIM keys of %{domain}",

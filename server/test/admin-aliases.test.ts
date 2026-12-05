@@ -52,6 +52,33 @@ describe("administration: aliases", () => {
     expect(fake.objects("x:Account")[0]!.aliases).toEqual({});
   });
 
+  it("lists an alias created without a description with a null description", async () => {
+    const { app, root, fake } = await makeAdminApp();
+
+    const created = await app.inject({
+      method: "POST",
+      url: "/api/admin/accounts/d/aliases",
+      headers: root.headers,
+      payload: { name: "Sales", domainId: "b" },
+    });
+    expect(created.statusCode).toBe(201);
+    expect(fake.objects("x:Account")[0]!.aliases).toMatchObject({
+      "0": { name: "sales", description: null },
+    });
+
+    const list = await app.inject({
+      url: "/api/admin/accounts/d/aliases",
+      headers: root.headers,
+    });
+    expect(list.statusCode).toBe(200);
+    expect(list.json()).toEqual([
+      expect.objectContaining({
+        address: "sales@cosmohpi.com",
+        description: null,
+      }),
+    ]);
+  });
+
   it("audits the removal before the call, with a snapshot", async () => {
     const { app, root, db, fake } = await makeAdminApp();
     await app.inject({

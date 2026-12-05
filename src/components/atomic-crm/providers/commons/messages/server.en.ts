@@ -104,6 +104,7 @@ export default {
         advance_note:
           "The server retries on its own schedule. This button moves the next attempt date to now.",
         delete_named: "Delete the message from %{from}",
+        deleted: "Message from %{from} deleted",
       },
       aliases: {
         title: "Aliases",
@@ -116,6 +117,7 @@ export default {
         enable: "Enable",
         disable: "Disable",
         delete_named: "Delete alias %{address}",
+        deleted: "Alias %{address} deleted",
         new: "New alias",
         domain: "Domain",
         deliver_to: "Delivered to",
@@ -132,6 +134,7 @@ export default {
         add_member_named: "Add a member to %{address}",
         remove_member_named: "Remove %{member} from %{address}",
         delete_named: "Delete group %{address}",
+        deleted: "Group %{address} deleted",
       },
       lists: {
         title: "Mailing lists",
@@ -146,6 +149,7 @@ export default {
         add_member_named: "Add a member to %{address}",
         remove_member_named: "Remove %{member} from %{address}",
         delete_named: "Delete list %{address}",
+        deleted: "List %{address} deleted",
       },
     },
   },
