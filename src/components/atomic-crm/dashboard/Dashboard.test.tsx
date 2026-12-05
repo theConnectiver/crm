@@ -279,6 +279,35 @@ describe("Home page: summary cards (A1, A2)", () => {
     await expect.poll(() => cardText("events")).toBe("Événements aujourd'hui1");
   });
 
+  it("counts today's occurrence of a recurring event (UI-20)", async () => {
+    const weekly: CalendarEvent = {
+      id: "e4",
+      title: "Point hebdo",
+      start: `${addDays(todayKey, -7)}T09:00:00`,
+      duration: "PT1H",
+      recurrenceRules: [{ frequency: "weekly", interval: 1 }],
+    };
+    await renderHome({ events: [...eventsOfTheDay, weekly] });
+
+    await expect.poll(() => cardText("events")).toBe("Événements aujourd'hui2");
+  });
+
+  it("does not count a cancelled occurrence of a recurring event (UI-20)", async () => {
+    const weekly: CalendarEvent = {
+      id: "e4",
+      title: "Point hebdo",
+      start: `${addDays(todayKey, -7)}T09:00:00`,
+      duration: "PT1H",
+      recurrenceRules: [{ frequency: "weekly", interval: 1 }],
+      recurrenceOverrides: {
+        [`${todayKey}T09:00:00`]: { excluded: true },
+      },
+    };
+    await renderHome({ events: [...eventsOfTheDay, weekly] });
+
+    await expect.poll(() => cardText("events")).toBe("Événements aujourd'hui1");
+  });
+
   it("counts the user's own open tasks that are overdue", async () => {
     await renderHome({
       tasks: [
