@@ -22,8 +22,8 @@ const MESSAGES = {
     "Saisissez le code à 6 chiffres de votre application d'authentification.",
   totpPattern: "6 à 8 chiffres",
   tagline: "Contacts, messages et agenda, au même endroit.",
-  showInput: "Afficher la saisie",
-  hideInput: "Masquer la saisie",
+  showInput: "Afficher le mot de passe",
+  hideInput: "Masquer le mot de passe",
 };
 
 /** Maps a failed login to what the person should read. */

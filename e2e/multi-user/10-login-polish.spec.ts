@@ -36,12 +36,16 @@ for (const size of UI_WIDTHS) {
       ).toHaveCount(0);
 
       // Reveal: toggles the field type; the button is named and tooltipped.
-      const password = page.getByLabel("Mot de passe");
+      const password = page.getByLabel("Mot de passe", { exact: true });
       await password.fill("a-secret");
       await expect(password).toHaveAttribute("type", "password");
-      await page.getByRole("button", { name: "Afficher la saisie" }).click();
+      await page
+        .getByRole("button", { name: "Afficher le mot de passe" })
+        .click();
       await expect(password).toHaveAttribute("type", "text");
-      await page.getByRole("button", { name: "Masquer la saisie" }).click();
+      await page
+        .getByRole("button", { name: "Masquer le mot de passe" })
+        .click();
       await expect(password).toHaveAttribute("type", "password");
 
       // Focus ring colour equals the app --brand.

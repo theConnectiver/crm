@@ -320,14 +320,22 @@ describe("login page polish", () => {
     await expect.element(field).toHaveAttribute("type", "password");
 
     await userEvent.hover(
-      screen.getByRole("button", { name: "Afficher la saisie" }).element(),
+      screen
+        .getByRole("button", { name: "Afficher le mot de passe" })
+        .element(),
     );
-    await expect.element(screen.getByText("Afficher la saisie")).toBeVisible();
-    await screen.getByRole("button", { name: "Afficher la saisie" }).click();
+    await expect
+      .element(screen.getByText("Afficher le mot de passe"))
+      .toBeVisible();
+    await screen
+      .getByRole("button", { name: "Afficher le mot de passe" })
+      .click();
 
     await expect.element(field).toHaveAttribute("type", "text");
     await expect.element(field).toHaveValue("correct horse");
-    await screen.getByRole("button", { name: "Masquer la saisie" }).click();
+    await screen
+      .getByRole("button", { name: "Masquer le mot de passe" })
+      .click();
     await expect.element(field).toHaveAttribute("type", "password");
   });
 
