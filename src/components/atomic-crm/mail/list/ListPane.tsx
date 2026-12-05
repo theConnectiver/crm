@@ -1,5 +1,9 @@
+import { useQueryClient } from "@tanstack/react-query";
+import { Inbox } from "lucide-react";
 import { useTranslate } from "ra-core";
 import { useState, type Ref } from "react";
+import { EmptyState } from "../../misc/EmptyState";
+import { ErrorState } from "../../misc/ErrorState";
 import { IconAction } from "../../misc/IconAction";
 import { MessageActions } from "../actions/MessageActions";
 import type { FolderNode } from "../folders/folderTree";
@@ -8,12 +12,12 @@ import type {
   MessageAction,
   MessagePage,
 } from "../mailbox-switch/mailApi";
-import { useErrorText } from "../../providers/commons/errors";
 import { paneControlFocus } from "../paneFocus";
 import { AdvancedSearch } from "../search/AdvancedSearch";
 import { SearchBox } from "../search/SearchBox";
 import { hasAdvancedFilters, type ListFilters } from "./filterMessages";
 import { MessageList } from "./MessageList";
+import { MessageListSkeleton } from "./MessageListSkeleton";
 
 const SORT_KEYS = ["newest", "oldest", "sender", "subject", "size"] as const;
 export type SortKey = (typeof SORT_KEYS)[number];
@@ -88,7 +92,7 @@ export const ListPane = ({
   onCompose: () => void;
 }) => {
   const translate = useTranslate();
-  const errorText = useErrorText();
+  const client = useQueryClient();
   const [advanced, setAdvanced] = useState(false);
   const shown = page ? page.items : [];
   const first = page && page.items.length > 0 ? page.position + 1 : 0;
@@ -159,6 +163,7 @@ export const ListPane = ({
         disabled={acting}
         toolbarRef={toolbarRef}
         onAction={onAction}
+        onClear={() => onToggleAll(null)}
       />
       {notice ? (
         <p role="alert" className="px-4 py-2 text-sm text-destructive">
@@ -171,19 +176,21 @@ export const ListPane = ({
         </p>
       ) : null}
       {error ? (
-        <p role="alert" className="p-4 text-sm text-destructive">
-          {errorText(error)}
-        </p>
+        <ErrorState
+          error={error}
+          onRetry={() => void client.invalidateQueries({ queryKey: ["mail"] })}
+        />
       ) : page && page.items.length === 0 ? (
-        <p className="p-10 text-center text-[13px] text-muted-foreground">
-          {translate(
+        <EmptyState
+          icon={Inbox}
+          title={translate(
             isSearch
               ? "crm.mail.list.no_result"
               : hasAdvancedFilters(filters) || filters.unreadOnly
                 ? "crm.mail.list.filtered_empty"
                 : "crm.mail.list.empty",
           )}
-        </p>
+        />
       ) : page ? (
         <MessageList
           messages={shown}
@@ -197,7 +204,9 @@ export const ListPane = ({
             onToggleAll(all ? shown.map((m) => m.id) : null)
           }
         />
-      ) : null}
+      ) : (
+        <MessageListSkeleton />
+      )}
       {page && page.total > 0 ? (
         <div className="mt-auto flex items-center justify-end gap-2 border-t px-4 py-2 text-sm">
           <span

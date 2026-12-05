@@ -59,6 +59,7 @@ export default {
         flag: "Add a star",
         unflag: "Remove the star",
         junk: "Junk",
+        clear_selection: "Clear the selection",
       },
       undo: {
         failed: "Cannot undo: the message could not be put back in its folder",
