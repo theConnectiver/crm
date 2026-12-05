@@ -46,6 +46,7 @@ const fakeLinks = () => {
         created_at: "",
       };
     }),
+    forEntity: vi.fn(async () => []),
     remove: vi.fn(async (_account, id) => {
       rows.delete(id);
     }),

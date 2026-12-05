@@ -83,6 +83,7 @@ import {
   ListChecks,
   ListFilterPlus,
   Merge,
+  NotebookPen,
   MonitorOff,
   Pencil,
   Play,
@@ -168,6 +169,7 @@ export const ACTION_ICONS = {
   back: ArrowLeft,
   addSenderToContacts: BookUser,
   taskFromMail: ClipboardPlus,
+  noteFromMail: NotebookPen,
   download: Download,
   showImages: ImageDown,
   // Mail: list

@@ -3,6 +3,7 @@ import { IconAction } from "../../misc/IconAction";
 import { composeParam } from "../compose/composeParam";
 import type { MessageAction } from "../mailbox-switch/mailApi";
 import { paneControlFocus } from "../paneFocus";
+import { NoteFromMail } from "./NoteFromMail";
 import { TaskFromMail } from "./TaskFromMail";
 import type { ReaderApi } from "./readerApi";
 
@@ -70,6 +71,13 @@ export const ReaderActions = ({
           ))}
           {accountId ? (
             <TaskFromMail
+              accountId={accountId}
+              messageId={openId}
+              api={readerApi}
+            />
+          ) : null}
+          {accountId ? (
+            <NoteFromMail
               accountId={accountId}
               messageId={openId}
               api={readerApi}
