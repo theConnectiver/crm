@@ -46,6 +46,8 @@ export const TaskFromMail = ({
   const content = useQuery({
     queryKey: ["mail", accountId, "content", messageId, false],
     queryFn: () => api.getContent(accountId, messageId, { showImages: false }),
+    // The reader already fetched this message: do not fetch it again on mount.
+    staleTime: Infinity,
   });
 
   const refresh = () => {

@@ -83,7 +83,10 @@ test("a user gets 403 on the server routes, and no menu entry", async ({
     page.getByRole("link", { name: "Domaines et comptes", exact: true }),
   ).toHaveCount(0);
   await page.goto("/#/administration");
-  await expect(page).not.toHaveURL(/administration/);
+  await expect(
+    page.getByText("Accès réservé à l'administrateur", { exact: true }),
+  ).toBeVisible();
+  await expect(page).toHaveURL(/#\/administration$/);
   await expect(
     page.getByRole("heading", { name: "Domaines et comptes", level: 1 }),
   ).toHaveCount(0);
@@ -203,6 +206,14 @@ test("an account is created, disabled and deleted from the Comptes tab", async (
 
   await page.getByRole("button", { name: `Supprimer ${email}` }).click();
   await expect(page.getByText(email, { exact: true })).toHaveCount(0);
+  // The DELETE is held back behind "Annuler": leaving the page sends it.
+  await page.goto("/#/mail");
+  await expect
+    .poll(async () => {
+      const answer = await people.root.get("/api/admin/accounts");
+      return answer.text.includes(email);
+    })
+    .toBe(false);
   await context.close();
 });
 

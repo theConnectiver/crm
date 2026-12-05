@@ -9,8 +9,15 @@ import { useServerApi, type GroupView } from "./serverApi";
 import { ErrorLine, Section, TextField, SelectField } from "./serverUi";
 import { KEYS, useDomains } from "./useServerData";
 import { IconAction } from "../misc/IconAction";
+import { useUndoableDelete } from "../misc/undoableDelete";
 
-const GroupRow = ({ group }: { group: GroupView }) => {
+const GroupRow = ({
+  group,
+  onDelete,
+}: {
+  group: GroupView;
+  onDelete: () => void;
+}) => {
   const translate = useTranslate();
   const api = useServerApi();
   const accountsApi = useAccountsApi();
@@ -37,10 +44,6 @@ const GroupRow = ({ group }: { group: GroupView }) => {
     mutationFn: (id: string) => api.removeGroupMember(group.id, id),
     onSuccess: refresh,
   });
-  const remove = useMutation({
-    mutationFn: () => api.deleteGroup(group.id),
-    onSuccess: refresh,
-  });
   return (
     <li className="flex flex-col gap-2 border-b py-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -55,10 +58,10 @@ const GroupRow = ({ group }: { group: GroupView }) => {
             address: group.emailAddress,
           })}
           type="button"
-          onClick={() => remove.mutate()}
+          onClick={onDelete}
         />
       </div>
-      <ErrorLine error={add.error ?? removeMember.error ?? remove.error} />
+      <ErrorLine error={add.error ?? removeMember.error} />
       {group.members.length === 0 ? (
         <p className="text-[13px] text-muted-foreground">
           {translate("crm.server.groups.no_members")}
@@ -117,6 +120,20 @@ export const GroupsSection = () => {
   const queryClient = useQueryClient();
   const domains = useDomains();
   const groups = useQuery({ queryKey: KEYS.groups, queryFn: api.groups });
+  const { undoableDelete, isHidden } = useUndoableDelete();
+  const visible = groups.data?.filter((g) => !isHidden(g.id));
+  // The row goes at once; the DELETE is sent when the "Annuler" toast expires.
+  const removeGroup = (group: GroupView) =>
+    undoableDelete({
+      id: group.id,
+      message: translate("crm.server.groups.deleted", {
+        address: group.emailAddress,
+      }),
+      run: async () => {
+        await api.deleteGroup(group.id);
+        await queryClient.invalidateQueries({ queryKey: KEYS.groups });
+      },
+    });
   const [name, setName] = useState("");
   const [domainId, setDomainId] = useState("");
   const chosenDomain = domainId || domains.data?.[0]?.id || "";
@@ -131,12 +148,16 @@ export const GroupsSection = () => {
   return (
     <Section id="groups-title" title={translate("crm.server.groups.title")}>
       <ErrorLine error={groups.error ?? create.error} />
-      {groups.data?.length === 0 ? (
+      {visible?.length === 0 ? (
         <EmptyState>{translate("crm.server.groups.empty")}</EmptyState>
       ) : null}
       <ul className="border-t">
-        {groups.data?.map((group) => (
-          <GroupRow key={group.id} group={group} />
+        {visible?.map((group) => (
+          <GroupRow
+            key={group.id}
+            group={group}
+            onDelete={() => removeGroup(group)}
+          />
         ))}
       </ul>
       <form

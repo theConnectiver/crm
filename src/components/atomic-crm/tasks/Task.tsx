@@ -17,11 +17,15 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
 } from "@/components/ui/dropdown-menu";
+import { cn } from "@/lib/utils";
 
+import { Avatar } from "../contacts/Avatar";
 import { useConfigurationContext } from "../root/ConfigurationContext";
 import type { Contact, Task as TData } from "../types";
 import { useTaskTypeLabel } from "./useTaskTypeLabel";
-import { formatDueDate } from "./formatDueDate";
+import { formatRelativeDue } from "./formatRelativeDue";
+import { taskTypeIcon } from "./taskTypeIcons";
+import { useTaskCheck } from "./useTaskCheck";
 import { TaskEdit } from "./TaskEdit";
 import { TaskEditSheet } from "./TaskEditSheet";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -41,6 +45,7 @@ export const Task = ({
   const [locale = "fr"] = useLocaleState();
   const queryClient = useQueryClient();
   const getContactRepresentation = useGetRecordRepresentation("contacts");
+  const { check, isPending: isCheckPending } = useTaskCheck(task);
 
   const [openEdit, setOpenEdit] = useState(false);
 
@@ -66,16 +71,6 @@ export const Task = ({
     setOpenEdit(true);
   };
 
-  const handleCheck = () => () => {
-    update("tasks", {
-      id: task.id,
-      data: {
-        done_date: task.done_date ? null : new Date().toISOString(),
-      },
-      previousData: task,
-    });
-  };
-
   useEffect(() => {
     // We do not want to invalidate the query when a tack is checked or unchecked
     if (
@@ -90,20 +85,29 @@ export const Task = ({
   }, [queryClient, isUpdatePending, isSuccess, variables]);
 
   const labelId = `checkbox-list-label-${task.id}`;
+  const isChecked = !!task.done_date;
+  const due = formatRelativeDue(task.due_date, locale, translate);
+  const hasType = !!task.type && task.type !== "none";
+  const TypeIcon = hasType ? taskTypeIcon(task.type as string) : null;
+  const typeName = hasType
+    ? typeLabel(
+        taskTypes.find((taskType) => taskType.value === task.type) ?? {
+          value: task.type as string,
+          label: task.type as string,
+        },
+      )
+    : "";
 
   return (
     <>
       <div className="flex items-start justify-between">
-        <div
-          className="flex items-start gap-0 flex-1"
-          onClick={isMobile ? handleCheck() : undefined}
-        >
-          <label className="-my-1 -ml-3 flex size-11 shrink-0 items-center justify-center">
+        <div className="flex flex-1 items-start gap-0">
+          <label className="-my-1 -ml-3 flex size-11 shrink-0 items-center justify-center transition-transform duration-150 active:scale-90 motion-reduce:transition-none">
             <Checkbox
               id={labelId}
-              checked={!!task.done_date}
-              onCheckedChange={handleCheck()}
-              disabled={isUpdatePending}
+              checked={isChecked}
+              onCheckedChange={check}
+              disabled={isCheckPending}
               aria-label={translate(
                 task.done_date
                   ? "resources.tasks.actions.mark_undone"
@@ -113,50 +117,68 @@ export const Task = ({
             />
           </label>
           <div
-            className={`flex-grow pt-2.5 ${task.done_date ? "line-through" : ""}`}
+            className={cn(
+              "min-w-0 flex-1 pt-2.5 transition-opacity duration-300 motion-reduce:transition-none",
+              isChecked && "opacity-60",
+            )}
           >
-            <div className="text-sm">
-              {task.type && task.type !== "none" && (
-                <>
-                  <span className="font-semibold text-sm">
-                    {typeLabel(
-                      taskTypes.find(
-                        (taskType) => taskType.value === task.type,
-                      ) ?? { value: task.type, label: task.type },
-                    )}
-                  </span>{" "}
-                </>
+            <div
+              className={cn(
+                "break-words text-sm font-medium transition-colors duration-300 motion-reduce:transition-none",
+                isChecked && "text-muted-foreground line-through",
               )}
+            >
               {task.text}
             </div>
-            <div className="text-sm text-muted-foreground">
-              {translate("resources.tasks.fields.due_short")}
-              &nbsp;
-              {formatDueDate(task.due_date, locale)}
+            <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
               {showContact && (
                 <ReferenceField<TData, Contact>
                   source="contact_id"
                   reference="contacts"
                   record={task}
                   link={false}
-                  className="inline text-sm text-muted-foreground"
+                  className="inline-flex"
                   render={({ referenceRecord }) => {
                     if (!referenceRecord) return null;
                     return (
-                      <>
-                        {" "}
-                        <Link
-                          to={`/contacts/${referenceRecord.id}/show`}
-                          className="inline-flex min-h-11 items-center"
-                        >
-                          {translate("resources.tasks.regarding_contact", {
-                            name: getContactRepresentation(referenceRecord),
-                          })}
-                        </Link>
-                      </>
+                      <Link
+                        to={`/contacts/${referenceRecord.id}/show`}
+                        aria-label={translate(
+                          "resources.tasks.regarding_contact",
+                          { name: getContactRepresentation(referenceRecord) },
+                        )}
+                        className="-my-2.5 -ml-2.5 inline-flex size-11 shrink-0 items-center justify-center rounded-full"
+                      >
+                        <Avatar
+                          record={referenceRecord as Contact}
+                          width={25}
+                          height={25}
+                        />
+                      </Link>
                     );
                   }}
                 />
+              )}
+              {due && (
+                <span
+                  className={cn(
+                    due.isOverdue &&
+                      !isChecked &&
+                      "font-medium text-destructive",
+                  )}
+                >
+                  {due.text}
+                </span>
+              )}
+              {TypeIcon && (
+                <span
+                  role="img"
+                  aria-label={typeName}
+                  title={typeName}
+                  className="inline-flex"
+                >
+                  <TypeIcon aria-hidden="true" className="size-4" />
+                </span>
               )}
             </div>
           </div>

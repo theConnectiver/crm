@@ -217,7 +217,7 @@ export async function aliasRoutes(
                 name: local,
                 domainId,
                 enable: true,
-                ...(text !== undefined ? { description: text } : {}),
+                description: text ?? null,
               },
             },
           },

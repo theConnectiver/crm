@@ -210,6 +210,18 @@ const serverApi = () => {
       calls.push(`delete:${id}`);
       return null;
     },
+    deleteAlias: async (ownerId: string, key: string) => {
+      calls.push(`deleteAlias:${ownerId}/${key}`);
+      return null;
+    },
+    deleteGroup: async (id: string) => {
+      calls.push(`deleteGroup:${id}`);
+      return null;
+    },
+    deleteList: async (id: string) => {
+      calls.push(`deleteList:${id}`);
+      return null;
+    },
   } as unknown as ServerApi;
   return { api, calls };
 };
@@ -337,6 +349,75 @@ describe("Serveur screen", () => {
         name: "Delete the message from alice@cosmohpi.com",
       })
       .click();
+    // The DELETE is held back behind "Undo"; leaving the page sends it.
+    expect(calls).toEqual(["advance:q1"]);
+    screen.unmount();
     expect(calls).toEqual(["advance:q1", "delete:q1"]);
   });
+
+  const DELETE_SITES = [
+    {
+      site: "queue",
+      tab: "Queue",
+      button: "Delete the message from alice@cosmohpi.com",
+      toast: "Message from alice@cosmohpi.com deleted",
+      call: "delete:q1",
+    },
+    {
+      site: "alias",
+      tab: "Aliases and lists",
+      button: "Delete alias postmaster@cosmohpi.com",
+      toast: "Alias postmaster@cosmohpi.com deleted",
+      call: "deleteAlias:u1/0",
+    },
+    {
+      site: "group",
+      tab: "Aliases and lists",
+      button: "Delete group equipe@cosmohpi.com",
+      toast: "Group equipe@cosmohpi.com deleted",
+      call: "deleteGroup:g1",
+    },
+    {
+      site: "list",
+      tab: "Aliases and lists",
+      button: "Delete list annonces@cosmohpi.com",
+      toast: "List annonces@cosmohpi.com deleted",
+      call: "deleteList:l1",
+    },
+  ];
+
+  it.each(DELETE_SITES)(
+    "$site: the row goes at once, Undo restores it with no DELETE, leaving the page sends exactly one",
+    async ({ tab, button, toast, call }) => {
+      // Arrange
+      const { api, calls } = serverApi();
+      const screen = await render(<Screen api={api} />);
+      await page.getByRole("tab", { name: tab }).click();
+      const trash = page.getByRole("button", { name: button });
+
+      // Act
+      await trash.click();
+
+      // Assert: hidden, named toast, no dialog, nothing sent
+      await expect.element(page.getByText(toast)).toBeVisible();
+      await expect.element(trash).not.toBeInTheDocument();
+      expect(document.body.querySelector('[role="dialog"]')).toBeNull();
+      expect(calls).toEqual([]);
+
+      // Act: Undo
+      await page.getByRole("button", { name: "Undo" }).click();
+
+      // Assert: restored, still nothing sent
+      await expect.element(trash).toBeVisible();
+      expect(calls).toEqual([]);
+
+      // Act: delete again then leave the page
+      await trash.click();
+      await expect.element(trash).not.toBeInTheDocument();
+      screen.unmount();
+
+      // Assert: exactly one DELETE
+      expect(calls).toEqual([call]);
+    },
+  );
 });

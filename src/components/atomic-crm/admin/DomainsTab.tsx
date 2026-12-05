@@ -12,6 +12,7 @@ import type { DnsCheck } from "./serverApi";
 import { useServerApi } from "./serverApi";
 import { ErrorLine, TextField } from "./serverUi";
 import { IconAction } from "../misc/IconAction";
+import { UNDO_DELAY_LONG_MS, useUndoableDelete } from "../misc/undoableDelete";
 
 /** What the last DNS check said about a domain, in one badge (none before a check). */
 const DomainBadge = ({ domain }: { domain: AdminDomain }) => {
@@ -73,14 +74,28 @@ export const DomainsTab = ({
       return queryClient.invalidateQueries({ queryKey: ["admin", "domains"] });
     },
   });
-  const list = domains.data ?? [];
+  const { undoableDelete, isHidden } = useUndoableDelete();
+  const list = (domains.data ?? []).filter((d) => !isHidden(d.id));
   const current = list.find((d) => d.id === selected) ?? list[0];
+  // The domain goes at once (the detail moves to the next one); the DELETE is
+  // sent when the "Annuler" toast expires. The server audits the deletion with
+  // a snapshot first.
+  const removeDomain = (domain: AdminDomain) =>
+    undoableDelete({
+      id: domain.id,
+      message: translate("crm.admin.domains.deleted", { name: domain.name }),
+      delayMs: UNDO_DELAY_LONG_MS,
+      run: async () => {
+        await api.deleteDomain(domain.id);
+        await queryClient.invalidateQueries({ queryKey: ["admin", "domains"] });
+      },
+    });
 
   return (
     <div className="flex flex-wrap items-start gap-x-8 gap-y-6">
       <div className="flex min-w-0 flex-1 basis-[240px] flex-col sm:max-w-[320px]">
         <ErrorLine error={domains.error ?? create.error} />
-        {domains.data?.length === 0 ? (
+        {domains.data && list.length === 0 ? (
           <EmptyState>{translate("crm.admin.domains.empty")}</EmptyState>
         ) : null}
         <ul className="border-t">
@@ -137,7 +152,7 @@ export const DomainsTab = ({
           domain={current}
           tab={tab}
           onTab={onTab}
-          onDeleted={() => onSelect(null)}
+          onDelete={() => removeDomain(current)}
         />
       ) : domains.data ? null : (
         <p className="text-sm text-muted-foreground">

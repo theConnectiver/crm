@@ -18,6 +18,7 @@ import { formatDateTime } from "./serverFormat";
 import { ErrorLine, STACKED_TABLE, TextField, SelectField } from "./serverUi";
 import { KEYS } from "./useServerData";
 import { IconAction } from "../misc/IconAction";
+import { useUndoableDelete } from "../misc/undoableDelete";
 
 const BADGE = {
   scheduled: "outline",
@@ -32,7 +33,13 @@ const reasonOf = (item: QueueItem): string => {
   return reason ?? "";
 };
 
-const QueueRow = ({ item }: { item: QueueItem }) => {
+const QueueRow = ({
+  item,
+  onDelete,
+}: {
+  item: QueueItem;
+  onDelete: () => void;
+}) => {
   const translate = useTranslate();
   const api = useServerApi();
   const queryClient = useQueryClient();
@@ -40,11 +47,6 @@ const QueueRow = ({ item }: { item: QueueItem }) => {
   // R14: Stalwart has no "send now"; this moves the next attempt date to now.
   const advance = useMutation({
     mutationFn: () => api.advanceQueueRetry(item.id),
-    onSuccess: refresh,
-  });
-  // No confirmation step: the server audits the deletion with the envelope first.
-  const remove = useMutation({
-    mutationFn: () => api.deleteQueued(item.id),
     onSuccess: refresh,
   });
   const reason = reasonOf(item) || translate("crm.server.queue.unknown_reason");
@@ -86,7 +88,7 @@ const QueueRow = ({ item }: { item: QueueItem }) => {
         </Badge>
         <br />
         <span className="text-xs text-muted-foreground">{why}</span>
-        <ErrorLine error={advance.error ?? remove.error} />
+        <ErrorLine error={advance.error} />
       </TableCell>
       <TableCell
         data-label={translate("crm.server.queue.tries")}
@@ -114,7 +116,7 @@ const QueueRow = ({ item }: { item: QueueItem }) => {
               from: item.returnPath,
             })}
             type="button"
-            onClick={() => remove.mutate()}
+            onClick={onDelete}
           />
         </div>
       </TableCell>
@@ -134,6 +136,20 @@ export const QueueTab = () => {
     queryFn: () =>
       api.queue({ ...(state === "all" ? {} : { state }), ...(q ? { q } : {}) }),
   });
+  const queryClient = useQueryClient();
+  const { undoableDelete, isHidden } = useUndoableDelete();
+  const items = queue.data?.items.filter((item) => !isHidden(item.id));
+  // The row goes at once; the DELETE is sent when the "Annuler" toast expires.
+  // The server audits the deletion with the envelope first.
+  const removeMessage = (item: QueueItem) =>
+    undoableDelete({
+      id: item.id,
+      message: translate("crm.server.queue.deleted", { from: item.returnPath }),
+      run: async () => {
+        await api.deleteQueued(item.id);
+        await queryClient.invalidateQueries({ queryKey: KEYS.queue });
+      },
+    });
 
   return (
     <div className="flex flex-col gap-4">
@@ -165,7 +181,7 @@ export const QueueTab = () => {
           {translate("crm.server.queue.partial", { total: queue.data.total })}
         </p>
       ) : null}
-      {queue.data?.items.length === 0 ? (
+      {items?.length === 0 ? (
         <EmptyState>{translate("crm.server.queue.empty")}</EmptyState>
       ) : (
         <Table className={STACKED_TABLE}>
@@ -184,8 +200,12 @@ export const QueueTab = () => {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {queue.data?.items.map((item) => (
-              <QueueRow key={item.id} item={item} />
+            {items?.map((item) => (
+              <QueueRow
+                key={item.id}
+                item={item}
+                onDelete={() => removeMessage(item)}
+              />
             ))}
           </TableBody>
         </Table>

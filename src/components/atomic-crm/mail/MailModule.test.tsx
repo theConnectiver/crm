@@ -332,10 +332,13 @@ describe("Mail module", () => {
   });
 
   it("shows the folders with their counters and the open folder's messages as sender, subject, preview and date", async () => {
+    const lastYear = new Date().getFullYear() - 1;
     const screen = await render(
       <Module
         api={fakeApi([
-          message("m1", "Quote", "inbox"),
+          message("m1", "Quote", "inbox", {
+            receivedAt: `${lastYear}-01-10T12:00:00Z`,
+          }),
           message("m2", "Invoice", "inbox", { keywords: { $seen: true } }),
         ])}
       />,
@@ -349,7 +352,7 @@ describe("Mail module", () => {
       .element(screen.getByText("Ada Lovelace").first())
       .toBeVisible();
     await expect
-      .element(screen.getByText("Jan 10, 2026").first())
+      .element(screen.getByText(`Jan 10, ${lastYear}`).first())
       .toBeVisible();
   });
 

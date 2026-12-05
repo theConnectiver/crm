@@ -63,7 +63,7 @@ beforeEach(() => {
 });
 
 describe("account manager, over the HTTP data provider", () => {
-  it("lists the users in the picker and defaults a new contact to the signed-in user", async () => {
+  it("lists the users by name in the picker and defaults a new contact to the signed-in user", async () => {
     const screen = await render(
       <StoryWrapper
         initialEntries={["/contacts/create"]}
@@ -77,16 +77,17 @@ describe("account manager, over the HTTP data provider", () => {
 
     const picker = screen.getByRole("combobox", { name: "Account manager" });
     await expect.element(picker).toBeVisible();
-    await expect.element(picker).toHaveTextContent("alice@example.test");
+    await expect.element(picker).toHaveTextContent("Alice");
+    await expect.element(picker).not.toHaveTextContent("@");
 
     await picker.click();
     await expect
-      .element(screen.getByRole("option", { name: "bob@example.test" }))
+      .element(screen.getByRole("option", { name: "Bob" }))
       .toBeVisible();
     await expect
-      .element(screen.getByRole("option", { name: "alice@example.test" }))
+      .element(screen.getByRole("option", { name: "Alice" }))
       .toBeVisible();
-    await screen.getByRole("option", { name: "bob@example.test" }).click();
+    await screen.getByRole("option", { name: "Bob" }).click();
 
     await screen.getByLabelText(/first name/i).fill("Ada");
     await screen.getByLabelText(/last name/i).fill("Lovelace");

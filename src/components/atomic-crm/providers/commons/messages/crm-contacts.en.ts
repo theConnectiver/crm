@@ -47,8 +47,6 @@ export default {
       type_label: "Type",
       remove_email: "Remove e-mail address %{number}",
       remove_phone: "Remove phone number %{number}",
-      organization_hint:
-        "The organization sets who can open this record. The company is where the contact works.",
     },
   },
   resources: {

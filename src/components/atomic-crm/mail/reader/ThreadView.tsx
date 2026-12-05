@@ -20,9 +20,10 @@ const initials = (name: string): string =>
 /**
  * The messages of one conversation, oldest first. The latest one is open; a
  * click opens or closes another. A single message shows directly, no list.
- * One surface: rows are separated by a thin line, never boxed. No pane
- * outline; a button here only
- * underlines its text.
+ * The subject comes first, above the rows, and is drawn once: the messages
+ * below it draw no subject of their own. One surface: rows are separated by a
+ * thin line, never boxed. No pane outline; a button here only underlines its
+ * text.
  */
 export const ThreadView = ({
   accountId,
@@ -77,7 +78,11 @@ export const ThreadView = ({
         smart_count: items.length,
       })}
     >
-      <ol className="divide-y">
+      <h2 className="text-[22px] leading-tight font-semibold">
+        {items[items.length - 1]?.subject ||
+          translate("crm.mail_reader.no_subject")}
+      </h2>
+      <ol className="mt-2 divide-y">
         {items.map((item) => (
           <li key={item.id} className="py-2">
             <button
@@ -106,6 +111,7 @@ export const ThreadView = ({
                 key={item.id}
                 accountId={accountId}
                 messageId={item.id}
+                showSubject={false}
                 api={api}
               />
             ) : null}

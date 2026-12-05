@@ -22,6 +22,14 @@ export default {
         mine: "My tasks",
         all: "All tasks",
       },
+      due: {
+        today: "Today",
+        tomorrow: "Tomorrow",
+        in_days: "In %{days} d",
+        overdue: "Overdue by %{days} d",
+      },
+      done_toast: "Task completed",
+      undo_failed: "Could not undo: the task could not be reopened",
     },
   },
 };

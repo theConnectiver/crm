@@ -278,7 +278,7 @@ export const ActionGlyph = ({
   ...rest
 }: ComponentProps<"svg"> & { action: ActionKey; color?: string }) => {
   const Icon = ACTION_ICONS[action];
-  return <Icon aria-hidden="true" {...rest} />;
+  return <Icon aria-hidden="true" data-action={action} {...rest} />;
 };
 
 /** The trigger of a menu, drawn as an icon button with the tooltip. Put it inside `DropdownMenu`. */

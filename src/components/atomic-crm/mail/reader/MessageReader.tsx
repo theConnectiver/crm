@@ -1,10 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
 import { useLocaleState, useTranslate } from "ra-core";
-import { File } from "lucide-react";
 import { useState } from "react";
-import { IconAction, IconActionLink } from "../../misc/IconAction";
+import { ActionGlyph, IconAction } from "../../misc/IconAction";
 import { AddSenderToContacts } from "./AddSenderToContacts";
 import { ReaderCards } from "./cards/ReaderCards";
+import { NoteFromMail } from "./NoteFromMail";
+import { TaskFromMail } from "./TaskFromMail";
 import {
   blobPath,
   createReaderApi,
@@ -37,14 +38,21 @@ const size = (bytes: number) =>
  * in a sandboxed frame; remote images stay replaced by markers until the reader
  * asks for them, for this message only. Mount it with a `key` of the message id
  * so the choice never carries over to another message.
+ *
+ * Top to bottom: the header (subject unless the thread draws it, sender, date,
+ * recipients, then the icons that act on the sender), the attachments as chips,
+ * the one-line remote-image notice, the cards, the body.
  */
 export const MessageReader = ({
   accountId,
   messageId,
+  showSubject = true,
   api = defaultApi,
 }: {
   accountId: string;
   messageId: string;
+  /** False inside a thread: the thread view draws the subject once, above the rows. */
+  showSubject?: boolean;
   api?: ReaderApi;
 }) => {
   const translate = useTranslate();
@@ -83,9 +91,11 @@ export const MessageReader = ({
       className="flex flex-col gap-3"
     >
       <header className="flex flex-col gap-1 text-sm">
-        <h2 className="text-[22px] leading-tight font-semibold">
-          {message.subject || translate("crm.mail_reader.no_subject")}
-        </h2>
+        {showSubject ? (
+          <h2 className="text-[22px] leading-tight font-semibold">
+            {message.subject || translate("crm.mail_reader.no_subject")}
+          </h2>
+        ) : null}
         <p>
           <span className="text-muted-foreground">
             {translate("crm.mail_reader.from")}{" "}
@@ -111,13 +121,48 @@ export const MessageReader = ({
             {people(message.cc)}
           </p>
         ) : null}
+        <div className="flex items-center gap-1">
+          {sender ? <AddSenderToContacts sender={sender} /> : null}
+          <TaskFromMail accountId={accountId} messageId={messageId} api={api} />
+          <NoteFromMail accountId={accountId} messageId={messageId} api={api} />
+        </div>
       </header>
 
+      {files.length > 0 ? (
+        <ul
+          aria-label={translate("crm.mail_reader.attachments")}
+          className="flex flex-wrap gap-2 text-[13px]"
+        >
+          {files.map((file) => (
+            <li key={file.blobId} className="max-w-full min-w-0">
+              <a
+                href={blobPath(accountId, file.blobId, file.name)}
+                download={file.name}
+                title={file.name}
+                aria-label={translate("crm.mail_reader.download_named", {
+                  name: file.name,
+                })}
+                className="inline-flex max-w-full min-h-11 items-center gap-2 rounded-full bg-act px-3 outline-none hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring md:min-h-8"
+              >
+                <ActionGlyph action="download" className="size-4 shrink-0" />
+                <span className="min-w-0 truncate">{file.name}</span>
+                <span className="shrink-0 text-muted-foreground">
+                  {size(file.size)}
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+
       {message.remoteImages > 0 && !message.imagesShown ? (
-        <p className="text-sm text-muted-foreground" role="status">
+        <p
+          className="flex items-center gap-1 text-sm text-muted-foreground"
+          role="status"
+        >
           {translate("crm.mail_reader.images_blocked", {
             smart_count: message.remoteImages,
-          })}{" "}
+          })}
           <IconAction
             action="showImages"
             label={translate("crm.mail_reader.show_images")}
@@ -135,41 +180,6 @@ export const MessageReader = ({
         src={`/api/mail/accounts/${encodeURIComponent(accountId)}/messages/${encodeURIComponent(messageId)}/render?images=${showImages}`}
         className="h-[60vh] w-full border-0"
       />
-
-      {files.length > 0 ? (
-        <section
-          aria-labelledby={`attachments-${message.id}`}
-          className="flex flex-col gap-2 border-t pt-3 text-sm"
-        >
-          <h3 id={`attachments-${message.id}`} className="font-semibold">
-            {translate("crm.mail_reader.attachments")}
-          </h3>
-          <ul className="flex flex-col gap-1.5">
-            {files.map((file) => (
-              <li key={file.blobId} className="flex items-center gap-2">
-                <File aria-hidden className="size-4 shrink-0" />
-                <span className="min-w-0 truncate" title={file.name}>
-                  {file.name}
-                </span>
-                <span className="shrink-0 text-muted-foreground">
-                  {size(file.size)}
-                </span>
-                <IconActionLink
-                  action="download"
-                  href={blobPath(accountId, file.blobId, file.name)}
-                  download={file.name}
-                  label={translate("crm.mail_reader.download_named", {
-                    name: file.name,
-                  })}
-                  className="ml-auto shrink-0"
-                />
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
-
-      {sender ? <AddSenderToContacts sender={sender} /> : null}
     </article>
   );
 };

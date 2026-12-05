@@ -192,12 +192,45 @@ describe("Administration module", () => {
     await expect.element(screen.getByText("No DKIM keys.")).toBeVisible();
   });
 
-  it("deletes a domain with one click, without a confirmation screen", async () => {
+  it("hides a deleted domain at once behind an Undo toast: no dialog, no DELETE yet", async () => {
+    // Arrange
+    const api = fakeApi();
+    const screen = await render(<Screen email="root@example.test" api={api} />);
+    await page.getByRole("tab", { name: "Domains" }).click();
+    // Act
+    await page.getByRole("button", { name: "Delete cosmohpi.com" }).click();
+    // Assert
+    await expect
+      .element(page.getByText("Domain cosmohpi.com deleted"))
+      .toBeVisible();
+    await expect.element(screen.getByText("No domains.")).toBeVisible();
+    expect(document.body.querySelector('[role="dialog"]')).toBeNull();
+    expect(api.deleted).toEqual([]);
+  });
+
+  it("puts the domain back and sends no DELETE when Undo is pressed", async () => {
     const api = fakeApi();
     const screen = await render(<Screen email="root@example.test" api={api} />);
     await page.getByRole("tab", { name: "Domains" }).click();
     await page.getByRole("button", { name: "Delete cosmohpi.com" }).click();
-    await expect.element(screen.getByText("No domains.")).toBeVisible();
+
+    await page.getByRole("button", { name: "Undo" }).click();
+
+    await expect
+      .element(page.getByRole("button", { name: "Delete cosmohpi.com" }))
+      .toBeVisible();
+    screen.unmount();
+    expect(api.deleted).toEqual([]);
+  });
+
+  it("sends exactly one DELETE when the page is left with the toast still up", async () => {
+    const api = fakeApi();
+    const screen = await render(<Screen email="root@example.test" api={api} />);
+    await page.getByRole("tab", { name: "Domains" }).click();
+    await page.getByRole("button", { name: "Delete cosmohpi.com" }).click();
+
+    screen.unmount();
+
     expect(api.deleted).toEqual(["b"]);
   });
 });
