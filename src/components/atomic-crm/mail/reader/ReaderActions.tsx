@@ -3,17 +3,23 @@ import { IconAction } from "../../misc/IconAction";
 import { composeParam } from "../compose/composeParam";
 import type { MessageAction } from "../mailbox-switch/mailApi";
 import { paneControlFocus } from "../paneFocus";
-import { NoteFromMail } from "./NoteFromMail";
-import { TaskFromMail } from "./TaskFromMail";
 import type { ReaderApi } from "./readerApi";
 
+// Never shrinks below its 44 px touch size, so the phone bar stays one line.
+const BUTTON = `shrink-0 ${paneControlFocus}`;
+// A thin rule between two groups; only drawn on a computer.
+const SEPARATOR = "hidden h-5 w-px shrink-0 bg-border @3xl:block";
+
 /**
- * Actions of the reading pane: reply, reply to all, forward, then the actions on
- * the open message (unread, archive, junk, delete). Each runs at once.
+ * Actions of the reading pane, one line of icons. Left to right: reply, reply
+ * to all, forward; then unread, archive, junk; then delete. Each runs at once.
+ * On a phone the line is fixed at the bottom, just above the tab bar, and the
+ * icons are spread over the width; from the `@3xl` container width it is the
+ * top bar of the pane and the three groups are drawn side by side with a rule
+ * between them. The actions on the sender (contact, task, note) live in the
+ * message header, not here.
  */
 export const ReaderActions = ({
-  accountId,
-  readerApi,
   openId,
   junkId,
   inTrash,
@@ -22,8 +28,9 @@ export const ReaderActions = ({
   onReply,
   onAct,
 }: {
-  /** The mailbox of the open message; the task action is drawn only with it. */
+  /** @deprecated No longer used (the task and note icons moved to the message header). */
   accountId?: string;
+  /** @deprecated No longer used (the task and note icons moved to the message header). */
   readerApi?: ReaderApi;
   openId: string | null;
   /** The junk folder of the mailbox, if it has one (and the open folder is not it). */
@@ -41,12 +48,12 @@ export const ReaderActions = ({
     <div
       role="group"
       aria-label={translate("crm.mail.detail_actions")}
-      className="flex flex-wrap items-center gap-1 border-b px-4 py-2.5"
+      className="sticky bottom-[var(--tab-bar-height,0px)] z-10 order-last flex items-center justify-between border-t bg-background px-0.5 @3xl:top-0 @3xl:bottom-auto @3xl:order-first @3xl:justify-start @3xl:gap-1 @3xl:border-t-0 @3xl:border-b @3xl:px-4 @3xl:py-2.5"
     >
       <IconAction
         action="back"
         label={translate("crm.mail.back")}
-        className={`@3xl:hidden ${paneControlFocus}`}
+        className={`@3xl:hidden ${BUTTON}`}
         onClick={onBack}
       />
       {openId ? (
@@ -63,39 +70,25 @@ export const ReaderActions = ({
               action={mode}
               label={translate(label)}
               data-focus-key={`compose:${mode}`}
-              className={paneControlFocus}
+              className={BUTTON}
               onClick={() =>
                 onReply(composeParam.reply(mode, openId), `compose:${mode}`)
               }
             />
           ))}
-          {accountId ? (
-            <TaskFromMail
-              accountId={accountId}
-              messageId={openId}
-              api={readerApi}
-            />
-          ) : null}
-          {accountId ? (
-            <NoteFromMail
-              accountId={accountId}
-              messageId={openId}
-              api={readerApi}
-            />
-          ) : null}
-          <span className="flex-1" />
+          <span aria-hidden="true" data-separator className={SEPARATOR} />
           <IconAction
             action="markUnread"
             label={translate("crm.mail.actions.mark_unread")}
             disabled={disabled}
-            className={paneControlFocus}
+            className={BUTTON}
             onClick={() => onAct("markUnread", false)}
           />
           <IconAction
             action="archive"
             label={translate("crm.mail.actions.archive")}
             disabled={disabled}
-            className={paneControlFocus}
+            className={BUTTON}
             onClick={() => onAct("archive", true)}
           />
           {junkId ? (
@@ -103,10 +96,11 @@ export const ReaderActions = ({
               action="junk"
               label={translate("crm.mail.actions.junk")}
               disabled={disabled}
-              className={paneControlFocus}
+              className={BUTTON}
               onClick={() => onAct("move", true, junkId)}
             />
           ) : null}
+          <span aria-hidden="true" data-separator className={SEPARATOR} />
           <IconAction
             action={inTrash ? "destroy" : "trash"}
             tone="danger"
@@ -116,7 +110,7 @@ export const ReaderActions = ({
                 : "crm.mail.actions.delete",
             )}
             disabled={disabled}
-            className={paneControlFocus}
+            className={BUTTON}
             onClick={() => onAct(inTrash ? "destroy" : "trash", true)}
           />
         </>

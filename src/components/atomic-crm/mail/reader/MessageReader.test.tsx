@@ -178,40 +178,92 @@ describe("message reader", () => {
       .not.toBeInTheDocument();
   });
 
-  it("lists attachments under a heading with name, size and a download button, without the inline images", async () => {
+  it("lists attachments as chips with name, size and a download link, without the inline images", async () => {
     const { api } = fakeApi();
     await render(
       wrap(<MessageReader accountId="acc-a" messageId="m1" api={api} />),
     );
     await expect
-      .element(page.getByRole("heading", { name: "Attachments" }))
+      .element(page.getByRole("list", { name: "Attachments" }))
       .toBeVisible();
-    await expect.element(page.getByText("quote.pdf")).toBeVisible();
-    await expect.element(page.getByText("2 Ko")).toBeVisible();
-    const link = page.getByRole("link", { name: "Download quote.pdf" });
-    await expect.element(link).toBeVisible();
-    // An icon, not text: the name is the accessible name (and the tooltip).
-    expect(link.element().textContent).toBe("");
-    await expect.element(link).toHaveAttribute("data-action", "download");
+    const chip = page.getByRole("link", { name: "Download quote.pdf" });
+    await expect.element(chip).toBeVisible();
+    expect(chip.element().textContent).toBe("quote.pdf2 Ko");
+    // The glyph comes from the action registry, so it carries the action key.
+    expect(
+      chip.element().querySelector('[data-action="download"]'),
+    ).not.toBeNull();
     await expect
-      .element(link)
+      .element(chip)
       .toHaveAttribute(
         "href",
         "/api/mail/accounts/acc-a/blobs/b1?name=quote.pdf",
       );
-    await expect.element(link).toHaveAttribute("download", "quote.pdf");
+    await expect.element(chip).toHaveAttribute("download", "quote.pdf");
     await expect.element(page.getByText("logo.png")).not.toBeInTheDocument();
   });
 
-  it("draws no attachments heading for a message without attachments", async () => {
+  it("draws no attachment list for a message without attachments", async () => {
     const { api } = fakeApi({ attachments: [] });
     await render(
       wrap(<MessageReader accountId="acc-a" messageId="m1" api={api} />),
     );
     await expect.element(page.getByTitle("Message content")).toBeVisible();
     await expect
-      .element(page.getByRole("heading", { name: "Attachments" }))
+      .element(page.getByRole("list", { name: "Attachments" }))
       .not.toBeInTheDocument();
+  });
+
+  it("draws the chips between the header and the body, and the sender icons in the header", async () => {
+    const { api } = fakeApi();
+    await render(
+      <StoryWrapper data={{}}>
+        <MessageReader accountId="acc-a" messageId="m1" api={api} />
+      </StoryWrapper>,
+    );
+    const chip = page.getByRole("link", { name: "Download quote.pdf" });
+    await expect.element(chip).toBeVisible();
+    const header = (
+      await page.getByRole("heading", { name: "Quote" }).element()
+    ).parentElement!;
+    const frame = await page.getByTitle("Message content").element();
+    const after = (a: Node, b: Node) =>
+      Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(after(header, chip.element())).toBe(true);
+    expect(after(chip.element(), frame)).toBe(true);
+    for (const name of [
+      "Add Zoe to contacts",
+      "Create a task from this mail",
+      "Add a note on the sender from this mail",
+    ]) {
+      await expect.element(page.getByRole("button", { name })).toBeVisible();
+      expect(
+        header.contains(page.getByRole("button", { name }).element()),
+      ).toBe(true);
+    }
+  });
+
+  it("draws the remote-image notice as one line with its button at 360 px", async () => {
+    await page.viewport(360, 780);
+    try {
+      const { api } = fakeApi();
+      await render(
+        wrap(<MessageReader accountId="acc-a" messageId="m1" api={api} />),
+      );
+      const notice = page.getByRole("status");
+      await expect
+        .element(notice)
+        .toHaveTextContent("2 remote images blocked.");
+      const box = (await notice.element()).getBoundingClientRect();
+      expect(box.height).toBeLessThanOrEqual(48);
+      const button = page.getByRole("button", { name: "Show images" });
+      expect(
+        button.element().getBoundingClientRect().width,
+      ).toBeGreaterThanOrEqual(44);
+      expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(360);
+    } finally {
+      await page.viewport(1280, 800);
+    }
   });
 
   it("shows an error line, not a half-rendered message, when the server refuses", async () => {
@@ -249,6 +301,25 @@ describe("thread view", () => {
     await expect
       .element(page.getByText("Conversation of 2 messages"))
       .not.toBeInTheDocument();
+  });
+
+  it("draws the subject once, above the collapsed older messages", async () => {
+    const { api } = fakeApi({ remoteImages: 0 });
+    await render(
+      wrap(<ThreadView accountId="acc-a" threadId="t1" api={api} />),
+    );
+    const subject = page.getByRole("heading", { name: "Quote" });
+    await expect.element(subject).toBeVisible();
+    const older = page.getByRole("button", { name: /^Zoe/ });
+    await expect.element(older).toBeVisible();
+    expect(
+      subject.element().compareDocumentPosition(older.element()) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+
+    await older.click();
+    await expect.element(older).toHaveAttribute("aria-expanded", "true");
+    await expect.element(subject).toBeVisible();
   });
 
   describe("add the sender to the contacts", () => {
