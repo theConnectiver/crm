@@ -83,7 +83,10 @@ test("a user gets 403 on the server routes, and no menu entry", async ({
     page.getByRole("link", { name: "Domaines et comptes", exact: true }),
   ).toHaveCount(0);
   await page.goto("/#/administration");
-  await expect(page).not.toHaveURL(/administration/);
+  await expect(
+    page.getByText("Accès réservé à l'administrateur", { exact: true }),
+  ).toBeVisible();
+  await expect(page).toHaveURL(/#\/administration$/);
   await expect(
     page.getByRole("heading", { name: "Domaines et comptes", level: 1 }),
   ).toHaveCount(0);
