@@ -644,16 +644,16 @@ describe("HubPage", () => {
         "Schedule",
         "New task",
         "Add note",
-        "Call",
         "More actions",
       ]) {
         await expect
           .element(screen.getByLabelText(name, { exact: true }))
           .toBeVisible();
       }
-      await expect
-        .element(screen.getByLabelText("Call", { exact: true }))
-        .toHaveAttribute("href", "tel:0123456789");
+      // A task row can carry a "Call" type icon too: the action is the link.
+      const call = screen.getByRole("link", { name: "Call", exact: true });
+      await expect.element(call).toBeVisible();
+      await expect.element(call).toHaveAttribute("href", "tel:0123456789");
     });
 
     it("disables Call when the contact has no phone number", async () => {
