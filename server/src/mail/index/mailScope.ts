@@ -1,4 +1,5 @@
 import type { Db } from "../../db/open.ts";
+import { boundClause, type Bound } from "../../hub/keyset.ts";
 
 // The single choke point of the private mail index (HUB-2, D-H3, D-H4). It is
 // the only module that names the mail_* tables, and every function takes the
@@ -193,6 +194,38 @@ export function mailScope(db: Db) {
             order by m.received_at desc, m.email_id desc limit ?`,
         )
         .all(userId, opts.before ?? Number.MAX_SAFE_INTEGER, address, limit);
+      return (rows as IndexRow[]).map(summary);
+    },
+
+    /**
+     * The caller's messages with any of the addresses, newest first, for the
+     * contact timeline (HUB-6). A message with several of the addresses comes
+     * once. Metadata only; the keyset bound is on (received_at, email_id).
+     */
+    timelineByAddresses(
+      userId: number,
+      addresses: string[],
+      bound: Bound | null,
+      limit: number,
+    ): MailSummary[] {
+      requireUser(userId);
+      if (addresses.length === 0) return [];
+      const b = boundClause(bound, "m.received_at", "m.email_id");
+      const rows = db
+        .prepare(
+          `select ${COLUMNS} from mail_index m
+            where m.user_id = ? and ${b.sql}
+              and exists (select 1 from mail_party p
+                           where p.user_id = m.user_id and p.email_id = m.email_id
+                             and p.address_norm in (select value from json_each(?)))
+            order by m.received_at desc, m.email_id desc limit ?`,
+        )
+        .all(
+          userId,
+          ...b.params,
+          JSON.stringify(addresses),
+          Math.min(Math.max(limit, 1), 200),
+        );
       return (rows as IndexRow[]).map(summary);
     },
 

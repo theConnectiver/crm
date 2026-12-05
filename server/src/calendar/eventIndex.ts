@@ -1,4 +1,5 @@
 import type { Db } from "../db/open.ts";
+import { boundClause, type Bound } from "../hub/keyset.ts";
 
 // The single choke point of the private event index (HUB-5, D-H4). It is the
 // only module that names the event_* tables, and every function takes the
@@ -21,6 +22,21 @@ export type EventRow = {
 };
 
 export type EventSummary = Omit<EventRow, "attendees" | "jmapId">;
+
+/**
+ * An event of the contact timeline. Another user's event is reduced to its
+ * dates and its owner: no title, no organizer, no uid.
+ */
+export type TimelineEvent = {
+  /** Internal keyset key, never sent as is for another user's event. */
+  key: string;
+  mine: boolean;
+  uid: string | null;
+  start: number;
+  end: number;
+  title: string | null;
+  ownerEmail: string;
+};
 
 export type EventIndexState = {
   cursor: string | null;
@@ -169,6 +185,63 @@ export function eventScope(db: Db) {
         )
         .all(userId, opts.endsAfter ?? 0, address, limit) as IndexRow[];
       return rows.map(summary);
+    },
+
+    /**
+     * Events of every enabled user's index that involve one of the addresses,
+     * latest start first (HUB-6). The caller's own events carry their title;
+     * the others are redacted here, and an event the caller also holds is
+     * listed once, as the caller's. Bound on (start_at, "<user>:<uid>").
+     */
+    timelineByAddresses(
+      userId: number,
+      addresses: string[],
+      bound: Bound | null,
+      limit: number,
+    ): TimelineEvent[] {
+      requireUser(userId);
+      if (addresses.length === 0) return [];
+      const key = "(e.user_id || ':' || e.uid)";
+      const b = boundClause(bound, "e.start_at", key);
+      const rows = db
+        .prepare(
+          `select ${key} as key, e.user_id, e.uid, e.start_at, e.end_at, e.title, u.email
+             from event_index e join users u on u.id = e.user_id
+            where u.disabled_at is null and ${b.sql}
+              and exists (select 1 from event_attendee a
+                           where a.user_id = e.user_id and a.uid = e.uid
+                             and a.address_norm in (select value from json_each(?)))
+              and (e.user_id = ? or not exists
+                    (select 1 from event_index x where x.user_id = ? and x.uid = e.uid))
+            order by e.start_at desc, ${key} desc limit ?`,
+        )
+        .all(
+          ...b.params,
+          JSON.stringify(addresses),
+          userId,
+          userId,
+          Math.min(Math.max(limit, 1), 200),
+        ) as {
+        key: string;
+        user_id: number;
+        uid: string;
+        start_at: number;
+        end_at: number;
+        title: string;
+        email: string;
+      }[];
+      return rows.map((r) => {
+        const mine = r.user_id === userId;
+        return {
+          key: r.key,
+          mine,
+          uid: mine ? r.uid : null,
+          start: r.start_at,
+          end: r.end_at,
+          title: mine ? r.title : null,
+          ownerEmail: r.email,
+        };
+      });
     },
 
     /** Uids of the user's events that end at or after `since` (the reconcile window). */
