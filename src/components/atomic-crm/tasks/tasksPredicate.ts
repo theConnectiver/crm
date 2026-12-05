@@ -3,7 +3,7 @@ import { endOfToday } from "date-fns/endOfToday";
 import { endOfTomorrow } from "date-fns/endOfTomorrow";
 import { endOfWeek } from "date-fns/endOfWeek";
 
-import { getDay, isAfter } from "date-fns";
+import { getDay, isAfter, max } from "date-fns";
 
 export const isBeforeFriday = () => getDay(new Date()) < 5; // Friday is represented by 5
 
@@ -47,5 +47,11 @@ export const isDueThisWeek = (dateString: string) => {
 export const isDueLater = (dateString: string | null) => {
   if (!dateString) return true;
   const dueDate = new Date(dateString);
-  return dueDate >= endOfWeek(new Date(), { weekStartsOn: 0 });
+  // Never starts before tomorrow: on a Saturday the week ends today, and
+  // tomorrow must not also count as "later" (the buckets stay exclusive).
+  const laterFrom = max([
+    endOfWeek(new Date(), { weekStartsOn: 0 }),
+    endOfTomorrow(),
+  ]);
+  return dueDate >= laterFrom;
 };

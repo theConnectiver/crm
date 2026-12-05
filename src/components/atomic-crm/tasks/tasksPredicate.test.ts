@@ -213,3 +213,50 @@ describe("tasksPredicate", () => {
     });
   });
 });
+
+describe("date buckets are mutually exclusive", () => {
+  const buckets = (dueDate: Date) => {
+    const value = dueDate.toISOString();
+    return [
+      isDueToday(value),
+      isDueTomorrow(value),
+      isDueThisWeek(value),
+      isDueLater(value),
+    ].filter(Boolean).length;
+  };
+  const at = (year: number, month: number, day: number) =>
+    new Date(year, month, day, 12, 0, 0);
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("puts a Sunday task only under tomorrow when today is Saturday", () => {
+    vi.setSystemTime(new Date(2026, 11, 5, 12, 0, 0));
+
+    expect(buckets(at(2026, 11, 6))).toBe(1);
+    expect(isDueTomorrow(at(2026, 11, 6).toISOString())).toBe(true);
+    expect(isDueThisWeek(at(2026, 11, 6).toISOString())).toBe(false);
+    expect(isDueLater(at(2026, 11, 6).toISOString())).toBe(false);
+  });
+
+  it("puts a Monday task only under later when today is Saturday", () => {
+    vi.setSystemTime(new Date(2026, 11, 5, 12, 0, 0));
+
+    expect(buckets(at(2026, 11, 7))).toBe(1);
+    expect(isDueLater(at(2026, 11, 7).toISOString())).toBe(true);
+  });
+
+  it("keeps each bucket exclusive on a Wednesday", () => {
+    vi.setSystemTime(new Date(2026, 11, 2, 12, 0, 0));
+
+    expect(buckets(at(2026, 11, 2))).toBe(1); // today
+    expect(buckets(at(2026, 11, 3))).toBe(1); // tomorrow
+    expect(buckets(at(2026, 11, 4))).toBe(1); // this week (Friday)
+    expect(buckets(at(2026, 11, 7))).toBe(1); // later (next Monday)
+  });
+});

@@ -170,7 +170,9 @@ for (const viewport of [
     await expect(
       page.getByRole("heading", { name: "Tâches", level: 1 }),
     ).toBeVisible();
-    await expect(page.getByRole("tab", { name: "Mes tâches" })).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Mes tâches", exact: true }),
+    ).toBeVisible();
     await page.waitForLoadState("networkidle");
 
     expect(problems).toEqual(clean);
@@ -229,11 +231,13 @@ test.describe("on a phone, 390 px", () => {
     await expect(
       page.locator("#main-content").getByText(colleagueTask),
     ).toHaveCount(0);
-    await page.getByRole("tab", { name: "Toutes les tâches" }).click();
+    await page
+      .getByRole("button", { name: "Toutes les tâches", exact: true })
+      .click();
     await expect(
       page.locator("#main-content").getByText(colleagueTask),
     ).toBeVisible();
-    await page.getByRole("tab", { name: "Mes tâches" }).click();
+    await page.getByRole("button", { name: "Mes tâches", exact: true }).click();
     await expect(
       page.locator("#main-content").getByText(colleagueTask),
     ).toHaveCount(0);
@@ -243,8 +247,9 @@ test.describe("on a phone, 390 px", () => {
     expect(layout.small).toEqual([]);
 
     // D24: due dates follow the application locale, 24-hour clock, no seconds.
+    // A task due now reads "Aujourd’hui, hh:mm" (UI-21 relative due date).
     const main = page.locator("#main-content");
-    await expect(main).toContainText(/\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}(?!:)/);
+    await expect(main).toContainText(/Aujourd’hui, \d{2}:\d{2}(?!:)/);
     expect(await main.innerText()).not.toMatch(/\bAM\b|\bPM\b|\d:\d{2}:\d{2}/);
 
     await page
@@ -269,6 +274,59 @@ test.describe("on a phone, 390 px", () => {
     await expect(page.getByText("En retard", { exact: true })).toHaveCount(0);
     const done = await layoutProblems(page);
     expect(done.small).toEqual([]);
+
+    expect(problems).toEqual(clean);
+    await ctx.close();
+  });
+
+  test("a completed task offers Annuler that reopens it, with relative due dates", async ({
+    browser,
+  }) => {
+    const ctx = await sessionContext(browser, viewport);
+    const page = await ctx.newPage();
+    const problems = watchLoad(page);
+    const day = 86_400_000;
+    const tomorrow = unique("Demain");
+    const late = unique("Retard");
+    for (const [text, offset] of [
+      [tomorrow, day],
+      [late, -2 * day],
+    ] as const) {
+      const created = await people.a.post("/api/tasks", {
+        contact_id: contactId,
+        type: "call",
+        text,
+        due_date: new Date(Date.now() + offset).toISOString(),
+      });
+      expect(created.status).toBe(201);
+    }
+    await page.goto("/#/tasks");
+    const main = page.locator("#main-content");
+
+    // Two-level row: relative due date (red when overdue) and the type icon.
+    await expect(main.getByText(tomorrow)).toBeVisible();
+    await expect(main).toContainText(/Demain, \d{2}:\d{2}/);
+    const overdue = main.getByText("En retard de 2 j");
+    await expect(overdue).toBeVisible();
+    await expect(overdue).toHaveClass(/text-destructive/);
+    await expect(
+      main.getByRole("img", { name: "Appel" }).first(),
+    ).toBeVisible();
+
+    // Checking shows a toast with Annuler; Annuler reopens the task.
+    const doneDate = async () =>
+      (await tasksOf()).find((task) => task.text === tomorrow)?.done_date;
+    await page
+      .getByRole("checkbox", {
+        name: `Marquer « ${tomorrow} » comme terminée`,
+      })
+      .click();
+    await expect(
+      page.getByText("Tâche terminée", { exact: true }),
+    ).toBeVisible();
+    await expect.poll(doneDate).toBeTruthy();
+    await page.getByRole("button", { name: "Annuler", exact: true }).click();
+    await expect.poll(doneDate).toBeNull();
 
     expect(problems).toEqual(clean);
     await ctx.close();

@@ -291,11 +291,6 @@ const TEXT_CONTROL_EXCEPTIONS: {
     contains: "setFoldersOpen",
     why: "disclosure bar that shows the current folder name",
   },
-  {
-    file: "tasks/Task.tsx",
-    contains: "regarding_contact",
-    why: "sentence: the contact name is a link in the task line",
-  },
   // Filter value chips: a choice of value, not an action.
   {
     file: "admin/toggle-filter-button.tsx",
