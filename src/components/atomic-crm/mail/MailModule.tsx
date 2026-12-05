@@ -232,8 +232,13 @@ export const MailModule = ({
   });
   const undo = useMailUndo({
     moveBack: async (ids, to) => {
-      await api.act(accountId!, { ids, action: "move", mailboxId: to });
+      const result = await api.act(accountId!, {
+        ids,
+        action: "move",
+        mailboxId: to,
+      });
       void refresh();
+      return result;
     },
     destroy: (ids) => act.mutateAsync({ ids, action: "destroy" }),
   });

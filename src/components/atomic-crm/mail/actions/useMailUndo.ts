@@ -1,8 +1,12 @@
-import { createElement, useCallback, useMemo, useState } from "react";
+import { createElement, useCallback, useMemo, useRef, useState } from "react";
 import { useTranslate } from "ra-core";
 import { toast } from "sonner";
 import { IconAction } from "../../misc/IconAction";
-import { useUndoableDelete } from "../../misc/undoableDelete";
+import {
+  MAX_UNDO_TOASTS,
+  UNDO_DELAY_MS,
+  useUndoableDelete,
+} from "../../misc/undoableDelete";
 import type { MailMessage, MessageAction } from "../mailbox-switch/mailApi";
 
 /** The actions that take a message out of its folder and offer "Annuler". */
@@ -34,6 +38,12 @@ const MESSAGE_KEY: Partial<Record<MessageAction, string>> = {
   destroy: "crm.mail.undo.destroyed",
 };
 
+/** Throws when the server reports messages it could not change. */
+const assertNoFailure = (result: unknown) => {
+  const failed = (result as { failed?: unknown[] } | undefined)?.failed;
+  if (failed && failed.length > 0) throw new Error("mail action failed");
+};
+
 /**
  * Undo for the mail actions, with no confirmation dialog. Archive, delete and
  * move happen at once and a toast offers "Annuler", which moves the messages
@@ -53,12 +63,17 @@ export const useMailUndo = ({
     new Map(),
   );
 
+  const toasts = useRef<(string | number)[]>([]);
+
   const offerUndo = useCallback(
     (action: MessageAction, ids: string[], origins: Record<string, string>) => {
       const key = MESSAGE_KEY[action];
       if (!key || ids.length === 0) return;
+      // Like undoableDelete, at most MAX_UNDO_TOASTS stack: the oldest goes.
+      while (toasts.current.length >= MAX_UNDO_TOASTS)
+        toast.dismiss(toasts.current.shift());
       const toastId = toast(translate(key, { smart_count: ids.length }), {
-        duration: 8000,
+        duration: UNDO_DELAY_MS,
         position: "bottom-center",
         className: "pb-[env(safe-area-inset-bottom)]",
         style: { marginBottom: "env(safe-area-inset-bottom)" },
@@ -68,17 +83,22 @@ export const useMailUndo = ({
           className: "min-h-11 min-w-11",
           onClick: () => {
             toast.dismiss(toastId);
+            toasts.current = toasts.current.filter((t) => t !== toastId);
             const byFolder = new Map<string, string[]>();
             ids.forEach((id) => {
               const from = origins[id];
               if (from) byFolder.set(from, [...(byFolder.get(from) ?? []), id]);
             });
             byFolder.forEach(
-              (group, folderId) => void moveBack(group, folderId),
+              (group, folderId) =>
+                void moveBack(group, folderId)
+                  .then(assertNoFailure)
+                  .catch(() => toast.error(translate("crm.undo.failed"))),
             );
           },
         }),
       });
+      toasts.current.push(toastId);
     },
     [moveBack, translate],
   );
@@ -90,7 +110,19 @@ export const useMailUndo = ({
       undoableDelete({
         id: key,
         message: translate(MESSAGE_KEY.destroy!, { smart_count: ids.length }),
-        run: () => destroy(ids),
+        run: async () => {
+          try {
+            assertNoFailure(await destroy(ids));
+          } finally {
+            // Success or failure, the group is no longer held back; a failure
+            // rethrows so undoableDelete shows the error toast.
+            setGroups((prev) => {
+              const next = new Map(prev);
+              next.delete(key);
+              return next;
+            });
+          }
+        },
       });
     },
     [destroy, translate, undoableDelete],
