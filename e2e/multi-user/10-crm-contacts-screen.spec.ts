@@ -120,13 +120,24 @@ for (const viewport of [
   });
 }
 
-test("the Responsable picker lists the users", async () => {
+test("the Responsable picker lists the users by name, never by e-mail", async () => {
   await page.goto("/#/contacts/create");
+  await expect(
+    page.getByRole("combobox", { name: "Entreprise" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("combobox", { name: "Organisation" }),
+  ).toHaveCount(0);
   await page.getByRole("combobox", { name: "Responsable" }).click();
-  for (const key of ["root", "a", "b"] as const) {
+  for (const [key, name] of [
+    ["root", "Root"],
+    ["a", "A"],
+    ["b", "B"],
+  ] as const) {
+    await expect(page.getByRole("option", { name, exact: true })).toBeVisible();
     await expect(
       page.getByRole("option", { name: account(key).email }),
-    ).toBeVisible();
+    ).toHaveCount(0);
   }
   await page.keyboard.press("Escape");
 });

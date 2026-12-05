@@ -2,6 +2,8 @@ import { render } from "vitest-browser-react";
 
 import { ContactCreateBasic } from "./ContactCreate.stories";
 import { page } from "vitest/browser";
+import { StoryWrapper, buildContact } from "@/test/StoryWrapper";
+import { ContactCreate } from "./ContactCreate";
 
 describe("ContactCreate", () => {
   beforeAll(() => {
@@ -38,16 +40,51 @@ describe("ContactCreate", () => {
       .toBe(2);
   });
 
-  it("explains how the organization differs from the company (T15)", async () => {
+  it("offers one Company field, with no Organization field and no explanation under it (UI-27)", async () => {
     const screen = await render(<ContactCreateBasic />);
 
     await expect
-      .element(
-        screen.getByText(
-          "The organization sets who can open this record. The company is where the contact works.",
-        ),
-      )
+      .element(screen.getByRole("combobox", { name: "Company" }))
       .toBeVisible();
+    await expect
+      .element(screen.getByRole("combobox", { name: "Organization" }))
+      .not.toBeInTheDocument();
+    await expect
+      .element(screen.getByText(/sets who can open this record/))
+      .not.toBeInTheDocument();
+  });
+
+  it("saves the organisation of the chosen company without asking for it (UI-27)", async () => {
+    const saved: Record<string, unknown>[] = [];
+    const screen = await render(
+      <StoryWrapper
+        initialEntries={["/contacts/create"]}
+        data={{
+          contacts: [buildContact({ id: 1 })] as any,
+          companies: [{ id: 5, name: "Acme", organization_id: 7 }] as any,
+        }}
+        dataProvider={{
+          create: async (resource: string, params: any) => {
+            const record = { id: 99, ...params.data };
+            if (resource === "contacts") saved.push(record);
+            return { data: record };
+          },
+        }}
+        silent
+      >
+        <ContactCreate />
+      </StoryWrapper>,
+    );
+
+    await screen.getByLabelText(/first name/i).fill("Ada");
+    await screen.getByLabelText(/last name/i).fill("Lovelace");
+    await screen.getByRole("combobox", { name: "Company" }).click();
+    await screen.getByRole("option", { name: "Acme" }).click();
+    await screen.getByRole("button", { name: /^save$/i }).click();
+
+    await expect
+      .poll(() => saved.find((r) => r.last_name === "Lovelace"))
+      .toMatchObject({ company_id: 5, organization_id: 7 });
   });
 
   it("stacks the two columns and never scrolls sideways in a narrow box (U25)", async () => {
