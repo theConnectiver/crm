@@ -66,6 +66,16 @@ export default {
         mark_unread: "Marquer non lu",
         junk: "Pourriel",
       },
+      undo: {
+        archived:
+          "%{smart_count} message archivé |||| %{smart_count} messages archivés",
+        trashed:
+          "%{smart_count} message supprimé |||| %{smart_count} messages supprimés",
+        moved:
+          "%{smart_count} message déplacé |||| %{smart_count} messages déplacés",
+        destroyed:
+          "%{smart_count} message supprimé définitivement |||| %{smart_count} messages supprimés définitivement",
+      },
       reader: {
         compose_window: "Rédaction d’un message",
         toggle_full: "Plein écran ou panneau",

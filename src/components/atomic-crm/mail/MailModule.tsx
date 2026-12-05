@@ -1,3 +1,4 @@
+import { MOVING_ACTIONS, originsOf, useMailUndo } from "./actions/useMailUndo";
 import {
   keepPreviousData,
   useMutation,
@@ -229,27 +230,68 @@ export const MailModule = ({
     },
     onError: (error) => setNotice(messageOf(error)),
   });
-  const actOnSelection = (action: MessageAction, mailboxId?: string) =>
+  const undo = useMailUndo({
+    moveBack: async (ids, to) => {
+      await api.act(accountId!, { ids, action: "move", mailboxId: to });
+      void refresh();
+    },
+    destroy: (ids) => act.mutateAsync({ ids, action: "destroy" }),
+  });
+  const actOnSelection = (action: MessageAction, mailboxId?: string) => {
+    const ids = [...selected];
+    if (action === "destroy") {
+      undo.offerDestroy(ids);
+      toolbar.current?.focus();
+      setSelected(new Set());
+      return;
+    }
+    const origins = originsOf(ids, messages.data?.items, folderId);
     act.mutate(
-      { ids: [...selected], action, mailboxId },
+      { ids, action, mailboxId },
       {
-        onSuccess: () => {
+        onSuccess: (result) => {
           toolbar.current?.focus();
           setSelected(new Set());
+          if (MOVING_ACTIONS.has(action))
+            undo.offerUndo(action, result.updated, origins);
         },
       },
     );
+  };
   const actOnOpen = (
     action: MessageAction,
     leaves: boolean,
     mailboxId?: string,
-  ) =>
+  ) => {
+    const ids = [openId!];
+    if (action === "destroy") {
+      undo.offerDestroy(ids);
+      if (leaves) closeDetail();
+      return;
+    }
+    const origins = originsOf(ids, messages.data?.items, folderId);
     act.mutate(
-      { ids: [openId!], action, mailboxId },
-      { onSuccess: () => leaves && closeDetail() },
+      { ids, action, mailboxId },
+      {
+        onSuccess: (result) => {
+          if (leaves) closeDetail();
+          if (MOVING_ACTIONS.has(action))
+            undo.offerUndo(action, result.updated, origins);
+        },
+      },
     );
+  };
 
-  const page = messages.data;
+  const page = useMemo(
+    () =>
+      messages.data && undo.hiddenIds.size > 0
+        ? {
+            ...messages.data,
+            items: messages.data.items.filter((m) => !undo.hiddenIds.has(m.id)),
+          }
+        : messages.data,
+    [messages.data, undo.hiddenIds],
+  );
   const boxLabels = useMemo(
     () =>
       new Map(folders.map((f) => [f.id, folderLabel(f, translate, folders)])),

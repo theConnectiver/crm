@@ -60,6 +60,16 @@ export default {
         unflag: "Remove the star",
         junk: "Junk",
       },
+      undo: {
+        archived:
+          "%{smart_count} message archived |||| %{smart_count} messages archived",
+        trashed:
+          "%{smart_count} message deleted |||| %{smart_count} messages deleted",
+        moved:
+          "%{smart_count} message moved |||| %{smart_count} messages moved",
+        destroyed:
+          "%{smart_count} message deleted permanently |||| %{smart_count} messages deleted permanently",
+      },
       reader: {
         compose_window: "Writing a message",
         toggle_full: "Full screen or panel",
