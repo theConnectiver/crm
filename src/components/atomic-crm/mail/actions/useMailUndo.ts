@@ -93,7 +93,7 @@ export const useMailUndo = ({
               (group, folderId) =>
                 void moveBack(group, folderId)
                   .then(assertNoFailure)
-                  .catch(() => toast.error(translate("crm.undo.failed"))),
+                  .catch(() => toast.error(translate("crm.mail.undo.failed"))),
             );
           },
         }),
