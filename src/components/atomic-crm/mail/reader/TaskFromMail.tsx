@@ -4,14 +4,13 @@ import {
   useDataProvider,
   useNotify,
   useTranslate,
-  type DataProvider,
 } from "ra-core";
 import { useRef, useState } from "react";
+import type { CrmDataProvider } from "../../providers/types";
 import { IconAction } from "../../misc/IconAction";
 import { findContactIdByEmail } from "../../contactsModule/contactLookup";
 import { splitSenderName } from "../../contactsModule/contactName";
 import { createMailLinksApi, type MailLinksApi } from "../links/mailLinksApi";
-import { deleteContactIfUnused } from "./deleteContactIfUnused";
 import { paneControlFocus } from "../paneFocus";
 import { createReaderApi, type ReaderApi } from "./readerApi";
 
@@ -38,7 +37,7 @@ export const TaskFromMail = ({
 }) => {
   const translate = useTranslate();
   const notify = useNotify();
-  const dataProvider = useDataProvider<DataProvider>();
+  const dataProvider = useDataProvider<CrmDataProvider>();
   const queryClient = useQueryClient();
   const addUndoable = useAddUndoableMutation();
   const [pending, setPending] = useState(false);
@@ -68,7 +67,7 @@ export const TaskFromMail = ({
         if (made.task !== undefined)
           await dataProvider.delete("tasks", { id: made.task });
         if (made.contact !== undefined)
-          await deleteContactIfUnused(dataProvider, made.contact);
+          await dataProvider.deleteContactIfUnused(made.contact);
       } catch {
         notify("crm.mail_reader.task_error", { type: "error" });
       }

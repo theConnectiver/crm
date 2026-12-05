@@ -28,6 +28,7 @@ import { getSharedBook } from "../stalwart/sharedBook.ts";
 import { updateContact as patchCard } from "../stalwart/update.ts";
 import { cardStore } from "./bookCards.ts";
 import { isBookReady, type BookInit } from "./ensureBook.ts";
+import { isContactReferenced } from "./references.ts";
 import {
   hasStalwartFields,
   parseStalwartFields,
@@ -190,8 +191,7 @@ export function companyName(
   const id = local["company_id"];
   if (id === null) return null;
   const row = db.prepare("select name from companies where id = ?").get(id) as
-    | { name: string }
-    | undefined;
+    { name: string } | undefined;
   if (!row) throw new HttpError(400, "company_id: no such company");
   return row.name;
 }
@@ -337,7 +337,8 @@ export async function updateContact(
 }
 
 /**
- * Delete a contact. The audit entries (the card with its notes and tasks, and
+ * Delete a contact; with `ifUnused`, refuse with 409 while anything still
+ * references it. The audit entries (the card with its notes and tasks, and
  * the notes and tasks themselves) are committed before anything is sent to
  * Stalwart: if they cannot be written, no destroy is issued. If the destroy
  * fails, a second entry says the card is still there and the mirror is kept.
@@ -345,6 +346,7 @@ export async function updateContact(
 export async function deleteContact(
   deps: WriteDeps,
   id: number,
+  { ifUnused = false }: { ifUnused?: boolean } = {},
 ): Promise<RecordData> {
   const { db } = deps;
   const entity = entityOf("contacts");
@@ -362,6 +364,10 @@ export async function deleteContact(
     .all(id) as { id: number }[];
 
   db.transaction(() => {
+    // Checked with the audit writes, unscoped: another user's reference counts.
+    if (ifUnused && isContactReferenced(db, id)) {
+      throw new HttpError(409, "Contact is still in use");
+    }
     for (const note of notes) {
       writeAudit(db, {
         actor: deps.actor,

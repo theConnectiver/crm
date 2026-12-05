@@ -17,8 +17,10 @@ import {
 // The app is French only: the label sonner ships in English is replaced here.
 const CLOSE_BUTTON_LABEL = "Fermer la notification"
 
-// Every undo toast stays visible, plus one info toast, so a non-undo toast
-// never hides an Annuler button.
+// visibleToasts caps ALL toasts, undo or not. With one slot more than the
+// undo toasts allowed at once, a full stack of undo toasts plus one other
+// toast still fits, so no Annuler button is pushed out while that holds; more
+// non-undo toasts than the spare slot can still hide the oldest toast.
 const MAX_VISIBLE_TOASTS = MAX_UNDO_TOASTS + 1
 
 const Toaster = ({ toastOptions, ...props }: ToasterProps) => {

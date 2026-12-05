@@ -29,6 +29,8 @@ export type CrmDataProvider = DataProvider & {
     maxResults: number,
   ): Promise<SearchResult[]>;
   mergeContacts(sourceId: Identifier, targetId: Identifier): Promise<unknown>;
+  /** Deletes the contact unless anything references it; resolves to whether it was deleted. */
+  deleteContactIfUnused(id: Identifier): Promise<boolean>;
   getConfiguration(): Promise<ConfigurationContextValue>;
   updateConfiguration(
     config: ConfigurationContextValue,

@@ -255,6 +255,14 @@ export async function recordsRoutes(
         description:
           "Child rows owned by the record (notes, tasks, deals, deal notes) are deleted with it and audited with a cascade cause. Deleting a company never deletes contacts: they are detached (company_id set to NULL), one audit row each, and their notes and tasks are untouched. Deleting a contact writes its audit entry with a snapshot first, then destroys the card on Stalwart, then drops the mirror row; if the audit cannot be written nothing is sent to Stalwart.",
         params: z.object({ entity, id: recordId }),
+        querystring: z.object({
+          ifUnused: z
+            .literal("1")
+            .optional()
+            .describe(
+              "Contacts only: refuse with 409, deleting nothing, while a note, task, appointment, deal or mail link references the contact (any owner).",
+            ),
+        }),
         response: { 200: record, ...errors },
       },
     },
@@ -265,6 +273,7 @@ export async function recordsRoutes(
           ? await deleteContact(
               contactDeps(db, request, actorOf(request), initBook),
               request.params.id,
+              { ifUnused: request.query.ifUnused === "1" },
             )
           : deleteRecord(
               db,
