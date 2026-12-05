@@ -66,7 +66,7 @@ export const NoteFromMail = ({
     inFlight.current = true;
     setPending(true);
     const made: { contact?: number; note?: number; link?: number } = {};
-    const undo = async () => {
+    const undo = async (silent = false) => {
       try {
         if (made.link !== undefined)
           await linksApi.remove(accountId, made.link);
@@ -75,7 +75,7 @@ export const NoteFromMail = ({
         if (made.contact !== undefined)
           await dataProvider.delete("contacts", { id: made.contact });
       } catch {
-        notify("crm.mail_reader.note_error", { type: "error" });
+        if (!silent) notify("crm.mail_reader.note_error", { type: "error" });
       }
       refresh();
     };
@@ -105,7 +105,7 @@ export const NoteFromMail = ({
       const { data: note } = await dataProvider.create("contact_notes", {
         data: {
           contact_id: contactId,
-          text: `**${subject}**\n\n${when} - ${who}`,
+          text: `**${subject}**\n\n${when} - ${who}\n\n_${translate("crm.mail_reader.note_from_mail")}_`,
           date: new Date().toISOString(),
         },
       });
@@ -118,7 +118,7 @@ export const NoteFromMail = ({
       });
       made.link = link.id;
     } catch {
-      await undo();
+      await undo(true);
       notify("crm.mail_reader.note_error", { type: "error" });
       inFlight.current = false;
       setPending(false);

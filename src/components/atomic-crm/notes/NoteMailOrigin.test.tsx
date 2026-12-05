@@ -22,23 +22,29 @@ const ownLink = {
 };
 
 describe("Mail origin of a note", () => {
-  it("shows the mark and a 44 px link to the message for the mailbox owner", async () => {
-    await page.viewport(360, 740);
-    await render(
-      <StoryWrapper authProvider={identity}>
-        <NoteMailOrigin noteId={3} api={accounts as never} links={ownLink} />
-      </StoryWrapper>,
-    );
+  it.each([360, 390, 430])(
+    "shows a 44 px link to the message for the mailbox owner at %i px",
+    async (width) => {
+      await page.viewport(width, 740);
+      await render(
+        <StoryWrapper authProvider={identity}>
+          <NoteMailOrigin noteId={3} api={accounts as never} links={ownLink} />
+        </StoryWrapper>,
+      );
 
-    await expect.element(page.getByText("From a mail")).toBeVisible();
-    const open = page.getByRole("link", { name: "Open the mail" });
-    await expect.element(open).toHaveAttribute("href", "/mail?message=m1");
-    expect(open.element().getBoundingClientRect().width).toBeGreaterThanOrEqual(
-      44,
-    );
-  });
+      // The mark is a line of the note text; the icon adds no second one.
+      await expect
+        .element(page.getByText("From a mail"))
+        .not.toBeInTheDocument();
+      const open = page.getByRole("link", { name: "Open the mail" });
+      await expect.element(open).toHaveAttribute("href", "/mail?message=m1");
+      expect(
+        open.element().getBoundingClientRect().width,
+      ).toBeGreaterThanOrEqual(44);
+    },
+  );
 
-  it("shows nothing to a user the server holds no link for", async () => {
+  it("shows no open icon to a user the server holds no link for", async () => {
     await page.viewport(360, 740);
     await render(
       <StoryWrapper authProvider={identity}>
@@ -52,7 +58,6 @@ describe("Mail origin of a note", () => {
     );
 
     await expect.element(page.getByText("after")).toBeVisible();
-    await expect.element(page.getByText("From a mail")).not.toBeInTheDocument();
     await expect
       .element(page.getByRole("link", { name: "Open the mail" }))
       .not.toBeInTheDocument();

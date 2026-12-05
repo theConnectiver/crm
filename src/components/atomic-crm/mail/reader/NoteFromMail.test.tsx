@@ -125,7 +125,9 @@ describe("Note from a mail", () => {
     const shown = await probe();
     await expect
       .poll(() => shown.element().textContent ?? "")
-      .toMatch(/Quote for Friday[\s\S]*2026-11-20[\s\S]*zoe@example\.test/);
+      .toMatch(
+        /Quote for Friday[\s\S]*2026-11-20[\s\S]*zoe@example\.test[\s\S]*_From a mail_/,
+      );
     expect(shown.element().textContent).not.toContain("SECRET BODY");
     expect(links.api.create).toHaveBeenCalledWith(
       "acc",

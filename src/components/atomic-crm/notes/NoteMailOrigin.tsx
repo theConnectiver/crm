@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useGetIdentity, useTranslate } from "ra-core";
 import { IconActionLink } from "../misc/IconAction";
 import { MAIL_MODULE_PATH } from "../mail/route";
@@ -13,9 +13,9 @@ const mailApi = createMailApi();
 const linksApi = createMailLinksApi();
 
 /**
- * "Depuis un courrier" on a note made from a mail. The mark and the icon that
- * opens the message come from the caller's own stored link: the server answers
- * nothing for anyone else, so another user only sees the note text.
+ * The icon that opens the message of a note made from a mail. It comes from
+ * the caller's own stored link: the server answers nothing for anyone else.
+ * The "Depuis un courrier" mark is a line of the note text, seen by everyone.
  */
 export const NoteMailOrigin = ({
   noteId,
@@ -27,13 +27,20 @@ export const NoteMailOrigin = ({
   links?: Pick<MailLinksApi, "forEntity">;
 }) => {
   const translate = useTranslate();
+  const queryClient = useQueryClient();
   const { data: identity } = useGetIdentity();
   const own = useQuery({
     queryKey: ["mail-note-link", noteId, identity?.id],
     enabled: identity !== undefined,
     retry: false,
     queryFn: async () => {
-      const accountId = ownAccountId(await api.listAccounts(), identity?.id);
+      // One shared accounts request, whatever the number of notes.
+      const accounts = await queryClient.fetchQuery({
+        queryKey: ["mail", "accounts"],
+        queryFn: () => api.listAccounts(),
+        staleTime: 60_000,
+      });
+      const accountId = ownAccountId(accounts, identity?.id);
       if (!accountId) return null;
       const [link] = await links.forEntity(accountId, "note", noteId);
       return link ?? null;
@@ -42,13 +49,10 @@ export const NoteMailOrigin = ({
   const link = own.data;
   if (!link) return null;
   return (
-    <span className="inline-flex items-center gap-1 text-sm text-muted-foreground">
-      {translate("crm.mail_reader.note_from_mail")}
-      <IconActionLink
-        action="open"
-        label={translate("crm.mail_reader.open_note_mail")}
-        to={`${MAIL_MODULE_PATH}?message=${encodeURIComponent(link.message_id)}`}
-      />
-    </span>
+    <IconActionLink
+      action="open"
+      label={translate("crm.mail_reader.open_note_mail")}
+      to={`${MAIL_MODULE_PATH}?message=${encodeURIComponent(link.message_id)}`}
+    />
   );
 };
