@@ -52,9 +52,9 @@ export const Layout = ({ children }: { children: ReactNode }) => {
             </ErrorBoundary>
           </main>
         </div>
+        <Notification />
       </div>
       {isMobile ? <MobileTabBar /> : null}
-      <Notification />
     </DataImportProvider>
   );
 };
