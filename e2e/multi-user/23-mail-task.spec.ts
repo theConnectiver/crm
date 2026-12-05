@@ -138,9 +138,15 @@ for (const viewport of viewports) {
     await page.getByRole("button", { name: "Private to root" }).click();
     await page.getByRole("button", { name: ICON }).click();
     await expect.poll(async () => (await links()).length).toBe(before + 2);
+    // The older toast's Annuler is not covered by the newer toast (no click).
     await page
       .getByRole("button", { name: "Annuler", exact: true })
       .last()
+      .click({ trial: true });
+    // Sonner lists the newest toast first; the older toast stays clickable too.
+    await page
+      .getByRole("button", { name: "Annuler", exact: true })
+      .first()
       .click();
 
     await expect.poll(async () => (await links()).length).toBe(before + 1);

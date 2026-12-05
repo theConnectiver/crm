@@ -16,12 +16,19 @@ import {
 // The app is French only: the label sonner ships in English is replaced here.
 const CLOSE_BUTTON_LABEL = "Fermer la notification"
 
+// Owner rule (PRD section 16): at most 2 toasts stacked.
+const MAX_VISIBLE_TOASTS = 2
+
 const Toaster = ({ toastOptions, ...props }: ToasterProps) => {
   const { theme = "system" } = useTheme()
 
   return (
     <Sonner
       theme={theme as ToasterProps["theme"]}
+      // Stacked toasts stay fully laid out, never collapsed behind the newest
+      // one, so the Annuler button of an older toast is always clickable.
+      expand
+      visibleToasts={MAX_VISIBLE_TOASTS}
       // On phones, sit above the 56 px tab bar (and its safe area) that the
       // Layout defines as --tab-bar-height; desktop keeps Sonner's default.
       className="toaster group max-md:!bottom-[calc(var(--tab-bar-height,0px)+1rem)]"
