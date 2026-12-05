@@ -2,6 +2,7 @@ import { File } from "lucide-react";
 import { Checkbox } from "../Checkbox";
 import { useLocale, useTranslate } from "ra-core";
 import { Badge } from "@/components/ui/badge";
+import { Avatar } from "../../contactsModule/Avatar";
 import { IconAction } from "../../misc/IconAction";
 import { paneControlFocus } from "../paneFocus";
 import type { MailMessage } from "../mailbox-switch/mailApi";
@@ -13,25 +14,36 @@ const sender = (m: MailMessage, unknown: string): string => {
 
 const sameDay = (a: Date, b: Date) => a.toDateString() === b.toDateString();
 
-/** Time for today, date otherwise. Rendered as text only. */
-const formatDate = (iso: string | null, locale: string): string => {
+/**
+ * Time for today, day and month for the rest of this year, with the year only
+ * for an earlier year. Rendered as text only.
+ */
+const formatDate = (iso: string | null, locale: string, now: Date): string => {
   if (!iso) return "";
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return "";
-  return sameDay(date, new Date())
-    ? date.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" })
-    : date.toLocaleDateString(locale, {
-        day: "numeric",
-        month: "short",
-        year: "numeric",
-      });
+  if (sameDay(date, now))
+    return date.toLocaleTimeString(locale, {
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  return date.toLocaleDateString(locale, {
+    day: "numeric",
+    month: "short",
+    ...(date.getFullYear() === now.getFullYear() ? {} : { year: "numeric" }),
+  });
 };
 
 /**
- * Messages of a folder: sender, subject, text preview and date, one row each
- * separated by a rule. The preview is plain text rendered as text; reading a
- * message in full is the reader's job. The subject button opens the message and
- * spreads over the whole row; the checkbox and the star stay above it.
+ * Messages of a folder: avatar, sender, subject, text preview and date, one row
+ * each separated by a rule. The preview is plain text rendered as text; reading
+ * a message in full is the reader's job. The subject button opens the message
+ * and spreads over the whole row; the check box and the star stay above it.
+ *
+ * Wide screens: the check box sits over the avatar and replaces it while the
+ * row is hovered or holds focus, and on every row once a message is selected.
+ * Below 768 px the check box is always shown, next to the avatar. The check
+ * box label is a 44 px square at every width.
  */
 export const MessageList = ({
   messages,
@@ -58,6 +70,8 @@ export const MessageList = ({
 }) => {
   const translate = useTranslate();
   const locale = useLocale();
+  const now = new Date();
+  const selecting = selected.size > 0;
   const allSelected =
     messages.length > 0 && messages.every((m) => selected.has(m.id));
   return (
@@ -75,21 +89,28 @@ export const MessageList = ({
           const flagged = m.keywords.$flagged === true;
           const subject = m.subject || translate("crm.mail.list.no_subject");
           const box = boxName?.(m) ?? null;
+          const from = m.from[0];
           return (
             <li
               key={m.id}
-              className="relative flex items-start border-b px-1 hover:bg-sub data-[selected=true]:bg-sub data-[open=true]:bg-sub"
+              className="group/row relative flex items-start border-b px-1 hover:bg-sub data-[selected=true]:bg-sub data-[open=true]:bg-sub"
               data-selected={selected.has(m.id)}
               data-open={m.id === openId}
+              data-selecting={selecting}
             >
-              <label className="relative z-10 mt-1.5 flex min-h-11 w-11 shrink-0 cursor-pointer items-center justify-center">
-                <Checkbox
-                  checked={selected.has(m.id)}
-                  onChange={() => onToggle(m.id)}
-                  aria-label={translate("crm.mail.list.select", { subject })}
-                />
-              </label>
-              <div className="flex min-w-0 grow flex-col gap-0.5 py-2.5 pl-1 text-[13px]">
+              <div className="pointer-events-none relative z-10 mt-1.5 flex shrink-0 items-start md:grid md:size-11 md:place-items-center">
+                <label className="pointer-events-auto flex min-h-11 w-11 cursor-pointer items-center justify-center rounded-md has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-[-2px] has-[input:focus-visible]:outline-ring md:col-start-1 md:row-start-1 md:opacity-0 md:group-hover/row:opacity-100 md:group-focus-within/row:opacity-100 md:group-data-[selecting=true]/row:opacity-100">
+                  <Checkbox
+                    checked={selected.has(m.id)}
+                    onChange={() => onToggle(m.id)}
+                    aria-label={translate("crm.mail.list.select", { subject })}
+                  />
+                </label>
+                <span className="flex min-h-11 items-center md:col-start-1 md:row-start-1 md:group-hover/row:opacity-0 md:group-focus-within/row:opacity-0 md:group-data-[selecting=true]/row:opacity-0">
+                  <Avatar name={from?.name || from?.email || ""} />
+                </span>
+              </div>
+              <div className="flex min-w-0 grow flex-col gap-0.5 py-2.5 pl-2 text-[13px] md:pl-1">
                 <div className="flex items-center gap-2">
                   {unread ? (
                     <span
@@ -107,7 +128,7 @@ export const MessageList = ({
                     ) : null}
                   </span>
                   <span className="shrink-0 text-xs text-muted-foreground">
-                    {formatDate(m.receivedAt, locale)}
+                    {formatDate(m.receivedAt, locale, now)}
                   </span>
                 </div>
                 <div
@@ -120,7 +141,7 @@ export const MessageList = ({
                       aria-current={m.id === openId ? "true" : undefined}
                       onClick={() => onOpen(m.id)}
                       title={subject}
-                      className="line-clamp-2 max-w-full text-left break-words outline-none max-md:min-h-11 after:absolute after:inset-0 focus-visible:underline aria-[current=true]:underline"
+                      className="line-clamp-2 max-w-full text-left break-words outline-none max-md:min-h-11 after:absolute after:inset-0 focus-visible:underline"
                     >
                       {subject}
                     </button>

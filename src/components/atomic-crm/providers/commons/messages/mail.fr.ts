@@ -65,6 +65,7 @@ export default {
         mark_read: "Marquer lu",
         mark_unread: "Marquer non lu",
         junk: "Pourriel",
+        clear_selection: "Tout désélectionner",
       },
       undo: {
         failed:
