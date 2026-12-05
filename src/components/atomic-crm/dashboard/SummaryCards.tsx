@@ -1,0 +1,157 @@
+import { CalendarDays, DollarSign, Inbox, ListTodo } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
+import { useTranslate } from "ra-core";
+import { Link } from "react-router";
+
+import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/utils";
+import { formatDealAmount } from "../deals/dealUtils";
+import { useDealMoney } from "../deals/useDealPipeline";
+import { EmptyState } from "../misc/EmptyState";
+import { ErrorState } from "../misc/ErrorState";
+import {
+  defaultMailApi,
+  useOpenDeals,
+  useOverdueTasks,
+  useTodayEvents,
+  useUnreadMail,
+  type HomeMailApi,
+  type Tally,
+} from "./useHomeCounts";
+
+// One surface: a single 1 px border, no background of its own, nothing boxed
+// inside it. The empty and error states bring their own tall padding; inside a
+// card they are shortened.
+const SURFACE =
+  "flex min-h-11 flex-col gap-2 rounded-lg border border-border p-4 [&_[data-slot=empty-state]]:py-4 [&_[role=alert]]:py-4";
+const LINK =
+  "hover:bg-muted outline-0 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
+
+type CardProps = {
+  id: string;
+  label: string;
+  emptyTitle: string;
+  icon: LucideIcon;
+  to: string;
+  tally: Tally;
+  money?: boolean;
+};
+
+const CardHeading = ({
+  icon: Icon,
+  label,
+}: {
+  icon: LucideIcon;
+  label: string;
+}) => (
+  <span className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
+    <Icon aria-hidden="true" className="size-4" />
+    {label}
+  </span>
+);
+
+const SummaryCard = ({
+  id,
+  label,
+  emptyTitle,
+  icon,
+  to,
+  tally,
+  money = false,
+}: CardProps) => {
+  const { currency, locale } = useDealMoney();
+  const testId = `home-card-${id}`;
+  if (tally.isPending) {
+    return (
+      <div data-testid={testId} aria-busy="true" className={SURFACE}>
+        <CardHeading icon={icon} label={label} />
+        <Skeleton className="h-8 w-16" />
+      </div>
+    );
+  }
+  if (tally.error != null) {
+    return (
+      <div data-testid={testId} className={SURFACE}>
+        <CardHeading icon={icon} label={label} />
+        <ErrorState error={tally.error} onRetry={tally.refetch} />
+      </div>
+    );
+  }
+  return (
+    <Link to={to} data-testid={testId} className={cn(SURFACE, LINK)}>
+      <CardHeading icon={icon} label={label} />
+      {tally.count === 0 ? (
+        <EmptyState icon={icon} title={emptyTitle} />
+      ) : (
+        <>
+          <span className="text-[28px] leading-none font-semibold">
+            {tally.count}
+          </span>
+          {money ? (
+            <span className="text-sm text-muted-foreground">
+              {formatDealAmount(tally.amount, currency, locale)}
+            </span>
+          ) : null}
+        </>
+      )}
+    </Link>
+  );
+};
+
+/**
+ * The four counts at the top of the start page. Each number is the answer of
+ * the API the matching screen reads; the card opens that screen. 4 columns from
+ * 1280 px, 2 from 768 px, 1 below.
+ */
+export const SummaryCards = ({
+  mailApi = defaultMailApi,
+}: {
+  mailApi?: HomeMailApi;
+}) => {
+  const translate = useTranslate();
+  const mail = useUnreadMail(mailApi);
+  const events = useTodayEvents();
+  const tasks = useOverdueTasks();
+  const deals = useOpenDeals();
+  return (
+    <section
+      aria-label={translate("crm.home.summary")}
+      data-testid="home-summary"
+      className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4"
+    >
+      <SummaryCard
+        id="mail"
+        label={translate("crm.home.cards.mail")}
+        emptyTitle={translate("crm.home.cards.mail_empty")}
+        icon={Inbox}
+        to="/mail"
+        tally={mail}
+      />
+      <SummaryCard
+        id="events"
+        label={translate("crm.home.cards.events")}
+        emptyTitle={translate("crm.home.cards.events_empty")}
+        icon={CalendarDays}
+        to={`/calendar?date=${events.today}`}
+        tally={events}
+      />
+      <SummaryCard
+        id="tasks"
+        label={translate("crm.home.cards.tasks")}
+        emptyTitle={translate("crm.home.cards.tasks_empty")}
+        icon={ListTodo}
+        to="/tasks"
+        tally={tasks}
+      />
+      <SummaryCard
+        id="deals"
+        label={translate("crm.home.cards.deals")}
+        emptyTitle={translate("crm.home.cards.deals_empty")}
+        icon={DollarSign}
+        to="/deals"
+        tally={deals}
+        money
+      />
+    </section>
+  );
+};

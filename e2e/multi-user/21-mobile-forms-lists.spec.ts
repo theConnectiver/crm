@@ -12,8 +12,7 @@ import {
 // one focus outline on the task form (M07), a drawer that starts at the top
 // (M08), an undoable tag deletion (M09), the Antispam tables and tabs inside
 // the screen (M10, M11), the collapsed filters laid out as nothing (M12), a long
-// name that wraps (M13), the company logo of the contact record named by a tooltip (M14), and the name of
-// a home shortcut on a long press (M15).
+// name that wraps (M13) and the company logo of the contact record named by a tooltip (M14).
 
 test.describe.configure({ mode: "serial" });
 
@@ -255,32 +254,6 @@ for (const width of [390, 360]) {
       ).toBeVisible();
       // the hub header draws the company once, as a link: no second logo (HUB-15)
       await expect(page.locator('a[aria-hidden="true"][title]')).toHaveCount(0);
-      await ctx.close();
-    });
-
-    test("M15: a long press on a home shortcut shows its name", async ({
-      browser,
-    }) => {
-      const ctx = await phone(browser, width);
-      const page = await ctx.newPage();
-      await page.goto("/#/");
-      const link = page.getByTestId("home-shortcuts").getByRole("link").first();
-      const label = (await link.getAttribute("aria-label"))!;
-      const box = (await link.boundingBox())!;
-      const point = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-      const session = await ctx.newCDPSession(page);
-      await session.send("Input.dispatchTouchEvent", {
-        type: "touchStart",
-        touchPoints: [point],
-      });
-      await expect(
-        page.locator("[data-slot=tooltip-content]", { hasText: label }),
-      ).toBeVisible();
-      await session.send("Input.dispatchTouchEvent", {
-        type: "touchEnd",
-        touchPoints: [],
-      });
-      await expect(page).toHaveURL(/#\/$/);
       await ctx.close();
     });
 

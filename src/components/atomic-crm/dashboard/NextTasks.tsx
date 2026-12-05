@@ -1,7 +1,8 @@
+import { ListTodo } from "lucide-react";
 import { useGetList, useGetMany, useTranslate } from "ra-core";
 import { Link } from "react-router";
 
-import { IconActionLink } from "../misc/IconAction";
+import { EmptyState } from "../misc/EmptyState";
 import { useMyUserId } from "../tasks/useMyUserId";
 import type { Contact, Task } from "../types";
 
@@ -30,9 +31,7 @@ export const NextTasks = () => {
   if (myId == null || isPending) return null;
   if (!next.length) {
     return (
-      <p className="text-sm text-muted-foreground">
-        {translate("crm.home.no_tasks")}
-      </p>
+      <EmptyState icon={ListTodo} title={translate("crm.home.no_tasks")} />
     );
   }
   return (
@@ -59,13 +58,6 @@ export const NextTasks = () => {
           </li>
         );
       })}
-      <li>
-        <IconActionLink
-          action="viewAllTasks"
-          to="/tasks"
-          label={translate("crm.home.all_tasks")}
-        />
-      </li>
     </ul>
   );
 };

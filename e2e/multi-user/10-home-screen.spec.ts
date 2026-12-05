@@ -1,10 +1,19 @@
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
-import { baseUrl, freshAddress, sessionCookies } from "./support.ts";
+import {
+  account,
+  actors,
+  baseUrl,
+  freshAddress,
+  sessionCookies,
+  unique,
+} from "./support.ts";
 
-// The start page (UX-Home): no installation assistant, the user's tasks, the
-// latest activity and shortcuts that all reach a working route. Signed in as
-// root through the session the global setup stored.
+// The start page (UX-Home, UI-20): no installation assistant, four summary
+// cards whose counts are the API answers and that all reach a working route,
+// the user's tasks and the latest activity. Signed in as root through the
+// session the global setup stored.
 
+const people = actors();
 let context: BrowserContext;
 let page: Page;
 
@@ -66,18 +75,81 @@ test("the start page loads clean, without installation assistant", async () => {
   expect(problems).toEqual([]);
 });
 
-test("every shortcut opens a screen that is not the not-found page", async () => {
+test("every summary card opens a screen that is not the not-found page", async () => {
   await page.goto("/#/");
-  const shortcuts = page.getByTestId("home-shortcuts").getByRole("link");
-  const hrefs = await shortcuts.evaluateAll((links) =>
+  const cards = page.getByTestId("home-summary").getByRole("link");
+  await expect(cards).toHaveCount(4);
+  const hrefs = await cards.evaluateAll((links) =>
     links.map((link) => link.getAttribute("href")),
   );
-  expect(hrefs.length).toBeGreaterThan(0);
+  expect(hrefs).toHaveLength(4);
   for (const href of hrefs) {
     await page.goto(`/#${href}`);
     await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
     await expect(page.locator("body")).not.toContainText("Page introuvable");
   }
+});
+
+test("the task and deal cards show the numbers the API answers", async () => {
+  const contact = await people.root.post("/api/contacts", {
+    first_name: "Ada",
+    last_name: unique("Home"),
+    email_jsonb: [],
+  });
+  expect(contact.status).toBe(201);
+  const task = await people.root.post("/api/tasks", {
+    contact_id: contact.json<{ id: number }>().id,
+    type: "none",
+    text: unique("Retard"),
+    due_date: new Date(Date.now() - 3 * 86_400_000).toISOString(),
+  });
+  expect(task.status).toBe(201);
+  const deal = await people.root.post("/api/deals", {
+    name: unique("Affaire"),
+    stage: "opportunity",
+    amount: 1000,
+    index: 0,
+  });
+  expect(deal.status).toBe(201);
+
+  const users = (await people.root.get("/api/users")).json<
+    { id: number; email: string }[]
+  >();
+  const myId = users.find(
+    (user) => user.email.toLowerCase() === account("root").email.toLowerCase(),
+  )!.id;
+  const midnight = new Date();
+  midnight.setHours(0, 0, 0, 0);
+  const tasks = (
+    await people.root.get(`/api/tasks?owner_id=${myId}&limit=1000`)
+  ).json<{ due_date: string | null; done_date: string | null }[]>();
+  const overdue = tasks.filter(
+    (row) =>
+      !row.done_date && row.due_date && new Date(row.due_date) < midnight,
+  ).length;
+  const deals = (
+    await people.root.get("/api/deals?archived_at@is=null&limit=1000")
+  ).json<{ stage: string }[]>();
+  const open = deals.filter(
+    (row) => !["won", "lost"].includes(row.stage),
+  ).length;
+
+  await page.goto("/#/");
+  await expect(page.getByTestId("home-card-tasks")).toHaveText(
+    `Tâches en retard${overdue}`,
+  );
+  await expect(page.getByTestId("home-card-deals")).toContainText(
+    `Affaires ouvertes${open}`,
+  );
+  // the mail and event cards are settled (a number or an empty state), never stuck loading
+  await expect(page.getByTestId("home-card-mail")).not.toHaveAttribute(
+    "aria-busy",
+    "true",
+  );
+  await expect(page.getByTestId("home-card-events")).not.toHaveAttribute(
+    "aria-busy",
+    "true",
+  );
 });
 
 // L22 shell (D36-D38): on a phone every link of the start page, the brand link
