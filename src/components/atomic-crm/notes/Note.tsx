@@ -18,6 +18,7 @@ import { RelativeDate } from "../misc/RelativeDate";
 import { Status } from "../misc/Status";
 import type { ContactNote, DealNote } from "../types";
 import { NoteAttachments } from "./NoteAttachments";
+import { NoteMailOrigin } from "./NoteMailOrigin";
 import { NoteInputs } from "./NoteInputs";
 import { useNoteAuthor } from "./useNoteAuthor";
 
@@ -112,6 +113,9 @@ export const Note = ({
             <Status className="ml-2" status={note.status} />
           )}
         </div>
+        {resource === "contact_notes" && typeof note.id === "number" ? (
+          <NoteMailOrigin noteId={note.id} />
+        ) : null}
         <span className={`${isHover ? "visible" : "invisible"}`}>
           <IconAction
             action="edit"

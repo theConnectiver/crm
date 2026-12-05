@@ -37,6 +37,17 @@ export const createMailLinksApi = (
     );
     return data;
   },
+  /** The caller's own links to one record (empty for anyone else). */
+  async forEntity(
+    accountId: string,
+    entityType: MailLinkEntity,
+    entityId: number,
+  ): Promise<MailLink[]> {
+    const { data } = await client.request<{ links: MailLink[] }>(
+      `${accountPath(accountId)}/links?entityType=${entityType}&entityId=${entityId}`,
+    );
+    return data.links;
+  },
   async remove(accountId: string, id: number): Promise<void> {
     await client.request(`${accountPath(accountId)}/links/${id}`, {
       method: "DELETE",

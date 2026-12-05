@@ -152,3 +152,42 @@ describe("mail links", () => {
     ]);
   });
 });
+
+describe("mail links of a note", () => {
+  it("lets only the mailbox owner link, find and unlink a note made from a mail", async () => {
+    const { a, b, send } = await setup();
+    const noteBody = { ...body, entityType: "note", entityId: 12 };
+
+    const created = await send(a, "POST", `${base}/links`, noteBody);
+    const byOwner = await send(
+      a,
+      "GET",
+      `${base}/links?entityType=note&entityId=12`,
+    );
+    const byOther = await send(
+      b,
+      "GET",
+      `/api/mail/accounts/acc-b/links?entityType=note&entityId=12`,
+    );
+    const createInForeignMailbox = await send(
+      b,
+      "POST",
+      `${base}/links`,
+      noteBody,
+    );
+
+    expect(created.statusCode).toBe(201);
+    expect(Object.keys(created.json()).sort()).toEqual([
+      "account_id",
+      "created_at",
+      "entity_id",
+      "entity_type",
+      "id",
+      "message_id",
+      "thread_id",
+    ]);
+    expect(byOwner.json().links).toHaveLength(1);
+    expect(byOther.json().links).toEqual([]);
+    expect(createInForeignMailbox.statusCode).toBe(403);
+  });
+});

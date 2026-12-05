@@ -22,7 +22,9 @@ const Toaster = ({ toastOptions, ...props }: ToasterProps) => {
   return (
     <Sonner
       theme={theme as ToasterProps["theme"]}
-      className="toaster group"
+      // On phones, sit above the 56 px tab bar (and its safe area) that the
+      // Layout defines as --tab-bar-height; desktop keeps Sonner's default.
+      className="toaster group max-md:!bottom-[calc(var(--tab-bar-height,0px)+1rem)]"
       icons={{
         success: <CircleCheckIcon className="size-4" />,
         info: <InfoIcon className="size-4" />,

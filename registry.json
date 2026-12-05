@@ -703,6 +703,10 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/notes/NoteMailOrigin.tsx",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/notes/NoteInputsMobile.tsx",
           "type": "registry:component"
         },
@@ -888,6 +892,10 @@
         },
         {
           "path": "src/components/atomic-crm/mail/reader/ReaderActions.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/mail/reader/NoteFromMail.tsx",
           "type": "registry:component"
         },
         {
