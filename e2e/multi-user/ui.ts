@@ -13,7 +13,7 @@ export async function signInThroughPage(
 ): Promise<void> {
   await page.goto(LOGIN_URL);
   await page.getByLabel("Adresse e-mail").fill(who.email);
-  await page.getByLabel("Mot de passe").fill(secret);
+  await page.getByLabel("Mot de passe", { exact: true }).fill(secret);
   await page.getByRole("button", { name: "Se connecter" }).click();
 }
 

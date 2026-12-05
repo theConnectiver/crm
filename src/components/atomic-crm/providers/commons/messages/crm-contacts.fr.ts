@@ -47,8 +47,6 @@ export default {
       type_label: "Type",
       remove_email: "Supprimer l’adresse e-mail %{number}",
       remove_phone: "Supprimer le numéro de téléphone %{number}",
-      organization_hint:
-        "L’organisation règle l’accès à cette fiche. L’entreprise est celle où travaille le contact.",
     },
   },
   resources: {

@@ -5,13 +5,20 @@ import { useIsMobile } from "@/hooks/use-mobile";
 
 import { useCurrentUser, type CrmUser } from "./useOwnership";
 
-/** Owner picker: any CRM user. A new record defaults to the current user. */
+const userEmail = (user: CrmUser) => user.email;
+
+/**
+ * Owner picker: any CRM user. A new record defaults to the current user. The
+ * options show the e-mail unless `optionText` says otherwise.
+ */
 export const OwnerInput = ({
   source = "owner_id",
   label = "crm.ownership.owner",
+  optionText = userEmail,
 }: {
   source?: string;
   label?: string;
+  optionText?: (user: CrmUser) => string;
 }) => {
   const isMobile = useIsMobile();
   const me = useCurrentUser();
@@ -27,7 +34,7 @@ export const OwnerInput = ({
         helperText={false}
         clearable
         modal={isMobile}
-        optionText={(user: CrmUser) => user.email}
+        optionText={optionText}
         defaultValue={me?.id}
       />
     </ReferenceInput>
