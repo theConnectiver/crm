@@ -8,6 +8,9 @@ import {
   ContactEditWithEmailsAndPhones as ContactEditMobileWithEmailsAndPhones,
 } from "./ContactEdit.mobile.stories";
 import { page } from "vitest/browser";
+import { Route, Routes } from "react-router";
+import { ContactEdit } from "./ContactEdit";
+import { StoryWrapper, buildCompany, buildContact } from "@/test/StoryWrapper";
 
 describe("ContactEdit", () => {
   describe("desktop", () => {
@@ -191,6 +194,92 @@ describe("ContactEdit", () => {
       // of its own, which the locator would resolve to once this one is gone.
       await expect.poll(() => element.isConnected).toBe(false);
       expect(document.querySelector('[data-slot="select-content"]')).toBeNull();
+    });
+
+    it("keeps the contact's organisation when the company is left untouched (UI-27)", async () => {
+      const saved: Record<string, unknown>[] = [];
+      const contact = {
+        ...buildContact({ id: 1, company_id: 5 }),
+        organization_id: 7,
+      };
+      const acme = {
+        ...buildCompany({ id: 5, name: "Acme" }),
+        organization_id: 9,
+      };
+      const screen = await render(
+        <StoryWrapper
+          initialEntries={["/contacts/1"]}
+          data={{ contacts: [contact], companies: [acme] }}
+          dataProvider={{
+            update: async (
+              resource: string,
+              params: { data: Record<string, unknown> },
+            ) => {
+              if (resource === "contacts") saved.push(params.data);
+              return { data: params.data as never };
+            },
+          }}
+          silent
+        >
+          <Routes>
+            <Route path="/contacts/:id" element={<ContactEdit />} />
+          </Routes>
+        </StoryWrapper>,
+      );
+
+      await expect
+        .element(screen.getByLabelText(/last name/i))
+        .toHaveValue("Lovelace");
+      await screen.getByLabelText(/last name/i).fill("Byron");
+      await screen.getByRole("button", { name: /^save$/i }).click();
+
+      await expect
+        .poll(() => saved.find((r) => r.last_name === "Byron"))
+        .toMatchObject({ company_id: 5, organization_id: 7 });
+    });
+
+    it("keeps the contact's organisation when the chosen company has none (UI-27)", async () => {
+      const saved: Record<string, unknown>[] = [];
+      const contact = {
+        ...buildContact({ id: 1, company_id: null }),
+        organization_id: 7,
+      };
+      const acme = {
+        ...buildCompany({ id: 5, name: "Acme" }),
+        organization_id: 9,
+      };
+      const freelance = {
+        ...buildCompany({ id: 6, name: "Freelance" }),
+        organization_id: null,
+      };
+      const screen = await render(
+        <StoryWrapper
+          initialEntries={["/contacts/1"]}
+          data={{ contacts: [contact], companies: [acme, freelance] }}
+          dataProvider={{
+            update: async (
+              resource: string,
+              params: { data: Record<string, unknown> },
+            ) => {
+              if (resource === "contacts") saved.push(params.data);
+              return { data: params.data as never };
+            },
+          }}
+          silent
+        >
+          <Routes>
+            <Route path="/contacts/:id" element={<ContactEdit />} />
+          </Routes>
+        </StoryWrapper>,
+      );
+
+      await screen.getByRole("combobox", { name: "Company" }).click();
+      await screen.getByRole("option", { name: "Freelance" }).click();
+      await screen.getByRole("button", { name: /^save$/i }).click();
+
+      await expect
+        .poll(() => saved.find((r) => r.company_id === 6))
+        .toMatchObject({ company_id: 6, organization_id: 7 });
     });
   });
   describe("mobile", () => {

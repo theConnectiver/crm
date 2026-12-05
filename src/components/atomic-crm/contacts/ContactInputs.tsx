@@ -1,14 +1,16 @@
 import {
   email,
   required,
+  useGetOne,
   useRecordContext,
   useSimpleFormIteratorItem,
   useTranslate,
   useUpdate,
   useNotify,
 } from "ra-core";
+import { useEffect } from "react";
 import type { FocusEvent, ClipboardEventHandler } from "react";
-import { useFormContext } from "react-hook-form";
+import { useFormContext, useFormState, useWatch } from "react-hook-form";
 import { Separator } from "@/components/ui/separator";
 import { BooleanInput } from "@/components/admin/boolean-input";
 import { ReferenceInput } from "@/components/admin/reference-input";
@@ -24,7 +26,8 @@ import {
 import { isLinkedinUrl } from "../misc/isLinkedInUrl";
 import { StatusSelector } from "../notes";
 import type { Contact } from "../types";
-import { OrganizationInput, OwnerInput } from "../ownership/OwnerInput";
+import { OwnerInput } from "../ownership/OwnerInput";
+import { ownerDisplayName } from "../ownership/ownerDisplayName";
 import { Avatar } from "./Avatar";
 import { AutocompleteCompanyInput } from "../companies/AutocompleteCompanyInput.tsx";
 import {
@@ -49,8 +52,36 @@ const RemoveRowButton = ({ labelKey }: { labelKey: string }) => {
   );
 };
 
+/**
+ * The organisation is not asked in the form: it follows the chosen company.
+ * `organization_id` stays a hidden form value. When the user picks a company
+ * that has an organisation, that organisation is written to the form; a company
+ * without one never clears the contact's current value, and an untouched
+ * company field (an edit that just opened) never overwrites it.
+ */
+const CompanyOrganizationSync = () => {
+  const { getValues, setValue } = useFormContext();
+  const companyId = useWatch({ name: "company_id" });
+  const { dirtyFields } = useFormState({ name: "company_id" });
+  const { data: company } = useGetOne(
+    "companies",
+    { id: companyId },
+    { enabled: companyId != null && companyId !== "" },
+  );
+  const organizationId = dirtyFields.company_id
+    ? company?.organization_id
+    : undefined;
+  useEffect(() => {
+    if (organizationId == null) return;
+    if (getValues("organization_id") === organizationId) return;
+    setValue("organization_id", organizationId, { shouldDirty: true });
+  }, [organizationId, getValues, setValue]);
+  return null;
+};
+
 export const ContactInputs = () => (
   <div className="@container">
+    <CompanyOrganizationSync />
     <div className="flex flex-col gap-2 p-1 relative @2xl:static">
       <div className="absolute top-0 right-1 @2xl:static">
         <Avatar />
@@ -108,10 +139,6 @@ const ContactPositionInputs = () => {
       <ReferenceInput source="company_id" reference="companies" perPage={10}>
         <AutocompleteCompanyInput label="resources.contacts.fields.company_id" />
       </ReferenceInput>
-      <OrganizationInput />
-      <p className="-mt-2 text-sm text-muted-foreground">
-        {translate("crm.contact_records.organization_hint")}
-      </p>
     </div>
   );
 };
@@ -244,7 +271,10 @@ const ContactMiscInputs = () => {
       </h6>
       <TextInput source="background" multiline helperText={false} />
       <BooleanInput source="has_newsletter" helperText={false} />
-      <OwnerInput label="crm.contact_records.account_manager" />
+      <OwnerInput
+        label="crm.contact_records.account_manager"
+        optionText={ownerDisplayName}
+      />
     </div>
   );
 };
