@@ -216,6 +216,11 @@ const TEXT_CONTROL_EXCEPTIONS: {
     why: "brand link to the home page, not an action",
   },
   {
+    file: "dashboard/SummaryCards.tsx",
+    contains: "cn(SURFACE, LINK)",
+    why: "navigation card (label and count) opening the screen it counts, not an action",
+  },
+  {
     file: "layout/MobileTabBar.tsx",
     contains: "data-tab-id={id}",
     why: "tab bar destination (icon and name), not an action",

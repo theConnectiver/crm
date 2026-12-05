@@ -4,10 +4,21 @@ export default {
     home: {
       no_activity: "Aucune activité récente.",
       no_tasks: "Aucune tâche à venir.",
-      all_tasks: "Toutes les tâches",
-      shortcuts: "Raccourcis",
       next_tasks: "Mes prochaines tâches",
       latest_activity: "Dernière activité",
+      summary: "Résumé",
+      today: "Aujourd'hui",
+      yesterday: "Hier",
+      cards: {
+        mail: "Courrier non lu",
+        mail_empty: "Aucun courrier non lu.",
+        events: "Événements aujourd'hui",
+        events_empty: "Aucun événement aujourd'hui.",
+        tasks: "Tâches en retard",
+        tasks_empty: "Aucune tâche en retard.",
+        deals: "Affaires ouvertes",
+        deals_empty: "Aucune affaire ouverte.",
+      },
     },
   },
 };
