@@ -132,6 +132,40 @@ describe("Contact write-through through the HTTP data provider", () => {
     });
   });
 
+  it("keeps a contact the server says is in use and deletes an unused one", async () => {
+    const seed = (name: string) =>
+      server.seedContact({
+        firstName: name,
+        stalwartId: jmap.seed(
+          {
+            "@type": "Card",
+            version: "1.0",
+            name: {
+              "@type": "Name",
+              components: [{ kind: "given", value: name }],
+            },
+          },
+          BOOK,
+        ),
+      });
+    const used = seed("Used");
+    const unused = seed("Unused");
+    await provider.create("tasks", {
+      data: { text: "call", contact_id: used },
+    });
+
+    const usedDeleted = await provider.deleteContactIfUnused(used);
+    const unusedDeleted = await provider.deleteContactIfUnused(unused);
+
+    expect([usedDeleted, unusedDeleted]).toEqual([false, true]);
+    await expect(
+      provider.getOne("contacts", { id: used }),
+    ).resolves.toBeTruthy();
+    await expect(
+      provider.getOne("contacts", { id: unused }),
+    ).rejects.toMatchObject({ status: 404 });
+  });
+
   it("creates and edits a contact whose newsletter switch produces a boolean", async () => {
     const created = await provider.create("contacts", {
       data: { first_name: "Nora", last_name: "News", has_newsletter: true },

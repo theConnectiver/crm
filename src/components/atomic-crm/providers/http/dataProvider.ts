@@ -426,6 +426,18 @@ export const createHttpDataProvider = ({
     salesUpdate: notAvailable("user management (removed with Supabase, U2)"),
     updatePassword: notAvailable("passwords (Stalwart owns the login)"),
     isInitialized: notAvailable("the initialization state"),
+    deleteContactIfUnused: async (id: Identifier) => {
+      try {
+        await http.request(`/api/contacts/${id}?ifUnused=1`, {
+          method: "DELETE",
+        });
+        return true;
+      } catch (error) {
+        // 409: something references the contact, so it is kept.
+        if ((error as { status?: number }).status === 409) return false;
+        throw error;
+      }
+    },
     mergeContacts: async (loserId: Identifier, winnerId: Identifier) => {
       const { data } = await http.request<any>("/api/contacts/merge", {
         method: "POST",

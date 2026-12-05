@@ -195,4 +195,26 @@ describe("Task from a mail", () => {
       })
       .toBe("tasks=;contacts=0");
   });
+
+  it("keeps the contact and the second task when the user undoes the first task from the same sender", async () => {
+    const links = fakeLinks();
+    const icon = await open(message(), links.api);
+    await icon.click();
+    await expect
+      .poll(() => page.getByRole("button", { name: "Undo" }).all().length)
+      .toBe(1);
+    await expect.element(icon).toBeEnabled();
+    await icon.click();
+    await expect
+      .poll(() => page.getByRole("button", { name: "Undo" }).all().length)
+      .toBe(2);
+
+    // Sonner lists the newest toast first: the second button is the older one.
+    await page.getByRole("button", { name: "Undo" }).nth(1).click();
+
+    await expect.poll(() => links.rows.size).toBe(1);
+    await expect
+      .poll(async () => (await probe()).element().textContent)
+      .toMatch(/^tasks=Quote for Friday\/\d+;contacts=1$/);
+  });
 });

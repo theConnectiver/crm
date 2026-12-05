@@ -305,6 +305,23 @@ export const createDataProvider = ({
         maxResults,
       );
     },
+    deleteContactIfUnused: async (id: Identifier) => {
+      const filters = [
+        ["tasks", { contact_id: id }],
+        ["contact_notes", { contact_id: id }],
+        ["deals", { "contact_ids@cs": `{${id}}` }],
+      ] as const;
+      for (const [resource, filter] of filters) {
+        const { total } = await baseDataProvider.getList(resource, {
+          pagination: { page: 1, perPage: 1 },
+          sort: { field: "id", order: "ASC" },
+          filter,
+        });
+        if ((total ?? 0) > 0) return false;
+      }
+      await baseDataProvider.delete("contacts", { id });
+      return true;
+    },
     mergeContacts: async (sourceId: Identifier, targetId: Identifier) => {
       return mergeContacts(sourceId, targetId, baseDataProvider);
     },
