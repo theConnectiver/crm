@@ -329,6 +329,8 @@ describe("single choke point (source scan)", () => {
     expect(matching(/from "(\.\.?\/)+(calendar\/)?eventIndex\.ts"/)).toEqual([
       "calendar/eventIndexPurge.ts",
       "calendar/eventIndexSync.ts",
+      // HUB-6: the contact timeline reads through eventScope.
+      "hub/timeline.ts",
     ]);
   });
 

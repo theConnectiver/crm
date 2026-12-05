@@ -1,0 +1,428 @@
+import { afterEach, describe, expect, it } from "vitest";
+import type { FastifyInstance } from "fastify";
+import { SESSION_COOKIE } from "../src/auth/session.ts";
+import { writeAudit } from "../src/audit.ts";
+import { eventScope } from "../src/calendar/eventIndex.ts";
+import { rebuildAddresses } from "../src/contacts/addresses.ts";
+import type { Db } from "../src/db/open.ts";
+import { mailScope, type MailRow } from "../src/mail/index/mailScope.ts";
+import { createLink } from "../src/mail/links/links.ts";
+import { makeBareApp } from "./helpers.ts";
+
+let current: { app: FastifyInstance; db: Db } | undefined;
+afterEach(async () => {
+  await current?.app.close();
+  current?.db.close();
+  current = undefined;
+});
+
+async function setup() {
+  const { app, db } = await makeBareApp(
+    {},
+    { requestsPerMinute: 100_000, authFailuresPerMinute: 100_000 },
+  );
+  current = { app, db };
+  const user = (n: string) => {
+    const email = `${n}@example.test`;
+    const id = Number(
+      db
+        .prepare(
+          "insert into users (stalwart_account_id, email, role, created_at) values (?, ?, 'user', 0)",
+        )
+        .run(`acc-${n}`, email).lastInsertRowid,
+    );
+    const token = app.sessions.create({ subject: `acc-${n}`, email });
+    return {
+      id,
+      email,
+      headers: {
+        cookie: `${SESSION_COOKIE}=${token}`,
+        "sec-fetch-site": "same-origin",
+      } as Record<string, string>,
+    };
+  };
+  const a = user("a");
+  const b = user("b");
+  let n = 0;
+  const contact = (...emails: string[]) => {
+    n += 1;
+    const json = JSON.stringify(emails.map((email) => ({ email })));
+    const id = Number(
+      db
+        .prepare(
+          "insert into contact_refs (stalwart_id, first_name, email_jsonb) values (?, 'C', ?)",
+        )
+        .run(`s${n}`, json).lastInsertRowid,
+    );
+    rebuildAddresses(db, id, json);
+    return id;
+  };
+  await app.ready();
+  const get = (who: { headers: Record<string, string> }, url: string) =>
+    app.inject({ method: "GET", url, headers: who.headers });
+  return { app, db, a, b, contact, get };
+}
+
+const mail = (
+  id: string,
+  at: number,
+  addresses: string[],
+  extra: Partial<MailRow> = {},
+): MailRow => ({
+  emailId: id,
+  threadId: `t-${id}`,
+  receivedAt: at,
+  direction: "in",
+  mailboxRole: "inbox",
+  subject: `subject ${id}`,
+  hasAttachment: false,
+  senderVerified: true,
+  parties: addresses.map((address, i) => ({
+    role: i === 0 ? ("from" as const) : ("to" as const),
+    address,
+  })),
+  ...extra,
+});
+
+const PAT = "pat@example.test";
+const SAM = "sam@example.test";
+
+type Item = { kind: string; id: string; ts: number } & Record<string, unknown>;
+const page = (res: { json: () => unknown }) =>
+  res.json() as { items: Item[]; nextCursor: string | null };
+
+describe("contact timeline", () => {
+  it("returns the six kinds, newest first, with no body field", async () => {
+    const { db, a, contact, get } = await setup();
+    const c = contact(PAT);
+    mailScope(db).upsertMessages(a.id, [mail("m1", 6000, [PAT])]);
+    eventScope(db).upsertEvents(a.id, [
+      {
+        uid: "ev1",
+        jmapId: "j1",
+        start: 5000,
+        end: 5500,
+        title: "Lunch",
+        organizer: a.email,
+        attendees: [PAT],
+      },
+    ]);
+    db.prepare(
+      "insert into contact_notes (contact_id, text, date, owner_id) values (?, 'hello', '1970-01-01T00:00:04.000Z', ?)",
+    ).run(c, a.id);
+    const task = Number(
+      db
+        .prepare(
+          "insert into tasks (contact_id, text, created_at, owner_id) values (?, 'call', '1970-01-01T00:00:03.000Z', ?)",
+        )
+        .run(c, a.id).lastInsertRowid,
+    );
+    const deal = Number(
+      db
+        .prepare(
+          "insert into deals (name, stage, contact_ids, created_at) values ('Big', 'lead', ?, '1970-01-01T00:00:02.000Z')",
+        )
+        .run(JSON.stringify([c])).lastInsertRowid,
+    );
+    createLink(db, a.id, a.email, {
+      accountId: "acc-a",
+      messageId: "m1",
+      entityType: "task",
+      entityId: task,
+    });
+    db.prepare(
+      "update mail_links set created_at = '1970-01-01T00:00:01.000Z'",
+    ).run();
+
+    const res = await get(a, `/api/contacts/${c}/timeline`);
+    expect(res.statusCode).toBe(200);
+    const body = page(res);
+    expect(body.items.map((i) => i.kind)).toEqual([
+      "mail",
+      "event",
+      "note",
+      "task",
+      "deal",
+      "link",
+    ]);
+    expect(body.nextCursor).toBeNull();
+    expect(body.items[0]).toMatchObject({ subject: "subject m1", id: "m1" });
+    expect(body.items[5]).toMatchObject({ entityType: "task", entityId: task });
+    expect(JSON.stringify(body)).not.toMatch(/"(body|preview|html|text_body)"/);
+    expect(deal).toBeGreaterThan(0);
+  });
+
+  it("gives user B zero mail rows and no mail link of A when only A exchanged mail", async () => {
+    const { db, a, b, contact, get } = await setup();
+    const c = contact(PAT);
+    mailScope(db).upsertMessages(a.id, [
+      mail("m1", 1000, [PAT]),
+      mail("m2", 2000, [PAT]),
+    ]);
+    createLink(db, a.id, a.email, {
+      accountId: "acc-a",
+      messageId: "m1",
+      entityType: "contact",
+      entityId: c,
+    });
+    const asA = page(await get(a, `/api/contacts/${c}/timeline`));
+    const asB = page(await get(b, `/api/contacts/${c}/timeline`));
+    expect(asA.items.map((i) => i.kind)).toEqual(["link", "mail", "mail"]);
+    expect(asB.items).toEqual([]);
+    expect(JSON.stringify(asB)).not.toContain("subject m");
+  });
+
+  it("reduces another user's appointment to its dates and owner", async () => {
+    const { db, a, b, contact, get } = await setup();
+    const c = contact(PAT);
+    eventScope(db).upsertEvents(b.id, [
+      {
+        uid: "secret-uid",
+        jmapId: null,
+        start: 9000,
+        end: 9900,
+        title: "Private dentist",
+        organizer: b.email,
+        attendees: [PAT],
+      },
+    ]);
+    const asA = page(await get(a, `/api/contacts/${c}/timeline`));
+    expect(asA.items).toHaveLength(1);
+    expect(asA.items[0]).toMatchObject({
+      kind: "event",
+      ts: 9000,
+      end: 9900,
+      mine: false,
+      title: null,
+      ownerEmail: b.email,
+    });
+    const raw = JSON.stringify(asA);
+    expect(raw).not.toContain("Private dentist");
+    expect(raw).not.toContain("secret-uid");
+    const asB = page(await get(b, `/api/contacts/${c}/timeline`));
+    expect(asB.items[0]).toMatchObject({
+      mine: true,
+      title: "Private dentist",
+    });
+  });
+
+  it("lists a mail once under each known participant's contact", async () => {
+    const { db, a, contact, get } = await setup();
+    const pat = contact(PAT);
+    const sam = contact(SAM);
+    mailScope(db).upsertMessages(a.id, [mail("shared", 1000, [PAT, SAM])]);
+    const both = [pat, sam];
+    for (const id of both) {
+      const items = page(await get(a, `/api/contacts/${id}/timeline`)).items;
+      expect(items.map((i) => i.id)).toEqual(["shared"]);
+    }
+  });
+
+  it("returns a mail once even when several of the contact's addresses took part", async () => {
+    const { db, a, contact, get } = await setup();
+    const c = contact(PAT, "pat2@example.test");
+    mailScope(db).upsertMessages(a.id, [
+      mail("m1", 1000, [PAT, "pat2@example.test"]),
+    ]);
+    expect(
+      page(await get(a, `/api/contacts/${c}/timeline`)).items,
+    ).toHaveLength(1);
+  });
+
+  it("filters by kinds and rejects an unknown kind", async () => {
+    const { db, a, contact, get } = await setup();
+    const c = contact(PAT);
+    mailScope(db).upsertMessages(a.id, [mail("m1", 1000, [PAT])]);
+    db.prepare("insert into tasks (contact_id, text) values (?, 'x')").run(c);
+    const only = page(await get(a, `/api/contacts/${c}/timeline?kinds=task`));
+    expect(only.items.map((i) => i.kind)).toEqual(["task"]);
+    const two = page(
+      await get(a, `/api/contacts/${c}/timeline?kinds=task,mail`),
+    );
+    expect(new Set(two.items.map((i) => i.kind))).toEqual(
+      new Set(["task", "mail"]),
+    );
+    expect(
+      (await get(a, `/api/contacts/${c}/timeline?kinds=bogus`)).statusCode,
+    ).toBe(400);
+  });
+
+  it("reports deal creation and stage changes from the audit log", async () => {
+    const { db, a, contact, get } = await setup();
+    const c = contact(PAT);
+    const d = Number(
+      db
+        .prepare(
+          "insert into deals (name, stage, contact_ids, created_at) values ('Big', 'lead', ?, '2026-01-01T00:00:00.000Z')",
+        )
+        .run(JSON.stringify([c])).lastInsertRowid,
+    );
+    writeAudit(db, {
+      actor: a.email,
+      action: "update",
+      entity: "deals",
+      recordId: d,
+      before: { stage: "lead" },
+      after: { stage: "won" },
+    });
+    // A non-stage update and another deal's change must not show.
+    writeAudit(db, {
+      actor: a.email,
+      action: "update",
+      entity: "deals",
+      recordId: d,
+      before: { stage: "won", name: "x" },
+      after: { stage: "won", name: "y" },
+    });
+    writeAudit(db, {
+      actor: a.email,
+      action: "update",
+      entity: "deals",
+      recordId: d + 100,
+      before: { stage: "a" },
+      after: { stage: "b" },
+    });
+    const items = page(
+      await get(a, `/api/contacts/${c}/timeline?kinds=deal`),
+    ).items;
+    expect(
+      items.map((i) => [i["change"], i["fromStage"], i["toStage"]]),
+    ).toEqual([
+      ["stage", "lead", "won"],
+      ["created", null, "lead"],
+    ]);
+  });
+
+  it("shows mail links only to their owner", async () => {
+    const { db, a, b, contact, get } = await setup();
+    const c = contact(PAT);
+    createLink(db, a.id, a.email, {
+      accountId: "acc-a",
+      messageId: "m1",
+      entityType: "contact",
+      entityId: c,
+    });
+    expect(
+      page(await get(a, `/api/contacts/${c}/timeline?kinds=link`)).items,
+    ).toHaveLength(1);
+    expect(
+      page(await get(b, `/api/contacts/${c}/timeline?kinds=link`)).items,
+    ).toEqual([]);
+  });
+
+  it("pages with a keyset cursor: no duplicate, no skip, ties across kinds included", async () => {
+    const { db, a, contact, get } = await setup();
+    const c = contact(PAT);
+    const rows: MailRow[] = [];
+    for (let i = 0; i < 12; i++)
+      rows.push(mail(`m${i}`, 1000 + (i % 3), [PAT]));
+    mailScope(db).upsertMessages(a.id, rows);
+    for (let i = 0; i < 8; i++) {
+      db.prepare(
+        "insert into tasks (contact_id, text, created_at) values (?, ?, '1970-01-01T00:00:01.001Z')",
+      ).run(c, `t${i}`);
+      db.prepare(
+        "insert into contact_notes (contact_id, text, date) values (?, ?, '1970-01-01T00:00:01.001Z')",
+      ).run(c, `n${i}`);
+    }
+    const all = page(
+      await get(a, `/api/contacts/${c}/timeline?limit=100`),
+    ).items;
+    expect(all).toHaveLength(28);
+    const seen: Item[] = [];
+    let cursor: string | null = null;
+    let pages = 0;
+    do {
+      const url = `/api/contacts/${c}/timeline?limit=5${cursor ? `&cursor=${cursor}` : ""}`;
+      const p = page(await get(a, url));
+      expect(p.items.length).toBeLessThanOrEqual(5);
+      seen.push(...p.items);
+      cursor = p.nextCursor;
+      pages += 1;
+    } while (cursor && pages < 20);
+    expect(seen.map((i) => `${i.kind}:${i.id}`)).toEqual(
+      all.map((i) => `${i.kind}:${i.id}`),
+    );
+    expect(new Set(seen.map((i) => `${i.kind}:${i.id}`)).size).toBe(28);
+  });
+
+  it("pages stably when a row is inserted between pages", async () => {
+    const { db, a, contact, get } = await setup();
+    const c = contact(PAT);
+    mailScope(db).upsertMessages(
+      a.id,
+      Array.from({ length: 6 }, (_, i) => mail(`m${i}`, 1000 + i, [PAT])),
+    );
+    const first = page(await get(a, `/api/contacts/${c}/timeline?limit=3`));
+    mailScope(db).upsertMessages(a.id, [mail("newest", 9999, [PAT])]);
+    const second = page(
+      await get(
+        a,
+        `/api/contacts/${c}/timeline?limit=3&cursor=${first.nextCursor}`,
+      ),
+    );
+    expect([...first.items, ...second.items].map((i) => i.id)).toEqual(
+      ["m5", "m4", "m3", "m2", "m1", "m0"].slice(0, 6),
+    );
+  });
+
+  it("rejects a malformed or forged cursor and an out-of-range limit", async () => {
+    const { a, contact, get } = await setup();
+    const c = contact(PAT);
+    const forged = Buffer.from('{"t":"x","k":"mail","i":"1"}').toString(
+      "base64url",
+    );
+    for (const q of [
+      "cursor=not*base64",
+      `cursor=${forged}`,
+      "cursor=AAAA",
+      "limit=0",
+      "limit=101",
+      "limit=x",
+    ]) {
+      expect(
+        (await get(a, `/api/contacts/${c}/timeline?${q}`)).statusCode,
+        q,
+      ).toBe(400);
+    }
+  });
+
+  it("answers 401 without a session, 404 for a missing contact", async () => {
+    const { app, a, get } = await setup();
+    expect(
+      (await app.inject({ method: "GET", url: "/api/contacts/1/timeline" }))
+        .statusCode,
+    ).toBe(401);
+    expect((await get(a, "/api/contacts/999/timeline")).statusCode).toBe(404);
+  });
+});
+
+describe("contact timeline performance", () => {
+  it("serves the first page in under 300 ms (p95) on 10 000 mails", async () => {
+    const { db, a, contact, get } = await setup();
+    const heavy = contact(PAT);
+    const sparse = contact(SAM);
+    const rows: MailRow[] = [];
+    for (let i = 0; i < 10_000; i++) {
+      rows.push(
+        mail(`m${i}`, 1_000_000 + i, [
+          i < 5 ? SAM : PAT,
+          `x${i % 50}@other.test`,
+        ]),
+      );
+    }
+    mailScope(db).upsertMessages(a.id, rows);
+    for (const id of [heavy, sparse]) {
+      const times: number[] = [];
+      for (let i = 0; i < 40; i++) {
+        const t0 = performance.now();
+        const res = await get(a, `/api/contacts/${id}/timeline`);
+        times.push(performance.now() - t0);
+        expect(res.statusCode).toBe(200);
+      }
+      times.sort((x, y) => x - y);
+      const p95 = times[Math.floor(times.length * 0.95) - 1]!;
+      expect(p95).toBeLessThan(300);
+    }
+  }, 60_000);
+});

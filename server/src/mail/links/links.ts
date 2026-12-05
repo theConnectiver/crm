@@ -4,6 +4,7 @@
 
 import { writeAudit } from "../../audit.ts";
 import type { Db } from "../../db/open.ts";
+import { boundClause, msOf, type Bound } from "../../hub/keyset.ts";
 
 export const ENTITY_TYPES = ["task", "deal", "note", "contact"] as const;
 export type EntityType = (typeof ENTITY_TYPES)[number];
@@ -123,4 +124,47 @@ export function deleteLink(
     });
     return true;
   })();
+}
+
+export type TimelineLink = MailLink & { ts: number };
+
+/**
+ * The user's links to a contact or to the contact's notes, tasks and deals,
+ * newest first (HUB-6). Only the user's own rows, whatever the contact.
+ */
+export function listForContactTimeline(
+  db: Db,
+  userId: number,
+  contactId: number,
+  bound: Bound | null,
+  limit: number,
+): TimelineLink[] {
+  const ts = msOf("l.created_at");
+  const b = boundClause(bound, ts, "cast(l.id as text)");
+  return db
+    .prepare(
+      `select l.id, l.account_id, l.message_id, l.thread_id, l.entity_type,
+              l.entity_id, l.created_at, ${ts} as ts
+         from mail_links l
+        where l.user_id = ? and ${b.sql}
+          and ((l.entity_type = 'contact' and l.entity_id = ?)
+            or (l.entity_type = 'task' and l.entity_id in
+                  (select id from tasks where contact_id = ?))
+            or (l.entity_type = 'note' and l.entity_id in
+                  (select id from contact_notes where contact_id = ?))
+            or (l.entity_type = 'deal' and l.entity_id in
+                  (select d.id from deals d,
+                          json_each(coalesce(d.contact_ids, '[]')) j
+                    where j.value = ?)))
+        order by ts desc, cast(l.id as text) desc limit ?`,
+    )
+    .all(
+      userId,
+      ...b.params,
+      contactId,
+      contactId,
+      contactId,
+      contactId,
+      Math.min(Math.max(limit, 1), 200),
+    ) as TimelineLink[];
 }
