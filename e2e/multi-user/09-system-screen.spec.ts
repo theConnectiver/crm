@@ -103,7 +103,10 @@ test("a user gets no page, no menu entry and a 403 on the routes", async ({
   }
   const page = await pageAs(browser, "a");
   await page.goto("/#/system");
-  await expect(page).not.toHaveURL(/#\/system/);
+  await expect(
+    page.getByText("Accès réservé à l'administrateur", { exact: true }),
+  ).toBeVisible();
+  await expect(page).toHaveURL(/#\/system$/);
   await expect(
     page.getByRole("link", { name: "Antispam et système" }),
   ).toHaveCount(0);
