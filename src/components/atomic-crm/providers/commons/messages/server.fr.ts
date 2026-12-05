@@ -107,6 +107,7 @@ export default {
         advance_note:
           "Le serveur retente seul selon son calendrier. Ce bouton avance la date du prochain essai à maintenant.",
         delete_named: "Supprimer le message de %{from}",
+        deleted: "Message de %{from} supprimé",
       },
       aliases: {
         title: "Alias",
@@ -119,6 +120,7 @@ export default {
         enable: "Activer",
         disable: "Désactiver",
         delete_named: "Supprimer l'alias %{address}",
+        deleted: "Alias %{address} supprimé",
         new: "Nouvel alias",
         domain: "Domaine",
         deliver_to: "Livré à",
@@ -135,6 +137,7 @@ export default {
         add_member_named: "Ajouter un membre à %{address}",
         remove_member_named: "Retirer %{member} de %{address}",
         delete_named: "Supprimer le groupe %{address}",
+        deleted: "Groupe %{address} supprimé",
       },
       lists: {
         title: "Listes de diffusion",
@@ -149,6 +152,7 @@ export default {
         add_member_named: "Ajouter un membre à %{address}",
         remove_member_named: "Retirer %{member} de %{address}",
         delete_named: "Supprimer la liste %{address}",
+        deleted: "Liste %{address} supprimée",
       },
     },
   },

@@ -7,6 +7,7 @@ import { useAccountsApi, type AdminAccount } from "./accountsApi";
 import { formatBytes } from "./serverFormat";
 import { ErrorLine, TextField, SelectField } from "./serverUi";
 import { IconAction } from "../misc/IconAction";
+import { UNDO_DELAY_LONG_MS, useUndoableDelete } from "../misc/undoableDelete";
 
 /** Same minimum as the server (access-control review). */
 const MIN_PASSWORD = 15;
@@ -25,7 +26,13 @@ const PasswordHint = ({ value }: { value: string }) => {
 const KEY = ["admin", "accounts"];
 const GB = 1024 ** 3;
 
-const AccountRow = ({ account }: { account: AdminAccount }) => {
+const AccountRow = ({
+  account,
+  onDelete,
+}: {
+  account: AdminAccount;
+  onDelete: () => void;
+}) => {
   const translate = useTranslate();
   const api = useAccountsApi();
   const queryClient = useQueryClient();
@@ -48,13 +55,7 @@ const AccountRow = ({ account }: { account: AdminAccount }) => {
       return refresh();
     },
   });
-  // No confirmation step: the server audits the deletion with a snapshot first.
-  const remove = useMutation({
-    mutationFn: () => api.remove(account.id),
-    onSuccess: refresh,
-  });
-  const error =
-    adopt.error ?? toggle.error ?? setPasswordMutation.error ?? remove.error;
+  const error = adopt.error ?? toggle.error ?? setPasswordMutation.error;
   const state = [
     account.adopted ? null : translate("crm.admin.accounts.not_adopted"),
     account.disabled ? translate("crm.admin.accounts.disabled") : null,
@@ -122,11 +123,12 @@ const AccountRow = ({ account }: { account: AdminAccount }) => {
           ) : null}
           <IconAction
             action="trash"
+            tone="danger"
             label={translate("crm.admin.delete_named", {
               name: account.email,
             })}
             type="button"
-            onClick={() => remove.mutate()}
+            onClick={onDelete}
           />
         </div>
       </div>
@@ -206,8 +208,24 @@ export const AccountsPanel = () => {
     mutationFn: () => api.adopt(),
     onSuccess: refresh,
   });
+  const { undoableDelete, isHidden } = useUndoableDelete();
+  const visible = accounts.data?.filter((a) => !isHidden(a.id));
+  // The row goes at once; the DELETE is sent when the "Annuler" toast expires.
+  // The server audits the deletion with a snapshot first.
+  const removeAccount = (account: AdminAccount) =>
+    undoableDelete({
+      id: account.id,
+      message: translate("crm.admin.accounts.deleted", {
+        name: account.email,
+      }),
+      delayMs: UNDO_DELAY_LONG_MS,
+      run: async () => {
+        await api.remove(account.id);
+        await refresh();
+      },
+    });
   const error = accounts.error ?? create.error ?? adoptAll.error;
-  const waiting = accounts.data?.filter((a) => !a.adopted).length ?? 0;
+  const waiting = visible?.filter((a) => !a.adopted).length ?? 0;
 
   return (
     <section aria-labelledby="admin-accounts" className="flex flex-col gap-2">
@@ -229,14 +247,18 @@ export const AccountsPanel = () => {
         ) : null}
       </div>
       <ErrorLine error={error} />
-      {accounts.data?.length === 0 ? (
+      {visible?.length === 0 ? (
         <p className="text-sm text-muted-foreground">
           {translate("crm.admin.accounts.empty")}
         </p>
       ) : null}
       <ul className="flex flex-col divide-y">
-        {accounts.data?.map((account) => (
-          <AccountRow key={account.id} account={account} />
+        {visible?.map((account) => (
+          <AccountRow
+            key={account.id}
+            account={account}
+            onDelete={() => removeAccount(account)}
+          />
         ))}
       </ul>
       <form

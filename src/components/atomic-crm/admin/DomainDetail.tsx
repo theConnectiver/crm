@@ -18,10 +18,10 @@ import { IconAction } from "../misc/IconAction";
 /** Description, enable and delete of one domain: the AD1 actions, one click each. */
 const DomainActions = ({
   domain,
-  onDeleted,
+  onDelete,
 }: {
   domain: AdminDomain;
-  onDeleted: () => void;
+  onDelete: () => void;
 }) => {
   const translate = useTranslate();
   const api = useAdminApi();
@@ -38,14 +38,6 @@ const DomainActions = ({
       return refresh();
     },
   });
-  // No confirmation step: the server audits the deletion with a snapshot first.
-  const remove = useMutation({
-    mutationFn: () => api.deleteDomain(domain.id),
-    onSuccess: () => {
-      onDeleted();
-      return refresh();
-    },
-  });
 
   return (
     <div className="flex flex-col gap-2">
@@ -59,14 +51,15 @@ const DomainActions = ({
         />
         <IconAction
           action="trash"
+          tone="danger"
           label={translate("crm.admin.delete_named", {
             name: domain.name,
           })}
           type="button"
-          onClick={() => remove.mutate()}
+          onClick={onDelete}
         />
       </div>
-      <ErrorLine error={update.error ?? remove.error} />
+      <ErrorLine error={update.error} />
       {editing ? (
         <form
           className="flex flex-wrap items-end gap-2"
@@ -115,12 +108,12 @@ export const DomainDetail = ({
   domain,
   tab,
   onTab,
-  onDeleted,
+  onDelete,
 }: {
   domain: AdminDomain;
   tab: DomainTab;
   onTab: (tab: DomainTab) => void;
-  onDeleted: () => void;
+  onDelete: () => void;
 }) => {
   const translate = useTranslate();
   const api = useServerApi();
@@ -181,7 +174,7 @@ export const DomainDetail = ({
         />
       </div>
       <ErrorLine error={dns.error ?? run.error} />
-      <DomainActions domain={domain} onDeleted={onDeleted} />
+      <DomainActions domain={domain} onDelete={onDelete} />
 
       <Tabs
         value={tab}

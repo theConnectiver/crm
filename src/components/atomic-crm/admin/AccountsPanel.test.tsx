@@ -36,6 +36,7 @@ const fakeApi = () => {
     account({ id: "g", email: "admin@exemple.fr", role: "super-admin" }),
   ];
   const passwords: Record<string, string> = {};
+  const removed: string[] = [];
   const api: AccountsApi = {
     list: async () => rows,
     create: async (json) => {
@@ -68,11 +69,12 @@ const fakeApi = () => {
       return null;
     },
     remove: async (id) => {
+      removed.push(id);
       rows = rows.filter((r) => r.id !== id);
       return null;
     },
   };
-  return { api, passwords };
+  return { api, passwords, removed };
 };
 
 const adminApi = {
@@ -162,15 +164,52 @@ describe("Accounts panel", () => {
     expect(passwords).toEqual({ p1: "Reset-Pass-7w1m" });
   });
 
-  it("disables an account and deletes another with one click, without a confirmation screen", async () => {
+  it("disables an account with one click", async () => {
     const screen = await render(<Screen api={fakeApi().api} />);
     await page
       .getByRole("button", { name: "Disable admin@exemple.fr" })
       .click();
     await expect.element(screen.getByText(/disabled/)).toBeVisible();
+  });
+
+  it("hides a deleted account at once behind an Undo toast: no dialog, no DELETE yet", async () => {
+    // Arrange
+    const { api, removed } = fakeApi();
+    const screen = await render(<Screen api={api} />);
+    // Act
     await page.getByRole("button", { name: "Delete em@exemple.fr" }).click();
+    // Assert
     await expect
-      .element(screen.getByText("em@exemple.fr"))
+      .element(page.getByText("Account em@exemple.fr deleted"))
+      .toBeVisible();
+    await expect
+      .element(screen.getByText("em@exemple.fr", { exact: true }))
       .not.toBeInTheDocument();
+    expect(document.body.querySelector('[role="dialog"]')).toBeNull();
+    expect(removed).toEqual([]);
+  });
+
+  it("puts the account back and sends no DELETE when Undo is pressed", async () => {
+    const { api, removed } = fakeApi();
+    const screen = await render(<Screen api={api} />);
+    await page.getByRole("button", { name: "Delete em@exemple.fr" }).click();
+
+    await page.getByRole("button", { name: "Undo" }).click();
+
+    await expect
+      .element(screen.getByText("em@exemple.fr", { exact: true }))
+      .toBeVisible();
+    screen.unmount();
+    expect(removed).toEqual([]);
+  });
+
+  it("sends exactly one DELETE when the page is left with the toast still up", async () => {
+    const { api, removed } = fakeApi();
+    const screen = await render(<Screen api={api} />);
+    await page.getByRole("button", { name: "Delete em@exemple.fr" }).click();
+
+    screen.unmount();
+
+    expect(removed).toEqual(["p2"]);
   });
 });

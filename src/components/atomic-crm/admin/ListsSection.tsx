@@ -14,8 +14,15 @@ import {
 } from "./serverUi";
 import { KEYS, useDomains } from "./useServerData";
 import { IconAction } from "../misc/IconAction";
+import { useUndoableDelete } from "../misc/undoableDelete";
 
-const ListRow = ({ list }: { list: ListView }) => {
+const ListRow = ({
+  list,
+  onDelete,
+}: {
+  list: ListView;
+  onDelete: () => void;
+}) => {
   const translate = useTranslate();
   const api = useServerApi();
   const queryClient = useQueryClient();
@@ -30,10 +37,6 @@ const ListRow = ({ list }: { list: ListView }) => {
   });
   const removeMember = useMutation({
     mutationFn: (member: string) => api.removeRecipient(list.id, member),
-    onSuccess: refresh,
-  });
-  const remove = useMutation({
-    mutationFn: () => api.deleteList(list.id),
     onSuccess: refresh,
   });
   return (
@@ -57,10 +60,10 @@ const ListRow = ({ list }: { list: ListView }) => {
             address: list.emailAddress,
           })}
           type="button"
-          onClick={() => remove.mutate()}
+          onClick={onDelete}
         />
       </div>
-      <ErrorLine error={add.error ?? removeMember.error ?? remove.error} />
+      <ErrorLine error={add.error ?? removeMember.error} />
       <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
         {list.recipients.map((member) => (
           <li key={member} className="flex items-center gap-1">
@@ -112,6 +115,20 @@ export const ListsSection = () => {
   const queryClient = useQueryClient();
   const domains = useDomains();
   const lists = useQuery({ queryKey: KEYS.lists, queryFn: api.lists });
+  const { undoableDelete, isHidden } = useUndoableDelete();
+  const visible = lists.data?.filter((l) => !isHidden(l.id));
+  // The row goes at once; the DELETE is sent when the "Annuler" toast expires.
+  const removeList = (list: ListView) =>
+    undoableDelete({
+      id: list.id,
+      message: translate("crm.server.lists.deleted", {
+        address: list.emailAddress,
+      }),
+      run: async () => {
+        await api.deleteList(list.id);
+        await queryClient.invalidateQueries({ queryKey: KEYS.lists });
+      },
+    });
   const [name, setName] = useState("");
   const [domainId, setDomainId] = useState("");
   const [members, setMembers] = useState("");
@@ -137,12 +154,16 @@ export const ListsSection = () => {
   return (
     <Section id="lists-title" title={translate("crm.server.lists.title")}>
       <ErrorLine error={lists.error ?? create.error} />
-      {lists.data?.length === 0 ? (
+      {visible?.length === 0 ? (
         <EmptyState>{translate("crm.server.lists.empty")}</EmptyState>
       ) : null}
       <ul className="border-t">
-        {lists.data?.map((list) => (
-          <ListRow key={list.id} list={list} />
+        {visible?.map((list) => (
+          <ListRow
+            key={list.id}
+            list={list}
+            onDelete={() => removeList(list)}
+          />
         ))}
       </ul>
       <form

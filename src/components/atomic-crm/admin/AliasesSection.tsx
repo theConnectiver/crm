@@ -28,8 +28,18 @@ import {
   type OwnedAlias,
 } from "./useServerData";
 import { IconAction } from "../misc/IconAction";
+import { useUndoableDelete } from "../misc/undoableDelete";
 
-const AliasRow = ({ alias }: { alias: OwnedAlias }) => {
+/** The address shown for an alias: its full address, else its local name. */
+const addressOf = (alias: OwnedAlias) => alias.address ?? alias.name;
+
+const AliasRow = ({
+  alias,
+  onDelete,
+}: {
+  alias: OwnedAlias;
+  onDelete: () => void;
+}) => {
   const translate = useTranslate();
   const api = useServerApi();
   const queryClient = useQueryClient();
@@ -42,12 +52,7 @@ const AliasRow = ({ alias }: { alias: OwnedAlias }) => {
       api.setAliasEnabled(alias.ownerId, alias.key, !alias.enabled),
     onSuccess: refresh,
   });
-  // No confirmation step: the server audits the deletion first.
-  const remove = useMutation({
-    mutationFn: () => api.deleteAlias(alias.ownerId, alias.key),
-    onSuccess: refresh,
-  });
-  const address = alias.address ?? alias.name;
+  const address = addressOf(alias);
   return (
     <TableRow>
       <TableCell
@@ -60,7 +65,7 @@ const AliasRow = ({ alias }: { alias: OwnedAlias }) => {
             {translate("crm.server.aliases.disabled")}
           </Badge>
         )}
-        <ErrorLine error={toggle.error ?? remove.error} />
+        <ErrorLine error={toggle.error} />
       </TableCell>
       <TableCell data-label={translate("crm.server.aliases.owner")}>
         {alias.ownerEmail}
@@ -86,7 +91,7 @@ const AliasRow = ({ alias }: { alias: OwnedAlias }) => {
               address,
             })}
             type="button"
-            onClick={() => remove.mutate()}
+            onClick={onDelete}
           />
         </div>
       </TableCell>
@@ -101,6 +106,24 @@ export const AliasesSection = () => {
   const queryClient = useQueryClient();
   const domains = useDomains();
   const { accounts, aliases, error } = useAllAliases();
+  const { undoableDelete, isHidden } = useUndoableDelete();
+  const rowId = (alias: OwnedAlias) => `${alias.ownerId}-${alias.key}`;
+  const visible = aliases.filter((alias) => !isHidden(rowId(alias)));
+  // The row goes at once; the DELETE is sent when the "Annuler" toast expires.
+  // The server audits the deletion first.
+  const removeAlias = (alias: OwnedAlias) =>
+    undoableDelete({
+      id: rowId(alias),
+      message: translate("crm.server.aliases.deleted", {
+        address: addressOf(alias),
+      }),
+      run: async () => {
+        await api.deleteAlias(alias.ownerId, alias.key);
+        await queryClient.invalidateQueries({
+          queryKey: [...KEYS.aliases, alias.ownerId],
+        });
+      },
+    });
   const [local, setLocal] = useState("");
   const [domainId, setDomainId] = useState("");
   const [ownerId, setOwnerId] = useState("");
@@ -120,7 +143,7 @@ export const AliasesSection = () => {
   return (
     <Section id="aliases-title" title={translate("crm.server.aliases.title")}>
       <ErrorLine error={error ?? add.error} />
-      {accounts && aliases.length === 0 ? (
+      {accounts && visible.length === 0 ? (
         <EmptyState>{translate("crm.server.aliases.empty")}</EmptyState>
       ) : (
         <Table className={STACKED_TABLE}>
@@ -136,8 +159,12 @@ export const AliasesSection = () => {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {aliases.map((alias) => (
-              <AliasRow key={`${alias.ownerId}-${alias.key}`} alias={alias} />
+            {visible.map((alias) => (
+              <AliasRow
+                key={rowId(alias)}
+                alias={alias}
+                onDelete={() => removeAlias(alias)}
+              />
             ))}
           </TableBody>
         </Table>
