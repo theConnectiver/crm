@@ -70,9 +70,11 @@ for (const viewport of viewports) {
   const phone = viewport.width < 760;
   const at = `at ${viewport.width} px`;
 
-  async function start(browser: Browser) {
+  async function start(browser: Browser, { clock = false } = {}) {
     const ctx = await sessionContext(browser, viewport);
     const page = await ctx.newPage();
+    // The clock must be installed before the first navigation to be controlled.
+    if (clock) await page.clock.install();
     await page.goto("/#/mail");
     await expect(select(page)).toBeVisible();
     await expect(page.getByText(/^1 message,/)).toBeVisible();
@@ -135,7 +137,7 @@ for (const viewport of viewports) {
   test(`permanent delete from the Trash then Annuler keeps the message ${at}`, async ({
     browser,
   }) => {
-    const { ctx, page } = await start(browser);
+    const { ctx, page } = await start(browser, { clock: true });
     await root.post(`/api/mail/accounts/${ACCOUNT}/messages/actions`, {
       ids: [MESSAGE],
       action: "trash",
@@ -155,7 +157,9 @@ for (const viewport of viewports) {
 
     await undo(page).click();
     await expect(select(page)).toBeVisible();
-    // Still there once the delay has passed: the server never destroyed it.
+    // Run the clock past UNDO_DELAY_MS (6 s): the cancelled timer must not
+    // send the DELETE, so the message is still in the Trash after a reload.
+    await page.clock.fastForward(7000);
     await page.reload();
     await openFolder(page, /^Corbeille/, phone);
     await expect(select(page)).toBeVisible();
