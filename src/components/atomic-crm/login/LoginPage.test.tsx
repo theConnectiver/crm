@@ -1,6 +1,7 @@
-import { Authenticated, CoreAdminContext } from "ra-core";
+import { useEffect } from "react";
+import { Authenticated, CoreAdminContext, useNotify } from "ra-core";
 import { Route, Routes } from "react-router";
-import { userEvent } from "vitest/browser";
+import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { i18nProvider } from "../providers/commons/i18nProvider";
 import { createHttpAuthProvider } from "../providers/http/authProvider";
@@ -293,5 +294,153 @@ describe("HTTP backend login page", () => {
       .element(screen.getByRole("heading", { name: "COSMO CRM", level: 1 }))
       .toBeVisible();
     expect(screen.getByRole("link").elements()).toHaveLength(0);
+  });
+});
+
+const resolvedBrand = () => {
+  const probe = document.createElement("span");
+  probe.style.color = "var(--brand)";
+  document.body.append(probe);
+  const colour = getComputedStyle(probe).color;
+  probe.remove();
+  return colour;
+};
+
+describe("login page polish", () => {
+  afterEach(async () => {
+    await page.viewport(1280, 800);
+  });
+
+  // Acceptance: the reveal icon toggles the field type and has a tooltip.
+  it("reveals and hides the typed password with a named, tooltipped button", async () => {
+    const { authProvider } = setup(() => json(200));
+    const screen = await renderApp(authProvider);
+    await fill(screen, "Mot de passe", "correct horse");
+    const field = screen.getByLabelText("Mot de passe");
+    await expect.element(field).toHaveAttribute("type", "password");
+
+    await userEvent.hover(
+      screen
+        .getByRole("button", { name: "Afficher le mot de passe" })
+        .element(),
+    );
+    await expect
+      .element(screen.getByText("Afficher le mot de passe"))
+      .toBeVisible();
+    await screen
+      .getByRole("button", { name: "Afficher le mot de passe" })
+      .click();
+
+    await expect.element(field).toHaveAttribute("type", "text");
+    await expect.element(field).toHaveValue("correct horse");
+    await screen
+      .getByRole("button", { name: "Masquer le mot de passe" })
+      .click();
+    await expect.element(field).toHaveAttribute("type", "password");
+  });
+
+  // Acceptance: a wrong password shows an icon and the message is announced.
+  it("shows an icon with the error, in a live region, only once login failed", async () => {
+    const { authProvider } = setup(() =>
+      json(401, { code: "invalid_credentials", message: "nope" }),
+    );
+    const screen = await renderApp(authProvider);
+    const alert = screen.getByRole("alert");
+    expect(alert.element().querySelector("svg")).toBeNull();
+
+    await submitCredentials(screen);
+
+    await expect
+      .element(alert)
+      .toHaveTextContent("E-mail, mot de passe ou code incorrect.");
+    expect(alert.element().querySelector("svg")).not.toBeNull();
+    expect(alert.element()).toHaveAttribute("aria-live", "assertive");
+  });
+
+  // Acceptance: the focus ring colour equals the app --brand.
+  it("draws the focus outline of the form in the app brand colour", async () => {
+    const { authProvider } = setup(() => json(200));
+    const screen = await renderApp(authProvider);
+
+    await userEvent.click(screen.getByLabelText("Adresse e-mail").element());
+
+    const surface = screen.getByTestId("login-surface").element();
+    expect(getComputedStyle(surface).outlineColor).toBe(resolvedBrand());
+  });
+
+  // Acceptance: at 360x640 the hero is at most 30 % of the height and the
+  // submit button is visible without scrolling.
+  it("keeps the hero under 30 % of the height and the button in view at 360 x 640", async () => {
+    await page.viewport(360, 640);
+    const { authProvider } = setup(() => json(200));
+    const screen = await renderApp(authProvider);
+
+    await expect
+      .element(screen.getByRole("button", { name: "Se connecter" }))
+      .toBeVisible();
+    const hero = screen.getByTestId("login-brand").element();
+    expect(hero.getBoundingClientRect().height).toBeLessThanOrEqual(640 * 0.3);
+    const button = screen.getByRole("button", { name: "Se connecter" });
+    expect(button.element().getBoundingClientRect().bottom).toBeLessThanOrEqual(
+      640,
+    );
+    await expect
+      .element(
+        screen.getByText("Contacts, messages et agenda, au même endroit."),
+      )
+      .not.toBeVisible();
+  });
+
+  it("keeps the full hero with its tagline on a tall phone", async () => {
+    await page.viewport(390, 844);
+    const { authProvider } = setup(() => json(200));
+    const screen = await renderApp(authProvider);
+
+    await expect
+      .element(
+        screen.getByText("Contacts, messages et agenda, au même endroit."),
+      )
+      .toBeVisible();
+  });
+
+  // Follow-up: toasts must not cover the form on a phone.
+  it("shows a toast above the form, never over the fields or the button, at 360 x 640", async () => {
+    await page.viewport(360, 640);
+    window.location.hash = "#/login";
+    const Notify = () => {
+      const notify = useNotify();
+      useEffect(() => {
+        notify("Session expirée", { type: "info" });
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+      }, []);
+      return null;
+    };
+    const { authProvider } = setup(() => json(200));
+    const screen = await render(
+      <CoreAdminContext authProvider={authProvider} i18nProvider={i18nProvider}>
+        <Routes>
+          <Route
+            path="/login"
+            element={
+              <>
+                <LoginPage />
+                <Notify />
+              </>
+            }
+          />
+        </Routes>
+      </CoreAdminContext>,
+    );
+
+    await expect.element(screen.getByText("Session expirée")).toBeVisible();
+    const surface = screen.getByTestId("login-surface").element();
+    await vi.waitFor(() => {
+      const toast = document.querySelector("[data-sonner-toast]")!;
+      const box = toast.getBoundingClientRect();
+      expect(box.top).toBeGreaterThanOrEqual(0);
+      expect(box.bottom).toBeLessThanOrEqual(
+        surface.getBoundingClientRect().top,
+      );
+    });
   });
 });
