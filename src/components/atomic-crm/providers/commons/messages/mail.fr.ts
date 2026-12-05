@@ -67,6 +67,8 @@ export default {
         junk: "Pourriel",
       },
       undo: {
+        failed:
+          "Impossible d’annuler : le message n’a pas pu être remis dans son dossier",
         archived:
           "%{smart_count} message archivé |||| %{smart_count} messages archivés",
         trashed:

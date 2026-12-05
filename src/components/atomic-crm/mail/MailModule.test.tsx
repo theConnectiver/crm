@@ -1384,7 +1384,11 @@ describe.each([360, 390, 430])("Mail undo at %i px, in French", (width) => {
     await undoButton().click();
 
     await expect
-      .element(screen.getByText("La suppression a échoué"))
+      .element(
+        screen.getByText(
+          "Impossible d’annuler : le message n’a pas pu être remis dans son dossier",
+        ),
+      )
       .toBeVisible();
   });
 
@@ -1402,7 +1406,11 @@ describe.each([360, 390, 430])("Mail undo at %i px, in French", (width) => {
     await undoButton().click();
 
     await expect
-      .element(screen.getByText("La suppression a échoué"))
+      .element(
+        screen.getByText(
+          "Impossible d’annuler : le message n’a pas pu être remis dans son dossier",
+        ),
+      )
       .toBeVisible();
   });
 
