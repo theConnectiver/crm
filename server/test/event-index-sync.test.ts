@@ -3,7 +3,11 @@ import { authorizeCalendarIndexer } from "../src/auth/guard.ts";
 import { stalwartAs } from "../src/stalwart/admin/index.ts";
 import { eventScope } from "../src/calendar/eventIndex.ts";
 import { purgeEventIndexOf } from "../src/calendar/eventIndexPurge.ts";
-import { createEventIndexSync } from "../src/calendar/eventIndexSync.ts";
+import {
+  createAppointmentSink,
+  createEventIndexSync,
+  createEventIndexWriter,
+} from "../src/calendar/eventIndexSync.ts";
 import { makeCalendarApp, SAME_SITE } from "./calendar-helpers.ts";
 
 let ctx: Awaited<ReturnType<typeof makeCalendarApp>> | undefined;
@@ -168,7 +172,7 @@ describe("event index sync (D-H8: CalendarEvent/changes poll)", () => {
         attendees: [PAT],
       },
     ]);
-    clock += 6 * 60_000;
+    clock += 16 * 60_000;
     await sync.run();
     expect(scope.getEvent(a, "ghost")).toBeNull();
     expect(scope.getEvent(a, "one")).not.toBeNull();
@@ -198,6 +202,72 @@ describe("event index sync (D-H8: CalendarEvent/changes poll)", () => {
     server.seed("acc-a", jsEvent("ua"));
     await sync.run();
     expect(scope.getEvent(a, "ua")).toBeNull();
+  });
+});
+
+describe("a disable cannot be undone by a late write", () => {
+  const row = {
+    uid: "late",
+    jmapId: "j1",
+    start: 1,
+    end: 2,
+    title: "t",
+    organizer: "",
+    attendees: ["pat@example.test"],
+  };
+
+  it("writes nothing for a user disabled after the enabled list was read", async () => {
+    const { scope, a, db } = await setup();
+    scope.upsertEvents(a, [row]);
+    purgeEventIndexOf(db, "acc-a");
+    db.prepare("update users set disabled_at = 1 where id = ?").run(a);
+
+    scope.upsertEvents(a, [row]);
+    scope.replaceAll(a, [row], "cur", 5);
+    scope.setState(a, { cursor: "c", reconciledAt: 1 }, 5);
+    scope.deleteByUid(a, ["late"]);
+    scope.deleteByJmapId(a, ["j1"]);
+
+    expect(scope.getEvent(a, "late")).toBeNull();
+    expect(scope.getState(a)).toEqual({ cursor: null, reconciledAt: null });
+  });
+
+  it("a user disabled between the calendar fetch and the write stays empty", async () => {
+    const { server, sync, scope, a, db } = await setup();
+    server.seed("acc-a", jsEvent("ua"));
+    await sync.run();
+    expect(scope.getEvent(a, "ua")).not.toBeNull();
+    // Disable (with purge) lands, then a pass that started earlier writes.
+    db.prepare("update users set disabled_at = 1 where id = ?").run(a);
+    purgeEventIndexOf(db, "acc-a");
+    const actor = authorizeCalendarIndexer();
+    const writer = createEventIndexWriter(db, actor);
+    writer.rebuild(a, [jsEvent("ua") as never], "cursor", Date.now());
+    writer.apply(a, [jsEvent("ub") as never]);
+    expect(scope.getEvent(a, "ua")).toBeNull();
+    expect(scope.getEvent(a, "ub")).toBeNull();
+    expect(scope.getState(a).cursor).toBeNull();
+  });
+
+  it("the appointments sink does not index a disabled organizer", async () => {
+    const { scope, a, db } = await setup();
+    purgeEventIndexOf(db, "acc-a");
+    db.prepare("update users set disabled_at = 1 where id = ?").run(a);
+    const sink = createAppointmentSink(
+      db,
+      createEventIndexWriter(db, authorizeCalendarIndexer()),
+    );
+    const event = {
+      uid: "appt",
+      title: "x",
+      start: "2026-12-01T09:00:00Z",
+      end: "2026-12-01T10:00:00Z",
+      status: "confirmed",
+      organizer: "a@example.test",
+      participants: [{ email: "g@outside.test" }],
+    };
+    sink.record("acc-a", event);
+    expect(scope.getEvent(a, "appt")).toBeNull();
   });
 });
 

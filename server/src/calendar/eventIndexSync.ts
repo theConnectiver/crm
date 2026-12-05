@@ -11,7 +11,7 @@ import { listEvents, type CalendarEvent } from "./jmap.ts";
 export const POLL_INTERVAL_MS = 20_000;
 /** Reconcile window and period (D-H8: the poll plus a 30-day reconcile). */
 export const RECONCILE_WINDOW_MS = 30 * 24 * 3600_000;
-export const RECONCILE_EVERY_MS = 5 * 60_000;
+export const RECONCILE_EVERY_MS = 15 * 60_000;
 const CONCURRENCY = 4;
 const CHANGES_PAGE = 500;
 const GET_BATCH = 50;

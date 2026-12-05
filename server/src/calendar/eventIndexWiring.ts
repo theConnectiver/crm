@@ -7,7 +7,16 @@ import {
   createEventIndexSync,
   createEventIndexWriter,
   POLL_INTERVAL_MS,
+  RECONCILE_EVERY_MS,
 } from "./eventIndexSync.ts";
+
+/** Reconcile cadence: EVENT_INDEX_RECONCILE_MINUTES, else the 15-minute default. */
+function reconcileEveryMs(): number {
+  const minutes = Number(process.env.EVENT_INDEX_RECONCILE_MINUTES);
+  return Number.isFinite(minutes) && minutes >= 1
+    ? minutes * 60_000
+    : RECONCILE_EVERY_MS;
+}
 
 export type EventIndexDeps = {
   db: Db;
@@ -20,6 +29,7 @@ export function buildEventIndexScheduler(deps: EventIndexDeps): PushScheduler {
   const sync = createEventIndexSync({
     db: deps.db,
     now: deps.now,
+    reconcileEveryMs: reconcileEveryMs(),
     log: deps.log,
     actor: authorizeCalendarIndexer(),
     admin: () => stalwartAs(authorizeCalendarIndexer()),

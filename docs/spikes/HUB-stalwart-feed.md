@@ -110,7 +110,9 @@ Results table for the Operator run:
 
 Measured on production Stalwart 1.2.1 with the service account mailbox.
 
-Mode decision (D-H8, HUB-5): polling with `CalendarEvent/changes` every 20 s per user (bounded concurrency of 4, one cursor per user, per-user isolation) plus a reconcile over the last 30 days every 5 min; a full rebuild on `invalidArguments` or `cannotCalculateChanges`.
+Mode decision (D-H8, HUB-5): polling with `CalendarEvent/changes` every 20 s per user (bounded concurrency of 4, one cursor per user, per-user isolation) plus a reconcile over the last 30 days every 15 min (default, `EVENT_INDEX_RECONCILE_MINUTES` overrides); a full rebuild on `invalidArguments` or `cannotCalculateChanges`.
+
+Known limits (HUB-5): a recurring event is indexed by its first occurrence only, and the reconcile removes stale entries only inside its 30-day window.
 
 ## (c) Provisional mode decision (D-H8) and gate
 

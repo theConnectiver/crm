@@ -51,6 +51,13 @@ const summary = (r: IndexRow): EventSummary => ({
 });
 
 export function eventScope(db: Db) {
+  // Checked INSIDE each write transaction: a disable that purged the index
+  // meanwhile must not be undone by a sync that read its user list earlier.
+  const isEnabled = (userId: number): boolean =>
+    db
+      .prepare("select 1 from users where id = ? and disabled_at is null")
+      .get(userId) !== undefined;
+
   const put = (userId: number, rows: EventRow[]): void => {
     const upsert = db.prepare(
       `insert into event_index (user_id, uid, jmap_id, start_at, end_at, title, organizer)
@@ -87,7 +94,9 @@ export function eventScope(db: Db) {
     /** Insert or replace events (idempotent by uid). */
     upsertEvents(userId: number, rows: EventRow[]): void {
       requireUser(userId);
-      db.transaction(() => put(userId, rows))();
+      db.transaction(() => {
+        if (isEnabled(userId)) put(userId, rows);
+      })();
     },
 
     deleteByUid(userId: number, uids: string[]): void {
@@ -96,6 +105,7 @@ export function eventScope(db: Db) {
         "delete from event_index where user_id = ? and uid = ?",
       );
       db.transaction(() => {
+        if (!isEnabled(userId)) return;
         for (const uid of uids) del.run(userId, uid);
       })();
     },
@@ -107,6 +117,7 @@ export function eventScope(db: Db) {
         "delete from event_index where user_id = ? and jmap_id = ?",
       );
       db.transaction(() => {
+        if (!isEnabled(userId)) return;
         for (const id of jmapIds) del.run(userId, id);
       })();
     },
@@ -120,6 +131,7 @@ export function eventScope(db: Db) {
     ): void {
       requireUser(userId);
       db.transaction(() => {
+        if (!isEnabled(userId)) return;
         db.prepare("delete from event_index where user_id = ?").run(userId);
         put(userId, rows);
         this.setState(userId, { cursor, reconciledAt: now }, now);
@@ -187,12 +199,15 @@ export function eventScope(db: Db) {
 
     setState(userId: number, state: EventIndexState, now: number): void {
       requireUser(userId);
-      db.prepare(
-        `insert into event_index_state (user_id, cursor, reconciled_at, updated_at)
+      db.transaction(() => {
+        if (!isEnabled(userId)) return;
+        db.prepare(
+          `insert into event_index_state (user_id, cursor, reconciled_at, updated_at)
          values (?, ?, ?, ?)
          on conflict (user_id) do update set cursor = excluded.cursor,
            reconciled_at = excluded.reconciled_at, updated_at = excluded.updated_at`,
-      ).run(userId, state.cursor, state.reconciledAt, now);
+        ).run(userId, state.cursor, state.reconciledAt, now);
+      })();
     },
 
     /** Remove everything the index holds for one user. */
