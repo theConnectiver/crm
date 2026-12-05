@@ -1,10 +1,10 @@
-import { createHash } from "node:crypto";
 import { z } from "zod";
 import { eventScope } from "../calendar/eventIndex.ts";
 import type { Db } from "../db/open.ts";
 import { mailScope } from "../mail/index/mailScope.ts";
 import { listForContactTimeline } from "../mail/links/links.ts";
 import { boundClause, msOf, type Bound } from "./keyset.ts";
+import type { TimelineKeys } from "./timelineKeys.ts";
 
 // The contact timeline (HUB-6, D-H1, D-H3). Mails come from the caller's own
 // index (mailScope), events from the event index (eventScope, other users'
@@ -31,15 +31,15 @@ const cursorSchema = z
   .strict();
 type Cursor = z.infer<typeof cursorSchema>;
 
-export const encodeCursor = (c: Cursor): string =>
-  Buffer.from(JSON.stringify(c)).toString("base64url");
+const encodeCursor = (keys: TimelineKeys, c: Cursor): string =>
+  keys.seal(JSON.stringify(c));
 
-/** Decode an opaque cursor; null when it is not one of ours. */
-export function decodeCursor(raw: string): Cursor | null {
+/** Open a sealed cursor; null when it is not one of ours (or was tampered). */
+function decodeCursor(keys: TimelineKeys, raw: string): Cursor | null {
+  const plain = keys.open(raw);
+  if (plain === null) return null;
   try {
-    const parsed = cursorSchema.safeParse(
-      JSON.parse(Buffer.from(raw, "base64url").toString("utf8")),
-    );
+    const parsed = cursorSchema.safeParse(JSON.parse(plain));
     return parsed.success ? parsed.data : null;
   } catch {
     return null;
@@ -52,9 +52,6 @@ function boundFor(kind: Kind, cursor: Cursor | null): Bound | null {
   const tie = kind > cursor.k ? "none" : kind < cursor.k ? "all" : "id";
   return { ts: cursor.t, id: cursor.i, tie };
 }
-
-const opaque = (key: string): string =>
-  createHash("sha256").update(key).digest("hex").slice(0, 16);
 
 type Row = Record<string, unknown>;
 
@@ -111,11 +108,12 @@ function deals(db: Db, contactId: number, bound: Bound | null, limit: number) {
 /** One page of a contact's timeline, newest first. */
 export function contactTimeline(
   db: Db,
+  keys: TimelineKeys,
   userId: number,
   contactId: number,
   opts: { kinds: readonly Kind[]; cursor: string | null; limit: number },
 ): { items: TimelineItem[]; nextCursor: string | null } {
-  const cursor = opts.cursor === null ? null : decodeCursor(opts.cursor);
+  const cursor = opts.cursor === null ? null : decodeCursor(keys, opts.cursor);
   if (opts.cursor !== null && cursor === null) throw new RangeError("cursor");
   const limit = Math.min(Math.max(opts.limit, 1), MAX_LIMIT);
   const want = limit + 1;
@@ -157,7 +155,7 @@ export function contactTimeline(
       want,
     )) {
       items.push({
-        id: e.mine ? (e.uid as string) : opaque(e.key),
+        id: e.mine ? (e.uid as string) : keys.opaque(e.key),
         kind: "event",
         ts: e.start,
         // The keyset key must be the sort key, not the exposed id.
@@ -245,7 +243,7 @@ export function contactTimeline(
   return {
     items: page.map(({ sortKey: _s, ...rest }) => rest as TimelineItem),
     nextCursor: more
-      ? encodeCursor({ t: last.ts, k: last.kind, i: keyOf(last) })
+      ? encodeCursor(keys, { t: last.ts, k: last.kind, i: keyOf(last) })
       : null,
   };
 }

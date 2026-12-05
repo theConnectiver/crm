@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { afterEach, describe, expect, it } from "vitest";
 import type { FastifyInstance } from "fastify";
 import { SESSION_COOKIE } from "../src/auth/session.ts";
@@ -364,6 +365,82 @@ describe("contact timeline", () => {
     expect([...first.items, ...second.items].map((i) => i.id)).toEqual(
       ["m5", "m4", "m3", "m2", "m1", "m0"].slice(0, 6),
     );
+  });
+
+  it("seals the cursor so a foreign event's owner and uid never show", async () => {
+    const { db, a, b, contact, get } = await setup();
+    const c = contact(PAT);
+    eventScope(db).upsertEvents(b.id, [
+      ...["secret-uid-1", "secret-uid-2"].map((uid) => ({
+        uid,
+        jmapId: null,
+        start: 9000,
+        end: 9900,
+        title: "Private",
+        organizer: b.email,
+        attendees: [PAT],
+      })),
+    ]);
+    const first = page(await get(a, `/api/contacts/${c}/timeline?limit=1`));
+    expect(first.nextCursor).toBeTruthy();
+    const cursor = first.nextCursor as string;
+    const plain = Buffer.from(cursor, "base64url").toString("latin1");
+    expect(plain).not.toContain("secret-uid");
+    expect(plain).not.toContain(`${b.id}:`);
+    expect(plain).not.toContain('"t"');
+    expect(() => JSON.parse(plain)).toThrow();
+    const second = page(
+      await get(a, `/api/contacts/${c}/timeline?limit=1&cursor=${cursor}`),
+    );
+    expect(second.items).toHaveLength(1);
+    expect(second.items[0]?.id).not.toBe(first.items[0]?.id);
+  });
+
+  it("rejects a tampered or truncated cursor with 400", async () => {
+    const { db, a, contact, get } = await setup();
+    const c = contact(PAT);
+    mailScope(db).upsertMessages(
+      a.id,
+      Array.from({ length: 4 }, (_, i) => mail(`m${i}`, 1000 + i, [PAT])),
+    );
+    const cursor = page(await get(a, `/api/contacts/${c}/timeline?limit=2`))
+      .nextCursor as string;
+    const flipped = Buffer.from(cursor, "base64url");
+    flipped[0] = (flipped[0] ?? 0) ^ 1;
+    for (const bad of [
+      flipped.toString("base64url"),
+      cursor.slice(0, cursor.length - 8),
+      cursor.slice(0, 10),
+    ]) {
+      expect(
+        (await get(a, `/api/contacts/${c}/timeline?cursor=${bad}`)).statusCode,
+      ).toBe(400);
+    }
+  });
+
+  it("gives a foreign event a stable id that is not a plain hash", async () => {
+    const { db, a, b, contact, get } = await setup();
+    const c = contact(PAT);
+    eventScope(db).upsertEvents(b.id, [
+      {
+        uid: "guess-me",
+        jmapId: null,
+        start: 9000,
+        end: 9900,
+        title: "x",
+        organizer: b.email,
+        attendees: [PAT],
+      },
+    ]);
+    const url = `/api/contacts/${c}/timeline`;
+    const id1 = page(await get(a, url)).items[0]?.id;
+    const id2 = page(await get(a, url)).items[0]?.id;
+    const plainHash = createHash("sha256")
+      .update(`${b.id}:guess-me`)
+      .digest("hex")
+      .slice(0, 16);
+    expect(id1).toBe(id2);
+    expect(id1).not.toBe(plainHash);
   });
 
   it("rejects a malformed or forged cursor and an out-of-range limit", async () => {

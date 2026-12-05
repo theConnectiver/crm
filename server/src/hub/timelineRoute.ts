@@ -15,6 +15,7 @@ import {
   MAX_LIMIT,
   type Kind,
 } from "./timeline.ts";
+import { makeTimelineKeys } from "./timelineKeys.ts";
 
 const errors = {
   400: errorBodySchema,
@@ -93,8 +94,11 @@ const pageSchema = z.object({
 
 export async function timelineRoutes(
   app: FastifyInstance,
-  { db }: { db: Db },
+  { db, secret }: { db: Db; secret: string },
 ): Promise<void> {
+  // Cursors are sealed with a key derived from the session secret, so they
+  // survive a restart as long as the secret does; any other cursor is a 400.
+  const keys = makeTimelineKeys(secret);
   applyPolicy(app, "session");
   const r = app.withTypeProvider<ZodTypeProvider>();
 
@@ -136,7 +140,7 @@ export async function timelineRoutes(
       try {
         // The source rows are shaped per kind in timeline.ts; the response
         // schema above is the contract and strips anything else.
-        return contactTimeline(db, user.id, id, {
+        return contactTimeline(db, keys, user.id, id, {
           kinds: kinds && kinds.length > 0 ? kinds : (KINDS as readonly Kind[]),
           cursor: cursor ?? null,
           limit: limit ?? DEFAULT_LIMIT,

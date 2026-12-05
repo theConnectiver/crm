@@ -326,7 +326,7 @@ export async function buildApp({
   await app.register(intakeDetectRoutes, { now });
   await app.register(intakePrefsRoutes, { db });
   await app.register(mailLinksRoutes, { db });
-  await app.register(timelineRoutes, { db });
+  await app.register(timelineRoutes, { db, secret: config.sessionSecret });
   registerOpenApi(app);
   if (config.staticDir)
     await app.register(staticRoutes, { root: config.staticDir });
