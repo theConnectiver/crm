@@ -22,6 +22,14 @@ export default {
         mine: "Mes tâches",
         all: "Toutes les tâches",
       },
+      due: {
+        today: "Aujourd’hui",
+        tomorrow: "Demain",
+        in_days: "Dans %{days} j",
+        overdue: "En retard de %{days} j",
+      },
+      done_toast: "Tâche terminée",
+      undo_failed: "Impossible d’annuler : la tâche n’a pas pu être rouverte",
     },
   },
 };
