@@ -1,13 +1,17 @@
 // Resolve an e-mail address to the CRM context of the signed-in user (I3).
 // CRM records are shared by default (PRD D4: everyone sees everything), so the
-// contact, company, open deals and open tasks need no per-user filter. Mail
-// and calendar are per account: they are read from the caller's own account
-// only (the account id is the Actor's subject), never from one named by the
-// request, and never with a body.
+// contact, company, open deals and open tasks need no per-user filter. The
+// contact is found through its addresses (HUB-1). Mail and calendar are per
+// account: the last exchanges come from the caller's own private index, read
+// only through its scope with the session user's id (HUB-2), never from an id
+// named by the request, and never with a body. A user whose index was never
+// fed yet keeps the live query until the feed has run for them.
 
 import type { Db } from "../../db/open.ts";
 import { listEvents, type CalendarEvent } from "../../calendar/jmap.ts";
+import { resolveAddress } from "../../contacts/addresses.ts";
 import type { StalwartAdminClient } from "../../stalwart/admin/index.ts";
+import { mailScope } from "../index/mailScope.ts";
 import { getEmails } from "../jmap/email.ts";
 
 export const MAX_EXCHANGES = 5;
@@ -78,7 +82,8 @@ type ContactRow = {
   company_id: number | null;
 };
 
-function findContact(db: Db, address: string): ContactRow | undefined {
+/** Legacy lookup in the stored address list, for a row whose addresses were not rebuilt yet. */
+function findContactInJson(db: Db, address: string): ContactRow | undefined {
   return db
     .prepare(
       `select c.id, c.first_name, c.last_name, c.title, c.company_id
@@ -89,6 +94,66 @@ function findContact(db: Db, address: string): ContactRow | undefined {
         order by c.id limit 1`,
     )
     .get(address) as ContactRow | undefined;
+}
+
+/** The contact holding the address (oldest wins when several do), else the legacy scan. */
+function findContact(db: Db, address: string): ContactRow | undefined {
+  const hit = resolveAddress(db, address);
+  const byAddress = hit
+    ? (db
+        .prepare(
+          "select id, first_name, last_name, title, company_id from contact_refs where id = ?",
+        )
+        .get(hit.contactId) as ContactRow | undefined)
+    : undefined;
+  return byAddress ?? findContactInJson(db, address);
+}
+
+/** Every address of the contact, plus the one asked for (normalised, lowercase). */
+function contactAddresses(db: Db, contactId: number, asked: string): string[] {
+  const rows = db
+    .prepare(
+      "select address_norm from contact_addresses where contact_id = ? order by is_primary desc, address_norm",
+    )
+    .all(contactId) as { address_norm: string }[];
+  return [...new Set([asked, ...rows.map((r) => r.address_norm)])];
+}
+
+/** The session user's id, or undefined when the account has no user row. */
+function userIdOf(db: Db, accountId: string): number | undefined {
+  const row = db
+    .prepare("select id from users where stalwart_account_id = ?")
+    .get(accountId) as { id: number } | undefined;
+  return row?.id;
+}
+
+/** True once the feed or the backfill has written state for this user. */
+function isIndexed(db: Db, userId: number): boolean {
+  const state = mailScope(db).getState(userId);
+  return state.cursor !== null || state.backfillPos !== null;
+}
+
+const isoOrNull = (ms: number): string | null => {
+  const d = new Date(ms);
+  return Number.isNaN(d.getTime()) ? null : d.toISOString();
+};
+
+/** Last exchanges with any of the addresses from the caller's own index: header data only, drafts dropped. */
+function indexedExchanges(
+  db: Db,
+  userId: number,
+  addresses: string[],
+): Exchange[] {
+  return mailScope(db)
+    .timelineByAddresses(userId, addresses, null, MAX_EXCHANGES + OVER_FETCH)
+    .filter((m) => m.mailboxRole !== "drafts")
+    .slice(0, MAX_EXCHANGES)
+    .map((m) => ({
+      messageId: m.emailId,
+      subject: m.subject.slice(0, 300),
+      date: isoOrNull(m.receivedAt),
+      direction: m.direction === "in" ? "received" : "sent",
+    }));
 }
 
 function crmPart(db: Db, address: string): PeopleContext | undefined {
@@ -231,16 +296,16 @@ async function threadRecipients(
   return out.slice(0, MAX_RECIPIENTS);
 }
 
-const isGuest = (e: CalendarEvent, address: string): boolean =>
+const isGuest = (e: CalendarEvent, addresses: ReadonlySet<string>): boolean =>
   isObj(e.participants) &&
   Object.values(e.participants).some(
-    (p) => isObj(p) && lower(p.email) === address,
+    (p) => isObj(p) && addresses.has(lower(p.email)),
   );
 
 async function nextAppointment(
   admin: StalwartAdminClient,
   accountId: string,
-  address: string,
+  addresses: ReadonlySet<string>,
   now: number,
 ): Promise<PeopleContext["nextAppointment"]> {
   const { events } = await listEvents(admin, accountId, {
@@ -249,7 +314,9 @@ async function nextAppointment(
     position: 0,
     limit: 200,
   });
-  const e = events.find((x) => x.status !== "cancelled" && isGuest(x, address));
+  const e = events.find(
+    (x) => x.status !== "cancelled" && isGuest(x, addresses),
+  );
   if (!e || typeof e.start !== "string") return undefined;
   return {
     id: e.id,
@@ -268,10 +335,16 @@ export async function resolvePeople(
 ): Promise<PeopleContext> {
   const address = input.address.trim().toLowerCase();
   const crm = crmPart(db, address);
-  if (!crm) return {};
+  if (!crm?.contact) return {};
+  const addresses = contactAddresses(db, crm.contact.id, address);
+  const userId = userIdOf(db, accountId);
+  const indexedUser =
+    userId !== undefined && isIndexed(db, userId) ? userId : undefined;
   const [exchanges, appointment, recipients] = await Promise.all([
-    exchangesWith(admin, accountId, address),
-    nextAppointment(admin, accountId, address, now),
+    indexedUser !== undefined
+      ? Promise.resolve(indexedExchanges(db, indexedUser, addresses))
+      : exchangesWith(admin, accountId, address),
+    nextAppointment(admin, accountId, new Set(addresses), now),
     input.messageId
       ? threadRecipients(admin, accountId, input.messageId)
       : Promise.resolve(undefined),
