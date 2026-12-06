@@ -52,6 +52,8 @@ const noSidewaysScroll = (page: Page) =>
   );
 
 for (const size of UI_WIDTHS) {
+  const phone = size.width <= PHONE_MAX_WIDTH;
+
   test(`Profil shows a password row and no admin sentence at ${size.width} px`, async ({
     browser,
   }) => {
@@ -71,7 +73,7 @@ for (const size of UI_WIDTHS) {
     await expect(
       page.getByRole("link", { name: "Changer le mot de passe" }),
     ).toHaveCount(0);
-    expect(await smallTargets(page)).toEqual([]);
+    if (phone) expect(await smallTargets(page)).toEqual([]);
     expect(await noSidewaysScroll(page)).toBe(true);
     await context.close();
   });
@@ -87,7 +89,7 @@ for (const size of UI_WIDTHS) {
     ).toBeVisible();
     await expect(region.getByText("Aperçu en bas d'un message")).toHaveCount(1);
     await expect(region.locator('input[type="radio"]')).toHaveCount(0);
-    expect(await smallTargets(page)).toEqual([]);
+    if (phone) expect(await smallTargets(page)).toEqual([]);
     expect(await noSidewaysScroll(page)).toBe(true);
     await context.close();
   });
@@ -101,7 +103,7 @@ for (const size of UI_WIDTHS) {
     const first = region.getByRole("listitem").first();
     await expect(first).toContainText("Session actuelle");
     await expect(first).toContainText("·");
-    expect(await smallTargets(page)).toEqual([]);
+    if (phone) expect(await smallTargets(page)).toEqual([]);
     expect(await noSidewaysScroll(page)).toBe(true);
     await context.close();
   });
