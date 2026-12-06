@@ -59,7 +59,9 @@ test("the import page has no English label and loads clean", async () => {
   await expect(
     page.getByRole("heading", { name: "Importer des données", level: 1 }),
   ).toBeVisible();
-  await expect(page.getByRole("button", { name: "Importer" })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Importer", exact: true }),
+  ).toBeVisible();
   await expect(page.getByText("fichier d'exemple")).toBeVisible();
   await page.waitForLoadState("networkidle");
   const text = await page.locator("body").innerText();
