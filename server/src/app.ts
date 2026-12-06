@@ -49,6 +49,7 @@ import { messageRoutes } from "./mail/routes/messages.ts";
 import { submitRoutes, uploadRoutes } from "./mail/submit/routes.ts";
 import { mailLinksRoutes } from "./mail/links/linksRoute.ts";
 import { timelineRoutes } from "./hub/timelineRoute.ts";
+import { conversationsRoutes } from "./hub/conversationsRoute.ts";
 import { readerRoutes } from "./mail/render/routes.ts";
 import { invitationAnswerRoutes } from "./calendar/invitationAnswer.ts";
 import { invitationRoutes } from "./mail/render/invitationRoute.ts";
@@ -327,6 +328,7 @@ export async function buildApp({
   await app.register(intakePrefsRoutes, { db });
   await app.register(mailLinksRoutes, { db });
   await app.register(timelineRoutes, { db, secret: config.sessionSecret });
+  await app.register(conversationsRoutes, { db, secret: config.sessionSecret });
   registerOpenApi(app);
   if (config.staticDir)
     await app.register(staticRoutes, { root: config.staticDir });
