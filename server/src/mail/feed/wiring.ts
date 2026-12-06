@@ -45,6 +45,8 @@ export type MailFeed = {
   reconcile: PushScheduler;
   /** Where the other consumers register (HUB-10, HUB-11, HUB-12, HUB-13). */
   subscribers: FeedSubscribers;
+  /** Forgets the worker's per-user error backoff (tests and manual runs only). */
+  resetBackoff: () => void;
 };
 
 /** Builds the feed worker, the backfill and the reconcile with their schedulers and the subscriber registry. */
@@ -126,5 +128,6 @@ export function buildMailFeed(deps: MailFeedDeps): MailFeed {
     backfill: backfillScheduler,
     reconcile: reconcileScheduler,
     subscribers,
+    resetBackoff: () => worker.resetBackoff(),
   };
 }

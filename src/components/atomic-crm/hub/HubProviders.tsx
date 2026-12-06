@@ -2,26 +2,32 @@ import type { ReactNode } from "react";
 import { ShowBase, useTranslate } from "ra-core";
 import type { ShowBaseProps } from "ra-core";
 
+import { useHubEvents } from "./events/useHubEvents";
+
 /**
  * Loads the contact for every part of the hub. The load error is drawn inside
  * the page (never as a notification): a refresh that fails while a loaded
- * contact is on screen leaves that contact in place.
+ * contact is on screen leaves that contact in place. It also keeps the hub
+ * queries fresh from the event stream (HUB-22).
  */
 export const HubProviders = ({
   children,
   ...props
-}: ShowBaseProps & { children: ReactNode }) => (
-  <ShowBase
-    queryOptions={{
-      onError: () => {
-        /** The page shows its own error, and keeps a cached contact when offline. */
-      },
-    }}
-    {...props}
-  >
-    {children}
-  </ShowBase>
-);
+}: ShowBaseProps & { children: ReactNode }) => {
+  useHubEvents();
+  return (
+    <ShowBase
+      queryOptions={{
+        onError: () => {
+          /** The page shows its own error, and keeps a cached contact when offline. */
+        },
+      }}
+      {...props}
+    >
+      {children}
+    </ShowBase>
+  );
+};
 
 export const HubLoadError = () => {
   const translate = useTranslate();

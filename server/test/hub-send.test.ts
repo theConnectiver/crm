@@ -4,6 +4,7 @@ import { SESSION_COOKIE } from "../src/auth/session.ts";
 import { rebuildAddresses } from "../src/contacts/addresses.ts";
 import type { Db } from "../src/db/open.ts";
 import { mailScope } from "../src/mail/index/mailScope.ts";
+import { composeContext } from "../src/hub/composeContext.ts";
 import { makeBareApp } from "./helpers.ts";
 import {
   defaultMailAccounts,
@@ -351,5 +352,159 @@ describe("send from the hub", () => {
       });
     expect((await post()).statusCode).toBe(200);
     expect((await post()).json().replayed).toBe(true);
+  });
+});
+
+describe("send from the hub: subject, attachments and draft", () => {
+  it("sends the subject the user edited, keeps the threading, and indexes it", async () => {
+    // AC: the subject is kept from the thread as an editable chip
+    const { a, db, zoe, send, server, indexM1 } = await setup();
+    indexM1();
+    const res = await send(a, zoe, { subject: "  New topic  " });
+    expect(res.statusCode).toBe(200);
+    expect(server.submissions[0]!.email).toMatchObject({
+      subject: "New topic",
+      inReplyTo: ["m1@zoe.test"],
+    });
+    expect(mailScope(db).getMessage(a.id, res.json().emailId)?.subject).toBe(
+      "New topic",
+    );
+  });
+
+  it("refuses a subject with a line break and sends nothing", async () => {
+    const { a, zoe, send, server } = await setup();
+    const res = await send(a, zoe, { subject: "Hi\r\nBcc: x@y.test" });
+    expect(res.statusCode).toBe(400);
+    expect(server.submissions).toEqual([]);
+  });
+
+  it("attaches a blob of the caller's own mailbox and flags the index row", async () => {
+    // AC: a dropped file becomes a chip that is sent with the message
+    const { app, a, db, zoe, send, server } = await setup();
+    const up = await app.inject({
+      method: "POST",
+      url: "/api/mail/accounts/acc-a/blobs?name=quote.txt",
+      headers: { ...a.headers, "content-type": "text/plain" },
+      payload: Buffer.from("hello"),
+    });
+    expect(up.statusCode).toBe(201);
+    const res = await send(a, zoe, {
+      attachments: [
+        {
+          blobId: up.json().blobId,
+          name: "quote.txt",
+          type: "text/plain",
+          size: 5,
+        },
+      ],
+    });
+    expect(res.statusCode).toBe(200);
+    const stored = server.submissions[0]!.email as {
+      attachments: { name: string }[];
+    };
+    expect(stored.attachments.map((f) => f.name)).toEqual(["quote.txt"]);
+    expect(
+      mailScope(db).getMessage(a.id, res.json().emailId)?.hasAttachment,
+    ).toBe(true);
+  });
+
+  it("refuses a blob of another mailbox, too many attachments and an unknown draft, and sends nothing", async () => {
+    // AC: sender ownership is kept
+    const { a, zoe, send, server } = await setup();
+    const foreign = await send(a, zoe, {
+      attachments: [
+        { blobId: "b-blob1", name: "stolen.txt", type: "text/plain", size: 1 },
+      ],
+    });
+    expect(foreign.statusCode).toBe(400);
+    const many = await send(a, zoe, {
+      attachments: Array.from({ length: 21 }, (_, i) => ({
+        blobId: `blob${i}`,
+        name: `f${i}.txt`,
+        type: "text/plain",
+        size: 1,
+      })),
+    });
+    expect(many.statusCode).toBe(400);
+    const draft = await send(a, zoe, { draftId: "nope-1" });
+    expect(draft.statusCode).toBe(404);
+    expect(server.submissions).toEqual([]);
+  });
+
+  it("treats the same key with another subject or attachment as another message (409)", async () => {
+    const { a, zoe, body, app, server } = await setup();
+    const payload = body();
+    const post = (extra: Record<string, unknown> = {}) =>
+      app.inject({
+        method: "POST",
+        url: `/api/contacts/${zoe}/messages`,
+        headers: a.headers,
+        payload: { ...payload, ...extra },
+      });
+    expect((await post({ subject: "One" })).statusCode).toBe(200);
+    expect((await post({ subject: "One" })).json().replayed).toBe(true);
+    expect((await post({ subject: "Two" })).statusCode).toBe(409);
+    expect(server.submissions).toHaveLength(1);
+  });
+});
+
+describe("compose context of the hub", () => {
+  it("lists the addresses with the last used first and proposes Re: of the last subject", async () => {
+    // AC: the recipient is the last-used address; the subject comes from the thread
+    const { app, a, zoe, indexM1 } = await setup();
+    indexM1();
+    const res = await app.inject({
+      method: "GET",
+      url: `/api/contacts/${zoe}/compose-context`,
+      headers: a.headers,
+    });
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toEqual({
+      addresses: [
+        { address: ZOE, kind: "Other", isPrimary: true, lastAt: 1000 },
+        { address: ZOE_WORK, kind: "Other", isPrimary: false, lastAt: null },
+      ],
+      subject: "Re: Quote for A",
+      replyToEmailId: "a-m1",
+    });
+  });
+
+  it("shows nothing of user A's mail to user B and answers 404 for an unknown contact", async () => {
+    // AC: isolation between users
+    const { app, a, b, zoe, indexM1, db } = await setup();
+    indexM1();
+    const asB = await app.inject({
+      method: "GET",
+      url: `/api/contacts/${zoe}/compose-context`,
+      headers: b.headers,
+    });
+    expect(asB.json()).toMatchObject({
+      subject: "",
+      replyToEmailId: null,
+      addresses: [{ lastAt: null }, { lastAt: null }],
+    });
+    const missing = await app.inject({
+      method: "GET",
+      url: "/api/contacts/9999/compose-context",
+      headers: a.headers,
+    });
+    expect(missing.statusCode).toBe(404);
+    expect(() => composeContext(db, a.id, 9999)).toThrow();
+  });
+
+  it("refuses an API token and a request without a session", async () => {
+    const { app, zoe } = await setup();
+    const { token } = app.tokens.create("t", "read");
+    const viaToken = await app.inject({
+      method: "GET",
+      url: `/api/contacts/${zoe}/compose-context`,
+      headers: { authorization: `Bearer ${token}` },
+    });
+    expect(viaToken.statusCode).toBe(401);
+    const anonymous = await app.inject({
+      method: "GET",
+      url: `/api/contacts/${zoe}/compose-context`,
+    });
+    expect(anonymous.statusCode).toBe(401);
   });
 });

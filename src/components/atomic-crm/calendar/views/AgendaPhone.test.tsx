@@ -71,7 +71,7 @@ describe.each([
     ).toBeLessThan(add.height / 2);
     // title and previous / next on one row, tabs and the button on the next
     const previous = rect(
-      page.getByRole("button", { name: "Previous" }).element(),
+      page.getByRole("button", { name: "Previous", exact: true }).element(),
     );
     expect(Math.abs(previous.top - rect(title.element()).top)).toBeLessThan(
       previous.height,
@@ -103,15 +103,20 @@ describe.each([
 
   it("keeps the time zone in the sidebar below the grid, with a label that fits", async () => {
     await render(<Screen />);
-    const select = page.getByLabelText("Time zone");
+    const select = page.getByRole("combobox", { name: "Time zone" });
     await expect.element(select).toBeVisible();
     await vi.waitFor(() => expect(monthGrid()).not.toBeNull());
     expect(rect(select.element()).top).toBeGreaterThan(
       rect(monthGrid()!).bottom,
     );
-    const labels = [...select.element().querySelectorAll("option")].map(
-      (option) => option.textContent ?? "",
+    await select.click();
+    await vi.waitFor(() =>
+      expect(page.getByRole("option").elements().length).toBeGreaterThan(0),
     );
+    const labels = page
+      .getByRole("option")
+      .elements()
+      .map((option) => option.textContent ?? "");
     expect(labels.every((label) => label.length <= 32)).toBe(true);
     expect(labels.some((label) => /^Paris \(UTC\+[12]\)$/.test(label))).toBe(
       true,
@@ -156,18 +161,12 @@ describe.each([
     expect(getComputedStyle(scroller).scrollSnapType).toContain("x");
   });
 
-  it("gives the calendar check boxes a 44 px zone that toggles them", async () => {
+  it("gives each calendar pill a 44 px target that toggles it", async () => {
     await render(<Screen />);
-    const box = page.getByRole("checkbox", { name: "Work" });
-    await expect.element(box).toBeVisible();
-    const input = box.element() as HTMLInputElement;
-    const zone = input.parentElement!.querySelector<HTMLElement>(
-      "[data-checkbox-zone]",
-    )!;
-    expect(rect(zone).width).toBeGreaterThanOrEqual(44);
-    expect(rect(zone).height).toBeGreaterThanOrEqual(44);
-    expect(rect(input).width).toBeLessThan(24);
-    zone.click();
-    await vi.waitFor(() => expect(input.checked).toBe(false));
+    const pill = page.getByRole("button", { name: "Work", exact: true });
+    await expect.element(pill).toBeVisible();
+    expect(rect(pill.element()).height).toBeGreaterThanOrEqual(44);
+    await pill.click();
+    await expect.element(pill).toHaveAttribute("aria-pressed", "false");
   });
 });

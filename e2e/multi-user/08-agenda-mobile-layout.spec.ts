@@ -92,7 +92,7 @@ for (const [width, height] of [
       const grid = document.querySelector("ol.grid:not([aria-hidden])")!;
       const cells = [...grid.querySelectorAll<HTMLElement>(":scope > li")];
       const right = (el: Element) => el.getBoundingClientRect().right;
-      const zone = document.querySelector("label select, select")!;
+      const zone = document.querySelector('[aria-label="Fuseau horaire"]')!;
       return {
         overflow: root.scrollWidth - root.clientWidth,
         gridTop: grid.getBoundingClientRect().top,
@@ -111,24 +111,20 @@ for (const [width, height] of [
     expect(month_.zoneBelow).toBe(true);
     await shot("agenda-mois");
 
-    const options = await page
-      .getByLabel("Fuseau horaire")
-      .locator("option")
-      .allTextContents();
+    await page.getByRole("combobox", { name: "Fuseau horaire" }).tap();
+    const options = await page.getByRole("option").allTextContents();
     expect(options.every((label) => label.length <= 32)).toBe(true);
     expect(options).toContain(
       options.find((label) => /^Paris \(UTC\+[12]\)$/.test(label)),
     );
+    await page.keyboard.press("Escape");
 
-    const checkbox = page.getByRole("checkbox").first();
-    const zone = await checkbox.evaluate((el) =>
-      el
-        .parentElement!.querySelector("[data-checkbox-zone]")!
-        .getBoundingClientRect()
-        .toJSON(),
-    );
-    expect(zone.width).toBeGreaterThanOrEqual(44);
-    expect(zone.height).toBeGreaterThanOrEqual(44);
+    const pill = (await page
+      .getByRole("group", { name: "Mes agendas" })
+      .getByRole("button")
+      .first()
+      .boundingBox())!;
+    expect(pill.height).toBeGreaterThanOrEqual(44);
 
     await page.getByRole("button", { name: "Semaine", exact: true }).tap();
     const days = page.getByRole("button", { name: /^Ouvrir / });

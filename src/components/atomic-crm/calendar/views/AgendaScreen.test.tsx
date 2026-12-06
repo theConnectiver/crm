@@ -56,10 +56,10 @@ describe("Agenda: calendars", () => {
     const screen = await render(<Screen events={[]} />);
 
     await expect
-      .element(screen.getByRole("checkbox", { name: "Personal calendar" }))
+      .element(screen.getByRole("button", { name: "Personal", exact: true }))
       .toBeVisible();
     await expect
-      .element(screen.getByRole("checkbox", { name: "CONNECTIVE" }))
+      .element(screen.getByRole("button", { name: "CONNECTIVE", exact: true }))
       .toBeVisible();
     const side = screen.getByRole("complementary").element();
     expect(side.textContent).not.toContain("Stalwart");
@@ -68,15 +68,22 @@ describe("Agenda: calendars", () => {
 
   it("offers a short list of time zones", async () => {
     const screen = await render(<Screen events={[]} />);
-    await expect.element(screen.getByLabelText("Time zone")).toBeVisible();
+    const zone = screen.getByRole("combobox", { name: "Time zone" });
+    await expect.element(zone).toBeVisible();
 
-    const zone = page
-      .getByLabelText("Time zone")
-      .element() as HTMLSelectElement;
-    const values = [...zone.options].map((o) => o.value);
-    expect(values.length).toBeLessThan(60);
-    expect(values).toContain("Europe/Paris");
-    expect(values).toContain("UTC");
+    await zone.click();
+    await vi.waitFor(() =>
+      expect(page.getByRole("option").elements().length).toBeGreaterThan(0),
+    );
+    const labels = page
+      .getByRole("option")
+      .elements()
+      .map((option) => option.textContent ?? "");
+    expect(labels.length).toBeLessThan(60);
+    expect(labels).toContain("UTC");
+    expect(labels.some((label) => /^Paris \(UTC\+[12]\)$/.test(label))).toBe(
+      true,
+    );
   });
 });
 

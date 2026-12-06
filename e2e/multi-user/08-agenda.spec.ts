@@ -71,11 +71,11 @@ test("the calendars have readable names and the time zone list is short and Fren
   await page.goto("/#/calendar");
 
   const mine = page.getByRole("group", { name: "Mes agendas" });
-  await expect(mine.getByRole("checkbox")).not.toHaveCount(0);
+  await expect(mine.getByRole("button")).not.toHaveCount(0);
   expect(await mine.innerText()).not.toContain("@");
 
-  const zone = page.getByLabel("Fuseau horaire");
-  const labels = await zone.locator("option").allTextContents();
+  await page.getByRole("combobox", { name: "Fuseau horaire" }).click();
+  const labels = await page.getByRole("option").allTextContents();
   expect(labels.length).toBeLessThan(60);
   expect(labels.some((label) => /^Paris \(UTC\+[12]\)$/.test(label))).toBe(
     true,
