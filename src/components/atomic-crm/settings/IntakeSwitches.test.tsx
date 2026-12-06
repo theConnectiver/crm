@@ -3,6 +3,10 @@ import { beforeEach, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
 
+import { toast } from "sonner";
+
+import { Toaster } from "@/components/ui/sonner";
+
 import { i18nProvider } from "../providers/commons/i18nProvider";
 import { IntakeSwitches } from "./IntakeSwitches";
 import type { IntakePrefs } from "./settingsApi";
@@ -21,6 +25,7 @@ const memoryApi = (
 const renderSwitches = (api: ReturnType<typeof memoryApi>) =>
   render(
     <CoreAdminContext i18nProvider={i18nProvider} store={memoryStore()}>
+      <Toaster />
       <IntakeSwitches api={api} />
     </CoreAdminContext>,
   );
@@ -32,6 +37,8 @@ describe("intake switches", () => {
     window.matchMedia = ((query: string) => ({
       matches: false,
       media: query,
+      addListener: () => {},
+      removeListener: () => {},
     })) as never;
   });
 
@@ -56,6 +63,20 @@ describe("intake switches", () => {
     expect(api.saveIntakePrefs).toHaveBeenCalledWith({
       autoInvitations: false,
     });
+  });
+
+  it("shows the saved toast after every toggle, not only the first", async () => {
+    await renderSwitches(memoryApi());
+    const toggle = page.getByRole("switch", { name: SWITCH });
+
+    await toggle.click();
+    await expect.element(page.getByText("Enregistré.")).toBeVisible();
+    // Clear the first outcome so the second one has to appear by itself.
+    toast.dismiss();
+    await expect.element(page.getByText("Enregistré.")).not.toBeInTheDocument();
+    await toggle.click();
+
+    await expect.element(page.getByText("Enregistré.")).toBeVisible();
   });
 
   it("puts the switch back and says so when the save fails", async () => {
