@@ -1,11 +1,131 @@
-import { FilterLiveForm, useTranslate } from "ra-core";
+import {
+  FilterLiveForm,
+  useGetManyAggregate,
+  useListContext,
+  useTranslate,
+  type Identifier,
+} from "ra-core";
+import omit from "lodash/omit";
 import { SearchInput } from "@/components/admin/search-input";
+import { Chip, Chips } from "@/components/ui/segmented";
 
 import { fieldContainerClass } from "../companies/CompanyFields";
-import { OrganizationFilter } from "../ownership/OwnershipFilters";
-import { OwnerFilterInput } from "../ownership/OwnerInput";
+import { ownerDisplayName } from "../ownership/ownerDisplayName";
+import { useCurrentUser, useUsers } from "../ownership/useOwnership";
+import type { Company, Deal } from "../types";
 
-/** Search field, then the owner and organization filters, folded away until asked for. */
+type Choice = { id: Identifier; label: string };
+
+/**
+ * One filter as a row of chips: the label, then one pill per choice. Pressing
+ * a pill filters the list on `source`; pressing it again clears the filter.
+ * One row on a phone (it scrolls inside itself, never the page), wrapped on a
+ * computer.
+ */
+const FilterChipRow = ({
+  source,
+  label,
+  choices,
+}: {
+  source: string;
+  label: string;
+  choices: Choice[];
+}) => {
+  const { filterValues, setFilters } = useListContext();
+  if (choices.length === 0) return null;
+  const current = filterValues[source];
+  const toggle = (id: Identifier) => {
+    const others = omit(filterValues, source);
+    setFilters(
+      current != null && String(current) === String(id)
+        ? others
+        : { ...others, [source]: id },
+    );
+  };
+  return (
+    <div
+      role="group"
+      aria-label={label}
+      className="flex min-w-0 items-center gap-2"
+    >
+      <span
+        aria-hidden="true"
+        className="shrink-0 text-xs font-semibold text-muted-foreground"
+      >
+        {label}
+      </span>
+      <Chips className="-my-1 -ml-1 min-w-0 flex-1 flex-nowrap overflow-x-auto p-1 max-md:[scrollbar-width:none] md:flex-wrap md:overflow-visible">
+        {choices.map((choice) => (
+          <Chip
+            key={choice.id}
+            selected={current != null && String(current) === String(choice.id)}
+            onClick={() => toggle(choice.id)}
+            className="max-w-64"
+          >
+            <span className="min-w-0 truncate">{choice.label}</span>
+          </Chip>
+        ))}
+      </Chips>
+    </div>
+  );
+};
+
+/** Responsable: "Moi" first, then the other users by their display name. */
+const OwnerChips = () => {
+  const translate = useTranslate();
+  const me = useCurrentUser();
+  const { users } = useUsers();
+  const choices: Choice[] = [
+    ...(me ? [{ id: me.id, label: translate("crm.common.me") }] : []),
+    ...users
+      .filter((user) => user.id !== me?.id)
+      .map((user) => ({ id: user.id, label: ownerDisplayName(user) })),
+  ];
+  return (
+    <FilterChipRow
+      source="owner_id"
+      label={translate("crm.ownership.owner")}
+      choices={choices}
+    />
+  );
+};
+
+/**
+ * Entreprise: the companies of the deals on the board, by name. The company
+ * already chosen stays in the row even when no deal is left, so the filter can
+ * always be cleared.
+ */
+const CompanyChips = () => {
+  const translate = useTranslate();
+  const { data, filterValues } = useListContext<Deal>();
+  const selected = filterValues.company_id as Identifier | undefined;
+  const ids = [
+    ...new Set([
+      ...(data ?? []).map((deal) => deal.company_id),
+      ...(selected != null ? [selected] : []),
+    ]),
+  ]
+    .filter((id) => id != null)
+    .map(Number);
+  const { data: companies } = useGetManyAggregate<Company>(
+    "companies",
+    { ids },
+    { enabled: ids.length > 0 },
+  );
+  const choices: Choice[] = [...(companies ?? [])]
+    .filter(Boolean)
+    .sort((a, b) => a.name.localeCompare(b.name, "fr"))
+    .map((company) => ({ id: company.id, label: company.name }));
+  return (
+    <FilterChipRow
+      source="company_id"
+      label={translate("resources.deals.fields.company_id")}
+      choices={choices}
+    />
+  );
+};
+
+/** Search field, then the Responsable and Entreprise chips. */
 export const DealListFilter = () => {
   const translate = useTranslate();
   return (
@@ -21,19 +141,8 @@ export const DealListFilter = () => {
           />
         </div>
       </FilterLiveForm>
-      <details>
-        <summary className="flex h-[44px] cursor-pointer items-center text-sm font-semibold">
-          {translate("crm.deals.filters")}
-        </summary>
-        <div className="flex flex-col gap-4 pt-2 [details:not([open])>&]:hidden md:flex-row md:flex-wrap md:gap-x-10 [&_button]:h-auto [&_button]:min-h-[44px] md:[&_button]:min-h-8 [&_button]:max-w-full [&_button]:whitespace-normal [&_button]:py-1 [&_button]:text-left">
-          <FilterLiveForm>
-            <div className="md:w-64">
-              <OwnerFilterInput source="owner_id" />
-            </div>
-          </FilterLiveForm>
-          <OrganizationFilter />
-        </div>
-      </details>
+      <OwnerChips />
+      <CompanyChips />
     </div>
   );
 };
