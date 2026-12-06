@@ -88,10 +88,11 @@ test.afterEach(async () => {
     await root.post(`${base}/${encodeURIComponent(uid)}/cancel`, {});
   }
   for (const id of seededIds.splice(0)) {
-    await fetch(`${fixtureUrl}/__fixture/unseed-event`, {
+    const unseeded = await fetch(`${fixtureUrl}/__fixture/unseed-event`, {
       method: "POST",
       body: JSON.stringify({ account: ROOT.id, id }),
     });
+    expect(unseeded.ok).toBe(true);
   }
 });
 

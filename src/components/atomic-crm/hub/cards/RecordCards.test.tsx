@@ -1,4 +1,4 @@
-import { RecordContextProvider } from "ra-core";
+import { RecordContextProvider, useUpdate } from "ra-core";
 import { render } from "vitest-browser-react";
 import { buildContact, buildDeal, StoryWrapper } from "@/test/StoryWrapper";
 import type { ReaderApi } from "../../mail/reader/readerApi";
@@ -273,5 +273,43 @@ describe("the record cards of the hub timeline", () => {
     // Assert
     await expect.poll(() => namesOf(screen.container).length).toBe(1);
     expect(namesOf(screen.container)[0]).toMatch(/^Received from Ada, /);
+  });
+
+  it("shows the new text of a note once it was edited through the data provider", async () => {
+    // Arrange: a button standing for the note form saving an edit.
+    const EditNote = () => {
+      const [update] = useUpdate();
+      return (
+        <button
+          type="button"
+          onClick={() =>
+            update("contact_notes", {
+              id: 5,
+              data: { text: "Met at the fair, wants a demo" },
+              previousData: { id: 5 },
+            })
+          }
+        >
+          Save the note edit
+        </button>
+      );
+    };
+    const screen = await render(
+      <StoryWrapper data={data}>
+        <RecordContextProvider value={contact}>
+          <Timeline api={apiOf([noteItem(at(1))])} reader={reader} />
+          <EditNote />
+        </RecordContextProvider>
+      </StoryWrapper>,
+    );
+    await expect.element(screen.getByText("Met at the fair")).toBeVisible();
+
+    // Act
+    await screen.getByRole("button", { name: "Save the note edit" }).click();
+
+    // Assert
+    await expect
+      .element(screen.getByText("Met at the fair, wants a demo"))
+      .toBeVisible();
   });
 });

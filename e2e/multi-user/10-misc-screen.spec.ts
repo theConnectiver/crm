@@ -114,8 +114,8 @@ test("an unknown route shows the French not-found page with a way back", async (
   ).toBeVisible();
   // The not-found page links into the app: Contacts, Affaires and Accueil.
   await page
-    .getByRole("heading", { name: "Page introuvable", level: 1 })
-    .locator("xpath=following::nav[1]")
+    .locator("#main-content")
+    .getByRole("navigation")
     .getByRole("link", { name: "Accueil", exact: true })
     .click();
   await expect(page).toHaveURL(/#\/$/);

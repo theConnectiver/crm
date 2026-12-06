@@ -463,6 +463,9 @@ const sidewaysOverflow = () =>
 
 test("Affaires at 360 px: no sideways scroll, empty list and filled list", async () => {
   await page.setViewportSize({ width: 360, height: 780 });
+  // The earlier tests of this file spent the per-address request budget (300
+  // per minute): this one starts from a fresh address.
+  await context.setExtraHTTPHeaders({ "x-forwarded-for": freshAddress() });
 
   // Empty list: the API answers no deal, whatever the other specs created.
   const empty = /\/api\/deals(\?.*)?$/;

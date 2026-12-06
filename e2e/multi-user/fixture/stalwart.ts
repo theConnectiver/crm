@@ -472,11 +472,14 @@ export async function startStalwartFixture(options: FixtureOptions) {
       // Removes an event placed by seed-event, so a spec can leave the shared
       // calendar as it found it.
       void readBody(req).then((raw) => {
-        const { account, id } = JSON.parse(raw.toString("utf8")) as {
-          account: string;
-          id: string;
-        };
-        calendar.unseed(account, id);
+        let parsed: { account: string; id: string };
+        try {
+          parsed = JSON.parse(raw.toString("utf8")) as typeof parsed;
+        } catch {
+          res.writeHead(400).end("unseed-event needs a JSON body");
+          return;
+        }
+        calendar.unseed(parsed.account, parsed.id);
         json(res, { ok: true });
       });
       return;

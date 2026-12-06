@@ -210,6 +210,31 @@ for (const width of [390, 360]) {
       ).toBeVisible();
       await expect(page.locator("details")).toHaveCount(0);
       expect(await hscroll(page)).toBeLessThanOrEqual(0);
+      const heading = page.getByRole("heading", {
+        level: 1,
+        name: /^Affaires/,
+      });
+      const chipRow = page
+        .locator('[role="group"]')
+        .filter({ has: page.locator('[data-slot="chip"]') })
+        .first();
+      await expect(chipRow).toBeVisible();
+      const chips = chipRow.getByRole("button");
+      expect(await chips.count()).toBeGreaterThan(0);
+      const rowBox = (await chipRow.boundingBox())!;
+      const headingBox = (await heading.boundingBox())!;
+      // below the heading, inside the viewport width, above the list
+      expect(rowBox.y).toBeGreaterThanOrEqual(headingBox.y + headingBox.height);
+      expect(rowBox.x + rowBox.width).toBeLessThanOrEqual(width);
+      const list = page.getByRole("tablist").first();
+      if (await list.isVisible()) {
+        const listBox = (await list.boundingBox())!;
+        expect(listBox.y).toBeGreaterThanOrEqual(rowBox.y + rowBox.height);
+      }
+      for (const chip of await chips.all()) {
+        if (!(await chip.isVisible())) continue;
+        expect((await chip.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      }
       for (const address of ["/#/companies"]) {
         await page.goto(address);
         const filters = page.locator("details", {
