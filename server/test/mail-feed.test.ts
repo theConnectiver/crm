@@ -295,7 +295,8 @@ describe("mail feed worker", () => {
 
     t.at(30);
     await t.app.mailFeed.tick();
-    expect(t.scope.getMessage(a, "ma")).not.toBeNull();
+    // The failed user is retried in the best-effort lane, not awaited by the tick.
+    await vi.waitFor(() => expect(t.scope.getMessage(a, "ma")).not.toBeNull());
   });
 
   it("does not poll users without an open session or a push subscription", async () => {
@@ -431,5 +432,102 @@ describe("mail feed worker deadline", () => {
     expect(warnings).toHaveLength(6);
     expect(warnings.every((w) => w.includes("FeedDeadlineError"))).toBe(true);
     db.close();
+  });
+
+  function lateFixture(users: string[]) {
+    const db = openDatabase(testConfig({}).databasePath);
+    migrate(db);
+    const scope = mailScope(db);
+    const cursor = JSON.stringify({
+      receivedAt: new Date(START).toISOString(),
+      ids: [],
+    });
+    const ids = new Map<string, number>();
+    for (const n of users) {
+      const id = Number(
+        db
+          .prepare(
+            "insert into users (stalwart_account_id, email, role, created_at) values (?, ?, 'user', 0)",
+          )
+          .run(`acc-${n}`, `${n}@example.test`).lastInsertRowid,
+      );
+      db.prepare(
+        "insert into sessions (id_hash, subject, email, created_at, last_seen_at) values (?, ?, ?, ?, ?)",
+      ).run(`h-${n}`, `sub-${n}`, `${n}@example.test`, START, START);
+      scope.setState(id, { cursor, backfillPos: null }, START);
+      ids.set(n, id);
+    }
+    const email = (n: string) => ({
+      id: "m1",
+      threadId: "t1",
+      mailboxIds: { inbox: true },
+      keywords: {},
+      from: [{ email: ZOE }],
+      to: [{ email: `${n}@example.test` }],
+      subject: "Hello",
+      receivedAt: new Date(START + 5000).toISOString(),
+      hasAttachment: false,
+    });
+    const worker = (
+      mail: (method: string, args: { accountId: string }) => Promise<unknown>,
+    ) =>
+      createFeedWorker({
+        db,
+        actor: mailIndexerActor(),
+        admin: () => ({ mail }) as unknown as StalwartAdminClient,
+        subscribers: createFeedSubscribers(),
+        log: { warn: () => {} },
+      });
+    const inbox = { list: [{ id: "inbox", name: "Inbox", role: "inbox" }] };
+    return { db, scope, ids, email, worker, inbox };
+  }
+
+  it("indexes a healthy user within the lag budget while more than eight accounts keep hanging", async () => {
+    vi.useFakeTimers();
+    const hangers = Array.from({ length: 10 }, (_, i) => `h${i}`);
+    const f = lateFixture([...hangers, "good"]);
+    let hasMail = false;
+    const worker = f.worker(async (method, args) => {
+      if (args.accountId !== "acc-good") return new Promise<never>(() => {});
+      if (method === "Email/query") return { ids: hasMail ? ["m1"] : [] };
+      if (method === "Mailbox/get") return f.inbox;
+      return { list: [f.email("good")] };
+    });
+    // First pass: every account is new, so the hangers all time out once.
+    const first = worker.run(new Date(START));
+    await vi.advanceTimersByTimeAsync(POLL_DEADLINE_MS * 4);
+    await first;
+
+    hasMail = true;
+    const second = worker.run(new Date(START + 60_000));
+    await vi.advanceTimersByTimeAsync(1);
+    await second;
+
+    expect(f.scope.getMessage(f.ids.get("good")!, "m1")?.subject).toBe("Hello");
+    await vi.advanceTimersByTimeAsync(POLL_DEADLINE_MS * 4);
+    f.db.close();
+  });
+
+  it("writes nothing for an account that answers after its deadline", async () => {
+    vi.useFakeTimers();
+    const f = lateFixture(["slow"]);
+    const before = f.scope.getState(f.ids.get("slow")!);
+    let release: (value: unknown) => void = () => {};
+    const worker = f.worker(async (method) => {
+      if (method === "Email/query") return { ids: ["m1"] };
+      if (method === "Mailbox/get") return f.inbox;
+      return new Promise((resolve) => (release = resolve));
+    });
+    const pass = worker.run(new Date(START));
+    await vi.advanceTimersByTimeAsync(POLL_DEADLINE_MS + 1);
+    await pass;
+
+    release({ list: [f.email("slow")] });
+    await vi.advanceTimersByTimeAsync(1_000);
+
+    const id = f.ids.get("slow")!;
+    expect(f.scope.getMessage(id, "m1")).toBeNull();
+    expect(f.scope.getState(id)).toEqual(before);
+    f.db.close();
   });
 });

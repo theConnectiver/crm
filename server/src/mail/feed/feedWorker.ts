@@ -258,6 +258,44 @@ export function createFeedWorker(deps: FeedWorkerDeps): FeedWorker {
     }
   }
 
+  const inFlight = new Set<number>();
+  const lastOk = new Map<number, number>();
+
+  /** One user's pass under its deadline; a failure only backs that user off. */
+  async function pollOne(user: ActiveUser, now: Date): Promise<void> {
+    const deadlineMs = deps.pollDeadlineMs ?? POLL_DEADLINE_MS;
+    try {
+      let expired = false;
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const deadline = new Promise<never>((_, reject) => {
+        timer = setTimeout(() => {
+          expired = true;
+          reject(new FeedDeadlineError());
+        }, deadlineMs);
+      });
+      try {
+        await Promise.race([pollUser(user, now, () => expired), deadline]);
+      } finally {
+        clearTimeout(timer);
+      }
+      backoff.delete(user.id);
+      lastOk.set(user.id, now.getTime());
+    } catch (error) {
+      const failures = (backoff.get(user.id)?.failures ?? 0) + 1;
+      const delay = Math.min(
+        BACKOFF_BASE_MS * 2 ** (failures - 1),
+        BACKOFF_MAX_MS,
+      );
+      backoff.set(user.id, { failures, nextAt: now.getTime() + delay });
+      const kind = error instanceof Error ? error.name : "Error";
+      log?.warn(
+        `feed: poll failed for user ${user.id} (${kind}), retry in ${delay / 1000}s`,
+      );
+    } finally {
+      inFlight.delete(user.id);
+    }
+  }
+
   return {
     async run(now) {
       const active = activeUsers(now);
@@ -268,48 +306,26 @@ export function createFeedWorker(deps: FeedWorkerDeps): FeedWorker {
       const users = active.filter(
         (u) => (backoff.get(u.id)?.nextAt ?? 0) <= now.getTime(),
       );
-      const deadlineMs = deps.pollDeadlineMs ?? POLL_DEADLINE_MS;
-      let next = 0;
-      const worker = async () => {
-        while (next < users.length) {
-          const user = users[next++]!;
-          try {
-            let expired = false;
-            let timer: ReturnType<typeof setTimeout> | undefined;
-            const deadline = new Promise<never>((_, reject) => {
-              timer = setTimeout(() => {
-                expired = true;
-                reject(new FeedDeadlineError());
-              }, deadlineMs);
-            });
-            try {
-              await Promise.race([
-                pollUser(user, now, () => expired),
-                deadline,
-              ]);
-            } finally {
-              clearTimeout(timer);
-            }
-            backoff.delete(user.id);
-          } catch (error) {
-            const failures = (backoff.get(user.id)?.failures ?? 0) + 1;
-            const delay = Math.min(
-              BACKOFF_BASE_MS * 2 ** (failures - 1),
-              BACKOFF_MAX_MS,
-            );
-            backoff.set(user.id, {
-              failures,
-              nextAt: now.getTime() + delay,
-            });
-            const kind = error instanceof Error ? error.name : "Error";
-            log?.warn(
-              `feed: poll failed for user ${user.id} (${kind}), retry in ${delay / 1000}s`,
-            );
-          }
-        }
+      const due = users.filter((u) => !inFlight.has(u.id));
+      // Healthy users first, least recently served first; users that failed
+      // before go to a best-effort lane (one slot, never awaited by the tick),
+      // so a hanging account cannot delay a healthy one. Total slots stay
+      // at CONCURRENCY.
+      const healthy = due
+        .filter((u) => !backoff.has(u.id))
+        .sort((a, b) => (lastOk.get(a.id) ?? 0) - (lastOk.get(b.id) ?? 0));
+      const failing = due.filter((u) => backoff.has(u.id));
+      const lane = (queue: ActiveUser[]) => async () => {
+        while (queue.length > 0) await pollOne(queue.shift()!, now);
       };
+      if (failing.length > 0) {
+        for (const u of failing) inFlight.add(u.id);
+        void lane(failing)();
+      }
+      const slots = failing.length > 0 ? CONCURRENCY - 1 : CONCURRENCY;
+      for (const u of healthy) inFlight.add(u.id);
       await Promise.all(
-        Array.from({ length: Math.min(CONCURRENCY, users.length) }, worker),
+        Array.from({ length: Math.min(slots, healthy.length) }, lane(healthy)),
       );
     },
   };

@@ -28,6 +28,10 @@ export { ADMIN_OBJECT_NAMES } from "./generated/types.ts";
 export type StalwartAdminClient = Readonly<AdminTransport>;
 
 let transport: AdminTransport | undefined;
+let generation = 0;
+
+/** Changes each time `initStalwartAdmin` runs: a cached client is stale when it moves. */
+export const stalwartAdminGeneration = (): number => generation;
 let rebuild:
   | ((policy: { timeoutMs?: number; maxRetries?: number }) => AdminTransport)
   | undefined;
@@ -51,6 +55,7 @@ export function initStalwartAdmin(
       logger: deps.logger,
       ...policy,
     });
+  generation += 1;
   transport = settings ? build() : undefined;
   rebuild = settings ? build : undefined;
 }
