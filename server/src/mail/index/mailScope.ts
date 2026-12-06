@@ -191,6 +191,45 @@ export function mailScope(db: Db) {
       return r ? summary(r) : null;
     },
 
+    /**
+     * The newest `limit` messages received at or after `since` (epoch ms),
+     * with their folder role: what the reconcile verifies in the mailbox.
+     */
+    listSince(
+      userId: number,
+      since: number,
+      limit: number,
+    ): { emailId: string; mailboxRole: string | null }[] {
+      requireUser(userId);
+      const rows = db
+        .prepare(
+          `select email_id, mailbox_role from mail_index
+            where user_id = ? and received_at >= ?
+            order by received_at desc, email_id desc limit ?`,
+        )
+        .all(userId, since, Math.min(Math.max(limit, 1), 100_000)) as {
+        email_id: string;
+        mailbox_role: string | null;
+      }[];
+      return rows.map((r) => ({
+        emailId: r.email_id,
+        mailboxRole: r.mailbox_role,
+      }));
+    },
+
+    /** A message moved to another folder: follow its role, and so its direction. */
+    setRole(
+      userId: number,
+      emailId: string,
+      role: string | null,
+      direction: Direction,
+    ): void {
+      requireUser(userId);
+      db.prepare(
+        "update mail_index set mailbox_role = ?, direction = ? where user_id = ? and email_id = ?",
+      ).run(role, direction, userId, emailId);
+    },
+
     /** The caller's messages exchanged with an address, newest first. */
     listByAddress(
       userId: number,
