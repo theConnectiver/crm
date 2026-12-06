@@ -15,12 +15,15 @@ export const NewEventDialog = ({
   onOpenChange,
   onSaved,
   api,
+  dealId,
 }: {
   accountId: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSaved: (appointment: Appointment) => void;
   api?: AppointmentsApi;
+  /** Pre-links the new event to this deal (the deal sheet). */
+  dealId?: number;
 }) => {
   const translate = useTranslate();
   return (
@@ -34,6 +37,7 @@ export const NewEventDialog = ({
         <AppointmentEditor
           accountId={accountId}
           api={api}
+          dealId={dealId}
           onSaved={(saved) => {
             onSaved(saved);
             onOpenChange(false);

@@ -1,5 +1,6 @@
 import { IconAction } from "../../misc/IconAction";
 import { useTranslate } from "ra-core";
+import { Link } from "react-router";
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import type { Recipient, Suggestion } from "./composeApi";
 import { parseAddress } from "./parseAddress";
@@ -32,14 +33,27 @@ export const RecipientField = ({
   value,
   onChange,
   search,
+  linkOf,
+  inputId,
+  ariaInvalid = false,
+  ariaDescribedBy,
 }: {
   label: string;
   value: Recipient[];
   onChange: (next: Recipient[]) => void;
   search: (q: string) => Promise<Suggestion[]>;
+  /** Where a recipient's chip leads (a contact record), or undefined for a plain chip. */
+  linkOf?: (recipient: Recipient) => string | undefined;
+  /** Id of the text input, so a caller can focus it or point an error at it. */
+  inputId?: string;
+  /** Marks the input invalid when the caller shows an error about it. */
+  ariaInvalid?: boolean;
+  /** Id of the element that describes the error about this input. */
+  ariaDescribedBy?: string;
 }) => {
   const translate = useTranslate();
   const id = useId();
+  const fieldInputId = inputId ?? `${id}-input`;
   const [text, setText] = useState("");
   const [options, setOptions] = useState<Suggestion[]>([]);
   const [active, setActive] = useState(-1);
@@ -160,7 +174,7 @@ export const RecipientField = ({
   const listId = `${id}-list`;
   return (
     <div className="relative">
-      <label htmlFor={`${id}-input`} className="sr-only">
+      <label htmlFor={fieldInputId} className="sr-only">
         {label}
       </label>
       <div
@@ -175,7 +189,17 @@ export const RecipientField = ({
             key={recipient.email}
             className="inline-flex max-w-full items-center gap-1 rounded-full border bg-muted py-0.5 pr-0.5 pl-3"
           >
-            <span className="min-w-0 break-all">{labelOf(recipient)}</span>
+            {linkOf?.(recipient) ? (
+              <Link
+                to={linkOf(recipient) ?? ""}
+                onClick={(event) => event.stopPropagation()}
+                className="min-w-0 break-all hover:underline max-md:inline-flex max-md:min-h-11 max-md:items-center"
+              >
+                {labelOf(recipient)}
+              </Link>
+            ) : (
+              <span className="min-w-0 break-all">{labelOf(recipient)}</span>
+            )}
             <IconAction
               action="removeRecipient"
               size="icon-sm"
@@ -213,7 +237,7 @@ export const RecipientField = ({
           </span>
         ))}
         <input
-          id={`${id}-input`}
+          id={fieldInputId}
           ref={input}
           role="combobox"
           aria-expanded={open}
@@ -222,7 +246,8 @@ export const RecipientField = ({
           aria-activedescendant={
             active >= 0 ? `${id}-opt-${active}` : undefined
           }
-          aria-invalid={invalid !== null}
+          aria-invalid={invalid !== null || ariaInvalid}
+          aria-describedby={ariaDescribedBy}
           className="min-w-40 flex-1 bg-transparent outline-none max-md:min-h-11"
           value={text}
           onChange={(event) => {

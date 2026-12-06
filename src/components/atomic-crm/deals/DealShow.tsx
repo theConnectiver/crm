@@ -38,6 +38,7 @@ import {
   useDealStages,
 } from "./useDealPipeline";
 import { dealDialogClass } from "./dealDialog";
+import { DealAppointments } from "./DealAppointments";
 
 export const DealShow = ({ open, id }: { open: boolean; id?: string }) => {
   const redirect = useRedirect();
@@ -186,6 +187,8 @@ const DealShowContent = () => {
           <p className="text-sm leading-6">{record.description}</p>
         </section>
       )}
+
+      <DealAppointments dealId={Number(record.id)} />
 
       <section className="border-t border-border pt-5 max-md:[&_button]:min-h-[44px] max-md:[&_a:has([data-slot=avatar])]:inline-flex max-md:[&_a:has([data-slot=avatar])]:min-h-[44px] max-md:[&_a:has([data-slot=avatar])]:min-w-[44px] max-md:[&_a:has([data-slot=avatar])]:items-center max-md:[&_a:has([data-slot=avatar])]:justify-center">
         <InfiniteListBase

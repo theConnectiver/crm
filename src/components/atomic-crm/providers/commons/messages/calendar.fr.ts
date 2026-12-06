@@ -25,7 +25,9 @@ export default {
         location: "Lieu",
         invitees: "Invités",
         invitees_help:
-          "Une adresse par ligne. Les invités du serveur reçoivent l'invitation de l'agenda ; pour une adresse extérieure, rien n'est envoyé par le CRM.",
+          "Tapez un nom ou une adresse. Les invités du serveur reçoivent l'invitation de l'agenda ; pour une adresse extérieure, rien n'est envoyé par le CRM.",
+        deal: "Affaire",
+        deal_none: "Aucune affaire",
         answers: "Réponses",
         cancelled: "Cet événement est annulé.",
         save: "Enregistrer",
@@ -38,6 +40,11 @@ export default {
           end_after_start: "La fin doit être après le début.",
           invalid_address: "Adresse invalide : %{address}",
         },
+      },
+      deal_events: {
+        title: "Événements",
+        empty: "Aucun événement pour cette affaire.",
+        cancelled: "annulé",
       },
     },
   },
