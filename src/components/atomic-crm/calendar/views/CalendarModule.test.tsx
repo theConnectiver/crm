@@ -244,6 +244,9 @@ describe("Calendar account and phone layout", () => {
 
     await expect
       .element(page.getByRole("combobox", { name: "Account" }))
+      .toHaveValue("acc-root");
+    await expect
+      .element(page.getByRole("combobox", { name: "Account" }))
       .toHaveDisplayValue("root@example.test");
     expect(asked).not.toContain("acc-a");
     expect(asked).toContain("acc-root");
