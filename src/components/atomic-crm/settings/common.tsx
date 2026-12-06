@@ -1,4 +1,5 @@
-import type { ComponentProps } from "react";
+import { useEffect, type ComponentProps } from "react";
+import { toast } from "sonner";
 
 import {
   InputGroup,
@@ -67,25 +68,35 @@ export const AccountSelect = ({
   );
 };
 
-/** The outcome of the last save, read out by screen readers. */
+/** One toast slot for save outcomes: a new outcome replaces the one on screen. */
+const SAVE_TOAST_ID = "reglages-save";
+
+/**
+ * The outcome of the last save. "saved" and "failed" are shown as a toast the
+ * moment the state changes (never as text in the section); any other text is
+ * a short muted line read out by screen readers. A panel that saves twice in a
+ * row sets "idle" first so the second outcome is announced too.
+ */
 export const SaveStatus = ({
   state,
 }: {
   state: "idle" | "saved" | "failed" | string;
 }) => {
   const t = useT();
+  const saved = t("saved");
+  const failed = t("failed");
+  useEffect(() => {
+    if (state === "saved") toast.success(saved, { id: SAVE_TOAST_ID });
+    if (state === "failed") toast.error(failed, { id: SAVE_TOAST_ID });
+  }, [state, saved, failed]);
+  if (state === "idle" || state === "saved" || state === "failed") return null;
   return (
     <p
       role="status"
       aria-live="polite"
-      className={cn(
-        "text-[13px]",
-        state === "failed" ? "text-destructive" : "text-muted-foreground",
-      )}
+      className="text-[13px] text-muted-foreground"
     >
-      {state === "saved" && t("saved")}
-      {state === "failed" && t("failed")}
-      {state !== "saved" && state !== "failed" && state !== "idle" && state}
+      {state}
     </p>
   );
 };

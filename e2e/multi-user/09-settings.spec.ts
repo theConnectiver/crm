@@ -85,7 +85,9 @@ test("/settings loads with no 4xx answer and no configuration request", async ()
   ).toBeVisible();
   // The profile shows the address; the account menu repeats it, so look in the panel.
   await expect(
-    page.getByRole("tabpanel", { name: "Profil" }).getByText(A.email),
+    page
+      .getByRole("region", { name: "Profil", exact: true })
+      .getByText(A.email),
   ).toBeVisible();
   expect(failures).toEqual([]);
   // No console error, uncaught error or CSP violation on load. (A 4xx would
@@ -210,13 +212,12 @@ test("the lists of a new rule are 44 px touch targets on a phone", async () => {
   expect(small).toEqual([]);
 });
 
-test("the tabs fit a phone-sized screen without a horizontal page scroll", async () => {
+test("the section list fits a phone-sized screen without a horizontal page scroll", async () => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/#/settings?tab=rules");
-  await expect(page.getByRole("tab", { name: "Règles" })).toHaveAttribute(
-    "aria-selected",
-    "true",
-  );
+  await page.goto("/#/settings");
+  await expect(
+    page.getByRole("button", { name: "Règles", exact: true }),
+  ).toBeVisible();
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - window.innerWidth,
   );
