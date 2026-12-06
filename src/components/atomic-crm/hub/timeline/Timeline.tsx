@@ -20,6 +20,8 @@ import { ErrorState } from "../../misc/ErrorState";
 import { IconAction } from "../../misc/IconAction";
 import type { Contact } from "../../types";
 import { CARD_RENDERERS } from "../cards/cardRegistry";
+import { OutboxBubbles } from "../composer/OutboxBubbles";
+import { useOutbox } from "../composer/useHubSend";
 import { DaySeparator } from "./DaySeparator";
 import { SubjectDivider } from "./SubjectDivider";
 import { timelineApi, type TimelineApi } from "./timelineApi";
@@ -90,6 +92,15 @@ const TimelineBody = ({
     fetchNextPage,
   } = timeline;
   const rows = useMemo(() => buildRows(items), [items]);
+  // Messages just sent from the composer: pending bubbles until their mail is here.
+  const outbox = useOutbox(record.id);
+  const mailIds = useMemo(
+    () => new Set(items.filter((i) => i.kind === "mail").map((i) => i.id)),
+    [items],
+  );
+  const pending = outbox.filter(
+    (item) => !(item.emailId && mailIds.has(item.emailId)),
+  ).length;
 
   const scroller = useRef<HTMLDivElement>(null);
   const inner = useRef<HTMLDivElement>(null);
@@ -123,7 +134,7 @@ const TimelineBody = ({
       el.scrollTop = el.scrollHeight;
       initialised.current = true;
     }
-  }, [items.length, lastKey]);
+  }, [items.length, lastKey, pending]);
 
   // A body that finishes loading grows its bubble: keep the bottom in view.
   useEffect(() => {
@@ -182,7 +193,7 @@ const TimelineBody = ({
         onRetry={() => void timeline.refetch()}
       />
     );
-  } else if (items.length === 0) {
+  } else if (items.length === 0 && pending === 0) {
     body = (
       <EmptyState
         icon={MessagesSquare}
@@ -231,6 +242,7 @@ const TimelineBody = ({
         ) : null}
         {isFetchingNextPage ? <BubbleSkeletons count={2} /> : null}
         {body}
+        <OutboxBubbles contactId={record.id} sentEmailIds={mailIds} />
       </div>
     </div>
   );

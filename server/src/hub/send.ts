@@ -5,7 +5,10 @@ import { HttpError } from "../errors.ts";
 import { mailScope } from "../mail/index/mailScope.ts";
 import { assertHeaderText, hasControl } from "../mail/submit/addresses.ts";
 import { requireIdentity } from "../mail/submit/identities.ts";
-import { prefixedSubject } from "../mail/submit/original.ts";
+import {
+  prefixedSubject,
+  type AttachmentRef,
+} from "../mail/submit/original.ts";
 import {
   sendMessage,
   type ComposeInput,
@@ -40,6 +43,12 @@ export type HubSendBody = {
   identityId: string;
   addressId: string;
   html: string;
+  /** The subject as the user edited it; absent means "Re:" of the last message. */
+  subject?: string | undefined;
+  /** Blobs uploaded to the caller's own mailbox (`POST .../blobs`). */
+  attachments?: AttachmentRef[] | undefined;
+  /** The caller's own draft this message replaces; it is destroyed after the send. */
+  draftId?: string | undefined;
   replyToEmailId?: string | undefined;
   idempotencyKey: string;
 };
@@ -65,7 +74,7 @@ type Remembered = {
 };
 
 /** Drop the control characters of an indexed subject so it is safe as a header. */
-const headerSafe = (text: string): string =>
+export const headerSafe = (text: string): string =>
   [...text]
     .map((c) => (hasControl(c) ? " " : c))
     .join("")
@@ -132,6 +141,7 @@ export function createHubSender(opts: {
     if (explicit && !target) throw new HttpError(404, "Not found.");
 
     const baseSubject = target ? headerSafe(target.subject) : "";
+    const attachments = body.attachments ?? [];
     const compose = (
       replyTo: string | undefined,
       subject: string,
@@ -142,13 +152,18 @@ export function createHubSender(opts: {
       bcc: [],
       subject,
       html: body.html,
-      attachments: [],
+      attachments,
+      draftId: body.draftId,
       reply: replyTo ? { emailId: replyTo, mode: "reply" as const } : undefined,
     });
     const oneRecipient = { ...limits, maxRecipients: 1 };
 
+    // An edited subject wins; otherwise it is "Re:" of the last message.
+    const typedSubject =
+      body.subject === undefined ? null : body.subject.trim();
     let sentSubject =
-      baseSubject === "" ? "" : prefixedSubject(baseSubject, "reply");
+      typedSubject ??
+      (baseSubject === "" ? "" : prefixedSubject(baseSubject, "reply"));
     let sent;
     try {
       sent = await sendMessage(
@@ -169,7 +184,7 @@ export function createHubSender(opts: {
       ) {
         throw error;
       }
-      sentSubject = "";
+      sentSubject = typedSubject ?? "";
       sent = await sendMessage(
         admin,
         accountId,
@@ -188,7 +203,7 @@ export function createHubSender(opts: {
           direction: "out",
           mailboxRole: "sent",
           subject: sentSubject,
-          hasAttachment: false,
+          hasAttachment: attachments.length > 0,
           senderVerified: null,
           parties: [
             { role: "from", address: normalizeAddress(identity.email) },
@@ -218,6 +233,8 @@ export function createHubSender(opts: {
   return async function send(input: HubSendInput): Promise<HubSendAck> {
     const { user, contactId, body } = input;
     assertHeaderText(body.addressId, "The address");
+    if (body.subject !== undefined)
+      assertHeaderText(body.subject, "The subject");
     if (body.html.trim() === "")
       throw new HttpError(400, "The message is empty.");
     if (!db.prepare("select 1 from contact_refs where id = ?").get(contactId)) {
@@ -244,6 +261,8 @@ export function createHubSender(opts: {
       address,
       body.replyToEmailId ?? null,
       body.html,
+      body.subject?.trim() ?? null,
+      (body.attachments ?? []).map((a) => a.blobId),
     ]);
     const prior = seen.get(key);
     if (prior && prior.expiresAt > now()) {

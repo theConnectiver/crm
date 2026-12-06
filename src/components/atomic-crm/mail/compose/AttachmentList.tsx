@@ -17,6 +17,57 @@ const formatSize = (
         size: String(Math.max(1, Math.round(bytes / 1024))),
       });
 
+/** The attachments already added (and those still uploading) as removable chips. */
+export const AttachmentChips = ({
+  files,
+  uploading,
+  onRemove,
+}: {
+  files: AttachmentRef[];
+  /** Names of the files being uploaded. */
+  uploading: string[];
+  onRemove: (blobId: string) => void;
+}) => {
+  const translate = useTranslate();
+  if (files.length === 0 && uploading.length === 0) return null;
+  return (
+    <ul
+      aria-label={translate("crm.mail_compose.attachments.label")}
+      className="flex flex-wrap gap-1.5 text-sm"
+    >
+      {files.map((file) => (
+        <li
+          key={file.blobId}
+          className="inline-flex max-w-full items-center gap-1 rounded-full border bg-muted py-0.5 pr-0.5 pl-3"
+        >
+          <span className="min-w-0 break-all">
+            {file.name}{" "}
+            <span className="text-muted-foreground">
+              ({formatSize(translate, file.size)})
+            </span>
+          </span>
+          <IconAction
+            action="removeAttachment"
+            label={translate("crm.mail_compose.attachments.remove", {
+              name: file.name,
+            })}
+            className={`${paneControlFocus} shrink-0 text-muted-foreground`}
+            onClick={() => onRemove(file.blobId)}
+          />
+        </li>
+      ))}
+      {uploading.map((name) => (
+        <li
+          key={`up-${name}`}
+          className="inline-flex max-w-full items-center rounded-full border px-3 py-1.5 break-all text-muted-foreground"
+        >
+          {translate("crm.mail_compose.attachments.uploading", { name })}
+        </li>
+      ))}
+    </ul>
+  );
+};
+
 /** Attachments of the message: a button to pick files and the list of those added. */
 export const AttachmentList = ({
   files,
@@ -80,42 +131,11 @@ export const AttachmentList = ({
           {translate("crm.mail_compose.attachments.drop")}
         </span>
       </div>
-      {(files.length > 0 || uploading.length > 0) && (
-        <ul
-          aria-label={translate("crm.mail_compose.attachments.label")}
-          className="flex flex-wrap gap-1.5 text-sm"
-        >
-          {files.map((file) => (
-            <li
-              key={file.blobId}
-              className="inline-flex max-w-full items-center gap-1 rounded-full border bg-muted py-0.5 pr-0.5 pl-3"
-            >
-              <span className="min-w-0 break-all">
-                {file.name}{" "}
-                <span className="text-muted-foreground">
-                  ({formatSize(translate, file.size)})
-                </span>
-              </span>
-              <IconAction
-                action="removeAttachment"
-                label={translate("crm.mail_compose.attachments.remove", {
-                  name: file.name,
-                })}
-                className={`${paneControlFocus} shrink-0 text-muted-foreground`}
-                onClick={() => onRemove(file.blobId)}
-              />
-            </li>
-          ))}
-          {uploading.map((name) => (
-            <li
-              key={`up-${name}`}
-              className="inline-flex max-w-full items-center rounded-full border px-3 py-1.5 break-all text-muted-foreground"
-            >
-              {translate("crm.mail_compose.attachments.uploading", { name })}
-            </li>
-          ))}
-        </ul>
-      )}
+      <AttachmentChips
+        files={files}
+        uploading={uploading}
+        onRemove={onRemove}
+      />
     </div>
   );
 };

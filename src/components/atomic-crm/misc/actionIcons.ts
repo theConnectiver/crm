@@ -22,6 +22,7 @@ import {
   ClipboardPlus,
   Copy,
   Check,
+  Hourglass,
   Download,
   EllipsisVertical,
   Eraser,
@@ -55,6 +56,7 @@ import {
   ReplyAll,
   Save,
   Send,
+  Signature,
   ShieldAlert,
   SlidersHorizontal,
   Star,
@@ -123,6 +125,7 @@ import {
   FileCode,
   MoveRight,
   BellRing,
+  BellDot,
   createLucideIcon,
   type LucideIcon,
   MoonStar,
@@ -224,6 +227,7 @@ export const ACTION_ICONS = {
   revokeFeedLink: Unlink,
   copy: Copy,
   copied: Check,
+  invitations: BellDot,
   // Top bar: the primary button of each list screen
   newContact: UserPlus,
   newCompany: BuildingPlus,
@@ -308,6 +312,9 @@ export const ACTION_ICONS = {
   increase: SquarePlus,
   // Contact hub side panel (HUB-20)
   sidePanel: PanelRight,
+  // Contact hub composer (HUB-19)
+  signature: Signature,
+  sending: Hourglass,
 } as const satisfies Record<string, LucideIcon>;
 
 export type ActionKey = keyof typeof ACTION_ICONS;
