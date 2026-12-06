@@ -17,7 +17,7 @@ import { DealFormToolbar } from "./DealFormToolbar";
 import { DealInputs } from "./DealInputs";
 import { useDealStages } from "./useDealPipeline";
 import { dealDialogClass } from "./dealDialog";
-import { showStageOnBoard } from "./boardStage";
+import { clearStageToShow, showStageOnBoard } from "./boardStage";
 
 export const DealCreate = ({ open }: { open: boolean }) => {
   const redirect = useRedirect();
@@ -30,6 +30,8 @@ export const DealCreate = ({ open }: { open: boolean }) => {
   const contactIds = state?.contact_id != null ? [state.contact_id] : [];
 
   const handleClose = () => {
+    // Closed without a saved deal: no board should jump to a stale stage.
+    clearStageToShow();
     redirect("/deals");
   };
 

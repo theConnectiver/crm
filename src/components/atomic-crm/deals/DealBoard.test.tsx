@@ -1,3 +1,4 @@
+import { StrictMode } from "react";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
 import { I18nContextProvider, ResourceContextProvider } from "ra-core";
@@ -409,6 +410,22 @@ describe("Deal board on a phone", () => {
       .toHaveAttribute("aria-selected", "true");
     await expect.element(screen.getByText("Charlie")).toBeVisible();
     await expect.element(screen.getByText("Alpha")).not.toBeInTheDocument();
+  });
+
+  it("opens on the created deal's stage when rendered inside StrictMode", async () => {
+    // Arrange
+    stubPipeline(STAGES);
+    await page.viewport(390, 844);
+    showStageOnBoard("signed");
+
+    // Act
+    const screen = await render(<StrictMode>{threeDeals()}</StrictMode>);
+
+    // Assert
+    await expect
+      .element(screen.getByRole("tab", { name: /^Signée/ }))
+      .toHaveAttribute("aria-selected", "true");
+    await expect.element(screen.getByText("Charlie")).toBeVisible();
   });
 
   it("keeps the stage tabs stuck while the page scrolls", async () => {

@@ -21,7 +21,7 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { IconAction } from "../misc/IconAction";
 import { UNDO_DELAY_MS } from "../misc/undoableDelete";
 import type { Deal } from "../types";
-import { takeStageToShow } from "./boardStage";
+import { peekStageToShow, takeStageToShow } from "./boardStage";
 import { DealColumn } from "./DealColumn";
 import type { DealsByStage } from "./stages";
 import { getDealsByStage } from "./stages";
@@ -41,7 +41,7 @@ export const DealListContent = () => {
   const isMobile = useIsMobile();
   // The stage shown on a phone; null until a tab is pressed (first stage then).
   const [activeStage, setActiveStage] = useState<string | null>(
-    takeStageToShow,
+    peekStageToShow,
   );
 
   const [dealsByStage, setDealsByStage] = useState<DealsByStage>(

@@ -6,6 +6,13 @@ export const showStageOnBoard = (stage: string) => {
   stageToShow = stage;
 };
 
+// Non-consuming read, safe in a state initializer (StrictMode runs it twice).
+export const peekStageToShow = () => stageToShow;
+
+export const clearStageToShow = () => {
+  stageToShow = null;
+};
+
 export const takeStageToShow = () => {
   const stage = stageToShow;
   stageToShow = null;
