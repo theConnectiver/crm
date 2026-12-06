@@ -120,6 +120,7 @@ import {
   LogIn,
   MoveRight,
   BellRing,
+  BellDot,
   createLucideIcon,
   type LucideIcon,
   MoonStar,
@@ -221,6 +222,7 @@ export const ACTION_ICONS = {
   revokeFeedLink: Unlink,
   copy: Copy,
   copied: Check,
+  invitations: BellDot,
   // Top bar: the primary button of each list screen
   newContact: UserPlus,
   newCompany: BuildingPlus,

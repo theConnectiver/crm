@@ -18,7 +18,13 @@ export default {
       },
       sidebar: "Agendas et invitations",
       my_calendars: "Mes agendas",
-      default_calendar: "Agenda personnel",
+      default_calendar: "Personnel",
+      calendar_names: {
+        personal: "Personnel",
+        work: "Travail",
+      },
+      mini_previous: "Mois précédent",
+      mini_next: "Mois suivant",
       new_event: "Nouvel événement",
       open_day: "Ouvrir %{day}",
       open_day_events:
