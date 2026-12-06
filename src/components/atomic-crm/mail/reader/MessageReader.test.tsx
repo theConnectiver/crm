@@ -282,6 +282,25 @@ describe("message reader", () => {
 });
 
 describe("thread view", () => {
+  it("shows the reply composer under the message it answers, and keeps that message open", async () => {
+    const { api } = fakeApi({ remoteImages: 0 });
+    await render(
+      wrap(
+        <ThreadView
+          accountId="acc-a"
+          threadId="t1"
+          api={api}
+          reply={{ messageId: "m1", node: <p>Reply slot</p> }}
+        />,
+      ),
+    );
+
+    await expect.element(page.getByText("Reply slot")).toBeVisible();
+    await expect
+      .element(page.getByRole("button", { name: /^Zoe/ }))
+      .toHaveAttribute("aria-expanded", "true");
+  });
+
   it("opens the latest message and lets the reader open an earlier one", async () => {
     const { api } = fakeApi({ remoteImages: 0 });
     await render(
