@@ -97,6 +97,9 @@ const pickDay = async (name: "Début" | "Fin", chip: string) => {
   await field(name).click();
   await page.getByRole("button", { name: chip, exact: true }).click();
   await userEvent.keyboard("{Escape}");
+  await expect
+    .element(page.getByRole("button", { name: chip, exact: true }))
+    .not.toBeInTheDocument();
 };
 
 const choose = async (combobox: string, option: string | RegExp) => {

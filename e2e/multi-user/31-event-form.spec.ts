@@ -105,7 +105,11 @@ for (const [width, height] of [
         );
       }
       expect(
-        (await sheet.locator("label", { has: allDay }).boundingBox())!.height,
+        (await sheet
+          .locator("label", {
+            has: page.getByRole("switch", { name: "Toute la journée" }),
+          })
+          .boundingBox())!.height,
       ).toBeGreaterThanOrEqual(44);
     }
 
