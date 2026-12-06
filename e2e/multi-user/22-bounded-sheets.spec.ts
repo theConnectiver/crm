@@ -117,19 +117,20 @@ for (const [width, height] of [
   });
 }
 
-// The create contact form is the long one, with a help text under the
-// Entreprise field. Its sticky footer must leave the last help text fully
-// visible once scrolled. The 420 px height emulates the on-screen keyboard
+// The create contact form is the long one; its last field is Responsable (the
+// organization hint under Entreprise was removed with the single company
+// field). Its sticky footer must leave that last field fully visible once
+// scrolled. The 420 px height emulates the on-screen keyboard
 // taking the lower half of the screen (a reduced visual viewport).
 for (const width of [360, 390, 430]) {
   for (const height of [844, 420]) {
-    test(`the long contact form keeps its last help text above the footer at ${width}x${height}`, async ({
+    test(`the long contact form keeps its last field above the footer at ${width}x${height}`, async ({
       browser,
     }) => {
       const context = await signedIn(browser, { width, height });
       const page = await context.newPage();
       await page.goto("/#/contacts/create");
-      const hint = page.getByText("L’organisation règle l’accès");
+      const hint = page.getByRole("combobox", { name: "Responsable" });
       await expect(hint).toBeVisible();
       const footer = page.getByRole("toolbar");
       await expect(footer).toBeVisible();

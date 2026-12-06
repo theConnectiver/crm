@@ -257,14 +257,11 @@ describe("the record cards of the hub timeline", () => {
   });
 
   it("drops the card of a task that was deleted since the thread was loaded", async () => {
-    // Arrange: the record read answers 404 for tasks, whatever else is read.
+    // Arrange: the record read finds no task, whatever else is read.
     const dataProvider = {
-      getOne: async (resource: string, params: { id: unknown }) => {
-        if (resource === "tasks") {
-          throw Object.assign(new Error("Not found"), { status: 404 });
-        }
-        return { data: { id: params.id } };
-      },
+      getMany: async (resource: string, params: { ids: unknown[] }) => ({
+        data: resource === "tasks" ? [] : params.ids.map((id) => ({ id })),
+      }),
     };
 
     // Act

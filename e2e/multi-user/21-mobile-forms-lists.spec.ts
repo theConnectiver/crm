@@ -83,10 +83,10 @@ for (const width of [390, 360]) {
     }) => {
       const ctx = await phone(browser, width);
       const page = await ctx.newPage();
-      for (const address of [
-        "/#/settings?tab=auto_reply",
-        "/#/system?tab=antispam",
-      ]) {
+      // The antispam settings use switches since the autosave rework (their
+      // 44 px rows are covered by 09-system-screen), so the real checkboxes
+      // left are the auto-reply ones.
+      for (const address of ["/#/settings?tab=auto_reply"]) {
         await page.goto(address);
         const boxes = page.locator("main input[type=checkbox]");
         await expect(boxes.first()).toBeVisible();

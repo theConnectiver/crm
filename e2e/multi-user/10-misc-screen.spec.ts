@@ -112,7 +112,12 @@ test("an unknown route shows the French not-found page with a way back", async (
   await expect(
     page.getByRole("heading", { name: "Page introuvable", level: 1 }),
   ).toBeVisible();
-  await page.getByRole("link", { name: "Retour à l'accueil" }).click();
+  // The not-found page links into the app: Contacts, Affaires and Accueil.
+  await page
+    .getByRole("heading", { name: "Page introuvable", level: 1 })
+    .locator("xpath=following::nav[1]")
+    .getByRole("link", { name: "Accueil", exact: true })
+    .click();
   await expect(page).toHaveURL(/#\/$/);
   await page.waitForLoadState("networkidle");
   expect(problems).toEqual([]);
