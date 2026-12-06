@@ -16,7 +16,51 @@ const sessionOut = z.object({
   createdAt: z.number().int().describe("Unix ms"),
   lastSeenAt: z.number().int().describe("Unix ms"),
   current: z.boolean().describe("The session that made this request"),
+  device: z
+    .string()
+    .nullable()
+    .describe("Operating system or device read from the user agent, or null"),
+  browser: z
+    .string()
+    .nullable()
+    .describe("Browser read from the user agent, or null"),
 });
+
+// First match wins. Order matters: an iPhone and an Android user agent also
+// say "Mac OS X" / "Linux", and Edge, Opera and Samsung Internet also say "Chrome".
+const DEVICES: [RegExp, string][] = [
+  [/iPhone/, "iPhone"],
+  [/iPad/, "iPad"],
+  [/Android/, "Android"],
+  [/Windows/, "Windows"],
+  [/CrOS/, "ChromeOS"],
+  [/Macintosh|Mac OS X/, "Mac"],
+  [/Linux/, "Linux"],
+];
+const BROWSERS: [RegExp, string][] = [
+  [/Edg(?:e|A|iOS)?\//, "Edge"],
+  [/OPR\/|Opera/, "Opera"],
+  [/Firefox\/|FxiOS\//, "Firefox"],
+  [/SamsungBrowser\//, "Samsung Internet"],
+  [/Chrome\/|CriOS\//, "Chrome"],
+  [/Safari\//, "Safari"],
+];
+
+/**
+ * The device and browser a stored user agent names; null for a part that is not
+ * recognised (the screen writes the words for "unknown"). The raw header is
+ * never sent to the browser.
+ */
+export function deviceLabel(userAgent: string | null | undefined): {
+  device: string | null;
+  browser: string | null;
+} {
+  const ua = userAgent ?? "";
+  return {
+    device: DEVICES.find(([pattern]) => pattern.test(ua))?.[1] ?? null,
+    browser: BROWSERS.find(([pattern]) => pattern.test(ua))?.[1] ?? null,
+  };
+}
 const params = z.object({
   id: z.string().regex(/^[0-9a-f]{24}$/, "Invalid session id"),
 });
@@ -50,10 +94,15 @@ export async function sessionRoutes(
       },
     },
     async (request) => ({
-      sessions: app.sessions.listFor(
-        subjectOf(request),
-        readCookie(request.headers.cookie, SESSION_COOKIE),
-      ),
+      sessions: app.sessions
+        .listFor(
+          subjectOf(request),
+          readCookie(request.headers.cookie, SESSION_COOKIE),
+        )
+        .map(({ userAgent, ...session }) => ({
+          ...session,
+          ...deviceLabel(userAgent),
+        })),
     }),
   );
 

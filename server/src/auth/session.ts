@@ -35,6 +35,9 @@ export const PUBLIC_ID_LENGTH = 24;
 /** Live sessions allowed per user (phone, computer, tablet...); signing in past it ends the oldest. */
 export const MAX_SESSIONS_PER_USER = 10;
 
+/** Characters of a user agent kept with a session (a header is client-controlled). */
+export const MAX_USER_AGENT_LENGTH = 300;
+
 export type SessionStore = ReturnType<typeof createSessionStore>;
 
 export function createSessionStore(opts: {
@@ -51,8 +54,14 @@ export function createSessionStore(opts: {
 
   return {
     idleSeconds: Math.floor(idleMs / 1000),
-    /** `maxPerUser`: keeps at most that many sessions for the user; the oldest ones are closed to make room. */
-    create(identity: Session, options: { maxPerUser?: number } = {}): string {
+    /**
+     * `maxPerUser`: keeps at most that many sessions for the user; the oldest ones are closed to make room.
+     * `userAgent`: the browser's `User-Agent` header, kept (cut to MAX_USER_AGENT_LENGTH) to name the device.
+     */
+    create(
+      identity: Session,
+      options: { maxPerUser?: number; userAgent?: string } = {},
+    ): string {
       db.prepare(
         "delete from sessions where last_seen_at < ? or created_at < ?",
       ).run(now() - idleMs, now() - maxMs);
@@ -65,8 +74,15 @@ export function createSessionStore(opts: {
       }
       const token = randomToken();
       db.prepare(
-        "insert into sessions (id_hash, subject, email, created_at, last_seen_at) values (?, ?, ?, ?, ?)",
-      ).run(digest(token), identity.subject, identity.email, now(), now());
+        "insert into sessions (id_hash, subject, email, created_at, last_seen_at, user_agent) values (?, ?, ?, ?, ?, ?)",
+      ).run(
+        digest(token),
+        identity.subject,
+        identity.email,
+        now(),
+        now(),
+        options.userAgent?.slice(0, MAX_USER_AGENT_LENGTH) ?? null,
+      );
       return token;
     },
 
@@ -112,7 +128,7 @@ export function createSessionStore(opts: {
       const current = this.publicId(currentToken);
       const rows = db
         .prepare(
-          `select substr(id_hash, 1, ${PUBLIC_ID_LENGTH}) as id, created_at, last_seen_at
+          `select substr(id_hash, 1, ${PUBLIC_ID_LENGTH}) as id, created_at, last_seen_at, user_agent
            from sessions where subject = ? and last_seen_at >= ? and created_at >= ?
            order by last_seen_at desc`,
         )
@@ -120,12 +136,14 @@ export function createSessionStore(opts: {
         id: string;
         created_at: number;
         last_seen_at: number;
+        user_agent: string | null;
       }[];
       return rows.map((row) => ({
         id: row.id,
         createdAt: row.created_at,
         lastSeenAt: row.last_seen_at,
         current: row.id === current,
+        userAgent: row.user_agent,
       }));
     },
 

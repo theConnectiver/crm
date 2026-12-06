@@ -9,7 +9,7 @@ import { useT } from "./text";
 import type { CrmSession, SettingsApi } from "./settingsApi";
 import { IconAction } from "../misc/IconAction";
 
-/** The signed-in user's live sessions: the current one is marked, any other can be closed. */
+/** The signed-in user's live sessions: the current one comes first and is marked, any other can be closed. */
 export const SessionsPanel = ({ api }: { api: SettingsApi }) => {
   const t = useT();
   const locale = useLocale();
@@ -47,27 +47,33 @@ export const SessionsPanel = ({ api }: { api: SettingsApi }) => {
       dateStyle: "long",
       timeStyle: "short",
     });
-  const others = (sessions ?? []).filter((s) => !s.current);
+  const label = (s: CrmSession) =>
+    `${s.device ?? t("sessions.unknown_device")} · ${s.browser ?? t("sessions.unknown_browser")}`;
+  // Array.prototype.sort is stable: the other sessions keep the server order.
+  const ordered = [...(sessions ?? [])].sort(
+    (a, b) => Number(b.current) - Number(a.current),
+  );
+  const others = ordered.filter((s) => !s.current);
 
   return (
     <div className="flex max-w-3xl flex-col gap-3">
       {sessions?.length === 0 && <EmptyState>{t("sessions.none")}</EmptyState>}
       <ul>
-        {sessions?.map((s) => (
+        {ordered.map((s) => (
           <li
             key={s.id}
-            className="flex flex-wrap items-center gap-3 border-b py-3"
+            className="flex min-h-14 items-center gap-3 border-b py-2"
           >
-            <div className="flex min-w-0 grow basis-56 flex-col">
-              <strong className="font-medium">
-                {t("sessions.opened", { date: when(s.createdAt) })}
-              </strong>
+            <div className="flex min-w-0 grow flex-col">
+              <strong className="truncate font-medium">{label(s)}</strong>
               <span className="text-xs text-muted-foreground">
                 {t("sessions.last_seen", { date: when(s.lastSeenAt) })}
               </span>
             </div>
             {s.current ? (
-              <Badge variant="ok">{t("sessions.current")}</Badge>
+              <Badge variant="ok" className="shrink-0">
+                {t("sessions.current")}
+              </Badge>
             ) : (
               <IconAction
                 action="closeSession"
