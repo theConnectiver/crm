@@ -3,11 +3,13 @@ import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import { useTranslate } from "ra-core";
 import { InputControl } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { cn } from "@/lib/utils";
 
 import type { Tag } from "../types";
 import { fieldContainerClass } from "../companies/CompanyFields";
-import { colors } from "./colors";
+import { colors, DEFAULT_TAG_COLOR } from "./colors";
 import { RoundButton } from "./RoundButton";
+import { TagLabel } from "./TagLabel";
 
 type TagFormProps = {
   open: boolean;
@@ -26,7 +28,7 @@ export function TagForm({
 }: TagFormProps) {
   const translate = useTranslate();
   const [newTagName, setNewTagName] = useState("");
-  const [newTagColor, setNewTagColor] = useState(colors[0]);
+  const [newTagColor, setNewTagColor] = useState(DEFAULT_TAG_COLOR);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleNewTagNameChange = (event: ChangeEvent<HTMLInputElement>) => {
@@ -51,7 +53,7 @@ export function TagForm({
     }
 
     setNewTagName(tag?.name ?? "");
-    setNewTagColor(tag?.color ?? colors[0]);
+    setNewTagColor(tag?.color ?? DEFAULT_TAG_COLOR);
     setIsSubmitting(false);
   }, [open, tag]);
 
@@ -91,6 +93,24 @@ export function TagForm({
                 }}
               />
             ))}
+          </div>
+        </div>
+
+        <div className="space-y-2">
+          <Label>{translate("resources.tags.dialog.preview")}</Label>
+          {/* Live preview: the same chip as the records, from the current name and colour. */}
+          <div data-slot="tag-preview">
+            <TagLabel
+              name={
+                newTagName.trim() ||
+                translate("resources.tags.dialog.preview_empty")
+              }
+              color={newTagColor}
+              className={cn(
+                "inline-block max-w-full truncate align-top",
+                !newTagName.trim() && "opacity-60",
+              )}
+            />
           </div>
         </div>
       </div>
