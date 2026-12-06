@@ -12,8 +12,10 @@ import type { MailDragPayload } from "../../mail/dragPayload";
 import { EventLabel, EventOpenButton } from "./EventLabel";
 import { hourAtOffset, mailDropProps } from "./mailDrop";
 import { toneOf, type ViewContext } from "./viewContext";
+import { clockText } from "./dragMath";
 import { nowMinutes, openingMinute, type Segment } from "./layout";
 import type { Occurrence } from "./recurrence";
+import { useEventDrag } from "./useEventDrag";
 import { naiveMs, parseDayKey } from "./zonedTime";
 
 /**
@@ -43,6 +45,9 @@ const foundProps = (eventId: string, ctx: ViewContext) =>
       } as const)
     : {};
 const FOUND = "outline-0 focus:outline-2 focus:outline-ring focus:z-10";
+/** A movable event: grab cursor, no text selection, no long-press callout on iOS. The resize handle straddles the bottom edge on phones, so nothing clips it. */
+const DRAGGABLE =
+  "cursor-grab select-none [-webkit-touch-callout:none] max-md:overflow-visible";
 
 /** Hours down the side, one column per day; the week and the day view. */
 export const TimeGridView = ({
@@ -53,6 +58,8 @@ export const TimeGridView = ({
   onOpenDay,
   onOpenEvent,
   onDropMail,
+  movable,
+  onMoveEvent,
 }: {
   days: string[];
   today: string;
@@ -62,8 +69,21 @@ export const TimeGridView = ({
   onOpenEvent: (occ: Occurrence) => void;
   /** A mail dropped on a day header (09:00) or on an hour of a day column. Without it nothing accepts a drop. */
   onDropMail?: (payload: MailDragPayload, slot: MailSlot) => void;
+  /** Which events can be dragged and resized. Without it, and without `onMoveEvent`, none can. */
+  movable?: (occ: Occurrence) => boolean;
+  /** An event dropped on a new slot or resized: the new instants, in 15 minute steps. */
+  onMoveEvent?: (
+    occ: Occurrence,
+    next: { startMs: number; endMs: number },
+  ) => void;
 }) => {
   const translate = useTranslate();
+  const drag = useEventDrag({
+    hourPx: HOUR_PX,
+    zone: ctx.zone,
+    movable,
+    onMove: onMoveEvent,
+  });
   const scroller = useRef<HTMLDivElement>(null);
   const first = days[0];
   const [now, setNow] = useState(() => Date.now());
@@ -272,6 +292,7 @@ export const TimeGridView = ({
               key={day}
               aria-label={text(day, { dateStyle: "full" })}
               {...dropOn(day, (y) => hourAtOffset(y, HOUR_PX))}
+              data-day-col={day}
               className="relative snap-start border-l data-[mail-over]:bg-act"
               style={{
                 backgroundImage:
@@ -295,10 +316,13 @@ export const TimeGridView = ({
                     key={`${segment.occ.key}/${day}`}
                     title={segment.occ.title}
                     {...foundProps(segment.occ.eventId, ctx)}
+                    {...drag.moveProps(segment, day)}
                     className={cn(
                       FOUND,
                       "absolute min-w-0 overflow-hidden rounded text-xs leading-tight max-md:min-h-11",
                       toneOf(ctx, segment.occ.calendarId).chip,
+                      drag.canMove(segment.occ) && DRAGGABLE,
+                      drag.preview?.key === segment.occ.key && "opacity-40",
                     )}
                     style={{
                       top: (segment.startMin / 60) * HOUR_PX,
@@ -324,8 +348,38 @@ export const TimeGridView = ({
                         untitled={translate("crm.calendar.untitled")}
                       />
                     </EventOpenButton>
+                    {drag.canMove(segment.occ) ? (
+                      <span
+                        data-resize-handle=""
+                        title={translate("crm.calendar.move.resize")}
+                        {...drag.resizeProps(segment, day)}
+                        className="absolute inset-x-0 bottom-0 z-[1] flex h-2 cursor-ns-resize items-end justify-center max-md:-bottom-[22px] max-md:h-11 max-md:items-center"
+                      >
+                        <span
+                          aria-hidden="true"
+                          className="mb-0.5 h-0.5 w-6 rounded-full bg-current opacity-40 max-md:mb-0"
+                        />
+                      </span>
+                    ) : null}
                   </li>
                 ))}
+              {drag.preview?.day === day ? (
+                <li
+                  aria-hidden="true"
+                  data-drag-ghost=""
+                  className="pointer-events-none absolute inset-x-0.5 z-30 overflow-hidden rounded bg-primary px-1.5 py-0.5 text-xs leading-tight text-primary-foreground shadow-md"
+                  style={{
+                    top: (drag.preview.startMin / 60) * HOUR_PX,
+                    height: Math.max(
+                      14,
+                      ((drag.preview.endMin - drag.preview.startMin) / 60) *
+                        HOUR_PX,
+                    ),
+                  }}
+                >
+                  <span className="tabular-nums">{`${clockText(drag.preview.startMin)} - ${clockText(drag.preview.endMin)}`}</span>
+                </li>
+              ) : null}
             </ul>
           ))}
         </div>

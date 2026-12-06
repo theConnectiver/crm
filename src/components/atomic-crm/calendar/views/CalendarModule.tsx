@@ -6,6 +6,10 @@ import { Link } from "react-router";
 import { IconAction } from "../../misc/IconAction";
 import { useUndoableDelete } from "../../misc/undoableDelete";
 import { cn } from "@/lib/utils";
+import {
+  createAppointmentsApi,
+  type AppointmentsApi,
+} from "../editor/appointmentsApi";
 import { NewEventDialog } from "../editor/NewEventDialog";
 import {
   useInvitationsApi,
@@ -32,9 +36,11 @@ import { zoneChoices } from "./zoneChoices";
 import type { ViewContext } from "./viewContext";
 import { segmentsByDay } from "./layout";
 import { ListView } from "./ListView";
+import { isMovable } from "./moveRules";
 import { MonthView } from "./MonthView";
 import { expandEvent, type CalendarEvent, type Occurrence } from "./recurrence";
 import { TimeGridView } from "./TimeGridView";
+import { useEventMove } from "./useEventMove";
 import { dayRange, listRange, monthRange, weekRange } from "./ranges";
 import {
   addDays,
@@ -44,6 +50,8 @@ import {
   naiveMs,
   parseDayKey,
 } from "./zonedTime";
+
+const defaultAppointmentsApi = createAppointmentsApi();
 
 type View = "month" | "list" | "week" | "day";
 const VIEWS: View[] = ["month", "list", "week", "day"];
@@ -84,11 +92,14 @@ export const CalendarModule = ({
   initialDay,
   foundEvent,
   mailApis,
+  appointmentsApi = defaultAppointmentsApi,
 }: {
   initialDay?: string;
   foundEvent?: string;
   /** Test seam: the clients used to create an event from a dropped mail. */
   mailApis?: MailEventApis;
+  /** Test seam: the client that saves a moved or resized event. */
+  appointmentsApi?: Pick<AppointmentsApi, "update">;
 }) => {
   const translate = useTranslate();
   const locale = useLocale() || "fr";
@@ -223,6 +234,29 @@ export const CalendarModule = ({
         : current,
     );
   };
+
+  // A drag in the week and day grids rewrites the event in the loaded list at
+  // once; the PATCH and the "Annuler" toast are in the hook.
+  const eventsById = useMemo(
+    () => new Map(shownEvents.map((event) => [event.id, event])),
+    [shownEvents],
+  );
+  const moveEvent = useEventMove({
+    accountId,
+    zone,
+    api: appointmentsApi,
+    onChange: (eventId, times) =>
+      setLoaded((current) =>
+        current.state === "ready"
+          ? {
+              ...current,
+              events: current.events.map((event) =>
+                event.id === eventId ? { ...event, ...times } : event,
+              ),
+            }
+          : current,
+      ),
+  });
 
   // Opens the detail sheet on the first start of a pending invitation.
   const openInvitation = (eventId: string) => {
@@ -508,6 +542,13 @@ export const CalendarModule = ({
             onOpenDay={view === "week" ? openDay : undefined}
             onOpenEvent={setOpenOcc}
             onDropMail={dropMail}
+            movable={(occ) =>
+              isMovable(eventsById.get(occ.eventId), occ, email, zone)
+            }
+            onMoveEvent={(occ, next) => {
+              const event = eventsById.get(occ.eventId);
+              if (event) void moveEvent(occ, event, next);
+            }}
           />
         )}
       </section>

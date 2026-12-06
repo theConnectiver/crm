@@ -71,6 +71,13 @@ export default {
         tray_hint: "Déposez le courrier sur un jour pour créer un événement",
         tray_day: "Créer un événement le %{day}",
       },
+      move: {
+        done: "Événement déplacé : %{title}",
+        failed:
+          "L’événement n’a pas pu être déplacé. Réessayez dans un instant.",
+        undo_failed: "Le déplacement n’a pas pu être annulé.",
+        resize: "Modifier la durée",
+      },
       deal_events: {
         title: "Événements",
         empty: "Aucun événement pour cette affaire.",
