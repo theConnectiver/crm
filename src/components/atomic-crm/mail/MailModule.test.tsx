@@ -2,7 +2,7 @@ import { render } from "vitest-browser-react";
 import { page, userEvent } from "vitest/browser";
 import { HttpError } from "ra-core";
 import { useLocation } from "react-router";
-import { vi } from "vitest";
+import { afterEach, vi } from "vitest";
 import type { ComponentProps } from "react";
 
 import { StoryWrapper } from "@/test/StoryWrapper";
@@ -674,6 +674,9 @@ describe("Mail module", () => {
 
   describe("reader and composer", () => {
     const inbox = () => fakeApi([message("m1", "Quote", "inbox")]);
+    afterEach(async () => {
+      await page.viewport(1280, 800);
+    });
 
     it("opens a message in the reader and keeps it in the address", async () => {
       const screen = await render(<Module api={inbox()} />);
@@ -919,6 +922,7 @@ describe("Mail module", () => {
     });
 
     it("draws no focus outline on the detail pane, a thread or the composer window: the controls inside show keyboard focus", async () => {
+      await page.viewport(390, 844);
       const nestedRing =
         '[class*="focus-within:ring"], input[class*="focus-visible:ring"]';
       const base = fakeCompose().api;
@@ -981,7 +985,8 @@ describe("Mail module", () => {
       expect(pane.querySelectorAll(nestedRing)).toHaveLength(0);
     });
 
-    it("shows the composer as a window over the panes, with the open message still visible", async () => {
+    it("shows the composer as a full-screen window on a phone, with the message behind it", async () => {
+      await page.viewport(390, 844);
       const screen = await render(
         <Module api={inbox()} composeApi={fakeCompose().api} />,
       );
@@ -995,6 +1000,54 @@ describe("Mail module", () => {
       await expect
         .element(screen.getByRole("heading", { name: "Quote" }))
         .toBeVisible();
+    });
+
+    it("opens a reply under the message inside the reading pane at 1440 px, with no window", async () => {
+      await page.viewport(1440, 900);
+      const screen = await render(
+        <Module api={inbox()} composeApi={fakeCompose().api} />,
+      );
+      await page.getByRole("button", { name: "Quote", exact: true }).click();
+
+      await page.getByRole("button", { name: "Reply", exact: true }).click();
+
+      const pane = screen.getByRole("region", { name: "Message detail" });
+      await expect
+        .element(pane.getByRole("textbox", { name: "Subject" }))
+        .toHaveValue("Re: Quote");
+      expect(
+        document.querySelector(
+          '[role="dialog"][aria-label="Writing a message"]',
+        ),
+      ).toBeNull();
+    });
+
+    it("keeps the unsent reply as a draft when another message is opened", async () => {
+      await page.viewport(1440, 900);
+      const compose = fakeCompose();
+      const screen = await render(
+        <Module
+          api={fakeApi([
+            message("m1", "Quote", "inbox"),
+            message("m2", "Other", "inbox"),
+          ])}
+          composeApi={compose.api}
+        />,
+      );
+      await page.getByRole("button", { name: "Quote", exact: true }).click();
+      await page.getByRole("button", { name: "Reply", exact: true }).click();
+      await screen
+        .getByRole("textbox", { name: "Subject" })
+        .fill("Re: Quote, edited");
+
+      await page.getByRole("button", { name: "Other", exact: true }).click();
+
+      await vi.waitFor(() =>
+        expect(compose.drafts.at(-1)?.subject).toBe("Re: Quote, edited"),
+      );
+      await expect
+        .element(screen.getByLabelText("address"))
+        .not.toHaveTextContent("compose=");
     });
 
     it("acts on the open message from the reading pane and closes it once it has left the folder", async () => {

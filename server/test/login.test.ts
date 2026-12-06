@@ -92,8 +92,7 @@ const sessionCookie = (res: { headers: Record<string, unknown> }) =>
   [res.headers["set-cookie"]]
     .flat()
     .find((c) => String(c).startsWith("__Host-crm_session=")) as
-    | string
-    | undefined;
+    string | undefined;
 
 describe("login with a fixture Stalwart", () => {
   it("logs in a valid user and sets a strict session cookie", async () => {
@@ -117,6 +116,30 @@ describe("login with a fixture Stalwart", () => {
   it("treats the email case-insensitively", async () => {
     const res = await login({ email: USER.toUpperCase(), password: PASSWORD });
     expect(res.statusCode).toBe(200);
+  });
+
+  it("keeps the sign-in's user agent with the session and lists it as a device", async () => {
+    const res = await login(
+      { email: USER, password: PASSWORD },
+      {
+        "user-agent":
+          "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:127.0) Gecko/20100101 Firefox/127.0",
+      },
+    );
+    const cookie = sessionCookie(res)!.split(";")[0]!;
+    const list = await app.inject({
+      method: "GET",
+      url: "/api/settings/sessions",
+      headers: { cookie },
+    });
+    const current = (
+      list.json().sessions as {
+        current: boolean;
+        device: string | null;
+        browser: string | null;
+      }[]
+    ).find((s) => s.current);
+    expect(current).toMatchObject({ device: "Mac", browser: "Firefox" });
   });
 
   it("gives the super admin role from configuration", async () => {

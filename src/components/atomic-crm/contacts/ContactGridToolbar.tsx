@@ -1,8 +1,16 @@
+import {
+  Draggable,
+  Droppable,
+  type DraggableChildrenFn,
+  type DraggableProvided,
+} from "@hello-pangea/dnd";
+import { createPortal } from "react-dom";
 import { useListContext, useNotify, useTranslate } from "ra-core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useId, useState, type FormEvent, type ReactNode } from "react";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { IconAction } from "../misc/IconAction";
+import { cn } from "@/lib/utils";
+import { ActionGlyph, IconAction } from "../misc/IconAction";
 import type { ActionKey } from "../misc/actionIcons";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -19,13 +27,16 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 
+import { ColumnDragContext } from "./ColumnDragContext";
 import {
   GRID_COLUMNS,
   decodeFilters,
   decodeSort,
-  moveColumn,
+  lockAxis,
   sanitizeColumns,
   toggleColumn,
+  type ContactGridColumn,
+  type ContactGridColumnKey,
   type ContactGridView,
   type GridState,
 } from "./contactGrid";
@@ -93,15 +104,75 @@ const ToolbarPanel = ({
   );
 };
 
+/** One shown column of the chooser: a check box and a grip row that is dragged to move the column. */
+const ChooserRow = ({
+  column,
+  provided,
+  isDragging,
+  onToggle,
+}: {
+  column: ContactGridColumn;
+  provided: DraggableProvided;
+  isDragging: boolean;
+  onToggle: (key: ContactGridColumnKey) => void;
+}) => {
+  const translate = useTranslate();
+  const label = translate(column.labelKey);
+  return (
+    <li
+      ref={provided.innerRef}
+      {...provided.draggableProps}
+      style={lockAxis(provided.draggableProps.style, "y")}
+      className={cn(
+        "flex min-h-11 items-center gap-2",
+        isDragging && "bg-muted",
+      )}
+    >
+      <Checkbox
+        aria-label={label}
+        checked
+        disabled={column.key === "name"}
+        onCheckedChange={() => onToggle(column.key)}
+      />
+      <span
+        {...provided.dragHandleProps}
+        aria-label={translate("crm.contact_grid.move", { column: label })}
+        className="flex min-h-11 flex-1 cursor-grab select-none items-center gap-2"
+      >
+        <ActionGlyph
+          action="dragHandle"
+          className="size-4 shrink-0 text-muted-foreground"
+        />
+        {label}
+      </span>
+    </li>
+  );
+};
+
 const ColumnChooser = () => {
   const translate = useTranslate();
   const [keys, setKeys] = useGridColumnKeys();
+  const visible = keys.flatMap((key) =>
+    GRID_COLUMNS.filter((column) => column.key === key),
+  );
   const hidden = GRID_COLUMNS.filter((column) => !keys.includes(column.key));
-  const rows = [
-    ...keys.flatMap((key) => GRID_COLUMNS.filter((c) => c.key === key)),
-    ...hidden,
-  ];
   const isMobile = useIsMobile();
+  const toggle = (key: ContactGridColumnKey) =>
+    setKeys(toggleColumn(keys, key));
+  const renderChooserClone: DraggableChildrenFn = (
+    provided,
+    snapshot,
+    rubric,
+  ) =>
+    createPortal(
+      <ChooserRow
+        column={visible[rubric.source.index]}
+        provided={provided}
+        isDragging={snapshot.isDragging}
+        onToggle={toggle}
+      />,
+      document.body,
+    );
   return (
     <ToolbarPanel
       action="columns"
@@ -116,44 +187,57 @@ const ColumnChooser = () => {
           : "crm.contact_grid.columns_label",
       )}
     >
-      <ul
-        aria-label={translate("crm.contact_grid.columns_label")}
-        className="flex flex-col"
-      >
-        {rows.map((column) => {
-          const label = translate(column.labelKey);
-          const shown = keys.includes(column.key);
-          return (
-            <li key={column.key} className="flex min-h-11 items-center gap-2">
-              <Checkbox
-                aria-label={label}
-                checked={shown}
-                disabled={column.key === "name"}
-                onCheckedChange={() => setKeys(toggleColumn(keys, column.key))}
-              />
-              <span className="flex-1">{label}</span>
-              {shown && (
-                <>
-                  <IconAction
-                    action="moveUp"
-                    label={translate("crm.contact_grid.move_up", {
-                      column: label,
-                    })}
-                    onClick={() => setKeys(moveColumn(keys, column.key, -1))}
-                  />
-                  <IconAction
-                    action="moveDown"
-                    label={translate("crm.contact_grid.move_down", {
-                      column: label,
-                    })}
-                    onClick={() => setKeys(moveColumn(keys, column.key, 1))}
-                  />
-                </>
-              )}
-            </li>
-          );
-        })}
-      </ul>
+      <ColumnDragContext keys={keys} onReorder={setKeys}>
+        {/* The desktop popover is positioned with a transform, which offsets a fixed dragged row, so there it is drawn in the page body. On the phone sheet that clone made touchmove stop (observed in Chromium), so the row is dragged in place. */}
+        <Droppable
+          droppableId="contact-grid-chooser"
+          renderClone={isMobile ? undefined : renderChooserClone}
+        >
+          {(droppable) => (
+            <ul
+              ref={droppable.innerRef}
+              {...droppable.droppableProps}
+              aria-label={translate("crm.contact_grid.columns_label")}
+              className="flex flex-col"
+            >
+              {visible.map((column, index) => (
+                <Draggable
+                  key={column.key}
+                  draggableId={`choose-${column.key}`}
+                  index={index}
+                >
+                  {(drag, snapshot) => (
+                    <ChooserRow
+                      column={column}
+                      provided={drag}
+                      isDragging={snapshot.isDragging}
+                      onToggle={toggle}
+                    />
+                  )}
+                </Draggable>
+              ))}
+              {droppable.placeholder}
+            </ul>
+          )}
+        </Droppable>
+      </ColumnDragContext>
+      {hidden.length > 0 && (
+        <ul className="flex flex-col">
+          {hidden.map((column) => {
+            const label = translate(column.labelKey);
+            return (
+              <li key={column.key} className="flex min-h-11 items-center gap-2">
+                <Checkbox
+                  aria-label={label}
+                  checked={false}
+                  onCheckedChange={() => toggle(column.key)}
+                />
+                <span className="flex-1">{label}</span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </ToolbarPanel>
   );
 };

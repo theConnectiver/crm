@@ -23,7 +23,7 @@ import { createIndexWriter, type MailHeaders } from "../index/indexWriter.ts";
 import { mailScope } from "../index/mailScope.ts";
 import { getEmails, queryEmails } from "../jmap/email.ts";
 import { listMailboxes } from "../jmap/mailbox.ts";
-import type { FeedSubscribers } from "./feedSubscribers.ts";
+import type { FeedHeader, FeedSubscribers } from "./feedSubscribers.ts";
 
 /** Poll period. Index lag is at most one tick, well under the 20 s budget. */
 export const FEED_TICK_MS = 15_000;
@@ -122,6 +122,13 @@ function addressesOf(value: unknown): string[] {
     .filter((a) => a !== "");
 }
 
+/** First From entry as `{ name, email }`, empty strings when absent. */
+function firstFrom(value: unknown): { name: string; email: string } {
+  const first = Array.isArray(value) ? (value[0] as unknown) : null;
+  const entry = (first ?? {}) as { name?: unknown; email?: unknown };
+  return { name: text(entry.name), email: text(entry.email) };
+}
+
 export function createFeedWorker(deps: FeedWorkerDeps): FeedWorker {
   const { db, subscribers, log } = deps;
   const scope = mailScope(db);
@@ -188,6 +195,7 @@ export function createFeedWorker(deps: FeedWorkerDeps): FeedWorker {
     if (isExpired()) return;
     const admin = deps.admin();
     const changed: string[] = [];
+    const changedHeaders: FeedHeader[] = [];
     try {
       for (let round = 0; round < MAX_PAGES_PER_TICK; round++) {
         const page = await queryEmails(admin, user.accountId, {
@@ -213,6 +221,7 @@ export function createFeedWorker(deps: FeedWorkerDeps): FeedWorker {
         if (isExpired()) return;
         const seen: Seen[] = [];
         const rows: MailHeaders[] = [];
+        const headers: FeedHeader[] = [];
         for (const e of emails) {
           const id = text(e.id);
           const receivedAt = text(e.receivedAt);
@@ -245,11 +254,21 @@ export function createFeedWorker(deps: FeedWorkerDeps): FeedWorker {
             to: addressesOf(e.to),
             cc: addressesOf(e.cc),
           });
+          const from = firstFrom(e.from);
+          headers.push({
+            emailId: id,
+            fromName: from.name,
+            fromAddress: from.email,
+            subject: text(e.subject).trim(),
+            seen: keywords.$seen === true,
+            inInbox: mailboxRoles.includes("inbox"),
+          });
         }
         if (seen.length === 0) return;
         if (rows.length > 0) {
           writer.upsert(user.id, rows);
           changed.push(...rows.map((r) => r.emailId));
+          changedHeaders.push(...headers);
         }
         cursor = advance(cursor, seen);
         saveCursor(user.id, cursor, now);
@@ -257,7 +276,10 @@ export function createFeedWorker(deps: FeedWorkerDeps): FeedWorker {
       }
     } finally {
       // Runs after a partial pass too: what is indexed is announced.
-      await subscribers.publish({ userId: user.id, emailIds: changed }, log);
+      await subscribers.publish(
+        { userId: user.id, emailIds: changed, headers: changedHeaders },
+        log,
+      );
     }
   }
 

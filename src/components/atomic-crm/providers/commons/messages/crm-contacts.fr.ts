@@ -7,8 +7,18 @@ export default {
       close: "Fermer",
       columns_button: "Colonnes",
       columns_label: "Colonnes du tableau",
-      move_up: "Monter la colonne %{column}",
-      move_down: "Descendre la colonne %{column}",
+      move: "Déplacer la colonne %{column}",
+      sort_by: "Trier par %{column}",
+      resize: "Redimensionner la colonne %{column}",
+      drag_instructions:
+        "Pour déplacer cette colonne, appuyez sur la barre d’espace, puis sur les flèches, puis de nouveau sur la barre d’espace pour la déposer.",
+      announce: {
+        start:
+          "Colonne %{column} saisie, position %{position}. Utilisez les flèches pour la déplacer.",
+        update: "Colonne %{column} : position %{position}.",
+        drop: "Colonne %{column} déposée en position %{position}.",
+        cancel: "Déplacement de la colonne %{column} annulé.",
+      },
       views_button: "Vues",
       views_label: "Vues enregistrées",
       views_empty: "Aucune vue enregistrée.",

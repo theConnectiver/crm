@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
 import { useState } from "react";
+import { page } from "vitest/browser";
 
 import { createDataProvider } from "@/components/atomic-crm/providers/fakerest";
 import { DEFAULT_USER } from "@/components/atomic-crm/providers/fakerest/authProvider";
@@ -9,6 +10,8 @@ import type { Deal } from "@/components/atomic-crm/types";
 import { createCrmDb, StoryWrapper } from "@/test/StoryWrapper";
 import { ResourceDefinitionContextProvider, type DataProvider } from "ra-core";
 import { DataImportButton } from "./DataImportButton";
+import { ImportPage } from "../misc/ImportPage";
+import { MAX_PREVIEW_BYTES } from "./previewFile";
 import { DataImportProvider } from "./DataImportProvider";
 import { AllResources, SingleResource } from "./DataImportButton.stories";
 import type { ImportRow, ProcessImportBatch } from "./types";
@@ -90,57 +93,53 @@ const renderImport = async (
   return { dataProvider, screen };
 };
 
-/** A CSV file as the file input would hand it to the dialog. */
+/** A CSV file as the file input would hand it to the import page. */
 const csvFile = (name: string, lines: string[]) =>
   new File([lines.join("\n")], name, { type: "text/csv" });
 
+/** Drops a CSV on the import page and waits until its import button is enabled. */
+const dropCsvOnPage = async (
+  screen: Awaited<ReturnType<typeof render>>,
+  file: File,
+) => {
+  await expect
+    .poll(() => document.querySelector('input[type="file"]'))
+    .toBeTruthy();
+  const input = document.querySelector<HTMLInputElement>('input[type="file"]')!;
+  await page.elementLocator(input).upload(file);
+  await expect
+    .element(screen.getByRole("button", { name: /^import$/i }))
+    .toBeEnabled();
+};
+
+/** Drops a CSV on the import page and starts the import with its button. */
+const importCsvOnPage = async (
+  screen: Awaited<ReturnType<typeof render>>,
+  file: File,
+) => {
+  await dropCsvOnPage(screen, file);
+  await screen.getByRole("button", { name: /^import$/i }).click();
+};
+
 describe("DataImportButton", () => {
-  it("offers every importable resource in the dialog", async () => {
+  it("links to the single import page", async () => {
     const screen = await render(<AllResources />);
 
-    await screen.getByRole("button", { name: "Import data" }).click();
-
     await expect
-      .element(screen.getByRole("heading", { name: "Import data" }))
-      .toBeVisible();
-
-    await screen.getByLabelText("Resource").click();
-    const options = screen.getByRole("listbox");
-
-    await expect.element(options.getByText("Contacts")).toBeVisible();
-    await expect.element(options.getByText("Companies")).toBeVisible();
-    await expect.element(options.getByText("Deals")).toBeVisible();
+      .element(screen.getByRole("link", { name: "Import data" }))
+      .toHaveAttribute("href", "/import");
   });
 
-  it.each([
-    ["contacts", "Import contacts"],
-    ["companies", "Import companies"],
-    ["deals", "Import deals"],
-  ] as const)(
-    "imports %s from a dialog with no resource to pick",
-    async (resource, heading) => {
+  it.each(["contacts", "companies", "deals"] as const)(
+    "links to the import page opened on %s",
+    async (resource) => {
       const screen = await render(<SingleResource resource={resource} />);
 
-      await screen.getByRole("button", { name: "Import CSV" }).click();
-
       await expect
-        .element(screen.getByRole("heading", { name: heading }))
-        .toBeVisible();
-      await expect
-        .element(screen.getByLabelText("Resource"))
-        .not.toBeInTheDocument();
+        .element(screen.getByRole("link", { name: "Import CSV" }))
+        .toHaveAttribute("href", `/import?resource=${resource}`);
     },
   );
-
-  it("offers the sample CSV of the imported resource", async () => {
-    const screen = await render(<SingleResource resource="deals" />);
-
-    await screen.getByRole("button", { name: "Import CSV" }).click();
-
-    await expect
-      .element(screen.getByRole("link", { name: "Download CSV sample" }))
-      .toHaveAttribute("download", "crm_deals_sample.csv");
-  });
 
   it("imports companies, mapping sector labels and numeric columns", async () => {
     const { dataProvider, screen } = await renderImport(useCompanyImport, [
@@ -185,24 +184,27 @@ describe("DataImportButton", () => {
     expect(companies[0].size).toBe(50);
   });
 
-  it("hides a resource the running app does not register", async () => {
-    // An app without deals screens must not offer to import deals: the
-    // records would be ones the user could never see.
-    const screen = await render(<WithoutDeals />);
+  it("renders nothing when the running app registers no importable resource", async () => {
+    const screen = await render(
+      <StoryWrapper>
+        <ResourceDefinitionContextProvider definitions={{}}>
+          <DataImportProvider>
+            <DataImportButton />
+          </DataImportProvider>
+        </ResourceDefinitionContextProvider>
+      </StoryWrapper>,
+    );
 
-    await screen.getByRole("button", { name: "Import data" }).click();
-    await screen.getByLabelText("Resource").click();
-    const options = screen.getByRole("listbox");
-
-    await expect.element(options.getByText("Contacts")).toBeVisible();
-    await expect.element(options.getByText("Deals")).not.toBeInTheDocument();
+    await expect
+      .element(screen.getByRole("link", { name: "Import data" }))
+      .not.toBeInTheDocument();
   });
 
   it("renders nothing for a resource the running app does not register", async () => {
     const screen = await render(<WithoutDeals resource="deals" />);
 
     await expect
-      .element(screen.getByRole("button", { name: "Import CSV" }))
+      .element(screen.getByRole("link", { name: "Import CSV" }))
       .not.toBeInTheDocument();
   });
 
@@ -288,39 +290,36 @@ describe("DataImportButton", () => {
     ]);
   });
 
-  it("imports a deal the dialog parsed, down to its owner", async () => {
+  it("imports a deal from the import page, down to its owner", async () => {
     const dataProvider = createDataProvider({
       db: createCrmDb(),
       latency: 0,
       silent: true,
     });
     const screen = await render(
-      <StoryWrapper dataProvider={dataProvider}>
-        <DataImportButton />
+      <StoryWrapper
+        dataProvider={dataProvider}
+        initialEntries={["/import?resource=deals"]}
+      >
+        <ImportPage />
       </StoryWrapper>,
     );
 
-    await screen.getByRole("button", { name: "Import data" }).click();
-    await screen.getByLabelText("Resource").click();
-    await screen.getByRole("listbox").getByText("Deals").click();
-
-    await screen
-      .getByLabelText("CSV File")
-      .upload(
-        csvFile("deals.csv", [
-          "name,company,stage,amount,expected_closing_date",
-          "New website,Acme,Proposal Sent,4500.50,2026-09-30",
-        ]),
-      );
-    await screen.getByRole("button", { name: "Start import" }).click();
+    await importCsvOnPage(
+      screen,
+      csvFile("deals.csv", [
+        "name,company,stage,amount,expected_closing_date",
+        "New website,Acme,Proposal Sent,4500.50,2026-09-30",
+      ]),
+    );
 
     await expect.element(screen.getByText(/Import complete/)).toBeVisible();
 
     const { data: deals } = await listAll(dataProvider, "deals");
     expect(deals).toHaveLength(1);
-    // The hooks are read through the dialog rather than called directly, so the
-    // wiring this feature adds is covered too — the owner in particular, which
-    // the dialog is the only thing to bring in
+    // The hooks are read through the import page rather than called directly, so
+    // the wiring this feature adds is covered too — the owner in particular, which
+    // the page is the only thing to bring in
     expect(deals[0]).toMatchObject({
       // A fractional amount would make the bigint column reject the row
       amount: 4501,
@@ -330,6 +329,86 @@ describe("DataImportButton", () => {
     expect(deals[0].expected_closing_date).toBe("2026-09-30");
   });
 
+  it("offers a deals CSV template named after the resource", async () => {
+    const screen = await render(
+      <StoryWrapper initialEntries={["/import?resource=deals"]}>
+        <ImportPage />
+      </StoryWrapper>,
+    );
+
+    await dropCsvOnPage(
+      screen,
+      csvFile("deals.csv", [
+        "name,company,stage",
+        "New website,Acme,Proposal Sent",
+      ]),
+    );
+
+    await expect
+      .element(screen.getByRole("link", { name: "Download a CSV template" }))
+      .toHaveAttribute("download", "crm_deals_sample.csv");
+  });
+
+  it("explains in the import page that a dropped file is over the size limit", async () => {
+    const screen = await render(
+      <StoryWrapper initialEntries={["/import?resource=contacts"]}>
+        <ImportPage />
+      </StoryWrapper>,
+    );
+    await expect
+      .poll(() => document.querySelector('input[type="file"]'))
+      .toBeTruthy();
+    const input =
+      document.querySelector<HTMLInputElement>('input[type="file"]')!;
+
+    await page.elementLocator(input).upload(
+      new File([new Uint8Array(MAX_PREVIEW_BYTES + 1)], "huge.csv", {
+        type: "text/csv",
+      }),
+    );
+
+    await expect
+      .element(
+        screen.getByText(
+          "This file is over 10 MB. Split it into smaller files.",
+        ),
+      )
+      .toBeVisible();
+  });
+
+  it("lists only the resources the running app registers in the import page", async () => {
+    const screen = await render(
+      <StoryWrapper>
+        <ResourceDefinitionContextProvider
+          definitions={{
+            contacts: { name: "contacts" },
+            companies: { name: "companies" },
+          }}
+        >
+          <DataImportProvider>
+            <ImportPage />
+          </DataImportProvider>
+        </ResourceDefinitionContextProvider>
+      </StoryWrapper>,
+    );
+
+    await dropCsvOnPage(
+      screen,
+      csvFile("contacts.csv", ["first_name,last_name", "Ada,Lovelace"]),
+    );
+    await screen.getByRole("combobox").click();
+
+    await expect
+      .element(screen.getByRole("option", { name: "Contacts" }))
+      .toBeVisible();
+    await expect
+      .element(screen.getByRole("option", { name: "Companies" }))
+      .toBeVisible();
+    await expect
+      .element(screen.getByRole("option", { name: "Deals" }))
+      .not.toBeInTheDocument();
+  });
+
   it("keeps the leading zero of the text columns of a company CSV", async () => {
     const dataProvider = createDataProvider({
       db: createCrmDb(),
@@ -337,21 +416,21 @@ describe("DataImportButton", () => {
       silent: true,
     });
     const screen = await render(
-      <StoryWrapper dataProvider={dataProvider}>
-        <DataImportButton resource="companies" />
+      <StoryWrapper
+        dataProvider={dataProvider}
+        initialEntries={["/import?resource=companies"]}
+      >
+        <ImportPage />
       </StoryWrapper>,
     );
 
-    await screen.getByRole("button", { name: "Import CSV" }).click();
-    await screen
-      .getByLabelText("CSV File")
-      .upload(
-        csvFile("companies.csv", [
-          "name,zipcode,phone_number,tax_identifier",
-          "Acme,02134,0155123456,0123456789",
-        ]),
-      );
-    await screen.getByRole("button", { name: "Start import" }).click();
+    await importCsvOnPage(
+      screen,
+      csvFile("companies.csv", [
+        "name,zipcode,phone_number,tax_identifier",
+        "Acme,02134,0155123456,0123456789",
+      ]),
+    );
 
     await expect.element(screen.getByText(/Import complete/)).toBeVisible();
 
@@ -370,21 +449,21 @@ describe("DataImportButton", () => {
       silent: true,
     });
     const screen = await render(
-      <StoryWrapper dataProvider={dataProvider}>
-        <DataImportButton resource="contacts" />
+      <StoryWrapper
+        dataProvider={dataProvider}
+        initialEntries={["/import?resource=contacts"]}
+      >
+        <ImportPage />
       </StoryWrapper>,
     );
 
-    await screen.getByRole("button", { name: "Import CSV" }).click();
-    await screen
-      .getByLabelText("CSV File")
-      .upload(
-        csvFile("contacts.csv", [
-          "first_name,last_name,phone_work,phone_home,phone_other",
-          "Jane,Doe,0155123456,0033123456,0987654321",
-        ]),
-      );
-    await screen.getByRole("button", { name: "Start import" }).click();
+    await importCsvOnPage(
+      screen,
+      csvFile("contacts.csv", [
+        "first_name,last_name,phone_work,phone_home,phone_other",
+        "Jane,Doe,0155123456,0033123456,0987654321",
+      ]),
+    );
 
     await expect.element(screen.getByText(/Import complete/)).toBeVisible();
 
@@ -406,6 +485,7 @@ describe("DataImportButton", () => {
     });
     const screen = await render(
       <StoryWrapper
+        initialEntries={["/import?resource=companies"]}
         dataProvider={{
           ...dataProvider,
           // `name` is NOT NULL in the database
@@ -415,22 +495,19 @@ describe("DataImportButton", () => {
               : dataProvider.create(resource, params),
         }}
       >
-        <DataImportButton resource="companies" />
+        <ImportPage />
       </StoryWrapper>,
     );
 
-    await screen.getByRole("button", { name: "Import CSV" }).click();
-    await screen
-      .getByLabelText("CSV File")
-      .upload(
-        csvFile("companies.csv", [
-          "name,city",
-          "Acme,New York",
-          ",Boston",
-          "Globex,Paris",
-        ]),
-      );
-    await screen.getByRole("button", { name: "Start import" }).click();
+    await importCsvOnPage(
+      screen,
+      csvFile("companies.csv", [
+        "name,city",
+        "Acme,New York",
+        ",Boston",
+        "Globex,Paris",
+      ]),
+    );
 
     // A rejected row used to fail the accounting of its whole batch, so users
     // re-imported a file whose records had in fact been created

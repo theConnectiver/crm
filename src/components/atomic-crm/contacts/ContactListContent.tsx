@@ -17,8 +17,13 @@ import { Status } from "../misc/Status";
 import type { Contact } from "../types";
 import { Avatar } from "./Avatar";
 import { ContactGridCell } from "./ContactGridCell";
-import { isReadOnlyCellEmpty, type ContactGridColumn } from "./contactGrid";
-import { useGridColumns } from "./useGridColumns";
+import { ContactGridHeader } from "./ContactGridHeader";
+import {
+  gridTableWidth,
+  isReadOnlyCellEmpty,
+  type ContactGridColumn,
+} from "./contactGrid";
+import { useGridColumns, useGridWidths } from "./useGridColumns";
 
 export const ContactListContent = () => {
   const translate = useTranslate();
@@ -31,6 +36,7 @@ export const ContactListContent = () => {
     selectedIds,
   } = useListContext<Contact>();
   const columns = useGridColumns();
+  const [widths, setWidth] = useGridWidths();
   const lastSelected = useRef<Identifier | null>(null);
 
   // Handle shift+click to select a range of rows
@@ -77,26 +83,19 @@ export const ContactListContent = () => {
     <div className="overflow-x-auto">
       <table
         aria-label={translate("crm.contact_records.list_label")}
-        className="w-full text-sm"
+        className="table-fixed text-sm"
+        style={{
+          width: gridTableWidth(
+            columns.map((column) => column.key),
+            widths,
+          ),
+        }}
       >
-        <thead>
-          <tr className="border-b text-left text-xs font-semibold text-muted-foreground">
-            <th scope="col" className="w-11 p-0">
-              <span className="sr-only">
-                {translate("crm.contact_records.select_column")}
-              </span>
-            </th>
-            {columns.map((column) => (
-              <th
-                key={column.key}
-                scope="col"
-                className="px-3 py-3 font-semibold"
-              >
-                {translate(column.labelKey)}
-              </th>
-            ))}
-          </tr>
-        </thead>
+        <ContactGridHeader
+          columns={columns}
+          widths={widths}
+          onResize={setWidth}
+        />
         <tbody>
           {contacts.map((contact) => (
             <RecordContextProvider key={contact.id} value={contact}>
@@ -146,7 +145,7 @@ const ContactRow = ({
         </div>
       </td>
       {columns.map((column) => (
-        <td key={column.key} className="px-3 py-2">
+        <td key={column.key} className="min-w-0 break-words px-3 py-2">
           <ContactGridCell column={column} contact={contact} />
         </td>
       ))}

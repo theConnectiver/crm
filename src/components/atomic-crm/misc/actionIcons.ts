@@ -31,6 +31,7 @@ import {
   FolderInput,
   FolderPlus,
   Forward,
+  GripVertical,
   HandCoins,
   ImageDown,
   Italic,
@@ -258,6 +259,7 @@ export const ACTION_ICONS = {
   viewArchived: FolderArchive,
   moveUp: ArrowUp,
   moveDown: ArrowDown,
+  dragHandle: GripVertical,
   options: Settings2,
   updateImage: ImageUp,
   // Server, accounts and access

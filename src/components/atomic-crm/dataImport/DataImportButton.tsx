@@ -1,13 +1,13 @@
 import { useTranslate } from "ra-core";
-import { IconAction } from "../misc/IconAction";
+import { IconActionLink } from "../misc/IconAction";
+import { ImportPage } from "../misc/ImportPage";
 
 import { useDataImportContext } from "./DataImportProvider";
 import type { ImportableResourceName } from "./useImportableResources";
 
 /**
- * Imports a CSV file into the CRM. Given a `resource`, it imports into that one
- * and the dialog opens without a resource dropdown; otherwise the dialog offers
- * every importable resource.
+ * Link to the single import page. Given a `resource`, the page opens on that
+ * one; otherwise it opens on the first importable resource.
  */
 export const DataImportButton = ({
   resource,
@@ -15,7 +15,7 @@ export const DataImportButton = ({
   resource?: ImportableResourceName;
 }) => {
   const translate = useTranslate();
-  const { resources, isImporting, openDialog } = useDataImportContext();
+  const { resources } = useDataImportContext();
   const available = resource
     ? resources.filter(({ name }) => name === resource)
     : resources;
@@ -24,14 +24,15 @@ export const DataImportButton = ({
   if (!available.length) return null;
 
   return (
-    <IconAction
+    <IconActionLink
       action="import"
       variant="outline"
       label={translate(
         resource ? "crm.data_import.button" : "crm.data_import.title",
       )}
-      onClick={() => openDialog(resource)}
-      disabled={isImporting}
+      to={
+        resource ? `${ImportPage.path}?resource=${resource}` : ImportPage.path
+      }
     />
   );
 };

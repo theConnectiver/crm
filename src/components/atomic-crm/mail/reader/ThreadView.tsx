@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useTranslate } from "ra-core";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { MessageReader } from "./MessageReader";
 import { createReaderApi, type ReaderApi } from "./readerApi";
 
@@ -29,12 +29,15 @@ export const ThreadView = ({
   accountId,
   threadId,
   openId,
+  reply,
   api = defaultApi,
 }: {
   accountId: string;
   threadId: string;
   /** Message to open first (the one picked in the list); the latest by default. */
   openId?: string;
+  /** A composer written under one message of the thread; that message stays open. */
+  reply?: { messageId: string; node: ReactNode };
   api?: ReaderApi;
 }) => {
   const translate = useTranslate();
@@ -53,7 +56,8 @@ export const ThreadView = ({
   }
   const items = thread.data.items;
   const first = openId ?? items[items.length - 1]?.id;
-  const isOpen = (id: string) => (id === first) !== toggled.has(id);
+  const isOpen = (id: string) =>
+    id === reply?.messageId || (id === first) !== toggled.has(id);
   const toggle = (id: string) =>
     setToggled((now) => {
       const next = new Set(now);
@@ -63,12 +67,17 @@ export const ThreadView = ({
 
   if (items.length <= 1) {
     return items[0] ? (
-      <MessageReader
-        key={items[0].id}
-        accountId={accountId}
-        messageId={items[0].id}
-        api={api}
-      />
+      <>
+        <MessageReader
+          key={items[0].id}
+          accountId={accountId}
+          messageId={items[0].id}
+          api={api}
+        />
+        {reply?.messageId === items[0].id ? (
+          <div className="mt-3 border-t pt-3">{reply.node}</div>
+        ) : null}
+      </>
     ) : null;
   }
 
@@ -114,6 +123,9 @@ export const ThreadView = ({
                 showSubject={false}
                 api={api}
               />
+            ) : null}
+            {reply?.messageId === item.id ? (
+              <div className="mt-3 border-t pt-3">{reply.node}</div>
             ) : null}
           </li>
         ))}
