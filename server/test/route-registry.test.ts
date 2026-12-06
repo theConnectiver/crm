@@ -27,6 +27,9 @@ const OWN_ACCOUNT_EXCEPTIONS = new Map([
   // No :accountId in the URL: the answer is limited to the accounts the user may open.
   ["GET /api/calendar/accounts", "session"],
   ["GET /api/mail/accounts", "session"],
+  // No :accountId in the URL: the answer is limited to the caller's own rows (HUB-7).
+  ["GET /api/mail/conversations", "session"],
+  ["GET /api/mail/conversations/:key/messages", "session"],
 ]);
 
 describe("shared policy: own-account", () => {

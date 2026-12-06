@@ -167,8 +167,9 @@ describe("Administration module", () => {
       <Screen email="root@example.test" api={fakeApi()} />,
     );
     await page.getByRole("tab", { name: "Domains" }).click();
-    await page.getByLabelText("Domain name").fill("exemple.fr");
     await page.getByRole("button", { name: "Add domain" }).click();
+    await page.getByLabelText("Domain name").fill("exemple.fr");
+    await page.getByRole("button", { name: "Save" }).click();
     await expect.element(screen.getByText("exemple.fr").last()).toBeVisible();
   });
 

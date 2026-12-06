@@ -108,6 +108,7 @@ export default {
       },
       aliases: {
         title: "Aliases",
+        sheet_title: "Add an alias",
         empty: "No alias.",
         alias: "Alias",
         owner: "Delivered to",
@@ -125,6 +126,7 @@ export default {
       },
       groups: {
         title: "Groups",
+        sheet_title: "Create a group",
         empty: "No group.",
         no_members: "No member.",
         new: "New group",
@@ -138,6 +140,7 @@ export default {
       },
       lists: {
         title: "Mailing lists",
+        sheet_title: "Create a mailing list",
         empty: "No mailing list.",
         no_members: "No member.",
         members_count: "%{smart_count} member |||| %{smart_count} members",

@@ -120,6 +120,8 @@ describe("OpenAPI document", () => {
       "/api/mail/accounts/{accountId}/recipients",
       "/api/mail/accounts/{accountId}/send",
       "/api/mail/accounts/{accountId}/threads/{threadId}",
+      "/api/mail/conversations",
+      "/api/mail/conversations/{key}/messages",
       "/api/meta/entities",
       "/api/meta/entities/{id}",
       "/api/meta/fields",

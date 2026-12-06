@@ -50,6 +50,7 @@ import { messageRoutes } from "./mail/routes/messages.ts";
 import { submitRoutes, uploadRoutes } from "./mail/submit/routes.ts";
 import { mailLinksRoutes } from "./mail/links/linksRoute.ts";
 import { timelineRoutes } from "./hub/timelineRoute.ts";
+import { conversationsRoutes } from "./hub/conversationsRoute.ts";
 import { readerRoutes } from "./mail/render/routes.ts";
 import { invitationAnswerRoutes } from "./calendar/invitationAnswer.ts";
 import { invitationRoutes } from "./mail/render/invitationRoute.ts";
@@ -270,7 +271,7 @@ export async function buildApp({
   await app.register(messageRoutes);
   await app.register(submitRoutes, { db, limits: config.mail });
   await app.register(uploadRoutes, { limits: config.mail });
-  await app.register(readerRoutes);
+  await app.register(readerRoutes, { db });
   await app.register(invitationRoutes, {
     authservId: new URL(config.stalwartUrl).hostname,
   });
@@ -330,6 +331,7 @@ export async function buildApp({
   await app.register(intakePrefsRoutes, { db });
   await app.register(mailLinksRoutes, { db });
   await app.register(timelineRoutes, { db, secret: config.sessionSecret });
+  await app.register(conversationsRoutes, { db, secret: config.sessionSecret });
   await app.register(hubSendRoutes, { db, limits: config.mail, now });
   registerOpenApi(app);
   if (config.staticDir)

@@ -5,9 +5,19 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { EmptyState } from "@/components/ui/empty-state";
 
 import { useAccountsApi } from "./accountsApi";
+import type { AdminDomain } from "./adminApi";
 import { useServerApi, type GroupView } from "./serverApi";
-import { ErrorLine, Section, TextField, SelectField } from "./serverUi";
+import {
+  AdminCreateSheet,
+  ChoiceSelect,
+  ErrorLine,
+  FieldBlock,
+  RequiredHint,
+  Section,
+  TextField,
+} from "./serverUi";
 import { KEYS, useDomains } from "./useServerData";
+import { ErrorState } from "../misc/ErrorState";
 import { IconAction } from "../misc/IconAction";
 import { useUndoableDelete } from "../misc/undoableDelete";
 
@@ -86,26 +96,23 @@ const GroupRow = ({
       )}
       {candidates.length > 0 ? (
         <div className="flex flex-wrap items-center gap-2">
-          <SelectField
-            aria-label={translate("crm.server.groups.add_member_named", {
+          <ChoiceSelect
+            className="min-w-0 flex-1 basis-56 sm:max-w-xs"
+            label={translate("crm.server.groups.add_member_named", {
               address: group.emailAddress,
             })}
+            showLabel={false}
             value={chosen}
-            onChange={(e) => setAccountId(e.target.value)}
-          >
-            {candidates.map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.email}
-              </option>
-            ))}
-          </SelectField>
+            options={candidates.map((a) => ({ value: a.id, label: a.email }))}
+            onValueChange={setAccountId}
+          />
           <IconAction
             action="add"
             variant="outline"
             label={translate("crm.server.groups.add_member")}
             type="button"
             onClick={() => add.mutate()}
-            disabled={add.isPending || chosen === ""}
+            disabled={add.isPending}
           />
         </div>
       ) : null}
@@ -113,7 +120,85 @@ const GroupRow = ({
   );
 };
 
-/** Groups: an address whose members are accounts. */
+/** The create-group sheet: the name and the domain of the group address. */
+const GroupCreateSheet = ({
+  open,
+  onOpenChange,
+  domains,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  domains: AdminDomain[];
+}) => {
+  const translate = useTranslate();
+  const api = useServerApi();
+  const queryClient = useQueryClient();
+  const [name, setName] = useState("");
+  const [domainId, setDomainId] = useState("");
+  const [submitted, setSubmitted] = useState(false);
+  const chosenDomain = domainId || domains[0]?.id || "";
+  const nameMissing = name.trim() === "";
+  const domainMissing = chosenDomain === "";
+  const reset = () => {
+    setName("");
+    setDomainId("");
+    setSubmitted(false);
+  };
+  const create = useMutation({
+    mutationFn: () =>
+      api.createGroup({ name: name.trim(), domainId: chosenDomain }),
+    onSuccess: () => {
+      reset();
+      onOpenChange(false);
+      return queryClient.invalidateQueries({ queryKey: KEYS.groups });
+    },
+  });
+  const handleOpenChange = (next: boolean) => {
+    if (!next) {
+      reset();
+      create.reset();
+    }
+    onOpenChange(next);
+  };
+  const submit = () => {
+    setSubmitted(true);
+    if (nameMissing || domainMissing) return;
+    create.mutate();
+  };
+
+  return (
+    <AdminCreateSheet
+      open={open}
+      onOpenChange={handleOpenChange}
+      title={translate("crm.server.groups.sheet_title")}
+      error={create.error}
+      pending={create.isPending}
+      onSubmit={submit}
+    >
+      <FieldBlock
+        label={translate("crm.server.groups.new")}
+        hint={<RequiredHint show={submitted && nameMissing} />}
+      >
+        <TextField
+          data-autofocus
+          autoComplete="off"
+          aria-invalid={submitted && nameMissing}
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+        />
+      </FieldBlock>
+      <ChoiceSelect
+        label={translate("crm.server.aliases.domain")}
+        value={chosenDomain}
+        options={domains.map((d) => ({ value: d.id, label: d.name }))}
+        onValueChange={setDomainId}
+        hint={<RequiredHint show={submitted && domainMissing} />}
+      />
+    </AdminCreateSheet>
+  );
+};
+
+/** Groups: an address whose members are accounts. The header "+" opens the create sheet. */
 export const GroupsSection = () => {
   const translate = useTranslate();
   const api = useServerApi();
@@ -121,6 +206,7 @@ export const GroupsSection = () => {
   const domains = useDomains();
   const groups = useQuery({ queryKey: KEYS.groups, queryFn: api.groups });
   const { undoableDelete, isHidden } = useUndoableDelete();
+  const [creating, setCreating] = useState(false);
   const visible = groups.data?.filter((g) => !isHidden(g.id));
   // The row goes at once; the DELETE is sent when the "Annuler" toast expires.
   const removeGroup = (group: GroupView) =>
@@ -134,21 +220,28 @@ export const GroupsSection = () => {
         await queryClient.invalidateQueries({ queryKey: KEYS.groups });
       },
     });
-  const [name, setName] = useState("");
-  const [domainId, setDomainId] = useState("");
-  const chosenDomain = domainId || domains.data?.[0]?.id || "";
-  const create = useMutation({
-    mutationFn: () =>
-      api.createGroup({ name: name.trim(), domainId: chosenDomain }),
-    onSuccess: () => {
-      setName("");
-      return queryClient.invalidateQueries({ queryKey: KEYS.groups });
-    },
-  });
   return (
-    <Section id="groups-title" title={translate("crm.server.groups.title")}>
-      <ErrorLine error={groups.error ?? create.error} />
-      {visible?.length === 0 ? (
+    <Section
+      id="groups-title"
+      title={translate("crm.server.groups.title")}
+      action={
+        <IconAction
+          action="add"
+          variant="default"
+          label={translate("crm.server.groups.add")}
+          aria-haspopup="dialog"
+          type="button"
+          onClick={() => setCreating(true)}
+        />
+      }
+    >
+      {groups.error ? (
+        <ErrorState
+          error={groups.error}
+          onRetry={() => void groups.refetch()}
+        />
+      ) : null}
+      {!groups.error && visible?.length === 0 ? (
         <EmptyState>{translate("crm.server.groups.empty")}</EmptyState>
       ) : null}
       <ul className="border-t">
@@ -160,40 +253,11 @@ export const GroupsSection = () => {
           />
         ))}
       </ul>
-      <form
-        className="flex flex-wrap items-end gap-3"
-        onSubmit={(event) => {
-          event.preventDefault();
-          create.mutate();
-        }}
-      >
-        <label className="flex flex-col gap-1 text-sm">
-          {translate("crm.server.groups.new")}
-          <TextField value={name} onChange={(e) => setName(e.target.value)} />
-        </label>
-        <label className="flex flex-col gap-1 text-sm">
-          {translate("crm.server.aliases.domain")}
-          <SelectField
-            value={chosenDomain}
-            onChange={(e) => setDomainId(e.target.value)}
-          >
-            {domains.data?.map((d) => (
-              <option key={d.id} value={d.id}>
-                {d.name}
-              </option>
-            ))}
-          </SelectField>
-        </label>
-        <IconAction
-          action="add"
-          variant="default"
-          label={translate("crm.server.groups.add")}
-          type="submit"
-          disabled={
-            create.isPending || name.trim() === "" || chosenDomain === ""
-          }
-        />
-      </form>
+      <GroupCreateSheet
+        open={creating}
+        onOpenChange={setCreating}
+        domains={domains.data ?? []}
+      />
     </Section>
   );
 };
