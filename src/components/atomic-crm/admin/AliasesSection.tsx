@@ -13,12 +13,17 @@ import {
   TableRow,
 } from "@/components/ui/table";
 
+import type { AdminAccount } from "./accountsApi";
+import type { AdminDomain } from "./adminApi";
 import { useServerApi } from "./serverApi";
 import {
+  AdminCreateSheet,
+  ChoiceSelect,
   ErrorLine,
+  FieldBlock,
+  RequiredHint,
   Section,
   TextField,
-  SelectField,
   STACKED_TABLE,
 } from "./serverUi";
 import {
@@ -27,6 +32,7 @@ import {
   useDomains,
   type OwnedAlias,
 } from "./useServerData";
+import { ErrorState } from "../misc/ErrorState";
 import { IconAction } from "../misc/IconAction";
 import { useUndoableDelete } from "../misc/undoableDelete";
 
@@ -99,7 +105,101 @@ const AliasRow = ({
   );
 };
 
-/** Email aliases of the accounts: list, add, enable, delete. */
+/** The create-alias sheet: the local name, the domain and the account it is delivered to. */
+const AliasCreateSheet = ({
+  open,
+  onOpenChange,
+  domains,
+  accounts,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  domains: AdminDomain[];
+  accounts: AdminAccount[];
+}) => {
+  const translate = useTranslate();
+  const api = useServerApi();
+  const queryClient = useQueryClient();
+  const [local, setLocal] = useState("");
+  const [domainId, setDomainId] = useState("");
+  const [ownerId, setOwnerId] = useState("");
+  const [submitted, setSubmitted] = useState(false);
+  const chosenDomain = domainId || domains[0]?.id || "";
+  const chosenOwner = ownerId || accounts[0]?.id || "";
+  const localMissing = local.trim() === "";
+  const domainMissing = chosenDomain === "";
+  const ownerMissing = chosenOwner === "";
+  const reset = () => {
+    setLocal("");
+    setDomainId("");
+    setOwnerId("");
+    setSubmitted(false);
+  };
+  const add = useMutation({
+    mutationFn: () =>
+      api.addAlias(chosenOwner, { name: local.trim(), domainId: chosenDomain }),
+    onSuccess: () => {
+      const owner = chosenOwner;
+      reset();
+      onOpenChange(false);
+      return queryClient.invalidateQueries({
+        queryKey: [...KEYS.aliases, owner],
+      });
+    },
+  });
+  const handleOpenChange = (next: boolean) => {
+    if (!next) {
+      reset();
+      add.reset();
+    }
+    onOpenChange(next);
+  };
+  const submit = () => {
+    setSubmitted(true);
+    if (localMissing || domainMissing || ownerMissing) return;
+    add.mutate();
+  };
+
+  return (
+    <AdminCreateSheet
+      open={open}
+      onOpenChange={handleOpenChange}
+      title={translate("crm.server.aliases.sheet_title")}
+      error={add.error}
+      pending={add.isPending}
+      onSubmit={submit}
+    >
+      <FieldBlock
+        label={translate("crm.server.aliases.new")}
+        hint={<RequiredHint show={submitted && localMissing} />}
+      >
+        <TextField
+          data-autofocus
+          autoComplete="off"
+          aria-invalid={submitted && localMissing}
+          value={local}
+          onChange={(e) => setLocal(e.target.value)}
+        />
+      </FieldBlock>
+      <ChoiceSelect
+        label={translate("crm.server.aliases.domain")}
+        value={chosenDomain}
+        options={domains.map((d) => ({ value: d.id, label: d.name }))}
+        onValueChange={setDomainId}
+        hint={<RequiredHint show={submitted && domainMissing} />}
+      />
+      <ChoiceSelect
+        label={translate("crm.server.aliases.deliver_to")}
+        value={chosenOwner}
+        options={accounts.map((a) => ({ value: a.id, label: a.email }))}
+        onValueChange={setOwnerId}
+        hint={<RequiredHint show={submitted && ownerMissing} />}
+      />
+    </AdminCreateSheet>
+  );
+};
+
+/** Email aliases of the accounts: list, add (header "+" opens a sheet), enable, delete. */
 export const AliasesSection = () => {
   const translate = useTranslate();
   const api = useServerApi();
@@ -107,8 +207,13 @@ export const AliasesSection = () => {
   const domains = useDomains();
   const { accounts, aliases, error } = useAllAliases();
   const { undoableDelete, isHidden } = useUndoableDelete();
+  const [creating, setCreating] = useState(false);
   const rowId = (alias: OwnedAlias) => `${alias.ownerId}-${alias.key}`;
   const visible = aliases.filter((alias) => !isHidden(rowId(alias)));
+  const retry = () => {
+    void queryClient.invalidateQueries({ queryKey: KEYS.accounts });
+    void queryClient.invalidateQueries({ queryKey: KEYS.aliases });
+  };
   // The row goes at once; the DELETE is sent when the "Annuler" toast expires.
   // The server audits the deletion first.
   const removeAlias = (alias: OwnedAlias) =>
@@ -124,26 +229,25 @@ export const AliasesSection = () => {
         });
       },
     });
-  const [local, setLocal] = useState("");
-  const [domainId, setDomainId] = useState("");
-  const [ownerId, setOwnerId] = useState("");
-  const chosenDomain = domainId || domains.data?.[0]?.id || "";
-  const chosenOwner = ownerId || accounts?.[0]?.id || "";
-  const add = useMutation({
-    mutationFn: () =>
-      api.addAlias(chosenOwner, { name: local.trim(), domainId: chosenDomain }),
-    onSuccess: () => {
-      setLocal("");
-      return queryClient.invalidateQueries({
-        queryKey: [...KEYS.aliases, chosenOwner],
-      });
-    },
-  });
 
   return (
-    <Section id="aliases-title" title={translate("crm.server.aliases.title")}>
-      <ErrorLine error={error ?? add.error} />
-      {accounts && visible.length === 0 ? (
+    <Section
+      id="aliases-title"
+      title={translate("crm.server.aliases.title")}
+      action={
+        <IconAction
+          action="add"
+          variant="default"
+          label={translate("crm.server.aliases.add")}
+          aria-haspopup="dialog"
+          type="button"
+          onClick={() => setCreating(true)}
+        />
+      }
+    >
+      {error ? (
+        <ErrorState error={error} onRetry={retry} />
+      ) : accounts && visible.length === 0 ? (
         <EmptyState>{translate("crm.server.aliases.empty")}</EmptyState>
       ) : (
         <Table className={STACKED_TABLE}>
@@ -169,56 +273,12 @@ export const AliasesSection = () => {
           </TableBody>
         </Table>
       )}
-      <form
-        className="flex flex-wrap items-end gap-3"
-        onSubmit={(event) => {
-          event.preventDefault();
-          add.mutate();
-        }}
-      >
-        <label className="flex flex-col gap-1 text-sm">
-          {translate("crm.server.aliases.new")}
-          <TextField value={local} onChange={(e) => setLocal(e.target.value)} />
-        </label>
-        <label className="flex flex-col gap-1 text-sm">
-          {translate("crm.server.aliases.domain")}
-          <SelectField
-            value={chosenDomain}
-            onChange={(e) => setDomainId(e.target.value)}
-          >
-            {domains.data?.map((d) => (
-              <option key={d.id} value={d.id}>
-                {d.name}
-              </option>
-            ))}
-          </SelectField>
-        </label>
-        <label className="flex flex-col gap-1 text-sm">
-          {translate("crm.server.aliases.deliver_to")}
-          <SelectField
-            value={chosenOwner}
-            onChange={(e) => setOwnerId(e.target.value)}
-          >
-            {accounts?.map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.email}
-              </option>
-            ))}
-          </SelectField>
-        </label>
-        <IconAction
-          action="add"
-          variant="default"
-          label={translate("crm.server.aliases.add")}
-          type="submit"
-          disabled={
-            add.isPending ||
-            local.trim() === "" ||
-            chosenDomain === "" ||
-            chosenOwner === ""
-          }
-        />
-      </form>
+      <AliasCreateSheet
+        open={creating}
+        onOpenChange={setCreating}
+        domains={domains.data ?? []}
+        accounts={accounts ?? []}
+      />
     </Section>
   );
 };

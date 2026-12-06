@@ -290,7 +290,9 @@ describe("Deals board", () => {
       await expect.element(screen.getByText(longName)).toBeVisible();
 
       const nameEl = screen.getByText(longName).element();
-      const companyEl = screen.getByText(longCompany).element();
+      const column = screen.getByRole("region", { name: "Piste" });
+      await expect.element(column.getByText(longCompany)).toBeVisible();
+      const companyEl = column.getByText(longCompany).element();
       // The rendered text (not the box, which a flex child can keep narrow)
       // must stay on the screen: measure where the glyphs actually end.
       for (const el of [nameEl, companyEl]) {
