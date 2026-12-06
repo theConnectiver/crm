@@ -34,3 +34,14 @@ export const hubBackTarget = (from: string | null): string =>
  */
 export const hubTimelineKey = (contactId: number | string) =>
   ["hub", "timeline", String(contactId)] as const;
+
+/** Query keys the composer (HUB-19) adds to the hub. */
+export const hubKeys = {
+  all: ["hub"] as const,
+  timeline: hubTimelineKey,
+  /** Optimistic bubbles of the messages sent from the composer. */
+  outbox: (contactId: number | string) =>
+    ["hub", "outbox", String(contactId)] as const,
+  composeContext: (contactId: number | string) =>
+    ["hub", "compose-context", String(contactId)] as const,
+};

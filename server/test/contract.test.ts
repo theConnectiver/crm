@@ -93,6 +93,7 @@ describe("OpenAPI document", () => {
       "/api/calendar/accounts/{accountId}/events/{eventId}/reply",
       "/api/calendar/accounts/{accountId}/ics-feed",
       "/api/contacts/merge",
+      "/api/contacts/{id}/compose-context",
       "/api/contacts/{id}/messages",
       "/api/contacts/{id}/timeline",
       "/api/events",

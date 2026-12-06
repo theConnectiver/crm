@@ -1,6 +1,6 @@
 import type { ComponentType } from "react";
 
-import { TimelineWithNotes } from "./interimSlots";
+import { HubThreadSlot } from "./composer/HubThreadSlot";
 import type { HubTab } from "./hubKeys";
 import { DealsSection } from "./panel/DealsSection";
 import { FilesSection } from "./panel/FilesSection";
@@ -15,7 +15,7 @@ import { LastExchange } from "./timeline/LastExchange";
  * 320 px zone on a desktop and the "infos" tab on a phone.
  */
 export const HUB_SLOTS: Record<HubTab, ComponentType> = {
-  thread: TimelineWithNotes,
+  thread: HubThreadSlot,
   deals: DealsSection,
   tasks: TasksSection,
   files: FilesSection,
