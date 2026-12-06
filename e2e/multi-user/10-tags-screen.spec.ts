@@ -12,6 +12,11 @@ import {
   sessionCookies,
   unique,
 } from "./support.ts";
+import {
+  PHONE_MAX_WIDTH,
+  UI_WIDTHS,
+  smallTargets,
+} from "../support/uiProbe.ts";
 
 // The Étiquettes screen (UX-Tags), through the page signed in as the
 // super-admin: a tag is created, renamed, recoloured and deleted, and the
@@ -28,10 +33,13 @@ const people = actors();
 async function rootContext(
   browser: Browser,
   viewport: { width: number; height: number },
+  touch = false,
 ) {
   const [name, ...value] = sessionCookies().root.split("=");
   const ctx = await browser.newContext({
     viewport,
+    isMobile: touch,
+    hasTouch: touch,
     locale: "fr-FR",
     extraHTTPHeaders: { "x-forwarded-for": freshAddress() },
   });
@@ -155,3 +163,103 @@ test("a tag is created, renamed, recoloured, then deleted", async ({
     .toBeUndefined();
   await ctx.close();
 });
+
+const contactCount = async (tagId: number) => {
+  const answer = await people.root.get(
+    `/api/contacts_summary?tags@cs=${encodeURIComponent(`{${tagId}}`)}&limit=1`,
+  );
+  expect(answer.status).toBe(200);
+  return Number(answer.headers.get("content-range")?.split("/")[1]);
+};
+
+test("a tag row shows its chip, the contact count of the API and a link to the filtered contacts", async ({
+  browser,
+}) => {
+  const ctx = await rootContext(browser, { width: 1440, height: 900 });
+  const page = await ctx.newPage();
+  const name = unique("Étiquette");
+  const made = await people.root.post("/api/tags", {
+    name,
+    color: "#bcd4e6",
+  });
+  expect(made.status).toBeLessThan(300);
+  const tag = (await tagNamed(name))!;
+  const count = await contactCount(tag.id);
+
+  await page.goto("/#/tags");
+  const row = page.getByRole("listitem").filter({ hasText: name });
+  await expect(row.locator('[data-slot="tag-label"]')).toHaveCSS(
+    "background-color",
+    "rgb(188, 212, 230)",
+  );
+  const link = row.getByRole("link");
+  await expect(link).toHaveText(`${count} contact${count > 1 ? "s" : ""}`);
+
+  await link.click();
+  await expect
+    .poll(() => decodeURIComponent(page.url()))
+    .toContain("/contacts?filter=");
+  expect(decodeURIComponent(page.url())).toContain("tags@cs");
+
+  await people.root.delete(`/api/tags/${tag.id}`);
+  await ctx.close();
+});
+
+test("the tag form previews the chip live, in French", async ({ browser }) => {
+  const ctx = await rootContext(browser, { width: 1440, height: 900 });
+  const page = await ctx.newPage();
+  await page.goto("/#/tags");
+
+  await page.getByRole("button", { name: "Nouvelle étiquette" }).click();
+  const preview = page.locator(
+    '[data-slot="tag-preview"] [data-slot="tag-label"]',
+  );
+  await expect(preview).toHaveText("Votre étiquette");
+
+  await page.getByLabel("Nom de l'étiquette").fill("Prospect chaud");
+  await expect(preview).toHaveText("Prospect chaud");
+
+  await page.getByRole("button", { name: "Couleur 4" }).click();
+  await expect(preview).toHaveCSS("background-color", "rgb(250, 210, 225)");
+
+  await page.keyboard.press("Escape");
+  await expect(preview).toHaveCount(0);
+  await ctx.close();
+});
+
+for (const size of UI_WIDTHS) {
+  test(`the tags page has no small target and no overflow at ${size.width} px`, async ({
+    browser,
+  }) => {
+    const phone = size.width <= PHONE_MAX_WIDTH;
+    const ctx = await rootContext(browser, size, phone);
+    const page = await ctx.newPage();
+    const name = `${unique("Étiquette")} au nom très long pour vérifier la troncature`;
+    const made = await people.root.post("/api/tags", {
+      name,
+      color: "#99c1de",
+    });
+    expect(made.status).toBeLessThan(300);
+
+    await page.goto("/#/tags");
+    await expect(
+      page.getByRole("heading", { name: "Étiquettes", level: 1 }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("listitem").filter({ hasText: name }).getByRole("link"),
+    ).toBeVisible();
+
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    ).toBe(true);
+    if (phone) {
+      expect(await smallTargets(page)).toEqual([]);
+    }
+
+    const tag = await tagNamed(name);
+    if (tag) await people.root.delete(`/api/tags/${tag.id}`);
+    await ctx.close();
+  });
+}

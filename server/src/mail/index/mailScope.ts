@@ -20,6 +20,8 @@ export type MailRow = {
   subject: string;
   hasAttachment: boolean;
   senderVerified: boolean | null;
+  /** Not yet seen in the mailbox; absent means read. */
+  unread?: boolean;
   parties: { role: PartyRole; address: string }[];
 };
 
@@ -32,6 +34,18 @@ export type Correspondent = {
 };
 
 export type IndexState = { cursor: string | null; backfillPos: string | null };
+
+/** The newest exchange with one counterpart address (HUB-7). */
+export type ConversationAddress = {
+  address: string;
+  lastAt: number;
+  lastEmailId: string;
+  lastSubject: string;
+  lastDirection: Direction;
+  unreadCount: number;
+};
+
+export type ConversationMessage = MailSummary & { unread: boolean };
 
 function requireUser(userId: number): number {
   if (!Number.isSafeInteger(userId) || userId <= 0) {
@@ -117,13 +131,13 @@ export function mailScope(db: Db) {
           rows.map((r) => r.emailId),
         );
         const put = db.prepare(
-          `insert into mail_index (user_id, ${COLUMNS})
-           values (?, ?, ?, ?, ?, ?, ?, ?, ?)
+          `insert into mail_index (user_id, ${COLUMNS}, unread)
+           values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
            on conflict (user_id, email_id) do update set
              thread_id = excluded.thread_id, received_at = excluded.received_at,
              direction = excluded.direction, mailbox_role = excluded.mailbox_role,
              subject = excluded.subject, has_attachment = excluded.has_attachment,
-             sender_verified = excluded.sender_verified`,
+             sender_verified = excluded.sender_verified, unread = excluded.unread`,
         );
         const clear = db.prepare(
           "delete from mail_party where user_id = ? and email_id = ?",
@@ -142,6 +156,7 @@ export function mailScope(db: Db) {
             clip(r.subject),
             r.hasAttachment ? 1 : 0,
             r.senderVerified === null ? null : r.senderVerified ? 1 : 0,
+            r.unread ? 1 : 0,
           );
           clear.run(userId, r.emailId);
           for (const p of r.parties) {
@@ -174,6 +189,45 @@ export function mailScope(db: Db) {
         )
         .get(userId, emailId) as IndexRow | undefined;
       return r ? summary(r) : null;
+    },
+
+    /**
+     * The newest `limit` messages received at or after `since` (epoch ms),
+     * with their folder role: what the reconcile verifies in the mailbox.
+     */
+    listSince(
+      userId: number,
+      since: number,
+      limit: number,
+    ): { emailId: string; mailboxRole: string | null }[] {
+      requireUser(userId);
+      const rows = db
+        .prepare(
+          `select email_id, mailbox_role from mail_index
+            where user_id = ? and received_at >= ?
+            order by received_at desc, email_id desc limit ?`,
+        )
+        .all(userId, since, Math.min(Math.max(limit, 1), 100_000)) as {
+        email_id: string;
+        mailbox_role: string | null;
+      }[];
+      return rows.map((r) => ({
+        emailId: r.email_id,
+        mailboxRole: r.mailbox_role,
+      }));
+    },
+
+    /** A message moved to another folder: follow its role, and so its direction. */
+    setRole(
+      userId: number,
+      emailId: string,
+      role: string | null,
+      direction: Direction,
+    ): void {
+      requireUser(userId);
+      db.prepare(
+        "update mail_index set mailbox_role = ?, direction = ? where user_id = ? and email_id = ?",
+      ).run(role, direction, userId, emailId);
     },
 
     /** The caller's messages exchanged with an address, newest first. */
@@ -227,6 +281,89 @@ export function mailScope(db: Db) {
           Math.min(Math.max(limit, 1), 200),
         );
       return (rows as IndexRow[]).map(summary);
+    },
+
+    /**
+     * One row per counterpart address of the caller (HUB-7): the sender of an
+     * inbound mail, the To and Cc recipients of an outbound one. The caller's
+     * own address and the other recipients of an inbound mail never count.
+     * Metadata only; mapping an address to a contact is done by the caller of
+     * this function, from `contact_addresses`.
+     */
+    conversationAddresses(userId: number): ConversationAddress[] {
+      requireUser(userId);
+      const rows = db
+        .prepare(
+          `select address_norm, email_id, received_at, direction, subject, unread_total
+             from (
+               select s.address_norm, s.email_id, s.received_at, s.direction, s.subject,
+                      sum(s.unread) over w as unread_total,
+                      row_number() over (w order by s.received_at desc, s.email_id desc) as rn
+                 from (
+                   select p.address_norm, m.email_id, m.received_at, m.direction,
+                          m.subject, m.unread
+                     from mail_index m
+                     join mail_party p
+                       on p.user_id = m.user_id and p.email_id = m.email_id
+                    where m.user_id = ?
+                      and ((m.direction = 'in' and p.role = 'from')
+                        or (m.direction = 'out' and p.role in ('to', 'cc')))
+                    group by p.address_norm, m.email_id
+                 ) s
+               window w as (partition by s.address_norm)
+             )
+            where rn = 1`,
+        )
+        .all(userId) as {
+        address_norm: string;
+        email_id: string;
+        received_at: number;
+        direction: Direction;
+        subject: string;
+        unread_total: number;
+      }[];
+      return rows.map((r) => ({
+        address: r.address_norm,
+        lastAt: r.received_at,
+        lastEmailId: r.email_id,
+        lastSubject: r.subject,
+        lastDirection: r.direction,
+        unreadCount: r.unread_total,
+      }));
+    },
+
+    /**
+     * The caller's messages of one conversation, newest first: the messages
+     * where one of the addresses is the counterpart (same rule as
+     * `conversationAddresses`). Keyset bound on (received_at, email_id).
+     */
+    conversationMessages(
+      userId: number,
+      addresses: string[],
+      bound: Bound | null,
+      limit: number,
+    ): ConversationMessage[] {
+      requireUser(userId);
+      if (addresses.length === 0) return [];
+      const b = boundClause(bound, "m.received_at", "m.email_id");
+      const rows = db
+        .prepare(
+          `select ${COLUMNS}, unread from mail_index m
+            where m.user_id = ? and ${b.sql}
+              and exists (select 1 from mail_party p
+                           where p.user_id = m.user_id and p.email_id = m.email_id
+                             and p.address_norm in (select value from json_each(?))
+                             and ((m.direction = 'in' and p.role = 'from')
+                               or (m.direction = 'out' and p.role in ('to', 'cc'))))
+            order by m.received_at desc, m.email_id desc limit ?`,
+        )
+        .all(
+          userId,
+          ...b.params,
+          JSON.stringify(addresses),
+          Math.min(Math.max(limit, 1), 200),
+        ) as (IndexRow & { unread: number })[];
+      return rows.map((r) => ({ ...summary(r), unread: r.unread === 1 }));
     },
 
     getCorrespondent(userId: number, address: string): Correspondent | null {

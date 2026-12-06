@@ -8,11 +8,13 @@ import { useUndoableDelete } from "./undoableDelete";
 const Rows = ({
   run,
   delayMs,
+  flushOnLeave,
 }: {
   run: (id: number) => Promise<unknown>;
   delayMs?: number;
+  flushOnLeave?: boolean;
 }) => {
-  const { undoableDelete, isHidden } = useUndoableDelete();
+  const { undoableDelete, isHidden } = useUndoableDelete({ flushOnLeave });
   return (
     <ul>
       <button
@@ -47,12 +49,35 @@ const Rows = ({
   );
 };
 
-const setup = async (run: (id: number) => Promise<unknown>, delayMs?: number) =>
+const UndoProbe = ({
+  run,
+  onUndo,
+}: {
+  run: () => Promise<unknown>;
+  onUndo: () => void;
+}) => {
+  const { undoableDelete } = useUndoableDelete();
+  return (
+    <button
+      onClick={() =>
+        undoableDelete({ id: 7, message: "Sonde supprimée", run, onUndo })
+      }
+    >
+      Supprimer sonde
+    </button>
+  );
+};
+
+const setup = async (
+  run: (id: number) => Promise<unknown>,
+  delayMs?: number,
+  flushOnLeave?: boolean,
+) =>
   await render(
     <>
       <CoreAdminContext dataProvider={{} as never} i18nProvider={i18nProvider}>
         <Toaster />
-        <Rows run={run} delayMs={delayMs} />
+        <Rows run={run} delayMs={delayMs} flushOnLeave={flushOnLeave} />
       </CoreAdminContext>
     </>,
   );
@@ -145,6 +170,43 @@ describe("useUndoableDelete", () => {
     await press("Supprimer 1");
     unmount();
     expect(run).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the DELETE for the end of the delay when the page is left with flushOnLeave off", async () => {
+    // Arrange
+    const run = vi.fn().mockResolvedValue(undefined);
+    const { unmount } = await setup(run, undefined, false);
+    await press("Supprimer 1");
+
+    // Act
+    unmount();
+
+    // Assert: nothing sent at once, sent when the delay ends
+    expect(run).not.toHaveBeenCalled();
+    await wait(6100);
+    expect(run).toHaveBeenCalledTimes(1);
+  });
+
+  it("calls onUndo and sends nothing when Annuler is pressed", async () => {
+    // Arrange
+    const run = vi.fn().mockResolvedValue(undefined);
+    const onUndo = vi.fn();
+    await render(
+      <CoreAdminContext dataProvider={{} as never} i18nProvider={i18nProvider}>
+        <Toaster />
+        <UndoProbe run={run} onUndo={onUndo} />
+      </CoreAdminContext>,
+    );
+    await press("Supprimer sonde");
+
+    // Act
+    undoButtons()[0].click();
+    await wait(0);
+    await wait(7000);
+
+    // Assert
+    expect(onUndo).toHaveBeenCalledTimes(1);
+    expect(run).not.toHaveBeenCalled();
   });
 
   it.each([

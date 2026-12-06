@@ -19,6 +19,8 @@ export type MailHeaders = {
   subject?: string | null;
   hasAttachment?: boolean;
   senderVerified?: boolean | null;
+  /** True while the message lacks the $seen keyword (HUB-7). */
+  unread?: boolean;
   from?: string[];
   to?: string[];
   cc?: string[];
@@ -61,6 +63,7 @@ export function createIndexWriter(
             subject: (m.subject ?? "").slice(0, MAX_SUBJECT),
             hasAttachment: m.hasAttachment === true,
             senderVerified: m.senderVerified ?? null,
+            unread: m.unread === true,
             parties,
           };
         }),

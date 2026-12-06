@@ -4,6 +4,7 @@ import { ActionGlyph } from "../misc/IconAction";
 
 import type { Tag } from "../types";
 import { TagEditModal } from "./TagEditModal";
+import { TagLabel } from "./TagLabel";
 
 type TagChipProps = {
   tag: Tag;
@@ -25,12 +26,12 @@ export function TagChip({ tag, onUnlink }: TagChipProps) {
 
   return (
     <>
-      <div
-        className="text-black inline-flex items-center gap-1 px-4 md:px-2 py-2 md:py-1 text-sm md:text-xs rounded-md cursor-pointer hover:opacity-80 transition-opacity"
-        style={{ backgroundColor: tag.color }}
+      <TagLabel
+        name={tag.name}
+        color={tag.color}
+        className="cursor-pointer transition-opacity hover:opacity-80"
         onClick={handleClick}
       >
-        {tag.name}
         <button
           type="button"
           aria-label={translate("ra.action.remove")}
@@ -45,7 +46,7 @@ export function TagChip({ tag, onUnlink }: TagChipProps) {
             className="w-4 h-4 md:w-3 md:h-3"
           />
         </button>
-      </div>
+      </TagLabel>
       <TagEditModal tag={tag} open={open} onClose={handleClose} />
     </>
   );
