@@ -27,6 +27,30 @@ export type NewLink = {
   entityId: number;
 };
 
+const ENTITY_TABLES: Record<EntityType, string> = {
+  task: "tasks",
+  deal: "deals",
+  note: "contact_notes",
+  contact: "contact_refs",
+};
+
+/**
+ * Whether the record a link points at exists. Records are shared by every
+ * user (PRD D4), so existence is the only check; the table name comes from
+ * this fixed map, never from a request.
+ */
+export function entityExists(
+  db: Db,
+  entityType: EntityType,
+  entityId: number,
+): boolean {
+  return (
+    db
+      .prepare(`select 1 from ${ENTITY_TABLES[entityType]} where id = ?`)
+      .get(entityId) !== undefined
+  );
+}
+
 const COLUMNS =
   "id, account_id, message_id, thread_id, entity_type, entity_id, created_at";
 
