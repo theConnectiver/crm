@@ -69,7 +69,7 @@ describe("event index schema (migration 0028)", () => {
     db.prepare(
       "insert into users (stalwart_account_id, email, role, created_at) values ('acc-x', 'x@example.test', 'user', 0)",
     ).run();
-    expect(migrate(db)).toEqual([all.find((n) => n.startsWith("0028"))]);
+    expect(migrate(db)).toEqual(all.filter((n) => n >= "0028"));
     expect(db.prepare("select count(*) as n from event_index").get()).toEqual({
       n: 0,
     });

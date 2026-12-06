@@ -1,12 +1,14 @@
 import { useTranslate } from "ra-core";
 import { useState, type FormEvent } from "react";
 
+import { DrawerTitle } from "@/components/ui/drawer";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 import type { Device, NewDevice, PhoneAccount, PhonesApi } from "./phonesApi";
 import { useLongDate } from "./useLongDate";
+import { FormDrawer } from "../misc/FormDrawer";
 import { IconAction } from "../misc/IconAction";
 
 type Props = {
@@ -22,28 +24,41 @@ type Props = {
  * component's state only: leaving the tab or revoking the device drops it, and
  * nothing is written to storage or to the console.
  */
-export const PasswordsPanel = ({ api, account, devices, act }: Props) => {
+export const PasswordsPanel = ({ api, devices, act }: Props) => {
   const translate = useTranslate();
   const t = (key: string, _: string, args: object = {}) =>
     translate(`crm.phones.${key}`, { _, ...args });
   const d = (key: string, _: string) => translate(`crm.devices.${key}`, { _ });
   const formatDate = useLongDate();
 
+  const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
+  const [isNameMissing, setIsNameMissing] = useState(false);
   const [fresh, setFresh] = useState<NewDevice>();
   const [copied, setCopied] = useState(false);
   const [copyFailed, setCopyFailed] = useState(false);
 
-  const create = (event: FormEvent) => {
+  const onOpenChange = (next: boolean) => {
+    setOpen(next);
+    if (!next) {
+      setName("");
+      setIsNameMissing(false);
+    }
+  };
+
+  const create = async (event: FormEvent) => {
     event.preventDefault();
     const description = name.trim();
-    if (description === "") return;
-    void act(async (who) => {
+    if (description === "") {
+      setIsNameMissing(true);
+      return;
+    }
+    const done = await act(async (who) => {
       setFresh(await api.create(who.accountId, description));
       setCopied(false);
       setCopyFailed(false);
-      setName("");
     });
+    if (done) onOpenChange(false);
   };
 
   const copy = async () => {
@@ -66,28 +81,6 @@ export const PasswordsPanel = ({ api, account, devices, act }: Props) => {
           "Create one app password per phone. You can revoke it at any time; the next sync of that phone is then refused.",
         )}
       </p>
-
-      <form onSubmit={create} className="flex flex-col gap-3 max-w-[520px]">
-        <div className="flex flex-col gap-1">
-          <Label htmlFor="device-name">{t("device_name", "Device name")}</Label>
-          <Input
-            id="device-name"
-            value={name}
-            maxLength={100}
-            placeholder={t("device_placeholder", "Marie's iPhone")}
-            onChange={(e) => setName(e.target.value)}
-          />
-        </div>
-        <div>
-          <IconAction
-            action="add"
-            variant="default"
-            label={t("create", "Create app password")}
-            type="submit"
-            disabled={name.trim() === "" || !account}
-          />
-        </div>
-      </form>
 
       <div role="status" aria-live="polite">
         {fresh && (
@@ -127,10 +120,19 @@ export const PasswordsPanel = ({ api, account, devices, act }: Props) => {
         )}
       </div>
 
-      <section aria-labelledby="passwords-list" className="border-t pt-5">
-        <h2 id="passwords-list" className="text-base font-semibold">
-          {d("passwords.active_title", "Active app passwords")}
-        </h2>
+      <section aria-labelledby="passwords-list" className="flex flex-col">
+        <div className="flex items-center justify-between gap-3">
+          <h2 id="passwords-list" className="text-base font-semibold">
+            {d("passwords.active_title", "Active app passwords")}
+          </h2>
+          <IconAction
+            action="add"
+            variant="default"
+            label={t("create", "Create app password")}
+            type="button"
+            onClick={() => setOpen(true)}
+          />
+        </div>
         {devices?.length === 0 && (
           <EmptyState>{d("passwords.empty", "No app password.")}</EmptyState>
         )}
@@ -169,6 +171,60 @@ export const PasswordsPanel = ({ api, account, devices, act }: Props) => {
           ))}
         </ul>
       </section>
+
+      <FormDrawer open={open} onOpenChange={onOpenChange}>
+        <form
+          onSubmit={(event) => void create(event)}
+          noValidate
+          className="min-h-0 flex-1 flex flex-col"
+        >
+          <div className="box-content h-14 shrink-0 flex items-center pl-4 pr-13 border-b">
+            <DrawerTitle className="min-w-0 flex-1 truncate">
+              <span className="text-xl font-semibold">
+                {t("new_title", "New app password")}
+              </span>
+            </DrawerTitle>
+          </div>
+          <div className="flex-1 overflow-y-auto flex flex-col gap-3 p-4">
+            <div className="flex flex-col gap-1">
+              <Label htmlFor="device-name">
+                {t("device_name", "Device name")}
+              </Label>
+              <Input
+                id="device-name"
+                value={name}
+                maxLength={100}
+                aria-invalid={isNameMissing}
+                aria-describedby={
+                  isNameMissing ? "device-name-error" : undefined
+                }
+                placeholder={t("device_placeholder", "Marie's iPhone")}
+                onChange={(e) => {
+                  setName(e.target.value);
+                  setIsNameMissing(false);
+                }}
+              />
+              {isNameMissing && (
+                <p
+                  id="device-name-error"
+                  role="alert"
+                  className="text-sm text-destructive"
+                >
+                  {t("device_name_required", "Enter a device name.")}
+                </p>
+              )}
+            </div>
+          </div>
+          <div className="mt-auto border-t flex justify-end p-4">
+            <IconAction
+              action="save"
+              variant="default"
+              label={t("create_submit", "Create")}
+              type="submit"
+            />
+          </div>
+        </form>
+      </FormDrawer>
     </div>
   );
 };

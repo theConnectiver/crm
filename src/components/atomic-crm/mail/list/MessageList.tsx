@@ -4,6 +4,7 @@ import { useLocale, useTranslate } from "ra-core";
 import { Badge } from "@/components/ui/badge";
 import { Avatar } from "../../contactsModule/Avatar";
 import { IconAction } from "../../misc/IconAction";
+import { PersonLink } from "../../misc/PersonLink";
 import { paneControlFocus } from "../paneFocus";
 import type { MailMessage } from "../mailbox-switch/mailApi";
 
@@ -90,6 +91,10 @@ export const MessageList = ({
           const subject = m.subject || translate("crm.mail.list.no_subject");
           const box = boxName?.(m) ?? null;
           const from = m.from[0];
+          const senderName = sender(
+            m,
+            translate("crm.mail.list.unknown_sender"),
+          );
           return (
             <li
               key={m.id}
@@ -107,7 +112,19 @@ export const MessageList = ({
                   />
                 </label>
                 <span className="flex min-h-11 items-center md:col-start-1 md:row-start-1 md:group-hover/row:opacity-0 md:group-focus-within/row:opacity-0 md:group-data-[selecting=true]/row:opacity-0">
-                  <Avatar name={from?.name || from?.email || ""} />
+                  <span className="max-md:hidden">
+                    <Avatar name={from?.name || from?.email || ""} />
+                  </span>
+                  <PersonLink
+                    email={from?.email}
+                    label={translate("crm.hub.open_person", {
+                      name: senderName,
+                    })}
+                    className="flex min-h-11 min-w-11 items-center justify-center md:hidden"
+                    linkClassName="pointer-events-auto rounded-md outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+                  >
+                    <Avatar name={from?.name || from?.email || ""} />
+                  </PersonLink>
                 </span>
               </div>
               <div className="flex min-w-0 grow flex-col gap-0.5 py-2.5 pl-2 text-[13px] md:pl-1">
@@ -119,10 +136,15 @@ export const MessageList = ({
                     />
                   ) : null}
                   <span
-                    title={sender(m, translate("crm.mail.list.unknown_sender"))}
+                    title={senderName}
                     className={`relative min-w-0 flex-1 truncate text-sm ${unread ? "font-semibold" : ""}`}
                   >
-                    {sender(m, translate("crm.mail.list.unknown_sender"))}
+                    <PersonLink
+                      email={from?.email}
+                      linkClassName="relative z-10 outline-none hover:underline focus-visible:underline max-md:pointer-events-none"
+                    >
+                      {senderName}
+                    </PersonLink>
                     {unread ? (
                       <span className="sr-only">{` (${translate("crm.mail.list.unread")})`}</span>
                     ) : null}

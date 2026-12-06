@@ -19,6 +19,8 @@ export type UndoableDeleteOptions = {
   resource?: string;
   /** Toast and delay duration in ms (default 6 s). */
   delayMs?: number;
+  /** Called when the user presses Annuler (the DELETE is never sent). */
+  onUndo?: () => void;
 };
 
 type Pending = {
@@ -36,7 +38,16 @@ export const MAX_UNDO_TOASTS = 2;
  * the toast expires or the page is left. "Annuler" restores the row and sends
  * nothing; a failed DELETE restores the row and shows an error toast.
  */
-export const useUndoableDelete = () => {
+export const useUndoableDelete = ({
+  flushOnLeave = true,
+}: {
+  /**
+   * Send the pending DELETEs when the host unmounts (default). A page that
+   * navigates away on purpose passes false: the timer keeps running and the
+   * DELETE is sent when the toast ends.
+   */
+  flushOnLeave?: boolean;
+} = {}) => {
   const dataProvider = useDataProvider();
   const translate = useTranslate();
   const [hidden, setHidden] = useState<ReadonlySet<Identifier>>(new Set());
@@ -58,6 +69,7 @@ export const useUndoableDelete = () => {
       run,
       resource,
       delayMs = UNDO_DELAY_MS,
+      onUndo,
     }: UndoableDeleteOptions) => {
       if (pending.current.has(id)) return;
       const send = run ?? (() => dataProvider.delete(resource ?? "", { id }));
@@ -84,6 +96,7 @@ export const useUndoableDelete = () => {
         pending.current.delete(id);
         toast.dismiss(entry.toastId);
         setVisible(id, true);
+        onUndo?.();
       };
       // A third toast commits the oldest one (its DELETE is sent now).
       while (pending.current.size >= MAX_UNDO_TOASTS) {
@@ -115,11 +128,12 @@ export const useUndoableDelete = () => {
 
   // Leaving the page flushes every pending DELETE.
   useEffect(() => {
+    if (!flushOnLeave) return;
     const entries = pending.current;
     return () => {
       [...entries.values()].forEach((entry) => entry.commit());
     };
-  }, []);
+  }, [flushOnLeave]);
 
   const isHidden = useCallback((id: Identifier) => hidden.has(id), [hidden]);
 

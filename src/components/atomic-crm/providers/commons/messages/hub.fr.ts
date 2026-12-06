@@ -24,6 +24,7 @@ export default {
       deleted: "%{name} supprimé",
       deals_empty: "Aucune affaire pour ce contact.",
       files_empty: "Aucun fichier pour ce contact.",
+      open_person: "Ouvrir la fiche de %{name}",
     },
   },
 };

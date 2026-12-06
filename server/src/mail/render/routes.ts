@@ -2,6 +2,7 @@ import type { FastifyInstance } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { applyPolicy } from "../../auth/policy.ts";
+import type { Db } from "../../db/open.ts";
 import { HttpError } from "../../errors.ts";
 import { stalwartAs } from "../../stalwart/admin/index.ts";
 import { getEmails, MAX_PAGE } from "../jmap/email.ts";
@@ -12,6 +13,7 @@ import {
   viaStalwart,
 } from "../routes/mailboxes.ts";
 import { responseContentSecurityPolicy } from "./document.ts";
+import { dropIndexedMessage } from "../feed/validateOnOpen.ts";
 import { getMessageContent, getThreadEmailIds } from "./content.ts";
 
 const idSchema = z.string().regex(/^[A-Za-z0-9_-]{1,64}$/, "Invalid id");
@@ -52,7 +54,10 @@ const contentSchema = z.object({
 const str = (v: unknown): string => (typeof v === "string" ? v : "");
 
 /** Safe reading of one message and its thread (guard policy `own-account`). */
-export async function readerRoutes(app: FastifyInstance): Promise<void> {
+export async function readerRoutes(
+  app: FastifyInstance,
+  { db }: { db: Db },
+): Promise<void> {
   applyPolicy(app, "own-account");
   const r = app.withTypeProvider<ZodTypeProvider>();
   const tags = ["mail"];
@@ -81,7 +86,10 @@ export async function readerRoutes(app: FastifyInstance): Promise<void> {
           showImages: request.query.images === "true",
         }),
       );
-      if (!content) throw new HttpError(404, "Not found.");
+      if (!content) {
+        dropIndexedMessage(db, accountId, messageId);
+        throw new HttpError(404, "Not found.");
+      }
       return reply.header("cache-control", "private, no-store").send(content);
     },
   );
@@ -111,7 +119,10 @@ export async function readerRoutes(app: FastifyInstance): Promise<void> {
           showImages,
         }),
       );
-      if (!content) throw new HttpError(404, "Not found.");
+      if (!content) {
+        dropIndexedMessage(db, accountId, messageId);
+        throw new HttpError(404, "Not found.");
+      }
       return (
         reply
           .header("content-type", "text/html; charset=utf-8")

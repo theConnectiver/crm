@@ -1,18 +1,23 @@
 import { useTranslate } from "ra-core";
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { EmptyState } from "@/components/ui/empty-state";
 
+import type { AdminDomain } from "./adminApi";
 import { useServerApi, type ListView } from "./serverApi";
 import {
+  AdminCreateSheet,
+  ChoiceSelect,
   ErrorLine,
+  FieldBlock,
+  RequiredHint,
   Section,
   TextField,
   TextAreaField,
-  SelectField,
 } from "./serverUi";
 import { KEYS, useDomains } from "./useServerData";
+import { ErrorState } from "../misc/ErrorState";
 import { IconAction } from "../misc/IconAction";
 import { useUndoableDelete } from "../misc/undoableDelete";
 
@@ -27,6 +32,7 @@ const ListRow = ({
   const api = useServerApi();
   const queryClient = useQueryClient();
   const [address, setAddress] = useState("");
+  const [missing, setMissing] = useState(false);
   const refresh = () => queryClient.invalidateQueries({ queryKey: KEYS.lists });
   const add = useMutation({
     mutationFn: () => api.addRecipient(list.id, address.trim()),
@@ -39,6 +45,15 @@ const ListRow = ({
     mutationFn: (member: string) => api.removeRecipient(list.id, member),
     onSuccess: refresh,
   });
+  const submitMember = (event: FormEvent) => {
+    event.preventDefault();
+    if (address.trim() === "") {
+      setMissing(true);
+      return;
+    }
+    setMissing(false);
+    add.mutate();
+  };
   return (
     <li className="flex flex-col gap-2 border-b py-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -81,58 +96,66 @@ const ListRow = ({
         ))}
       </ul>
       <form
+        noValidate
         className="flex flex-wrap items-center gap-2"
-        onSubmit={(event) => {
-          event.preventDefault();
-          add.mutate();
-        }}
+        onSubmit={submitMember}
       >
         <TextField
           className="max-w-[280px]"
           aria-label={translate("crm.server.lists.add_member_named", {
             address: list.emailAddress,
           })}
+          aria-invalid={missing}
           placeholder={translate("crm.server.lists.member")}
           value={address}
-          onChange={(e) => setAddress(e.target.value)}
+          onChange={(e) => {
+            setAddress(e.target.value);
+            setMissing(false);
+          }}
         />
         <IconAction
           action="add"
           variant="outline"
           label={translate("crm.server.lists.add_member")}
           type="submit"
-          disabled={add.isPending || address.trim() === ""}
+          disabled={add.isPending}
         />
+        {missing ? (
+          <div className="basis-full">
+            <RequiredHint show />
+          </div>
+        ) : null}
       </form>
     </li>
   );
 };
 
-/** Mailing lists: an address that delivers to a set of email addresses. */
-export const ListsSection = () => {
+/** The create-list sheet: the name, the domain and the members, one address per line. */
+const ListCreateSheet = ({
+  open,
+  onOpenChange,
+  domains,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  domains: AdminDomain[];
+}) => {
   const translate = useTranslate();
   const api = useServerApi();
   const queryClient = useQueryClient();
-  const domains = useDomains();
-  const lists = useQuery({ queryKey: KEYS.lists, queryFn: api.lists });
-  const { undoableDelete, isHidden } = useUndoableDelete();
-  const visible = lists.data?.filter((l) => !isHidden(l.id));
-  // The row goes at once; the DELETE is sent when the "Annuler" toast expires.
-  const removeList = (list: ListView) =>
-    undoableDelete({
-      id: list.id,
-      message: translate("crm.server.lists.deleted", {
-        address: list.emailAddress,
-      }),
-      run: async () => {
-        await api.deleteList(list.id);
-        await queryClient.invalidateQueries({ queryKey: KEYS.lists });
-      },
-    });
   const [name, setName] = useState("");
   const [domainId, setDomainId] = useState("");
   const [members, setMembers] = useState("");
-  const chosenDomain = domainId || domains.data?.[0]?.id || "";
+  const [submitted, setSubmitted] = useState(false);
+  const chosenDomain = domainId || domains[0]?.id || "";
+  const nameMissing = name.trim() === "";
+  const domainMissing = chosenDomain === "";
+  const reset = () => {
+    setName("");
+    setDomainId("");
+    setMembers("");
+    setSubmitted(false);
+  };
   const create = useMutation({
     mutationFn: () => {
       const recipients = members
@@ -146,15 +169,104 @@ export const ListsSection = () => {
       });
     },
     onSuccess: () => {
-      setName("");
-      setMembers("");
+      reset();
+      onOpenChange(false);
       return queryClient.invalidateQueries({ queryKey: KEYS.lists });
     },
   });
+  const handleOpenChange = (next: boolean) => {
+    if (!next) {
+      reset();
+      create.reset();
+    }
+    onOpenChange(next);
+  };
+  const submit = () => {
+    setSubmitted(true);
+    if (nameMissing || domainMissing) return;
+    create.mutate();
+  };
+
   return (
-    <Section id="lists-title" title={translate("crm.server.lists.title")}>
-      <ErrorLine error={lists.error ?? create.error} />
-      {visible?.length === 0 ? (
+    <AdminCreateSheet
+      open={open}
+      onOpenChange={handleOpenChange}
+      title={translate("crm.server.lists.sheet_title")}
+      error={create.error}
+      pending={create.isPending}
+      onSubmit={submit}
+    >
+      <FieldBlock
+        label={translate("crm.server.lists.new")}
+        hint={<RequiredHint show={submitted && nameMissing} />}
+      >
+        <TextField
+          data-autofocus
+          autoComplete="off"
+          aria-invalid={submitted && nameMissing}
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+        />
+      </FieldBlock>
+      <ChoiceSelect
+        label={translate("crm.server.aliases.domain")}
+        value={chosenDomain}
+        options={domains.map((d) => ({ value: d.id, label: d.name }))}
+        onValueChange={setDomainId}
+        hint={<RequiredHint show={submitted && domainMissing} />}
+      />
+      <FieldBlock label={translate("crm.server.lists.members")}>
+        <TextAreaField
+          rows={4}
+          value={members}
+          onChange={(e) => setMembers(e.target.value)}
+        />
+      </FieldBlock>
+    </AdminCreateSheet>
+  );
+};
+
+/** Mailing lists: an address that delivers to a set of email addresses. The header "+" opens the create sheet. */
+export const ListsSection = () => {
+  const translate = useTranslate();
+  const api = useServerApi();
+  const queryClient = useQueryClient();
+  const domains = useDomains();
+  const lists = useQuery({ queryKey: KEYS.lists, queryFn: api.lists });
+  const { undoableDelete, isHidden } = useUndoableDelete();
+  const [creating, setCreating] = useState(false);
+  const visible = lists.data?.filter((l) => !isHidden(l.id));
+  // The row goes at once; the DELETE is sent when the "Annuler" toast expires.
+  const removeList = (list: ListView) =>
+    undoableDelete({
+      id: list.id,
+      message: translate("crm.server.lists.deleted", {
+        address: list.emailAddress,
+      }),
+      run: async () => {
+        await api.deleteList(list.id);
+        await queryClient.invalidateQueries({ queryKey: KEYS.lists });
+      },
+    });
+  return (
+    <Section
+      id="lists-title"
+      title={translate("crm.server.lists.title")}
+      action={
+        <IconAction
+          action="add"
+          variant="default"
+          label={translate("crm.server.lists.add")}
+          aria-haspopup="dialog"
+          type="button"
+          onClick={() => setCreating(true)}
+        />
+      }
+    >
+      {lists.error ? (
+        <ErrorState error={lists.error} onRetry={() => void lists.refetch()} />
+      ) : null}
+      {!lists.error && visible?.length === 0 ? (
         <EmptyState>{translate("crm.server.lists.empty")}</EmptyState>
       ) : null}
       <ul className="border-t">
@@ -166,48 +278,11 @@ export const ListsSection = () => {
           />
         ))}
       </ul>
-      <form
-        className="flex flex-wrap items-start gap-3"
-        onSubmit={(event) => {
-          event.preventDefault();
-          create.mutate();
-        }}
-      >
-        <label className="flex flex-col gap-1 text-sm">
-          {translate("crm.server.lists.new")}
-          <TextField value={name} onChange={(e) => setName(e.target.value)} />
-        </label>
-        <label className="flex flex-col gap-1 text-sm">
-          {translate("crm.server.aliases.domain")}
-          <SelectField
-            value={chosenDomain}
-            onChange={(e) => setDomainId(e.target.value)}
-          >
-            {domains.data?.map((d) => (
-              <option key={d.id} value={d.id}>
-                {d.name}
-              </option>
-            ))}
-          </SelectField>
-        </label>
-        <label className="flex min-w-[240px] flex-1 flex-col gap-1 text-sm">
-          {translate("crm.server.lists.members")}
-          <TextAreaField
-            rows={3}
-            value={members}
-            onChange={(e) => setMembers(e.target.value)}
-          />
-        </label>
-        <IconAction
-          action="add"
-          variant="default"
-          label={translate("crm.server.lists.add")}
-          type="submit"
-          disabled={
-            create.isPending || name.trim() === "" || chosenDomain === ""
-          }
-        />
-      </form>
+      <ListCreateSheet
+        open={creating}
+        onOpenChange={setCreating}
+        domains={domains.data ?? []}
+      />
     </Section>
   );
 };
