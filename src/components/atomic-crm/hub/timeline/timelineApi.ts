@@ -5,7 +5,8 @@ import {
 } from "../../providers/http/httpClient";
 
 /** The kinds the timeline route can return (server/src/hub/timeline.ts). */
-export type TimelineKind = "mail" | "event" | "note" | "task" | "deal" | "link";
+export type TimelineKind =
+  "mail" | "event" | "invitation" | "note" | "task" | "deal" | "link";
 
 /** A mail row: metadata only, never a body (D-H3, D-H4). */
 export type MailItem = {

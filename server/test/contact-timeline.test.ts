@@ -207,6 +207,74 @@ describe("contact timeline", () => {
     });
   });
 
+  it("tells a tentative appointment from a confirmed one for its owner only", async () => {
+    const { db, a, b, contact, get } = await setup();
+    const c = contact(PAT);
+    const row = (
+      uid: string,
+      start: number,
+      status: "tentative" | "confirmed",
+    ) => ({
+      uid,
+      jmapId: null,
+      start,
+      end: start + 100,
+      title: uid,
+      organizer: PAT,
+      status,
+      attendees: [PAT],
+    });
+    eventScope(db).upsertEvents(a.id, [row("mine-t", 3000, "tentative")]);
+    eventScope(db).upsertEvents(a.id, [row("mine-c", 2000, "confirmed")]);
+    eventScope(db).upsertEvents(b.id, [row("theirs", 1000, "tentative")]);
+    const items = page(await get(a, `/api/contacts/${c}/timeline`)).items;
+    expect(items.map((i) => [i.ts, i.status])).toEqual([
+      [3000, "tentative"],
+      [2000, "confirmed"],
+      [1000, null],
+    ]);
+  });
+
+  it("lists the invitations the intake handled, for the mailbox owner only", async () => {
+    const { db, a, b, contact, get } = await setup();
+    const c = contact(PAT);
+    mailScope(db).upsertMessages(a.id, [
+      mail("inv1", 4000, [PAT]),
+      mail("inv2", 3000, [PAT]),
+      mail("inv3", 2000, [PAT]),
+      mail("plain", 1000, [PAT]),
+    ]);
+    const log = db.prepare(
+      "insert into intake_log (user_id, kind, message_id, uid, action) values (?, 'invitation', ?, ?, ?)",
+    );
+    log.run(a.id, "inv1", "u1", "inserted");
+    log.run(a.id, "inv2", "u2", "skipped");
+    log.run(a.id, "inv3", "u3", "failed");
+    const asA = page(
+      await get(a, `/api/contacts/${c}/timeline?kinds=invitation`),
+    );
+    expect(asA.items).toEqual([
+      {
+        id: "inv1",
+        kind: "invitation",
+        ts: 4000,
+        action: "inserted",
+        eventId: "u1",
+      },
+      {
+        id: "inv2",
+        kind: "invitation",
+        ts: 3000,
+        action: "skipped",
+        eventId: "u2",
+      },
+    ]);
+    const asB = page(
+      await get(b, `/api/contacts/${c}/timeline?kinds=invitation`),
+    );
+    expect(asB.items).toEqual([]);
+  });
+
   it("lists a mail once under each known participant's contact", async () => {
     const { db, a, contact, get } = await setup();
     const pat = contact(PAT);
