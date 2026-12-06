@@ -56,7 +56,9 @@ const watchProblems = async (p: Page) => {
 test("the import page has no English label and loads clean", async () => {
   const problems = await watchProblems(page);
   await page.goto("/#/import");
-  await expect(page.getByText("Importer depuis un fichier JSON")).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Importer des données", level: 1 }),
+  ).toBeVisible();
   await expect(page.getByRole("button", { name: "Importer" })).toBeVisible();
   await expect(page.getByText("fichier d'exemple")).toBeVisible();
   await page.waitForLoadState("networkidle");
@@ -67,13 +69,42 @@ test("the import page has no English label and loads clean", async () => {
     /Drop a file/i,
     /sample\.json/i,
     /Choose a file/i,
+    /uploader/i,
+    /commerciaux/i,
   ]) {
     expect(text).not.toMatch(english);
   }
   expect(problems).toEqual([]);
 });
 
+for (const width of [360, 390, 430]) {
+  test(`the import page previews a dropped CSV at ${width} px`, async () => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto("/#/import");
+    const csv = ["first_name,last_name"]
+      .concat(Array.from({ length: 8 }, (_, i) => `Ada${i + 1},Lovelace`))
+      .join("\n");
+    await page.locator('input[type="file"]').setInputFiles({
+      name: "contacts.csv",
+      mimeType: "text/csv",
+      buffer: Buffer.from(csv),
+    });
+    await expect(page.getByText(/8 lignes détectées/)).toBeVisible();
+    await expect(page.getByText("Ada5", { exact: true })).toBeVisible();
+    await expect(page.getByText("Ada6", { exact: true })).toHaveCount(0);
+    const button = page.getByRole("button", { name: "Importer", exact: true });
+    await expect(button).toBeEnabled();
+    const box = await button.boundingBox();
+    expect(box!.height).toBeGreaterThanOrEqual(44);
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(0);
+  });
+}
+
 test("an unknown route shows the French not-found page with a way back", async () => {
+  await page.setViewportSize({ width: 1440, height: 900 });
   const problems = await watchProblems(page);
   await page.goto("/#/cette-page-n-existe-pas");
   await expect(

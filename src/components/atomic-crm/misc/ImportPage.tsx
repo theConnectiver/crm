@@ -1,7 +1,8 @@
+import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router";
 import { AlertCircleIcon } from "lucide-react";
-import { Form, required, useTranslate } from "ra-core";
+import { Form, useNotify, useTranslate } from "ra-core";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import {
   Table,
@@ -12,132 +13,283 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Label } from "@/components/ui/label";
 import { Spinner } from "@/components/ui/spinner";
 import { FileField, FileInput } from "@/components/admin";
+import { useDataImportContext } from "../dataImport/DataImportProvider";
+import { type ImportPreview, readPreview } from "../dataImport/previewFile";
+import type { ImportableResourceName } from "../dataImport/useImportableResources";
 import {
-  type ImportFromJsonErrorState,
   type ImportFromJsonFailures,
-  type ImportFromJsonFunction,
   type ImportFromJsonState,
   useImportFromJson,
 } from "./useImportFromJson";
 import sampleFile from "./import-sample.json?url";
 import { IconAction, IconActionLink } from "./IconAction";
 
+type Translate = (key: string, options?: any) => string;
+
+type Selection = { file: File; preview: ImportPreview };
+
+const ACCEPT = {
+  "text/csv": [".csv"],
+  "application/json": [".json"],
+};
+
 export const ImportPage = () => {
   const translate = useTranslate();
-  const [importState, importFile, reset] = useImportFromJson();
+  const notify = useNotify();
+  const [searchParams] = useSearchParams();
+  const { resources, isImporting, startImport } = useDataImportContext();
+  const [jsonState, importJson, resetJson] = useImportFromJson();
+  const [selection, setSelection] = useState<Selection | null>(null);
+  const [isUnreadable, setIsUnreadable] = useState(false);
+  const [picked, setPicked] = useState<ImportableResourceName | null>(null);
+
+  const requested = searchParams.get("resource");
+  const resource =
+    resources.find(({ name }) => name === picked) ??
+    resources.find(({ name }) => name === requested) ??
+    resources[0];
+
+  // The result toast of a JSON import (a CSV import notifies from the provider).
+  useEffect(() => {
+    if (jsonState.status === "success") {
+      const failed = countFailedImports(jsonState.failedImports);
+      notify("crm.import.toast.complete", {
+        type: failed > 0 ? "warning" : "success",
+        messageArgs: {
+          imported: Object.values(jsonState.stats).reduce(
+            (sum, count) => sum + count,
+            0,
+          ),
+          failed,
+        },
+      });
+    }
+    if (jsonState.status === "error") {
+      notify("crm.import.error.unable", { type: "error" });
+    }
+  }, [jsonState, notify]);
+
+  const handleFile = async (file: File | null) => {
+    setIsUnreadable(false);
+    if (!file) {
+      setSelection(null);
+      return;
+    }
+    try {
+      setSelection({ file, preview: await readPreview(file) });
+    } catch {
+      setSelection(null);
+      setIsUnreadable(true);
+    }
+  };
+
+  const handleImport = () => {
+    if (!selection) return;
+    if (selection.preview.kind === "json") {
+      importJson(selection.file);
+    } else if (resource) {
+      startImport(selection.file, resource.name);
+    }
+  };
 
   return (
-    <div className="max-w-2xl mx-auto mt-8">
-      <Card>
-        <CardHeader>
-          <CardTitle>
-            <h1 className="text-base font-medium leading-normal">
-              {translate("crm.import.title")}
-            </h1>
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          {importState.status === "idle" ? (
-            <ImportFromJsonIdle importFile={importFile} translate={translate} />
-          ) : importState.status === "error" ? (
-            <ImportFromJsonError
-              importState={importState}
-              importFile={importFile}
-              translate={translate}
-            />
-          ) : importState.status === "importing" ? (
-            <ImportFromJsonStatus
-              importState={importState}
-              translate={translate}
-            />
-          ) : (
-            <ImportFromJsonSuccess
-              importState={importState}
-              reset={reset}
+    <div className="mx-auto w-full max-w-2xl">
+      <header className="mb-4 flex flex-col gap-1">
+        <h1 className="text-[22px] font-semibold">
+          {translate("crm.import.title")}
+        </h1>
+        <p className="text-sm text-muted-foreground">
+          {translate("crm.import.subtitle")}
+        </p>
+      </header>
+      {jsonState.status === "importing" ? (
+        <ImportFromJsonStatus importState={jsonState} translate={translate} />
+      ) : jsonState.status === "success" ? (
+        <ImportFromJsonSuccess
+          importState={jsonState}
+          reset={() => {
+            resetJson();
+            setSelection(null);
+          }}
+          translate={translate}
+        />
+      ) : (
+        <div className="flex flex-col gap-4">
+          {jsonState.status === "error" && (
+            <Alert variant="destructive">
+              <AlertCircleIcon />
+              <AlertTitle>{translate("crm.import.error.unable")}</AlertTitle>
+              <AlertDescription>
+                <p>{jsonState.error.message}</p>
+              </AlertDescription>
+            </Alert>
+          )}
+          {isUnreadable && (
+            <Alert variant="destructive">
+              <AlertCircleIcon />
+              <AlertDescription>
+                <p>{translate("crm.import.error.invalid_file")}</p>
+              </AlertDescription>
+            </Alert>
+          )}
+          <p className="text-sm">
+            {translate("crm.import.idle.description_1")}{" "}
+            {translate("crm.import.idle.description_2")}{" "}
+            <a
+              className="underline max-md:inline-flex max-md:min-h-11 max-md:items-center"
+              download="import-sample.json"
+              href={sampleFile}
+            >
+              {translate("crm.import.sample_link")}
+            </a>
+          </p>
+          <Form className="flex flex-col gap-4">
+            <FileInput
+              source="file"
+              label="crm.import.file_label"
+              accept={ACCEPT}
+              placeholder={
+                <p className="text-sm">{translate("crm.import.drop")}</p>
+              }
+              onChange={handleFile}
+            >
+              <FileField source="src" title="title" />
+            </FileInput>
+          </Form>
+          {selection && (
+            <ImportPreviewSection
+              preview={selection.preview}
+              resourceName={resource?.name}
               translate={translate}
             />
           )}
-        </CardContent>
-      </Card>
+          {selection?.preview.kind === "csv" && resources.length > 1 && (
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="import-resource">
+                {translate("crm.import.resource")}
+              </Label>
+              <Select
+                value={resource?.name}
+                onValueChange={(name) =>
+                  setPicked(name as ImportableResourceName)
+                }
+                items={resources.map(({ name }) => ({
+                  value: name,
+                  label: translate(`crm.import.entities.${name}`),
+                }))}
+              >
+                <SelectTrigger
+                  id="import-resource"
+                  className="w-full max-md:min-h-11"
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {resources.map(({ name }) => (
+                    <SelectItem key={name} value={name}>
+                      {translate(`crm.import.entities.${name}`)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            {selection?.preview.kind === "csv" && resource && (
+              <IconActionLink
+                action="download"
+                variant="outline"
+                to={`data:text/csv;name=crm_${resource.name}_sample.csv;charset=utf-8,${encodeURIComponent(resource.sampleCsv)}`}
+                download={`crm_${resource.name}_sample.csv`}
+                label={translate("crm.import.sample_csv_link")}
+              />
+            )}
+            <IconAction
+              action="import"
+              variant="default"
+              type="button"
+              label={translate("crm.import.action.import")}
+              disabled={!selection || isImporting}
+              onClick={handleImport}
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 };
 
 ImportPage.path = "/import";
 
-const ImportFromJsonIdle = ({
-  importFile,
+const ImportPreviewSection = ({
+  preview,
+  resourceName,
   translate,
 }: {
-  importFile: ImportFromJsonFunction;
-  translate: (key: string, options?: any) => string;
+  preview: ImportPreview;
+  resourceName: ImportableResourceName | undefined;
+  translate: Translate;
 }) => (
-  <>
-    <div className="mb-4">
-      <p className="text-sm">{translate("crm.import.idle.description_1")}</p>
-      <p className="text-sm">
-        {translate("crm.import.idle.description_2")}{" "}
-        <a
-          className="underline max-md:inline-flex max-md:min-h-11 max-md:items-center"
-          download="import-sample.json"
-          href={sampleFile}
-        >
-          {translate("crm.import.sample_link")}
-        </a>
-      </p>
-    </div>
-    <ImportFromJsonForm importFile={importFile} translate={translate} />
-  </>
+  <section className="flex flex-col gap-2">
+    <h2 className="text-base font-semibold">
+      {translate("crm.import.preview.title")}
+    </h2>
+    <p className="text-sm text-muted-foreground">
+      {preview.kind === "csv"
+        ? translate("crm.import.preview.summary_csv", {
+            total: preview.total,
+            entity: resourceName
+              ? translate(`crm.import.entities.${resourceName}`)
+              : "",
+          })
+        : translate("crm.import.preview.summary_json", {
+            details: Object.entries(preview.counts)
+              .map(
+                ([entity, count]) =>
+                  `${translate(`crm.import.entities.${entity}`)} : ${count}`,
+              )
+              .join(", "),
+          })}{" "}
+      {translate("crm.import.preview.shown", { shown: preview.rows.length })}
+    </p>
+    <Table>
+      <TableCaption className="sr-only">
+        {translate("crm.import.preview.title")}
+      </TableCaption>
+      <TableHeader>
+        <TableRow>
+          {preview.columns.map((column) => (
+            <TableHead key={column}>{column}</TableHead>
+          ))}
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {preview.rows.map((row, rowIndex) => (
+          <TableRow key={rowIndex}>
+            {row.map((cell, cellIndex) => (
+              <TableCell key={cellIndex} className="max-w-40 truncate">
+                {cell}
+              </TableCell>
+            ))}
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
+  </section>
 );
 
-const ImportFromJsonError = ({
-  importState,
-  importFile,
-  translate,
-}: {
-  importFile: ImportFromJsonFunction;
-  importState: ImportFromJsonErrorState;
-  translate: (key: string, options?: any) => string;
-}) => (
-  <>
-    <Alert variant="destructive" className="mb-4">
-      <AlertCircleIcon />
-      <AlertTitle>{translate("crm.import.error.unable")}</AlertTitle>
-      <AlertDescription>
-        <p>{importState.error.message}</p>
-      </AlertDescription>
-    </Alert>
-    <ImportFromJsonForm importFile={importFile} translate={translate} />
-  </>
-);
-
-const ImportFromJsonForm = ({
-  importFile,
-  translate,
-}: {
-  importFile: ImportFromJsonFunction;
-  translate: (key: string, options?: any) => string;
-}) => (
-  <Form
-    onSubmit={(values: any) => {
-      importFile(values.file.rawFile);
-    }}
-  >
-    <FileInput className="mt-4" source="file" validate={required()}>
-      <FileField source="src" title="title" />
-    </FileInput>
-    <div className="flex justify-end mt-4">
-      <IconAction
-        action="import"
-        variant="default"
-        label={translate("crm.import.action.import")}
-        type="submit"
-      />
-    </div>
-  </Form>
-);
+const countFailedImports = (failedImports: ImportFromJsonFailures) =>
+  Object.values(failedImports).reduce((sum, list) => sum + list.length, 0);
 
 const ImportFromJsonStatus = ({
   importState,
