@@ -26,6 +26,9 @@ export default {
       pending_invitations: "Invitations en attente",
       no_invitations: "Aucune invitation en attente.",
       invitation_from: "De %{from}",
+      invitations_count:
+        "%{smart_count} invitation en attente |||| %{smart_count} invitations en attente",
+      open_invitation: "Voir l'invitation : %{title}",
       accept: "Accepter",
       maybe: "Peut-être",
       decline: "Refuser",
