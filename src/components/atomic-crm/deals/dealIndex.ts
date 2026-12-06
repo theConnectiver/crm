@@ -23,17 +23,56 @@ export const shiftDealIndexes = async (
       }),
     ),
   );
-  // dataProvider.update() does not touch the cache.
-  const shifted = new Map(
-    deals.map((d) => [d.id, { ...d, index: d.index + delta }]),
+  patchCachedDeals(
+    queryClient,
+    new Map(deals.map((d) => [d.id, { ...d, index: d.index + delta }])),
   );
+};
+
+// dataProvider.update() does not touch the cache.
+const patchCachedDeals = (
+  queryClient: QueryClient,
+  changed: Map<Deal["id"], Deal>,
+) =>
   queryClient.setQueriesData<GetListResult | undefined>(
     { queryKey: ["deals", "getList"] },
     (res) =>
       res && {
         ...res,
-        data: res.data.map((d: Deal) => shifted.get(d.id) ?? d),
+        data: res.data.map((d: Deal) => changed.get(d.id) ?? d),
       },
     { updatedAt: Date.now() },
   );
+
+/**
+ * Makes the non-archived deals of a stage dense again (index == position, from
+ * 0), keeping their order. Reads the stage fresh, so it repairs whatever a
+ * drop, an undo or a concurrent move left behind. Failures are thrown.
+ */
+export const compactStageIndexes = async (
+  dataProvider: Pick<DataProvider, "getList" | "update">,
+  queryClient: QueryClient,
+  stage: string,
+): Promise<void> => {
+  const { data } = await dataProvider.getList<Deal>("deals", {
+    // One page holds a whole stage, as on the board.
+    pagination: { page: 1, perPage: 1000 },
+    sort: { field: "index", order: "ASC" },
+    filter: { stage, "archived_at@is": null },
+  });
+  const moved = [...data]
+    .sort((a, b) => a.index - b.index || Number(a.id) - Number(b.id))
+    .flatMap((deal, position) =>
+      deal.index === position ? [] : [{ ...deal, index: position }],
+    );
+  await Promise.all(
+    moved.map((deal) =>
+      dataProvider.update("deals", {
+        id: deal.id,
+        data: { index: deal.index },
+        previousData: data.find((d) => d.id === deal.id),
+      }),
+    ),
+  );
+  patchCachedDeals(queryClient, new Map(moved.map((d) => [d.id, d])));
 };

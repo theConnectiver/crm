@@ -144,7 +144,9 @@ const Probe = () => {
   };
   return (
     <>
-      <button onClick={() => void read()}>probe</button>
+      <button onClick={() => read().catch(() => setText("read failed"))}>
+        probe
+      </button>
       <p data-testid="probe">{text}</p>
     </>
   );
@@ -417,8 +419,7 @@ describe("Mail dropped on the deals board", () => {
   const leadIndexes = async () =>
     ((await notes()).element().textContent ?? "").split(";lead=")[1];
 
-  it("restores the previous dense indexes of the stage when the second of two stacked drops is undone", async () => {
-    // Arrange
+  const twoDrops = async () => {
     stubMailApi();
     await render(board({ deals: lead3 }));
     await expect.element(page.getByText("C", { exact: true })).toBeVisible();
@@ -428,12 +429,72 @@ describe("Mail dropped on the deals board", () => {
     await expect
       .poll(leadIndexes)
       .toBe("Quote for Friday:0,Quote for Friday:1,A:2,B:3,C:4");
+  };
 
-    // Act
-    await page.getByRole("button", { name: "Undo" }).first().click();
+  it("keeps the stage dense when the older of two stacked drops is undone first", async () => {
+    // Arrange
+    await twoDrops();
+    const undos = page.getByRole("button", { name: "Undo" });
+    await expect.poll(() => undos.elements().length).toBe(2);
+
+    // Act: toasts stack newest first, so the second-newest is the older drop
+    await undos.nth(1).click();
 
     // Assert
     await expect.poll(leadIndexes).toBe("Quote for Friday:0,A:1,B:2,C:3");
+  });
+
+  it.each([
+    ["newest first", 0],
+    ["oldest first", 1],
+  ])(
+    "restores the original indexes when both stacked drops are undone, %s",
+    async (_order, first) => {
+      // Arrange
+      await twoDrops();
+      const undos = page.getByRole("button", { name: "Undo" });
+      await expect.poll(() => undos.elements().length).toBe(2);
+
+      // Act
+      await undos.nth(first).click();
+      await expect.poll(() => undos.elements().length).toBe(1);
+      await undos.nth(0).click();
+
+      // Assert
+      await expect.poll(leadIndexes).toBe("A:0,B:1,C:2");
+    },
+  );
+
+  it("shows the error and shows the error toast when compaction fails during Annuler", async () => {
+    // Arrange
+    stubMailApi();
+    const base = createDataProvider({
+      db: createCrmDb(cloneDeep({ deals: lead3 }) as never),
+      silent: true,
+    });
+    let failReads = false;
+    const failing = {
+      ...base,
+      getList: ((resource: string, params: object) =>
+        failReads && resource === "deals"
+          ? Promise.reject(new Error("read failed"))
+          : base.getList(resource, params as never)) as typeof base.getList,
+    };
+    await render(board({ deals: lead3 }, failing as never));
+    await expect.element(page.getByText("C", { exact: true })).toBeVisible();
+    dropMail(leadColumn());
+    await expect.poll(leadIndexes).toBe("Quote for Friday:0,A:1,B:2,C:3");
+
+    // Act
+    failReads = true;
+    await page.getByRole("button", { name: "Undo" }).click();
+
+    // Assert
+    await expect
+      .element(
+        page.getByText("The deal could not be created. Try again in a moment."),
+      )
+      .toBeVisible();
   });
 
   it("leaves the stage dense with no new deal when a sibling update fails during the shift", async () => {
