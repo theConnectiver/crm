@@ -1,5 +1,8 @@
 import { useTranslate } from "ra-core";
 import { cn } from "@/lib/utils";
+import { DEFAULT_SLOT_HOUR, type MailSlot } from "../editor/mailEvent";
+import type { MailDragPayload } from "../../mail/dragPayload";
+import { mailDropProps } from "./mailDrop";
 import { toneOf } from "./viewContext";
 import { EventLabel, EventOpenButton } from "./EventLabel";
 import { monthRange } from "./ranges";
@@ -20,6 +23,7 @@ export const MonthView = ({
   ctx,
   onOpenDay,
   onOpenEvent,
+  onDropMail,
 }: {
   anchor: string;
   today: string;
@@ -27,6 +31,8 @@ export const MonthView = ({
   ctx: ViewContext;
   onOpenDay: (day: string) => void;
   onOpenEvent: (occ: Occurrence) => void;
+  /** A mail dropped on a day (09:00 slot). Without it the cells accept no drop. */
+  onDropMail?: (payload: MailDragPayload, slot: MailSlot) => void;
 }) => {
   const translate = useTranslate();
   const { first, from } = monthRange(anchor);
@@ -55,8 +61,13 @@ export const MonthView = ({
             return (
               <li
                 key={day}
+                {...(onDropMail
+                  ? mailDropProps((payload) =>
+                      onDropMail(payload, { day, hour: DEFAULT_SLOT_HOUR }),
+                    )
+                  : {})}
                 className={cn(
-                  "relative flex min-h-26 min-w-0 flex-col gap-0.5 border-b border-r p-1.5 text-xs max-md:min-h-16 max-md:items-center max-md:p-0",
+                  "relative flex min-h-26 min-w-0 flex-col gap-0.5 border-b border-r p-1.5 text-xs data-[mail-over]:bg-act max-md:min-h-16 max-md:items-center max-md:p-0",
                 )}
               >
                 <button

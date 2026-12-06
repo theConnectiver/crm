@@ -19,6 +19,12 @@ import {
   type CalendarInfo,
 } from "./calendarApi";
 import { readableNames } from "./calendarNames";
+import type { MailDragPayload } from "../../mail/dragPayload";
+import type { MailSlot } from "../editor/mailEvent";
+import {
+  useEventFromMail,
+  type MailEventApis,
+} from "../editor/useEventFromMail";
 import { useEventActionsApi } from "./eventActionsApi";
 import { EventDetailSheet } from "./EventDetailSheet";
 import { toneAt } from "./tones";
@@ -77,9 +83,12 @@ const tab =
 export const CalendarModule = ({
   initialDay,
   foundEvent,
+  mailApis,
 }: {
   initialDay?: string;
   foundEvent?: string;
+  /** Test seam: the clients used to create an event from a dropped mail. */
+  mailApis?: MailEventApis;
 }) => {
   const translate = useTranslate();
   const locale = useLocale() || "fr";
@@ -226,6 +235,25 @@ export const CalendarModule = ({
         setVersion((v) => v + 1);
       },
     });
+  };
+
+  // A mail dropped on a day: the event goes in this agenda's account, the mail is read in the account named by the drag.
+  const createFromMail = useEventFromMail({
+    zone,
+    apis: mailApis,
+    onChanged: () => setVersion((v) => v + 1),
+  });
+  const dropMail = (payload: MailDragPayload, slot: MailSlot) => {
+    const message = payload.messages[0];
+    if (!accountId || !message) return;
+    void createFromMail(
+      {
+        mailAccountId: payload.accountId,
+        messageId: message.id,
+        eventAccountId: accountId,
+      },
+      slot,
+    );
   };
 
   const ctx: ViewContext = { zone, locale, tones, foundEvent };
@@ -445,6 +473,7 @@ export const CalendarModule = ({
             ctx={ctx}
             onOpenDay={openDay}
             onOpenEvent={setOpenOcc}
+            onDropMail={dropMail}
           />
         ) : view === "list" ? (
           <ListView
@@ -461,6 +490,7 @@ export const CalendarModule = ({
             ctx={ctx}
             onOpenDay={view === "week" ? openDay : undefined}
             onOpenEvent={setOpenOcc}
+            onDropMail={dropMail}
           />
         )}
       </section>
