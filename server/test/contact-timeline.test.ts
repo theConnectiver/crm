@@ -4,6 +4,7 @@ import type { FastifyInstance } from "fastify";
 import { SESSION_COOKIE } from "../src/auth/session.ts";
 import { writeAudit } from "../src/audit.ts";
 import { eventScope } from "../src/calendar/eventIndex.ts";
+import { KINDS } from "../src/hub/timeline.ts";
 import { rebuildAddresses } from "../src/contacts/addresses.ts";
 import type { Db } from "../src/db/open.ts";
 import { mailScope, type MailRow } from "../src/mail/index/mailScope.ts";
@@ -93,10 +94,16 @@ const page = (res: { json: () => unknown }) =>
   res.json() as { items: Item[]; nextCursor: string | null };
 
 describe("contact timeline", () => {
-  it("returns the six kinds, newest first, with no body field", async () => {
+  it("returns all seven kinds, newest first, with no body field", async () => {
     const { db, a, contact, get } = await setup();
     const c = contact(PAT);
-    mailScope(db).upsertMessages(a.id, [mail("m1", 6000, [PAT])]);
+    mailScope(db).upsertMessages(a.id, [
+      mail("m1", 6000, [PAT]),
+      mail("inv1", 5500, [PAT]),
+    ]);
+    db.prepare(
+      "insert into intake_log (user_id, kind, message_id, uid, action) values (?, 'invitation', 'inv1', 'u1', 'inserted')",
+    ).run(a.id);
     eventScope(db).upsertEvents(a.id, [
       {
         uid: "ev1",
@@ -138,17 +145,16 @@ describe("contact timeline", () => {
     const res = await get(a, `/api/contacts/${c}/timeline`);
     expect(res.statusCode).toBe(200);
     const body = page(res);
-    expect(body.items.map((i) => i.kind)).toEqual([
-      "mail",
-      "event",
-      "note",
-      "task",
-      "deal",
-      "link",
-    ]);
+    const kinds = new Set(body.items.map((i) => i.kind));
+    expect([...kinds].sort()).toEqual([...KINDS].sort());
+    const stamps = body.items.map((i) => i.ts);
+    expect(stamps).toEqual([...stamps].sort((x, y) => y - x));
     expect(body.nextCursor).toBeNull();
     expect(body.items[0]).toMatchObject({ subject: "subject m1", id: "m1" });
-    expect(body.items[5]).toMatchObject({ entityType: "task", entityId: task });
+    expect(body.items.find((i) => i.kind === "link")).toMatchObject({
+      entityType: "task",
+      entityId: task,
+    });
     expect(JSON.stringify(body)).not.toMatch(/"(body|preview|html|text_body)"/);
     expect(deal).toBeGreaterThan(0);
   });
