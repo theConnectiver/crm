@@ -65,6 +65,21 @@ beforeAll(async () => {
       base64: BYTES.toString("base64"),
     },
   };
+  a.emails.push({
+    id: "a-rdv",
+    threadId: "t-rdv",
+    mailboxIds: { "a-inbox": true },
+    keywords: {},
+    subject: "Rdv",
+    receivedAt: "2099-01-05T08:00:00Z",
+    from: [{ name: null, email: "p@example.test" }],
+    htmlBody: [{ partId: "1", type: "text/plain" }],
+    textBody: [{ partId: "1", type: "text/plain" }],
+    bodyValues: {
+      "1": { value: "Rendez-vous le 12 janvier 2099 à 14h au bureau" },
+    },
+    attachments: [],
+  });
   mail = await startFakeMailServer({ accounts });
   server = await startTestServer({
     stalwartAdmin: { url: mail.origin, key: mail.key },
@@ -127,5 +142,25 @@ describe("reader client against the real server", () => {
     await expect(api.getThread("acc-b", "t-b")).rejects.toMatchObject({
       status: 403,
     });
+  });
+
+  it("proposes the appointment of a mail until the user dismisses it, and again after the outcome is cleared", async () => {
+    const first = await api.getAppointments("acc-a", "a-rdv");
+    expect(first.outcome).toBeNull();
+    expect(first.candidates[0]).toMatchObject({
+      start: "2099-01-12T14:00:00+01:00",
+      place: "bureau",
+    });
+
+    await api.setOutcome("acc-a", "a-rdv", { action: "dismissed" });
+    expect(await api.getAppointments("acc-a", "a-rdv")).toMatchObject({
+      candidates: [],
+      outcome: "dismissed",
+    });
+
+    await api.clearOutcome("acc-a", "a-rdv");
+    expect(
+      (await api.getAppointments("acc-a", "a-rdv")).candidates,
+    ).toHaveLength(1);
   });
 });

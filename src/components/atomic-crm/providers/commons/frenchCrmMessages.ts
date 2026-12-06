@@ -433,6 +433,16 @@ export const frenchCrmMessages = {
       invitation_error:
         "La réponse n’a pas pu être envoyée. Réessayez dans un instant.",
       invitation_not_sent: "Réponse non envoyée : expéditeur non vérifié",
+      appointment_card: "Rendez-vous détecté",
+      appointment_where: "Lieu : %{where}",
+      appointment_with: "Avec : %{who}",
+      appointment_add: "Ajouter à l’agenda",
+      appointment_dismiss: "Ignorer cette suggestion",
+      appointment_added: "Rendez-vous ajouté à l’agenda",
+      appointment_added_line: "Ajouté à l’agenda",
+      appointment_default_title: "Rendez-vous",
+      appointment_error:
+        "Le rendez-vous n’a pas pu être traité. Réessayez dans un instant.",
       thread:
         "Conversation de %{smart_count} message |||| Conversation de %{smart_count} messages",
     },
