@@ -8,17 +8,17 @@ import { useIdentities } from "../identities/useIdentities";
 import { AttachmentList } from "./AttachmentList";
 import {
   createComposeApi,
-  type AttachmentRef,
   type ComposeApi,
   type ComposeBody,
   type ComposeLimits,
   type Recipient,
   type ReplyMode,
 } from "./composeApi";
-import { issueOf, megabytes, type ComposeIssue } from "./composeErrors";
+import { issueOf, type ComposeIssue } from "./composeErrors";
 import { quotedBody } from "./quote";
 import { RecipientField } from "./RecipientField";
 import { RichTextEditor } from "./RichTextEditor";
+import { useAttachmentUpload } from "./useAttachmentUpload";
 import { useDraftAutosave } from "./useDraftAutosave";
 
 export type ComposeStart =
@@ -186,7 +186,6 @@ const ComposerForm = ({
   });
   const [showCc, setShowCc] = useState(initial.cc.length > 0);
   const [showBcc, setShowBcc] = useState(initial.bcc.length > 0);
-  const [uploading, setUploading] = useState<string[]>([]);
   const [issue, setIssue] = useState<ComposeIssue | null>(null);
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
@@ -231,43 +230,17 @@ const ComposerForm = ({
     [api, accountId],
   );
 
-  const addFiles = async (picked: File[]) => {
-    setIssue(null);
-    for (const file of picked) {
-      const total = fields.attachments.reduce((sum, a) => sum + a.size, 0);
-      if (file.size > limits.attachmentMaxBytes) {
-        setIssue({
-          key: "too_large",
-          params: { max: megabytes(limits.attachmentMaxBytes) },
-        });
-        continue;
-      }
-      if (total + file.size > limits.attachmentMaxBytes) {
-        setIssue({
-          key: "total_too_large",
-          params: { max: megabytes(limits.attachmentMaxBytes) },
-        });
-        continue;
-      }
-      if (fields.attachments.length >= limits.maxAttachments) {
-        setIssue({
-          key: "too_many_attachments",
-          params: { max: limits.maxAttachments },
-        });
-        continue;
-      }
-      setUploading((names) => [...names, file.name]);
-      try {
-        const ref: AttachmentRef = await api.upload(accountId, file);
-        touch();
-        setFields((f) => ({ ...f, attachments: [...f.attachments, ref] }));
-      } catch (error) {
-        setIssue(issueOf(error, limits));
-      } finally {
-        setUploading((names) => names.filter((n) => n !== file.name));
-      }
-    }
-  };
+  const { uploading, addFiles } = useAttachmentUpload({
+    api,
+    accountId,
+    limits,
+    attachments: fields.attachments,
+    onUploaded: (ref) => {
+      touch();
+      setFields((f) => ({ ...f, attachments: [...f.attachments, ref] }));
+    },
+    onIssue: setIssue,
+  });
 
   const send = async () => {
     setIssue(null);

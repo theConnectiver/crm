@@ -45,6 +45,14 @@ export type ConversationAddress = {
   unreadCount: number;
 };
 
+/** A message whose invitation the intake handled (HUB-17). */
+export type InvitationRow = {
+  emailId: string;
+  receivedAt: number;
+  action: "inserted" | "updated" | "skipped";
+  uid: string | null;
+};
+
 export type ConversationMessage = MailSummary & { unread: boolean };
 
 function requireUser(userId: number): number {
@@ -199,21 +207,23 @@ export function mailScope(db: Db) {
       userId: number,
       since: number,
       limit: number,
-    ): { emailId: string; mailboxRole: string | null }[] {
+    ): { emailId: string; mailboxRole: string | null; unread: boolean }[] {
       requireUser(userId);
       const rows = db
         .prepare(
-          `select email_id, mailbox_role from mail_index
+          `select email_id, mailbox_role, unread from mail_index
             where user_id = ? and received_at >= ?
             order by received_at desc, email_id desc limit ?`,
         )
         .all(userId, since, Math.min(Math.max(limit, 1), 100_000)) as {
         email_id: string;
         mailbox_role: string | null;
+        unread: number;
       }[];
       return rows.map((r) => ({
         emailId: r.email_id,
         mailboxRole: r.mailbox_role,
+        unread: r.unread === 1,
       }));
     },
 
@@ -228,6 +238,21 @@ export function mailScope(db: Db) {
       db.prepare(
         "update mail_index set mailbox_role = ?, direction = ? where user_id = ? and email_id = ?",
       ).run(role, direction, userId, emailId);
+    },
+
+    /**
+     * Follow the read state of messages (reconcile, action route). Only an
+     * incoming message can become unread; clearing applies to any row.
+     */
+    setUnread(userId: number, emailIds: string[], unread: boolean): void {
+      requireUser(userId);
+      if (emailIds.length === 0) return;
+      const flag = unread ? 1 : 0;
+      db.prepare(
+        `update mail_index set unread = ?
+          where user_id = ? and email_id in (select value from json_each(?))
+            and (? = 0 or direction = 'in')`,
+      ).run(flag, userId, JSON.stringify(emailIds), flag);
     },
 
     /** The caller's messages exchanged with an address, newest first. */
@@ -284,10 +309,57 @@ export function mailScope(db: Db) {
     },
 
     /**
+     * The caller's messages with any of the addresses that carried an
+     * invitation the intake handled (HUB-17): `inserted` and `updated` are
+     * shown with their automatic outcome, `skipped` stays answerable by hand.
+     * One row per message; no subject, no body.
+     */
+    invitationsByAddresses(
+      userId: number,
+      addresses: string[],
+      bound: Bound | null,
+      limit: number,
+    ): InvitationRow[] {
+      requireUser(userId);
+      if (addresses.length === 0) return [];
+      const b = boundClause(bound, "m.received_at", "m.email_id");
+      const rows = db
+        .prepare(
+          `select m.email_id, m.received_at, l.action, l.uid
+             from mail_index m
+             join intake_log l on l.user_id = m.user_id and l.kind = 'invitation'
+                              and l.message_id = m.email_id
+            where m.user_id = ? and ${b.sql}
+              and l.action in ('inserted', 'updated', 'skipped')
+              and exists (select 1 from mail_party p
+                           where p.user_id = m.user_id and p.email_id = m.email_id
+                             and p.address_norm in (select value from json_each(?)))
+            order by m.received_at desc, m.email_id desc limit ?`,
+        )
+        .all(
+          userId,
+          ...b.params,
+          JSON.stringify(addresses),
+          Math.min(Math.max(limit, 1), 200),
+        ) as {
+        email_id: string;
+        received_at: number;
+        action: "inserted" | "updated" | "skipped";
+        uid: string | null;
+      }[];
+      return rows.map((r) => ({
+        emailId: r.email_id,
+        receivedAt: r.received_at,
+        action: r.action,
+        uid: r.uid,
+      }));
+    },
+
+    /**
      * One row per counterpart address of the caller (HUB-7): the sender of an
      * inbound mail, the To and Cc recipients of an outbound one. The caller's
      * own address and the other recipients of an inbound mail never count.
-     * Metadata only; mapping an address to a contact is done by the caller of
+     * The unread count covers inbound rows only. Metadata only; mapping an address to a contact is done by the caller of
      * this function, from `contact_addresses`.
      */
     conversationAddresses(userId: number): ConversationAddress[] {
@@ -297,7 +369,7 @@ export function mailScope(db: Db) {
           `select address_norm, email_id, received_at, direction, subject, unread_total
              from (
                select s.address_norm, s.email_id, s.received_at, s.direction, s.subject,
-                      sum(s.unread) over w as unread_total,
+                      sum(case when s.direction = 'in' then s.unread else 0 end) over w as unread_total,
                       row_number() over (w order by s.received_at desc, s.email_id desc) as rn
                  from (
                    select p.address_norm, m.email_id, m.received_at, m.direction,
@@ -363,7 +435,10 @@ export function mailScope(db: Db) {
           JSON.stringify(addresses),
           Math.min(Math.max(limit, 1), 200),
         ) as (IndexRow & { unread: number })[];
-      return rows.map((r) => ({ ...summary(r), unread: r.unread === 1 }));
+      return rows.map((r) => ({
+        ...summary(r),
+        unread: r.direction === "in" && r.unread === 1,
+      }));
     },
 
     getCorrespondent(userId: number, address: string): Correspondent | null {

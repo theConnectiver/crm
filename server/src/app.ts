@@ -41,6 +41,7 @@ import { appointmentRoutes } from "./calendar/appointments-routes.ts";
 import { intakeDetectRoutes } from "./intake/detectRoute.ts";
 import { intakeOutcomeRoutes } from "./intake/outcomeRoute.ts";
 import { intakePrefsRoutes } from "./intake/prefsRoute.ts";
+import { intakeUndoRoutes } from "./intake/undoRoute.ts";
 import { buildIntakeScheduler } from "./intake/wiring.ts";
 import { buildEventIndexScheduler } from "./calendar/eventIndexWiring.ts";
 import { buildMailFeed } from "./mail/feed/wiring.ts";
@@ -274,7 +275,7 @@ export async function buildApp({
   await app.register(syncRoutes, { mirror });
   await app.register(mailboxRoutes, { db });
   await app.register(folderRoutes);
-  await app.register(messageRoutes);
+  await app.register(messageRoutes, { db });
   await app.register(submitRoutes, { db, limits: config.mail });
   await app.register(uploadRoutes, { limits: config.mail });
   await app.register(readerRoutes, { db });
@@ -311,15 +312,6 @@ export async function buildApp({
   });
   app.decorate("pushScheduler", pushScheduler);
   app.addHook("onClose", async () => pushScheduler.stop());
-  // INT-3: temporary own trigger; HUB-11 moves it onto the shared feed.
-  const intakeScheduler = buildIntakeScheduler({
-    db,
-    authservId: new URL(config.stalwartUrl).hostname,
-    now,
-    log: { warn: (m) => app.log.warn(m) },
-  });
-  app.decorate("intakeScheduler", intakeScheduler);
-  app.addHook("onClose", async () => intakeScheduler.stop());
   const eventIndexScheduler = buildEventIndexScheduler({
     db,
     now,
@@ -342,6 +334,21 @@ export async function buildApp({
     subscribers: mailFeed.subscribers,
   });
   app.addHook("onClose", async () => mailFeed.scheduler.stop());
+  // HUB-11: invitation intake is a consumer of the shared mail feed (INT-3):
+  // no cursor and no JMAP query of its own.
+  const intakeScheduler = buildIntakeScheduler({
+    db,
+    authservId: new URL(config.stalwartUrl).hostname,
+    now,
+    log: { warn: (m) => app.log.warn(m) },
+    feed: {
+      subscribers: mailFeed.subscribers,
+      tick: () => mailFeed.scheduler.tick(),
+      resetBackoff: mailFeed.resetBackoff,
+    },
+  });
+  app.decorate("intakeScheduler", intakeScheduler);
+  app.addHook("onClose", async () => intakeScheduler.stop());
   await app.register(systemAdminRoutes, { db, actorOf });
   await app.register(calendarRoutes, { db });
   await app.register(icsFeedRoutes, { db });
@@ -350,6 +357,7 @@ export async function buildApp({
   await app.register(intakeDetectRoutes, { now, db });
   await app.register(intakeOutcomeRoutes, { db });
   await app.register(intakePrefsRoutes, { db });
+  await app.register(intakeUndoRoutes, { db });
   await app.register(mailLinksRoutes, { db });
   await app.register(timelineRoutes, { db, secret: config.sessionSecret });
   await app.register(conversationsRoutes, { db, secret: config.sessionSecret });

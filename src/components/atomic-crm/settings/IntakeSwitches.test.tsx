@@ -14,7 +14,7 @@ import type { IntakePrefs } from "./settingsApi";
 const memoryApi = (
   over: Partial<Parameters<typeof IntakeSwitches>[0]["api"]> = {},
 ) => {
-  let prefs: IntakePrefs = { autoInvitations: true };
+  let prefs: IntakePrefs = { autoInvitations: true, autoAppointments: true };
   return {
     intakePrefs: vi.fn(async () => prefs),
     saveIntakePrefs: vi.fn(async (next: IntakePrefs) => (prefs = next)),
@@ -31,6 +31,7 @@ const renderSwitches = (api: ReturnType<typeof memoryApi>) =>
   );
 
 const SWITCH = /invitations vérifiées/;
+const APPOINTMENTS = /rendez-vous détectés/;
 
 describe("intake switches", () => {
   beforeEach(() => {
@@ -42,16 +43,18 @@ describe("intake switches", () => {
     })) as never;
   });
 
-  it("shows the invitation switch on by default, in French, with a target of at least 44 px", async () => {
+  it("shows both switches on by default, in French, with a target of at least 44 px", async () => {
     await renderSwitches(memoryApi());
 
-    const toggle = page.getByRole("switch", { name: SWITCH });
-    await expect.element(toggle).toBeChecked();
-    const row = toggle.element().closest("label")!;
-    expect(row.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+    for (const name of [SWITCH, APPOINTMENTS]) {
+      const toggle = page.getByRole("switch", { name });
+      await expect.element(toggle).toBeChecked();
+      const row = toggle.element().closest("label")!;
+      expect(row.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+    }
   });
 
-  it("saves the switch when the person turns it off", async () => {
+  it("saves the invitation switch when the person turns it off, leaving the other as it is", async () => {
     const api = memoryApi();
     await renderSwitches(api);
 
@@ -62,6 +65,25 @@ describe("intake switches", () => {
       .not.toBeChecked();
     expect(api.saveIntakePrefs).toHaveBeenCalledWith({
       autoInvitations: false,
+      autoAppointments: true,
+    });
+  });
+
+  it("saves the appointment switch when the person turns it off, leaving the other as it is", async () => {
+    const api = memoryApi();
+    await renderSwitches(api);
+
+    await page.getByRole("switch", { name: APPOINTMENTS }).click();
+
+    await expect
+      .element(page.getByRole("switch", { name: APPOINTMENTS }))
+      .not.toBeChecked();
+    await expect
+      .element(page.getByRole("switch", { name: SWITCH }))
+      .toBeChecked();
+    expect(api.saveIntakePrefs).toHaveBeenCalledWith({
+      autoInvitations: true,
+      autoAppointments: false,
     });
   });
 
@@ -79,7 +101,7 @@ describe("intake switches", () => {
     await expect.element(page.getByText("Enregistré.")).toBeVisible();
   });
 
-  it("puts the switch back and says so when the save fails", async () => {
+  it("puts the appointment switch back and says so when the save fails", async () => {
     const api = memoryApi({
       saveIntakePrefs: vi.fn(async () => {
         throw new Error("down");
@@ -87,10 +109,10 @@ describe("intake switches", () => {
     });
     await renderSwitches(api);
 
-    await page.getByRole("switch", { name: SWITCH }).click();
+    await page.getByRole("switch", { name: APPOINTMENTS }).click();
 
     await expect
-      .element(page.getByRole("switch", { name: SWITCH }))
+      .element(page.getByRole("switch", { name: APPOINTMENTS }))
       .toBeChecked();
     await expect.element(page.getByText(/Réessayez/)).toBeVisible();
   });

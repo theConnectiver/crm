@@ -1,11 +1,15 @@
-import { ChevronDown } from "lucide-react";
-import { Checkbox } from "../../mail/Checkbox";
 import { useGetIdentity, useLocale, useTranslate } from "ra-core";
-import { useEffect, useId, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
+import { ErrorState } from "../../misc/ErrorState";
 import { IconAction } from "../../misc/IconAction";
 import { useUndoableDelete } from "../../misc/undoableDelete";
-import { cn } from "@/lib/utils";
+import {
+  createAppointmentsApi,
+  type AppointmentsApi,
+} from "../editor/appointmentsApi";
+import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
 import { NewEventDialog } from "../editor/NewEventDialog";
 import {
   useInvitationsApi,
@@ -13,6 +17,9 @@ import {
 } from "../invitations/invitationsApi";
 import { PendingInvitations } from "../invitations/PendingInvitations";
 import { pendingInvitations } from "../invitations/pendingInvitations";
+import { CalendarPills } from "./CalendarPills";
+import { MiniMonth } from "./MiniMonth";
+import { SideSelect } from "./SideSelect";
 import {
   useCalendarApi,
   type CalendarAccount,
@@ -32,9 +39,11 @@ import { zoneChoices } from "./zoneChoices";
 import type { ViewContext } from "./viewContext";
 import { segmentsByDay } from "./layout";
 import { ListView } from "./ListView";
+import { isMovable } from "./moveRules";
 import { MonthView } from "./MonthView";
 import { expandEvent, type CalendarEvent, type Occurrence } from "./recurrence";
 import { TimeGridView } from "./TimeGridView";
+import { useEventMove } from "./useEventMove";
 import { dayRange, listRange, monthRange, weekRange } from "./ranges";
 import {
   addDays,
@@ -44,6 +53,8 @@ import {
   naiveMs,
   parseDayKey,
 } from "./zonedTime";
+
+const defaultAppointmentsApi = createAppointmentsApi();
 
 type View = "month" | "list" | "week" | "day";
 const VIEWS: View[] = ["month", "list", "week", "day"];
@@ -69,7 +80,7 @@ const shift = (view: View, anchor: string, direction: -1 | 1): string => {
 
 type Loaded =
   | { state: "loading" }
-  | { state: "error" }
+  | { state: "error"; error: unknown }
   | { state: "ready"; calendars: CalendarInfo[]; events: CalendarEvent[] };
 
 const tab =
@@ -84,11 +95,14 @@ export const CalendarModule = ({
   initialDay,
   foundEvent,
   mailApis,
+  appointmentsApi = defaultAppointmentsApi,
 }: {
   initialDay?: string;
   foundEvent?: string;
   /** Test seam: the clients used to create an event from a dropped mail. */
   mailApis?: MailEventApis;
+  /** Test seam: the client that saves a moved or resized event. */
+  appointmentsApi?: Pick<AppointmentsApi, "update">;
 }) => {
   const translate = useTranslate();
   const locale = useLocale() || "fr";
@@ -105,12 +119,11 @@ export const CalendarModule = ({
   const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set());
   const [loaded, setLoaded] = useState<Loaded>({ state: "loading" });
   const [version, setVersion] = useState(0);
+  const [attempt, setAttempt] = useState(0);
   const [creating, setCreating] = useState(false);
   const [openOcc, setOpenOcc] = useState<Occurrence | null>(null);
   const eventActions = useEventActionsApi();
   const { undoableDelete, isHidden } = useUndoableDelete();
-  const accountLabel = useId();
-  const zoneLabel = useId();
 
   const range = rangeOf(view, anchor);
   // A year ahead at least, so that an invitation for next spring is listed
@@ -127,11 +140,11 @@ export const CalendarModule = ({
         if (!live) return;
         setAccounts(list);
       })
-      .catch(() => live && setLoaded({ state: "error" }));
+      .catch((error: unknown) => live && setLoaded({ state: "error", error }));
     return () => {
       live = false;
     };
-  }, [api]);
+  }, [api, attempt]);
 
   // The server lists every Stalwart account to the super-admin (CRM user or
   // not), own account first: the account opened first is the signed-in user's own (the identity id is the e-mail),
@@ -154,7 +167,7 @@ export const CalendarModule = ({
       .then(([calendars, events]) => {
         if (live) setLoaded({ state: "ready", calendars, events });
       })
-      .catch(() => live && setLoaded({ state: "error" }));
+      .catch((error: unknown) => live && setLoaded({ state: "error", error }));
     return () => {
       live = false;
     };
@@ -174,6 +187,10 @@ export const CalendarModule = ({
       readableNames(
         ready?.calendars ?? [],
         translate("crm.calendar.default_calendar"),
+        new Map([
+          ["personal", translate("crm.calendar.calendar_names.personal")],
+          ["work", translate("crm.calendar.calendar_names.work")],
+        ]),
       ),
     // `translate` changes with the language only.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -223,6 +240,29 @@ export const CalendarModule = ({
         : current,
     );
   };
+
+  // A drag in the week and day grids rewrites the event in the loaded list at
+  // once; the PATCH and the "Annuler" toast are in the hook.
+  const eventsById = useMemo(
+    () => new Map(shownEvents.map((event) => [event.id, event])),
+    [shownEvents],
+  );
+  const moveEvent = useEventMove({
+    accountId,
+    zone,
+    api: appointmentsApi,
+    onChange: (eventId, times) =>
+      setLoaded((current) =>
+        current.state === "ready"
+          ? {
+              ...current,
+              events: current.events.map((event) =>
+                event.id === eventId ? { ...event, ...times } : event,
+              ),
+            }
+          : current,
+      ),
+  });
 
   // Opens the detail sheet on the first start of a pending invitation.
   const openInvitation = (eventId: string) => {
@@ -292,13 +332,30 @@ export const CalendarModule = ({
   const weekDays = Array.from({ length: 7 }, (_, i) => addDays(range.from, i));
 
   const move = (direction: -1 | 1) => setAnchor(shift(view, anchor, direction));
+  const moveMonth = (direction: -1 | 1) =>
+    setAnchor(shift("month", anchor, direction));
+  const toggleCalendar = (calendarId: string) =>
+    setHidden((current) => {
+      const next = new Set(current);
+      if (next.has(calendarId)) next.delete(calendarId);
+      else next.add(calendarId);
+      return next;
+    });
+  // Starts everything again: the accounts, then the events.
+  const retry = () => {
+    setLoaded({ state: "loading" });
+    setAttempt((n) => n + 1);
+    setVersion((v) => v + 1);
+  };
+  // The counter in the header leads to the panel (below the grid on a phone).
+  const showInvitations = () =>
+    document
+      .getElementById("calendar-invitations")
+      ?.scrollIntoView({ block: "start" });
   const openDay = (day: string) => {
     setAnchor(day);
     setView("day");
   };
-  const select =
-    "h-10 w-full appearance-none rounded-md border border-input bg-transparent py-2 pr-8 pl-3 text-sm outline-0 focus-visible:outline-2 focus-visible:outline-ring max-md:h-11";
-
   if (accounts?.length === 0) {
     return (
       <p
@@ -317,93 +374,51 @@ export const CalendarModule = ({
         aria-label={translate("crm.calendar.sidebar")}
         className="flex flex-[0_0_17rem] flex-col gap-4 border-r pr-6 max-md:order-2 max-md:flex-[1_1_100%] max-md:border-t max-md:border-r-0 max-md:pr-0 max-md:pt-4"
       >
-        {accounts && accounts.length > 1 ? (
-          <div className="flex flex-col gap-1 text-xs">
-            <label htmlFor={accountLabel} className="font-semibold">
-              {translate("crm.calendar.account")}
-            </label>
-            <span className="relative block">
-              <select
-                id={accountLabel}
-                value={accountId ?? ""}
-                onChange={(event) => setChosenAccount(event.target.value)}
-                className={select}
-              >
-                {accounts.map((account) => (
-                  <option key={account.accountId} value={account.accountId}>
-                    {account.email}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown
-                aria-hidden="true"
-                className="pointer-events-none absolute top-1/2 right-2 size-4 -translate-y-1/2 text-muted-foreground"
-              />
-            </span>
+        <MiniMonth
+          anchor={anchor}
+          today={today}
+          locale={locale}
+          onPick={setAnchor}
+          onMove={moveMonth}
+        />
+        {ready ? (
+          <CalendarPills
+            calendars={ready.calendars}
+            names={names}
+            tones={tones}
+            hidden={hidden}
+            onToggle={toggleCalendar}
+          />
+        ) : loaded.state === "loading" ? (
+          <div aria-hidden="true" className="flex flex-wrap gap-2">
+            <Skeleton className="h-8 w-24 rounded-full max-md:h-11" />
+            <Skeleton className="h-8 w-20 rounded-full max-md:h-11" />
           </div>
         ) : null}
-        <div className="flex flex-col gap-1 text-xs">
-          <label htmlFor={zoneLabel} className="font-semibold">
-            {translate("crm.calendar.time_zone")}
-          </label>
-          <span className="relative block">
-            <select
-              id={zoneLabel}
-              value={zone}
-              onChange={(event) => setZone(event.target.value)}
-              className={select}
-            >
-              {zoneChoices(zone, locale).map(({ value, label }) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </select>
-            <ChevronDown
-              aria-hidden="true"
-              className="pointer-events-none absolute top-1/2 right-2 size-4 -translate-y-1/2 text-muted-foreground"
-            />
-          </span>
-        </div>
-        <fieldset className="flex flex-col">
-          <legend className="mb-1 text-xs font-semibold">
-            {translate("crm.calendar.my_calendars")}
-          </legend>
-          {ready?.calendars.map((calendar) => (
-            <label
-              key={calendar.id}
-              className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm has-[:focus-visible]:underline"
-            >
-              <Checkbox
-                checked={!hidden.has(calendar.id)}
-                onChange={(event) =>
-                  setHidden((current) => {
-                    const next = new Set(current);
-                    if (event.target.checked) next.delete(calendar.id);
-                    else next.add(calendar.id);
-                    return next;
-                  })
-                }
-              />
-              <span
-                aria-hidden="true"
-                className={cn(
-                  "size-2.5 shrink-0 rounded-full",
-                  tones[calendar.id]?.dot,
-                )}
-              />
-              <span className="min-w-0 flex-1 truncate">
-                {names[calendar.id]}
-              </span>
-            </label>
-          ))}
-        </fieldset>
         <PendingInvitations
           invitations={invitations}
           locale={locale}
           zone={zone}
           onAnswer={answer}
           onOpen={openInvitation}
+        />
+        {accounts && accounts.length > 1 ? (
+          <SideSelect
+            native
+            label={translate("crm.calendar.account")}
+            value={accountId ?? ""}
+            items={accounts.map((account) => ({
+              value: account.accountId,
+              label: account.email,
+            }))}
+            onChange={setChosenAccount}
+          />
+        ) : null}
+        <SideSelect
+          label={translate("crm.calendar.time_zone")}
+          value={zone}
+          items={zoneChoices(zone, locale)}
+          onChange={setZone}
         />
         <p className="border-t pt-4 text-xs text-muted-foreground">
           {translate("crm.calendar.sync_note")}{" "}
@@ -428,7 +443,24 @@ export const CalendarModule = ({
           >
             {title}
           </h2>
-          <div className="flex items-center gap-2 justify-self-end [grid-area:nav] md:order-1">
+          <div className="flex items-center gap-1 justify-self-end [grid-area:nav] md:order-1 md:gap-2">
+            {invitations.length > 0 ? (
+              <span className="relative inline-flex">
+                <IconAction
+                  action="invitations"
+                  label={translate("crm.calendar.invitations_count", {
+                    smart_count: invitations.length,
+                  })}
+                  onClick={showInvitations}
+                />
+                <Badge
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -top-1 -right-1 h-5 min-w-5 px-1 tabular-nums"
+                >
+                  {invitations.length}
+                </Badge>
+              </span>
+            ) : null}
             <IconAction
               action="previousPeriod"
               label={translate("crm.calendar.previous")}
@@ -436,6 +468,7 @@ export const CalendarModule = ({
             />
             <IconAction
               action="today"
+              variant="outline"
               label={translate("crm.calendar.today")}
               onClick={() => setAnchor(today)}
             />
@@ -472,16 +505,23 @@ export const CalendarModule = ({
           />
         </div>
         {loaded.state === "error" ? (
-          <p role="alert" className="py-10 text-center text-[13px]">
-            {translate("crm.calendar.error")}
-          </p>
+          <ErrorState error={loaded.error} onRetry={retry} />
         ) : !ready ? (
-          <p
+          <div
             role="status"
-            className="py-10 text-center text-[13px] text-muted-foreground"
+            aria-busy="true"
+            data-slot="agenda-skeleton"
+            className="flex flex-col gap-2"
           >
-            {translate("crm.calendar.loading")}
-          </p>
+            <span className="sr-only">{translate("crm.calendar.loading")}</span>
+            {[0, 1, 2, 3, 4, 5].map((row) => (
+              <Skeleton
+                key={row}
+                data-row
+                className="h-16 w-full max-md:h-14"
+              />
+            ))}
+          </div>
         ) : view === "month" ? (
           <MonthView
             anchor={anchor}
@@ -508,6 +548,13 @@ export const CalendarModule = ({
             onOpenDay={view === "week" ? openDay : undefined}
             onOpenEvent={setOpenOcc}
             onDropMail={dropMail}
+            movable={(occ) =>
+              isMovable(eventsById.get(occ.eventId), occ, email, zone)
+            }
+            onMoveEvent={(occ, next) => {
+              const event = eventsById.get(occ.eventId);
+              if (event) void moveEvent(occ, event, next);
+            }}
           />
         )}
       </section>

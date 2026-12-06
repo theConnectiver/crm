@@ -18,7 +18,14 @@ export default {
       },
       sidebar: "Calendars and invitations",
       my_calendars: "My calendars",
-      default_calendar: "Personal calendar",
+      default_calendar: "Personal",
+      calendar_names: {
+        personal: "Personal",
+        work: "Work",
+      },
+      mini_previous: "Previous month",
+      mini_next: "Next month",
+      mini_go_to: "Go to %{day} %{month}",
       new_event: "New event",
       open_day: "Open %{day}",
       open_day_events:
@@ -70,6 +77,12 @@ export default {
         tray: "Drop on the calendar",
         tray_hint: "Drop the mail on a day to create an event",
         tray_day: "Create an event on %{day}",
+      },
+      move: {
+        done: "Event moved: %{title}",
+        failed: "The event could not be moved. Try again in a moment.",
+        undo_failed: "The move could not be undone.",
+        resize: "Change the duration",
       },
       deal_events: {
         title: "Events",

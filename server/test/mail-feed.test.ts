@@ -26,8 +26,7 @@ const START = Date.parse("2026-12-02T10:00:00Z");
 const ZOE = "zoe@client.test";
 
 let current:
-  | { app: FastifyInstance; db: Db; server: FakeMailServer }
-  | undefined;
+  { app: FastifyInstance; db: Db; server: FakeMailServer } | undefined;
 afterEach(async () => {
   await current?.app.close();
   current?.db.close();
@@ -275,6 +274,90 @@ describe("mail feed worker", () => {
     expect(
       t.scope.listByAddress(a, "pat@example.test").map((m) => m.emailId),
     ).toEqual(["out1"]);
+  });
+
+  it("marks incoming mail unread unless it has $seen, and never marks outgoing mail unread", async () => {
+    // Arrange
+    const t = await setup();
+    const a = t.addUser("a", "session");
+    await t.app.mailFeed.tick();
+    t.deliver("a", "new1", 5);
+    t.deliver("a", "read1", 6, { keywords: { $seen: true } });
+    t.deliver("a", "out1", 7, {
+      mailboxIds: { "a-sent": true },
+      from: [{ email: "a@example.test" }],
+      to: [{ email: "pat@example.test" }],
+    });
+    t.at(15);
+
+    // Act
+    await t.app.mailFeed.tick();
+
+    // Assert
+    const flags = t.scope
+      .conversationMessages(a, [ZOE, "pat@example.test"], null, 10)
+      .map((m) => [m.emailId, m.unread]);
+    expect(flags).toEqual([
+      ["out1", false],
+      ["read1", false],
+      ["new1", true],
+    ]);
+    const counts = Object.fromEntries(
+      t.scope.conversationAddresses(a).map((c) => [c.address, c.unreadCount]),
+    );
+    expect(counts).toEqual({ [ZOE]: 1, "pat@example.test": 0 });
+  });
+
+  it("gives a mail in several folders the role of its lowest folder id, as the backfill does", async () => {
+    // Arrange
+    const t = await setup();
+    const a = t.addUser("a", "session");
+    await t.app.mailFeed.tick();
+    t.deliver("a", "multi1", 5, {
+      mailboxIds: { "a-inbox": true, "a-sent": true },
+    });
+    t.at(15);
+
+    // Act
+    await t.app.mailFeed.tick();
+
+    // Assert
+    expect(t.scope.getMessage(a, "multi1")).toMatchObject({
+      direction: "in",
+      mailboxRole: "inbox",
+    });
+  });
+
+  it("flags a mail as in the inbox even when a folder with a lower id also holds it", async () => {
+    // Arrange
+    const t = await setup();
+    const b = t.addUser("b", "session");
+    const batches: { headers?: { emailId: string; inInbox: boolean }[] }[] = [];
+    t.app.mailFeedSubscribers.subscribe("probe", (batch) => {
+      batches.push(batch);
+    });
+    await t.app.mailFeed.tick();
+    t.server.account("acc-b").emails.push({
+      id: "lowfolder1",
+      threadId: "t-lowfolder1",
+      mailboxIds: { "b-clients": true, "b-inbox": true },
+      keywords: {},
+      from: [{ name: "Zoe", email: ZOE }],
+      to: [{ email: "b@example.test" }],
+      subject: "Both",
+      receivedAt: new Date(START + 5000).toISOString(),
+      hasAttachment: false,
+    });
+    t.at(15);
+
+    // Act
+    await t.app.mailFeed.tick();
+
+    // Assert
+    expect(t.scope.getMessage(b, "lowfolder1")?.mailboxRole).toBeNull();
+    expect(batches.flatMap((x) => x.headers ?? [])).toEqual([
+      expect.objectContaining({ emailId: "lowfolder1", inInbox: true }),
+    ]);
   });
 
   it("indexes every mail within one tick of its arrival (index lag well under 20 s)", async () => {

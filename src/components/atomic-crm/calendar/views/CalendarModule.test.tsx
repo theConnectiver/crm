@@ -65,6 +65,11 @@ const eventCount = (screen: Awaited<ReturnType<typeof render>>) =>
 const chooseView = (name: string) =>
   page.getByRole("button", { name, exact: true }).click();
 
+const chooseZone = async (label: string) => {
+  await page.getByRole("combobox", { name: "Time zone" }).click();
+  await page.getByRole("option", { name: label, exact: true }).click();
+};
+
 describe("Calendar views", () => {
   it("shows the 200 fixture events in the month view", async () => {
     const screen = await render(<Screen />);
@@ -87,7 +92,7 @@ describe("Calendar views", () => {
     const screen = await render(<Screen />);
     await expect.element(screen.getByText("Event 001")).toBeInTheDocument();
 
-    await page.getByRole("checkbox", { name: "Work" }).click();
+    await page.getByRole("button", { name: "Work", exact: true }).click();
 
     await expect.element(screen.getByText("Event 001")).not.toBeInTheDocument();
     expect(eventCount(screen)).toBe(100);
@@ -107,9 +112,7 @@ describe("Calendar views", () => {
   it("shifts the display when the time zone changes", async () => {
     const screen = await render(<Screen />);
     await chooseView("List");
-    const zone = page.getByLabelText("Time zone");
-
-    await zone.selectOptions("UTC");
+    await chooseZone("UTC");
     await expect
       .element(
         screen
@@ -125,7 +128,7 @@ describe("Calendar views", () => {
       )
       .toBeVisible();
 
-    await zone.selectOptions("Asia/Tokyo");
+    await chooseZone("Tokyo (UTC+9)");
     const friday = screen.getByRole("region", {
       name: "Friday, December 11, 2026",
     });
@@ -153,7 +156,7 @@ describe("Calendar views", () => {
     await expect
       .element(screen.getByRole("heading", { name: "December 2026" }))
       .toBeVisible();
-    await page.getByRole("button", { name: "Next" }).click();
+    await page.getByRole("button", { name: "Next", exact: true }).click();
     await expect
       .element(screen.getByRole("heading", { name: "January 2027" }))
       .toBeVisible();
@@ -162,7 +165,7 @@ describe("Calendar views", () => {
     await expect.element(screen.getByText("Event 000")).not.toBeInTheDocument();
   });
 
-  it("says so when the calendar cannot be loaded", async () => {
+  it("shows the error state with a Retry action when the calendar cannot be loaded", async () => {
     const api = {
       ...fakeApi(),
       listEventsBefore: async () => Promise.reject(new Error("down")),
@@ -174,9 +177,10 @@ describe("Calendar views", () => {
         </CalendarApiContext.Provider>
       </StoryWrapper>,
     );
+    await expect.element(screen.getByRole("alert")).toBeVisible();
     await expect
-      .element(screen.getByRole("alert"))
-      .toHaveTextContent("Calendar unavailable");
+      .element(screen.getByRole("button", { name: "Try again", exact: true }))
+      .toBeVisible();
   });
 
   it("lets a busy day cell grow instead of scrolling inside itself", async () => {
@@ -190,17 +194,18 @@ describe("Calendar views", () => {
     expect(cell.scrollHeight).toBeLessThanOrEqual(cell.clientHeight + 1);
   });
 
-  it("marks the focused checkbox and select without a second frame", async () => {
+  it("marks the focused calendar pill with one outline on the pill itself", async () => {
     const screen = await render(<Screen />);
     await expect.element(screen.getByText("Event 000")).toBeInTheDocument();
-    const checkbox = page.getByRole("checkbox", { name: "Work" }).element();
-    for (let i = 0; i < 20 && document.activeElement !== checkbox; i++)
+    const pill = page
+      .getByRole("button", { name: "Work", exact: true })
+      .element();
+    for (let i = 0; i < 40 && document.activeElement !== pill; i++)
       await userEvent.keyboard("{Tab}");
-    expect(document.activeElement).toBe(checkbox);
-    const label = checkbox.closest("label")!;
-    expect(getComputedStyle(label).textDecorationLine).toBe("underline");
-    expect(getComputedStyle(checkbox).outlineStyle).toBe("none");
-    expect(getComputedStyle(label).boxShadow).toBe("none");
+    expect(document.activeElement).toBe(pill);
+    expect(getComputedStyle(pill).outlineWidth).toBe("2px");
+    expect(getComputedStyle(pill).outlineStyle).not.toBe("none");
+    expect(getComputedStyle(pill.parentElement!).boxShadow).toBe("none");
   });
 });
 
@@ -238,8 +243,11 @@ describe("Calendar account and phone layout", () => {
     );
 
     await expect
-      .element(page.getByLabelText("Account"))
+      .element(page.getByRole("combobox", { name: "Account" }))
       .toHaveValue("acc-root");
+    await expect
+      .element(page.getByRole("combobox", { name: "Account" }))
+      .toHaveDisplayValue("root@example.test");
     expect(asked).not.toContain("acc-a");
     expect(asked).toContain("acc-root");
   });
@@ -268,7 +276,11 @@ describe("Calendar account and phone layout", () => {
     );
 
     await expect
-      .element(page.getByRole("option", { name: "contact@example.test" }))
+      .element(
+        page
+          .getByRole("combobox", { name: "Account" })
+          .getByRole("option", { name: "contact@example.test" }),
+      )
       .toBeInTheDocument();
   });
 

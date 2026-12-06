@@ -3,6 +3,8 @@ import { render } from "vitest-browser-react";
 import { buildContact, StoryWrapper } from "@/test/StoryWrapper";
 import type { MessageContent, ReaderApi } from "../../mail/reader/readerApi";
 import { LastExchange } from "./LastExchange";
+import { useHubSend } from "../composer/useHubSend";
+import type { HubSendApi } from "../composer/hubSendApi";
 import { Timeline } from "./Timeline";
 import type {
   MailItem,
@@ -95,6 +97,31 @@ const renderTimeline = (api: TimelineApi, reader: ReaderApi = readerOf({})) =>
       </RecordContextProvider>
     </StoryWrapper>,
   );
+
+/** A stand-in for the composer: one button that sends "Pending text". */
+const SendButton = ({ api }: { api: HubSendApi }) => {
+  const { send } = useHubSend(1, api);
+  return (
+    <button
+      type="button"
+      onClick={() =>
+        send(
+          {
+            identityId: "id1",
+            addressId: "ada@example.test",
+            html: "Pending text",
+            subject: "Quote",
+            attachments: [],
+            text: "Pending text",
+          },
+          Promise.resolve(undefined),
+        )
+      }
+    >
+      send now
+    </button>
+  );
+};
 
 const labels = (container: Element) =>
   Array.from(container.querySelectorAll("article")).map((a) =>
@@ -304,17 +331,66 @@ describe("the hub timeline", () => {
   });
 
   it("ignores an item of a kind that has no card yet", async () => {
-    const task: TimelineItem = {
+    const task = {
       id: "7",
-      kind: "task",
+      kind: "reminder",
       ts: at(0),
       text: "Call",
-    };
+    } as unknown as TimelineItem;
     const { api } = apiOf({ items: [task, mail("m1")], nextCursor: null });
     const screen = await renderTimeline(api);
 
     await expect.poll(() => labels(screen.container).length).toBe(1);
     expect(screen.container.textContent).not.toContain("Call");
+  });
+});
+
+describe("the messages just sent from the composer", () => {
+  const renderWithSender = (api: TimelineApi, send: HubSendApi["send"]) =>
+    render(
+      <StoryWrapper data={{ contacts: [contact] }}>
+        <RecordContextProvider value={contact}>
+          <SendButton
+            api={{ composeContext: async () => unusedContext, send }}
+          />
+          <Timeline api={api} reader={readerOf({})} />
+        </RecordContextProvider>
+      </StoryWrapper>,
+    );
+  const unusedContext = { addresses: [], subject: "", replyToEmailId: null };
+
+  it("draws a pending outgoing bubble at the end of the thread, even before any mail exists", async () => {
+    const { api } = apiOf({ items: [], nextCursor: null });
+    const screen = await renderWithSender(api, () => new Promise(() => {}));
+
+    await screen.getByRole("button", { name: "send now" }).click();
+
+    const bubble = screen
+      .getByRole("listitem")
+      .filter({ hasText: "Pending text" });
+    await expect.element(bubble).toBeVisible();
+    await expect.element(bubble).toHaveAttribute("data-status", "sending");
+    await expect
+      .element(screen.getByText("No exchange with Ada"))
+      .not.toBeInTheDocument();
+  });
+
+  it("hides the bubble once the timeline holds the mail with the same id", async () => {
+    const { api } = apiOf({
+      items: [mail("m9", { direction: "out", mailboxRole: "sent" })],
+      nextCursor: null,
+    });
+    const screen = await renderWithSender(api, async () => ({
+      emailId: "m9",
+      replayed: false,
+    }));
+    await expect.poll(() => labels(screen.container).length).toBe(1);
+
+    await screen.getByRole("button", { name: "send now" }).click();
+
+    await expect
+      .element(screen.getByRole("listitem").filter({ hasText: "Pending text" }))
+      .not.toBeInTheDocument();
   });
 });
 

@@ -18,7 +18,14 @@ export default {
       },
       sidebar: "Agendas et invitations",
       my_calendars: "Mes agendas",
-      default_calendar: "Agenda personnel",
+      default_calendar: "Personnel",
+      calendar_names: {
+        personal: "Personnel",
+        work: "Travail",
+      },
+      mini_previous: "Mois précédent",
+      mini_next: "Mois suivant",
+      mini_go_to: "Aller au %{day} %{month}",
       new_event: "Nouvel événement",
       open_day: "Ouvrir %{day}",
       open_day_events:
@@ -70,6 +77,13 @@ export default {
         tray: "Déposer sur l’agenda",
         tray_hint: "Déposez le courrier sur un jour pour créer un événement",
         tray_day: "Créer un événement le %{day}",
+      },
+      move: {
+        done: "Événement déplacé : %{title}",
+        failed:
+          "L’événement n’a pas pu être déplacé. Réessayez dans un instant.",
+        undo_failed: "Le déplacement n’a pas pu être annulé.",
+        resize: "Modifier la durée",
       },
       deal_events: {
         title: "Événements",

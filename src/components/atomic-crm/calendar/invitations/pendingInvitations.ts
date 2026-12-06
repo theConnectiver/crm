@@ -10,7 +10,7 @@ export type PendingInvitation = {
   from: string;
 };
 
-const mailOf = (participant: EventParticipant): string =>
+export const mailOf = (participant: EventParticipant): string =>
   (
     participant.email ??
     participant.sendTo?.imip?.replace(/^mailto:/i, "") ??

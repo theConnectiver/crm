@@ -2,6 +2,7 @@ import type { FastifyInstance } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { applyPolicy } from "../../auth/policy.ts";
+import type { Db } from "../../db/open.ts";
 import { HttpError } from "../../errors.ts";
 import { stalwartAs } from "../../stalwart/admin/index.ts";
 import { JmapAuthError, JmapHttpError } from "../../stalwart/errors.ts";
@@ -13,6 +14,7 @@ import {
   getEmails,
   queryEmails,
 } from "../jmap/email.ts";
+import { followReadState } from "../feed/readState.ts";
 import { MESSAGE_ACTIONS, applyMessageAction } from "../jmap/messageActions.ts";
 import { accountIdSchema, actorOf, errors, viaStalwart } from "./mailboxes.ts";
 
@@ -132,7 +134,10 @@ export function attachmentDisposition(name: string): string {
 }
 
 /** List, actions and blob download of one account's messages (guard policy `own-account`). */
-export async function messageRoutes(app: FastifyInstance): Promise<void> {
+export async function messageRoutes(
+  app: FastifyInstance,
+  { db }: { db: Db },
+): Promise<void> {
   applyPolicy(app, "own-account");
   const r = app.withTypeProvider<ZodTypeProvider>();
   const tags = ["mail"];
@@ -246,15 +251,26 @@ export async function messageRoutes(app: FastifyInstance): Promise<void> {
       if (mailboxId !== undefined && action !== "move") {
         throw new HttpError(400, "A folder is only valid for a move.");
       }
-      return viaStalwart(() =>
-        applyMessageAction(
+      return viaStalwart(async () => {
+        const result = await applyMessageAction(
           stalwartAs(actorOf(request)),
           request.params.accountId,
           action,
           ids,
           mailboxId,
-        ),
-      );
+        );
+        // Only what Stalwart confirmed (`updated`), and only the two read actions.
+        if (action === "markRead" || action === "markUnread") {
+          followReadState(
+            db,
+            request.params.accountId,
+            result.updated,
+            action === "markUnread",
+            { warn: (m) => request.log.warn(m) },
+          );
+        }
+        return result;
+      });
     },
   );
 

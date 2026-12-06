@@ -17,6 +17,8 @@ export type EventRow = {
   title: string;
   /** Normalised organizer address, or "". */
   organizer: string;
+  /** Event status; confirmed when absent. */
+  status?: "confirmed" | "tentative";
   /** Normalised addresses of the people invited (the organizer included when listed). */
   attendees: string[];
 };
@@ -35,6 +37,8 @@ export type TimelineEvent = {
   start: number;
   end: number;
   title: string | null;
+  /** Another user's event shows no status, like no title. */
+  status: "confirmed" | "tentative" | null;
   ownerEmail: string;
 };
 
@@ -56,6 +60,7 @@ type IndexRow = {
   end_at: number;
   title: string;
   organizer: string;
+  status: "confirmed" | "tentative";
 };
 
 const summary = (r: IndexRow): EventSummary => ({
@@ -76,12 +81,12 @@ export function eventScope(db: Db) {
 
   const put = (userId: number, rows: EventRow[]): void => {
     const upsert = db.prepare(
-      `insert into event_index (user_id, uid, jmap_id, start_at, end_at, title, organizer)
-       values (?, ?, ?, ?, ?, ?, ?)
+      `insert into event_index (user_id, uid, jmap_id, start_at, end_at, title, organizer, status)
+       values (?, ?, ?, ?, ?, ?, ?, ?)
        on conflict (user_id, uid) do update set
          jmap_id = coalesce(excluded.jmap_id, jmap_id), start_at = excluded.start_at,
          end_at = excluded.end_at, title = excluded.title,
-         organizer = excluded.organizer`,
+         organizer = excluded.organizer, status = excluded.status`,
     );
     const clear = db.prepare(
       "delete from event_attendee where user_id = ? and uid = ?",
@@ -98,6 +103,7 @@ export function eventScope(db: Db) {
         r.end,
         r.title.slice(0, MAX_TITLE),
         r.organizer,
+        r.status ?? "confirmed",
       );
       clear.run(userId, r.uid);
       for (const address of r.attendees) {
@@ -205,7 +211,7 @@ export function eventScope(db: Db) {
       const b = boundClause(bound, "e.start_at", key);
       const rows = db
         .prepare(
-          `select ${key} as key, e.user_id, e.uid, e.start_at, e.end_at, e.title, u.email
+          `select ${key} as key, e.user_id, e.uid, e.start_at, e.end_at, e.title, e.status, u.email
              from event_index e join users u on u.id = e.user_id
             where u.disabled_at is null and ${b.sql}
               and exists (select 1 from event_attendee a
@@ -228,6 +234,7 @@ export function eventScope(db: Db) {
         start_at: number;
         end_at: number;
         title: string;
+        status: "confirmed" | "tentative";
         email: string;
       }[];
       return rows.map((r) => {
@@ -239,6 +246,7 @@ export function eventScope(db: Db) {
           start: r.start_at,
           end: r.end_at,
           title: mine ? r.title : null,
+          status: mine ? r.status : null,
           ownerEmail: r.email,
         };
       });

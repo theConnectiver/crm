@@ -4,6 +4,8 @@ import {
   createReconcile,
   reconcileTrigger,
 } from "../src/mail/feed/reconcile.ts";
+import { createBackfill } from "../src/mail/feed/backfill.ts";
+import { createUserLock } from "../src/mail/feed/userLock.ts";
 import { createIndexWriter } from "../src/mail/index/indexWriter.ts";
 import { mailScope } from "../src/mail/index/mailScope.ts";
 import {
@@ -18,6 +20,12 @@ import {
 
 const PAT = "pat@example.test";
 const at = (days: number) => START - days * DAY;
+const unreadIds = (scope: ReturnType<typeof mailScope>, userId: number) =>
+  scope
+    .listSince(userId, 0, 100)
+    .filter((r) => r.unread)
+    .map((r) => r.emailId)
+    .sort();
 
 /** A mailbox of e1..e5 (1 to 5 days old) and one message 40 days old, all indexed for acc-a. */
 async function setup() {
@@ -80,7 +88,7 @@ describe("reconcile", () => {
 
     const result = await reconcile.run(user);
 
-    expect(result).toEqual({ checked: 5, dropped: 2, fixed: 1 });
+    expect(result).toMatchObject({ checked: 5, dropped: 2, fixed: 1 });
     expect(scope.getMessage(a, "e1")).toBeNull();
     expect(scope.getMessage(a, "e2")).toBeNull();
     expect(scope.getMessage(a, "e3")).toMatchObject({
@@ -101,7 +109,7 @@ describe("reconcile", () => {
     const gets = rec.calls.filter((c) => c.method === "Email/get");
     expect(gets.length).toBeGreaterThan(0);
     for (const get of gets) {
-      expect(get.args.properties).toEqual(["id", "mailboxIds"]);
+      expect(get.args.properties).toEqual(["id", "mailboxIds", "keywords"]);
       expect((get.args.ids as string[]).length).toBeLessThanOrEqual(200);
     }
   });
@@ -155,5 +163,142 @@ describe("reconcile", () => {
 
     expect(intervals).toEqual([5 * 60_000]);
     expect(scope.getMessage(a, "e1")).toBeNull();
+  });
+
+  it("flags indexed inbound messages unread for a user whose backfill is already done, and clears them once seen", async () => {
+    // Arrange: rows indexed before the flag existed (all read), backfill finished.
+    const { remote, reconcile, user, scope, a } = await setup();
+    scope.setState(a, { cursor: null, backfillPos: "done" });
+    expect(unreadIds(scope, a)).toEqual([]);
+
+    // Act: first pass is the catch-up.
+    await reconcile.run(user);
+
+    // Assert: last 30 days only, the 40 day old row is outside the window.
+    expect(unreadIds(scope, a)).toEqual(["e1", "e2", "e3", "e4", "e5"]);
+
+    // Act: another client reads e2.
+    remote.emails.find((e) => e.id === "e2")!.keywords = { $seen: true };
+    const second = await reconcile.run(user);
+
+    // Assert
+    expect(unreadIds(scope, a)).toEqual(["e1", "e3", "e4", "e5"]);
+    expect(second.refreshed).toBe(1);
+  });
+
+  it("never leaves an outgoing message unread, even when it was moved from the inbox", async () => {
+    const { remote, reconcile, user, scope, a } = await setup();
+    await reconcile.run(user);
+    expect(unreadIds(scope, a)).toContain("e3");
+    remote.emails.find((e) => e.id === "e3")!.mailboxIds = { "a-sent": true };
+
+    await reconcile.run(user);
+
+    expect(unreadIds(scope, a)).not.toContain("e3");
+    expect(scope.getMessage(a, "e3")).toMatchObject({ direction: "out" });
+  });
+
+  it("does not touch the read state of another user", async () => {
+    const { reconcile, user, scope, b } = await setup();
+
+    await reconcile.run(user);
+
+    expect(unreadIds(scope, b)).toEqual([]);
+  });
+
+  it("skips a user the backfill is working on, with no JMAP call", async () => {
+    // Arrange
+    const { t, a, clock, rec, user } = await setup();
+    const lock = createUserLock();
+    const reconcile = createReconcile({
+      db: t.db,
+      admin: rec.admin,
+      clock,
+      lock,
+    });
+    let release!: () => void;
+    const held = lock.tryRun(
+      a,
+      () => new Promise<void>((resolve) => (release = resolve)),
+    );
+
+    // Act
+    const result = await reconcile.run(user);
+    release();
+    await held;
+
+    // Assert
+    expect(result.checked).toBe(0);
+    expect(rec.calls).toHaveLength(0);
+  });
+
+  it("makes the backfill skip a user the reconcile is working on", async () => {
+    // Arrange
+    const { t, a, clock, rec, user } = await setup();
+    const lock = createUserLock();
+    const backfill = createBackfill({
+      db: t.db,
+      actor: rec.actor,
+      admin: rec.admin,
+      clock,
+      lock,
+    });
+    let release!: () => void;
+    const held = lock.tryRun(
+      a,
+      () => new Promise<void>((resolve) => (release = resolve)),
+    );
+
+    // Act
+    const result = await backfill.run(user);
+    release();
+    await held;
+
+    // Assert
+    expect(result).toEqual({ indexed: 0, skipped: 0, done: false });
+    expect(rec.calls).toHaveLength(0);
+  });
+
+  it("does nothing once the server is stopping", async () => {
+    const { t, clock, rec, user } = await setup();
+    const reconcile = createReconcile({
+      db: t.db,
+      admin: rec.admin,
+      clock,
+      shouldStop: () => true,
+    });
+
+    await reconcile.runAll([user]);
+    const direct = await reconcile.run(user);
+
+    expect(rec.calls.filter((c) => c.method === "Email/get")).toHaveLength(0);
+    expect(direct.checked).toBe(0);
+  });
+
+  it("ends a tick when its time budget is spent and starts with the next user on the following tick", async () => {
+    // Arrange: both users lost e1 in the mailbox.
+    const { t, a, b, clock, rec, remote, scope, user } = await setup();
+    remote.emails = remote.emails.filter((e) => e.id !== "e1");
+    t.server.account("acc-b").emails = [];
+    const reconcile = createReconcile({
+      db: t.db,
+      admin: rec.admin,
+      clock,
+      tickBudgetMs: 1,
+    });
+    const other = { userId: b, accountId: "acc-b" };
+
+    // Act: first tick reaches only the first user.
+    await reconcile.runAll([user, other]);
+
+    // Assert
+    expect(scope.getMessage(a, "e1")).toBeNull();
+    expect(scope.getMessage(b, "e1")).not.toBeNull();
+
+    // Act: second tick starts with the user it had not reached.
+    await reconcile.runAll([user, other]);
+
+    // Assert
+    expect(scope.getMessage(b, "e1")).toBeNull();
   });
 });

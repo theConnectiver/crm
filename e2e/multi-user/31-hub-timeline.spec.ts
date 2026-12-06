@@ -172,9 +172,11 @@ test("at 1440 px the thread is a log of bubbles in date order with separators an
   expect(names[1]).toMatch(/^Envoyé à Ada, .+ 09:30$/);
   expect(names[2]).toMatch(/^Reçu de Ada, .+ 14:02$/);
 
-  // Keyset: the first request names only the kinds that have a card, the
-  // second carries the cursor of the first page.
-  expect(requests[0].startsWith("mail|")).toBe(true);
+  // The presence line asks for mail only; the thread names the sorted kinds
+  // that have a card (mail, the calendar kinds and the record kinds), and its
+  // second page carries the cursor of the first page.
+  expect(requests[0]).toBe("mail|");
+  expect(requests).toContain("deal,event,invitation,link,mail,note,task|");
   expect(requests.some((r) => r.endsWith("|c2"))).toBe(true);
 
   await expect(log.getByRole("separator", { name: "Hier" })).toBeVisible();

@@ -132,6 +132,7 @@ export default {
       intake: {
         auto_invitations:
           "Automatically add verified invitations to the calendar as tentative",
+        auto_appointments: "Automatically add detected appointments",
       },
       sessions: {
         none: "No session.",

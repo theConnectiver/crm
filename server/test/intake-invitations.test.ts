@@ -213,7 +213,7 @@ async function setup() {
   const log = (userId: number) =>
     db
       .prepare(
-        "select message_id, action, reason, uid from intake_log where user_id = ? order by id",
+        "select message_id, action, reason, uid from intake_log where user_id = ? and kind = 'invitation' order by id",
       )
       .all(userId) as {
       message_id: string;
@@ -439,7 +439,10 @@ describe("invitation intake", () => {
         headers: a.headers,
         payload: { autoInvitations: on },
       });
-    expect((await put(false)).json()).toEqual({ autoInvitations: false });
+    expect((await put(false)).json()).toEqual({
+      autoInvitations: false,
+      autoAppointments: true,
+    });
     t.deliver("a", 10);
     t.at(60);
 
@@ -474,7 +477,7 @@ describe("invitation intake", () => {
           payload: { autoInvitations: false },
         })
       ).json(),
-    ).toEqual({ autoInvitations: false });
+    ).toEqual({ autoInvitations: false, autoAppointments: true });
     await t.tick();
 
     expect(
@@ -484,7 +487,7 @@ describe("invitation intake", () => {
           headers: a.headers,
         })
       ).json(),
-    ).toEqual({ autoInvitations: true });
+    ).toEqual({ autoInvitations: true, autoAppointments: true });
     expect(t.events("a")).toHaveLength(1);
     expect(t.events("b")).toEqual([]);
     expect(t.log(b.id)).toEqual([]);

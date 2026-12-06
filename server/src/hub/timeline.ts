@@ -11,7 +11,15 @@ import type { TimelineKeys } from "./timelineKeys.ts";
 // events redacted there), notes, tasks and deals are shared records joined
 // live, mail links only for their owner. No body anywhere.
 
-export const KINDS = ["mail", "event", "note", "task", "deal", "link"] as const;
+export const KINDS = [
+  "mail",
+  "event",
+  "invitation",
+  "note",
+  "task",
+  "deal",
+  "link",
+] as const;
 export type Kind = (typeof KINDS)[number];
 
 export const DEFAULT_LIMIT = 30;
@@ -163,7 +171,24 @@ export function contactTimeline(
         end: e.end,
         mine: e.mine,
         title: e.title,
+        status: e.status,
         ownerEmail: e.ownerEmail,
+      });
+    }
+  }
+  if (wanted.has("invitation")) {
+    for (const i of mailScope(db).invitationsByAddresses(
+      userId,
+      addresses,
+      boundFor("invitation", cursor),
+      want,
+    )) {
+      items.push({
+        id: i.emailId,
+        kind: "invitation",
+        ts: i.receivedAt,
+        action: i.action,
+        eventId: i.uid,
       });
     }
   }

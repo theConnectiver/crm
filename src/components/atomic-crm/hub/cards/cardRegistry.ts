@@ -2,6 +2,9 @@ import type { ComponentType } from "react";
 
 import { MailBubble } from "../timeline/MailBubble";
 import type { CardProps, TimelineKind } from "../timeline/timelineApi";
+import { AppointmentCard } from "./AppointmentCards";
+import { InvitationCard } from "./InvitationCard";
+import { RECORD_CARDS } from "./recordCards";
 
 /**
  * Which component draws each kind of timeline item. HUB-17 (appointment and
@@ -12,4 +15,7 @@ export const CARD_RENDERERS: Partial<
   Record<TimelineKind, ComponentType<CardProps>>
 > = {
   mail: MailBubble,
+  event: AppointmentCard,
+  invitation: InvitationCard,
+  ...RECORD_CARDS,
 };
