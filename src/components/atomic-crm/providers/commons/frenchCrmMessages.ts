@@ -865,6 +865,15 @@ export const frenchCrmMessages = {
       created_on: "Créé le %{date}",
       revoke: "Révoquer",
       revoke_device: "Révoquer %{device}",
+      copy_named: "Copier : %{label}",
+      copy_value_failed:
+        "La copie a échoué. Sélectionnez la valeur et copiez-la à la main.",
+      new_title: "Nouveau mot de passe d'application",
+      create_submit: "Créer",
+      device_name_required: "Saisissez un nom d'appareil.",
+      platform_label: "Plateforme",
+      platform_iphone: "iPhone",
+      platform_android: "Android",
       guide: {
         title: "Configurer un téléphone",
         intro:
@@ -889,7 +898,8 @@ export const frenchCrmMessages = {
         hosts_title: "Serveurs et chemins",
         calendar: "Calendrier (CalDAV)",
         contacts: "Contacts (CardDAV)",
-        discovery: "Découverte automatique",
+        discovery_calendar: "Découverte automatique (CalDAV)",
+        discovery_contacts: "Découverte automatique (CardDAV)",
         imap: "Courrier entrant (IMAP, SSL/TLS)",
         smtp: "Courrier sortant (SMTP, SSL/TLS)",
       },

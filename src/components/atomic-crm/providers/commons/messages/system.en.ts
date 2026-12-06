@@ -12,9 +12,12 @@ export default {
         certificates: "Certificates",
       },
       loading: "Loading…",
-      save: "Save",
       saved: "Saved.",
-      invalid: "Check the values.",
+      stepper: {
+        decrease: "Decrease: %{label}",
+        increase: "Increase: %{label}",
+      },
+      units: { minutes: "%{count} min" },
       failure: {
         unavailable: "The mail server does not answer. Try again in a moment.",
         generic: "The request failed. Try again.",
@@ -59,6 +62,7 @@ export default {
         kind_ip: "IP address, whole server",
         kind_sender: "Sender, selected account",
         remove: "Remove %{address}",
+        removed: "%{address} removed",
         account: "Account for sender entries",
         scope:
           "Sender addresses apply to the chosen account. IP addresses apply to the whole server.",

@@ -87,3 +87,7 @@ const safe = (format: Intl.DateTimeFormat, iso: string) => {
 };
 export const formatDay = (iso: string) => safe(day, iso);
 export const formatDayTime = (iso: string) => safe(dayTime, iso);
+
+const number = new Intl.NumberFormat("fr-FR");
+/** A number the way the screen writes it: `6,5`, `1 440`. */
+export const formatNumber = (value: number) => number.format(value);
