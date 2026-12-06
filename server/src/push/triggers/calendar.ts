@@ -16,7 +16,7 @@ import {
   release,
   type EligibleUser,
 } from "./shared.ts";
-import { PARIS, zonedClock, zonedToUtc } from "./time.ts";
+import { PARIS, zonedClock, zonedDay, zonedToUtc } from "./time.ts";
 import type { CalendarTriggerDeps, PushTrigger } from "./types.ts";
 
 export const REMINDER_LEAD_MS = 10 * 60_000;
@@ -24,6 +24,19 @@ export const INVITATION_INTERVAL_MS = 60_000;
 export const REMINDER_INTERVAL_MS = 60_000;
 const INVITATION_HORIZON_MS = 60 * 86_400_000;
 const CALENDAR_URL = "/calendar";
+
+/** Deep link to one event: its day (Paris for instants, as written for all-day) plus its id. */
+export function eventUrl(event: CalendarEvent): string {
+  if (typeof event.id !== "string" || !event.id) return CALENDAR_URL;
+  const start = eventStart(event);
+  const day = start
+    ? zonedDay(start, PARIS)
+    : typeof event.start === "string"
+      ? event.start.slice(0, 10)
+      : "";
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return CALENDAR_URL;
+  return `${CALENDAR_URL}?date=${day}&event=${encodeURIComponent(event.id)}`;
+}
 
 type Participant = {
   email?: unknown;
@@ -145,7 +158,7 @@ export function createInvitationTrigger(
                     : `Invitation : ${titleOf(e)}`,
                   200,
                 ),
-                url: CALENDAR_URL,
+                url: eventUrl(e),
                 tag: `invitation-${e.id}`.slice(0, 64),
               },
               { ttl: 86_400, topic: `inv${e.id}` },
@@ -192,7 +205,7 @@ export function createReminderTrigger(deps: CalendarTriggerDeps): PushTrigger {
                   `${titleOf(e)} commence à ${zonedClock(start, PARIS).replace(":", " h ")}`,
                   200,
                 ),
-                url: CALENDAR_URL,
+                url: eventUrl(e),
                 tag: `reminder-${e.id}`.slice(0, 64),
               },
               { ttl: 900, urgency: "high", topic: `rem${e.id}` },

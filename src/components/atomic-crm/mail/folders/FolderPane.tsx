@@ -7,9 +7,10 @@ const heading =
   "px-2.5 pt-3.5 pb-1 text-xs font-semibold text-muted-foreground";
 
 /**
- * The left pane: the mailbox (a picker for the super-admin, the address for a
- * user), then the folders, each with its counters. Folder management is in a
- * menu per folder, never a standing form.
+ * The folders pane: the mailbox (a picker for the super-admin, the address for
+ * a user), then the folders, each with its counters. Folder management is in a
+ * menu per folder, never a standing form. The module puts it left of the list
+ * from three panes up, and in a drawer below that.
  */
 export const FolderPane = ({
   accounts,
@@ -17,8 +18,6 @@ export const FolderPane = ({
   onAccount,
   newFolder,
   error,
-  toggle,
-  foldersOpen,
   children,
 }: {
   accounts: MailAccount[];
@@ -27,9 +26,6 @@ export const FolderPane = ({
   /** The "+" that creates a folder, drawn beside the Dossiers heading. */
   newFolder: ReactNode;
   error: string | null;
-  /** The button that folds the folders below the width of three panes. */
-  toggle: ReactNode;
-  foldersOpen: boolean;
   /** The folder tree. */
   children: ReactNode;
 }) => {
@@ -53,10 +49,7 @@ export const FolderPane = ({
           </p>
         ) : null}
       </div>
-      {toggle}
-      <div
-        className={`${foldersOpen ? "" : "@max-4xl:hidden"} flex flex-col gap-0.5 px-3 pb-3 @max-4xl:max-h-56 @max-4xl:overflow-y-auto`}
-      >
+      <div className="flex flex-col gap-0.5 px-3 pb-3">
         <div className="flex items-center justify-between">
           <span className={heading}>{translate("crm.mail.panes.folders")}</span>
           {newFolder}

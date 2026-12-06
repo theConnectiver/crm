@@ -7,6 +7,7 @@ import { encodePayload, type PushPayload } from "../src/push/sender.ts";
 import {
   createInvitationTrigger,
   createReminderTrigger,
+  eventUrl,
 } from "../src/push/triggers/calendar.ts";
 import { createOverdueTrigger } from "../src/push/triggers/tasks.ts";
 import type { CalendarReader } from "../src/push/triggers/types.ts";
@@ -104,7 +105,7 @@ describe("reminder trigger", () => {
     expect(sent).toHaveLength(1);
     expect(sent[0]!.payload.title).toBe("Rappel");
     expect(sent[0]!.payload.body).toBe("Point projet commence à 10 h 00");
-    expect(sent[0]!.payload.url).toBe("/calendar");
+    expect(sent[0]!.payload.url).toBe("/calendar?date=2026-12-02&event=e1");
     reopened.close();
   });
 
@@ -202,6 +203,7 @@ describe("invitation trigger", () => {
     expect(sent).toHaveLength(1);
     expect(sent[0]!.payload.title).toBe("Nouvelle invitation");
     expect(sent[0]!.payload.body).toBe("Boss vous invite : Point projet");
+    expect(sent[0]!.payload.url).toBe("/calendar?date=2026-12-10&event=inv1");
   });
 
   it("does not replay events already on the calendar at the first pass", async () => {
@@ -245,6 +247,20 @@ describe("invitation trigger", () => {
     events.push(arrives);
     await trigger.run(new Date());
     expect(sent).toHaveLength(0);
+  });
+
+  it("falls back to the plain agenda when the event has no readable start", () => {
+    expect(eventUrl({ id: "x" } as CalendarEvent)).toBe("/calendar");
+  });
+
+  it("encodes the event id and uses the written day of an all-day event", () => {
+    const allDay = event(
+      "a/b c",
+      "2026-12-24T00:00:00",
+      {},
+      { showWithoutTime: true },
+    );
+    expect(eventUrl(allDay)).toBe("/calendar?date=2026-12-24&event=a%2Fb%20c");
   });
 });
 
