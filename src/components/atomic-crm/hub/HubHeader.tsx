@@ -23,6 +23,7 @@ import {
 import { MAIL_MODULE_PATH } from "../mail/route";
 import type { Contact } from "../types";
 import { hubBackTarget } from "./hubKeys";
+import { HUB_PRESENCE } from "./hubSlots";
 
 const MENU_ITEM =
   "cursor-pointer h-12 md:h-8 px-4 md:px-2 text-base md:text-sm gap-2";
@@ -50,6 +51,7 @@ export const HubHeader = ({
   const [mergeOpen, setMergeOpen] = useState(false);
   const exportVCard = useExportVCard();
   const isMobile = useIsMobile();
+  const Presence = HUB_PRESENCE;
   if (!record) return null;
 
   const phone = record.phone_jsonb?.find((entry) => entry.number)?.number;
@@ -150,6 +152,7 @@ export const HubHeader = ({
               ) : null}
             </div>
           ) : null}
+          <Presence />
         </div>
         {isMobile ? null : (
           <div className="flex items-center gap-1">{actions}</div>
