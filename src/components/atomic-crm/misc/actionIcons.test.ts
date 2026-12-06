@@ -291,11 +291,6 @@ const TEXT_CONTROL_EXCEPTIONS: {
     contains: "onSelect(folder.id)",
     why: "list row: the folder name picks the folder",
   },
-  {
-    file: "mail/MailModule.tsx",
-    contains: "setFoldersOpen",
-    why: "disclosure bar that shows the current folder name",
-  },
   // Filter value chips: a choice of value, not an action.
   {
     file: "admin/toggle-filter-button.tsx",

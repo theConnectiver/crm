@@ -106,9 +106,8 @@ describe("shell navigation model", () => {
   });
 
   it("offers the primary button only on list screens that can create", () => {
-    expect(primaryActionFor("/mail")).toMatchObject({
-      labelKey: "crm.shell.new_message",
-    });
+    // Courrier carries its own single compose button, in the list header.
+    expect(primaryActionFor("/mail")).toBeNull();
     expect(primaryActionFor("/companies/")).toMatchObject({ kind: "link" });
     expect(primaryActionFor("/companies/12/show")).toBeNull();
     expect(primaryActionFor("/settings")).toBeNull();
@@ -327,7 +326,7 @@ describe("mobile shell", () => {
         ...tabs,
         screen.getByRole("button", { name: "Search", exact: true }).element(),
         screen.getByRole("button", { name: "Account menu" }).element(),
-        screen.getByRole("link", { name: "New message" }).element(),
+        screen.getByRole("button", { name: "New message" }).element(),
       ];
       for (const target of targets) {
         const box = target.getBoundingClientRect();
