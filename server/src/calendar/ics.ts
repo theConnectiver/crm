@@ -1,6 +1,9 @@
 // Minimal iCalendar (RFC 5545) writer and reader for one appointment: a single
-// VEVENT with an organizer and attendees. Only what CA4 needs; no recurrence,
-// no time zones (times are UTC).
+// VEVENT with an organizer and attendees. Only what CA4 needs; no recurrence.
+// Times are UTC, all-day dates (`VALUE=DATE`) or a wall time with an IANA TZID
+// (no VTIMEZONE is written; Stalwart and the zone resolver read the name).
+
+import { localToUtcMs, resolveZone } from "./icsZones.ts";
 
 export type PartStat = "accepted" | "declined" | "tentative" | "needs-action";
 export type IcsStatus = "confirmed" | "tentative" | "cancelled";
@@ -14,9 +17,12 @@ export type IcsAttendee = {
 export type IcsEvent = {
   uid: string;
   title: string;
-  /** UTC, `YYYY-MM-DDTHH:MM:SSZ`. */
+  /** UTC `YYYY-MM-DDTHH:MM:SSZ`, or `YYYY-MM-DD` when `allDay` (end exclusive). */
   start: string;
   end: string;
+  allDay: boolean;
+  /** IANA zone the wall time is written in; null for UTC and for all-day. */
+  timeZone: string | null;
   location: string | null;
   description: string | null;
   status: IcsStatus;
@@ -96,6 +102,72 @@ const fromIcsTime = (value: string): string | null => {
   return m ? `${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:${m[6]}Z` : null;
 };
 
+/** `2026-12-01` to `20261201`. */
+const toIcsDate = (date: string) => date.replace(/-/g, "");
+
+/** A real calendar date `YYYY-MM-DD` (rejects `2026-02-30`). */
+export function isDateOnly(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const ms = Date.parse(`${value}T00:00:00Z`);
+  return !Number.isNaN(ms) && new Date(ms).toISOString().slice(0, 10) === value;
+}
+
+/** A UTC instant `YYYY-MM-DDTHH:MM:SS[.fff]Z`. */
+export const isUtcInstant = (value: string): boolean =>
+  /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/.test(value) &&
+  !Number.isNaN(Date.parse(value));
+
+/** A zone name safe to write as a TZID parameter and known to `Intl`. */
+export function isIanaZone(name: string): boolean {
+  if (!/^[A-Za-z0-9_+\-/]{1,64}$/.test(name)) return false;
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone: name });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+const addOneDay = (date: string) =>
+  new Date(Date.parse(`${date}T00:00:00Z`) + 86_400_000)
+    .toISOString()
+    .slice(0, 10);
+
+/** The DTSTART and DTEND lines: all-day dates, a zoned wall time, or UTC. */
+function timeLines(event: IcsEvent): string[] {
+  if (event.allDay) {
+    return [
+      `DTSTART;VALUE=DATE:${toIcsDate(event.start)}`,
+      `DTEND;VALUE=DATE:${toIcsDate(event.end)}`,
+    ];
+  }
+  const zone =
+    event.timeZone && isIanaZone(event.timeZone)
+      ? resolveZone(event.timeZone, () => null)
+      : null;
+  if (event.timeZone && zone) {
+    const local = (utc: string): string | null => {
+      const ms = Date.parse(utc);
+      const offset = zone.offset(ms);
+      return offset === null
+        ? null
+        : new Date(ms + offset * 60_000)
+            .toISOString()
+            .replace(/[-:]/g, "")
+            .replace(/\.\d+Z$/, "");
+    };
+    const start = local(event.start);
+    const end = local(event.end);
+    if (start !== null && end !== null) {
+      return [
+        `DTSTART;TZID=${event.timeZone}:${start}`,
+        `DTEND;TZID=${event.timeZone}:${end}`,
+      ];
+    }
+  }
+  return [`DTSTART:${toIcsTime(event.start)}`, `DTEND:${toIcsTime(event.end)}`];
+}
+
 const person = (
   property: "ORGANIZER" | "ATTENDEE",
   email: string,
@@ -113,8 +185,7 @@ export function buildIcs(event: IcsEvent, now = new Date()): string {
     "BEGIN:VEVENT",
     `UID:${event.uid}`,
     `DTSTAMP:${toIcsTime(now.toISOString())}`,
-    `DTSTART:${toIcsTime(event.start)}`,
-    `DTEND:${toIcsTime(event.end)}`,
+    ...timeLines(event),
     `SUMMARY:${escapeText(event.title)}`,
     ...(event.location ? [`LOCATION:${escapeText(event.location)}`] : []),
     ...(event.description
@@ -186,6 +257,41 @@ const partStat = (value: string | undefined): PartStat => {
   }
 };
 
+type ReadTime = { value: string; allDay: boolean; zone: string | null };
+
+/** A DTSTART or DTEND: UTC, `VALUE=DATE`, or a wall time with a resolvable TZID. */
+function readTime(line: Line | undefined): ReadTime | null {
+  if (!line) return null;
+  const v = line.value.trim();
+  if (line.params.get("VALUE")?.toUpperCase() === "DATE") {
+    const d = /^(\d{4})(\d{2})(\d{2})$/.exec(v);
+    const date = d ? `${d[1]}-${d[2]}-${d[3]}` : "";
+    return isDateOnly(date) ? { value: date, allDay: true, zone: null } : null;
+  }
+  const utc = fromIcsTime(v);
+  if (utc) return { value: utc, allDay: false, zone: null };
+  const tzid = line.params.get("TZID");
+  const m = /^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})$/.exec(v);
+  if (!tzid || !m) return null;
+  const zone = resolveZone(tzid, () => null);
+  if (!zone) return null;
+  const localMs = Date.UTC(
+    Number(m[1]),
+    Number(m[2]) - 1,
+    Number(m[3]),
+    Number(m[4]),
+    Number(m[5]),
+    Number(m[6]),
+  );
+  const utcMs = localToUtcMs(localMs, zone.offset);
+  if (utcMs === null) return null;
+  return {
+    value: new Date(utcMs).toISOString().replace(/\.\d+Z$/, "Z"),
+    allDay: false,
+    zone: zone.name,
+  };
+}
+
 /** Read the first VEVENT of an iCalendar text; null when it has none or lacks a UID, title or times. */
 export function parseIcs(text: string): IcsEvent | null {
   const unfolded = text.replace(/\r?\n[ \t]/g, "").split(/\r?\n/);
@@ -203,11 +309,23 @@ export function parseIcs(text: string): IcsEvent | null {
   }
   const one = (name: string) => lines.find((l) => l.name === name);
   const uid = one("UID")?.value;
-  const start = fromIcsTime(one("DTSTART")?.value ?? "");
-  const end = fromIcsTime(one("DTEND")?.value ?? "");
+  const startAt = readTime(one("DTSTART"));
+  // RFC 5545: an all-day event without DTEND lasts one day.
+  const endAt =
+    startAt?.allDay && !one("DTEND")
+      ? { value: addOneDay(startAt.value), allDay: true, zone: null }
+      : readTime(one("DTEND"));
   const orgLine = one("ORGANIZER");
   const organizerEmail = orgLine ? mailto(orgLine.value) : null;
-  if (!uid || !start || !end || !organizerEmail) return null;
+  if (
+    !uid ||
+    !startAt ||
+    !endAt ||
+    startAt.allDay !== endAt.allDay ||
+    !organizerEmail
+  ) {
+    return null;
+  }
   const textOf = (name: string) => {
     const v = one(name)?.value;
     return v === undefined || v === "" ? null : unescapeText(v);
@@ -228,8 +346,10 @@ export function parseIcs(text: string): IcsEvent | null {
   return {
     uid,
     title: textOf("SUMMARY") ?? "",
-    start,
-    end,
+    start: startAt.value,
+    end: endAt.value,
+    allDay: startAt.allDay,
+    timeZone: startAt.zone,
     location: textOf("LOCATION"),
     description: textOf("DESCRIPTION"),
     status:
