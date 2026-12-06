@@ -188,7 +188,9 @@ test("a mouse drag moves an event to another day of the month and Annuler puts i
 }) => {
   const title = unique("Revue mensuelle");
   const uid = await seedAppointment(title);
-  const { context, page } = await open(browser, 1440, 900);
+  // Tall enough for the whole month grid: the rows grow with the events other
+  // specs left on the shared days, and the drop target must stay on screen.
+  const { context, page } = await open(browser, 1440, 2400);
   await page.goto("/#/calendar");
   const chip = eventItem(page, title);
   await chip.evaluate((el) => el.scrollIntoView({ block: "center" }));
