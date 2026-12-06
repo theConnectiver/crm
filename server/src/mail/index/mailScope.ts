@@ -199,21 +199,23 @@ export function mailScope(db: Db) {
       userId: number,
       since: number,
       limit: number,
-    ): { emailId: string; mailboxRole: string | null }[] {
+    ): { emailId: string; mailboxRole: string | null; unread: boolean }[] {
       requireUser(userId);
       const rows = db
         .prepare(
-          `select email_id, mailbox_role from mail_index
+          `select email_id, mailbox_role, unread from mail_index
             where user_id = ? and received_at >= ?
             order by received_at desc, email_id desc limit ?`,
         )
         .all(userId, since, Math.min(Math.max(limit, 1), 100_000)) as {
         email_id: string;
         mailbox_role: string | null;
+        unread: number;
       }[];
       return rows.map((r) => ({
         emailId: r.email_id,
         mailboxRole: r.mailbox_role,
+        unread: r.unread === 1,
       }));
     },
 
@@ -228,6 +230,21 @@ export function mailScope(db: Db) {
       db.prepare(
         "update mail_index set mailbox_role = ?, direction = ? where user_id = ? and email_id = ?",
       ).run(role, direction, userId, emailId);
+    },
+
+    /**
+     * Follow the read state of messages (reconcile, action route). Only an
+     * incoming message can become unread; clearing applies to any row.
+     */
+    setUnread(userId: number, emailIds: string[], unread: boolean): void {
+      requireUser(userId);
+      if (emailIds.length === 0) return;
+      const flag = unread ? 1 : 0;
+      db.prepare(
+        `update mail_index set unread = ?
+          where user_id = ? and email_id in (select value from json_each(?))
+            and (? = 0 or direction = 'in')`,
+      ).run(flag, userId, JSON.stringify(emailIds), flag);
     },
 
     /** The caller's messages exchanged with an address, newest first. */

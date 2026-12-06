@@ -5,6 +5,7 @@ import { createIndexWriter } from "../index/indexWriter.ts";
 import { mailScope } from "../index/mailScope.ts";
 import { MAX_PAGE, queryEmails } from "../jmap/email.ts";
 import { fetchHeaders, loadRoles } from "./indexHeaders.ts";
+import type { UserLock } from "./userLock.ts";
 
 // Backfill of the private mail index (HUB-4, D-H4): the whole mailbox, newest
 // first, 200 ids per page, headers only, at most one JMAP request per second.
@@ -67,6 +68,8 @@ export type BackfillDeps = {
   log?: FeedLog;
   /** Polled between pages and users; true makes the run return, position saved. */
   shouldStop?: () => boolean;
+  /** Shared with the reconcile: a user it is working on is skipped this pass. */
+  lock?: UserLock;
 };
 
 /** `indexed` counts rows written (a message seen on two pages counts twice). */
@@ -88,7 +91,16 @@ export function createBackfill(deps: BackfillDeps) {
     scope.setState(userId, { cursor, backfillPos: position }, clock.now());
   };
 
-  async function run({ userId, accountId }: FeedUser): Promise<BackfillResult> {
+  async function run(user: FeedUser): Promise<BackfillResult> {
+    if (!deps.lock) return runLocked(user);
+    const result = await deps.lock.tryRun(user.userId, () => runLocked(user));
+    return result ?? { indexed: 0, skipped: 0, done: false };
+  }
+
+  async function runLocked({
+    userId,
+    accountId,
+  }: FeedUser): Promise<BackfillResult> {
     const { backfillPos } = scope.getState(userId);
     if (backfillPos === BACKFILL_DONE) {
       return { indexed: 0, skipped: 0, done: true };
