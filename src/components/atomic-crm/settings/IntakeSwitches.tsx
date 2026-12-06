@@ -34,6 +34,7 @@ export const IntakeSwitches = ({
   const change = async (autoInvitations: boolean) => {
     if (!prefs) return;
     const previous = prefs;
+    setState("idle");
     setPrefs({ ...prefs, autoInvitations });
     try {
       setPrefs(await api.saveIntakePrefs({ ...prefs, autoInvitations }));
