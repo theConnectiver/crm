@@ -5,13 +5,13 @@ import {
   type DropResult,
   type ResponderProvided,
 } from "@hello-pangea/dnd";
+import { useQueryClient } from "@tanstack/react-query";
 import isEqual from "lodash/isEqual";
 import {
   useDataProvider,
   useListContext,
   useNotify,
   useTranslate,
-  type DataProvider,
 } from "ra-core";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -22,6 +22,7 @@ import { IconAction } from "../misc/IconAction";
 import { UNDO_DELAY_MS } from "../misc/undoableDelete";
 import type { Deal } from "../types";
 import { peekStageToShow, takeStageToShow } from "./boardStage";
+import { moveDeal } from "./dealIndex";
 import { DealColumn } from "./DealColumn";
 import type { DealsByStage } from "./stages";
 import { getDealsByStage } from "./stages";
@@ -36,6 +37,7 @@ export const DealListContent = () => {
   const { stages: dealStages, isPending: stagesPending } = useDealStages();
   const { data: unorderedDeals, isPending, refetch } = useListContext<Deal>();
   const dataProvider = useDataProvider();
+  const queryClient = useQueryClient();
   const notify = useNotify();
   const translate = useTranslate();
   const isMobile = useIsMobile();
@@ -81,12 +83,16 @@ export const DealListContent = () => {
     const sourceStage = source.droppableId;
     const destinationStage = destination.droppableId;
     const sourceDeal = dealsByStage[sourceStage][source.index]!;
-    const destinationDeal = dealsByStage[destinationStage][
-      destination.index
-    ] ?? {
-      stage: destinationStage,
-      index: undefined, // undefined if dropped after the last item
-    };
+    const destinationColumn = dealsByStage[destinationStage];
+    // The card the moved one lands in front of (undefined: dropped after the
+    // last one). Read before updateDealStageLocal splices the columns in place.
+    // Moving down inside a column, the destination index is the final position,
+    // so the card goes after the one that holds that position now.
+    const beforeId = (
+      destinationStage === sourceStage && destination.index > source.index
+        ? destinationColumn[destination.index + 1]
+        : destinationColumn[destination.index]
+    )?.id;
 
     // compute local state change synchronously
     setDealsByStage(
@@ -99,7 +105,12 @@ export const DealListContent = () => {
     );
 
     // persist the changes
-    return updateDealStage(sourceDeal, destinationDeal, dataProvider)
+    return moveDeal(dataProvider, queryClient, {
+      dealId: sourceDeal.id,
+      fromStage: sourceStage,
+      toStage: destinationStage,
+      beforeId,
+    })
       .then(() => true)
       .catch(() => {
         notify(translate("crm.deals.move_error"), { type: "error" });
@@ -160,18 +171,22 @@ export const DealListContent = () => {
     void move(source, destination);
   };
 
-  // Puts a deal back where it was: its former stage and position. The deal is
-  // read again first, because its index changed with the move.
-  const undoMove = async (deal: Deal, fromStage: string, fromIndex: number) => {
+  // Puts a deal back where it was: its former stage, in front of the card that
+  // followed it (the end when that card is gone). Positions are read inside the
+  // queued task, so the undo is right whatever moved meanwhile.
+  const undoMove = async (
+    deal: Deal,
+    fromStage: string,
+    toStage: string,
+    beforeId: Deal["id"] | undefined,
+  ) => {
     try {
-      const { data: current } = await dataProvider.getOne<Deal>("deals", {
-        id: deal.id,
+      await moveDeal(dataProvider, queryClient, {
+        dealId: deal.id,
+        fromStage: toStage,
+        toStage: fromStage,
+        beforeId,
       });
-      await updateDealStage(
-        current,
-        { stage: fromStage, index: fromIndex },
-        dataProvider,
-      );
     } catch {
       notify(translate("crm.deals.move_error"), { type: "error" });
     }
@@ -188,6 +203,9 @@ export const DealListContent = () => {
     if (!source || source[0] === stage) return;
     const fromStage = source[0];
     const fromIndex = source[1].findIndex((d) => d.id === deal.id);
+    // The card that follows it now: the undo puts the deal back in front of it.
+    // Read before move() splices the column in place.
+    const followingId = source[1][fromIndex + 1]?.id;
     void move(
       { droppableId: fromStage, index: fromIndex },
       { droppableId: stage, index: dealsByStage[stage]?.length ?? 0 },
@@ -213,7 +231,7 @@ export const DealListContent = () => {
               onClick={() => {
                 toast.dismiss(toastId);
                 setActiveStage(fromStage);
-                void undoMove(deal, fromStage, fromIndex);
+                void undoMove(deal, fromStage, stage, followingId);
               }}
             />
           ),
@@ -318,128 +336,5 @@ const updateDealStageLocal = (
       [source.stage]: sourceColumn,
       [destination.stage]: destinationColumn,
     };
-  }
-};
-
-const updateDealStage = async (
-  source: Deal,
-  destination: {
-    stage: string;
-    index?: number; // undefined if dropped after the last item
-  },
-  dataProvider: DataProvider,
-) => {
-  if (source.stage === destination.stage) {
-    // moving deal inside the same column
-    // Fetch all the deals in this stage (because the list may be filtered, but we need to update even non-filtered deals)
-    const { data: columnDeals } = await dataProvider.getList("deals", {
-      sort: { field: "index", order: "ASC" },
-      pagination: { page: 1, perPage: 100 },
-      filter: { stage: source.stage },
-    });
-    const destinationIndex = destination.index ?? columnDeals.length + 1;
-
-    if (source.index > destinationIndex) {
-      // deal moved up, eg
-      // dest   src
-      //  <------
-      // [4, 7, 23, 5]
-      await Promise.all([
-        // for all deals between destinationIndex and source.index, increase the index
-        ...columnDeals
-          .filter(
-            (deal) =>
-              deal.index >= destinationIndex && deal.index < source.index,
-          )
-          .map((deal) =>
-            dataProvider.update("deals", {
-              id: deal.id,
-              data: { index: deal.index + 1 },
-              previousData: deal,
-            }),
-          ),
-        // for the deal that was moved, update its index
-        dataProvider.update("deals", {
-          id: source.id,
-          data: { index: destinationIndex },
-          previousData: source,
-        }),
-      ]);
-    } else {
-      // deal moved down, e.g
-      // src   dest
-      //  ------>
-      // [4, 7, 23, 5]
-      await Promise.all([
-        // for all deals between source.index and destinationIndex, decrease the index
-        ...columnDeals
-          .filter(
-            (deal) =>
-              deal.index <= destinationIndex && deal.index > source.index,
-          )
-          .map((deal) =>
-            dataProvider.update("deals", {
-              id: deal.id,
-              data: { index: deal.index - 1 },
-              previousData: deal,
-            }),
-          ),
-        // for the deal that was moved, update its index
-        dataProvider.update("deals", {
-          id: source.id,
-          data: { index: destinationIndex },
-          previousData: source,
-        }),
-      ]);
-    }
-  } else {
-    // moving deal across columns
-    // Fetch all the deals in both stages (because the list may be filtered, but we need to update even non-filtered deals)
-    const [{ data: sourceDeals }, { data: destinationDeals }] =
-      await Promise.all([
-        dataProvider.getList("deals", {
-          sort: { field: "index", order: "ASC" },
-          pagination: { page: 1, perPage: 100 },
-          filter: { stage: source.stage },
-        }),
-        dataProvider.getList("deals", {
-          sort: { field: "index", order: "ASC" },
-          pagination: { page: 1, perPage: 100 },
-          filter: { stage: destination.stage },
-        }),
-      ]);
-    const destinationIndex = destination.index ?? destinationDeals.length + 1;
-
-    await Promise.all([
-      // decrease index on the deals after the source index in the source columns
-      ...sourceDeals
-        .filter((deal) => deal.index > source.index)
-        .map((deal) =>
-          dataProvider.update("deals", {
-            id: deal.id,
-            data: { index: deal.index - 1 },
-            previousData: deal,
-          }),
-        ),
-      // increase index on the deals after the destination index in the destination columns
-      ...destinationDeals
-        .filter((deal) => deal.index >= destinationIndex)
-        .map((deal) =>
-          dataProvider.update("deals", {
-            id: deal.id,
-            data: { index: deal.index + 1 },
-            previousData: deal,
-          }),
-        ),
-      // change the dragged deal to take the destination index and column
-      dataProvider.update("deals", {
-        id: source.id,
-        data: {
-          index: destinationIndex,
-          stage: destination.stage,
-        },
-        previousData: source,
-      }),
-    ]);
   }
 };

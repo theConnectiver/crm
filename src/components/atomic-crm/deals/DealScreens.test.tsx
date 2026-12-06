@@ -542,6 +542,13 @@ describe("Deals board", () => {
             users: [],
             organizations: [],
             deals: [
+              // The deal the mocked create "saves" (id 9): the reindex reads it.
+              buildDeal({
+                id: 9,
+                name: "Nova",
+                stage: "opportunity",
+                index: 0,
+              }),
               buildDeal({
                 id: 5,
                 name: "Alpha",
@@ -594,6 +601,13 @@ describe("Deals board", () => {
             users: [],
             organizations: [],
             deals: [
+              // The deal the mocked create "saves" (id 9): the reindex reads it.
+              buildDeal({
+                id: 9,
+                name: "Nova",
+                stage: "opportunity",
+                index: 0,
+              }),
               buildDeal({
                 id: 5,
                 name: "Alpha",
