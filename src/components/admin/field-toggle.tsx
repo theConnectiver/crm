@@ -1,6 +1,6 @@
 import * as React from "react";
 import { FieldTitle, useResourceContext } from "ra-core";
-import { GripVertical } from "lucide-react";
+import { ActionGlyph } from "@/components/atomic-crm/misc/IconAction";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 
@@ -145,7 +145,10 @@ export const FieldToggle = (props: FieldToggleProps) => {
         </span>
       </label>
       {onMove && (
-        <GripVertical className="cursor-move dragIcon w-4 h-4 text-muted-foreground" />
+        <ActionGlyph
+          action="dragHandle"
+          className="cursor-move dragIcon w-4 h-4 text-muted-foreground"
+        />
       )}
     </li>
   );
