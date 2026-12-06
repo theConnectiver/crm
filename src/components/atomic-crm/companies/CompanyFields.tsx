@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import {
   FieldTitle,
   useInput,
@@ -12,6 +12,13 @@ import {
   FormField,
   FormLabel,
 } from "@/components/admin/form";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 
 // One surface: the border and the single focus outline belong to the wrapper
@@ -73,7 +80,12 @@ export const CompanyTextInput = ({
 
 type Choice = { id: string | number; name: ReactNode };
 
-const NativeSelect = ({
+// "No choice" needs an item of its own, and an item cannot carry an empty
+// value: a sentinel stands for it and is converted back to null on change.
+const NONE_VALUE = "__none__";
+
+// One surface: the trigger is the bordered control, with its own focus outline.
+const ChoiceSelect = ({
   source,
   choices,
   label,
@@ -86,10 +98,19 @@ const NativeSelect = ({
 }) => {
   const resource = useResourceContext({});
   const translate = useTranslate();
-  const { id, field, isRequired } = useInput({ source, label });
+  const labelId = useId();
+  const { id, field, fieldState, isRequired } = useInput({ source, label });
+  const items = [
+    { value: NONE_VALUE, label: translate("crm.companies.none") },
+    ...choices.map((c) => ({ value: String(c.id), label: c.name })),
+  ];
+  const selected =
+    field.value == null || field.value === ""
+      ? NONE_VALUE
+      : String(field.value);
   return (
     <FormField id={id} className={className} name={field.name}>
-      <FormLabel>
+      <FormLabel id={labelId}>
         <FieldTitle
           label={label}
           source={source}
@@ -97,31 +118,36 @@ const NativeSelect = ({
           isRequired={isRequired}
         />
       </FormLabel>
-      <div className={fieldContainerClass} data-field={source}>
-        <FormControl>
-          <select
-            {...field}
-            value={field.value ?? ""}
-            onChange={(e) =>
-              field.onChange(
-                e.target.value === ""
-                  ? null
-                  : choices.find((c) => String(c.id) === e.target.value)?.id,
-              )
-            }
-            className={cn(controlClass, "h-11 md:h-10")}
-          >
-            <option value="">{translate("crm.companies.none")}</option>
-            {choices.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </select>
-        </FormControl>
-      </div>
+      <Select
+        value={selected}
+        items={items}
+        onValueChange={(value: string | null) =>
+          field.onChange(
+            !value || value === NONE_VALUE
+              ? null
+              : (choices.find((c) => String(c.id) === value)?.id ?? null),
+          )
+        }
+      >
+        <SelectTrigger
+          className="w-full"
+          aria-labelledby={labelId}
+          aria-invalid={fieldState.invalid || undefined}
+          data-field={source}
+        >
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {items.map((item) => (
+            <SelectItem key={item.value} value={item.value}>
+              {item.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      <FormError />
     </FormField>
   );
 };
 
-export const CompanySelectInput = NativeSelect;
+export const CompanySelectInput = ChoiceSelect;
