@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { readPreview } from "./previewFile";
+import {
+  FileTooLargeError,
+  MAX_PREVIEW_BYTES,
+  readPreview,
+} from "./previewFile";
 
 const file = (name: string, content: string) =>
   new File([content], name, { type: "text/plain" });
@@ -52,5 +56,48 @@ describe("readPreview", () => {
 
   it("rejects an empty CSV file", async () => {
     await expect(readPreview(file("empty.csv", ""))).rejects.toThrow();
+  });
+
+  it("rejects a CSV file with an unclosed quote instead of previewing a shifted table", async () => {
+    // Arrange
+    const content = 'name,city\n"Acme,Paris\nGlobex,Lyon\n';
+
+    // Act & Assert
+    await expect(readPreview(file("broken.csv", content))).rejects.toThrow(
+      "unclosed quote",
+    );
+  });
+
+  it("shows an object cell as its JSON instead of [object Object]", async () => {
+    // Arrange
+    const json = JSON.stringify({
+      contacts: [
+        { id: 1, first_name: "Ada" },
+        { id: 2, first_name: { given: "Bob" } },
+      ],
+    });
+
+    // Act
+    const preview = await readPreview(file("export.json", json));
+
+    // Assert
+    expect(preview.rows).toEqual([
+      ["1", "Ada"],
+      ["2", '{"given":"Bob"}'],
+    ]);
+  });
+
+  it("rejects a file over the 10 MB preview cap before reading it", async () => {
+    // Arrange
+    const oversized = new File(
+      [new Uint8Array(MAX_PREVIEW_BYTES + 1)],
+      "huge.csv",
+      { type: "text/csv" },
+    );
+
+    // Act & Assert
+    await expect(readPreview(oversized)).rejects.toBeInstanceOf(
+      FileTooLargeError,
+    );
   });
 });

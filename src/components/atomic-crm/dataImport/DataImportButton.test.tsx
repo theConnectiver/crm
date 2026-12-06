@@ -92,12 +92,12 @@ const renderImport = async (
   return { dataProvider, screen };
 };
 
-/** A CSV file as the file input would hand it to the dialog. */
+/** A CSV file as the file input would hand it to the import page. */
 const csvFile = (name: string, lines: string[]) =>
   new File([lines.join("\n")], name, { type: "text/csv" });
 
-/** Drops a CSV on the import page and starts the import with its button. */
-const importCsvOnPage = async (
+/** Drops a CSV on the import page and waits until its import button is enabled. */
+const dropCsvOnPage = async (
   screen: Awaited<ReturnType<typeof render>>,
   file: File,
 ) => {
@@ -109,6 +109,14 @@ const importCsvOnPage = async (
   await expect
     .element(screen.getByRole("button", { name: /^import$/i }))
     .toBeEnabled();
+};
+
+/** Drops a CSV on the import page and starts the import with its button. */
+const importCsvOnPage = async (
+  screen: Awaited<ReturnType<typeof render>>,
+  file: File,
+) => {
+  await dropCsvOnPage(screen, file);
   await screen.getByRole("button", { name: /^import$/i }).click();
 };
 
@@ -308,9 +316,9 @@ describe("DataImportButton", () => {
 
     const { data: deals } = await listAll(dataProvider, "deals");
     expect(deals).toHaveLength(1);
-    // The hooks are read through the dialog rather than called directly, so the
-    // wiring this feature adds is covered too — the owner in particular, which
-    // the dialog is the only thing to bring in
+    // The hooks are read through the import page rather than called directly, so
+    // the wiring this feature adds is covered too — the owner in particular, which
+    // the page is the only thing to bring in
     expect(deals[0]).toMatchObject({
       // A fractional amount would make the bigint column reject the row
       amount: 4501,
@@ -318,6 +326,59 @@ describe("DataImportButton", () => {
       stage: "proposal-sent",
     });
     expect(deals[0].expected_closing_date).toBe("2026-09-30");
+  });
+
+  it("offers a deals CSV template named after the resource", async () => {
+    const screen = await render(
+      <StoryWrapper initialEntries={["/import?resource=deals"]}>
+        <ImportPage />
+      </StoryWrapper>,
+    );
+
+    await dropCsvOnPage(
+      screen,
+      csvFile("deals.csv", [
+        "name,company,stage",
+        "New website,Acme,Proposal Sent",
+      ]),
+    );
+
+    await expect
+      .element(screen.getByRole("link", { name: "Download a CSV template" }))
+      .toHaveAttribute("download", "crm_deals_sample.csv");
+  });
+
+  it("lists only the resources the running app registers in the import page", async () => {
+    const screen = await render(
+      <StoryWrapper>
+        <ResourceDefinitionContextProvider
+          definitions={{
+            contacts: { name: "contacts" },
+            companies: { name: "companies" },
+          }}
+        >
+          <DataImportProvider>
+            <ImportPage />
+          </DataImportProvider>
+        </ResourceDefinitionContextProvider>
+      </StoryWrapper>,
+    );
+
+    await dropCsvOnPage(
+      screen,
+      csvFile("contacts.csv", ["first_name,last_name", "Ada,Lovelace"]),
+    );
+    await screen.getByRole("combobox").click();
+
+    await expect
+      .element(screen.getByRole("option", { name: "Contacts" }))
+      .toBeVisible();
+    await expect
+      .element(screen.getByRole("option", { name: "Companies" }))
+      .toBeVisible();
+    await expect
+      .element(screen.getByRole("option", { name: "Deals" }))
+      .not.toBeInTheDocument();
   });
 
   it("keeps the leading zero of the text columns of a company CSV", async () => {

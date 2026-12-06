@@ -4,6 +4,8 @@ import * as Papa from "papaparse";
 export const PREVIEW_ROWS = 5;
 /** Columns shown in the preview, so it fits a 360 px screen without a page scroll. */
 export const PREVIEW_COLUMNS = 4;
+/** Largest file the preview reads, so a huge drop cannot freeze the page. */
+export const MAX_PREVIEW_BYTES = 10 * 1024 * 1024;
 
 const JSON_ENTITIES = ["sales", "companies", "contacts", "notes", "tasks"];
 
@@ -20,7 +22,14 @@ export type ImportPreview = {
 const isScalar = (value: unknown) =>
   value == null || ["string", "number", "boolean"].includes(typeof value);
 
-const toCell = (value: unknown) => (value == null ? "" : String(value));
+/** Objects and arrays are shown as their JSON, never as "[object Object]". */
+const toCell = (value: unknown) => {
+  if (value == null) return "";
+  return typeof value === "object" ? JSON.stringify(value) : String(value);
+};
+
+/** Thrown when a file is over MAX_PREVIEW_BYTES; the page shows its own message. */
+export class FileTooLargeError extends Error {}
 
 const previewOfRecords = (
   records: Record<string, unknown>[],
@@ -35,6 +44,11 @@ const previewCsv = (text: string): ImportPreview => {
     header: true,
     skipEmptyLines: true,
   });
+  // A quote left open swallows the rest of the file into one cell: refuse it
+  // rather than preview a shifted table.
+  if (parsed.errors.some(({ type }) => type === "Quotes")) {
+    throw new Error("The CSV file has an unclosed quote");
+  }
   const fields = parsed.meta.fields ?? [];
   if (fields.length === 0 || parsed.data.length === 0) {
     throw new Error("The CSV file has no row");
@@ -87,9 +101,10 @@ const previewJson = (text: string): ImportPreview => {
 /**
  * Reads a dropped file and returns what the import page previews. A `.json`
  * file is read as the multi-entity JSON export, anything else as a CSV file.
- * Rejects when the file is empty or cannot be read.
+ * Rejects when the file is empty, unreadable or over MAX_PREVIEW_BYTES.
  */
 export const readPreview = async (file: File): Promise<ImportPreview> => {
+  if (file.size > MAX_PREVIEW_BYTES) throw new FileTooLargeError(file.name);
   const text = await file.text();
   return file.name.toLowerCase().endsWith(".json")
     ? previewJson(text)

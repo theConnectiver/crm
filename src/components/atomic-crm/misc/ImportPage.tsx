@@ -24,7 +24,11 @@ import { Label } from "@/components/ui/label";
 import { Spinner } from "@/components/ui/spinner";
 import { FileField, FileInput } from "@/components/admin";
 import { useDataImportContext } from "../dataImport/DataImportProvider";
-import { type ImportPreview, readPreview } from "../dataImport/previewFile";
+import {
+  FileTooLargeError,
+  type ImportPreview,
+  readPreview,
+} from "../dataImport/previewFile";
 import type { ImportableResourceName } from "../dataImport/useImportableResources";
 import {
   type ImportFromJsonFailures,
@@ -50,7 +54,7 @@ export const ImportPage = () => {
   const { resources, isImporting, startImport } = useDataImportContext();
   const [jsonState, importJson, resetJson] = useImportFromJson();
   const [selection, setSelection] = useState<Selection | null>(null);
-  const [isUnreadable, setIsUnreadable] = useState(false);
+  const [readError, setReadError] = useState<string | null>(null);
   const [picked, setPicked] = useState<ImportableResourceName | null>(null);
 
   const requested = searchParams.get("resource");
@@ -80,16 +84,20 @@ export const ImportPage = () => {
   }, [jsonState, notify]);
 
   const handleFile = async (file: File | null) => {
-    setIsUnreadable(false);
+    setReadError(null);
     if (!file) {
       setSelection(null);
       return;
     }
     try {
       setSelection({ file, preview: await readPreview(file) });
-    } catch {
+    } catch (error) {
       setSelection(null);
-      setIsUnreadable(true);
+      setReadError(
+        error instanceof FileTooLargeError
+          ? "crm.import.error.too_large"
+          : "crm.import.error.invalid_file",
+      );
     }
   };
 
@@ -134,11 +142,11 @@ export const ImportPage = () => {
               </AlertDescription>
             </Alert>
           )}
-          {isUnreadable && (
+          {readError && (
             <Alert variant="destructive">
               <AlertCircleIcon />
               <AlertDescription>
-                <p>{translate("crm.import.error.invalid_file")}</p>
+                <p>{translate(readError)}</p>
               </AlertDescription>
             </Alert>
           )}

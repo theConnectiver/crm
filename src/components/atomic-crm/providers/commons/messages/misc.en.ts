@@ -42,6 +42,7 @@ export default {
       error: {
         invalid_file:
           "This file is empty or unreadable. Check that it is a valid CSV or JSON file.",
+        too_large: "This file is over 10 MB. Split it into smaller files.",
       },
       entities: {
         sales: "Team",

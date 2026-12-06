@@ -44,6 +44,8 @@ export default {
       error: {
         invalid_file:
           "Ce fichier est vide ou illisible. Vérifiez qu'il s'agit d'un fichier CSV ou JSON valide.",
+        too_large:
+          "Ce fichier dépasse 10 Mo. Découpez-le en plusieurs fichiers plus petits.",
       },
       entities: {
         sales: "Équipe",
