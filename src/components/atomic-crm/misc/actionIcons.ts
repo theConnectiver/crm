@@ -72,6 +72,7 @@ import {
   CircleMinus,
   CirclePlay,
   Columns3,
+  ContactRound,
   Eye,
   FileDown,
   FileUp,
@@ -287,6 +288,7 @@ export const ACTION_ICONS = {
   clearDate: CalendarOff,
   // Contact hub (HUB-15)
   call: PhoneCall,
+  openHub: ContactRound,
 } as const satisfies Record<string, LucideIcon>;
 
 export type ActionKey = keyof typeof ACTION_ICONS;
