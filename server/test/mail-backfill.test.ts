@@ -315,4 +315,81 @@ describe("backfill", () => {
     }).runAll(users);
     expect(scope.getMessage(a, "a1")).not.toBeNull();
   });
+
+  it("derives unread from $seen for incoming mail and never for outgoing mail", async () => {
+    // Arrange
+    const t = await feedSetup({
+      "acc-a": account("a@example.test", [
+        email("new1", T0),
+        email("read1", T0 + MINUTE, { keywords: { $seen: true } }),
+        email("out1", T0 + 2 * MINUTE, {
+          mailboxIds: { "a-sent": true },
+          from: [{ name: "Me", email: "a@example.test" }],
+          to: [{ name: null, email: PAT }],
+        }),
+      ]),
+    });
+    const a = t.addUser("a");
+    const clock = simulatedClock();
+    const rec = recorder(clock);
+
+    // Act
+    await createBackfill({
+      db: t.db,
+      actor: rec.actor,
+      admin: rec.admin,
+      clock,
+    }).run({ userId: a, accountId: "acc-a" });
+
+    // Assert
+    const scope = mailScope(t.db);
+    expect(
+      scope
+        .conversationMessages(a, [PAT], null, 10)
+        .map((m) => [m.emailId, m.unread]),
+    ).toEqual([
+      ["out1", false],
+      ["read1", false],
+      ["new1", true],
+    ]);
+    expect(scope.conversationAddresses(a).map((c) => c.unreadCount)).toEqual([
+      1,
+    ]);
+  });
+
+  it("returns between pages when asked to stop, keeps the position, and a later run finishes", async () => {
+    // Arrange
+    const t = await feedSetup({
+      "acc-a": account("a@example.test", many(450)),
+    });
+    const a = t.addUser("a");
+    const clock = simulatedClock();
+    const rec = recorder(clock);
+    const gets = () => rec.calls.filter((c) => c.method === "Email/get").length;
+
+    // Act
+    const first = await createBackfill({
+      db: t.db,
+      actor: rec.actor,
+      admin: rec.admin,
+      clock,
+      shouldStop: () => gets() >= 1,
+    }).run({ userId: a, accountId: "acc-a" });
+
+    // Assert
+    const scope = mailScope(t.db);
+    expect(first.done).toBe(false);
+    expect(countRows(t.db, "mail_index", a)).toBe(BACKFILL_PAGE);
+    expect(scope.getState(a).backfillPos).not.toBeNull();
+    expect(scope.getState(a).backfillPos).not.toBe(BACKFILL_DONE);
+
+    const rest = await createBackfill({
+      db: t.db,
+      actor: rec.actor,
+      admin: rec.admin,
+      clock,
+    }).run({ userId: a, accountId: "acc-a" });
+    expect(rest.done).toBe(true);
+    expect(countRows(t.db, "mail_index", a)).toBe(450);
+  });
 });

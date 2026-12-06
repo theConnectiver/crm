@@ -26,3 +26,11 @@ export const CONTACTS_PATH = "/contacts";
  */
 export const hubBackTarget = (from: string | null): string =>
   from && from.startsWith("/") && !from.startsWith("//") ? from : CONTACTS_PATH;
+
+/**
+ * Prefix of every timeline query of one contact (the pages, the last-exchange
+ * line). The composer's optimistic bubble (HUB-19) writes under it and the
+ * event channel (HUB-22) invalidates it.
+ */
+export const hubTimelineKey = (contactId: number | string) =>
+  ["hub", "timeline", String(contactId)] as const;

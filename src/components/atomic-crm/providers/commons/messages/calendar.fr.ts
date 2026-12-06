@@ -45,6 +45,11 @@ export default {
         title: "Titre",
         start: "Début",
         end: "Fin",
+        all_day: "Toute la journée",
+        time_zone: "Fuseau horaire",
+        calendar: "Agenda",
+        calendar_default: "Agenda par défaut",
+        calendar_locked: "Un événement existant ne peut pas changer d'agenda.",
         location: "Lieu",
         invitees: "Invités",
         invitees_help:

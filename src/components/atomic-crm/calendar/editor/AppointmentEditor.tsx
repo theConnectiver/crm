@@ -1,10 +1,18 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { ChevronDown } from "lucide-react";
 import { useGetList, useTranslate } from "ra-core";
 import { Link } from "react-router";
 import { IconAction } from "../../misc/IconAction";
+import { DateTimeField } from "@/components/ui/date-time-field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
 import {
   createComposeApi,
   type ComposeApi,
@@ -13,52 +21,42 @@ import {
 import { RecipientField } from "../../mail/compose/RecipientField";
 import type { Deal } from "../../types";
 import { InvitationStatus } from "../invitations/InvitationStatus";
+import { useCalendarApi, type CalendarInfo } from "../views/calendarApi";
+import { readableNames } from "../views/calendarNames";
+import { zoneChoices } from "../views/zoneChoices";
 import {
   createAppointmentsApi,
   type Appointment,
   type AppointmentsApi,
 } from "./appointmentsApi";
 import {
+  changeZone,
+  initialValues,
   parseForm,
-  toLocalInput,
-  toUtc,
+  switchAllDay,
+  withStart,
   type FormValues,
 } from "./appointmentForm";
 
 const defaultApi = createAppointmentsApi();
 const defaultCompose = createComposeApi();
 
-const initial = (
-  appointment: Appointment | undefined,
-  dealId: number | undefined,
-  defaultParticipants: string[],
-): FormValues => ({
-  title: appointment?.title ?? "",
-  start: appointment ? toLocalInput(appointment.start) : "",
-  end: appointment ? toLocalInput(appointment.end) : "",
-  location: appointment?.location ?? "",
-  participants: appointment
-    ? appointment.participants.map((p) =>
-        p.name ? { email: p.email, name: p.name } : { email: p.email },
-      )
-    : defaultParticipants.map((email) => ({ email })),
-  dealId: appointment ? appointment.dealId : (dealId ?? null),
-});
+type TextField = "title" | "location";
+type Item = { value: string; label: string };
 
-type TextField = "title" | "start" | "end" | "location";
-
+/** The value of the "none" item of a list (Base UI Select has no empty value). */
+const NONE = "__none__";
 const ERROR_ID = "rdv-erreur";
 /** A red asterisk after the label of a required field (drawn, not typed). */
 const REQUIRED = "after:text-destructive after:content-['_*']";
-const SELECT =
-  "h-10 w-full appearance-none rounded-md border border-input bg-transparent py-2 pr-8 pl-3 text-sm outline-0 focus-visible:outline-2 focus-visible:outline-ring max-md:h-11";
 
 /** The field a validation error is about, for the first one in the form. */
 const fieldWithError = (values: FormValues): string => {
   if (values.title.trim() === "") return "rdv-titre";
-  if (!toUtc(values.start)) return "rdv-debut";
-  if (!toUtc(values.end)) return "rdv-fin";
-  return Date.parse(toUtc(values.end)!) <= Date.parse(toUtc(values.start)!)
+  if (!values.start) return "rdv-debut";
+  if (!values.end) return "rdv-fin";
+  const parsed = parseForm(values);
+  return !parsed.ok && parsed.error.key === "end_after_start"
     ? "rdv-fin"
     : "rdv-invites";
 };
@@ -74,12 +72,55 @@ const fieldProps = (
   "aria-describedby": errorField === id ? ERROR_ID : undefined,
 });
 
+/** A labelled choice list: the shadcn Select, never the browser's own. */
+const Choice = ({
+  id,
+  label,
+  value,
+  items,
+  onChange,
+  disabled = false,
+}: {
+  id: string;
+  label: string;
+  value: string;
+  items: Item[];
+  onChange: (value: string) => void;
+  disabled?: boolean;
+}) => (
+  <div className="flex flex-col gap-1">
+    <Label id={`${id}-label`} htmlFor={id}>
+      {label}
+    </Label>
+    <Select
+      value={value}
+      items={items}
+      disabled={disabled}
+      onValueChange={(next: string | null) => onChange(next ?? NONE)}
+    >
+      <SelectTrigger id={id} className="w-full" aria-labelledby={`${id}-label`}>
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {items.map((item) => (
+          <SelectItem key={item.value} value={item.value}>
+            {item.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  </div>
+);
+
 /**
  * Create or change an event of the organizer's calendar. With
  * `contactId` or `dealId` the event is linked to that record; a new event can
- * also be linked to a deal chosen in the form. Guests are picked from the
- * shared address book (contacts show as links to their record). In change
- * mode it shows each invitee's answer and lets the organizer cancel at once.
+ * also be linked to a deal chosen in the form. Dates use the French picker, the
+ * event can last all day, be saved in one of the organizer's calendars and
+ * written in a time zone. Guests are picked from the shared address book
+ * (contacts show as links to their record). In change mode the calendar is
+ * locked (an event cannot move yet), it shows each invitee's answer and lets
+ * the organizer cancel at once.
  */
 export const AppointmentEditor = ({
   accountId,
@@ -104,12 +145,14 @@ export const AppointmentEditor = ({
   const translate = useTranslate();
   const text = (key: string, params?: object) =>
     translate(`crm.calendar.editor.${key}`, params);
+  const calendarApi = useCalendarApi();
   const [values, setValues] = useState<FormValues>(() =>
-    initial(appointment, dealId, defaultParticipants),
+    initialValues(appointment, dealId, defaultParticipants),
   );
   const [error, setError] = useState<string | null>(null);
   const [errorField, setErrorField] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [calendars, setCalendars] = useState<CalendarInfo[]>([]);
   // Contact id of each known address (lowercase), learned from the address book.
   const [contactIds, setContactIds] = useState<Record<string, number>>({});
   const cancelled = appointment?.status === "cancelled";
@@ -118,6 +161,20 @@ export const AppointmentEditor = ({
     sort: { field: "name", order: "ASC" },
     filter: { "archived_at@is": null },
   });
+
+  // The organizer's calendars. A failure leaves only "Agenda par défaut".
+  useEffect(() => {
+    let live = true;
+    Promise.resolve()
+      .then(() => calendarApi.listCalendars(accountId))
+      .then((found) => {
+        if (live) setCalendars(found);
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [calendarApi, accountId]);
 
   const search = useCallback(
     async (q: string) => {
@@ -181,11 +238,22 @@ export const AppointmentEditor = ({
       document.getElementById(field)?.focus();
       return;
     }
+    const { timeZone, ...fields } = parsed.value;
+    const zone = timeZone === null ? {} : { timeZone };
     void run(() =>
       appointment
-        ? api.update(accountId, appointment.uid, parsed.value)
+        ? api.update(accountId, appointment.uid, {
+            ...fields,
+            ...zone,
+            // Only the stored calendar is accepted on update.
+            ...(appointment.calendarId
+              ? { calendarId: appointment.calendarId }
+              : {}),
+          })
         : api.create(accountId, {
-            ...parsed.value,
+            ...fields,
+            ...zone,
+            ...(values.calendarId ? { calendarId: values.calendarId } : {}),
             contactId,
             dealId: values.dealId ?? undefined,
           }),
@@ -197,6 +265,30 @@ export const AppointmentEditor = ({
       ? (deals?.find((d) => Number(d.id) === appointment.dealId)?.name ??
         `#${appointment.dealId}`)
       : null;
+
+  const calendarNames = readableNames(
+    calendars,
+    translate("crm.calendar.default_calendar"),
+  );
+  const calendarItems: Item[] = [
+    { value: NONE, label: text("calendar_default") },
+    ...calendars.map((c) => ({ value: c.id, label: calendarNames[c.id]! })),
+    ...(values.calendarId !== "" &&
+    !calendars.some((c) => c.id === values.calendarId)
+      ? [{ value: values.calendarId, label: values.calendarId }]
+      : []),
+  ];
+  const dealItems: Item[] = [
+    { value: NONE, label: text("deal_none") },
+    ...(deals ?? []).map((deal) => ({
+      value: String(deal.id),
+      label: deal.name,
+    })),
+  ];
+  const zoneItems = zoneChoices(
+    values.timeZone,
+    translate("crm.datetime.locale"),
+  );
 
   return (
     <form onSubmit={submit} noValidate className="flex w-full flex-col gap-3.5">
@@ -213,36 +305,56 @@ export const AppointmentEditor = ({
           {...fieldProps("rdv-titre", errorField, true)}
         />
       </div>
+      <label className="flex min-h-11 items-center justify-between gap-3 text-sm font-medium md:min-h-9">
+        <span>{text("all_day")}</span>
+        <Switch
+          checked={values.allDay}
+          disabled={cancelled}
+          onCheckedChange={(checked) =>
+            setValues((v) => switchAllDay(v, checked))
+          }
+        />
+      </label>
       <div className="grid grid-cols-[repeat(auto-fit,minmax(min(14rem,100%),1fr))] gap-3">
         <div className="flex flex-col gap-1">
           <Label htmlFor="rdv-debut" className={REQUIRED}>
             {text("start")}
           </Label>
-          <Input
+          <DateTimeField
             id="rdv-debut"
-            type="datetime-local"
-            value={values.start}
-            onChange={set("start")}
+            aria-label={text("start")}
+            value={values.start || null}
+            allDay={values.allDay}
+            timeZone={values.timeZone}
             disabled={cancelled}
-            required
-            {...fieldProps("rdv-debut", errorField, true)}
+            onChange={(next) => setValues((v) => withStart(v, next ?? ""))}
           />
         </div>
         <div className="flex flex-col gap-1">
           <Label htmlFor="rdv-fin" className={REQUIRED}>
             {text("end")}
           </Label>
-          <Input
+          <DateTimeField
             id="rdv-fin"
-            type="datetime-local"
-            value={values.end}
-            onChange={set("end")}
+            aria-label={text("end")}
+            value={values.end || null}
+            allDay={values.allDay}
+            timeZone={values.timeZone}
             disabled={cancelled}
-            required
-            {...fieldProps("rdv-fin", errorField, true)}
+            onChange={(next) => setValues((v) => ({ ...v, end: next ?? "" }))}
           />
         </div>
       </div>
+      {!values.allDay && (
+        <Choice
+          id="rdv-fuseau"
+          label={text("time_zone")}
+          value={values.timeZone}
+          items={zoneItems}
+          disabled={cancelled}
+          onChange={(next) => setValues((v) => changeZone(v, next))}
+        />
+      )}
       <div className="flex flex-col gap-1">
         <Label htmlFor="rdv-lieu">{text("location")}</Label>
         <Input
@@ -251,6 +363,26 @@ export const AppointmentEditor = ({
           onChange={set("location")}
           disabled={cancelled}
         />
+      </div>
+      <div className="flex flex-col gap-1">
+        <Choice
+          id="rdv-agenda"
+          label={text("calendar")}
+          value={values.calendarId === "" ? NONE : values.calendarId}
+          items={calendarItems}
+          disabled={cancelled || appointment !== undefined}
+          onChange={(next) =>
+            setValues((v) => ({
+              ...v,
+              calendarId: next === NONE ? "" : next,
+            }))
+          }
+        />
+        {appointment && (
+          <p className="text-xs text-muted-foreground">
+            {text("calendar_locked")}
+          </p>
+        )}
       </div>
       {appointment ? (
         linkedDeal !== null && (
@@ -265,36 +397,18 @@ export const AppointmentEditor = ({
           </div>
         )
       ) : (
-        <div className="flex flex-col gap-1">
-          <Label htmlFor="rdv-affaire">{text("deal")}</Label>
-          <span className="relative block">
-            <select
-              id="rdv-affaire"
-              value={values.dealId ?? ""}
-              onChange={(event) =>
-                setValues((v) => ({
-                  ...v,
-                  dealId:
-                    event.target.value === ""
-                      ? null
-                      : Number(event.target.value),
-                }))
-              }
-              className={SELECT}
-            >
-              <option value="">{text("deal_none")}</option>
-              {(deals ?? []).map((deal) => (
-                <option key={deal.id} value={String(deal.id)}>
-                  {deal.name}
-                </option>
-              ))}
-            </select>
-            <ChevronDown
-              aria-hidden="true"
-              className="pointer-events-none absolute top-1/2 right-2 size-4 -translate-y-1/2 text-muted-foreground"
-            />
-          </span>
-        </div>
+        <Choice
+          id="rdv-affaire"
+          label={text("deal")}
+          value={values.dealId === null ? NONE : String(values.dealId)}
+          items={dealItems}
+          onChange={(next) =>
+            setValues((v) => ({
+              ...v,
+              dealId: next === NONE ? null : Number(next),
+            }))
+          }
+        />
       )}
       <div className="flex flex-col gap-1">
         {/* A fieldset locks the whole field (input and remove buttons) for a cancelled event. */}

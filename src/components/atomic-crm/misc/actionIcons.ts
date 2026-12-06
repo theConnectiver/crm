@@ -119,6 +119,8 @@ import {
   ArrowLeftToLine,
   ImagePlus,
   LogIn,
+  MessageSquareQuote,
+  FileCode,
   MoveRight,
   BellRing,
   BellDot,
@@ -300,6 +302,9 @@ export const ACTION_ICONS = {
   // Contact hub (HUB-15)
   call: PhoneCall,
   openHub: ContactRound,
+  // Contact hub timeline (HUB-16)
+  showQuoted: MessageSquareQuote,
+  viewOriginal: FileCode,
   // Stepper rows (UI-16)
   decrease: SquareMinus,
   increase: SquarePlus,

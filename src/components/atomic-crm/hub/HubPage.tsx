@@ -134,7 +134,7 @@ const HubReady = ({ record }: { record: Contact }) => {
           {HUB_TABS.map((tab) => {
             const Slot = HUB_SLOTS[tab];
             return (
-              <TabsContent key={tab} value={tab} className="pt-2">
+              <TabsContent key={tab} value={tab}>
                 {tab === activeTab ? <Slot /> : null}
               </TabsContent>
             );
