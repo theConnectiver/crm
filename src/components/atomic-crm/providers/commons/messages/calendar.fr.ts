@@ -58,6 +58,14 @@ export default {
           invalid_address: "Adresse invalide : %{address}",
         },
       },
+      mail_event: {
+        created: "Événement créé : %{title}",
+        error: "L’événement n’a pas pu être créé. Réessayez dans un instant.",
+        icon: "Créer un événement à partir du courrier",
+        tray: "Déposer sur l’agenda",
+        tray_hint: "Déposez le courrier sur un jour pour créer un événement",
+        tray_day: "Créer un événement le %{day}",
+      },
       deal_events: {
         title: "Événements",
         empty: "Aucun événement pour cette affaire.",
