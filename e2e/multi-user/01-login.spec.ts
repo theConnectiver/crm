@@ -13,7 +13,8 @@ test.beforeEach(async ({ context }) => {
   await context.setExtraHTTPHeaders({ "x-forwarded-for": freshAddress() });
 });
 
-for (const who of ACCOUNTS) {
+// Account c is reserved for the access-denied spec and its own sign-in budget.
+for (const who of ACCOUNTS.filter((entry) => entry.key !== "c")) {
   test(`${who.key} signs in on the login page and stays signed in after a reload`, async ({
     page,
   }) => {

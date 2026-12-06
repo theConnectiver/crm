@@ -226,11 +226,21 @@ for (const width of [390, 360]) {
       // below the heading, inside the viewport width, above the list
       expect(rowBox.y).toBeGreaterThanOrEqual(headingBox.y + headingBox.height);
       expect(rowBox.x + rowBox.width).toBeLessThanOrEqual(width);
+      // At phone widths the board is the stage tab strip (DealListContent).
       const list = page.getByRole("tablist").first();
-      if (await list.isVisible()) {
-        const listBox = (await list.boundingBox())!;
-        expect(listBox.y).toBeGreaterThanOrEqual(rowBox.y + rowBox.height);
-      }
+      await expect(list).toBeVisible();
+      const listBox = (await list.boundingBox())!;
+      const intersects = (
+        a: { x: number; y: number; width: number; height: number },
+        b: { x: number; y: number; width: number; height: number },
+      ) =>
+        a.x < b.x + b.width &&
+        b.x < a.x + a.width &&
+        a.y < b.y + b.height &&
+        b.y < a.y + a.height;
+      expect(listBox.y).toBeGreaterThanOrEqual(rowBox.y + rowBox.height);
+      expect(intersects(listBox, headingBox)).toBe(false);
+      expect(intersects(listBox, rowBox)).toBe(false);
       for (const chip of await chips.all()) {
         if (!(await chip.isVisible())) continue;
         expect((await chip.boundingBox())!.height).toBeGreaterThanOrEqual(44);
