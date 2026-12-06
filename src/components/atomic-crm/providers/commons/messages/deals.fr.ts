@@ -38,6 +38,7 @@ export default {
       reindex_error:
         "L'affaire est créée, mais l'ordre des affaires de l'étape n'a pas pu être mis à jour.",
       move_error: "Impossible de déplacer l'affaire.",
+      add_to_stage: "Ajouter une affaire à l'étape %{stage}",
       empty_filtered: "Aucune affaire ne correspond à ces filtres.",
       none_selected: "Aucun choix",
       selected_summary:
