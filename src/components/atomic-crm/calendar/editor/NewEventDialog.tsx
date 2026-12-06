@@ -2,6 +2,7 @@ import { useTranslate } from "ra-core";
 import { DrawerTitle } from "@/components/ui/drawer";
 import { FormDrawer } from "../../misc/FormDrawer";
 import { AppointmentEditor } from "./AppointmentEditor";
+import type { DefaultRange } from "./appointmentForm";
 import type { Appointment, AppointmentsApi } from "./appointmentsApi";
 
 /**
@@ -16,6 +17,7 @@ export const NewEventDialog = ({
   onSaved,
   api,
   dealId,
+  defaultRange,
 }: {
   accountId: string;
   open: boolean;
@@ -24,6 +26,8 @@ export const NewEventDialog = ({
   api?: AppointmentsApi;
   /** Pre-links the new event to this deal (the deal sheet). */
   dealId?: number;
+  /** Opens the form on this range (dragged over the Agenda grid). */
+  defaultRange?: DefaultRange;
 }) => {
   const translate = useTranslate();
   return (
@@ -38,6 +42,7 @@ export const NewEventDialog = ({
           accountId={accountId}
           api={api}
           dealId={dealId}
+          defaultRange={defaultRange}
           onSaved={(saved) => {
             onSaved(saved);
             onOpenChange(false);

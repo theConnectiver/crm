@@ -35,6 +35,7 @@ import {
   parseForm,
   switchAllDay,
   withStart,
+  type DefaultRange,
   type FormValues,
 } from "./appointmentForm";
 
@@ -128,6 +129,7 @@ export const AppointmentEditor = ({
   dealId,
   appointment,
   defaultParticipants = [],
+  defaultRange,
   onSaved,
   api = defaultApi,
   composeApi = defaultCompose,
@@ -138,6 +140,8 @@ export const AppointmentEditor = ({
   appointment?: Appointment;
   /** Addresses filled in a new event, e.g. the contact's email. */
   defaultParticipants?: string[];
+  /** Start and end a new event opens on (dragged over the Agenda grid). */
+  defaultRange?: DefaultRange;
   onSaved?: (appointment: Appointment) => void;
   api?: AppointmentsApi;
   composeApi?: Pick<ComposeApi, "suggest">;
@@ -147,7 +151,7 @@ export const AppointmentEditor = ({
     translate(`crm.calendar.editor.${key}`, params);
   const calendarApi = useCalendarApi();
   const [values, setValues] = useState<FormValues>(() =>
-    initialValues(appointment, dealId, defaultParticipants),
+    initialValues(appointment, dealId, defaultParticipants, defaultRange),
   );
   const [error, setError] = useState<string | null>(null);
   const [errorField, setErrorField] = useState<string | null>(null);

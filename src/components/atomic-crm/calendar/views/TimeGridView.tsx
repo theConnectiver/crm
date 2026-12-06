@@ -15,7 +15,8 @@ import { toneOf, type ViewContext } from "./viewContext";
 import { clockText } from "./dragMath";
 import { nowMinutes, openingMinute, type Segment } from "./layout";
 import type { Occurrence } from "./recurrence";
-import { useEventDrag } from "./useEventDrag";
+import { useEventDrag, type DragPreview } from "./useEventDrag";
+import { useRangeCreate, type CreatedRange } from "./useRangeCreate";
 import { naiveMs, parseDayKey } from "./zonedTime";
 
 /**
@@ -48,6 +49,26 @@ const FOUND = "outline-0 focus:outline-2 focus:outline-ring focus:z-10";
 /** A movable event: grab cursor, no text selection, no long-press callout on iOS. The resize handle straddles the bottom edge on phones, so nothing clips it. */
 const DRAGGABLE =
   "cursor-grab select-none [-webkit-touch-callout:none] max-md:overflow-visible";
+/** An empty day column that creates by dragging: no text selection, no long-press callout on iOS. */
+const CREATABLE = "select-none [-webkit-touch-callout:none]";
+
+/** The range of a move or of a new event being dragged, drawn until the pointer is released. */
+const Ghost = ({ preview }: { preview: DragPreview }) => (
+  <li
+    aria-hidden="true"
+    data-drag-ghost=""
+    className="pointer-events-none absolute inset-x-0.5 z-30 overflow-hidden rounded bg-primary px-1.5 py-0.5 text-xs leading-tight text-primary-foreground shadow-md"
+    style={{
+      top: (preview.startMin / 60) * HOUR_PX,
+      height: Math.max(
+        14,
+        ((preview.endMin - preview.startMin) / 60) * HOUR_PX,
+      ),
+    }}
+  >
+    <span className="tabular-nums">{`${clockText(preview.startMin)} - ${clockText(preview.endMin)}`}</span>
+  </li>
+);
 
 /** Hours down the side, one column per day; the week and the day view. */
 export const TimeGridView = ({
@@ -60,6 +81,7 @@ export const TimeGridView = ({
   onDropMail,
   movable,
   onMoveEvent,
+  onCreateRange,
 }: {
   days: string[];
   today: string;
@@ -76,6 +98,8 @@ export const TimeGridView = ({
     occ: Occurrence,
     next: { startMs: number; endMs: number },
   ) => void;
+  /** A range dragged over an empty part of a day column: the day and the minutes, in 15 minute steps. Without it the empty grid creates nothing. */
+  onCreateRange?: (range: CreatedRange) => void;
 }) => {
   const translate = useTranslate();
   const drag = useEventDrag({
@@ -84,6 +108,7 @@ export const TimeGridView = ({
     movable,
     onMove: onMoveEvent,
   });
+  const create = useRangeCreate({ hourPx: HOUR_PX, onCreate: onCreateRange });
   const scroller = useRef<HTMLDivElement>(null);
   const first = days[0];
   const [now, setNow] = useState(() => Date.now());
@@ -292,8 +317,12 @@ export const TimeGridView = ({
               key={day}
               aria-label={text(day, { dateStyle: "full" })}
               {...dropOn(day, (y) => hourAtOffset(y, HOUR_PX))}
+              {...create.createProps(day)}
               data-day-col={day}
-              className="relative snap-start border-l data-[mail-over]:bg-act"
+              className={cn(
+                "relative snap-start border-l data-[mail-over]:bg-act",
+                create.canCreate && CREATABLE,
+              )}
               style={{
                 backgroundImage:
                   "repeating-linear-gradient(to bottom, transparent 0, transparent calc(3rem - 1px), var(--border) calc(3rem - 1px), var(--border) 3rem)",
@@ -314,6 +343,7 @@ export const TimeGridView = ({
                 .map((segment) => (
                   <li
                     key={`${segment.occ.key}/${day}`}
+                    data-event=""
                     title={segment.occ.title}
                     {...foundProps(segment.occ.eventId, ctx)}
                     {...drag.moveProps(segment, day)}
@@ -363,23 +393,11 @@ export const TimeGridView = ({
                     ) : null}
                   </li>
                 ))}
-              {drag.preview?.day === day ? (
-                <li
-                  aria-hidden="true"
-                  data-drag-ghost=""
-                  className="pointer-events-none absolute inset-x-0.5 z-30 overflow-hidden rounded bg-primary px-1.5 py-0.5 text-xs leading-tight text-primary-foreground shadow-md"
-                  style={{
-                    top: (drag.preview.startMin / 60) * HOUR_PX,
-                    height: Math.max(
-                      14,
-                      ((drag.preview.endMin - drag.preview.startMin) / 60) *
-                        HOUR_PX,
-                    ),
-                  }}
-                >
-                  <span className="tabular-nums">{`${clockText(drag.preview.startMin)} - ${clockText(drag.preview.endMin)}`}</span>
-                </li>
-              ) : null}
+              {[drag.preview, create.preview].map((preview) =>
+                preview?.day === day ? (
+                  <Ghost key={preview.key} preview={preview} />
+                ) : null,
+              )}
             </ul>
           ))}
         </div>

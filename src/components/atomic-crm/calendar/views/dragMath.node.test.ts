@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   clockText,
+  createRange,
   durationText,
   isoOf,
   minutesFromPixels,
@@ -145,5 +146,29 @@ describe("timesOf", () => {
         "Europe/Paris",
       ),
     ).toEqual({ start: "2026-12-07T16:00:00", duration: "PT1H" });
+  });
+});
+
+describe("createRange", () => {
+  it("orders the two ends and snaps them to quarter hours", () => {
+    expect(createRange(13 * 60, 14 * 60 + 30)).toEqual({
+      startMin: 780,
+      endMin: 870,
+    });
+    // Dragged upwards: 14:20 snaps to 14:15.
+    expect(createRange(15 * 60, 14 * 60 + 20)).toEqual({
+      startMin: 855,
+      endMin: 900,
+    });
+  });
+
+  it("gives a range with no length one hour from where it was pressed", () => {
+    expect(createRange(600, 603)).toEqual({ startMin: 600, endMin: 660 });
+  });
+
+  it("keeps the range inside the day", () => {
+    expect(createRange(1430, 1430)).toEqual({ startMin: 1380, endMin: 1440 });
+    expect(createRange(-50, 30)).toEqual({ startMin: 0, endMin: 30 });
+    expect(createRange(1400, 1600)).toEqual({ startMin: 1395, endMin: 1440 });
   });
 });
