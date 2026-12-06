@@ -430,6 +430,16 @@ export const englishCrmMessages = {
       invitation_current: "Your answer: %{answer}",
       invitation_error: "The answer could not be sent. Try again in a moment.",
       invitation_not_sent: "Reply not sent: sender not verified",
+      appointment_card: "Detected appointment",
+      appointment_where: "Where: %{where}",
+      appointment_with: "With: %{who}",
+      appointment_add: "Add to the calendar",
+      appointment_dismiss: "Dismiss this suggestion",
+      appointment_added: "Appointment added to the calendar",
+      appointment_added_line: "Added to the calendar",
+      appointment_default_title: "Appointment",
+      appointment_error:
+        "The appointment could not be handled. Try again in a moment.",
       thread:
         "Conversation of %{smart_count} message |||| Conversation of %{smart_count} messages",
     },
@@ -530,8 +540,10 @@ export const englishCrmMessages = {
       delete: "Delete",
       delete_named: "Delete %{name}",
       save: "Save",
+      required: "Fill in this field.",
       domains: {
         title: "Domains",
+        sheet_title: "Add a domain",
         empty: "No domains.",
         name: "Domain name",
         description: "Description",
@@ -543,6 +555,7 @@ export const englishCrmMessages = {
       },
       accounts: {
         title: "Accounts",
+        sheet_title: "Create an account",
         empty: "No accounts.",
         name: "Username (before the @)",
         domain: "Domain",
@@ -561,11 +574,13 @@ export const englishCrmMessages = {
         enable_named: "Enable %{name}",
         "role_super-admin": "Super-admin",
         role_user: "User",
-        not_adopted: "not in the CRM yet",
-        disabled: "disabled",
+        status_active: "Active",
+        status_disabled: "Disabled",
+        status_not_adopted: "Not in the CRM yet",
+        status_no_password: "No password",
+        quota_use: "Quota used: %{percent}%",
         password_too_short:
           "The password must be at least %{min} characters long.",
-        no_password: "no password",
         deleted: "Account %{name} deleted",
       },
       dkim: {

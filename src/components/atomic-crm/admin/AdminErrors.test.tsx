@@ -60,8 +60,9 @@ describe("Administration error messages", () => {
     );
 
     await page.getByRole("tab", { name: "Domaines" }).click();
-    await page.getByLabelText("Nom du domaine").fill("pas un domaine");
     await page.getByRole("button", { name: "Ajouter le domaine" }).click();
+    await page.getByLabelText("Nom du domaine").fill("pas un domaine");
+    await page.getByRole("button", { name: "Enregistrer" }).click();
 
     await expect
       .element(page.getByRole("alert"))

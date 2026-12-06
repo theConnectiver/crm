@@ -436,6 +436,16 @@ export const frenchCrmMessages = {
       invitation_error:
         "La réponse n’a pas pu être envoyée. Réessayez dans un instant.",
       invitation_not_sent: "Réponse non envoyée : expéditeur non vérifié",
+      appointment_card: "Rendez-vous détecté",
+      appointment_where: "Lieu : %{where}",
+      appointment_with: "Avec : %{who}",
+      appointment_add: "Ajouter à l’agenda",
+      appointment_dismiss: "Ignorer cette suggestion",
+      appointment_added: "Rendez-vous ajouté à l’agenda",
+      appointment_added_line: "Ajouté à l’agenda",
+      appointment_default_title: "Rendez-vous",
+      appointment_error:
+        "Le rendez-vous n’a pas pu être traité. Réessayez dans un instant.",
       thread:
         "Conversation de %{smart_count} message |||| Conversation de %{smart_count} messages",
     },
@@ -537,8 +547,10 @@ export const frenchCrmMessages = {
       delete: "Supprimer",
       delete_named: "Supprimer %{name}",
       save: "Enregistrer",
+      required: "Renseignez ce champ.",
       domains: {
         title: "Domaines",
+        sheet_title: "Ajouter un domaine",
         empty: "Aucun domaine.",
         name: "Nom du domaine",
         description: "Description",
@@ -550,6 +562,7 @@ export const frenchCrmMessages = {
       },
       accounts: {
         title: "Comptes",
+        sheet_title: "Créer un compte",
         empty: "Aucun compte.",
         name: "Identifiant (avant le @)",
         domain: "Domaine",
@@ -568,11 +581,13 @@ export const frenchCrmMessages = {
         enable_named: "Activer %{name}",
         "role_super-admin": "Super-administrateur",
         role_user: "Utilisateur",
-        not_adopted: "pas encore dans le CRM",
-        disabled: "désactivé",
+        status_active: "Actif",
+        status_disabled: "Désactivé",
+        status_not_adopted: "Pas encore dans le CRM",
+        status_no_password: "Sans mot de passe",
+        quota_use: "Quota utilisé : %{percent} %",
         password_too_short:
           "Le mot de passe doit faire au moins %{min} caractères.",
-        no_password: "sans mot de passe",
         deleted: "Compte %{name} supprimé",
       },
       dkim: {

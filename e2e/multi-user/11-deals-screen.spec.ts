@@ -166,7 +166,7 @@ test("a card changes stage by drag and drop and stays there after a reload", asy
   await page.mouse.move(from.x + 10, from.y + 5);
   await page.mouse.down();
   await page.mouse.move(from.x + 20, from.y + 20, { steps: 5 });
-  await page.mouse.move(to.x + to.width / 2, to.y + 40, { steps: 20 });
+  await page.mouse.move(to.x + to.width / 2, to.y + 80, { steps: 20 });
   const saved = page.waitForResponse(
     (r) =>
       /\/api\/deals\/\d+$/.test(r.url()) &&

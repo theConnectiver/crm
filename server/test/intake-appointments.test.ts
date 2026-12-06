@@ -357,4 +357,106 @@ describe("appointment detection route", () => {
     expect(anon.statusCode).toBe(401);
     expect((await call("GET", a, "a%2Fb")).statusCode).toBe(400);
   });
+
+  it("logs a dismissal once in intake_log, hides the suggestion and brings it back when cleared", async () => {
+    const { app, a, call } = await setup();
+    const url = "/api/mail/accounts/acc-a/messages/a-rdv/appointments/outcome";
+    const rows = () =>
+      current!.db
+        .prepare(
+          "select kind, action, event_id from intake_log where message_id = 'a-rdv'",
+        )
+        .all();
+
+    for (let i = 0; i < 2; i++) {
+      const res = await app.inject({
+        method: "POST",
+        url,
+        headers: a,
+        payload: { action: "dismissed" },
+      });
+      expect(res.statusCode).toBe(200);
+      expect(res.json()).toEqual({ outcome: "dismissed" });
+    }
+    expect(rows()).toEqual([
+      { kind: "suggestion", action: "dismissed", event_id: null },
+    ]);
+    const hidden = (await call("GET", a, "a-rdv")).json();
+    expect(hidden.candidates).toEqual([]);
+    expect(hidden.outcome).toBe("dismissed");
+
+    const cleared = await app.inject({ method: "DELETE", url, headers: a });
+    expect(cleared.statusCode).toBe(204);
+    expect(rows()).toEqual([]);
+    const back = (await call("GET", a, "a-rdv")).json();
+    expect(back.outcome).toBeNull();
+    expect(back.candidates).toHaveLength(1);
+  });
+
+  it("keeps the event uid of an added suggestion and rejects a bad action", async () => {
+    const { app, a } = await setup();
+    const url = "/api/mail/accounts/acc-a/messages/a-rdv/appointments/outcome";
+
+    const added = await app.inject({
+      method: "POST",
+      url,
+      headers: a,
+      payload: { action: "inserted", eventId: "u1@crm" },
+    });
+    expect(added.json()).toEqual({ outcome: "inserted" });
+    expect(
+      current!.db
+        .prepare(
+          "select action, event_id from intake_log where message_id = 'a-rdv'",
+        )
+        .all(),
+    ).toEqual([{ action: "inserted", event_id: "u1@crm" }]);
+
+    const bad = await app.inject({
+      method: "POST",
+      url,
+      headers: a,
+      payload: { action: "suggested" },
+    });
+    expect(bad.statusCode).toBe(400);
+  });
+
+  it("answers 403 on another account, 401 without a session, and never shares an outcome between users", async () => {
+    const { app, a, b, call } = await setup();
+    const own = "/api/mail/accounts/acc-a/messages/a-rdv/appointments/outcome";
+
+    expect(
+      (
+        await app.inject({
+          method: "POST",
+          url: own,
+          headers: b,
+          payload: { action: "dismissed" },
+        })
+      ).statusCode,
+    ).toBe(403);
+    expect(
+      (await app.inject({ method: "DELETE", url: own, headers: b })).statusCode,
+    ).toBe(403);
+    expect(
+      (
+        await app.inject({
+          method: "POST",
+          url: own,
+          payload: { action: "dismissed" },
+        })
+      ).statusCode,
+    ).toBe(401);
+
+    await app.inject({
+      method: "POST",
+      url: own,
+      headers: a,
+      payload: { action: "dismissed" },
+    });
+    // B's own message of the same id space is unaffected by A's row.
+    const bOwn = await call("GET", b, "b-secret", "acc-b");
+    expect(bOwn.json().outcome).toBeNull();
+    expect(bOwn.json().candidates).toHaveLength(1);
+  });
 });

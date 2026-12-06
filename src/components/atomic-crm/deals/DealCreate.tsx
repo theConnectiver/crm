@@ -9,6 +9,7 @@ import {
   useTranslate,
   type GetListResult,
 } from "ra-core";
+import { useLocation } from "react-router";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 
 import type { Deal } from "../types";
@@ -23,6 +24,9 @@ export const DealCreate = ({ open }: { open: boolean }) => {
   const dataProvider = useDataProvider();
   const { data: allDeals } = useListContext<Deal>();
   const { stages, isPending } = useDealStages();
+  // The contact hub links here with the contact already chosen.
+  const state = useLocation().state as { contact_id?: number } | null;
+  const contactIds = state?.contact_id != null ? [state.contact_id] : [];
 
   const handleClose = () => {
     redirect("/deals");
@@ -90,7 +94,7 @@ export const DealCreate = ({ open }: { open: boolean }) => {
                 session e-mail as `sales_id`. */}
             <Form
               defaultValues={{
-                contact_ids: [],
+                contact_ids: contactIds,
                 index: 0,
                 stage: stages[0]?.value,
                 amount: 0,

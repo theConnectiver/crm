@@ -120,3 +120,12 @@ export function durationMs(text: unknown): number {
   const [w, d, h, min, s] = m.slice(1).map((x) => Number(x ?? 0));
   return (((w! * 7 + d!) * 24 + h!) * 60 + min!) * 60_000 + s! * 1000;
 }
+
+/** `09:00`: the clock of an instant in a time zone, 24-hour. */
+export const clockIn = (ms: number, timeZone: string, locale: string): string =>
+  new Intl.DateTimeFormat(locale, {
+    timeZone,
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).format(ms);

@@ -16,6 +16,8 @@ import {
 /** A JSCalendar event as the CRM server returns it. */
 export type CalendarEvent = {
   id: string;
+  /** iCalendar UID: the key of an event the CRM created (appointments). */
+  uid?: string;
   title?: string;
   start: string;
   duration?: string;
