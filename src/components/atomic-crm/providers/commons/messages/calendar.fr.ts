@@ -2,6 +2,20 @@
 export default {
   crm: {
     calendar: {
+      detail: {
+        open: "Détails : %{title}",
+        when: "Quand",
+        calendar: "Agenda",
+        guests: "Invités",
+        your_answer: "Votre réponse",
+        edit: "Modifier",
+        delete: "Supprimer",
+        back: "Retour",
+        other_zone: "%{time} %{place} (%{mine} votre heure)",
+        deleted: "Événement supprimé : %{title}",
+        cannot_edit: "Cet événement ne peut pas être modifié ici.",
+        loading_edit: "Chargement de l'événement",
+      },
       sidebar: "Agendas et invitations",
       my_calendars: "Mes agendas",
       default_calendar: "Agenda personnel",
@@ -12,6 +26,9 @@ export default {
       pending_invitations: "Invitations en attente",
       no_invitations: "Aucune invitation en attente.",
       invitation_from: "De %{from}",
+      invitations_count:
+        "%{smart_count} invitation en attente |||| %{smart_count} invitations en attente",
+      open_invitation: "Voir l'invitation : %{title}",
       accept: "Accepter",
       maybe: "Peut-être",
       decline: "Refuser",
@@ -25,7 +42,9 @@ export default {
         location: "Lieu",
         invitees: "Invités",
         invitees_help:
-          "Une adresse par ligne. Les invités du serveur reçoivent l'invitation de l'agenda ; pour une adresse extérieure, rien n'est envoyé par le CRM.",
+          "Tapez un nom ou une adresse. Les invités du serveur reçoivent l'invitation de l'agenda ; pour une adresse extérieure, rien n'est envoyé par le CRM.",
+        deal: "Affaire",
+        deal_none: "Aucune affaire",
         answers: "Réponses",
         cancelled: "Cet événement est annulé.",
         save: "Enregistrer",
@@ -38,6 +57,11 @@ export default {
           end_after_start: "La fin doit être après le début.",
           invalid_address: "Adresse invalide : %{address}",
         },
+      },
+      deal_events: {
+        title: "Événements",
+        empty: "Aucun événement pour cette affaire.",
+        cancelled: "annulé",
       },
     },
   },

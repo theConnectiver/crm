@@ -50,6 +50,21 @@ const isoDateStringRegex = /^\d{4}-\d{2}-\d{2}$/;
 export const isISODateString = (value: unknown): value is string =>
   typeof value === "string" && isoDateStringRegex.test(value);
 
+const isoDateTimeRegex =
+  /^(\d{4}-\d{2}-\d{2})T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?$/;
+
+/**
+ * The calendar day of a closing date, as YYYY-MM-DD, or null when the value is
+ * not a date. Accepts a plain YYYY-MM-DD and a full ISO date-time with seconds,
+ * milliseconds and a zone ("2030-03-05T00:00:00.000Z"): the day written in the
+ * value is kept as is, no time zone shift.
+ */
+export const toISODateOnly = (value: unknown): string | null => {
+  if (isISODateString(value)) return value;
+  if (typeof value !== "string") return null;
+  return isoDateTimeRegex.exec(value)?.[1] ?? null;
+};
+
 // Keep in sync with the deals_expected_closing_date_range check in supabase/schemas/01_tables.sql
 const MIN_CLOSING_DATE = "1900-01-01";
 const MAX_CLOSING_DATE = "2900-12-31";
@@ -58,13 +73,13 @@ const MAX_CLOSING_DATE = "2900-12-31";
  * Form validator for the expected closing date, which is optional: an empty value is valid.
  * YYYY-MM-DD strings with a 4-digit year sort like dates, so string comparison is enough.
  */
-export const validateClosingDate = (value: unknown): string | undefined =>
-  !value ||
-  (isISODateString(value) &&
-    value >= MIN_CLOSING_DATE &&
-    value <= MAX_CLOSING_DATE)
+export const validateClosingDate = (value: unknown): string | undefined => {
+  if (!value) return undefined;
+  const day = toISODateOnly(value);
+  return day !== null && day >= MIN_CLOSING_DATE && day <= MAX_CLOSING_DATE
     ? undefined
     : "resources.deals.invalid_date";
+};
 
 /** Returns null for anything but a YYYY-MM-DD date, which the caller shows as invalid. */
 export function formatISODateString(
@@ -128,7 +143,21 @@ export const parseClosingDateInput = (text: string): string | null => {
 /** The closing date of the form value as the field shows it: jj/mm/aaaa. */
 export const formatClosingDateInput = (value: unknown): string => {
   if (value == null) return "";
-  if (!isISODateString(value)) return String(value);
-  const [year, month, day] = value.split("-");
+  const dateOnly = toISODateOnly(value);
+  if (dateOnly === null) return String(value);
+  const [year, month, day] = dateOnly.split("-");
   return `${day}/${month}/${year}`;
+};
+
+/**
+ * True when a YYYY-MM-DD date is before today's date (local time zone). The
+ * day itself is not past; anything that is not an ISO date is not past.
+ */
+export const isPastISODate = (
+  value: unknown,
+  now: Date = new Date(),
+): boolean => {
+  if (!isISODateString(value)) return false;
+  const today = `${String(now.getFullYear()).padStart(4, "0")}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  return value < today;
 };

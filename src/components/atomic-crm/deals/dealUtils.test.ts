@@ -5,6 +5,8 @@ import {
   formatISODateString,
   parseClosingDateInput,
   isISODateString,
+  isPastISODate,
+  toISODateOnly,
   validateClosingDate,
 } from "./dealUtils";
 
@@ -109,5 +111,57 @@ describe("closing date field", () => {
     expect(formatClosingDateInput("2030-03-05")).toBe("05/03/2030");
     expect(formatClosingDateInput(null)).toBe("");
     expect(formatClosingDateInput("05/03")).toBe("05/03");
+  });
+});
+
+describe("isPastISODate", () => {
+  const now = new Date(2030, 2, 5, 15, 0, 0);
+
+  it("is true for a day before today", () => {
+    expect(isPastISODate("2030-03-04", now)).toBe(true);
+  });
+
+  it("is false for today, whatever the hour", () => {
+    expect(isPastISODate("2030-03-05", now)).toBe(false);
+  });
+
+  it("is false for a day after today", () => {
+    expect(isPastISODate("2030-03-06", now)).toBe(false);
+  });
+
+  it.each([null, undefined, "", "demain", "05/03/2030"])(
+    "is false for %j, which is not an ISO date",
+    (value) => {
+      expect(isPastISODate(value, now)).toBe(false);
+    },
+  );
+});
+
+describe("closing dates written as a full ISO date-time", () => {
+  it("keeps the written day of a date-time with milliseconds and a zone", () => {
+    expect(toISODateOnly("2030-03-05T00:00:00.000Z")).toBe("2030-03-05");
+    expect(toISODateOnly("2030-03-05T23:59:59+02:00")).toBe("2030-03-05");
+    expect(toISODateOnly("2030-03-05T10:30")).toBe("2030-03-05");
+  });
+
+  it("returns the day of a plain date and null for anything else", () => {
+    expect(toISODateOnly("2030-03-05")).toBe("2030-03-05");
+    expect(toISODateOnly("20250-12-31")).toBeNull();
+    expect(toISODateOnly("05/03/2030")).toBeNull();
+    expect(toISODateOnly(null)).toBeNull();
+    expect(toISODateOnly(12)).toBeNull();
+  });
+
+  it("accepts a date-time inside the allowed range and refuses one outside", () => {
+    expect(validateClosingDate("2030-03-05T00:00:00.000Z")).toBeUndefined();
+    expect(validateClosingDate("1800-01-01T00:00:00.000Z")).toBe(
+      "resources.deals.invalid_date",
+    );
+  });
+
+  it("shows a date-time in the form field as jj/mm/aaaa", () => {
+    expect(formatClosingDateInput("2030-03-05T00:00:00.000Z")).toBe(
+      "05/03/2030",
+    );
   });
 });

@@ -106,9 +106,8 @@ describe("shell navigation model", () => {
   });
 
   it("offers the primary button only on list screens that can create", () => {
-    expect(primaryActionFor("/mail")).toMatchObject({
-      labelKey: "crm.shell.new_message",
-    });
+    // Courrier carries its own single compose button, in the list header.
+    expect(primaryActionFor("/mail")).toBeNull();
     expect(primaryActionFor("/companies/")).toMatchObject({ kind: "link" });
     expect(primaryActionFor("/companies/12/show")).toBeNull();
     expect(primaryActionFor("/settings")).toBeNull();
@@ -327,7 +326,7 @@ describe("mobile shell", () => {
         ...tabs,
         screen.getByRole("button", { name: "Search", exact: true }).element(),
         screen.getByRole("button", { name: "Account menu" }).element(),
-        screen.getByRole("link", { name: "New message" }).element(),
+        screen.getByRole("button", { name: "New message" }).element(),
       ];
       for (const target of targets) {
         const box = target.getBoundingClientRect();
@@ -373,9 +372,16 @@ describe("mobile shell", () => {
     await expect
       .element(screen.getByRole("link", { name: "AI access", exact: true }))
       .toBeVisible();
-    const rows = [
-      ...screen.getByRole("dialog").element().querySelectorAll("a"),
-    ];
+    // Measure once the sheet's entry transition is over: a row measured
+    // mid-transition can report a fractional height below 44 px.
+    const dialog = screen.getByRole("dialog").element();
+    await Promise.all(
+      dialog.getAnimations({ subtree: true }).map((a) => a.finished),
+    );
+    await expect
+      .poll(() => dialog.hasAttribute("data-starting-style"))
+      .toBe(false);
+    const rows = [...dialog.querySelectorAll("a")];
     expect(rows).toHaveLength(12);
     for (const row of rows) {
       expect(row.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
@@ -430,7 +436,12 @@ describe("mobile shell", () => {
     await expect
       .element(screen.getByRole("button", { name: "More" }))
       .not.toBeInTheDocument();
-    expect(document.querySelectorAll("nav")).toHaveLength(1);
+    // Réglages has its own "Sections" nav (UI-17), so count the main
+    // navigation landmark and the tab bar marker, not every <nav>.
+    expect(
+      document.querySelectorAll('[aria-label="Main navigation"]'),
+    ).toHaveLength(1);
+    expect(document.querySelector("[data-tab-id]")).toBeNull();
     await expect
       .element(screen.getByText("Go to… or run a command"))
       .toBeVisible();

@@ -67,6 +67,9 @@ const place = (zone: string, locale: string) =>
   (locale.startsWith("fr") && FRENCH_PLACES[zone]) ||
   zone.split("/").pop()!.replace(/_/g, " ");
 
+/** "New York", "Londres": the place of a zone, without its offset. */
+export const zonePlace = place;
+
 /**
  * "Paris (UTC+1)": the place and the offset now, short enough for a phone
  * (the long zone name was cut off at 360 px). UTC stays "UTC".

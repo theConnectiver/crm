@@ -1,10 +1,15 @@
 import {
   ListBase,
+  type Identifier,
+  useDelete,
   useGetIdentity,
   useListContext,
   useTranslate,
 } from "ra-core";
 import { ListErrorState } from "../misc/ErrorState";
+import { useUndoableDelete } from "../misc/undoableDelete";
+import type { Company } from "../types";
+import { usePendingCompanyDeletes } from "./pendingCompanyDeletes";
 import { ExportButton } from "@/components/admin/export-button";
 import { ListPagination } from "@/components/admin/list-pagination";
 
@@ -39,8 +44,31 @@ const CompanyPagination = () => {
 
 const CompanyListLayout = () => {
   const translate = useTranslate();
-  const { data, isPending, error, filterValues, total } = useListContext();
+  const { data, isPending, error, filterValues, total } =
+    useListContext<Company>();
+  const [deleteOne] = useDelete();
+  const { undoableDelete, isHidden: isRowHidden } = useUndoableDelete();
+  // Companies deleted from their record page are hidden here too.
+  const pendingFromRecord = usePendingCompanyDeletes();
+  const isHidden = (id: Identifier) =>
+    isRowHidden(id) || pendingFromRecord.has(id);
   const hasFilters = filterValues && Object.keys(filterValues).length > 0;
+
+  const onDelete = (company: Company) =>
+    undoableDelete({
+      id: company.id,
+      message: translate("crm.companies.deleted", { name: company.name }),
+      run: async () => {
+        await deleteOne(
+          "companies",
+          { id: company.id, previousData: company },
+          { returnPromise: true },
+        );
+      },
+    });
+  // The counter drops with the hidden rows, before the DELETE is sent.
+  const hiddenCount = (data ?? []).filter((c) => isHidden(c.id)).length;
+  const shownTotal = Math.max((total ?? 0) - hiddenCount, 0);
 
   if (isPending) return null;
   if (error) return <ListErrorState />;
@@ -53,7 +81,7 @@ const CompanyListLayout = () => {
           {translate("crm.companies.title")}
           <span className="sr-only">, </span>
           <span className="ml-2 text-sm font-normal text-muted-foreground">
-            {total}
+            {shownTotal}
           </span>
         </h1>
         <div className="flex items-center gap-2">
@@ -69,7 +97,7 @@ const CompanyListLayout = () => {
               {translate("crm.companies.empty_filtered")}
             </p>
           ) : (
-            <CompanyTable />
+            <CompanyTable isHidden={isHidden} onDelete={onDelete} />
           )}
         </div>
       </div>

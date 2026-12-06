@@ -30,24 +30,31 @@ import {
   formatDealAmount,
   formatDealCategories,
   formatISODateString,
-  isISODateString,
+  isPastISODate,
+  toISODateOnly,
 } from "./dealUtils";
 import {
   useDealCategories,
   useDealMoney,
   useDealStages,
 } from "./useDealPipeline";
-import { dealDialogClass } from "./dealDialog";
+import { dealDialogClass, useNeutralDialogFocus } from "./dealDialog";
+import { DealAppointments } from "./DealAppointments";
 
 export const DealShow = ({ open, id }: { open: boolean; id?: string }) => {
   const redirect = useRedirect();
+  const { ref, initialFocus } = useNeutralDialogFocus();
   const handleClose = () => {
     redirect("list", "deals");
   };
 
   return (
     <Dialog open={open} onOpenChange={(open) => !open && handleClose()}>
-      <DialogContent className={dealDialogClass}>
+      <DialogContent
+        ref={ref}
+        initialFocus={initialFocus}
+        className={dealDialogClass}
+      >
         {id ? (
           <ShowBase id={id}>
             <DealShowContent />
@@ -74,6 +81,7 @@ const DealShowContent = () => {
   const record = useRecordContext<Deal>();
   if (!record) return null;
   const closingDate = record.expected_closing_date;
+  const closingDay = toISODateOnly(closingDate);
 
   return (
     <div className="flex flex-col gap-5">
@@ -124,11 +132,10 @@ const DealShowContent = () => {
             <span>
               {closingDate == null
                 ? translate("resources.deals.no_closing_date")
-                : (formatISODateString(closingDate, locale) ??
+                : ((closingDay && formatISODateString(closingDay, locale)) ??
                   translate("resources.deals.invalid_date"))}
             </span>
-            {isISODateString(closingDate) &&
-            new Date(closingDate) < new Date() ? (
+            {isPastISODate(closingDay) ? (
               <Badge variant="destructive">
                 {translate("crm.common.past")}
               </Badge>
@@ -186,6 +193,8 @@ const DealShowContent = () => {
           <p className="text-sm leading-6">{record.description}</p>
         </section>
       )}
+
+      <DealAppointments dealId={Number(record.id)} />
 
       <section className="border-t border-border pt-5 max-md:[&_button]:min-h-[44px] max-md:[&_a:has([data-slot=avatar])]:inline-flex max-md:[&_a:has([data-slot=avatar])]:min-h-[44px] max-md:[&_a:has([data-slot=avatar])]:min-w-[44px] max-md:[&_a:has([data-slot=avatar])]:items-center max-md:[&_a:has([data-slot=avatar])]:justify-center">
         <InfiniteListBase

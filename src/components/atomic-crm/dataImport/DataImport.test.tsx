@@ -10,7 +10,7 @@ import {
 import { toast } from "sonner";
 
 import { StoryWrapper } from "@/test/StoryWrapper";
-import { DataImportButton } from "./DataImportButton";
+import { ImportPage } from "../misc/ImportPage";
 
 const ROW_COUNT = 80;
 
@@ -39,11 +39,7 @@ const UnmountableImportControls = () => {
   return (
     <>
       <button onClick={() => setIsMounted(false)}>unmount contact list</button>
-      {isMounted ? (
-        <DataImportButton resource="contacts" />
-      ) : (
-        <p>contact list unmounted</p>
-      )}
+      {isMounted ? <ImportPage /> : <p>contact list unmounted</p>}
     </>
   );
 };
@@ -69,7 +65,7 @@ const ImportHarness = ({ children }: { children?: ReactNode }) => (
   >
     {children ?? (
       <>
-        <DataImportButton resource="contacts" />
+        <ImportPage />
         <NotifyTrigger />
       </>
     )}
@@ -78,27 +74,23 @@ const ImportHarness = ({ children }: { children?: ReactNode }) => (
 
 type Screen = Awaited<ReturnType<typeof render>>;
 
-const openImportDialog = (screen: Screen) =>
-  screen.getByRole("button", { name: /import csv/i }).click();
-
-const selectCsvFile = () => {
-  const input = document.querySelector<HTMLInputElement>('input[type="file"]');
-  if (!input) throw new Error("The import dialog has no file input");
-  return page
+const selectCsvFile = async () => {
+  await expect
+    .poll(() => document.querySelector('input[type="file"]'))
+    .toBeTruthy();
+  const input = document.querySelector<HTMLInputElement>('input[type="file"]')!;
+  await page
     .elementLocator(input)
     .upload(new File([csv], "contacts.csv", { type: "text/csv" }));
 };
 
-const submitImportDialog = (screen: Screen) =>
-  screen
-    .getByRole("toolbar")
-    .getByRole("button", { name: /start import/i })
-    .click();
+const importButton = (screen: Screen) =>
+  screen.getByRole("button", { name: /^import$/i });
 
 const startImport = async (screen: Screen) => {
-  await openImportDialog(screen);
   await selectCsvFile();
-  await submitImportDialog(screen);
+  await expect.element(importButton(screen)).toBeEnabled();
+  await importButton(screen).click();
   await expect
     .element(screen.getByText(/Import in progress/))
     .toBeInTheDocument();
@@ -173,42 +165,19 @@ describe("data import", () => {
       .not.toBeInTheDocument();
   });
 
-  it("closes the dialog when the import starts", async () => {
-    const screen = await render(<ImportHarness />);
-
-    await startImport(screen);
-
-    await expect.element(screen.getByRole("dialog")).not.toBeInTheDocument();
-
-    finishRemainingBatchesFast();
-
-    await expect
-      .element(
-        screen.getByText(
-          `Import complete. Imported ${ROW_COUNT} records, with 0 errors`,
-        ),
-      )
-      .toBeInTheDocument();
-    expect(createdCount).toBe(ROW_COUNT);
-  });
-
   it("prevents starting a second import while one is running", async () => {
     const screen = await render(<ImportHarness />);
 
     await startImport(screen);
 
-    await expect
-      .element(screen.getByRole("button", { name: /import csv/i }))
-      .toBeDisabled();
+    await expect.element(importButton(screen)).toBeDisabled();
 
     finishRemainingBatchesFast();
 
     await expect
       .element(screen.getByText(/Import complete/))
       .toBeInTheDocument();
-    await expect
-      .element(screen.getByRole("button", { name: /import csv/i }))
-      .toBeEnabled();
+    await expect.element(importButton(screen)).toBeEnabled();
   });
 
   it("asks the browser to confirm leaving the page only while the import runs", async () => {
@@ -268,9 +237,7 @@ describe("data import", () => {
     await expect
       .element(screen.getByText("contact list unmounted"))
       .toBeVisible();
-    await expect
-      .element(screen.getByRole("button", { name: /import csv/i }))
-      .not.toBeInTheDocument();
+    await expect.element(importButton(screen)).not.toBeInTheDocument();
 
     await expect
       .element(screen.getByText(/Import in progress/))
@@ -288,21 +255,14 @@ describe("data import", () => {
     expect(createdCount).toBe(ROW_COUNT);
   });
 
-  it("disables the dialog submit button until a file is selected", async () => {
+  it("keeps the import button disabled until a file is selected", async () => {
     const screen = await render(<ImportHarness />);
 
-    await openImportDialog(screen);
+    await expect.element(importButton(screen)).toBeDisabled();
 
-    await expect
-      .element(screen.getByRole("link", { name: /Download CSV sample/ }))
-      .toBeVisible();
-    await expect
-      .element(
-        screen
-          .getByRole("toolbar")
-          .getByRole("button", { name: /start import/i }),
-      )
-      .toBeDisabled();
+    await selectCsvFile();
+
+    await expect.element(importButton(screen)).toBeEnabled();
   });
 
   it("stops the import from the progress snackbar and reports what landed", async () => {

@@ -1,11 +1,10 @@
-import { ChevronRight } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useInRouterContext, useSearchParams } from "react-router";
 
 import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
 
-import { IconAction } from "../misc/IconAction";
+import { ActionGlyph, IconAction } from "../misc/IconAction";
 import { ImportPage } from "../misc/ImportPage";
 import { AppearancePanel } from "./AppearancePanel";
 import { AutoReplyPanel } from "./AutoReplyPanel";
@@ -152,8 +151,8 @@ const Screen = ({ api = defaultApi, tab, importTo, onTab }: Props) => {
                   >
                     {t(`tabs.${value}`)}
                     {isMobile && (
-                      <ChevronRight
-                        aria-hidden="true"
+                      <ActionGlyph
+                        action="nextPeriod"
                         className="size-5 shrink-0 text-muted-foreground"
                       />
                     )}
@@ -165,8 +164,8 @@ const Screen = ({ api = defaultApi, tab, importTo, onTab }: Props) => {
                   <Link to={importTo} className={cn(ROW, rowClass)}>
                     {t("import")}
                     {isMobile && (
-                      <ChevronRight
-                        aria-hidden="true"
+                      <ActionGlyph
+                        action="nextPeriod"
                         className="size-5 shrink-0 text-muted-foreground"
                       />
                     )}

@@ -1,5 +1,6 @@
 import { Link } from "react-router";
 import {
+  type Identifier,
   useCreatePath,
   useListContext,
   useLocaleState,
@@ -14,7 +15,7 @@ import { CompanyAvatar } from "./CompanyAvatar";
 import { getTranslatedCompanySizeLabel } from "./getTranslatedCompanySizeLabel";
 import { useSectorLabel } from "./useSectorLabel";
 import { sizes } from "./sizes";
-import { ActionGlyph } from "../misc/IconAction";
+import { ActionGlyph, IconAction } from "../misc/IconAction";
 
 // Columns appear by the width of the table itself (container queries), not of
 // the window: the filter column and the side navigation take a variable share
@@ -27,6 +28,12 @@ const col = {
   size: "hidden @3xl:table-cell whitespace-nowrap",
   owner: "hidden @4xl:table-cell max-w-56 break-words",
 };
+
+// "4 déc." on the compact row: no year, no weekday.
+const formatShortDate = (date: string, locale: string) =>
+  new Intl.DateTimeFormat(locale, { day: "numeric", month: "short" }).format(
+    new Date(date),
+  );
 
 const SortHeader = ({
   field,
@@ -81,7 +88,13 @@ const SortHeader = ({
   );
 };
 
-export const CompanyTable = () => {
+type CompanyTableProps = {
+  /** True while the deletion of this company can still be undone. */
+  isHidden: (id: Identifier) => boolean;
+  onDelete: (company: Company) => void;
+};
+
+export const CompanyTable = ({ isHidden, onDelete }: CompanyTableProps) => {
   const { data, error, isPending } = useListContext<Company & Ownership>();
   const translate = useTranslate();
   const createPath = useCreatePath();
@@ -90,6 +103,7 @@ export const CompanyTable = () => {
   const labelOf = useSectorLabel();
   if (isPending || error) return null;
 
+  const rows = data.filter((company) => !isHidden(company.id));
   const sectorLabel = (value?: string) =>
     (() => {
       const sector = companySectors.find((s) => s.value === value);
@@ -153,10 +167,13 @@ export const CompanyTable = () => {
               label={head("created_at")}
               className={col.created}
             />
+            <th scope="col" className="w-11 p-0">
+              <span className="sr-only">{head("actions")}</span>
+            </th>
           </tr>
         </thead>
         <tbody>
-          {data.map((company) => (
+          {rows.map((company) => (
             <tr key={company.id} className="border-b border-border">
               <td className="w-full max-w-0 px-2 py-2">
                 <Link
@@ -172,30 +189,25 @@ export const CompanyTable = () => {
                     <span className="block break-words font-medium">
                       {company.name}
                     </span>
-                    <span className="block break-words text-xs text-muted-foreground">
-                      <span className="@2xl:hidden">
-                        {[sectorLabel(company.sector), company.owner_email]
-                          .filter(Boolean)
-                          .join(" · ")}
-                      </span>
-                      <span className="@lg:hidden">
-                        {[
-                          sectorLabel(company.sector) || company.owner_email
-                            ? ""
-                            : undefined,
-                          translate("crm.companies.contacts_count", {
-                            smart_count: company.nb_contacts ?? 0,
-                          }),
-                          translate("crm.companies.deals_count", {
-                            smart_count: company.nb_deals ?? 0,
-                          }),
-                          company.created_at
-                            ? formatLocalizedDate(company.created_at, locale)
-                            : undefined,
-                        ]
-                          .filter((part) => part !== undefined)
-                          .join(" · ")}
-                      </span>
+                    <span className="block break-words text-xs text-muted-foreground @2xl:hidden">
+                      {[sectorLabel(company.sector), company.owner_email]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </span>
+                    <span className="block break-words text-xs text-muted-foreground @lg:hidden">
+                      {[
+                        translate("crm.companies.contacts_count", {
+                          smart_count: company.nb_contacts ?? 0,
+                        }),
+                        translate("crm.companies.deals_count", {
+                          smart_count: company.nb_deals ?? 0,
+                        }),
+                        company.created_at
+                          ? formatShortDate(company.created_at, locale)
+                          : undefined,
+                      ]
+                        .filter((part) => part !== undefined)
+                        .join(" · ")}
                     </span>
                   </span>
                 </Link>
@@ -219,6 +231,16 @@ export const CompanyTable = () => {
                 {company.created_at
                   ? formatLocalizedDate(company.created_at, locale)
                   : ""}
+              </td>
+              <td className="w-11 p-0 text-right">
+                <IconAction
+                  action="trash"
+                  tone="destructive"
+                  label={translate("crm.companies.delete_row", {
+                    name: company.name,
+                  })}
+                  onClick={() => onDelete(company)}
+                />
               </td>
             </tr>
           ))}

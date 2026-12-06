@@ -222,7 +222,7 @@ for (const size of widths) {
       await expect(page.getByLabel("Nom de l'entreprise")).toHaveValue(name);
       await page.goto(`/#/companies/${id}/show`);
 
-      // The deletion is undoable: it reaches the server once the undo window closes.
+      // The deletion is undoable: the list shows at once, the DELETE reaches the server once the undo window closes.
       const deleted = page.waitForResponse(
         (r) =>
           r.url().endsWith(`/api/companies/${id}`) &&
@@ -231,7 +231,11 @@ for (const size of widths) {
         { timeout: 20_000 },
       );
       await page.getByRole("button", { name: "Supprimer" }).click();
+      // The user is on the list at once, the toast stays, the DELETE comes later.
       await expect(page).toHaveURL(/#\/companies$/);
+      await expect(
+        page.getByText(`Entreprise ${name} supprimée`),
+      ).toBeVisible();
       await deleted;
       expect((await people.root.get(`/api/companies/${id}`)).status).toBe(404);
     } finally {

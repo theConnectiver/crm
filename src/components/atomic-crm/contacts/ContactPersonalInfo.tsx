@@ -21,7 +21,15 @@ const isHttpsUrl = (value: unknown): value is string => {
   }
 };
 
-export const ContactPersonalInfo = () => {
+/**
+ * `valueLists` replaces the read-only e-mail and phone lists (the hub passes
+ * lists that edit in place); the other rows are unchanged.
+ */
+export const ContactPersonalInfo = ({
+  valueLists,
+}: {
+  valueLists?: { email: ReactNode; phone: ReactNode };
+}) => {
   const record = useRecordContext<Contact>();
   const translate = useTranslate();
 
@@ -29,11 +37,15 @@ export const ContactPersonalInfo = () => {
 
   return (
     <div>
-      <ArrayField source="email_jsonb">
-        <SingleFieldList className="flex-col gap-y-0">
-          <EmailRow />
-        </SingleFieldList>
-      </ArrayField>
+      {valueLists ? (
+        valueLists.email
+      ) : (
+        <ArrayField source="email_jsonb">
+          <SingleFieldList className="flex-col gap-y-0">
+            <EmailRow />
+          </SingleFieldList>
+        </ArrayField>
+      )}
 
       {!!record.has_newsletter && (
         <p className="pl-6 py-1 text-sm text-muted-foreground">
@@ -57,11 +69,15 @@ export const ContactPersonalInfo = () => {
           }
         />
       )}
-      <ArrayField source="phone_jsonb">
-        <SingleFieldList className="flex-col gap-y-0">
-          <PhoneRow />
-        </SingleFieldList>
-      </ArrayField>
+      {valueLists ? (
+        valueLists.phone
+      ) : (
+        <ArrayField source="phone_jsonb">
+          <SingleFieldList className="flex-col gap-y-0">
+            <PhoneRow />
+          </SingleFieldList>
+        </ArrayField>
+      )}
       {contactGender
         .map((genderOption) => {
           if (record.gender === genderOption.value) {
