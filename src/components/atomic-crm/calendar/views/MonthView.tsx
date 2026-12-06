@@ -1,4 +1,5 @@
 import { useTranslate } from "ra-core";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
 import { DEFAULT_SLOT_HOUR, type MailSlot } from "../editor/mailEvent";
 import type { MailDragPayload } from "../../mail/dragPayload";
@@ -9,6 +10,7 @@ import { monthRange } from "./ranges";
 import type { ViewContext } from "./viewContext";
 import type { Segment } from "./layout";
 import type { Occurrence } from "./recurrence";
+import { useMonthDrag } from "./useMonthDrag";
 import { addDays, naiveMs, parseDayKey } from "./zonedTime";
 
 const dayText = (key: string, ctx: ViewContext, options: object) =>
@@ -24,6 +26,8 @@ export const MonthView = ({
   onOpenDay,
   onOpenEvent,
   onDropMail,
+  movable,
+  onMoveEvent,
 }: {
   anchor: string;
   today: string;
@@ -33,8 +37,17 @@ export const MonthView = ({
   onOpenEvent: (occ: Occurrence) => void;
   /** A mail dropped on a day (09:00 slot). Without it the cells accept no drop. */
   onDropMail?: (payload: MailDragPayload, slot: MailSlot) => void;
+  /** Which events can be dragged to another day. Without it, and without `onMoveEvent`, none can. */
+  movable?: (occ: Occurrence) => boolean;
+  /** An event dropped on another day: the new instants (same time of day, same length). */
+  onMoveEvent?: (
+    occ: Occurrence,
+    next: { startMs: number; endMs: number },
+  ) => void;
 }) => {
   const translate = useTranslate();
+  const isMobile = useIsMobile();
+  const drag = useMonthDrag({ zone: ctx.zone, movable, onMove: onMoveEvent });
   const { first, from } = monthRange(anchor);
   const month = first.slice(0, 7);
   const days = Array.from({ length: 42 }, (_, i) => addDays(from, i));
@@ -58,16 +71,24 @@ export const MonthView = ({
           {days.map((day) => {
             const segments = byDay.get(day) ?? [];
             const label = dayText(day, ctx, { dateStyle: "full" });
+            // Phone: events are dots, so the cell carries the gesture of the day's first movable event.
+            const grabbed = isMobile
+              ? segments.find((segment) => drag.canMove(segment.occ))
+              : undefined;
             return (
               <li
                 key={day}
+                data-month-day={day}
+                data-drop-over={drag.preview?.day === day ? "" : undefined}
                 {...(onDropMail
                   ? mailDropProps((payload) =>
                       onDropMail(payload, { day, hour: DEFAULT_SLOT_HOUR }),
                     )
                   : {})}
+                {...(grabbed ? drag.moveProps(grabbed, day) : {})}
                 className={cn(
-                  "relative flex min-h-26 min-w-0 flex-col gap-0.5 border-b border-r p-1.5 text-xs data-[mail-over]:bg-act max-md:min-h-16 max-md:items-center max-md:p-0",
+                  "relative flex min-h-26 min-w-0 flex-col gap-0.5 border-b border-r p-1.5 text-xs data-[mail-over]:bg-act max-md:min-h-16 max-md:items-center max-md:p-0 max-md:select-none max-md:[-webkit-touch-callout:none]",
+                  drag.preview?.day === day && "bg-act",
                 )}
               >
                 <button
@@ -121,9 +142,14 @@ export const MonthView = ({
                     {segments.map((segment) => (
                       <li
                         key={segment.occ.key}
+                        {...(isMobile ? {} : drag.moveProps(segment, day))}
                         className={cn(
                           "mb-0.5 rounded",
                           toneOf(ctx, segment.occ.calendarId).chip,
+                          !isMobile &&
+                            drag.canMove(segment.occ) &&
+                            "cursor-grab select-none [-webkit-touch-callout:none]",
+                          drag.preview?.key === segment.occ.key && "opacity-40",
                         )}
                       >
                         <EventOpenButton

@@ -10,6 +10,7 @@ import {
 } from "../editor/appointmentsApi";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
+import type { DefaultRange } from "../editor/appointmentForm";
 import { NewEventDialog } from "../editor/NewEventDialog";
 import {
   useInvitationsApi,
@@ -39,10 +40,12 @@ import { zoneChoices } from "./zoneChoices";
 import type { ViewContext } from "./viewContext";
 import { segmentsByDay } from "./layout";
 import { ListView } from "./ListView";
+import { isoOf, toInstant } from "./dragMath";
 import { isMovable } from "./moveRules";
 import { MonthView } from "./MonthView";
 import { expandEvent, type CalendarEvent, type Occurrence } from "./recurrence";
 import { TimeGridView } from "./TimeGridView";
+import type { CreatedRange } from "./useRangeCreate";
 import { useEventMove } from "./useEventMove";
 import { dayRange, listRange, monthRange, weekRange } from "./ranges";
 import {
@@ -96,6 +99,7 @@ export const CalendarModule = ({
   foundEvent,
   mailApis,
   appointmentsApi = defaultAppointmentsApi,
+  newEventApi,
 }: {
   initialDay?: string;
   foundEvent?: string;
@@ -103,6 +107,8 @@ export const CalendarModule = ({
   mailApis?: MailEventApis;
   /** Test seam: the client that saves a moved or resized event. */
   appointmentsApi?: Pick<AppointmentsApi, "update">;
+  /** Test seam: the client the new event form saves with. */
+  newEventApi?: AppointmentsApi;
 }) => {
   const translate = useTranslate();
   const locale = useLocale() || "fr";
@@ -263,6 +269,28 @@ export const CalendarModule = ({
           : current,
       ),
   });
+
+  // The same rules and the same save for a drag in the grids and in the month.
+  const canMove = (occ: Occurrence) =>
+    isMovable(eventsById.get(occ.eventId), occ, email, zone);
+  const moveOccurrence = (
+    occ: Occurrence,
+    next: { startMs: number; endMs: number },
+  ) => {
+    const event = eventsById.get(occ.eventId);
+    if (event) void moveEvent(occ, event, next);
+  };
+
+  // A range dragged over the empty week grid opens the form on that range.
+  const [newRange, setNewRange] = useState<DefaultRange | null>(null);
+  const createInRange = (range: CreatedRange) => {
+    setNewRange({
+      start: isoOf(toInstant(range.day, range.startMin, zone)),
+      end: isoOf(toInstant(range.day, range.endMin, zone)),
+      timeZone: zone,
+    });
+    setCreating(true);
+  };
 
   // Opens the detail sheet on the first start of a pending invitation.
   const openInvitation = (eventId: string) => {
@@ -500,7 +528,10 @@ export const CalendarModule = ({
             variant="default"
             label={translate("crm.calendar.new_event")}
             disabled={!accountId}
-            onClick={() => setCreating(true)}
+            onClick={() => {
+              setNewRange(null);
+              setCreating(true);
+            }}
             className="[grid-area:add] md:order-4 md:ml-3"
           />
         </div>
@@ -531,6 +562,8 @@ export const CalendarModule = ({
             onOpenDay={openDay}
             onOpenEvent={setOpenOcc}
             onDropMail={dropMail}
+            movable={canMove}
+            onMoveEvent={moveOccurrence}
           />
         ) : view === "list" ? (
           <ListView
@@ -548,13 +581,9 @@ export const CalendarModule = ({
             onOpenDay={view === "week" ? openDay : undefined}
             onOpenEvent={setOpenOcc}
             onDropMail={dropMail}
-            movable={(occ) =>
-              isMovable(eventsById.get(occ.eventId), occ, email, zone)
-            }
-            onMoveEvent={(occ, next) => {
-              const event = eventsById.get(occ.eventId);
-              if (event) void moveEvent(occ, event, next);
-            }}
+            movable={canMove}
+            onMoveEvent={moveOccurrence}
+            onCreateRange={createInRange}
           />
         )}
       </section>
@@ -576,7 +605,10 @@ export const CalendarModule = ({
 
       {accountId ? (
         <NewEventDialog
+          key={newRange?.start ?? "blank"}
           accountId={accountId}
+          api={newEventApi}
+          defaultRange={newRange ?? undefined}
           open={creating}
           onOpenChange={setCreating}
           onSaved={() => setVersion((v) => v + 1)}
