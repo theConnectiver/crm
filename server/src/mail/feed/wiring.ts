@@ -40,6 +40,8 @@ export type MailFeed = {
   backfill: PushScheduler;
   /** Where the other consumers register (HUB-10, HUB-11, HUB-12, HUB-13). */
   subscribers: FeedSubscribers;
+  /** Forgets the worker's per-user error backoff (tests and manual runs only). */
+  resetBackoff: () => void;
 };
 
 /** Builds the feed worker and the backfill with their schedulers and the subscriber registry. */
@@ -98,5 +100,6 @@ export function buildMailFeed(deps: MailFeedDeps): MailFeed {
     },
     backfill: backfillScheduler,
     subscribers,
+    resetBackoff: () => worker.resetBackoff(),
   };
 }
