@@ -25,6 +25,10 @@ export type CrmSession = {
   createdAt: number;
   lastSeenAt: number;
   current: boolean;
+  /** Operating system or device ("Windows", "iPhone"), null when unknown. */
+  device: string | null;
+  /** Browser ("Chrome", "Safari"), null when unknown. */
+  browser: string | null;
 };
 export type PushPrefs = {
   mail: boolean;

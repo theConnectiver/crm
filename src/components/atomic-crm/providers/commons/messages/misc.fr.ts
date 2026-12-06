@@ -1,4 +1,4 @@
-// Texts of the miscellaneous screens (not-found page, JSON import page).
+// Texts of the miscellaneous screens (not-found page, import page).
 export default {
   crm: {
     undo: {
@@ -20,19 +20,43 @@ export default {
       back: "Retour à l'accueil",
     },
     import: {
-      title: "Importer depuis un fichier JSON",
+      title: "Importer des données",
+      subtitle:
+        "Déposez un fichier CSV ou JSON : un aperçu s'affiche avant l'import.",
       idle: {
         description_1:
-          "Vous pouvez importer des commerciaux, des entreprises, des contacts, des notes et des tâches.",
+          "Un fichier CSV importe des contacts, des entreprises ou des affaires ; un fichier JSON importe l'équipe, les entreprises, les contacts, les notes et les tâches.",
+        description_2: "Modèle de fichier JSON :",
+      },
+      file_label: "Fichier à importer",
+      drop: "Déposez votre fichier ici, ou touchez pour le choisir",
+      resource: "Données du fichier CSV",
+      preview: {
+        title: "Aperçu",
+        summary_csv: "%{total} lignes détectées (%{entity}).",
+        summary_json: "Fichier JSON : %{details}.",
+        shown: "Aperçu des %{shown} premières lignes.",
+      },
+      toast: {
+        complete:
+          "Import terminé : %{imported} enregistrements importés, %{failed} en erreur.",
+      },
+      error: {
+        invalid_file:
+          "Ce fichier est vide ou illisible. Vérifiez qu'il s'agit d'un fichier CSV ou JSON valide.",
+        too_large:
+          "Ce fichier dépasse 10 Mo. Découpez-le en plusieurs fichiers plus petits.",
       },
       entities: {
-        sales: "Commerciaux",
+        sales: "Équipe",
         companies: "Entreprises",
         contacts: "Contacts",
+        deals: "Affaires",
         notes: "Notes",
         tasks: "Tâches",
       },
       sample_link: "fichier d'exemple",
+      sample_csv_link: "Télécharger un modèle CSV",
     },
   },
 };

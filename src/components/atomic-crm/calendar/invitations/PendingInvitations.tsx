@@ -1,5 +1,6 @@
 import { useTranslate } from "ra-core";
 import { useState } from "react";
+import { Badge } from "@/components/ui/badge";
 import type { ActionKey } from "../../misc/actionIcons";
 import { IconAction } from "../../misc/IconAction";
 import type { InvitationAnswer } from "./invitationsApi";
@@ -13,8 +14,9 @@ const ANSWERS: { status: InvitationAnswer; key: string; action: ActionKey }[] =
   ];
 
 /**
- * The invitations still waiting for an answer, each with Accepter, Peut-être
- * and Refuser. An answered invitation leaves the list when the server has
+ * The invitations still waiting for an answer, with their count, each with
+ * Accepter, Peut-être and Refuser. The title opens the event detail. An
+ * answered invitation leaves the list (and the count) when the server has
  * stored the answer; a failure is said and the invitation stays.
  */
 export const PendingInvitations = ({
@@ -22,11 +24,13 @@ export const PendingInvitations = ({
   locale,
   zone,
   onAnswer,
+  onOpen,
 }: {
   invitations: PendingInvitation[];
   locale: string;
   zone: string;
   onAnswer: (eventId: string, status: InvitationAnswer) => Promise<void>;
+  onOpen: (eventId: string) => void;
 }) => {
   const translate = useTranslate();
   const [busy, setBusy] = useState<string | null>(null);
@@ -49,9 +53,23 @@ export const PendingInvitations = ({
       aria-labelledby="calendar-invitations"
       className="flex flex-col gap-2.5 border-t pt-4"
     >
-      <h2 id="calendar-invitations" className="text-xs font-semibold">
-        {translate("crm.calendar.pending_invitations")}
-      </h2>
+      <div className="flex items-center gap-2">
+        <h2 id="calendar-invitations" className="text-xs font-semibold">
+          {translate("crm.calendar.pending_invitations")}
+        </h2>
+        {invitations.length > 0 ? (
+          <Badge variant="secondary">
+            <span aria-hidden="true" className="tabular-nums">
+              {invitations.length}
+            </span>
+            <span className="sr-only">
+              {translate("crm.calendar.invitations_count", {
+                smart_count: invitations.length,
+              })}
+            </span>
+          </Badge>
+        ) : null}
+      </div>
       {invitations.length === 0 ? (
         <p className="text-xs text-muted-foreground">
           {translate("crm.calendar.no_invitations")}
@@ -63,9 +81,16 @@ export const PendingInvitations = ({
               key={invitation.eventId}
               className="flex flex-col gap-1.5 border-b pb-2.5 pt-2.5 first:pt-0"
             >
-              <strong className="text-[13px]">
+              <button
+                type="button"
+                aria-label={translate("crm.calendar.open_invitation", {
+                  title: invitation.title || translate("crm.calendar.untitled"),
+                })}
+                className="w-fit max-w-full text-left text-[13px] font-semibold break-words underline-offset-2 outline-0 hover:underline focus-visible:outline-2 focus-visible:outline-ring max-md:flex max-md:min-h-11 max-md:items-center"
+                onClick={() => onOpen(invitation.eventId)}
+              >
                 {invitation.title || translate("crm.calendar.untitled")}
-              </strong>
+              </button>
               <span className="text-xs text-muted-foreground">
                 {new Intl.DateTimeFormat(locale, {
                   timeZone: zone,
