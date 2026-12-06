@@ -7,7 +7,14 @@ import { useState } from "react";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
 
-import { buildCompany, buildDeal, StoryWrapper } from "@/test/StoryWrapper";
+import {
+  buildCompany,
+  buildDeal,
+  createCrmDb,
+  StoryWrapper,
+} from "@/test/StoryWrapper";
+import { createDataProvider } from "../providers/fakerest";
+import { cloneDeep } from "lodash";
 import { writeMailDrag } from "../mail/dragPayload";
 import DealList from "./DealList";
 
@@ -143,8 +150,56 @@ const Probe = () => {
   );
 };
 
-const board = (data: object = {}) => (
+/** Every deal as "name:stage:index", plus a button to move one to another stage. */
+const AllDeals = () => {
+  const dataProvider = useDataProvider<DataProvider>();
+  const [text, setText] = useState("");
+  return (
+    <>
+      <button
+        onClick={() =>
+          void dataProvider
+            .getList("deals", {
+              pagination: { page: 1, perPage: 50 },
+              sort: { field: "id", order: "ASC" },
+              filter: {},
+            })
+            .then(({ data }) =>
+              setText(
+                data.map((d) => `${d.name}:${d.stage}:${d.index}`).join(","),
+              ),
+            )
+        }
+      >
+        all deals
+      </button>
+      <button
+        onClick={() =>
+          void dataProvider.update("deals", {
+            id: 3,
+            data: { stage: "signed", index: 0 },
+            previousData: {},
+          })
+        }
+      >
+        move C
+      </button>
+      <p data-testid="all-deals">{text}</p>
+    </>
+  );
+};
+
+const allDeals = async () => {
+  await page.getByRole("button", { name: "all deals" }).click();
+  return page.getByTestId("all-deals");
+};
+
+const board = (
+  data: object = {},
+  dataProvider?: Parameters<typeof StoryWrapper>[0]["dataProvider"],
+) => (
   <StoryWrapper
+    dataProvider={dataProvider}
     data={
       {
         companies: [
@@ -174,6 +229,7 @@ const board = (data: object = {}) => (
       <DealList />
     </ResourceContextProvider>
     <Probe />
+    <AllDeals />
   </StoryWrapper>
 );
 
@@ -351,6 +407,107 @@ describe("Mail dropped on the deals board", () => {
 
     // Assert
     await expect.poll(leadIndexes).toBe("A:0,B:1,C:2");
+  });
+
+  const lead3 = [
+    buildDeal({ id: 1, name: "A", stage: "lead", index: 0 }),
+    buildDeal({ id: 2, name: "B", stage: "lead", index: 1 }),
+    buildDeal({ id: 3, name: "C", stage: "lead", index: 2 }),
+  ];
+  const leadIndexes = async () =>
+    ((await notes()).element().textContent ?? "").split(";lead=")[1];
+
+  it("restores the previous dense indexes of the stage when the second of two stacked drops is undone", async () => {
+    // Arrange
+    stubMailApi();
+    await render(board({ deals: lead3 }));
+    await expect.element(page.getByText("C", { exact: true })).toBeVisible();
+    dropMail(leadColumn());
+    await expect.poll(leadIndexes).toBe("Quote for Friday:0,A:1,B:2,C:3");
+    dropMail(leadColumn());
+    await expect
+      .poll(leadIndexes)
+      .toBe("Quote for Friday:0,Quote for Friday:1,A:2,B:3,C:4");
+
+    // Act
+    await page.getByRole("button", { name: "Undo" }).first().click();
+
+    // Assert
+    await expect.poll(leadIndexes).toBe("Quote for Friday:0,A:1,B:2,C:3");
+  });
+
+  it("leaves the stage dense with no new deal when a sibling update fails during the shift", async () => {
+    // Arrange
+    stubMailApi();
+    const base = createDataProvider({
+      db: createCrmDb(cloneDeep({ deals: lead3 }) as never),
+      silent: true,
+    });
+    const failing = {
+      ...base,
+      update: ((resource: string, params: { id: number | string }) =>
+        resource === "deals" && params.id === 2
+          ? Promise.reject(new Error("update failed"))
+          : base.update(resource, params as never)) as typeof base.update,
+    };
+    await render(board({ deals: lead3 }, failing as never));
+    await expect.element(page.getByText("C", { exact: true })).toBeVisible();
+
+    // Act
+    dropMail(leadColumn());
+
+    // Assert
+    await expect
+      .element(
+        page.getByText("The deal could not be created. Try again in a moment."),
+      )
+      .toBeVisible();
+    await expect.poll(leadIndexes).toBe("A:0,B:1,C:2");
+  });
+
+  it("leaves a sibling moved to another stage untouched when the drop is undone", async () => {
+    // Arrange
+    stubMailApi();
+    await render(board({ deals: lead3 }));
+    await expect.element(page.getByText("C", { exact: true })).toBeVisible();
+    dropMail(leadColumn());
+    await expect.poll(leadIndexes).toBe("Quote for Friday:0,A:1,B:2,C:3");
+    await page.getByRole("button", { name: "move C" }).click();
+
+    // Act
+    await page.getByRole("button", { name: "Undo" }).click();
+
+    // Assert
+    await expect.poll(leadIndexes).toBe("A:0,B:1");
+    await expect
+      .poll(async () => (await allDeals()).element().textContent)
+      .toBe("A:lead:0,B:lead:1,C:signed:0");
+  });
+
+  it("keeps the index of an archived deal of the stage when a mail is dropped on the column", async () => {
+    // Arrange
+    stubMailApi();
+    await render(
+      board({
+        deals: [
+          buildDeal({ id: 1, name: "A", stage: "lead", index: 0 }),
+          buildDeal({
+            id: 2,
+            name: "Old",
+            stage: "lead",
+            index: 5,
+            archived_at: "2026-01-01T00:00:00.000Z",
+          }),
+        ],
+      }),
+    );
+    await expect.element(page.getByText("A", { exact: true })).toBeVisible();
+
+    // Act
+    dropMail(leadColumn());
+
+    // Assert
+    await expect.poll(leadIndexes).toBe("Quote for Friday:0,A:1,Old:5");
   });
 
   it("highlights the card while a mail is over it and ignores a drag that carries no mail", async () => {

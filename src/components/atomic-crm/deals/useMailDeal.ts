@@ -48,7 +48,6 @@ export const useMailDeal = ({
   const addUndoable = useAddUndoableMutation();
   const [pending, setPending] = useState(false);
   const inFlight = useRef(false);
-  const siblingsOf = useRef<readonly Deal[]>([]);
   const deps = { dataProvider, linksApi: links };
 
   const refresh = () => {
@@ -108,18 +107,21 @@ export const useMailDeal = ({
    * index 0 and the stage's other deals move down by one. "Annuler"
    * moves them back, so the stage's indexes stay dense from 0.
    */
-  const createDeal = (ref: MailRef, stage: string) =>
-    run(
+  const createDeal = (ref: MailRef, stage: string) => {
+    // Captured per action, so stacked drops each undo their own shift.
+    let shifted: readonly Deal[] = [];
+    return run(
       ref,
       "crm.mail_reader.deal_created",
       "crm.mail_reader.deal_error",
       async (message) => {
         const { data: siblings } = await dataProvider.getList<Deal>("deals", {
+          // One page holds a whole stage, as on the board.
           pagination: { page: 1, perPage: 1000 },
           sort: { field: "index", order: "ASC" },
-          filter: { stage },
+          // Archived deals are off the board, so they are never shifted.
+          filter: { stage, "archived_at@is": null },
         });
-        siblingsOf.current = siblings;
         const made = await createDealFromMail(deps, {
           accountId: ref.accountId,
           message,
@@ -127,22 +129,49 @@ export const useMailDeal = ({
           index: 0,
           defaultName: translate("crm.mail_reader.deal_default_name"),
         });
-        try {
-          await shiftDealIndexes(dataProvider, queryClient, siblings, 1);
-        } catch (error) {
+        const results = await Promise.allSettled(
+          siblings.map((deal) =>
+            shiftDealIndexes(dataProvider, queryClient, [deal], 1),
+          ),
+        );
+        const failed = results.some((r) => r.status === "rejected");
+        if (failed) {
+          // Best effort: put back the siblings that did move, then drop the deal.
+          const moved = siblings
+            .filter((_, i) => results[i].status === "fulfilled")
+            .map((d) => ({ ...d, index: d.index + 1 }));
+          await shiftDealIndexes(dataProvider, queryClient, moved, -1).catch(
+            () => undefined,
+          );
           await undoMade(deps, ref.accountId, made).catch(() => undefined);
-          throw error;
+          throw new Error("deal shift failed");
         }
+        shifted = siblings;
         return made;
       },
-      () =>
-        shiftDealIndexes(
-          dataProvider,
-          queryClient,
-          siblingsOf.current.map((d) => ({ ...d, index: d.index + 1 })),
-          -1,
-        ),
+      async () => {
+        // Move back only the siblings still where this drop left them.
+        const current = await Promise.all(
+          shifted.map((deal) =>
+            dataProvider
+              .getOne<Deal>("deals", { id: deal.id })
+              .then(({ data }) => data)
+              .catch(() => null),
+          ),
+        );
+        const untouched = shifted.flatMap((deal, i) => {
+          const now = current[i];
+          return now &&
+            now.stage === stage &&
+            !now.archived_at &&
+            now.index === deal.index + 1
+            ? [now]
+            : [];
+        });
+        await shiftDealIndexes(dataProvider, queryClient, untouched, -1);
+      },
     );
+  };
 
   /** Links a mail to a deal and adds a note on it. */
   const linkToDeal = (ref: MailRef, dealId: number) =>
