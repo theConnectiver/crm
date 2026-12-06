@@ -43,8 +43,9 @@ for (const size of [
   }) => {
     const { context, page } = await open(browser, size);
     await page.goto("/#/administration?tab=domains");
-    await page.getByLabel("Nom du domaine").fill("pas un domaine");
     await page.getByRole("button", { name: "Ajouter le domaine" }).click();
+    await page.getByLabel("Nom du domaine").fill("pas un domaine");
+    await page.getByRole("button", { name: "Enregistrer" }).click();
 
     const alert = page.getByRole("alert");
     await expect(alert).toHaveText(

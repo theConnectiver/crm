@@ -1,11 +1,27 @@
-import { useState, type ComponentProps, type ReactNode } from "react";
+import {
+  useState,
+  type ComponentProps,
+  type FormEvent,
+  type ReactNode,
+} from "react";
+import { useTranslate } from "ra-core";
 
 import { useErrorText } from "../providers/commons/errors";
+import { DrawerTitle } from "@/components/ui/drawer";
 import {
   InputGroup,
   InputGroupInput,
   InputGroupTextarea,
 } from "@/components/ui/input-group";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { cn } from "@/lib/utils";
+import { FormDrawer } from "../misc/FormDrawer";
 import { IconAction } from "../misc/IconAction";
 
 // Fields of this screen: the container (an input group) carries the single
@@ -25,6 +41,7 @@ export const TextAreaField = ({
   </InputGroup>
 );
 
+// Still used by the queue filter and the DKIM panel (other parcels).
 export const SelectField = ({
   className,
   ...props
@@ -38,6 +55,103 @@ export const SelectField = ({
   </InputGroup>
 );
 
+export type Choice = { value: string; label: string };
+
+/**
+ * A choice among a few named options, drawn with the kit's list box (never a
+ * native select). `label` is the accessible name of the control; it is also
+ * written above it unless `showLabel` is false. The hint (a required message)
+ * sits below.
+ */
+export const ChoiceSelect = ({
+  label,
+  value,
+  options,
+  onValueChange,
+  showLabel = true,
+  hint,
+  className,
+}: {
+  label: string;
+  value: string;
+  options: Choice[];
+  onValueChange: (value: string) => void;
+  showLabel?: boolean;
+  hint?: ReactNode;
+  className?: string;
+}) => (
+  <div className={cn("flex flex-col gap-1", className)}>
+    {showLabel ? (
+      <span aria-hidden="true" className="text-sm">
+        {label}
+      </span>
+    ) : null}
+    <Select
+      value={value}
+      items={options}
+      onValueChange={(next) => {
+        if (typeof next === "string") onValueChange(next);
+      }}
+    >
+      <SelectTrigger aria-label={label} className="w-full">
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {options.map((option) => (
+          <SelectItem key={option.value} value={option.value}>
+            {option.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+    {hint}
+  </div>
+);
+
+/** A labelled field: the label wraps the control, the hint sits below it. */
+export const FieldBlock = ({
+  label,
+  hint,
+  children,
+}: {
+  label: string;
+  hint?: ReactNode;
+  children: ReactNode;
+}) => (
+  <div className="flex flex-col gap-1">
+    <label className="flex flex-col gap-1 text-sm">
+      {label}
+      {children}
+    </label>
+    {hint}
+  </div>
+);
+
+/** Inline message under a required field left empty: nothing is sent. */
+export const RequiredHint = ({ show }: { show: boolean }) => {
+  const translate = useTranslate();
+  return show ? (
+    <p role="alert" className="text-sm text-destructive">
+      {translate("crm.admin.required")}
+    </p>
+  ) : null;
+};
+
+/** Same minimum as the server (access-control review). */
+export const MIN_PASSWORD = 15;
+
+/** Live hint under a password field: shown once something is typed and it is too short. */
+export const PasswordHint = ({ value }: { value: string }) => {
+  const translate = useTranslate();
+  return value.length > 0 && value.length < MIN_PASSWORD ? (
+    <p role="alert" className="text-sm text-destructive">
+      {translate("crm.admin.accounts.password_too_short", {
+        min: MIN_PASSWORD,
+      })}
+    </p>
+  ) : null;
+};
+
 /** The first error among several mutations or queries, shown as an alert. */
 export const ErrorLine = ({ error }: { error: unknown }) => {
   const errorText = useErrorText();
@@ -48,27 +162,93 @@ export const ErrorLine = ({ error }: { error: unknown }) => {
   ) : null;
 };
 
-/** A titled block separated from the previous one by a rule, no frame. */
+/**
+ * A create sheet: a side sheet on desktop, a bottom sheet on a phone. The
+ * title, the fields, the server error and one "Enregistrer" icon at the foot.
+ * The submit is never greyed out for an empty field: the caller shows an
+ * inline message and sends nothing (`onSubmit` decides).
+ */
+export const AdminCreateSheet = ({
+  open,
+  onOpenChange,
+  title,
+  error,
+  pending,
+  onSubmit,
+  children,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  title: string;
+  error: unknown;
+  pending: boolean;
+  onSubmit: () => void;
+  children: ReactNode;
+}) => {
+  const translate = useTranslate();
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    onSubmit();
+  };
+  return (
+    <FormDrawer open={open} onOpenChange={onOpenChange}>
+      <form
+        noValidate
+        onSubmit={submit}
+        className="min-h-0 flex-1 flex flex-col"
+      >
+        <div className="box-content h-14 shrink-0 flex items-center pl-4 pr-13 border-b">
+          <DrawerTitle className="min-w-0 flex-1 truncate text-xl font-semibold">
+            {title}
+          </DrawerTitle>
+        </div>
+        {/* pb-4! overrides the bottom padding Base UI's VirtualKeyboardProvider
+            adds to the focused field's scroller (same as misc/CreateSheet). */}
+        <div className="flex-1 overflow-y-auto scroll-pb-4 flex flex-col gap-4 p-4 pb-4!">
+          {children}
+          <ErrorLine error={error} />
+        </div>
+        <div className="mt-auto border-t flex p-4">
+          <IconAction
+            action="save"
+            variant="default"
+            label={translate("crm.admin.save")}
+            type="submit"
+            disabled={pending}
+            className="h-12 min-h-11 w-full"
+          />
+        </div>
+      </form>
+    </FormDrawer>
+  );
+};
+
+/** A titled block separated from the previous one by a rule, no frame. `action` sits at the right of the title (a header "+"). */
 export const Section = ({
   id,
   title,
   note,
+  action,
   children,
 }: {
   id: string;
   title: string;
   note?: string;
+  action?: ReactNode;
   children: ReactNode;
 }) => (
   <section
     aria-labelledby={id}
     className="flex flex-col gap-3 border-t pt-5 first:border-t-0 first:pt-0"
   >
-    <div className="flex flex-col gap-1">
-      <h2 id={id} className="text-base font-semibold">
-        {title}
-      </h2>
-      {note ? <p className="text-xs text-muted-foreground">{note}</p> : null}
+    <div className="flex items-start justify-between gap-2">
+      <div className="flex min-w-0 flex-col gap-1">
+        <h2 id={id} className="text-base font-semibold">
+          {title}
+        </h2>
+        {note ? <p className="text-xs text-muted-foreground">{note}</p> : null}
+      </div>
+      {action}
     </div>
     {children}
   </section>

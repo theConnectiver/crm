@@ -161,7 +161,7 @@ export const DealListContent = () => {
       nonce={cspNonce()}
       dragHandleUsageInstructions={translate("crm.deals.drag_instructions")}
     >
-      <div className="grid gap-x-6 gap-y-8 [grid-template-columns:repeat(auto-fit,minmax(min(100%,10.5rem),1fr))]">
+      <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(min(100%,10.5rem),1fr))]">
         {dealStages.map((stage) => (
           <DealColumn
             stage={stage}
