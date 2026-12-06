@@ -1,4 +1,5 @@
-import { useNotify, useTranslate } from "ra-core";
+import { useTranslate } from "ra-core";
+import { toast } from "sonner";
 
 import { IconAction } from "../misc/IconAction";
 
@@ -15,14 +16,17 @@ export const CopyValue = ({
   value: string;
 }) => {
   const translate = useTranslate();
-  const notify = useNotify();
+
+  // One toast id per value: a repeated copy replaces the toast already on
+  // screen instead of stacking a second "Copié" next to it.
+  const toastId = `phone-copy:${value}`;
 
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(value);
-      notify("crm.phones.copied");
+      toast.info(translate("crm.phones.copied"), { id: toastId });
     } catch {
-      notify("crm.phones.copy_value_failed", { type: "error" });
+      toast.error(translate("crm.phones.copy_value_failed"), { id: toastId });
     }
   };
 

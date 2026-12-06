@@ -120,6 +120,31 @@ describe("phone guide", () => {
     }
   });
 
+  it("shows one toast when the same value is copied again", async () => {
+    const clipboard = fakeClipboard();
+    try {
+      const screen = await renderGuide();
+      const copy = page.getByRole("button", { name: "Copy: Server" });
+
+      await copy.click();
+      await expect
+        .element(screen.getByText("Copied", { exact: true }))
+        .toBeVisible();
+      await copy.click();
+      await expect
+        .element(screen.getByText("Copied", { exact: true }))
+        .toBeVisible();
+
+      const toasts = document.querySelectorAll("[data-sonner-toast]");
+      const copied = [...toasts].filter(
+        (toast) => toast.textContent?.trim() === "Copied",
+      );
+      expect(copied).toHaveLength(1);
+    } finally {
+      clipboard.restore();
+    }
+  });
+
   it("is written in French: the copy icon and the toast", async () => {
     await i18nProvider.changeLocale("fr");
     const clipboard = fakeClipboard();
