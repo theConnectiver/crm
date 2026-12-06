@@ -4,6 +4,7 @@ import { useGetIdentity, useLocale, useTranslate } from "ra-core";
 import { useEffect, useId, useMemo, useState } from "react";
 import { Link } from "react-router";
 import { IconAction } from "../../misc/IconAction";
+import { useUndoableDelete } from "../../misc/undoableDelete";
 import { cn } from "@/lib/utils";
 import { NewEventDialog } from "../editor/NewEventDialog";
 import {
@@ -18,13 +19,15 @@ import {
   type CalendarInfo,
 } from "./calendarApi";
 import { readableNames } from "./calendarNames";
+import { useEventActionsApi } from "./eventActionsApi";
+import { EventDetailSheet } from "./EventDetailSheet";
 import { toneAt } from "./tones";
 import { zoneChoices } from "./zoneChoices";
 import type { ViewContext } from "./viewContext";
 import { segmentsByDay } from "./layout";
 import { ListView } from "./ListView";
 import { MonthView } from "./MonthView";
-import { expandEvent, type CalendarEvent } from "./recurrence";
+import { expandEvent, type CalendarEvent, type Occurrence } from "./recurrence";
 import { TimeGridView } from "./TimeGridView";
 import { dayRange, listRange, monthRange, weekRange } from "./ranges";
 import {
@@ -94,6 +97,9 @@ export const CalendarModule = ({
   const [loaded, setLoaded] = useState<Loaded>({ state: "loading" });
   const [version, setVersion] = useState(0);
   const [creating, setCreating] = useState(false);
+  const [openOcc, setOpenOcc] = useState<Occurrence | null>(null);
+  const eventActions = useEventActionsApi();
+  const { undoableDelete, isHidden } = useUndoableDelete();
   const accountLabel = useId();
   const zoneLabel = useId();
 
@@ -146,6 +152,14 @@ export const CalendarModule = ({
   }, [api, accountId, loadUntil, version]);
 
   const ready = loaded.state === "ready" ? loaded : null;
+  // A deleted event leaves every view at once, while its "Annuler" toast is up.
+  const shownEvents = useMemo(
+    () => (ready ? ready.events.filter((event) => !isHidden(event.id)) : []),
+    [ready, isHidden],
+  );
+  const openEvent = openOcc
+    ? shownEvents.find((event) => event.id === openOcc.eventId)
+    : undefined;
   const names = useMemo(
     () =>
       readableNames(
@@ -171,19 +185,19 @@ export const CalendarModule = ({
     if (!ready) return new Map();
     const from = instantAt(parseDayKey(range.from), zone);
     const to = instantAt(parseDayKey(range.to), zone);
-    const shown = ready.events.flatMap((event) =>
+    const shown = shownEvents.flatMap((event) =>
       expandEvent(event, from, to, zone),
     );
     return segmentsByDay(
       shown.filter((occ) => !hidden.has(occ.calendarId)),
       zone,
     );
-  }, [ready, hidden, zone, range.from, range.to]);
+  }, [ready, shownEvents, hidden, zone, range.from, range.to]);
 
   const email = accounts?.find((a) => a.accountId === accountId)?.email ?? "";
   const invitations = useMemo(
-    () => (ready ? pendingInvitations(ready.events, email, zone) : []),
-    [ready, email, zone],
+    () => pendingInvitations(shownEvents, email, zone),
+    [shownEvents, email, zone],
   );
 
   const answer = async (eventId: string, status: InvitationAnswer) => {
@@ -199,6 +213,19 @@ export const CalendarModule = ({
           }
         : current,
     );
+  };
+
+  // The event goes at once; the DELETE is sent when the "Annuler" toast expires.
+  const removeEvent = (eventId: string, title: string) => {
+    if (!accountId) return;
+    undoableDelete({
+      id: eventId,
+      message: translate("crm.calendar.detail.deleted", { title }),
+      run: async () => {
+        await eventActions.deleteEvent(accountId, eventId);
+        setVersion((v) => v + 1);
+      },
+    });
   };
 
   const ctx: ViewContext = { zone, locale, tones, foundEvent };
@@ -417,9 +444,15 @@ export const CalendarModule = ({
             byDay={byDay}
             ctx={ctx}
             onOpenDay={openDay}
+            onOpenEvent={setOpenOcc}
           />
         ) : view === "list" ? (
-          <ListView anchor={anchor} byDay={byDay} ctx={ctx} />
+          <ListView
+            anchor={anchor}
+            byDay={byDay}
+            ctx={ctx}
+            onOpenEvent={setOpenOcc}
+          />
         ) : (
           <TimeGridView
             days={view === "week" ? weekDays : [anchor]}
@@ -427,9 +460,25 @@ export const CalendarModule = ({
             byDay={byDay}
             ctx={ctx}
             onOpenDay={view === "week" ? openDay : undefined}
+            onOpenEvent={setOpenOcc}
           />
         )}
       </section>
+
+      {openOcc && openEvent && accountId ? (
+        <EventDetailSheet
+          occurrence={openOcc}
+          event={openEvent}
+          ctx={ctx}
+          calendarName={names[openOcc.calendarId] ?? ""}
+          accountId={accountId}
+          accountEmail={email}
+          onClose={() => setOpenOcc(null)}
+          onAnswer={answer}
+          onDelete={removeEvent}
+          onSaved={() => setVersion((v) => v + 1)}
+        />
+      ) : null}
 
       {accountId ? (
         <NewEventDialog
