@@ -178,8 +178,15 @@ test("dismissing the suggestion hides it for that message, also after a reload",
   await expect(card).toHaveCount(0);
   expect(await appointmentsNamed(title)).toHaveLength(0);
 
+  // The reload keeps the open message (the URL names it), so the reader comes
+  // back by itself; wait for the suggestion query before asserting its absence.
+  const suggestionsReloaded = page.waitForResponse(
+    (r) =>
+      r.request().method() === "GET" &&
+      r.url().includes(`/messages/${MESSAGE}/appointments`),
+  );
   await page.reload();
-  await page.getByRole("button", { name: "Private to root" }).click();
+  await suggestionsReloaded;
   await expect(page.getByRole("article")).toBeVisible();
   await expect(
     page.getByRole("region", { name: "Rendez-vous détecté" }),
