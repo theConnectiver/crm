@@ -3,7 +3,7 @@ import { ChevronDown, Search, XIcon } from "lucide-react";
 import { useDataProvider, useDebouncedEvent, useTranslate } from "ra-core";
 import { type RefObject, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { useNavigate } from "react-router";
+import { useLocation, useNavigate } from "react-router";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -310,6 +310,8 @@ export const GlobalSearchDialog = ({
 }) => {
   const translate = useTranslate();
   const navigate = useNavigate();
+  const location = useLocation();
+  const from = `${location.pathname}${location.search}`;
   const isMobile = useIsMobile();
   const [query, setQuery] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
@@ -330,10 +332,10 @@ export const GlobalSearchDialog = ({
   const linkedResults = useMemo(
     () =>
       results.reduce<LinkedResult[]>((acc, result) => {
-        const url = getSearchResultUrl(result, isMobile);
+        const url = getSearchResultUrl(result, isMobile, from);
         return url ? [...acc, { result, url }] : acc;
       }, []),
-    [results, isMobile],
+    [results, isMobile, from],
   );
 
   const handleOpenChange = (nextOpen: boolean) => {

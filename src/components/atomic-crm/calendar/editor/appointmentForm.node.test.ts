@@ -1,21 +1,26 @@
 import { describe, expect, it } from "vitest";
 import {
   parseForm,
-  splitAddresses,
   toLocalInput,
   toUtc,
+  type FormValues,
 } from "./appointmentForm";
 
-const valid = {
+const valid: FormValues = {
   title: " Kick-off ",
   start: "2026-12-01T09:00",
   end: "2026-12-01T10:00",
   location: "  ",
-  participants: "b@example.test; guest@outside.test\nc@new.test",
+  participants: [
+    { email: "b@example.test" },
+    { email: "guest@outside.test" },
+    { email: "c@new.test", name: "Cleo" },
+  ],
+  dealId: null,
 };
 
 describe("appointment form", () => {
-  it("turns the fields into what the server takes: UTC times, trimmed text, one entry per address", () => {
+  it("turns the fields into what the server takes: UTC times, trimmed text, one entry per guest with its name when known", () => {
     const parsed = parseForm(valid);
 
     expect(parsed).toEqual({
@@ -28,26 +33,24 @@ describe("appointment form", () => {
         participants: [
           { email: "b@example.test" },
           { email: "guest@outside.test" },
-          { email: "c@new.test" },
+          { email: "c@new.test", name: "Cleo" },
         ],
       },
     });
   });
 
-  it.each([
-    [{ title: "  " }, { key: "title_required" }],
-    [{ start: "" }, { key: "dates_required" }],
-    [{ end: "2026-12-01T08:00" }, { key: "end_after_start" }],
+  it.each<[Partial<FormValues>, { key: string; params?: { address: string } }]>(
     [
-      { participants: "ok@example.test, nope" },
-      { key: "invalid_address", params: { address: "nope" } },
+      [{ title: "  " }, { key: "title_required" }],
+      [{ start: "" }, { key: "dates_required" }],
+      [{ end: "2026-12-01T08:00" }, { key: "end_after_start" }],
+      [
+        { participants: [{ email: "ok@example.test" }, { email: "nope" }] },
+        { key: "invalid_address", params: { address: "nope" } },
+      ],
     ],
-  ])("refuses %j with a message the person can act on", (change, error) => {
+  )("refuses %j with a message the person can act on", (change, error) => {
     expect(parseForm({ ...valid, ...change })).toEqual({ ok: false, error });
-  });
-
-  it("splits addresses on lines, commas, semicolons and spaces", () => {
-    expect(splitAddresses("a@x.y,b@x.y ; c@x.y\n\nd@x.y")).toHaveLength(4);
   });
 
   it("shows a stored UTC time back as the same instant in the browser's zone", () => {

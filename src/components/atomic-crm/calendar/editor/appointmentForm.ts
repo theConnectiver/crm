@@ -1,3 +1,5 @@
+import type { Recipient } from "../../mail/compose/composeApi";
+
 const EMAIL = /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/;
 
 export type FormValues = {
@@ -6,8 +8,10 @@ export type FormValues = {
   start: string;
   end: string;
   location: string;
-  /** One address per line, or separated by commas or semicolons. */
-  participants: string;
+  /** The invited people, one entry per address (chips of the participants field). */
+  participants: Recipient[];
+  /** The deal a new event is linked to, or null. */
+  dealId: number | null;
 };
 
 /** UTC `2026-12-01T09:00:00Z` to a datetime-local value in the browser's zone. */
@@ -25,9 +29,6 @@ export function toUtc(local: string): string | null {
     : d.toISOString().replace(/\.\d{3}Z$/, "Z");
 }
 
-export const splitAddresses = (text: string): string[] =>
-  text.split(/[\s,;]+/).filter((s) => s !== "");
-
 /** A catalogue key under `crm.calendar.editor.errors`, with its parameters. */
 export type FormError = { key: string; params?: { address: string } };
 
@@ -39,7 +40,7 @@ export type Parsed =
         start: string;
         end: string;
         location: string | null;
-        participants: { email: string }[];
+        participants: { email: string; name?: string }[];
       };
     }
   | { ok: false; error: FormError };
@@ -56,12 +57,11 @@ export function parseForm(values: FormValues): Parsed {
   if (Date.parse(end) <= Date.parse(start)) {
     return { ok: false, error: { key: "end_after_start" } };
   }
-  const addresses = splitAddresses(values.participants);
-  const bad = addresses.find((a) => !EMAIL.test(a));
+  const bad = values.participants.find((p) => !EMAIL.test(p.email));
   if (bad)
     return {
       ok: false,
-      error: { key: "invalid_address", params: { address: bad } },
+      error: { key: "invalid_address", params: { address: bad.email } },
     };
   return {
     ok: true,
@@ -70,7 +70,9 @@ export function parseForm(values: FormValues): Parsed {
       start,
       end,
       location: values.location.trim() || null,
-      participants: addresses.map((email) => ({ email })),
+      participants: values.participants.map((p) =>
+        p.name ? { email: p.email, name: p.name } : { email: p.email },
+      ),
     },
   };
 }
