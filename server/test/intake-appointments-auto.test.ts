@@ -390,6 +390,85 @@ describe("appointments detected on the feed: automatic insertion", () => {
     ]);
   });
 
+  it("stores a suggestion, adds nothing, when the sender's address belongs to two contacts (A3)", async () => {
+    const t = await setup();
+    const a = await primed(t);
+    t.addContact("alice@example.com");
+    const twin = Number(
+      t.db
+        .prepare(
+          "insert into contact_refs (stalwart_id, first_name) values ('s-twin', 'Twin')",
+        )
+        .run().lastInsertRowid,
+    );
+    t.db
+      .prepare(
+        "insert into contact_addresses (contact_id, address_norm, is_primary, kind) values (?, 'alice@example.com', 1, 'Work')",
+      )
+      .run(twin);
+    t.deliver("a", 10);
+    t.at(60);
+
+    await t.tick();
+
+    expect(t.events("a")).toEqual([]);
+    expect(t.rows(a.id)).toEqual([
+      expect.objectContaining({
+        action: "suggested",
+        reason: "ambiguous_contact",
+        event_id: null,
+      }),
+    ]);
+    expect(t.audits()).toEqual([]);
+  });
+
+  it("records the start of the appointment on a suggestion, and no fingerprint", async () => {
+    const t = await setup();
+    const a = await primed(t);
+    t.deliver("a", 10, { from: "stranger@example.com" });
+    t.at(60);
+
+    await t.tick();
+
+    const stored = t.db
+      .prepare("select start_at, snapshot from intake_log where user_id = ?")
+      .get(a.id);
+    expect(stored).toEqual({
+      start_at: Date.parse("2026-12-08T14:00:00+01:00"),
+      snapshot: null,
+    });
+  });
+
+  it("records the start and a fingerprint of the event on an automatic insertion", async () => {
+    const t = await setup();
+    const a = await primed(t);
+    t.addContact("alice@example.com");
+    t.deliver("a", 10);
+    t.at(60);
+
+    await t.tick();
+
+    const stored = t.db
+      .prepare("select start_at, snapshot from intake_log where user_id = ?")
+      .get(a.id) as { start_at: number; snapshot: string };
+    expect(stored.start_at).toBe(Date.parse("2026-12-08T14:00:00+01:00"));
+    expect(stored.snapshot).toMatch(/^[0-9a-f]{64}$/);
+  });
+
+  it("records no start for a message with no appointment", async () => {
+    const t = await setup();
+    const a = await primed(t);
+    t.deliver("a", 10, { text: "Bonjour, merci pour hier." });
+    t.at(60);
+
+    await t.tick();
+
+    const stored = t.db
+      .prepare("select action, start_at from intake_log where user_id = ?")
+      .get(a.id);
+    expect(stored).toEqual({ action: "skipped", start_at: null });
+  });
+
   it("adds nothing for a date with no hour, and records the message as handled (A3)", async () => {
     const t = await setup();
     const a = await primed(t);
@@ -578,6 +657,63 @@ describe("undo of an automatic insertion", () => {
     expect(res.statusCode).toBe(409);
     expect(t.events("a")).toHaveLength(1);
     expect(t.rows(a.id)[0]?.action).toBe("inserted");
+  });
+
+  it.each([
+    ["title", "Renamed by the user"],
+    ["start", "2026-12-09T10:00:00"],
+    ["duration", "PT3H"],
+    ["description", "Bring the contract"],
+  ])(
+    "answers 409, keeps the event and marks the row kept when the user changed its %s",
+    async (field, value) => {
+      const { t, a, row } = await inserted();
+      const [event] = t.events("a");
+      (event as Record<string, unknown>)[field] = value;
+
+      const res = await t.undo(a, row.id);
+
+      expect(res.statusCode).toBe(409);
+      expect(t.events("a")).toHaveLength(1);
+      expect(t.rows(a.id)[0]).toMatchObject({
+        action: "inserted",
+        reason: "kept",
+      });
+      expect((await t.undo(a, row.id)).statusCode).toBe(404);
+    },
+  );
+
+  it("answers 409 and keeps the event when the user added a guest", async () => {
+    const { t, a, row } = await inserted();
+    const [event] = t.events("a");
+    (event as Record<string, unknown>).participants = {
+      ...(event!.participants as Record<string, unknown>),
+      p3: {
+        "@type": "Participant",
+        email: "carol@example.com",
+        roles: { attendee: true },
+      },
+    };
+
+    const res = await t.undo(a, row.id);
+
+    expect(res.statusCode).toBe(409);
+    expect(t.events("a")).toHaveLength(1);
+    expect(t.rows(a.id)[0]?.reason).toBe("kept");
+  });
+
+  it("checks only the status for a row added before the fingerprint existed", async () => {
+    const { t, a, row } = await inserted();
+    t.db
+      .prepare("update intake_log set snapshot = null where id = ?")
+      .run(row.id);
+    const [event] = t.events("a");
+    (event as Record<string, unknown>).title = "Renamed by the user";
+
+    const res = await t.undo(a, row.id);
+
+    expect(res.statusCode).toBe(204);
+    expect(t.events("a")).toEqual([]);
   });
 });
 

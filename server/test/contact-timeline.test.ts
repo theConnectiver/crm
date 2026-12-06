@@ -94,15 +94,19 @@ const page = (res: { json: () => unknown }) =>
   res.json() as { items: Item[]; nextCursor: string | null };
 
 describe("contact timeline", () => {
-  it("returns all seven kinds, newest first, with no body field", async () => {
+  it("returns all eight kinds, newest first, with no body field", async () => {
     const { db, a, contact, get } = await setup();
     const c = contact(PAT);
     mailScope(db).upsertMessages(a.id, [
       mail("m1", 6000, [PAT]),
       mail("inv1", 5500, [PAT]),
+      mail("det1", 5200, [PAT]),
     ]);
     db.prepare(
       "insert into intake_log (user_id, kind, message_id, uid, action) values (?, 'invitation', 'inv1', 'u1', 'inserted')",
+    ).run(a.id);
+    db.prepare(
+      "insert into intake_log (user_id, kind, message_id, action, reason, start_at) values (?, 'suggestion', 'det1', 'suggested', 'hedged', 9000000)",
     ).run(a.id);
     eventScope(db).upsertEvents(a.id, [
       {
@@ -279,6 +283,92 @@ describe("contact timeline", () => {
       await get(b, `/api/contacts/${c}/timeline?kinds=invitation`),
     );
     expect(asB.items).toEqual([]);
+  });
+
+  it("lists the appointments the intake found, for the mailbox owner only, and never a dismissed, skipped or manual one", async () => {
+    const { db, a, b, contact, get } = await setup();
+    const c = contact(PAT);
+    mailScope(db).upsertMessages(a.id, [
+      mail("d-auto", 6000, [PAT], { subject: "Point budget" }),
+      mail("d-sugg", 5000, [PAT]),
+      mail("d-kept", 4000, [PAT]),
+      mail("d-manual", 3000, [PAT]),
+      mail("d-dismissed", 2000, [PAT]),
+      mail("d-nostart", 1000, [PAT]),
+    ]);
+    const log = db.prepare(
+      "insert into intake_log (user_id, kind, message_id, action, reason, start_at) values (?, 'suggestion', ?, ?, ?, ?)",
+    );
+    const auto = Number(
+      log.run(a.id, "d-auto", "inserted", "auto", 9_000_000).lastInsertRowid,
+    );
+    log.run(a.id, "d-sugg", "suggested", "hedged", 8_000_000);
+    log.run(a.id, "d-kept", "inserted", "kept", 7_000_000);
+    log.run(a.id, "d-manual", "inserted", null, 6_000_000);
+    log.run(a.id, "d-dismissed", "dismissed", null, 5_000_000);
+    log.run(a.id, "d-nostart", "skipped", "no_candidate", null);
+    // B holds a row for the same message id but has no mail of his own.
+    log.run(b.id, "d-auto", "inserted", "auto", 9_000_000);
+
+    const asA = page(
+      await get(a, `/api/contacts/${c}/timeline?kinds=detected`),
+    );
+    expect(asA.items).toEqual([
+      {
+        id: "d-auto",
+        kind: "detected",
+        ts: 6000,
+        action: "inserted",
+        logId: auto,
+        subject: "Point budget",
+        start: 9_000_000,
+      },
+      {
+        id: "d-sugg",
+        kind: "detected",
+        ts: 5000,
+        action: "suggested",
+        logId: null,
+        subject: "subject d-sugg",
+        start: 8_000_000,
+      },
+      {
+        id: "d-kept",
+        kind: "detected",
+        ts: 4000,
+        action: "inserted",
+        logId: null,
+        subject: "subject d-kept",
+        start: 7_000_000,
+      },
+    ]);
+    const asB = page(
+      await get(b, `/api/contacts/${c}/timeline?kinds=detected`),
+    );
+    expect(asB.items).toEqual([]);
+  });
+
+  it("shows the suggestion of an ambiguous sender under both contacts that share the address, and no automatic insertion", async () => {
+    const { db, a, contact, get } = await setup();
+    const first = contact(PAT);
+    const second = contact(PAT);
+    mailScope(db).upsertMessages(a.id, [mail("amb", 1000, [PAT])]);
+    db.prepare(
+      "insert into intake_log (user_id, kind, message_id, action, reason, start_at) values (?, 'suggestion', 'amb', 'suggested', 'ambiguous_contact', 5000)",
+    ).run(a.id);
+
+    for (const id of [first, second]) {
+      const items = page(
+        await get(a, `/api/contacts/${id}/timeline?kinds=detected`),
+      ).items;
+      expect(items).toEqual([
+        expect.objectContaining({
+          id: "amb",
+          action: "suggested",
+          logId: null,
+        }),
+      ]);
+    }
   });
 
   it("lists a mail once under each known participant's contact", async () => {

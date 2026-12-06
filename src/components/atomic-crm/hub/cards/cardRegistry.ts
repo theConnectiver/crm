@@ -3,6 +3,7 @@ import type { ComponentType } from "react";
 import { MailBubble } from "../timeline/MailBubble";
 import type { CardProps, TimelineKind } from "../timeline/timelineApi";
 import { AppointmentCard } from "./AppointmentCards";
+import { DetectedCard } from "./DetectedCard";
 import { InvitationCard } from "./InvitationCard";
 import { RECORD_CARDS } from "./recordCards";
 
@@ -17,5 +18,6 @@ export const CARD_RENDERERS: Partial<
   mail: MailBubble,
   event: AppointmentCard,
   invitation: InvitationCard,
+  detected: DetectedCard,
   ...RECORD_CARDS,
 };

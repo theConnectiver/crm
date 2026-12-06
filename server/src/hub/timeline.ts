@@ -19,6 +19,7 @@ export const KINDS = [
   "task",
   "deal",
   "link",
+  "detected",
 ] as const;
 export type Kind = (typeof KINDS)[number];
 
@@ -189,6 +190,24 @@ export function contactTimeline(
         ts: i.receivedAt,
         action: i.action,
         eventId: i.uid,
+      });
+    }
+  }
+  if (wanted.has("detected")) {
+    for (const d of mailScope(db).detectedByAddresses(
+      userId,
+      addresses,
+      boundFor("detected", cursor),
+      want,
+    )) {
+      items.push({
+        id: d.emailId,
+        kind: "detected",
+        ts: d.receivedAt,
+        action: d.action,
+        logId: d.logId,
+        subject: d.subject,
+        start: d.start,
       });
     }
   }
