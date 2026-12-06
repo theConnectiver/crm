@@ -244,7 +244,7 @@ describe("Calendar account and phone layout", () => {
 
     await expect
       .element(page.getByRole("combobox", { name: "Account" }))
-      .toHaveTextContent("root@example.test");
+      .toHaveDisplayValue("root@example.test");
     expect(asked).not.toContain("acc-a");
     expect(asked).toContain("acc-root");
   });
@@ -272,9 +272,12 @@ describe("Calendar account and phone layout", () => {
       </StoryWrapper>,
     );
 
-    await page.getByRole("combobox", { name: "Account" }).click();
     await expect
-      .element(page.getByRole("option", { name: "contact@example.test" }))
+      .element(
+        page
+          .getByRole("combobox", { name: "Account" })
+          .getByRole("option", { name: "contact@example.test" }),
+      )
       .toBeInTheDocument();
   });
 

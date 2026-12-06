@@ -251,7 +251,7 @@ describe.each([360, 390, 430])("Agenda side column at %i px", (width) => {
     expect(root.scrollWidth).toBeLessThanOrEqual(root.clientWidth);
     const small = [
       ...document.querySelectorAll<HTMLElement>(
-        "button, a[href], [role='combobox']",
+        "button, a[href], select, [role='combobox']",
       ),
     ]
       .filter((el) => el.getBoundingClientRect().width > 0)

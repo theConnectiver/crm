@@ -15,7 +15,7 @@ import {
 } from "./support.ts";
 
 // The Agenda side column and header (UI-51): mini-month, coloured calendar
-// pills, no native select, the invitation counter, and the error state with
+// pills, one native account select, the invitation counter, and the error state with
 // "Réessayer", at 1440 and at 360, 390 and 430 px.
 
 const ROOT = account("root");
@@ -101,7 +101,7 @@ const noSideScroll = (page: Page) =>
       document.documentElement.clientWidth,
   );
 
-test("the side column has a mini-month, coloured pills and no native select", async ({
+test("the side column has a mini-month, coloured pills and one native account select", async ({
   browser,
 }) => {
   const { context, page } = await open(browser, 1440, 900);
@@ -116,7 +116,10 @@ test("the side column has a mini-month, coloured pills and no native select", as
   await expect(pills.first()).toBeVisible();
   await expect(pills.first()).toHaveAttribute("aria-pressed", "true");
   expect((await pills.allInnerTexts()).join(" ")).not.toContain("@");
-  await expect(page.locator("select")).toHaveCount(0);
+  await expect(page.locator("select")).toHaveCount(1);
+  await expect(aside.getByLabel("Compte", { exact: true })).toHaveValue(
+    ROOT.id,
+  );
   await expect(aside.getByRole("checkbox")).toHaveCount(0);
 
   await pills.first().click();
@@ -178,7 +181,9 @@ for (const width of [360, 390, 430]) {
       const aside = document.querySelector("aside")!;
       return [
         ...header.querySelectorAll<HTMLElement>("button"),
-        ...aside.querySelectorAll<HTMLElement>("button, [role='combobox']"),
+        ...aside.querySelectorAll<HTMLElement>(
+          "button, select, [role='combobox']",
+        ),
       ]
         .filter((el) => el.getBoundingClientRect().width > 0)
         .map((el) => ({

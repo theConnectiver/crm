@@ -370,6 +370,7 @@ export const CalendarModule = ({
         />
         {accounts && accounts.length > 1 ? (
           <SideSelect
+            native
             label={translate("crm.calendar.account")}
             value={accountId ?? ""}
             items={accounts.map((account) => ({
