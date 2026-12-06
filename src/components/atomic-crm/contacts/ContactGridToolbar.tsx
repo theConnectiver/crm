@@ -1,8 +1,10 @@
 import {
   Draggable,
   Droppable,
+  type DraggableChildrenFn,
   type DraggableProvided,
 } from "@hello-pangea/dnd";
+import { createPortal } from "react-dom";
 import { useListContext, useNotify, useTranslate } from "ra-core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useId, useState, type FormEvent, type ReactNode } from "react";
@@ -157,6 +159,20 @@ const ColumnChooser = () => {
   const isMobile = useIsMobile();
   const toggle = (key: ContactGridColumnKey) =>
     setKeys(toggleColumn(keys, key));
+  const renderChooserClone: DraggableChildrenFn = (
+    provided,
+    snapshot,
+    rubric,
+  ) =>
+    createPortal(
+      <ChooserRow
+        column={visible[rubric.source.index]}
+        provided={provided}
+        isDragging={snapshot.isDragging}
+        onToggle={toggle}
+      />,
+      document.body,
+    );
   return (
     <ToolbarPanel
       action="columns"
@@ -172,8 +188,11 @@ const ColumnChooser = () => {
       )}
     >
       <ColumnDragContext keys={keys} onReorder={setKeys}>
-        {/* No renderClone: the library unmounts the source row while it is dragged, which detaches the touch target and stops the finger moves. */}
-        <Droppable droppableId="contact-grid-chooser">
+        {/* The desktop popover is positioned with a transform, which offsets a fixed dragged row, so there it is drawn in the page body. On the phone sheet that clone made touchmove stop (observed in Chromium), so the row is dragged in place. */}
+        <Droppable
+          droppableId="contact-grid-chooser"
+          renderClone={isMobile ? undefined : renderChooserClone}
+        >
           {(droppable) => (
             <ul
               ref={droppable.innerRef}

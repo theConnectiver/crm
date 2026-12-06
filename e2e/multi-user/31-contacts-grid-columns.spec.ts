@@ -302,3 +302,50 @@ for (const [width, height] of [
     await context.close();
   });
 }
+
+test("the chooser popover moves a column by a mouse drag, the lifted row staying under the pointer", async ({
+  browser,
+}) => {
+  const { context, page } = await openGrid(browser);
+  const items = () =>
+    page
+      .getByRole("list", { name: "Colonnes du tableau" })
+      .getByRole("listitem");
+  const grip = (column: string) =>
+    page.getByRole("button", { name: `Déplacer la colonne ${column}` });
+
+  await page.getByRole("button", { name: "Colonnes" }).click();
+  const owner = await settledBox(grip("Responsable"));
+  const organization = await settledBox(grip("Organisation"));
+  const start = {
+    x: owner.x + owner.width / 2,
+    y: owner.y + owner.height / 2,
+  };
+  const end = { x: start.x, y: organization.y + 34 };
+
+  await page.mouse.move(start.x, start.y);
+  await page.mouse.down();
+  const lifted = page.locator('[data-rfd-draggable-id="choose-owner"]');
+  await page.mouse.move(start.x, start.y + 6);
+  await expect(lifted).toHaveCSS("position", "fixed");
+  const steps = 10;
+  for (let step = 1; step <= steps; step += 1) {
+    const y = start.y + ((end.y - start.y) * step) / steps;
+    await page.mouse.move(start.x, y);
+    await expect
+      .poll(async () => {
+        const box = (await lifted.boundingBox())!;
+        return y >= box.y && y <= box.y + box.height;
+      })
+      .toBe(true);
+  }
+  await page.mouse.up();
+
+  await expect(items().nth(2)).toHaveText("Responsable");
+  await expect(items().nth(3)).toHaveText("Organisation");
+  await page.reload();
+  await expect(table(page)).toBeVisible();
+  await page.getByRole("button", { name: "Colonnes" }).click();
+  await expect(items().nth(2)).toHaveText("Responsable");
+  await context.close();
+});
