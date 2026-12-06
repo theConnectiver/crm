@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { account } from "./support.ts";
+import { account, freshAddress } from "./support.ts";
 import { mainNav, signInThroughPage } from "./ui.ts";
 
 // A signed-in user who opens a super-admin screen sees the access screen,
@@ -14,7 +14,12 @@ const VIEWPORTS = [
 
 for (const viewport of VIEWPORTS) {
   test.describe(`at ${viewport.width} px`, () => {
-    test.use({ viewport });
+    // Its own client address, so the sign-ins of this file never count against
+    // the address the other specs of the run share.
+    test.use({
+      viewport,
+      extraHTTPHeaders: { "x-forwarded-for": freshAddress() },
+    });
 
     test("a user opening an administration screen sees the access screen, not the home page", async ({
       page,

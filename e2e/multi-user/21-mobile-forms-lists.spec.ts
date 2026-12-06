@@ -202,7 +202,15 @@ for (const width of [390, 360]) {
     }) => {
       const ctx = await phone(browser, width);
       const page = await ctx.newPage();
-      for (const address of ["/#/companies", "/#/deals"]) {
+      // The deals board replaced its collapsible panel with filter chips
+      // (UI-30): nothing to collapse there, only the page must not scroll.
+      await page.goto("/#/deals");
+      await expect(
+        page.getByRole("heading", { level: 1, name: /^Affaires/ }),
+      ).toBeVisible();
+      await expect(page.locator("details")).toHaveCount(0);
+      expect(await hscroll(page)).toBeLessThanOrEqual(0);
+      for (const address of ["/#/companies"]) {
         await page.goto(address);
         const filters = page.locator("details", {
           has: page.locator("summary", { hasText: "Filtres" }),

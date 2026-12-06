@@ -468,6 +468,19 @@ export async function startStalwartFixture(options: FixtureOptions) {
       });
       return;
     }
+    if (req.method === "POST" && path === "/__fixture/unseed-event") {
+      // Removes an event placed by seed-event, so a spec can leave the shared
+      // calendar as it found it.
+      void readBody(req).then((raw) => {
+        const { account, id } = JSON.parse(raw.toString("utf8")) as {
+          account: string;
+          id: string;
+        };
+        calendar.unseed(account, id);
+        json(res, { ok: true });
+      });
+      return;
+    }
     if (path === "/__fixture/app-password-accepted") {
       return json(res, {
         accepted: admin.appPasswordAccepted(
