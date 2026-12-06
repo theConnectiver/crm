@@ -1,6 +1,6 @@
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
-import { I18nContextProvider } from "ra-core";
+import { CoreAdminContext } from "ra-core";
 import { MemoryRouter, Route, Routes } from "react-router";
 
 import { IcsFeedPage } from "../calendar/ics/IcsFeedPage";
@@ -44,8 +44,8 @@ const icsApi: IcsFeedApi = {
 
 const renderAt = (entry: string, provider = testI18nProvider) =>
   render(
-    <I18nContextProvider value={provider}>
-      <MemoryRouter initialEntries={[entry]}>
+    <MemoryRouter initialEntries={[entry]}>
+      <CoreAdminContext i18nProvider={provider}>
         <Routes>
           <Route
             path="/devices"
@@ -53,8 +53,8 @@ const renderAt = (entry: string, provider = testI18nProvider) =>
           />
           <Route path={IcsFeedPage.path} element={<IcsFeedPage />} />
         </Routes>
-      </MemoryRouter>
-    </I18nContextProvider>,
+      </CoreAdminContext>
+    </MemoryRouter>,
   );
 
 describe("devices screen tabs", () => {
@@ -98,8 +98,9 @@ describe("devices screen tabs", () => {
 
   it("drops the app password secret when the person leaves the tab", async () => {
     const screen = await renderAt("/devices?tab=passwords");
-    await page.getByLabelText("Device name").fill("Tablet");
     await page.getByRole("button", { name: "Create app password" }).click();
+    await page.getByLabelText("Device name").fill("Tablet");
+    await page.getByRole("button", { name: "Create", exact: true }).click();
     await expect.element(screen.getByText("secret-9-abc")).toBeVisible();
 
     await page.getByRole("tab", { name: "Calendar subscription" }).click();
@@ -110,12 +111,14 @@ describe("devices screen tabs", () => {
       .not.toBeInTheDocument();
   });
 
-  it("draws one focus outline only, on the focused field", async () => {
+  it("draws one focus outline only, on the focused field of the sheet", async () => {
     await renderAt("/devices?tab=passwords");
+    await page.getByRole("button", { name: "Create app password" }).click();
     const field = page.getByLabelText("Device name");
     await field.click();
 
-    const outlined = [...document.querySelectorAll("*")].filter((el) => {
+    const sheet = document.querySelector('[data-slot="drawer-popup"]');
+    const outlined = [...(sheet?.querySelectorAll("*") ?? [])].filter((el) => {
       const style = getComputedStyle(el);
       return (
         style.outlineStyle !== "none" && parseFloat(style.outlineWidth) > 0
