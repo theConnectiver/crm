@@ -14,7 +14,7 @@ const defaultApi = createAppointmentsApi();
 
 /**
  * The events of the signed-in user's calendar that are linked to a deal, with
- * a "Nouvel événement" action that pre-links the new one. Nothing is drawn
+ * the new-event action that pre-links the new one. Nothing is drawn
  * when the user has no calendar account (or the calendar is unreachable).
  */
 export const DealAppointments = ({

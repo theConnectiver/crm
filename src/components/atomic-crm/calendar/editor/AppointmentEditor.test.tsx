@@ -330,6 +330,33 @@ describe("AppointmentEditor", () => {
     expect(api.create).not.toHaveBeenCalled();
   });
 
+  it("moves the focus to the invitees input and marks it invalid when a guest is refused", async () => {
+    const api = fakeApi();
+    const screen = await view(
+      <AppointmentEditor
+        accountId="acc-a"
+        api={api}
+        composeApi={fakeCompose()}
+        defaultParticipants={["nope"]}
+      />,
+    );
+    await page.getByLabelText("Titre").fill("Point");
+    await page.getByLabelText("Début").fill("2026-12-01T09:00");
+    await page.getByLabelText("Fin").fill("2026-12-01T10:00");
+
+    await page.getByRole("button", { name: "Créer l'événement" }).click();
+
+    const alert = screen.getByRole("alert");
+    await expect.element(alert).toHaveTextContent("Adresse invalide : nope");
+    const invitees = page.getByRole("combobox", { name: "Invités" });
+    await expect.element(invitees).toHaveAttribute("aria-invalid", "true");
+    await expect
+      .element(invitees)
+      .toHaveAttribute("aria-describedby", alert.element().id);
+    expect(document.activeElement).toBe(invitees.element());
+    expect(api.create).not.toHaveBeenCalled();
+  });
+
   it("points at the end field when it is before the start", async () => {
     const screen = await view(
       <AppointmentEditor

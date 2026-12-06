@@ -34,6 +34,9 @@ export const RecipientField = ({
   onChange,
   search,
   linkOf,
+  inputId,
+  ariaInvalid = false,
+  ariaDescribedBy,
 }: {
   label: string;
   value: Recipient[];
@@ -41,9 +44,16 @@ export const RecipientField = ({
   search: (q: string) => Promise<Suggestion[]>;
   /** Where a recipient's chip leads (a contact record), or undefined for a plain chip. */
   linkOf?: (recipient: Recipient) => string | undefined;
+  /** Id of the text input, so a caller can focus it or point an error at it. */
+  inputId?: string;
+  /** Marks the input invalid when the caller shows an error about it. */
+  ariaInvalid?: boolean;
+  /** Id of the element that describes the error about this input. */
+  ariaDescribedBy?: string;
 }) => {
   const translate = useTranslate();
   const id = useId();
+  const fieldInputId = inputId ?? `${id}-input`;
   const [text, setText] = useState("");
   const [options, setOptions] = useState<Suggestion[]>([]);
   const [active, setActive] = useState(-1);
@@ -164,7 +174,7 @@ export const RecipientField = ({
   const listId = `${id}-list`;
   return (
     <div className="relative">
-      <label htmlFor={`${id}-input`} className="sr-only">
+      <label htmlFor={fieldInputId} className="sr-only">
         {label}
       </label>
       <div
@@ -227,7 +237,7 @@ export const RecipientField = ({
           </span>
         ))}
         <input
-          id={`${id}-input`}
+          id={fieldInputId}
           ref={input}
           role="combobox"
           aria-expanded={open}
@@ -236,7 +246,8 @@ export const RecipientField = ({
           aria-activedescendant={
             active >= 0 ? `${id}-opt-${active}` : undefined
           }
-          aria-invalid={invalid !== null}
+          aria-invalid={invalid !== null || ariaInvalid}
+          aria-describedby={ariaDescribedBy}
           className="min-w-40 flex-1 bg-transparent outline-none max-md:min-h-11"
           value={text}
           onChange={(event) => {

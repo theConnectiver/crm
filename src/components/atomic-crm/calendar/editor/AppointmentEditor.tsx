@@ -300,6 +300,11 @@ export const AppointmentEditor = ({
         {/* A fieldset locks the whole field (input and remove buttons) for a cancelled event. */}
         <fieldset disabled={cancelled} className="m-0 min-w-0 border-0 p-0">
           <RecipientField
+            inputId="rdv-invites"
+            ariaInvalid={errorField === "rdv-invites"}
+            ariaDescribedBy={
+              errorField === "rdv-invites" ? ERROR_ID : undefined
+            }
             label={text("invitees")}
             value={values.participants}
             onChange={(next) =>
