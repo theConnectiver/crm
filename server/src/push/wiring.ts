@@ -1,13 +1,16 @@
 import type { Db } from "../db/open.ts";
 import { createPushScheduler, type PushScheduler } from "./scheduler.ts";
-import { pushPollerAdmin } from "./poller.ts";
 import type { PushSender } from "./sender.ts";
 import { createCalendarReader } from "./calendarReader.ts";
 import {
   createInvitationTrigger,
   createReminderTrigger,
 } from "./triggers/calendar.ts";
-import { createMailTrigger } from "./triggers/mail.ts";
+import {
+  createMailPushSubscriber,
+  MAIL_PUSH_SUBSCRIBER,
+} from "./triggers/mail.ts";
+import type { FeedSubscribers } from "../mail/feed/feedSubscribers.ts";
 import { createOverdueTrigger } from "./triggers/tasks.ts";
 
 export type PushSchedulerDeps = {
@@ -28,10 +31,24 @@ export function buildPushScheduler(deps: PushSchedulerDeps): PushScheduler {
     now,
     log,
     triggers: [
-      createMailTrigger({ db, sender, admin: pushPollerAdmin, log }),
       createInvitationTrigger({ db, sender, calendar, log }),
       createReminderTrigger({ db, sender, calendar, log }),
       createOverdueTrigger({ db, sender, log }),
     ],
   });
+}
+
+/**
+ * Registers the mail push on the mail feed (HUB-10). Returns the unsubscribe.
+ * Replaces the old 60 s JMAP-polling trigger: no JMAP call, no own cursor.
+ */
+export function subscribeMailPush(deps: {
+  db: Db;
+  sender: PushSender;
+  subscribers: FeedSubscribers;
+}): () => void {
+  return deps.subscribers.subscribe(
+    MAIL_PUSH_SUBSCRIBER,
+    createMailPushSubscriber({ db: deps.db, sender: deps.sender }),
+  );
 }
