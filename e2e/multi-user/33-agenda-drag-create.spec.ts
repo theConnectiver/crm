@@ -33,6 +33,15 @@ const NEXT = new Date(Date.parse(`${DAY}T00:00:00Z`) + 86_400_000)
 const at = (day: string, hour: number, minute = 0) =>
   `${day}T${pad(hour)}:${pad(minute)}:00Z`;
 const HOUR_PX = 48;
+/** The given date of the month `ahead` months from now: a day no other test or spec seeds, since the fixture never forgets a seeded event. */
+const dayAhead = (ahead: number, date: number) => {
+  const now = new Date(`${DAY}T00:00:00Z`);
+  return new Date(
+    Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + ahead, date),
+  )
+    .toISOString()
+    .slice(0, 10);
+};
 
 type Appointment = { uid: string; start: string; end: string };
 const base = `/api/calendar/accounts/${ROOT.id}/appointments`;
@@ -42,11 +51,11 @@ const read = async (uid: string) =>
   (await root.get(`${base}/${encodeURIComponent(uid)}`)).json<Appointment>();
 
 /** A CRM appointment (10:00-11:00 UTC today) that the Agenda lists: the fixture's JMAP store gets the same event, with the same uid. */
-async function seedAppointment(title: string): Promise<string> {
+async function seedAppointment(title: string, day = DAY): Promise<string> {
   const answer = await root.post(base, {
     title,
-    start: at(DAY, 10),
-    end: at(DAY, 11),
+    start: at(day, 10),
+    end: at(day, 11),
     participants: [],
   });
   expect(answer.status).toBe(201);
@@ -59,7 +68,7 @@ async function seedAppointment(title: string): Promise<string> {
       event: {
         uid,
         title,
-        start: `${DAY}T10:00:00`,
+        start: `${day}T10:00:00`,
         duration: "PT1H",
         timeZone: "UTC",
         calendarIds: { [`${ROOT.id}-cal`]: true },
@@ -202,10 +211,10 @@ test("a mouse drag moves an event to another day of the month and Annuler puts i
   await context.close();
 });
 
-for (const [width, height] of [
-  [360, 780],
-  [390, 844],
-  [430, 932],
+for (const [width, height, ahead] of [
+  [360, 780, 2],
+  [390, 844, 3],
+  [430, 932, 4],
 ] as const) {
   test(`at ${width} px a long press then a drag over an empty range opens the form, with no sideways scroll`, async ({
     browser,
@@ -237,6 +246,11 @@ for (const [width, height] of [
     const stored = await read(appointment.uid);
     expect(stored.start).toBe(at(DAY, 15));
     expect(stored.end).toBe(at(DAY, 16, 30));
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    ).toBe(true);
     await context.close();
   });
 
@@ -244,16 +258,23 @@ for (const [width, height] of [
     browser,
   }) => {
     const title = unique("Revue tactile mois");
-    const uid = await seedAppointment(title);
+    const source = dayAhead(ahead, 15);
+    const next = dayAhead(ahead, 16);
+    const uid = await seedAppointment(title, source);
     const { context, page } = await open(browser, width, height);
     await page.goto("/#/calendar");
-    const today = page.locator(`[data-month-day="${DAY}"]`);
-    await expect(today.locator("li")).toHaveCount(1);
+    const today = page.locator(`[data-month-day="${source}"]`);
+    const dayCell = page.locator(`[data-month-day="${next}"]`);
+    const own = (cell: typeof today) =>
+      cell.getByRole("button", { name: `Détails : ${title}` });
+    for (let i = 0; i < ahead; i += 1) {
+      await page.getByRole("button", { name: "Suivant", exact: true }).click();
+    }
+    await expect(today).toBeVisible();
+    await expect(own(today)).toHaveCount(1);
     await today.evaluate((el) => el.scrollIntoView({ block: "center" }));
     const from = (await today.boundingBox())!;
-    const target = (await page
-      .locator(`[data-month-day="${NEXT}"]`)
-      .boundingBox())!;
+    const target = (await dayCell.boundingBox())!;
     expect(from.width).toBeGreaterThanOrEqual(44);
     expect(from.height).toBeGreaterThanOrEqual(44);
     const cdp = await context.newCDPSession(page);
@@ -282,7 +303,9 @@ for (const [width, height] of [
     await touch("touchEnd", end);
 
     await expect(page.getByText(`Événement déplacé : ${title}`)).toBeVisible();
-    await expect.poll(async () => (await read(uid)).start).toBe(at(NEXT, 10));
+    await expect.poll(async () => (await read(uid)).start).toBe(at(next, 10));
+    await expect(own(today)).toHaveCount(0);
+    await expect(own(dayCell)).toHaveCount(1);
     expect(
       await page.evaluate(
         () =>

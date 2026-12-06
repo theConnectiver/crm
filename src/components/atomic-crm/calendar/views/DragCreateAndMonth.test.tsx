@@ -249,6 +249,17 @@ describe("Creating an event by dragging over the week grid", () => {
 
   it("opens an empty form from the New event button after a dragged range was closed", async () => {
     await open([own], { view: "week" });
+    const startField = () =>
+      page.getByRole("button", { name: "Start", exact: true }).element()
+        .textContent;
+    await page.getByRole("button", { name: "New event" }).click();
+    await expect
+      .element(page.getByRole("dialog", { name: "New event" }))
+      .toBeVisible();
+    const blank = startField();
+    await page.getByRole("button", { name: "Close" }).click();
+    await vi.waitFor(() => expect(dialogs()).toHaveLength(0));
+
     const column = columns()[2]!;
     const x = middle(column).x;
     fire(column, "pointerdown", { x, y: yAt(column, 13 * 60) + 1 });
@@ -258,9 +269,7 @@ describe("Creating an event by dragging over the week grid", () => {
     await expect
       .element(page.getByRole("dialog", { name: "New event" }))
       .toBeVisible();
-    const prefilled = page
-      .getByRole("button", { name: "Start", exact: true })
-      .element().textContent;
+    expect(startField()).not.toBe(blank);
 
     await page.getByRole("button", { name: "Close" }).click();
     await vi.waitFor(() => expect(dialogs()).toHaveLength(0));
@@ -269,10 +278,7 @@ describe("Creating an event by dragging over the week grid", () => {
     await expect
       .element(page.getByRole("dialog", { name: "New event" }))
       .toBeVisible();
-    expect(
-      page.getByRole("button", { name: "Start", exact: true }).element()
-        .textContent,
-    ).not.toBe(prefilled);
+    expect(startField()).toBe(blank);
   });
 });
 
