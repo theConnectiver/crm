@@ -100,6 +100,7 @@ export const NotificationsPanel = ({ api }: { api: SettingsApi }) => {
   const toggleTrigger = async (key: (typeof TRIGGERS)[number], on: boolean) => {
     if (!prefs) return;
     const previous = prefs;
+    setState("idle");
     setPrefs({ ...prefs, [key]: on });
     try {
       setPrefs(await api.savePushPrefs({ ...prefs, [key]: on }));

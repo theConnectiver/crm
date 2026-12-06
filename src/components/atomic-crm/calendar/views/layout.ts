@@ -32,6 +32,30 @@ export function daysOf(occ: Occurrence, zone: string): string[] {
 
 const minutes = (f: { h: number; mi: number }) => f.h * 60 + f.mi;
 
+/** Minutes from midnight of an instant, in the display zone. */
+export const nowMinutes = (ms: number, zone: string): number =>
+  minutes(fieldsIn(ms, zone));
+
+/** Where a view with no timed event and no current day opens: 08:00. */
+const DEFAULT_OPEN_MIN = 8 * 60;
+
+/**
+ * The minute the hour grid opens on: the current time when the view holds
+ * today, else the earliest timed event of the view, else 08:00.
+ */
+export function openingMinute(
+  days: string[],
+  byDay: Map<string, Segment[]>,
+  today: string,
+  nowMin: number,
+): number {
+  if (days.includes(today)) return nowMin;
+  const starts = days.flatMap((day) =>
+    (byDay.get(day) ?? []).filter((s) => !s.occ.allDay).map((s) => s.startMin),
+  );
+  return starts.length > 0 ? Math.min(...starts) : DEFAULT_OPEN_MIN;
+}
+
 /** Occurrences cut into the days they cover; side-by-side lanes for overlaps. */
 export function segmentsByDay(
   occurrences: Occurrence[],
