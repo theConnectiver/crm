@@ -24,7 +24,7 @@ export const DealColumn = ({
   const { currency, locale } = useDealMoney();
   const totalAmount = deals.reduce((sum, deal) => sum + (deal.amount ?? 0), 0);
   // A mail dropped on the column creates a deal at the top of this stage.
-  const mailDrop = useStageMailDrop(stage.value, deals);
+  const mailDrop = useStageMailDrop(stage.value);
   return (
     <section aria-label={stage.label} className="min-w-0">
       <header className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 border-b border-border pb-1">

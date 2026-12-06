@@ -39,11 +39,7 @@ export const DealFromMail = ({
       disabled={pending || isPending || !first}
       className={paneControlFocus}
       onClick={() =>
-        first &&
-        void createDeal(
-          { accountId, messageId },
-          { stage: first.value, index: 0 },
-        )
+        first && void createDeal({ accountId, messageId }, first.value)
       }
     />
   );

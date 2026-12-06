@@ -123,7 +123,17 @@ const Probe = () => {
       sort: { field: "id", order: "ASC" },
       filter: {},
     });
-    setText(`notes=${notes.data.map((n) => n.text).join("|")}`);
+    const deals = await dataProvider.getList("deals", {
+      pagination: { page: 1, perPage: 50 },
+      sort: { field: "id", order: "ASC" },
+      filter: {},
+    });
+    const lead = deals.data
+      .filter((d) => d.stage === "lead")
+      .sort((a, b) => a.index - b.index);
+    setText(
+      `notes=${notes.data.map((n) => n.text).join("|")};lead=${lead.map((d) => `${d.name}:${d.index}`).join(",")}`,
+    );
   };
   return (
     <>
@@ -261,7 +271,7 @@ describe("Mail dropped on the deals board", () => {
     await expect.poll(() => rows.length).toBe(0);
     await expect
       .poll(async () => (await notes()).element().textContent)
-      .toBe("notes=");
+      .toBe("notes=;lead=Existing deal:0");
   });
 
   it("creates a deal named after the subject, with the sender and the company of the domain, at the top of the column it is dropped on", async () => {
@@ -309,6 +319,38 @@ describe("Mail dropped on the deals board", () => {
       .element(page.getByText("Quote for Friday"))
       .not.toBeInTheDocument();
     await expect.element(page.getByText("Existing deal")).toBeVisible();
+  });
+
+  it("keeps the lead indexes dense from 0 with the new deal first after a column drop, and back to the original ones after Annuler", async () => {
+    // Arrange
+    stubMailApi();
+    await render(
+      board({
+        deals: [
+          buildDeal({ id: 1, name: "A", stage: "lead", index: 0 }),
+          buildDeal({ id: 2, name: "B", stage: "lead", index: 1 }),
+          buildDeal({ id: 3, name: "C", stage: "lead", index: 2 }),
+        ],
+      }),
+    );
+    await expect.element(page.getByText("C", { exact: true })).toBeVisible();
+    const leadIndexes = async () =>
+      ((await notes()).element().textContent ?? "").split(";lead=")[1];
+
+    // Act
+    dropMail(leadColumn());
+    await expect
+      .element(page.getByText("Deal created from the mail"))
+      .toBeVisible();
+
+    // Assert
+    await expect.poll(leadIndexes).toBe("Quote for Friday:0,A:1,B:2,C:3");
+
+    // Act
+    await page.getByRole("button", { name: "Undo" }).click();
+
+    // Assert
+    await expect.poll(leadIndexes).toBe("A:0,B:1,C:2");
   });
 
   it("highlights the card while a mail is over it and ignores a drag that carries no mail", async () => {

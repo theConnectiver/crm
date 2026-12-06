@@ -7,7 +7,6 @@ import {
   useNotify,
   useRedirect,
   useTranslate,
-  type GetListResult,
 } from "ra-core";
 import { useLocation } from "react-router";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
@@ -17,6 +16,7 @@ import { DealFormToolbar } from "./DealFormToolbar";
 import { DealInputs } from "./DealInputs";
 import { useDealStages } from "./useDealPipeline";
 import { dealDialogClass } from "./dealDialog";
+import { shiftDealIndexes } from "./dealIndex";
 import { clearStageToShow, showStageOnBoard } from "./boardStage";
 
 export const DealCreate = ({ open }: { open: boolean }) => {
@@ -50,43 +50,15 @@ export const DealCreate = ({ open }: { open: boolean }) => {
   };
 
   // increase the index of all deals in the same stage as the new deal
-  const reindexStage = async (deal: Deal) => {
-    // first, get the list of deals in the same stage
-    const deals = (allDeals ?? []).filter(
-      (d: Deal) => d.stage === deal.stage && d.id !== deal.id,
-    );
-    // update the actual deals in the database
-    await Promise.all(
-      deals.map(async (oldDeal) =>
-        dataProvider.update("deals", {
-          id: oldDeal.id,
-          data: { index: oldDeal.index + 1 },
-          previousData: oldDeal,
-        }),
+  const reindexStage = (deal: Deal) =>
+    shiftDealIndexes(
+      dataProvider,
+      queryClient,
+      (allDeals ?? []).filter(
+        (d: Deal) => d.stage === deal.stage && d.id !== deal.id,
       ),
+      1,
     );
-    // refresh the list of deals in the cache as we used dataProvider.update(),
-    // which does not update the cache
-    const dealsById = deals.reduce(
-      (acc, d) => ({
-        ...acc,
-        [d.id]: { ...d, index: d.index + 1 },
-      }),
-      {} as { [key: string]: Deal },
-    );
-    const now = Date.now();
-    queryClient.setQueriesData<GetListResult | undefined>(
-      { queryKey: ["deals", "getList"] },
-      (res) => {
-        if (!res) return res;
-        return {
-          ...res,
-          data: res.data.map((d: Deal) => dealsById[d.id] || d),
-        };
-      },
-      { updatedAt: now },
-    );
-  };
 
   return (
     <Dialog open={open} onOpenChange={() => handleClose()}>

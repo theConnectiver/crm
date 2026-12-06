@@ -16,6 +16,8 @@ import {
   type ReaderApi,
 } from "../mail/reader/readerApi";
 import type { CrmDataProvider } from "../providers/types";
+import type { Deal } from "../types";
+import { shiftDealIndexes } from "./dealIndex";
 import { dealMailDrop } from "./dealMailDrop";
 import {
   createDealFromMail,
@@ -46,6 +48,7 @@ export const useMailDeal = ({
   const addUndoable = useAddUndoableMutation();
   const [pending, setPending] = useState(false);
   const inFlight = useRef(false);
+  const siblingsOf = useRef<readonly Deal[]>([]);
   const deps = { dataProvider, linksApi: links };
 
   const refresh = () => {
@@ -64,6 +67,7 @@ export const useMailDeal = ({
     doneKey: string,
     errorKey: string,
     work: (message: MessageContent) => Promise<Made | null>,
+    afterUndo?: () => Promise<void>,
   ) => {
     if (inFlight.current) return;
     inFlight.current = true;
@@ -85,9 +89,9 @@ export const useMailDeal = ({
       refresh();
       addUndoable(({ isUndo }) => {
         if (isUndo)
-          void undoMade(deps, ref.accountId, made).then(refresh, () =>
-            notify(errorKey, { type: "error" }),
-          );
+          void undoMade(deps, ref.accountId, made)
+            .then(() => afterUndo?.())
+            .then(refresh, () => notify(errorKey, { type: "error" }));
       });
       notify(doneKey, { undoable: true });
     } catch {
@@ -98,20 +102,46 @@ export const useMailDeal = ({
     }
   };
 
-  /** Creates a deal at `stage` from a mail (name = subject, contact = sender, company by domain). */
-  const createDeal = (ref: MailRef, where: { stage: string; index: number }) =>
+  /**
+   * Creates a deal at the top of `stage` from a mail (name = subject, contact =
+   * sender, company by domain), the way the create form does: the new deal gets
+   * index 0 and the stage's other deals move down by one. "Annuler"
+   * moves them back, so the stage's indexes stay dense from 0.
+   */
+  const createDeal = (ref: MailRef, stage: string) =>
     run(
       ref,
       "crm.mail_reader.deal_created",
       "crm.mail_reader.deal_error",
-      (message) =>
-        createDealFromMail(deps, {
+      async (message) => {
+        const { data: siblings } = await dataProvider.getList<Deal>("deals", {
+          pagination: { page: 1, perPage: 1000 },
+          sort: { field: "index", order: "ASC" },
+          filter: { stage },
+        });
+        siblingsOf.current = siblings;
+        const made = await createDealFromMail(deps, {
           accountId: ref.accountId,
           message,
-          stage: where.stage,
-          index: where.index,
+          stage,
+          index: 0,
           defaultName: translate("crm.mail_reader.deal_default_name"),
-        }),
+        });
+        try {
+          await shiftDealIndexes(dataProvider, queryClient, siblings, 1);
+        } catch (error) {
+          await undoMade(deps, ref.accountId, made).catch(() => undefined);
+          throw error;
+        }
+        return made;
+      },
+      () =>
+        shiftDealIndexes(
+          dataProvider,
+          queryClient,
+          siblingsOf.current.map((d) => ({ ...d, index: d.index + 1 })),
+          -1,
+        ),
     );
 
   /** Links a mail to a deal and adds a note on it. */
@@ -148,20 +178,14 @@ export const useDealMailDrop = (dealId: number | string, enabled: boolean) => {
 };
 
 /** Drop handlers of a board column: a dropped mail creates a deal at the top of that stage. */
-export const useStageMailDrop = (
-  stage: string,
-  deals: readonly { index: number }[],
-) => {
+export const useStageMailDrop = (stage: string) => {
   const { createDeal } = useMailDeal();
   return dealMailDrop((payload) => {
     const message = payload.messages[0];
     if (!message) return;
-    // The board lists the lowest index first, so the top is below the lowest.
-    const index =
-      deals.length === 0 ? 0 : Math.min(...deals.map((d) => d.index)) - 1;
     void createDeal(
       { accountId: payload.accountId, messageId: message.id },
-      { stage, index },
+      stage,
     );
   });
 };
