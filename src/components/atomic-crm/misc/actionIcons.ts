@@ -44,6 +44,7 @@ import {
   MailPlus,
   MailOpen,
   Maximize2,
+  PanelLeft,
   PenLine,
   Paperclip,
   PhoneCall,
@@ -185,6 +186,7 @@ export const ACTION_ICONS = {
   previousPage: ChevronsLeft,
   nextPage: ChevronsRight,
   // Mail: folders
+  folders: PanelLeft,
   newFolder: FolderPlus,
   more: EllipsisVertical,
   // Mail: composer

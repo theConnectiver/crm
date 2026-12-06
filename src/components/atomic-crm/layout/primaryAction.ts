@@ -1,5 +1,4 @@
 import type { ActionKey } from "../misc/actionIcons";
-import { MAIL_MODULE_PATH } from "../mail/route";
 
 export type PrimaryAction = { icon: ActionKey; labelKey: string } & (
   { kind: "link"; to: string } | { kind: "new-task" } | { kind: "new-tag" }
@@ -13,14 +12,6 @@ export type PrimaryAction = { icon: ActionKey; labelKey: string } & (
 export const primaryActionFor = (pathname: string): PrimaryAction | null => {
   const path = pathname.replace(/\/+$/, "") || "/";
   switch (path) {
-    case MAIL_MODULE_PATH:
-      return {
-        kind: "link",
-        icon: "compose",
-        labelKey: "crm.shell.new_message",
-        // The mail module opens its composer from this address parameter.
-        to: `${MAIL_MODULE_PATH}?compose=new`,
-      };
     case "/contacts":
       return {
         kind: "link",
