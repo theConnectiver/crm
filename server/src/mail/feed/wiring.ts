@@ -1,0 +1,44 @@
+import type { Db } from "../../db/open.ts";
+import type { PushScheduler } from "../../push/scheduler.ts";
+import { stalwartAs } from "../../stalwart/admin/index.ts";
+import { mailIndexerActor } from "../index/authorizeMailIndexer.ts";
+import { createFeedScheduler } from "./feedScheduler.ts";
+import {
+  createFeedSubscribers,
+  type FeedSubscribers,
+} from "./feedSubscribers.ts";
+import { createFeedWorker } from "./feedWorker.ts";
+
+export type MailFeedDeps = {
+  db: Db;
+  now?: () => number;
+  log?: { warn: (msg: string) => void };
+};
+
+export type MailFeed = {
+  /** The scheduler: the server entry starts it, tests drive it with `tick()`. */
+  scheduler: PushScheduler;
+  /** Where the other consumers register (HUB-10, HUB-11, HUB-12, HUB-13). */
+  subscribers: FeedSubscribers;
+};
+
+/** Builds the feed worker with its scheduler and subscriber registry. */
+export function buildMailFeed(deps: MailFeedDeps): MailFeed {
+  const actor = mailIndexerActor();
+  const subscribers = createFeedSubscribers();
+  const worker = createFeedWorker({
+    db: deps.db,
+    actor,
+    admin: () => stalwartAs(actor),
+    subscribers,
+    log: deps.log,
+  });
+  return {
+    scheduler: createFeedScheduler({
+      worker,
+      now: deps.now,
+      log: deps.log,
+    }),
+    subscribers,
+  };
+}
