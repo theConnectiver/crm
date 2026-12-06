@@ -333,7 +333,7 @@ describe("the hub timeline", () => {
   it("ignores an item of a kind that has no card yet", async () => {
     const task: TimelineItem = {
       id: "7",
-      kind: "task",
+      kind: "event",
       ts: at(0),
       text: "Call",
     };
