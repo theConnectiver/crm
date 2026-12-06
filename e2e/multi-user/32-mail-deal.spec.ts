@@ -223,7 +223,8 @@ test("a mail dropped on a deal card is linked with a note, and Annuler removes b
     .first()
     .click();
   await expect.poll(async () => (await dealLinks(deal.id)).length).toBe(0);
-  expect(await noteCount(deal.id)).toBe(0);
+  // The undo removes the link first, then the note: wait for the note too.
+  await expect.poll(() => noteCount(deal.id)).toBe(0);
   expect(await dealsNamed(name)).toHaveLength(1);
   await ctx.close();
 });
