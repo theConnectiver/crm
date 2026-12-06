@@ -5,6 +5,9 @@
 // so one user cannot learn or touch another user's insertions. The event is
 // deleted from the caller's own calendar account only. After the undo the row
 // reads `dismissed`, so the message is never inserted or suggested again.
+// An event the user changed since the server added it (anything the snapshot
+// of eventSnapshot.ts covers, or a status other than tentative) is theirs: the
+// answer is 409, the event stays and the row reads `reason = 'kept'`.
 
 import type { FastifyInstance } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
@@ -16,12 +19,14 @@ import type { Db } from "../db/open.ts";
 import { errorBodySchema, HttpError } from "../errors.ts";
 import { actorOf, errors, viaStalwart } from "../mail/routes/mailboxes.ts";
 import { stalwartAs } from "../stalwart/admin/index.ts";
+import { eventSnapshot } from "./eventSnapshot.ts";
 import { requireUserId } from "./suggestionOutcome.ts";
 
 type Row = {
   id: number;
   message_id: string;
   event_id: string;
+  snapshot: string | null;
   account_id: string;
   email: string;
 };
@@ -49,7 +54,7 @@ export async function intakeUndoRoutes(
       const userId = requireUserId(db, request);
       const row = db
         .prepare(
-          `select l.id, l.message_id, l.event_id,
+          `select l.id, l.message_id, l.event_id, l.snapshot,
                   u.stalwart_account_id as account_id, u.email
            from intake_log l join users u on u.id = l.user_id
            where l.id = ? and l.user_id = ?
@@ -63,8 +68,17 @@ export async function intakeUndoRoutes(
       const event = await viaStalwart(() =>
         getEvent(admin, row.account_id, row.event_id),
       );
-      // A confirmed or edited event is no longer what the server added.
-      if (event && event.status !== "tentative") {
+      // A confirmed or edited event is no longer what the server added. A row
+      // with no snapshot (added before HUB-17b) is checked on its status only.
+      if (
+        event &&
+        (event.status !== "tentative" ||
+          (row.snapshot !== null && eventSnapshot(event) !== row.snapshot))
+      ) {
+        db.prepare(
+          `update intake_log set reason = 'kept'
+           where id = ? and user_id = ? and action = 'inserted' and reason = 'auto'`,
+        ).run(row.id, userId);
         throw new HttpError(409, "The appointment was changed since.");
       }
       if (event) {

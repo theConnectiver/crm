@@ -27,8 +27,8 @@ const defaultApi = createInvitationCardApi();
 
 /** Undo window of an automatic insertion (U-R4). */
 const INSERTION_UNDO_MS = 6000;
-/** Undo window of an answer: the REPLY is held until it closes. */
-const ANSWER_UNDO_MS = 10000;
+/** How long the notice that confirms an answer stays on screen. The reply is sent at once; there is no undo. */
+const ANSWER_NOTICE_MS = 10000;
 
 const ANSWERS: { status: InvitationAnswer; key: string; action: ActionKey }[] =
   [
@@ -118,7 +118,7 @@ const InvitationCardView = ({
         done.replied
           ? "crm.mail_reader.invitation_answered"
           : "crm.mail_reader.invitation_not_sent",
-        { autoHideDuration: ANSWER_UNDO_MS },
+        { autoHideDuration: ANSWER_NOTICE_MS },
       );
     } catch {
       setFailed(true);

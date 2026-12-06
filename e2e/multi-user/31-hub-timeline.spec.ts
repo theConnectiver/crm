@@ -176,7 +176,9 @@ test("at 1440 px the thread is a log of bubbles in date order with separators an
   // that have a card (mail, the calendar kinds and the record kinds), and its
   // second page carries the cursor of the first page.
   expect(requests[0]).toBe("mail|");
-  expect(requests).toContain("deal,event,invitation,link,mail,note,task|");
+  expect(requests).toContain(
+    "deal,detected,event,invitation,link,mail,note,task|",
+  );
   expect(requests.some((r) => r.endsWith("|c2"))).toBe(true);
 
   await expect(log.getByRole("separator", { name: "Hier" })).toBeVisible();

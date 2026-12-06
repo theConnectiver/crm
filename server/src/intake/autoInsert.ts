@@ -25,6 +25,7 @@ import { createEvent, listCalendars, listEvents } from "../calendar/jmap.ts";
 import { normalizeAddress } from "../contacts/addresses.ts";
 import type { Db } from "../db/open.ts";
 import { authenticatedFor } from "../mail/render/invitationVerify.ts";
+import { eventSnapshot } from "./eventSnapshot.ts";
 import { topmostAuthenticationResults } from "../mail/render/invitationRoute.ts";
 import type { StalwartAdminClient } from "../stalwart/admin/index.ts";
 import { JmapProtocolError } from "../stalwart/errors.ts";
@@ -170,6 +171,12 @@ export function appointmentEvent(input: {
   };
 }
 
+/** Epoch ms of a candidate's start, for the hub card; undefined when unreadable. */
+function startOf(c: AppointmentCandidate): number | undefined {
+  const ms = Date.parse(c.start);
+  return Number.isFinite(ms) ? ms : undefined;
+}
+
 export function alreadyHandled(
   db: Db,
   userId: number,
@@ -193,14 +200,18 @@ export function recordMessage(
     action: "inserted" | "suggested" | "skipped" | "failed";
     reason?: string;
     eventId?: string;
+    /** Epoch ms of the detected start (suggested and inserted rows). */
+    startAt?: number | undefined;
+    /** Fingerprint of the inserted event (inserted rows). */
+    snapshot?: string | undefined;
   },
 ): void {
   db.transaction(() => {
     const result = db
       .prepare(
         `insert or ignore into intake_log
-           (user_id, kind, message_id, action, reason, event_id)
-         values (?, 'suggestion', ?, ?, ?, ?)`,
+           (user_id, kind, message_id, action, reason, event_id, start_at, snapshot)
+         values (?, 'suggestion', ?, ?, ?, ?, ?, ?)`,
       )
       .run(
         user.id,
@@ -208,6 +219,8 @@ export function recordMessage(
         row.action,
         row.reason ?? null,
         row.eventId ?? null,
+        row.startAt ?? null,
+        row.snapshot ?? null,
       );
     if (result.changes === 0 || row.action !== "inserted") return;
     writeAudit(db, {
@@ -335,8 +348,13 @@ export async function detectMessage(
   const done = (
     action: "suggested" | "skipped",
     reason: string,
+    found?: AppointmentCandidate,
   ): DetectOutcome => {
-    recordMessage(db, user, messageId, { action, reason });
+    recordMessage(db, user, messageId, {
+      action,
+      reason,
+      startAt: found ? startOf(found) : undefined,
+    });
     return { action, reason };
   };
 
@@ -359,19 +377,26 @@ export async function detectMessage(
   });
   if (candidates.length === 0) return done("skipped", "no_candidate");
 
+  const first = candidates[0]!;
   const contacts = contactIdsOf(db, sender);
-  if (contacts.length === 0) return done("suggested", "unknown_sender");
-  if (contacts.length > 1) return done("suggested", "ambiguous_contact");
+  if (contacts.length === 0) return done("suggested", "unknown_sender", first);
+  if (contacts.length > 1) {
+    return done("suggested", "ambiguous_contact", first);
+  }
   const pick = pickAutoCandidate(candidates);
-  if ("reason" in pick) return done("suggested", pick.reason);
+  if ("reason" in pick) return done("suggested", pick.reason, first);
 
   const authenticated = authenticatedFor(
     await topmostAuthenticationResults(admin, user.accountId, messageId),
     domainOf(sender),
     deps.authservId,
   );
-  if (authenticated !== true) return done("suggested", "unverified");
-  if (!autoAppointmentsOn(db, user.id)) return done("suggested", "switch_off");
+  if (authenticated !== true) {
+    return done("suggested", "unverified", pick.candidate);
+  }
+  if (!autoAppointmentsOn(db, user.id)) {
+    return done("suggested", "switch_off", pick.candidate);
+  }
 
   const calendars = await listCalendars(admin, user.accountId);
   const calendar = calendars.find((c) => c.isDefault === true) ?? calendars[0];
@@ -381,31 +406,34 @@ export async function detectMessage(
   const existing = (
     await listEvents(admin, user.accountId, { uid, position: 0, limit: 20 })
   ).events.find((e) => e.uid === uid);
-  const eventId =
-    existing?.id ??
-    (
-      await createEvent(
-        admin,
-        user.accountId,
-        appointmentEvent({
-          uid,
-          subject: message.subject,
-          candidate: pick.candidate,
-          user,
-          guest: {
-            email: sender,
-            name:
-              message.from.find((a) => normalizeAddress(a.email) === sender)
-                ?.name ?? "",
-          },
-          calendarId: calendar.id,
-        }),
-      )
-    ).id;
+  const event =
+    existing ??
+    (await createEvent(
+      admin,
+      user.accountId,
+      appointmentEvent({
+        uid,
+        subject: message.subject,
+        candidate: pick.candidate,
+        user,
+        guest: {
+          email: sender,
+          name:
+            message.from.find((a) => normalizeAddress(a.email) === sender)
+              ?.name ?? "",
+        },
+        calendarId: calendar.id,
+      }),
+    ));
+  // An adopted event (its row was lost) may already carry the user's edits:
+  // it is kept, never undoable, and gets no fresh fingerprint to bless it.
+  const reason = existing ? "kept" : "auto";
   recordMessage(db, user, messageId, {
     action: "inserted",
-    reason: "auto",
-    eventId,
+    reason,
+    eventId: event.id,
+    startAt: startOf(pick.candidate),
+    snapshot: existing ? undefined : eventSnapshot(event),
   });
-  return { action: "inserted", reason: "auto", eventId };
+  return { action: "inserted", reason, eventId: event.id };
 }

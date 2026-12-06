@@ -53,6 +53,18 @@ export type InvitationRow = {
   uid: string | null;
 };
 
+/** A message in which the intake found an appointment (HUB-17b). */
+export type DetectedRow = {
+  emailId: string;
+  receivedAt: number;
+  subject: string;
+  action: "inserted" | "suggested";
+  /** The `intake_log` row to undo: only an automatic insertion still undoable. */
+  logId: number | null;
+  /** Epoch ms of the appointment found in the text. */
+  start: number;
+};
+
 export type ConversationMessage = MailSummary & { unread: boolean };
 
 function requireUser(userId: number): number {
@@ -352,6 +364,63 @@ export function mailScope(db: Db) {
         receivedAt: r.received_at,
         action: r.action,
         uid: r.uid,
+      }));
+    },
+
+    /**
+     * The caller's messages exchanged with one of the addresses in which the
+     * intake found an appointment (HUB-17b), newest first: an automatic
+     * insertion (undoable while its row reads `auto`, kept once the user edited
+     * the event) or a suggestion. Dismissed, skipped, failed and manually added
+     * rows never come out. Both the mail row and the log row must be the
+     * caller's own. Metadata only. Bound on (received_at, email_id).
+     */
+    detectedByAddresses(
+      userId: number,
+      addresses: string[],
+      bound: Bound | null,
+      limit: number,
+    ): DetectedRow[] {
+      requireUser(userId);
+      if (addresses.length === 0) return [];
+      const b = boundClause(bound, "m.received_at", "m.email_id");
+      const rows = db
+        .prepare(
+          `select m.email_id, m.received_at, m.subject,
+                  l.id as log_id, l.action, l.reason, l.start_at
+             from mail_index m
+             join intake_log l on l.user_id = m.user_id and l.kind = 'suggestion'
+                              and l.message_id = m.email_id
+            where m.user_id = ? and ${b.sql}
+              and l.start_at is not null
+              and ((l.action = 'inserted' and l.reason in ('auto', 'kept'))
+                   or l.action = 'suggested')
+              and exists (select 1 from mail_party p
+                           where p.user_id = m.user_id and p.email_id = m.email_id
+                             and p.address_norm in (select value from json_each(?)))
+            order by m.received_at desc, m.email_id desc limit ?`,
+        )
+        .all(
+          userId,
+          ...b.params,
+          JSON.stringify(addresses),
+          Math.min(Math.max(limit, 1), 200),
+        ) as {
+        email_id: string;
+        received_at: number;
+        subject: string;
+        log_id: number;
+        action: "inserted" | "suggested";
+        reason: string | null;
+        start_at: number;
+      }[];
+      return rows.map((r) => ({
+        emailId: r.email_id,
+        receivedAt: r.received_at,
+        subject: r.subject,
+        action: r.action,
+        logId: r.action === "inserted" && r.reason === "auto" ? r.log_id : null,
+        start: r.start_at,
       }));
     },
 

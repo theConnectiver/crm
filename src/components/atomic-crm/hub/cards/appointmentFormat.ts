@@ -27,3 +27,18 @@ export const appointmentState = (
   now: number,
 ): AppointmentState =>
   end < now ? "past" : status === "tentative" ? "tentative" : "confirmed";
+
+/** The day and hour of an appointment found in a mail text: read in Europe/Paris, as INT-7 shows it. */
+export const formatParisWhen = (ts: number, locale: string): string =>
+  new Intl.DateTimeFormat(locale, {
+    dateStyle: "full",
+    timeStyle: "short",
+    timeZone: "Europe/Paris",
+  }).format(new Date(ts));
+
+/** A mail subject without its « Re: », « Fwd: » and « TR: » prefixes. */
+export const cleanSubject = (subject: string): string =>
+  subject
+    .replace(/^\s*(?:(?:re|fwd?|tr)\s*:\s*)+/i, "")
+    .replace(/\s+/g, " ")
+    .trim();

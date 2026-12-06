@@ -60,6 +60,14 @@ const itemSchema = z.discriminatedUnion("kind", [
   }),
   z.object({
     ...base,
+    kind: z.literal("detected"),
+    action: z.enum(["inserted", "suggested"]),
+    logId: z.number().nullable(),
+    subject: z.string(),
+    start: z.number(),
+  }),
+  z.object({
+    ...base,
     kind: z.literal("note"),
     text: nullableText,
     status: nullableText,
