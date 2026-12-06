@@ -1,8 +1,10 @@
 import { CoreAdminContext, memoryStore, TestMemoryRouter } from "ra-core";
 import { render } from "vitest-browser-react";
+import { afterEach } from "vitest";
 import { page } from "vitest/browser";
 
 import { ThemeProviderContext } from "@/components/admin/theme-context";
+import { Toaster } from "@/components/ui/sonner";
 
 import { testI18nProvider } from "../providers/commons/i18nProvider";
 import { ReglagesPage } from "./ReglagesPage";
@@ -120,6 +122,7 @@ const renderPage = (api: SettingsApi, entry = "/settings") =>
           } as never
         }
       >
+        <Toaster />
         <ThemeProviderContext.Provider
           value={{ theme: "system", setTheme: () => {} }}
         >
@@ -145,7 +148,18 @@ const outlineWhenFocused = (
   return getComputedStyle(container(el)).outlineWidth;
 };
 
-const open = (tab: string) => page.getByRole("tab", { name: tab }).click();
+const open = (tab: string) =>
+  page.getByRole("button", { name: tab, exact: true }).click();
+
+const SECTIONS = [
+  "Profile",
+  "Signature",
+  "Auto-reply",
+  "Rules",
+  "Appearance",
+  "Notifications",
+  "Sessions",
+];
 
 describe("settings page", () => {
   it("shows who is signed in from the users table on the first tab", async () => {
@@ -330,5 +344,117 @@ describe("settings page", () => {
       .element(screen.getByRole("button", { name: /^Close the session/ }))
       .not.toBeInTheDocument();
     await expect.element(screen.getByText("Current session")).toBeVisible();
+  });
+
+  it("keeps the sections in a 220 px left column with the open one on the right", async () => {
+    const screen = await renderPage(memoryApi());
+
+    const nav = screen.getByRole("navigation", { name: "Sections" });
+    await expect.element(nav).toBeVisible();
+    const column = (nav.element() as HTMLElement).getBoundingClientRect();
+    expect(column.width).toBe(220);
+    const profile = screen.getByRole("region", {
+      name: "Profile",
+      exact: true,
+    });
+    await expect.element(profile).toBeVisible();
+    expect(
+      (profile.element() as HTMLElement).getBoundingClientRect().left,
+    ).toBeGreaterThanOrEqual(column.right);
+    await expect
+      .element(screen.getByRole("button", { name: "Profile", exact: true }))
+      .toHaveAttribute("aria-current", "page");
+  });
+
+  it("offers an Import row that leads to the import page", async () => {
+    const screen = await renderPage(memoryApi());
+
+    await expect
+      .element(screen.getByRole("link", { name: "Import", exact: true }))
+      .toHaveAttribute("href", "/import");
+  });
+
+  it("confirms a save with a toast and writes no text in the section", async () => {
+    const screen = await renderPage(memoryApi());
+    await open("Signature");
+
+    await page.getByRole("textbox", { name: "Signature" }).fill("Alice");
+    await page.getByRole("button", { name: "Save" }).click();
+
+    await expect.element(screen.getByText("Saved.")).toBeVisible();
+    expect(
+      page
+        .getByRole("region", { name: "Signature", exact: true })
+        .getByText("Saved.")
+        .elements(),
+    ).toHaveLength(0);
+  });
+});
+
+describe("settings page on a phone", () => {
+  afterEach(() => page.viewport(1280, 800));
+
+  it.each([360, 390, 430])(
+    "lists the sections with chevrons, each at least 44 px high and unclipped, at %i px",
+    async (width) => {
+      await page.viewport(width, 844);
+      const screen = await renderPage(memoryApi());
+
+      await expect
+        .element(screen.getByRole("heading", { name: "Settings", level: 1 }))
+        .toBeVisible();
+      const rows = [
+        ...SECTIONS.map((name) =>
+          page.getByRole("button", { name, exact: true }),
+        ),
+        page.getByRole("link", { name: "Import", exact: true }),
+      ];
+      for (const row of rows) {
+        await expect.element(row).toBeVisible();
+        const el = row.element() as HTMLElement;
+        expect(el.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+        expect(el.scrollWidth).toBeLessThanOrEqual(el.clientWidth);
+        expect(el.querySelector("svg")).not.toBeNull();
+      }
+      expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(
+        window.innerWidth,
+      );
+      expect(page.getByText("alice@example.test").elements()).toHaveLength(0);
+    },
+  );
+
+  it("opens a section under a back icon and returns to the list", async () => {
+    await page.viewport(390, 844);
+    const screen = await renderPage(memoryApi());
+
+    await page.getByRole("button", { name: "Sessions", exact: true }).click();
+    await expect
+      .element(screen.getByRole("heading", { name: "Sessions", level: 1 }))
+      .toBeVisible();
+    await expect.element(screen.getByText("No session.")).toBeVisible();
+    const back = page.getByRole("button", { name: "Back", exact: true });
+    expect(
+      (back.element() as HTMLElement).getBoundingClientRect().height,
+    ).toBeGreaterThanOrEqual(44);
+    await back.click();
+
+    await expect
+      .element(screen.getByRole("heading", { name: "Settings", level: 1 }))
+      .toBeVisible();
+    await expect
+      .element(page.getByRole("button", { name: "Sessions", exact: true }))
+      .toBeVisible();
+  });
+
+  it("opens the section named in the address straight away", async () => {
+    await page.viewport(390, 844);
+    const screen = await renderPage(memoryApi(), "/settings?tab=sessions");
+
+    await expect
+      .element(screen.getByRole("heading", { name: "Sessions", level: 1 }))
+      .toBeVisible();
+    expect(
+      page.getByRole("button", { name: "Rules", exact: true }).elements(),
+    ).toHaveLength(0);
   });
 });
