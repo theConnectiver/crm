@@ -418,6 +418,9 @@ test("the invitation card has the three answer icons, and one tap sends the answ
   await ctx.close();
 });
 
+const closeNotice = (page: Page) =>
+  page.getByRole("button", { name: "Fermer la notification" }).click();
+
 test("after an automatic insertion the invitation card removes the event only on the Annuler click", async ({
   browser,
 }) => {
@@ -443,15 +446,17 @@ test("after an automatic insertion the invitation card removes the event only on
 
   await card.getByRole("button", { name: "Annuler" }).click();
   await expect(card).toHaveCount(0);
-  expect(removals).toEqual(["DELETE"]);
+  await expect(page.getByText("Rendez-vous retiré de l’agenda")).toBeVisible();
+  expect(removals).toEqual([]);
   await expect(page.getByRole("dialog")).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Fermer la notification" }).click();
+  await expect.poll(() => removals).toEqual(["DELETE"]);
+  await expect(card).toHaveCount(0);
   await ctx.close();
 });
 
 // ---- HUB-17b: the cards of appointments found by the intake ----
-
-const closeNotice = (page: Page) =>
-  page.getByRole("button", { name: "Close toast" }).click();
 
 test("an appointment added automatically is hidden on Annuler and undone only when the notice closes, with no dialog", async ({
   browser,
