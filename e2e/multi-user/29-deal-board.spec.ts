@@ -267,7 +267,9 @@ for (const width of [430, 390, 360]) {
         .getByRole("region", { name: "Opportunité" })
         .getByRole("link", { name: /Ajouter une affaire à l'étape/ }),
     ).toBeVisible();
-    await expect(page.getByRole("button", { name: "Moi" })).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Moi", exact: true }),
+    ).toBeVisible();
     const text = await page.locator("main").innerText();
     expect(text).not.toMatch(/Owner|Company|Add a deal/);
   });
