@@ -7,9 +7,10 @@ import {
   type CSSProperties,
 } from "react";
 import { cn } from "@/lib/utils";
-import { EventLabel } from "./EventLabel";
+import { EventLabel, EventOpenButton } from "./EventLabel";
 import { toneOf, type ViewContext } from "./viewContext";
 import { nowMinutes, openingMinute, type Segment } from "./layout";
+import type { Occurrence } from "./recurrence";
 import { naiveMs, parseDayKey } from "./zonedTime";
 
 /**
@@ -47,12 +48,14 @@ export const TimeGridView = ({
   byDay,
   ctx,
   onOpenDay,
+  onOpenEvent,
 }: {
   days: string[];
   today: string;
   byDay: Map<string, Segment[]>;
   ctx: ViewContext;
   onOpenDay?: (day: string) => void;
+  onOpenEvent: (occ: Occurrence) => void;
 }) => {
   const translate = useTranslate();
   const scroller = useRef<HTMLDivElement>(null);
@@ -212,16 +215,23 @@ export const TimeGridView = ({
                         {...foundProps(segment.occ.eventId, ctx)}
                         className={cn(
                           FOUND,
-                          "rounded px-1.5 py-0.5 text-xs",
+                          "rounded text-xs",
                           toneOf(ctx, segment.occ.calendarId).chip,
                         )}
                       >
-                        <EventLabel
+                        <EventOpenButton
                           occ={segment.occ}
-                          ctx={ctx}
-                          chip
+                          onOpen={onOpenEvent}
                           untitled={translate("crm.calendar.untitled")}
-                        />
+                          className="max-md:min-h-11"
+                        >
+                          <EventLabel
+                            occ={segment.occ}
+                            ctx={ctx}
+                            chip
+                            untitled={translate("crm.calendar.untitled")}
+                          />
+                        </EventOpenButton>
                       </li>
                     ))}
                   </ul>
@@ -273,7 +283,7 @@ export const TimeGridView = ({
                     {...foundProps(segment.occ.eventId, ctx)}
                     className={cn(
                       FOUND,
-                      "absolute min-w-0 overflow-hidden rounded px-1.5 py-0.5 text-xs leading-tight",
+                      "absolute min-w-0 overflow-hidden rounded text-xs leading-tight max-md:min-h-11",
                       toneOf(ctx, segment.occ.calendarId).chip,
                     )}
                     style={{
@@ -286,13 +296,20 @@ export const TimeGridView = ({
                       width: `${100 / segment.lanes}%`,
                     }}
                   >
-                    <EventLabel
+                    <EventOpenButton
                       occ={segment.occ}
-                      ctx={ctx}
-                      chip
-                      wrap
+                      onOpen={onOpenEvent}
                       untitled={translate("crm.calendar.untitled")}
-                    />
+                      className="absolute inset-0 overflow-hidden"
+                    >
+                      <EventLabel
+                        occ={segment.occ}
+                        ctx={ctx}
+                        chip
+                        wrap
+                        untitled={translate("crm.calendar.untitled")}
+                      />
+                    </EventOpenButton>
                   </li>
                 ))}
             </ul>

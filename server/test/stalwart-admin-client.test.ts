@@ -264,6 +264,40 @@ describe("administration client: failures", () => {
   });
 });
 
+describe("bounded administration clients", () => {
+  it("reuses one client per policy and keeps different policies apart", async () => {
+    await setup();
+    const policyA = { timeoutMs: 1000, maxRetries: 0 };
+    const policyB = { timeoutMs: 2000, maxRetries: 1 };
+
+    const a = stalwartAs(actor, policyA);
+    const b = stalwartAs(actor, policyB);
+
+    expect(a).not.toBe(b);
+    expect(stalwartAs(actor, policyA)).toBe(a);
+    expect(stalwartAs(actor, policyB)).toBe(b);
+  });
+
+  it("sends the new key after the configuration is replaced", async () => {
+    const { server: fake } = await setup();
+    const policy = { timeoutMs: 1000, maxRetries: 0 };
+    await stalwartAs(actor, policy).get("x:Domain", null);
+    expect(fake.authFailures).toBe(0);
+
+    initStalwartAdmin({
+      internalUrl: fake.origin,
+      key: new AdminKey("a-different-key-0123456789"),
+      allowedPublicHosts: [],
+    });
+    const error = await stalwartAs(actor, policy)
+      .get("x:Domain", null)
+      .catch((e: unknown) => e);
+
+    expect(toAdminErrorEnvelope(error).error.code).toBe("key_refused");
+    expect(fake.authFailures).toBe(1);
+  });
+});
+
 describe("administration error envelope", () => {
   it("maps typed errors to a code, an HTTP status and a safe message", async () => {
     await setup({}, "a-different-key-0123456789");

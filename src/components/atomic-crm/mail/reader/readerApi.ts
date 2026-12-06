@@ -41,6 +41,25 @@ export type ThreadItem = {
 
 export type Thread = { threadId: string; items: ThreadItem[] };
 
+/** An appointment read in the text of a message (French, read in Europe/Paris). */
+export type SuggestedAppointment = {
+  /** `2026-12-08T14:00:00+01:00`. */
+  start: string;
+  end?: string;
+  allDay: false;
+  title: string;
+  place?: string;
+};
+
+export type SuggestionOutcome = "dismissed" | "inserted";
+
+export type AppointmentSuggestions = {
+  messageId: string;
+  /** Empty once the caller added or dismissed the suggestion (`outcome` is then set). */
+  candidates: SuggestedAppointment[];
+  outcome: SuggestionOutcome | null;
+};
+
 const accountPath = (accountId: string) =>
   `/api/mail/accounts/${encodeURIComponent(accountId)}`;
 
@@ -66,6 +85,34 @@ export const createReaderApi = (client: HttpClient = createHttpClient()) => ({
       `${accountPath(accountId)}/threads/${encodeURIComponent(threadId)}`,
     );
     return data;
+  },
+  /** The appointments proposed by the text of one message; nothing is created. */
+  async getAppointments(
+    accountId: string,
+    messageId: string,
+  ): Promise<AppointmentSuggestions> {
+    const { data } = await client.request<AppointmentSuggestions>(
+      `${accountPath(accountId)}/messages/${encodeURIComponent(messageId)}/appointments`,
+    );
+    return data;
+  },
+  /** Remember that the suggestion was added (with the event uid) or dismissed. */
+  async setOutcome(
+    accountId: string,
+    messageId: string,
+    outcome: { action: SuggestionOutcome; eventId?: string },
+  ): Promise<void> {
+    await client.request(
+      `${accountPath(accountId)}/messages/${encodeURIComponent(messageId)}/appointments/outcome`,
+      { method: "POST", json: outcome },
+    );
+  },
+  /** Forget the outcome (undo): the suggestion is proposed again. */
+  async clearOutcome(accountId: string, messageId: string): Promise<void> {
+    await client.request(
+      `${accountPath(accountId)}/messages/${encodeURIComponent(messageId)}/appointments/outcome`,
+      { method: "DELETE" },
+    );
   },
 });
 

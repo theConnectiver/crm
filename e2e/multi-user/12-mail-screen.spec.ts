@@ -133,6 +133,22 @@ const viewports = [
   { width: 360, height: 780 },
 ];
 
+// On a phone the mailbox picker lives in the folders drawer (UI-38): open it
+// to reach the picker, close it to reach the list. On a computer both are
+// always in view, so these two do nothing.
+const isPhone = (viewport: { width: number }) => viewport.width < 760;
+async function openFolders(page: Page, viewport: { width: number }) {
+  if (isPhone(viewport))
+    await page.getByRole("button", { name: /^Boîtes et dossiers/ }).click();
+}
+async function closeFolders(page: Page, viewport: { width: number }) {
+  if (!isPhone(viewport)) return;
+  await page.keyboard.press("Escape");
+  await expect(
+    page.getByRole("dialog", { name: "Boîtes et dossiers" }),
+  ).toHaveCount(0);
+}
+
 for (const viewport of viewports) {
   test(`the super-admin lands on their own mailbox, cleanly, at ${viewport.width} px`, async ({
     browser,
@@ -146,9 +162,11 @@ for (const viewport of viewports) {
     await expect(
       page.getByRole("heading", { name: "Messagerie", level: 1 }),
     ).toBeVisible();
+    await openFolders(page, viewport);
     await expect(
       page.getByRole("combobox", { name: "Boîte aux lettres" }),
     ).toContainText("root@example.test");
+    await closeFolders(page, viewport);
     await expect(page.getByText("Private to root")).toBeVisible();
     await page.waitForLoadState("networkidle");
 
@@ -277,6 +295,7 @@ for (const viewport of viewports) {
     const page = await ctx.newPage();
     const problems = watchLoad(page);
     await page.goto("/#/mail");
+    await openFolders(page, viewport);
     const picker = page.getByRole("combobox", { name: "Boîte aux lettres" });
     await expect(picker).toContainText("root@example.test");
     await page.waitForLoadState("networkidle");
@@ -297,11 +316,14 @@ for (const viewport of viewports) {
       "contact@example.test",
       "root@example.test",
     ]);
-    await expect(picker).toContainText("contact@example.test");
     await expect(
       page.getByRole("button", { name: /Quote request from a prospect/ }),
     ).toBeVisible();
     await expect(page.getByText("Private to root")).toHaveCount(0);
+    // A pick closes the drawer on a phone; reopened, the picker shows the new box.
+    await openFolders(page, viewport);
+    await expect(picker).toContainText("contact@example.test");
+    await closeFolders(page, viewport);
 
     await page.getByRole("button", { name: "Nouveau message" }).click();
     // One identity: the sender shows as text, and it is the box's own address.

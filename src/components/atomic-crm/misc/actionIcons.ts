@@ -9,6 +9,7 @@ import {
   CalendarPlus2,
   CalendarPlus,
   CalendarX2,
+  CalendarMinus,
   CalendarOff,
   CircleChevronLeft,
   CircleChevronRight,
@@ -43,6 +44,7 @@ import {
   MailPlus,
   MailOpen,
   Maximize2,
+  PanelLeft,
   PenLine,
   Paperclip,
   PhoneCall,
@@ -184,6 +186,7 @@ export const ACTION_ICONS = {
   previousPage: ChevronsLeft,
   nextPage: ChevronsRight,
   // Mail: folders
+  folders: PanelLeft,
   newFolder: FolderPlus,
   more: EllipsisVertical,
   // Mail: composer
@@ -209,6 +212,7 @@ export const ACTION_ICONS = {
   save: Save,
   createAppointment: CalendarPlus,
   cancelAppointment: CalendarX2,
+  dismissSuggestion: CalendarMinus,
   acceptInvitation: CalendarCheck,
   maybeInvitation: CalendarClock,
   declineInvitation: CircleX,

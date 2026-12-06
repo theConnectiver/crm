@@ -1,8 +1,9 @@
 import { useTranslate } from "ra-core";
-import { EventLabel } from "./EventLabel";
+import { EventLabel, EventOpenButton } from "./EventLabel";
 import { listRange } from "./ranges";
 import { timeText, type ViewContext } from "./viewContext";
 import type { Segment } from "./layout";
+import type { Occurrence } from "./recurrence";
 import { addDays, naiveMs, parseDayKey } from "./zonedTime";
 
 /** The month's events, day by day, in time order. */
@@ -10,10 +11,12 @@ export const ListView = ({
   anchor,
   byDay,
   ctx,
+  onOpenEvent,
 }: {
   anchor: string;
   byDay: Map<string, Segment[]>;
   ctx: ViewContext;
+  onOpenEvent: (occ: Occurrence) => void;
 }) => {
   const translate = useTranslate();
   const { from, to } = listRange(anchor);
@@ -45,21 +48,25 @@ export const ListView = ({
             </h3>
             <ul>
               {byDay.get(day)!.map((segment) => (
-                <li
-                  key={`${segment.occ.key}/${day}`}
-                  className="flex gap-3 px-2 py-1.5 text-sm"
-                >
-                  <span className="w-28 shrink-0 whitespace-nowrap tabular-nums text-muted-foreground">
-                    {segment.occ.allDay
-                      ? translate("crm.calendar.all_day")
-                      : `${timeText(segment.occ.startMs, ctx)} - ${timeText(segment.occ.endMs, ctx)}`}
-                  </span>
-                  <EventLabel
+                <li key={`${segment.occ.key}/${day}`}>
+                  <EventOpenButton
                     occ={segment.occ}
-                    ctx={ctx}
+                    onOpen={onOpenEvent}
                     untitled={translate("crm.calendar.untitled")}
-                    showTime={false}
-                  />
+                    className="flex gap-3 rounded-none px-2 py-1.5 text-sm hover:bg-muted max-md:min-h-11 max-md:items-center"
+                  >
+                    <span className="w-28 shrink-0 whitespace-nowrap tabular-nums text-muted-foreground">
+                      {segment.occ.allDay
+                        ? translate("crm.calendar.all_day")
+                        : `${timeText(segment.occ.startMs, ctx)} - ${timeText(segment.occ.endMs, ctx)}`}
+                    </span>
+                    <EventLabel
+                      occ={segment.occ}
+                      ctx={ctx}
+                      untitled={translate("crm.calendar.untitled")}
+                      showTime={false}
+                    />
+                  </EventOpenButton>
                 </li>
               ))}
             </ul>

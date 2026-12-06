@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+import { useTranslate } from "ra-core";
 import { cn } from "@/lib/utils";
 import type { Occurrence } from "./recurrence";
 import { timeText, toneOf, type ViewContext } from "./viewContext";
@@ -65,3 +67,39 @@ export const EventLabel = ({
       <span className="truncate">{occ.title || untitled}</span>
     </span>
   );
+
+/**
+ * The tap target of an event: a button around its label. The padding lives on
+ * the button (not on the chip) so the one focus outline hugs the chip. On a
+ * phone it is at least 44 px high.
+ */
+export const EventOpenButton = ({
+  occ,
+  onOpen,
+  untitled,
+  className,
+  children,
+}: {
+  occ: Occurrence;
+  onOpen: (occ: Occurrence) => void;
+  untitled: string;
+  className?: string;
+  children: ReactNode;
+}) => {
+  const translate = useTranslate();
+  return (
+    <button
+      type="button"
+      aria-label={translate("crm.calendar.detail.open", {
+        title: occ.title || untitled,
+      })}
+      onClick={() => onOpen(occ)}
+      className={cn(
+        "block w-full min-w-0 rounded px-1.5 py-0.5 text-left outline-0 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+        className,
+      )}
+    >
+      {children}
+    </button>
+  );
+};

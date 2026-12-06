@@ -139,6 +139,8 @@ test("a switch autosaves with a toast and keeps its value after a reload", async
   await page.goto("/#/settings?tab=rules");
   const toggle = page.getByRole("switch", { name: /invitations vérifiées/ });
   await expect(toggle).toBeVisible();
+  // The switch is disabled (and reads off) until the saved value has loaded.
+  await expect(toggle).toBeEnabled();
   const before = await toggle.isChecked();
 
   const saved = page.waitForResponse(
@@ -157,6 +159,7 @@ test("a switch autosaves with a toast and keeps its value after a reload", async
   await page.reload();
   const again = page.getByRole("switch", { name: /invitations vérifiées/ });
   await expect(again).toBeVisible();
+  await expect(again).toBeEnabled();
   expect(await again.isChecked()).toBe(!before);
 
   // Put the account back as it was.

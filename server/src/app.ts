@@ -39,9 +39,12 @@ import { calendarRoutes } from "./calendar/routes.ts";
 import { icsFeedRoutes } from "./calendar/icsFeed.ts";
 import { appointmentRoutes } from "./calendar/appointments-routes.ts";
 import { intakeDetectRoutes } from "./intake/detectRoute.ts";
+import { intakeOutcomeRoutes } from "./intake/outcomeRoute.ts";
 import { intakePrefsRoutes } from "./intake/prefsRoute.ts";
 import { buildIntakeScheduler } from "./intake/wiring.ts";
 import { buildEventIndexScheduler } from "./calendar/eventIndexWiring.ts";
+import { buildMailFeed } from "./mail/feed/wiring.ts";
+import type { FeedSubscribers } from "./mail/feed/feedSubscribers.ts";
 import { metaRoutes } from "./meta/routes.ts";
 import { folderRoutes } from "./mail/routes/folders.ts";
 import { mailboxRoutes } from "./mail/routes/mailboxes.ts";
@@ -320,12 +323,22 @@ export async function buildApp({
   });
   app.decorate("eventIndexScheduler", eventIndexScheduler);
   app.addHook("onClose", async () => eventIndexScheduler.stop());
+  // HUB-3: one feed worker per user; consumers register on mailFeedSubscribers.
+  const mailFeed = buildMailFeed({
+    db,
+    now,
+    log: { warn: (m) => app.log.warn(m) },
+  });
+  app.decorate("mailFeed", mailFeed.scheduler);
+  app.decorate("mailFeedSubscribers", mailFeed.subscribers);
+  app.addHook("onClose", async () => mailFeed.scheduler.stop());
   await app.register(systemAdminRoutes, { db, actorOf });
   await app.register(calendarRoutes, { db });
   await app.register(icsFeedRoutes, { db });
   await app.register(appointmentRoutes, { db });
   await app.register(messagingSearchRoutes);
-  await app.register(intakeDetectRoutes, { now });
+  await app.register(intakeDetectRoutes, { now, db });
+  await app.register(intakeOutcomeRoutes, { db });
   await app.register(intakePrefsRoutes, { db });
   await app.register(mailLinksRoutes, { db });
   await app.register(timelineRoutes, { db, secret: config.sessionSecret });
@@ -348,6 +361,10 @@ declare module "fastify" {
     /** The intake scheduler (INT-3); started by the server entry. */
     intakeScheduler: PushScheduler;
     eventIndexScheduler: PushScheduler;
+    /** The mail feed worker (HUB-3); started by the server entry. */
+    mailFeed: PushScheduler;
+    /** Registry of the feed's consumers (HUB-3). */
+    mailFeedSubscribers: FeedSubscribers;
     /** Every registered route, for the OpenAPI contract test. */
     routeTable: RouteRecord[];
     /** Present only when STATIC_DIR is set: sends the front's index.html. */

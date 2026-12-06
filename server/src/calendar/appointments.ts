@@ -16,8 +16,12 @@ import { HttpError } from "../errors.ts";
 import type { StalwartAdminClient } from "../stalwart/admin/index.ts";
 import { isUnsafeDavPath } from "../stalwart/admin/client.ts";
 import { JmapHttpError, JmapTimeoutError } from "../stalwart/errors.ts";
+import { listCalendars } from "./jmap.ts";
 import {
   buildIcs,
+  isDateOnly,
+  isIanaZone,
+  isUtcInstant,
   parseIcs,
   type IcsAttendee,
   type IcsEvent,
@@ -34,6 +38,12 @@ export type AppointmentInput = {
   location?: string | null;
   description?: string | null;
   participants: Participant[];
+  /** All-day: start and end are `YYYY-MM-DD`, the end is exclusive. */
+  allDay?: boolean;
+  /** JMAP id of a calendar the organizer owns; absent means the default one. */
+  calendarId?: string;
+  /** IANA zone of the wall time; null for plain UTC. Ignored (null) when all-day. */
+  timeZone?: string | null;
 };
 
 export type AppointmentView = {
@@ -42,8 +52,13 @@ export type AppointmentView = {
   contactId: number | null;
   dealId: number | null;
   title: string;
+  /** UTC instants, or `YYYY-MM-DD` dates (end exclusive) when `allDay`. */
   start: string;
   end: string;
+  allDay: boolean;
+  /** The calendar chosen at creation; null when the default one was used. */
+  calendarId: string | null;
+  timeZone: string | null;
   location: string | null;
   description: string | null;
   status: IcsStatus;
@@ -62,6 +77,7 @@ type Link = {
   organizerAccountId: string;
   contactId: number | null;
   dealId: number | null;
+  calendarId: string | null;
   resourceHref: string;
 };
 
@@ -83,34 +99,58 @@ function dedupe(
   return out;
 }
 
-/** The calendar collection of the organizer: `default` when listed, else the first one. */
-async function findCollection(
+type Collection = { href: string; name: string | null };
+
+const xmlText = (s: string) =>
+  s
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'")
+    .replace(/&amp;/g, "&");
+
+/** The calendar collections in the organizer's home, with their display names. */
+async function listCollections(
   admin: StalwartAdminClient,
   email: string,
-): Promise<string> {
+): Promise<Collection[]> {
   const home = homeOf(email);
   const listing = await admin.dav({
     method: "PROPFIND",
     path: home,
     headers: { depth: "1", "content-type": "application/xml" },
-    body: '<?xml version="1.0"?><d:propfind xmlns:d="DAV:"><d:prop><d:resourcetype/></d:prop></d:propfind>',
+    body: '<?xml version="1.0"?><d:propfind xmlns:d="DAV:"><d:prop><d:resourcetype/><d:displayname/></d:prop></d:propfind>',
   });
-  if (listing.status === 207) {
-    const hrefs = [
-      ...listing.text.matchAll(/<[A-Za-z0-9:]*href>([^<]+)</g),
-    ].map((m) => m[1]!);
-    const collections = hrefs.filter(
-      (h) =>
-        h.startsWith(home) &&
-        h !== home &&
-        h.endsWith("/") &&
-        !isUnsafeDavPath(h),
-    );
-    const chosen =
-      collections.find((h) => h.endsWith("/default/")) ?? collections[0];
-    if (chosen) return chosen;
+  if (listing.status !== 207) return [];
+  const out: Collection[] = [];
+  for (const block of listing.text.matchAll(
+    /<[A-Za-z0-9:]*response>([\s\S]*?)<\/[A-Za-z0-9:]*response>/g,
+  )) {
+    const href = /<[A-Za-z0-9:]*href>([^<]+)</.exec(block[1]!)?.[1];
+    if (
+      !href ||
+      !href.startsWith(home) ||
+      href === home ||
+      !href.endsWith("/") ||
+      isUnsafeDavPath(href)
+    ) {
+      continue;
+    }
+    const name = /<[A-Za-z0-9:]*displayname>([^<]*)</.exec(block[1]!)?.[1];
+    out.push({ href, name: name === undefined ? null : xmlText(name) });
   }
-  return `${home}default/`;
+  return out;
+}
+
+/** The calendar collection of the organizer: `default` when listed, else the first one. */
+async function findCollection(
+  admin: StalwartAdminClient,
+  email: string,
+): Promise<string> {
+  const collections = await listCollections(admin, email);
+  const chosen =
+    collections.find((c) => c.href.endsWith("/default/")) ?? collections[0];
+  return chosen ? chosen.href : `${homeOf(email)}default/`;
 }
 
 const unavailable = (what: string, status: number) =>
@@ -146,6 +186,7 @@ export function createAppointments(
       .prepare(
         `select uid, organizer_account_id as organizerAccountId,
                 contact_id as contactId, deal_id as dealId,
+                calendar_id as calendarId,
                 resource_href as resourceHref
          from appointments where uid = ? and organizer_account_id = ?`,
       )
@@ -166,6 +207,9 @@ export function createAppointments(
     title: event.title,
     start: event.start,
     end: event.end,
+    allDay: event.allDay,
+    calendarId: link.calendarId,
+    timeZone: event.timeZone,
     location: event.location,
     description: event.description,
     status: event.status,
@@ -225,6 +269,60 @@ export function createAppointments(
     }
   };
 
+  const NOT_OWN = "This calendar does not belong to the account.";
+
+  /** The calendar must be one of the account's own (Calendar/get): never another user's. */
+  async function requireOwnCalendar(accountId: string, calendarId: string) {
+    const found = (await listCalendars(admin, accountId)).find(
+      (c) => c.id === calendarId,
+    );
+    if (!found) throw new HttpError(422, NOT_OWN);
+    return found;
+  }
+
+  /** The DAV collection of an owned calendar: by path segment, else by display name, else the default one. */
+  async function collectionFor(
+    accountId: string,
+    email: string,
+    calendarId: string,
+  ): Promise<string> {
+    const calendar = await requireOwnCalendar(accountId, calendarId);
+    const collections = await listCollections(admin, email);
+    const bySegment = collections.find(
+      (c) => c.href.split("/").filter(Boolean).pop() === calendarId,
+    );
+    if (bySegment) return bySegment.href;
+    const named = collections.filter(
+      (c) => typeof calendar.name === "string" && c.name === calendar.name,
+    );
+    if (named.length === 1) return named[0]!.href;
+    if (calendar.isDefault === true) return findCollection(admin, email);
+    throw new HttpError(422, "This calendar cannot be written to.");
+  }
+
+  /** Dates for an all-day event, UTC instants otherwise; the zone must be known. */
+  function requireTimes(
+    allDay: boolean,
+    start: string,
+    end: string,
+    timeZone: string | null,
+  ): void {
+    const ok = allDay
+      ? isDateOnly(start) && isDateOnly(end)
+      : isUtcInstant(start) && isUtcInstant(end);
+    if (!ok) {
+      throw new HttpError(
+        422,
+        allDay
+          ? "An all-day event needs YYYY-MM-DD dates."
+          : "A timed event needs UTC date-times.",
+      );
+    }
+    if (timeZone !== null && !isIanaZone(timeZone)) {
+      throw new HttpError(422, "Unknown time zone.");
+    }
+  }
+
   return {
     async create(
       accountId: string,
@@ -237,12 +335,20 @@ export function createAppointments(
       if (contactId !== null) requireExists("contact_refs", contactId);
       if (dealId !== null) requireExists("deals", dealId);
       const uid = `${randomUUID()}@crm`;
-      const collection = await findCollection(admin, email);
+      const allDay = input.allDay ?? false;
+      const timeZone = allDay ? null : (input.timeZone ?? null);
+      requireTimes(allDay, input.start, input.end, timeZone);
+      const calendarId = input.calendarId ?? null;
+      const collection =
+        calendarId === null
+          ? await findCollection(admin, email)
+          : await collectionFor(accountId, email, calendarId);
       const link: Link = {
         uid,
         organizerAccountId: accountId,
         contactId,
         dealId,
+        calendarId,
         resourceHref: `${collection}${uid}.ics`,
       };
       const event: IcsEvent = {
@@ -250,6 +356,8 @@ export function createAppointments(
         title: input.title,
         start: input.start,
         end: input.end,
+        allDay,
+        timeZone,
         location: input.location ?? null,
         description: input.description ?? null,
         status: "confirmed",
@@ -262,9 +370,9 @@ export function createAppointments(
       // answer that never came (timeout) keeps it, since the event may exist.
       db.prepare(
         `insert into appointments
-           (uid, organizer_account_id, contact_id, deal_id, resource_href)
-         values (?, ?, ?, ?, ?)`,
-      ).run(uid, accountId, contactId, dealId, link.resourceHref);
+           (uid, organizer_account_id, contact_id, deal_id, resource_href, calendar_id)
+         values (?, ?, ?, ?, ?, ?)`,
+      ).run(uid, accountId, contactId, dealId, link.resourceHref, calendarId);
       try {
         await write(link, event, { "if-none-match": "*" }, "appointment");
       } catch (error) {
@@ -309,6 +417,7 @@ export function createAppointments(
         .prepare(
           `select uid, organizer_account_id as organizerAccountId,
                   contact_id as contactId, deal_id as dealId,
+                  calendar_id as calendarId,
                   resource_href as resourceHref
            from appointments where ${where.join(" and ")}
            order by created_at desc, rowid desc limit 100`,
@@ -347,11 +456,38 @@ export function createAppointments(
           (a) => known.get(a.email) ?? a,
         );
       }
+      const allDay = changes.allDay ?? current.allDay;
+      if (
+        allDay !== current.allDay &&
+        (changes.start === undefined || changes.end === undefined)
+      ) {
+        throw new HttpError(
+          422,
+          "Give both start and end when switching between an all-day and a timed event.",
+        );
+      }
+      if (
+        changes.calendarId !== undefined &&
+        changes.calendarId !== link.calendarId
+      ) {
+        await requireOwnCalendar(accountId, changes.calendarId);
+        throw new HttpError(
+          422,
+          "An appointment cannot be moved to another calendar yet.",
+        );
+      }
+      const timeZone = allDay
+        ? null
+        : changes.timeZone === undefined
+          ? current.timeZone
+          : changes.timeZone;
       const next: IcsEvent = {
         ...current,
         title: changes.title ?? current.title,
         start: changes.start ?? current.start,
         end: changes.end ?? current.end,
+        allDay,
+        timeZone,
         location:
           changes.location === undefined ? current.location : changes.location,
         description:
@@ -361,6 +497,7 @@ export function createAppointments(
         attendees,
         sequence: current.sequence + 1,
       };
+      requireTimes(next.allDay, next.start, next.end, next.timeZone);
       if (Date.parse(next.end) <= Date.parse(next.start)) {
         throw new HttpError(422, "The end must be after the start.");
       }

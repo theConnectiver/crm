@@ -2,6 +2,20 @@
 export default {
   crm: {
     calendar: {
+      detail: {
+        open: "Details: %{title}",
+        when: "When",
+        calendar: "Calendar",
+        guests: "Guests",
+        your_answer: "Your answer",
+        edit: "Edit",
+        delete: "Delete",
+        back: "Back",
+        other_zone: "%{time} %{place} (%{mine} your time)",
+        deleted: "Event deleted: %{title}",
+        cannot_edit: "This event cannot be edited here.",
+        loading_edit: "Loading the event",
+      },
       sidebar: "Calendars and invitations",
       my_calendars: "My calendars",
       default_calendar: "Personal calendar",

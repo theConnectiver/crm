@@ -22,7 +22,9 @@ const AiAccessScreen = ({ api = defaultApi }: { api?: AiAccessApi }) => {
 
   const [info, setInfo] = useState<AccessInfo>();
   const [keys, setKeys] = useState<ApiKey[]>();
+  // `failed`: an action (create, revoke) failed. `loadFailure`: the first load did.
   const [failed, setFailed] = useState(false);
+  const [loadFailure, setLoadFailure] = useState<{ error: unknown }>();
   const [version, setVersion] = useState(0);
 
   const load = useCallback(async () => {
@@ -33,11 +35,16 @@ const AiAccessScreen = ({ api = defaultApi }: { api?: AiAccessApi }) => {
 
   useEffect(() => {
     let live = true;
-    load().catch(() => live && setFailed(true));
+    load().catch((error) => live && setLoadFailure({ error }));
     return () => {
       live = false;
     };
   }, [load]);
+
+  const retry = () => {
+    setLoadFailure(undefined);
+    load().catch((error) => setLoadFailure({ error }));
+  };
 
   const act = async (work: () => Promise<void>) => {
     setFailed(false);
@@ -78,7 +85,14 @@ const AiAccessScreen = ({ api = defaultApi }: { api?: AiAccessApi }) => {
           </TabsTrigger>
         </TabsList>
         <TabsContent value="keys" className="pt-5">
-          <KeysPanel api={api} info={info} keys={keys} act={act} />
+          <KeysPanel
+            api={api}
+            info={info}
+            keys={keys}
+            act={act}
+            loadFailure={loadFailure}
+            onRetry={retry}
+          />
         </TabsContent>
         <TabsContent value="log" className="pt-5">
           <LogPanel api={api} keys={keys} version={version} />

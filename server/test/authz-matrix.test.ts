@@ -993,6 +993,13 @@ function ML2_PROBES(account: string): {
     // INT-6: appointments proposed in a message's text.
     { method: "GET", url: `${base}/messages/m1/appointments` },
     { method: "POST", url: `${base}/messages/m1/appointments` },
+    // INT-7: what the user did with the suggestion.
+    {
+      method: "POST",
+      url: `${base}/messages/m1/appointments/outcome`,
+      payload: { action: "dismissed" },
+    },
+    { method: "DELETE", url: `${base}/messages/m1/appointments/outcome` },
     { method: "GET", url: `${base}/messages/m1/invitation` },
     // INT-2: answer the invitation of a message.
     {

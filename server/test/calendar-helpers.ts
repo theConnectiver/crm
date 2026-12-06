@@ -25,11 +25,14 @@ export async function makeCalendarApp(
     adminKey?: string;
     /** Stalwart accounts the CRM never adopted (no `users` row). */
     directory?: { id: string; email: string }[];
+    /** DAV path segment of the Work collection, see the fake server. */
+    workSegment?: (id: string) => string;
   } = {},
 ) {
   const server: FakeCalendarServer = await startFakeCalendarServer({
     accounts: ["acc-a", "acc-b", "acc-root"],
     directory: options.directory,
+    workSegment: options.workSegment,
   });
   const logs: string[] = [];
   const config = testConfig({

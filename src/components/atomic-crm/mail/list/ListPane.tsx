@@ -4,7 +4,7 @@ import { useTranslate } from "ra-core";
 import { useState, type Ref } from "react";
 import { EmptyState } from "../../misc/EmptyState";
 import { ErrorState } from "../../misc/ErrorState";
-import { IconAction } from "../../misc/IconAction";
+import { IconAction, IconSelect } from "../../misc/IconAction";
 import { MessageActions } from "../actions/MessageActions";
 import type { FolderNode } from "../folders/folderTree";
 import type {
@@ -22,9 +22,16 @@ import { MessageListSkeleton } from "./MessageListSkeleton";
 const SORT_KEYS = ["newest", "oldest", "sender", "subject", "size"] as const;
 export type SortKey = (typeof SORT_KEYS)[number];
 
+// The one compose button. On a phone it floats above the tab bar (the bar's
+// height comes from the shell; 0 when the screen is shown alone); from 768 px
+// it is a 40 px primary icon button at the end of the header row.
+const COMPOSE_CLASS =
+  "max-md:fixed max-md:right-4 max-md:bottom-[calc(var(--tab-bar-height,0px)+1rem)] max-md:z-30 max-md:size-14 max-md:rounded-full max-md:shadow-lg max-md:[&_svg:not([class*='size-'])]:size-6 md:size-10";
+
 /**
- * The middle pane: title and counters, the search (plain and advanced), the
- * actions on the selected messages, the rows and the paging. It owns no data;
+ * The middle pane: a one-line header (folders, title and counters, filters,
+ * sort, compose), the search (plain and advanced), the actions on the selected
+ * messages, the rows and the paging. It owns no data;
  * the module hands it the page and the handlers.
  */
 export const ListPane = ({
@@ -48,6 +55,9 @@ export const ListPane = ({
   toolbarRef,
   summary,
   boxName,
+  foldersLabel,
+  foldersExpanded,
+  onFolders,
   onSearch,
   onFilters,
   onSort,
@@ -80,6 +90,12 @@ export const ListPane = ({
   toolbarRef: Ref<HTMLDivElement>;
   summary: string;
   boxName: (message: MailMessage) => string | null;
+  /** Name of the folders button: it shows the open folder. */
+  foldersLabel: string;
+  /** True while the folders are shown (inline pane or drawer). */
+  foldersExpanded: boolean;
+  /** The folders button: opens the drawer, or folds the inline pane. */
+  onFolders: () => void;
   onSearch: (q: string) => void;
   onFilters: (next: ListFilters) => void;
   onSort: (key: SortKey) => void;
@@ -99,39 +115,36 @@ export const ListPane = ({
   const last = page ? page.position + page.items.length : 0;
   return (
     <>
-      <div className="flex flex-col gap-2.5 border-b px-4 py-3.5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex min-w-0 flex-1 flex-col">
+      <div className="flex flex-col border-b">
+        <div className="flex min-h-11 items-center gap-1 px-2 md:min-h-14 md:px-4">
+          <IconAction
+            action="folders"
+            aria-expanded={foldersExpanded}
+            label={foldersLabel}
+            className={paneControlFocus}
+            onClick={onFolders}
+          />
+          <div className="flex min-w-0 flex-1 flex-col px-1">
             <h2
-              className="line-clamp-2 text-base font-semibold break-words"
+              className="truncate text-base leading-tight font-semibold"
               title={title}
             >
               {title}
             </h2>
-            <span className="text-xs text-muted-foreground">{summary}</span>
+            <span className="truncate text-xs leading-tight text-muted-foreground">
+              {summary}
+            </span>
           </div>
-          <div className="flex shrink-0 items-center gap-1">
-            <IconAction
-              action="unreadOnly"
-              filled={filters.unreadOnly}
-              aria-pressed={filters.unreadOnly}
-              label={translate("crm.mail.list.unread_only")}
-              className={`${filters.unreadOnly ? "bg-act" : ""} ${paneControlFocus}`}
-              onClick={() =>
-                onFilters({ ...filters, unreadOnly: !filters.unreadOnly })
-              }
-            />
-            <IconAction
-              action="compose"
-              data-focus-key="compose:new"
-              label={translate("crm.mail_compose.title")}
-              className={paneControlFocus}
-              onClick={onCompose}
-            />
-          </div>
-        </div>
-        <SearchBox key={accountKey} value={q} onSearch={onSearch} />
-        <div className="flex items-center justify-between gap-2">
+          <IconAction
+            action="unreadOnly"
+            filled={filters.unreadOnly}
+            aria-pressed={filters.unreadOnly}
+            label={translate("crm.mail.list.unread_only")}
+            className={`${filters.unreadOnly ? "bg-act" : ""} ${paneControlFocus}`}
+            onClick={() =>
+              onFilters({ ...filters, unreadOnly: !filters.unreadOnly })
+            }
+          />
           <IconAction
             action="advancedSearch"
             aria-expanded={advanced}
@@ -139,21 +152,34 @@ export const ListPane = ({
             className={`${advanced ? "bg-act" : ""} ${paneControlFocus}`}
             onClick={() => setAdvanced((on) => !on)}
           />
-          <select
-            aria-label={translate("crm.mail.list.sort")}
+          <IconSelect
+            action="sort"
+            label={translate("crm.mail.list.sort")}
             value={sortKey}
             onChange={(event) => onSort(event.target.value as SortKey)}
-            className="min-h-8 min-w-0 rounded-md bg-transparent px-1 text-xs outline-none focus-visible:underline max-md:min-h-11"
           >
             {SORT_KEYS.map((key) => (
               <option key={key} value={key}>
                 {translate(`crm.mail.list.sort_${key}`)}
               </option>
             ))}
-          </select>
+          </IconSelect>
+          <IconAction
+            action="compose"
+            variant="default"
+            data-focus-key="compose:new"
+            label={translate("crm.mail_compose.title")}
+            className={`${paneControlFocus} ${COMPOSE_CLASS}`}
+            onClick={onCompose}
+          />
+        </div>
+        <div className="px-3 pb-1.5 md:px-4 md:pb-3">
+          <SearchBox key={accountKey} value={q} onSearch={onSearch} />
         </div>
         {advanced ? (
-          <AdvancedSearch filters={filters} onChange={onFilters} />
+          <div className="px-4 pb-3">
+            <AdvancedSearch filters={filters} onChange={onFilters} />
+          </div>
         ) : null}
       </div>
       <MessageActions
@@ -208,7 +234,7 @@ export const ListPane = ({
         <MessageListSkeleton />
       )}
       {page && page.total > 0 ? (
-        <div className="mt-auto flex items-center justify-end gap-2 border-t px-4 py-2 text-sm">
+        <div className="mt-auto flex items-center justify-end gap-2 border-t px-4 py-2 text-sm max-md:pr-20">
           <span
             role="status"
             aria-live="polite"
