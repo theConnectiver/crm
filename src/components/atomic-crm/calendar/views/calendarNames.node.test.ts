@@ -29,4 +29,21 @@ describe("readable calendar names", () => {
     });
     expect(Object.values(names).join(" ")).not.toContain("@");
   });
+
+  it("shows a known name in the translation given, whatever its case", () => {
+    const names = readableNames(
+      [
+        { id: "a", name: "Work" },
+        { id: "b", name: " personal " },
+        { id: "c", name: "CONNECTIVE" },
+      ],
+      "Personnel",
+      new Map([
+        ["personal", "Personnel"],
+        ["work", "Travail"],
+      ]),
+    );
+
+    expect(names).toEqual({ a: "Travail", b: "Personnel", c: "CONNECTIVE" });
+  });
 });
