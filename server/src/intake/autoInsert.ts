@@ -425,12 +425,15 @@ export async function detectMessage(
         calendarId: calendar.id,
       }),
     ));
+  // An adopted event (its row was lost) may already carry the user's edits:
+  // it is kept, never undoable, and gets no fresh fingerprint to bless it.
+  const reason = existing ? "kept" : "auto";
   recordMessage(db, user, messageId, {
     action: "inserted",
-    reason: "auto",
+    reason,
     eventId: event.id,
     startAt: startOf(pick.candidate),
-    snapshot: eventSnapshot(event),
+    snapshot: existing ? undefined : eventSnapshot(event),
   });
-  return { action: "inserted", reason: "auto", eventId: event.id };
+  return { action: "inserted", reason, eventId: event.id };
 }

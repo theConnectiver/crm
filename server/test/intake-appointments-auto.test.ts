@@ -348,6 +348,37 @@ describe("appointments detected on the feed: automatic insertion", () => {
     expect(await detectMessage(t.deps(), user, id)).toBeNull();
   });
 
+  it("keeps an adopted event whose row was lost: no undo and no fingerprint, since it may carry the user's edits (A2)", async () => {
+    const t = await setup();
+    const a = await primed(t);
+    t.addContact("alice@example.com");
+    const id = t.deliver("a", 10);
+    t.at(60);
+    await t.tick();
+    const [event] = t.events("a");
+    t.db.prepare("delete from intake_log where user_id = ?").run(a.id);
+    const user = { id: a.id, accountId: "acc-a", email: a.email };
+
+    await detectMessage(t.deps(), user, id);
+
+    expect(t.events("a")).toEqual([event]);
+    expect(t.rows(a.id)).toEqual([
+      expect.objectContaining({
+        message_id: id,
+        action: "inserted",
+        reason: "kept",
+        event_id: event!.id,
+      }),
+    ]);
+    const stored = t.db
+      .prepare("select snapshot from intake_log where user_id = ?")
+      .get(a.id) as { snapshot: string | null };
+    expect(stored.snapshot).toBeNull();
+    const [row] = t.rows(a.id);
+    expect((await t.undo(a, row!.id)).statusCode).toBe(404);
+    expect(t.events("a")).toEqual([event]);
+  });
+
   it("stores a suggestion, adds nothing, for an unknown sender (A3)", async () => {
     const t = await setup();
     const a = await primed(t);

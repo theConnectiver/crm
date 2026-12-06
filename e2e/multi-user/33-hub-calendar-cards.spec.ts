@@ -281,14 +281,17 @@ test("the appointment card shows the title, the date and its state with a link t
   const title = unique("Dejeuner");
   const secret = unique("Confidentiel");
   const uid = await seedEvent(ROOT, 61, title, { status: "tentative" });
-  await seedEvent(OTHER, 61, secret);
+  await seedEvent(OTHER, 64, secret);
+  const isOtherOnOwnDay = (e: TimelineEvent) =>
+    !e.mine &&
+    e.ownerEmail === OTHER.email &&
+    new Date(e.ts).toISOString().slice(0, 10) === dayOf(64);
   await expect
     .poll(
       async () => {
         const events = await realEvents();
         return (
-          events.some((e) => e.title === title) &&
-          events.some((e) => !e.mine && e.ownerEmail === OTHER.email)
+          events.some((e) => e.title === title) && events.some(isOtherOnOwnDay)
         );
       },
       { timeout: 90_000 },
@@ -296,12 +299,7 @@ test("the appointment card shows the title, the date and its state with a link t
     .toBe(true);
   const events = await realEvents();
   const mine = events.find((e) => e.title === title)!;
-  const theirs = events.find(
-    (e) =>
-      !e.mine &&
-      e.ownerEmail === OTHER.email &&
-      new Date(e.ts).toISOString().slice(0, 10) === dayOf(61),
-  )!;
+  const theirs = events.find(isOtherOnOwnDay)!;
   expect(mine).toMatchObject({ id: uid, status: "tentative", mine: true });
   expect(theirs).toMatchObject({ title: null, status: null, mine: false });
 
@@ -513,7 +511,11 @@ test("the Annuler action of the notice brings the automatic appointment back and
   await expect(card).toHaveCount(0);
 
   await page.getByText("Rendez-vous retiré de l’agenda").waitFor();
-  await page.getByRole("button", { name: "Annuler" }).click();
+  await page
+    .locator("[data-sonner-toast]")
+    .filter({ hasText: "Rendez-vous retiré de l’agenda" })
+    .getByRole("button", { name: "Annuler" })
+    .click();
   await expect(card).toBeVisible();
   expect(undone).toEqual([]);
   await ctx.close();
