@@ -35,6 +35,7 @@ export function useDraftAutosave({
   delayMs?: number;
 }) {
   const [status, setStatus] = useState<DraftStatus>("idle");
+  const gone = useRef(false);
   const draftId = useRef(initialDraftId);
   const saved = useRef(JSON.stringify({ ...baseline, draftId: undefined }));
   const latest = useRef(body);
@@ -59,7 +60,8 @@ export function useDraftAutosave({
         draftId.current = id;
         saved.current = key;
         setStatus("saved");
-        onSaved?.(id);
+        // After unmount the host has already dropped the address: do not write it back.
+        if (!gone.current) onSaved?.(id);
       } catch {
         setStatus("failed");
       }
@@ -73,6 +75,16 @@ export function useDraftAutosave({
     const timer = setTimeout(() => void flush(), delayMs);
     return () => clearTimeout(timer);
   }, [serialized, flush, delayMs]);
+
+  const flushOnLeave = useRef(flush);
+  flushOnLeave.current = flush;
+  useEffect(() => {
+    gone.current = false;
+    return () => {
+      gone.current = true;
+      void flushOnLeave.current();
+    };
+  }, []);
 
   return { status, flush, touch };
 }

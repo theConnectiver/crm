@@ -8,6 +8,7 @@ import {
 import { useGetIdentity, useTranslate } from "ra-core";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { CSPProvider } from "@base-ui/react/csp-provider";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { useNarrowContainer } from "../contacts/useNarrowContainer";
@@ -86,8 +87,17 @@ export const MailModule = ({
   const client = useQueryClient();
   const [params, setParams] = useSearchParams();
   const openId = params.get(MESSAGE_PARAM);
-  const composing = parseComposeParam(params.get("compose")) !== null;
+  const composeStart = parseComposeParam(params.get("compose"));
+  const composing = composeStart !== null;
   const detailOpen = openId !== null;
+  const isMobile = useIsMobile();
+  // A reply to the open message is written under it from 768 px up; a phone
+  // keeps the full-screen window.
+  const inlineReply =
+    composeStart?.kind === "reply" &&
+    openId !== null &&
+    composeStart.emailId === openId &&
+    !isMobile;
   // Changes one parameter and keeps the others; a new entry in the history,
   // so the browser's back button goes back to the list.
   const setParam = (name: string, value: string | null, replace = false) =>
@@ -409,6 +419,20 @@ export const MailModule = ({
   // time below.
   // Base UI's scroll lock injects a <style>; the page CSP refuses it unless it
   // carries the nonce of the shell's own <style> (same as DealListContent).
+  const composeHost = accountId ? (
+    <ComposeHost
+      accountId={accountId}
+      api={composeApi}
+      onDraftSaved={() => void refresh()}
+      onSent={() => {
+        // ComposeHost has already dropped `compose` from the address
+        // (same path as Close), so focus returns to the opener.
+        setSent(true);
+        void refresh();
+      }}
+    />
+  ) : null;
+
   return (
     <CSPProvider nonce={cspNonce()}>
       <div ref={setContainer} className="@container">
@@ -540,6 +564,19 @@ export const MailModule = ({
                     accountId={accountId}
                     messageId={openId}
                     api={readerApi}
+                    reply={
+                      inlineReply && composeHost ? (
+                        <div
+                          ref={composer}
+                          tabIndex={-1}
+                          role="region"
+                          aria-label={translate("crm.mail_compose.title")}
+                          className="outline-none"
+                        >
+                          {composeHost}
+                        </div>
+                      ) : undefined
+                    }
                   />
                 </div>
               </div>
@@ -552,20 +589,8 @@ export const MailModule = ({
               </div>
             )}
           </div>
-          {composing && accountId ? (
-            <ComposeWindow windowRef={composer}>
-              <ComposeHost
-                accountId={accountId}
-                api={composeApi}
-                onDraftSaved={() => void refresh()}
-                onSent={() => {
-                  // ComposeHost has already dropped `compose` from the address
-                  // (same path as Close), so focus returns to the opener.
-                  setSent(true);
-                  void refresh();
-                }}
-              />
-            </ComposeWindow>
+          {composing && accountId && !inlineReply ? (
+            <ComposeWindow windowRef={composer}>{composeHost}</ComposeWindow>
           ) : null}
         </div>
       </div>
