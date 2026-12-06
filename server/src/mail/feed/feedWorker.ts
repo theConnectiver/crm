@@ -69,6 +69,8 @@ export type FeedWorker = {
   run(now: Date): Promise<void>;
   /** Stops new work and waits for the best-effort lane; call before closing the db. */
   close(): Promise<void>;
+  /** Forgets every user's error backoff, so the next pass polls them all (tests and manual runs). */
+  resetBackoff(): void;
 };
 
 function parseCursor(text: string | null): Cursor | null {
@@ -308,6 +310,9 @@ export function createFeedWorker(deps: FeedWorkerDeps): FeedWorker {
     async close() {
       closed = true;
       await failingLane;
+    },
+    resetBackoff() {
+      backoff.clear();
     },
     async run(now) {
       if (closed) return;
