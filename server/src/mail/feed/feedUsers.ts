@@ -17,3 +17,13 @@ export function enabledFeedUsers(db: Db): FeedUser[] {
     .all() as { id: number; account_id: string }[];
   return rows.map((r) => ({ userId: r.id, accountId: r.account_id }));
 }
+
+/** The enabled CRM user whose mailbox is this Stalwart account, or null. */
+export function userIdOfAccount(db: Db, accountId: string): number | null {
+  const row = db
+    .prepare(
+      "select id from users where stalwart_account_id = ? and disabled_at is null",
+    )
+    .get(accountId) as { id: number } | undefined;
+  return row ? row.id : null;
+}
