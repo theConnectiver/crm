@@ -6,7 +6,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 import { DkimPanel } from "./DkimPanel";
-import { DnsRecords } from "./DnsRecords";
+import { DnsRecords, DnsSummaryBadge } from "./DnsRecords";
 import { KIND_LABEL } from "./dnsRecordState";
 import { asDomainTab, DOMAIN_TABS, type DomainTab } from "./domainTabs";
 import { useAdminApi, type AdminDomain } from "./adminApi";
@@ -143,7 +143,10 @@ export const DomainDetail = ({
 
   return (
     <div className="flex min-w-0 flex-1 basis-[560px] flex-col gap-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      <div
+        data-slot="domain-header"
+        className="flex flex-wrap items-start justify-between gap-3"
+      >
         <div className="min-w-0">
           <h2 className="text-base font-semibold break-all">{domain.name}</h2>
           <p className="text-sm text-muted-foreground">
@@ -152,13 +155,20 @@ export const DomainDetail = ({
               ? ""
               : ` ${translate("crm.admin.domains.disabled")}`}
           </p>
-          <p className="text-xs text-muted-foreground">
-            {check.data
-              ? translate("crm.server.dns.last_check", {
-                  date: formatDateTime(check.data.checkedAt),
-                })
-              : translate("crm.server.dns.never_checked")}
-          </p>
+          <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+            {check.data ? (
+              <>
+                <DnsSummaryBadge check={check.data} />
+                <span>
+                  {translate("crm.server.dns.last_check", {
+                    date: formatDateTime(check.data.checkedAt),
+                  })}
+                </span>
+              </>
+            ) : (
+              <span>{translate("crm.server.dns.never_checked")}</span>
+            )}
+          </div>
         </div>
         <IconAction
           action="checkDns"

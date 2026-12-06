@@ -367,9 +367,12 @@ export const frenchCrmMessages = {
         edit_title: "Modifier l'étiquette",
         name_label: "Nom de l'étiquette",
         name_placeholder: "Saisir le nom de l'étiquette",
+        preview: "Aperçu",
+        preview_empty: "Votre étiquette",
       },
       empty: "Aucune étiquette pour le moment.",
       deleted: "Étiquette supprimée",
+      usage: "%{smart_count} contact |||| %{smart_count} contacts",
     },
   },
   crm: {

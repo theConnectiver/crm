@@ -4,6 +4,8 @@ export default {
     reglages: {
       title: "Settings",
       sections: "Sections",
+      back: "Back",
+      import: "Import",
       tabs: {
         profile: "Profile",
         signature: "Signature",
