@@ -12,6 +12,7 @@ import {
   sessionCookies,
   type ActorKey,
 } from "./support.ts";
+import { PHONE_MAX_WIDTH, UI_WIDTHS } from "../support/uiProbe.ts";
 
 // The Antispam et système screen (UX-System), through the page. Every block
 // reads and writes through its server function (served here by the Stalwart
@@ -131,29 +132,169 @@ test("reports: the DMARC and TLS-RPT reports of the fixture are listed with thei
   await expectClean(page);
 });
 
-test("thresholds: a saved score survives a reload", async ({ browser }) => {
+const storedScore = async () =>
+  (await people.root.get("/api/admin/spam/settings")).json<{
+    scoreSpam: number;
+  }>().scoreSpam;
+
+test("thresholds: a score step is saved at once and survives a reload", async ({
+  browser,
+}) => {
   const page = await pageAs(browser, "root");
   await page.goto("/#/system?tab=antispam");
-  const field = page.getByLabel(/Classer en pourriel/);
-  await expect(field).toBeVisible();
-  const before = Number(await field.inputValue());
-  const next = before === 6.5 ? 7 : 6.5;
-  await field.fill(String(next));
-  await page.getByRole("button", { name: "Enregistrer" }).first().click();
+  const group = page.getByRole("group", { name: /Classer en pourriel/ });
+  await expect(group).toBeVisible();
+  const next = (await storedScore()) + 0.5;
+  await group.getByRole("button", { name: /Augmenter/ }).click();
   await expect(page.getByText("Enregistré.").first()).toBeVisible();
+  await expect.poll(storedScore).toBe(next);
 
   await page.reload();
-  await expect(page.getByLabel(/Classer en pourriel/)).toHaveValue(
-    String(next),
-  );
-  const stored = (await people.root.get("/api/admin/spam/settings")).json<{
-    scoreSpam: number;
-  }>();
-  expect(stored.scoreSpam).toBe(next);
+  await expect(
+    page.getByRole("group", { name: /Classer en pourriel/ }).locator("output"),
+  ).toHaveText(String(next).replace(".", ","));
   await expectClean(page);
 });
 
-test("allow and block lists: an IP and a sender are added then removed", async ({
+test("antispam: a switch sends one PATCH and shows one toast, with no save button", async ({
+  browser,
+}) => {
+  const page = await pageAs(browser, "root");
+  const patches: string[] = [];
+  page.on("request", (request) => {
+    if (
+      request.method() === "PATCH" &&
+      request.url().includes("/api/admin/spam/")
+    ) {
+      patches.push(
+        `${new URL(request.url()).pathname} ${request.postData() ?? ""}`,
+      );
+    }
+  });
+  await page.goto("/#/system?tab=antispam");
+  const trust = page.getByRole("switch", {
+    name: "Faire confiance aux réponses à vos messages",
+  });
+  await expect(trust).toBeVisible();
+  await expect(page.getByRole("button", { name: /Enregistrer/ })).toHaveCount(
+    0,
+  );
+  const was = (await trust.getAttribute("aria-checked")) === "true";
+  await trust.click();
+  await expect(
+    page.locator("[data-sonner-toast]").filter({ hasText: "Enregistré." }),
+  ).toHaveCount(1);
+  await expect(trust).toHaveAttribute("aria-checked", String(!was));
+  expect(patches).toEqual([
+    `/api/admin/spam/settings ${JSON.stringify({ trustReplies: !was })}`,
+  ]);
+  // Put the option back for the other specs.
+  await trust.click();
+  await expect.poll(() => patches.length).toBe(2);
+  await expectClean(page);
+});
+
+test("antispam: a failed load shows the error state, and Réessayer loads the options", async ({
+  browser,
+}) => {
+  const page = await pageAs(browser, "root");
+  await page.route("**/api/admin/spam/settings", (route) =>
+    route.fulfill({
+      status: 503,
+      contentType: "application/json",
+      body: "{}",
+    }),
+  );
+  await page.goto("/#/system?tab=antispam");
+  await expect(
+    page.getByText("Impossible de charger les données"),
+  ).toBeVisible();
+  await page.unroute("**/api/admin/spam/settings");
+  await page.getByRole("button", { name: "Réessayer" }).click();
+  await expect(
+    page.getByRole("switch", { name: "Filtre antispam activé" }),
+  ).toBeVisible();
+});
+
+for (const size of UI_WIDTHS) {
+  test(`antispam at ${size.width} px: grouped switch and stepper rows, no checkbox, no native select, French only`, async ({
+    browser,
+  }) => {
+    const page = await pageAs(browser, "root", size);
+    await page.goto("/#/system?tab=antispam");
+    await expect(
+      page.getByRole("switch", { name: "Filtre antispam activé" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("switch", {
+        name: "Apprendre les pourriels reçus sur des adresses pièges",
+      }),
+    ).toBeVisible();
+    await expect(page.getByRole("checkbox")).toHaveCount(0);
+    await expect(page.locator("select")).toHaveCount(0);
+    expect(await page.getByRole("switch").count()).toBeGreaterThanOrEqual(5);
+    for (const heading of [
+      "Seuils",
+      "Toujours autoriser et toujours bloquer",
+      "Apprentissage",
+    ]) {
+      await expect(
+        page.getByRole("heading", { name: heading, level: 2 }),
+      ).toBeVisible();
+    }
+    await expect(page.getByRole("tabpanel")).not.toContainText(
+      /Thresholds|Learning|Always allow|Spam filter|Save/,
+    );
+
+    // The first switch row is exactly 56 px; every row is at least 56 px.
+    const first = await page
+      .locator('[data-slot="switch-row"]')
+      .first()
+      .boundingBox();
+    expect(Math.round(first!.height)).toBe(56);
+    const heights = await page
+      .locator('[data-slot="switch-row"], [data-slot="stepper-row"]')
+      .evaluateAll((rows) =>
+        rows.map((row) => row.getBoundingClientRect().height),
+      );
+    expect(heights.length).toBeGreaterThanOrEqual(12);
+    for (const height of heights) expect(height).toBeGreaterThanOrEqual(56);
+
+    if (size.width <= PHONE_MAX_WIDTH) {
+      const small = await page.getByRole("tabpanel").evaluate((panel) =>
+        [
+          ...panel.querySelectorAll(
+            'button, [role="switch"], [role="combobox"], input:not([aria-hidden="true"])',
+          ),
+        ]
+          .map((el) => ({ el, box: el.getBoundingClientRect() }))
+          .filter(
+            ({ box }) =>
+              box.width > 0 &&
+              box.height > 0 &&
+              (box.width + 0.5 < 44 || box.height + 0.5 < 44),
+          )
+          .map(
+            ({ el, box }) =>
+              `${el.tagName} ${el.getAttribute("aria-label") ?? ""} ${Math.round(box.width)}x${Math.round(box.height)}`,
+          ),
+      );
+      expect(small).toEqual([]);
+    }
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(0);
+    await expectClean(page);
+  });
+}
+
+const listedAddresses = async (path: string) =>
+  (await people.root.get(path))
+    .json<{ address: string }[]>()
+    .map((entry) => entry.address);
+
+test("allow and block lists: an IP and a sender are added then removed after the undo toast", async ({
   browser,
 }) => {
   const page = await pageAs(browser, "root");
@@ -163,47 +304,95 @@ test("allow and block lists: an IP and a sender are added then removed", async (
 
   await allow.fill("198.51.100.77");
   await page.getByRole("button", { name: "Ajouter" }).first().click();
-  await expect(page.getByText("198.51.100.77")).toBeVisible();
+  await expect(page.getByText("198.51.100.77", { exact: true })).toBeVisible();
   await allow.fill("ami.example");
   await page.getByRole("button", { name: "Ajouter" }).first().click();
-  await expect(page.getByText("@ami.example")).toBeVisible();
+  await expect(page.getByText("@ami.example", { exact: true })).toBeVisible();
 
   const block = page.getByLabel("Adresse, domaine ou IP à bloquer");
   await block.fill("203.0.113.99");
   await page.getByRole("button", { name: "Ajouter" }).last().click();
-  await expect(page.getByText("203.0.113.99")).toBeVisible();
+  await expect(page.getByText("203.0.113.99", { exact: true })).toBeVisible();
 
-  const ips = (await people.root.get("/api/admin/spam/ips/allow")).json<
-    { address: string }[]
-  >();
-  expect(ips.map((i) => i.address)).toContain("198.51.100.77");
+  expect(await listedAddresses("/api/admin/spam/ips/allow")).toContain(
+    "198.51.100.77",
+  );
 
   await page.reload();
-  await expect(page.getByText("@ami.example")).toBeVisible();
+  await expect(page.getByText("@ami.example", { exact: true })).toBeVisible();
   for (const entry of ["198.51.100.77", "@ami.example", "203.0.113.99"]) {
     await page.getByRole("button", { name: `Retirer ${entry}` }).click();
     await expect(page.getByText(entry, { exact: true })).toHaveCount(0);
   }
+  // The server is called only when the toasts end (6 s).
+  await expect
+    .poll(
+      async () =>
+        [
+          ...(await listedAddresses("/api/admin/spam/ips/allow")),
+          ...(await listedAddresses("/api/admin/spam/ips/block")),
+          ...(await listedAddresses(
+            "/api/admin/spam/accounts/acc-root/senders/allow",
+          )),
+        ].filter((address) =>
+          ["198.51.100.77", "@ami.example", "203.0.113.99"].includes(address),
+        ),
+      { timeout: 20_000 },
+    )
+    .toEqual([]);
   await expectClean(page);
 });
 
-test("learning: a saved option is read back from the server", async ({
+test("allow list: Annuler brings a removed entry back and nothing is deleted", async ({
   browser,
 }) => {
   const page = await pageAs(browser, "root");
   await page.goto("/#/system?tab=antispam");
-  const field = page.getByLabel(/Bons messages requis/);
-  await expect(field).toBeVisible();
+  await page
+    .getByLabel("Adresse, domaine ou IP à autoriser")
+    .fill("198.51.100.88");
+  await page.getByRole("button", { name: "Ajouter" }).first().click();
+  const row = page.getByText("198.51.100.88", { exact: true });
+  await expect(row).toBeVisible();
+
+  await page.getByRole("button", { name: "Retirer 198.51.100.88" }).click();
+  await expect(row).toHaveCount(0);
+  await page
+    .locator("[data-sonner-toast]")
+    .getByRole("button", { name: "Annuler" })
+    .click();
+  await expect(row).toBeVisible();
+  expect(await listedAddresses("/api/admin/spam/ips/allow")).toContain(
+    "198.51.100.88",
+  );
+
+  // Clean up for the other specs.
+  await page.getByRole("button", { name: "Retirer 198.51.100.88" }).click();
+  await expect
+    .poll(() => listedAddresses("/api/admin/spam/ips/allow"), {
+      timeout: 20_000,
+    })
+    .not.toContain("198.51.100.88");
+});
+
+test("learning: a saved step is read back from the server", async ({
+  browser,
+}) => {
+  const page = await pageAs(browser, "root");
+  await page.goto("/#/system?tab=antispam");
+  const group = page.getByRole("group", { name: /Bons messages requis/ });
+  await expect(group).toBeVisible();
   await expect(
     page.getByText(/Échantillons d’entraînement conservés : \d+/),
   ).toBeVisible();
-  await field.fill("321");
-  await page.getByRole("button", { name: "Enregistrer" }).last().click();
-  await expect(page.getByText("Enregistré.").last()).toBeVisible();
-  const stored = (await people.root.get("/api/admin/spam/learning")).json<{
-    minHamSamples: number;
-  }>();
-  expect(stored.minHamSamples).toBe(321);
+  const storedMin = async () =>
+    (await people.root.get("/api/admin/spam/learning")).json<{
+      minHamSamples: number;
+    }>().minHamSamples;
+  const next = (await storedMin()) + 10;
+  await group.getByRole("button", { name: /Augmenter/ }).click();
+  await expect(page.getByText("Enregistré.").first()).toBeVisible();
+  await expect.poll(storedMin).toBe(next);
   await expectClean(page);
 });
 

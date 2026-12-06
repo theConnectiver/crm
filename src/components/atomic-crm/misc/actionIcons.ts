@@ -99,6 +99,8 @@ import {
   Sparkles,
   Square,
   SquareCheckBig,
+  SquareMinus,
+  SquarePlus,
   SquareX,
   StickyNote,
   Tags,
@@ -289,6 +291,9 @@ export const ACTION_ICONS = {
   // Contact hub (HUB-15)
   call: PhoneCall,
   openHub: ContactRound,
+  // Stepper rows (UI-16)
+  decrease: SquareMinus,
+  increase: SquarePlus,
 } as const satisfies Record<string, LucideIcon>;
 
 export type ActionKey = keyof typeof ACTION_ICONS;

@@ -3,8 +3,8 @@ import { ReferenceInput } from "@/components/admin/reference-input";
 import { SelectInput } from "@/components/admin/select-input";
 import { TextInput } from "@/components/admin/text-input";
 import { required } from "ra-core";
-import { DateTimeInput } from "@/components/admin";
 
+import { TaskDueDateInput } from "./TaskDueDateInput";
 import { useTaskTypeLabel } from "./useTaskTypeLabel";
 import { contactOptionText } from "../misc/ContactOption";
 import { useConfigurationContext } from "../root/ConfigurationContext";
@@ -49,11 +49,7 @@ export const TaskFormContent = ({
       )}
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <DateTimeInput
-          source="due_date"
-          helperText={false}
-          validate={required()}
-        />
+        <TaskDueDateInput />
         <SelectInput
           source="type"
           validate={required()}

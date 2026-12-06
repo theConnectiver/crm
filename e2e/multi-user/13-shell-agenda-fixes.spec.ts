@@ -18,7 +18,7 @@ import {
 // Shell and Agenda fixes (AUDIT shell-agenda): the skip link keeps the route,
 // each screen names the document, the palette field has a name and gives the
 // focus back, and the week view keeps overlapping titles readable at 390 and
-// 360 px. Screenshots go to SHELL_AGENDA_SHOTS_DIR when it is set.
+// 360 px (a computer shows the seven days equal instead). Screenshots go to SHELL_AGENDA_SHOTS_DIR when it is set.
 
 const SHOTS = process.env.SHELL_AGENDA_SHOTS_DIR;
 const ROOT = account("root");
@@ -179,8 +179,12 @@ for (const [width, height] of [
         width: el.getBoundingClientRect().width,
         clipped: el.scrollHeight > el.clientHeight,
       }));
-      expect(m.width).toBeGreaterThanOrEqual(100);
-      expect(m.clipped).toBe(false);
+      // A computer shows the seven days equal, so overlapping chips are narrow
+      // (the title is in their tooltip); a phone gives each one room to read.
+      if (width < 768) {
+        expect(m.width).toBeGreaterThanOrEqual(100);
+        expect(m.clipped).toBe(false);
+      }
     }
     expect(
       await page.evaluate(

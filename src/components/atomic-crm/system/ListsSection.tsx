@@ -1,11 +1,21 @@
 import { useGetIdentity } from "ra-core";
 import { useCallback, useState, type FormEvent } from "react";
 
-import { Failure, InputBox, Loading, Section, SelectBox } from "./common";
-import { useLoad, useSystemText } from "./hooks";
-import { classifyEntry } from "./classifyEntry";
-import { useSystemApi, type ListKind } from "./systemApi";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+
+import { ErrorState } from "../misc/ErrorState";
 import { IconAction } from "../misc/IconAction";
+import { useUndoableDelete } from "../misc/undoableDelete";
+import { classifyEntry } from "./classifyEntry";
+import { Failure, InputBox, Loading, Section } from "./common";
+import { useLoad, useSystemText } from "./hooks";
+import { useSystemApi, type ListKind } from "./systemApi";
 
 type Row = { key: string; address: string; kind: "ip" | "sender"; id: string };
 
@@ -18,6 +28,7 @@ const Column = ({
 }) => {
   const t = useSystemText();
   const api = useSystemApi();
+  const { undoableDelete, isHidden } = useUndoableDelete();
   const [entry, setEntry] = useState("");
   const [error, setError] = useState<unknown>();
   const load = useCallback(async (): Promise<Row[]> => {
@@ -42,31 +53,40 @@ const Column = ({
   }, [api, list, accountId]);
   const { data, error: loadError, pending, reload } = useLoad(load);
 
-  const act = async (work: () => Promise<unknown>) => {
-    setError(undefined);
-    try {
-      await work();
-      reload();
-      return true;
-    } catch (failure) {
-      setError(failure);
-      return false;
-    }
-  };
-
   const add = async (event: FormEvent) => {
     event.preventDefault();
     if (entry.trim() === "") return;
     const { kind, address } = classifyEntry(entry);
     if (kind === "sender" && !accountId) return;
-    const done = await act(() =>
-      kind === "ip"
+    setError(undefined);
+    try {
+      await (kind === "ip"
         ? api.addIp(list, address)
-        : api.addSender(accountId!, list, address),
-    );
-    if (done) setEntry("");
+        : api.addSender(accountId!, list, address));
+      setEntry("");
+      reload();
+    } catch (failure) {
+      setError(failure);
+    }
   };
 
+  // The row disappears at once, a toast offers « Annuler », and the server is
+  // called only when the toast ends.
+  const remove = (row: Row) =>
+    undoableDelete({
+      id: row.key,
+      message: t("lists.removed", "%{address} removed", {
+        address: row.address,
+      }),
+      run: async () => {
+        await (row.kind === "ip"
+          ? api.removeIp(list, row.id)
+          : api.removeSender(accountId!, list, row.id));
+        reload();
+      },
+    });
+
+  const rows = data?.filter((row) => !isHidden(row.key));
   const title =
     list === "allow"
       ? t("lists.allow", "Always allow")
@@ -97,17 +117,17 @@ const Column = ({
       {error !== undefined && <Failure error={error} />}
       {pending ? (
         <Loading />
-      ) : data ? (
-        data.length === 0 ? (
+      ) : rows ? (
+        rows.length === 0 ? (
           <p className="py-2 text-[13px] text-muted-foreground">
             {t("lists.empty", "No entry.")}
           </p>
         ) : (
           <ul>
-            {data.map((row) => (
+            {rows.map((row) => (
               <li
                 key={row.key}
-                className="flex items-center gap-3 border-b border-border py-1.5"
+                className="flex min-h-14 items-center gap-3 border-b border-border py-2"
               >
                 <span className="min-w-0 flex-1">
                   <span className="block break-all font-mono text-[12.5px]">
@@ -121,23 +141,18 @@ const Column = ({
                 </span>
                 <IconAction
                   action="remove"
+                  tone="destructive"
                   label={t("lists.remove", "Remove %{address}", {
                     address: row.address,
                   })}
-                  onClick={() =>
-                    act(() =>
-                      row.kind === "ip"
-                        ? api.removeIp(list, row.id)
-                        : api.removeSender(accountId!, list, row.id),
-                    )
-                  }
+                  onClick={() => remove(row)}
                 />
               </li>
             ))}
           </ul>
         )
       ) : (
-        <Failure error={loadError} />
+        <ErrorState error={loadError} onRetry={reload} />
       )}
     </div>
   );
@@ -147,12 +162,13 @@ export const ListsSection = () => {
   const t = useSystemText();
   const api = useSystemApi();
   const loadAccounts = useCallback(() => api.listAccounts(), [api]);
-  const { data: accounts, error, pending } = useLoad(loadAccounts);
+  const { data: accounts, error, pending, reload } = useLoad(loadAccounts);
   const [chosen, setChosen] = useState<string>();
   const { identity } = useGetIdentity();
   // The signed-in user's own account first, the first of the list otherwise.
   const own = accounts?.find((a) => a.email === identity?.id);
   const accountId = chosen ?? own?.id ?? accounts?.[0]?.id;
+  const accountLabel = t("lists.account", "Account for sender entries");
 
   return (
     <Section title={t("lists.title", "Always allow and always block")}>
@@ -160,19 +176,28 @@ export const ListsSection = () => {
         <Loading />
       ) : accounts ? (
         <>
-          <label className="flex max-w-[620px] flex-col gap-1.5 text-[13px] font-medium">
-            {t("lists.account", "Account for sender entries")}
-            <SelectBox
+          <div className="flex max-w-[620px] flex-col gap-1.5">
+            <span className="text-[13px] font-medium">{accountLabel}</span>
+            <Select
               value={accountId ?? ""}
-              onChange={(event) => setChosen(event.target.value)}
+              onValueChange={(next) => next && setChosen(next)}
+              items={accounts.map((a) => ({ value: a.id, label: a.email }))}
             >
-              {accounts.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.email}
-                </option>
-              ))}
-            </SelectBox>
-          </label>
+              <SelectTrigger
+                aria-label={accountLabel}
+                className="w-full h-11 md:h-10 data-[size=default]:md:h-10"
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {accounts.map((a) => (
+                  <SelectItem key={a.id} value={a.id}>
+                    {a.email}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
           <p className="text-xs text-muted-foreground">
             {t(
               "lists.scope",
@@ -185,7 +210,7 @@ export const ListsSection = () => {
           </div>
         </>
       ) : (
-        <Failure error={error} />
+        <ErrorState error={error} onRetry={reload} />
       )}
     </Section>
   );
