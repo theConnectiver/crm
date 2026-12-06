@@ -1,5 +1,4 @@
 import { Draggable } from "@hello-pangea/dnd";
-import { ChevronsUpDown } from "lucide-react";
 import {
   useGetManyAggregate,
   useRedirect,
@@ -12,6 +11,7 @@ import { ReferenceField } from "@/components/admin/reference-field";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
 
+import { IconSelect } from "../misc/IconAction";
 import { ownerDisplayName } from "../ownership/ownerDisplayName";
 import { useOwnerName } from "../ownership/useOwnerName";
 import type { Contact, Deal, DealStage } from "../types";
@@ -201,20 +201,16 @@ export const DealCardContent = ({
         </div>
       </RecordContextProvider>
       {stages && onMove ? (
-        // Phone: a 44 px button with the stage select laid over it moves the
-        // deal (the native picker opens); the drag stays for desktop. One small
-        // control per row instead of a wide select, so the board stays short.
-        <div className="relative size-[44px] shrink-0 rounded-md text-muted-foreground focus-within:outline-2 focus-within:outline-ring md:hidden">
-          <ChevronsUpDown
-            aria-hidden
-            className="pointer-events-none absolute top-1/2 left-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2"
-          />
-          <select
+        // Phone: the one stage-menu icon of the card (registry action "move",
+        // 44 px, tooltip on long press) opens the native picker and moves the
+        // deal; the drag stays for desktop. One small control per row.
+        <div className="shrink-0 md:hidden">
+          <IconSelect
+            action="move"
+            label={translate("crm.deals.move_to", { name: deal.name })}
             value={deal.stage}
-            aria-label={translate("crm.deals.move_to", { name: deal.name })}
             onClick={(event) => event.stopPropagation()}
             onChange={(event) => onMove(deal, event.target.value)}
-            className="absolute inset-0 size-full appearance-none rounded-md opacity-0 outline-0"
           >
             {stages.some((stage) => stage.value === deal.stage) ? null : (
               <option value={deal.stage}>{deal.stage}</option>
@@ -224,7 +220,7 @@ export const DealCardContent = ({
                 {stage.label}
               </option>
             ))}
-          </select>
+          </IconSelect>
         </div>
       ) : null}
     </div>

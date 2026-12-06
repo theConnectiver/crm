@@ -338,7 +338,9 @@ for (const width of [390, 360]) {
     // The board: no page scroll, nothing cut, rows and selects are touch sized.
     await page.goto("/#/deals");
     await page.reload();
-    await expect(page.getByRole("region", { name: stageLabel })).toBeVisible();
+    await expect(
+      page.getByRole("tab", { name: new RegExp(`^${stageLabel}`) }),
+    ).toBeVisible();
     expect(await noPageScroll()).toBeLessThanOrEqual(0);
     expect(await smallControls("main")).toEqual([]);
 
@@ -359,6 +361,7 @@ for (const width of [390, 360]) {
       .selectOption(stageKey);
     await moved;
     await page.reload();
+    await page.getByRole("tab", { name: new RegExp(`^${stageLabel}`) }).click();
     await expect(
       page.getByRole("region", { name: stageLabel }).getByText(name),
     ).toBeVisible();

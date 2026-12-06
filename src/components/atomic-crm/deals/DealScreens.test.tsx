@@ -316,7 +316,8 @@ describe("Deals board", () => {
       .toBeVisible();
   });
 
-  it("moves a deal to another stage from the select of its row, as on a phone", async () => {
+  it("moves a deal from the stage menu of its card and shows it in the target stage tab, as on a phone", async () => {
+    // Arrange
     stubPipeline([
       { key: "lead", label: "Piste" },
       { key: "signed", label: "Signée" },
@@ -327,18 +328,49 @@ describe("Deals board", () => {
       .element(screen.getByRole("region", { name: "Piste" }).getByText("Alpha"))
       .toBeVisible();
 
+    // Act
     await screen
       .getByRole("combobox", { name: "Move Alpha to stage" })
       .selectOptions("signed");
 
+    // Assert
+    await expect
+      .element(screen.getByRole("region", { name: "Piste" }).getByText("Alpha"))
+      .not.toBeInTheDocument();
+    await screen.getByRole("tab", { name: /^Signée\W*2$/ }).click();
     await expect
       .element(
         screen.getByRole("region", { name: "Signée" }).getByText("Alpha"),
       )
       .toBeVisible();
+    await page.viewport(1440, 900);
+  });
+
+  it("tells where a moved deal went in French and puts it back when Annuler is pressed", async () => {
+    // Arrange
+    stubPipeline([
+      { key: "lead", label: "Piste" },
+      { key: "signed", label: "Signée" },
+    ]);
+    await page.viewport(390, 844);
+    const screen = await render(board({ french: true }));
+    const piste = screen.getByRole("region", { name: "Piste" });
+    await expect.element(piste.getByText("Alpha")).toBeVisible();
+
+    // Act
+    await screen
+      .getByRole("combobox", { name: /Déplacer .*Alpha.* vers l'étape/ })
+      .selectOptions("signed");
+
+    // Assert
+    await expect.element(piste.getByText("Alpha")).not.toBeInTheDocument();
     await expect
-      .element(screen.getByRole("region", { name: "Piste" }).getByText("Alpha"))
-      .not.toBeInTheDocument();
+      .element(page.getByText(/Affaire .*Alpha.* déplacée vers l'étape Signée/))
+      .toBeVisible();
+
+    await page.getByRole("button", { name: "Annuler" }).click();
+
+    await expect.element(piste.getByText("Alpha")).toBeVisible();
     await page.viewport(1440, 900);
   });
 

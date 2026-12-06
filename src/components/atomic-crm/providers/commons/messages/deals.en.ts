@@ -34,6 +34,8 @@ export default {
           "Move cancelled. Deal %{name} stays in stage %{stage}, position %{position}.",
       },
       move_to: "Move %{name} to stage",
+      moved_toast: "Deal %{name} moved to stage %{stage}",
+      stage_tabs: "Deal stages",
       date_placeholder: "dd/mm/yyyy",
       reindex_error:
         "The deal is created, but the order of the deals in its stage could not be updated.",
