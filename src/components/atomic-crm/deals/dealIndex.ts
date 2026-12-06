@@ -24,6 +24,22 @@ export const enqueueStageTask = <T>(
 };
 
 /**
+ * Runs `task` once every given stage is free. The stages are taken in sorted
+ * order, so two tasks locking the same pair in opposite orders cannot wait on
+ * each other.
+ */
+export const enqueueStageTasks = <T>(
+  stages: readonly string[],
+  task: () => Promise<T>,
+): Promise<T> =>
+  [...new Set(stages)]
+    .sort()
+    .reduceRight<() => Promise<T>>(
+      (inner, stage) => () => enqueueStageTask(stage, inner),
+      task,
+    )();
+
+/**
  * Moves the given deals of one stage by `delta` positions (+1 makes room for a
  * new deal at index 0, -1 closes the gap it leaves), in the database and in the
  * cached lists. The board relies on a stage's indexes being dense from 0.
@@ -64,45 +80,134 @@ const patchCachedDeals = (
     { updatedAt: Date.now() },
   );
 
-/**
- * Makes the non-archived deals of a stage dense again (index == position, from
- * 0), keeping their order. Reads the stage fresh, so it repairs whatever a
- * drop, an undo or a concurrent move left behind. Failures are thrown.
- */
-export const compactStageIndexes = async (
-  dataProvider: Pick<DataProvider, "getList" | "update">,
-  queryClient: QueryClient,
+const byPosition = (a: Deal, b: Deal) =>
+  a.index - b.index || Number(a.id) - Number(b.id);
+
+/** The non-archived deals of a stage, read now, in board order. */
+const readStage = async (
+  dataProvider: Pick<DataProvider, "getList">,
   stage: string,
-): Promise<void> => {
+): Promise<Deal[]> => {
   const { data } = await dataProvider.getList<Deal>("deals", {
     // One page holds a whole stage, as on the board.
     pagination: { page: 1, perPage: 1000 },
     sort: { field: "index", order: "ASC" },
+    // Archived deals are off the board: never counted, never moved.
     filter: { stage, "archived_at@is": null },
   });
-  const moved = [...data]
-    .sort((a, b) => a.index - b.index || Number(a.id) - Number(b.id))
-    .flatMap((deal, position) =>
-      deal.index === position ? [] : [{ ...deal, index: position }],
-    );
+  return [...data].sort(byPosition);
+};
+
+/**
+ * Writes `ordered` as the whole stage: index == position from 0, and `stage`
+ * for a card that comes from another stage. Only the rows that change are
+ * written. The caches get the updates that went through, then the first
+ * failure is thrown.
+ */
+const writeStageOrder = async (
+  dataProvider: Pick<DataProvider, "update">,
+  queryClient: QueryClient,
+  stage: string,
+  ordered: readonly Deal[],
+): Promise<void> => {
+  const changed = ordered.flatMap((deal, position) =>
+    deal.index === position && deal.stage === stage
+      ? []
+      : [{ previous: deal, next: { ...deal, index: position, stage } }],
+  );
   const results = await Promise.allSettled(
-    moved.map((deal) =>
+    changed.map(({ previous, next }) =>
       dataProvider.update("deals", {
-        id: deal.id,
-        data: { index: deal.index },
-        previousData: data.find((d) => d.id === deal.id),
+        id: next.id,
+        data:
+          previous.stage === stage
+            ? { index: next.index }
+            : { index: next.index, stage },
+        previousData: previous,
       }),
     ),
   );
-  // Patch the cache with the updates that went through, then report the first failure.
   patchCachedDeals(
     queryClient,
     new Map(
-      moved.flatMap((deal, i) =>
-        results[i].status === "fulfilled" ? [[deal.id, deal] as const] : [],
+      changed.flatMap(({ next }, i) =>
+        results[i].status === "fulfilled" ? [[next.id, next] as const] : [],
       ),
     ),
   );
   const failure = results.find((r) => r.status === "rejected");
   if (failure) throw failure.reason;
+};
+
+/**
+ * Makes the non-archived deals of a stage dense again (index == position, from
+ * 0), keeping their order, with `firstId` (a deal just created) in front. Reads
+ * the stage fresh, so it repairs whatever a drop, an undo or a concurrent move
+ * left behind. Run it inside `enqueueStageTask`. Failures are thrown.
+ */
+export const compactStageIndexes = async (
+  dataProvider: Pick<DataProvider, "getList" | "update">,
+  queryClient: QueryClient,
+  stage: string,
+  firstId?: Deal["id"],
+): Promise<void> => {
+  const deals = await readStage(dataProvider, stage);
+  await writeStageOrder(dataProvider, queryClient, stage, [
+    ...deals.filter((d) => d.id === firstId),
+    ...deals.filter((d) => d.id !== firstId),
+  ]);
+};
+
+/**
+ * Moves one deal to `toStage`, in front of the deal `beforeId` (the end of the
+ * stage when `beforeId` is undefined or no longer in it), and leaves both
+ * stages dense. Both stages are read inside the queued task, so the move is
+ * computed on what the database holds when it runs, not on the board. Throws
+ * when the deal is no longer in `fromStage`; a failed write repairs both
+ * stages before the error is rethrown.
+ */
+export const moveDeal = (
+  dataProvider: Pick<DataProvider, "getList" | "update">,
+  queryClient: QueryClient,
+  move: {
+    dealId: Deal["id"];
+    fromStage: string;
+    toStage: string;
+    beforeId?: Deal["id"];
+  },
+): Promise<void> => {
+  const { dealId, fromStage, toStage, beforeId } = move;
+  return enqueueStageTasks([fromStage, toStage], async () => {
+    try {
+      const source = await readStage(dataProvider, fromStage);
+      const deal = source.find((d) => d.id === dealId);
+      if (!deal) throw new Error(`Deal ${dealId} is not in stage ${fromStage}`);
+      const target =
+        fromStage === toStage ? source : await readStage(dataProvider, toStage);
+      const rest = target.filter((d) => d.id !== dealId);
+      const found = rest.findIndex((d) => d.id === beforeId);
+      const position = found < 0 ? rest.length : found;
+      await writeStageOrder(dataProvider, queryClient, toStage, [
+        ...rest.slice(0, position),
+        deal,
+        ...rest.slice(position),
+      ]);
+      if (fromStage !== toStage) {
+        await writeStageOrder(
+          dataProvider,
+          queryClient,
+          fromStage,
+          source.filter((d) => d.id !== dealId),
+        );
+      }
+    } catch (error) {
+      // A write that half went through must not leave a hole in either stage.
+      for (const stage of new Set([fromStage, toStage])) {
+        await compactStageIndexes(dataProvider, queryClient, stage).catch(
+          () => undefined,
+        );
+      }
+      throw error;
+    }
+  });
 };

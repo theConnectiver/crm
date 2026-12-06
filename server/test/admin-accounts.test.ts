@@ -752,6 +752,7 @@ describe("administration: accounts", () => {
       "event_index_state",
       "intake_cursors",
       "intake_log",
+      "intake_pending",
       "intake_prefs",
       "mail_correspondent",
       "mail_index",

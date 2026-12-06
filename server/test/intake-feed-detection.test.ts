@@ -5,7 +5,6 @@ import { MAX_ATTEMPTS } from "../src/intake/feedInvitation.ts";
 import {
   createFeedDetection,
   DETECTION_FEED_SUBSCRIBER,
-  MAX_PENDING,
   MAX_PER_PASS,
 } from "../src/intake/feedDetection.ts";
 import {
@@ -153,20 +152,20 @@ describe("appointment consumer of the mail feed", () => {
     expect(t.seen).toEqual([`${b}:m1`]);
   });
 
-  it("bounds the work: at most MAX_PER_PASS messages per user per pass and MAX_PENDING queued", async () => {
+  it("bounds the work per pass: at most MAX_PER_PASS messages per user, the rest on the next pass, nothing dropped", async () => {
     const t = setup();
     const a = t.addUser("a");
-    const many = Array.from({ length: MAX_PENDING + 20 }, (_, i) =>
+    const many = Array.from({ length: MAX_PER_PASS + 20 }, (_, i) =>
       t.header(`m${i}`),
     );
     await t.publish(a, ...many);
-    expect(t.warnings.some((w) => /queue full/.test(w))).toBe(true);
+    expect(t.warnings).toEqual([]);
 
     await t.consumer.processPending();
     expect(t.seen).toHaveLength(MAX_PER_PASS);
     await t.consumer.processPending();
 
-    expect(t.seen).toHaveLength(2 * MAX_PER_PASS);
+    expect(t.seen).toHaveLength(MAX_PER_PASS + 20);
     expect(new Set(t.seen).size).toBe(t.seen.length);
   });
 });

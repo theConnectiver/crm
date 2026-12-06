@@ -3,7 +3,6 @@ import {
   CreateBase,
   Form,
   useDataProvider,
-  useListContext,
   useNotify,
   useRedirect,
   useTranslate,
@@ -16,14 +15,13 @@ import { DealFormToolbar } from "./DealFormToolbar";
 import { DealInputs } from "./DealInputs";
 import { useDealStages } from "./useDealPipeline";
 import { dealDialogClass } from "./dealDialog";
-import { shiftDealIndexes } from "./dealIndex";
+import { compactStageIndexes, enqueueStageTask } from "./dealIndex";
 import { clearStageToShow, showStageOnBoard } from "./boardStage";
 
 export const DealCreate = ({ open }: { open: boolean }) => {
   const redirect = useRedirect();
   const notify = useNotify();
   const dataProvider = useDataProvider();
-  const { data: allDeals } = useListContext<Deal>();
   const { stages, isPending } = useDealStages();
   // The contact hub links here with the contact already chosen.
   const state = useLocation().state as { contact_id?: number } | null;
@@ -43,21 +41,17 @@ export const DealCreate = ({ open }: { open: boolean }) => {
   const onSuccess = (deal: Deal) => {
     showStageOnBoard(deal.stage);
     redirect("/deals");
-    if (!allDeals) return;
     reindexStage(deal).catch(() =>
       notify("crm.deals.reindex_error", { type: "error" }),
     );
   };
 
-  // increase the index of all deals in the same stage as the new deal
+  // Puts the new deal first and makes the stage dense again. The stage is read
+  // inside the queued task (never from the cached list), after every earlier
+  // drag, drop or undo of the same stage has finished.
   const reindexStage = (deal: Deal) =>
-    shiftDealIndexes(
-      dataProvider,
-      queryClient,
-      (allDeals ?? []).filter(
-        (d: Deal) => d.stage === deal.stage && d.id !== deal.id,
-      ),
-      1,
+    enqueueStageTask(deal.stage, () =>
+      compactStageIndexes(dataProvider, queryClient, deal.stage, deal.id),
     );
 
   return (

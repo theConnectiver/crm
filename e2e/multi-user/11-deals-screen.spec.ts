@@ -458,15 +458,40 @@ for (const width of [390, 360]) {
 
 // UX-IconActions-2: the Affaires screen has no sideways scroll at 360 px, empty
 // and filled. The empty list used to put two text buttons side by side (371 px).
-const sidewaysOverflow = () =>
-  page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+const sidewaysOverflow = (target: Page) =>
+  target.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth,
+  );
 
-test("Affaires at 360 px: no sideways scroll, empty list and filled list", async () => {
-  await page.setViewportSize({ width: 360, height: 780 });
-  // The earlier tests of this file spent the per-address request budget (300
-  // per minute): this one starts from a fresh address.
-  await context.setExtraHTTPHeaders({ "x-forwarded-for": freshAddress() });
+test("Affaires at 360 px: no sideways scroll, empty list and filled list", async ({
+  browser,
+}) => {
+  // Its own client address: the server caps a minute at 300 requests per address
+  // and the screens above already spend nearly all of that budget on `page`'s.
+  const phoneContext = await browser.newContext({
+    viewport: { width: 360, height: 780 },
+    extraHTTPHeaders: { "x-forwarded-for": freshAddress() },
+  });
+  try {
+    const [name, ...value] = sessionCookies().root.split("=");
+    await phoneContext.addCookies([
+      {
+        name,
+        value: value.join("="),
+        domain: new URL(baseUrl).hostname,
+        path: "/",
+        secure: true,
+        httpOnly: true,
+        sameSite: "Strict",
+      },
+    ]);
+    await checkAffairesAt360(await phoneContext.newPage());
+  } finally {
+    await phoneContext.close();
+  }
+});
 
+const checkAffairesAt360 = async (page: Page) => {
   // Empty list: the API answers no deal, whatever the other specs created.
   const empty = /\/api\/deals(\?.*)?$/;
   await page.route(empty, (route) =>
@@ -485,7 +510,7 @@ test("Affaires at 360 px: no sideways scroll, empty list and filled list", async
     page.getByRole("heading", { name: /Aucune affaire/i, level: 1 }),
   ).toBeVisible();
   await page.waitForLoadState("networkidle");
-  expect(await sidewaysOverflow()).toBeLessThanOrEqual(0);
+  expect(await sidewaysOverflow(page)).toBeLessThanOrEqual(0);
   await page.unroute(empty);
 
   // Filled list.
@@ -494,5 +519,5 @@ test("Affaires at 360 px: no sideways scroll, empty list and filled list", async
   await page.reload();
   await expect(page.getByRole("region", { name: "Opportunité" })).toBeVisible();
   await page.waitForLoadState("networkidle");
-  expect(await sidewaysOverflow()).toBeLessThanOrEqual(0);
-});
+  expect(await sidewaysOverflow(page)).toBeLessThanOrEqual(0);
+};
