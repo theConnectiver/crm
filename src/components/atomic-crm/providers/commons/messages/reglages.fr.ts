@@ -28,6 +28,8 @@ export default {
         super_admin: "Super-administrateur",
         user: "Utilisateur",
         note: "Le compte se gère dans Domaines et comptes.",
+        password: "Mot de passe",
+        change_password: "Changer le mot de passe",
       },
       signature: {
         address: "Adresse",
@@ -134,7 +136,8 @@ export default {
       },
       sessions: {
         none: "Aucune session.",
-        opened: "Session ouverte le %{date}",
+        unknown_device: "Appareil inconnu",
+        unknown_browser: "Navigateur inconnu",
         last_seen: "Dernière activité le %{date}",
         current: "Session actuelle",
         close: "Fermer",

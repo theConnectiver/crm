@@ -1,3 +1,5 @@
+import type { DraggableProvidedDraggableProps } from "@hello-pangea/dnd";
+import type { CSSProperties } from "react";
 import type { Contact, Ownership } from "../types";
 
 // Columns and saved views of the contact grid (UX-ContactsGrid). Pure helpers:
@@ -70,6 +72,84 @@ export const isReadOnlyCellEmpty = (
 };
 
 export const GRID_COLUMNS_STORE_KEY = "crm.contacts.grid.columns";
+export const GRID_WIDTHS_STORE_KEY = "crm.contacts.grid.widths";
+
+/** Width in px of the selection column (a 44 px touch target). */
+export const SELECT_COLUMN_WIDTH = 44;
+export const MIN_COLUMN_WIDTH = 96;
+export const MAX_COLUMN_WIDTH = 640;
+
+export const DEFAULT_COLUMN_WIDTHS: Record<ContactGridColumnKey, number> = {
+  name: 280,
+  first_name: 140,
+  last_name: 140,
+  title: 180,
+  organization: 180,
+  owner: 180,
+  last_seen: 140,
+};
+
+/** The list sort field a header click asks for (the server sorts; the name column sorts by last name). */
+export const GRID_SORT_FIELDS: Record<ContactGridColumnKey, string> = {
+  name: "last_name",
+  first_name: "first_name",
+  last_name: "last_name",
+  title: "title",
+  organization: "organization_name",
+  owner: "owner_email",
+  last_seen: "last_seen",
+};
+
+export const clampWidth = (width: number): number =>
+  Math.min(MAX_COLUMN_WIDTH, Math.max(MIN_COLUMN_WIDTH, Math.round(width)));
+
+/** One width per column: a stored number is kept within bounds, anything else falls back to the default. */
+export function sanitizeWidths(
+  value: unknown,
+): Record<ContactGridColumnKey, number> {
+  const stored =
+    value && typeof value === "object"
+      ? (value as Record<string, unknown>)
+      : {};
+  return Object.fromEntries(
+    GRID_COLUMNS.map(({ key }) => {
+      const width = stored[key];
+      return [
+        key,
+        typeof width === "number" && Number.isFinite(width)
+          ? clampWidth(width)
+          : DEFAULT_COLUMN_WIDTHS[key],
+      ];
+    }),
+  ) as Record<ContactGridColumnKey, number>;
+}
+
+/** Exact width of the table: the selection column plus the shown columns. */
+export const gridTableWidth = (
+  columns: readonly ContactGridColumnKey[],
+  widths: Record<ContactGridColumnKey, number>,
+): number =>
+  columns.reduce((sum, key) => sum + widths[key], SELECT_COLUMN_WIDTH);
+
+/**
+ * The drag library moves a dragged item freely; a column header only slides
+ * along the row (axis "x") and a chooser row along the list (axis "y").
+ */
+export function lockAxis(
+  style: DraggableProvidedDraggableProps["style"],
+  axis: "x" | "y",
+): CSSProperties | undefined {
+  const match = /^translate\((-?[\d.]+)px, (-?[\d.]+)px\)$/.exec(
+    style?.transform ?? "",
+  );
+  if (!style || !match) return style;
+  const [, x, y] = match;
+  return {
+    ...style,
+    transform:
+      axis === "x" ? `translate(${x}px, 0px)` : `translate(0px, ${y}px)`,
+  };
+}
 
 const isColumnKey = (value: unknown): value is ContactGridColumnKey =>
   GRID_COLUMNS.some((column) => column.key === value);
@@ -84,17 +164,17 @@ export function sanitizeColumns(value: unknown): ContactGridColumnKey[] {
   return kept.includes("name") ? kept : ["name", ...kept];
 }
 
-/** Moves a column one place up (-1) or down (+1); returns the same order at the edges. */
-export function moveColumn(
+/** Moves the column at index `from` to index `to`; returns the same order when the move goes nowhere. */
+export function reorderColumns(
   columns: readonly ContactGridColumnKey[],
-  key: ContactGridColumnKey,
-  step: -1 | 1,
+  from: number,
+  to: number,
 ): ContactGridColumnKey[] {
-  const from = columns.indexOf(key);
-  const to = from + step;
-  if (from < 0 || to < 0 || to >= columns.length) return [...columns];
+  const outside = (index: number) => index < 0 || index >= columns.length;
+  if (from === to || outside(from) || outside(to)) return [...columns];
   const next = [...columns];
-  [next[from], next[to]] = [next[to], next[from]];
+  const [moved] = next.splice(from, 1);
+  next.splice(to, 0, moved);
   return next;
 }
 

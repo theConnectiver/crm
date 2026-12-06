@@ -26,6 +26,9 @@ export default {
       pending_invitations: "Invitations en attente",
       no_invitations: "Aucune invitation en attente.",
       invitation_from: "De %{from}",
+      invitations_count:
+        "%{smart_count} invitation en attente |||| %{smart_count} invitations en attente",
+      open_invitation: "Voir l'invitation : %{title}",
       accept: "Accepter",
       maybe: "Peut-être",
       decline: "Refuser",
@@ -59,6 +62,14 @@ export default {
           end_after_start: "La fin doit être après le début.",
           invalid_address: "Adresse invalide : %{address}",
         },
+      },
+      mail_event: {
+        created: "Événement créé : %{title}",
+        error: "L’événement n’a pas pu être créé. Réessayez dans un instant.",
+        icon: "Créer un événement à partir du courrier",
+        tray: "Déposer sur l’agenda",
+        tray_hint: "Déposez le courrier sur un jour pour créer un événement",
+        tray_day: "Créer un événement le %{day}",
       },
       deal_events: {
         title: "Événements",

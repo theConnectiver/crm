@@ -271,6 +271,28 @@ describe("Agenda event detail", () => {
       .toBeVisible();
   });
 
+  it("opens the detail from the pending panel and the counter follows the answer", async () => {
+    await render(<Screen />);
+    await expect
+      .element(page.getByText("1 pending invitation"))
+      .toBeInTheDocument();
+
+    await page
+      .getByRole("button", { name: "View invitation: Planning" })
+      .click();
+
+    await expect
+      .element(page.getByRole("button", { name: "Delete" }))
+      .toBeVisible();
+    await page.getByRole("button", { name: "Accept" }).last().click();
+    await expect
+      .element(page.getByText("1 pending invitation"))
+      .not.toBeInTheDocument();
+    await expect
+      .element(page.getByText("No pending invitation."))
+      .toBeInTheDocument();
+  });
+
   it("hides a deleted event at once, offers Undo and brings the event back on Undo without sending anything", async () => {
     const deleted: string[] = [];
     await render(<Screen deleted={deleted} />);

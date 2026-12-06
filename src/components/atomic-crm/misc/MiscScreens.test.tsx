@@ -16,6 +16,8 @@ const ENGLISH = [
   /Go back/i,
 ];
 
+const FRENCH_FORBIDDEN = [/uploader/i, /commerciaux/i, /importer depuis json/i];
+
 describe("Misc screens", () => {
   beforeEach(async () => {
     await i18nProvider.changeLocale("fr");
@@ -34,14 +36,20 @@ describe("Misc screens", () => {
     );
 
     await expect
-      .element(page.getByText("Importer depuis un fichier JSON"))
+      .element(page.getByText("Importer des données", { exact: true }).first())
       .toBeVisible();
     await expect.element(page.getByText("fichier d'exemple")).toBeVisible();
     await expect
-      .element(page.getByRole("button", { name: "Importer" }))
+      .element(
+        page.getByText("Déposez votre fichier ici, ou touchez pour le choisir"),
+      )
       .toBeVisible();
+    await expect
+      .element(page.getByRole("button", { name: "Importer", exact: true }))
+      .toBeDisabled();
     const text = document.body.innerText;
     for (const pattern of ENGLISH) expect(text).not.toMatch(pattern);
+    for (const pattern of FRENCH_FORBIDDEN) expect(text).not.toMatch(pattern);
   });
 
   it("titles the import page with a level-1 heading", async () => {
@@ -57,7 +65,7 @@ describe("Misc screens", () => {
       .element(
         page.getByRole("heading", {
           level: 1,
-          name: "Importer depuis un fichier JSON",
+          name: "Importer des données",
         }),
       )
       .toBeVisible();
@@ -82,6 +90,38 @@ describe("Misc screens", () => {
     expect(getComputedStyle(container).outlineWidth).toBe("2px");
     expect(getComputedStyle(container).outlineStyle).not.toBe("none");
     expect(getComputedStyle(input).outlineWidth).toBe("0px");
+  });
+
+  it("previews the first 5 rows and a summary of a dropped CSV file, then enables the import", async () => {
+    const lines = ["first_name,last_name"];
+    for (let i = 1; i <= 8; i++) lines.push(`Ada${i},Lovelace`);
+    await render(
+      <StoryWrapper>
+        <I18nContextProvider value={i18nProvider}>
+          <ImportPage />
+        </I18nContextProvider>
+      </StoryWrapper>,
+    );
+
+    await expect
+      .poll(() => document.querySelector('input[type="file"]'))
+      .toBeTruthy();
+    const input =
+      document.querySelector<HTMLInputElement>('input[type="file"]')!;
+    await page
+      .elementLocator(input)
+      .upload(
+        new File([lines.join("\n")], "contacts.csv", { type: "text/csv" }),
+      );
+
+    await expect.element(page.getByText(/8 lignes détectées/)).toBeVisible();
+    await expect.element(page.getByText("Ada5", { exact: true })).toBeVisible();
+    await expect
+      .element(page.getByText("Ada6", { exact: true }))
+      .not.toBeInTheDocument();
+    await expect
+      .element(page.getByRole("button", { name: "Importer", exact: true }))
+      .toBeEnabled();
   });
 
   it("shows the not-found page in French with three links into the app", async () => {

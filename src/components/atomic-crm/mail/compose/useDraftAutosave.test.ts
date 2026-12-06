@@ -45,6 +45,28 @@ describe("useDraftAutosave", () => {
     expect(save).not.toHaveBeenCalled();
   });
 
+  it("saves a pending edit when the composer unmounts, without reporting it to the address", async () => {
+    const save = vi.fn(async (_body: ComposeBody) => ({ id: "draft-1" }));
+    const onSaved = vi.fn();
+    const hook = await renderHook(() =>
+      useDraftAutosave({
+        body: { ...baseline, subject: "Re: Salut" },
+        baseline,
+        initialDraftId: undefined,
+        save,
+        onSaved,
+        delayMs: 60_000,
+      }),
+    );
+    hook.result.current.touch();
+
+    hook.unmount();
+
+    await vi.waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+    expect(save.mock.calls[0]![0].subject).toBe("Re: Salut");
+    expect(onSaved).not.toHaveBeenCalled();
+  });
+
   it("saves the draft after the user edits the message", async () => {
     const { save, hook } = await setup(baseline);
     hook.result.current.touch();

@@ -17,6 +17,7 @@ type Data = Parameters<typeof StoryWrapper>[0]["data"];
 import { i18nProvider } from "../providers/commons/i18nProvider";
 import DealList from "./DealList";
 import { DealCreate } from "./DealCreate";
+import { DealEdit } from "./DealEdit";
 import { DealShow } from "./DealShow";
 
 const jsonResponse = (body: unknown) =>
@@ -659,6 +660,37 @@ describe("Deal record", () => {
     await expect.element(screen.getByText("Proposition envoyée")).toBeVisible();
     await expect.element(screen.getByText("5 mars 2030")).toBeVisible();
     expect(document.body.textContent).not.toContain("Proposal Sent");
+  });
+
+  it("puts Delete after the back link on the edit sheet", async () => {
+    stubPipeline([]);
+    await render(
+      <StoryWrapper
+        data={
+          {
+            companies: [buildCompany()],
+            users: [],
+            organizations: [],
+            deals: [buildDeal()],
+          } as unknown as Data
+        }
+      >
+        <ResourceContextProvider value="deals">
+          <I18nContextProvider value={i18nProvider}>
+            <DealEdit open id="1" />
+          </I18nContextProvider>
+        </ResourceContextProvider>
+      </StoryWrapper>,
+    );
+
+    await expect
+      .poll(() => document.querySelector("[data-action=trash]"))
+      .not.toBeNull();
+    const back = document.querySelector("[data-action=backToRecord]")!;
+    const trash = document.querySelector("[data-action=trash]")!;
+    expect(
+      back.compareDocumentPosition(trash) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 });
 
