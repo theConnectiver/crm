@@ -124,6 +124,7 @@ import {
   SunMedium,
   SquareArrowDown,
   OctagonAlert,
+  PanelRight,
 } from "lucide-react";
 
 /**
@@ -292,6 +293,8 @@ export const ACTION_ICONS = {
   // Stepper rows (UI-16)
   decrease: SquareMinus,
   increase: SquarePlus,
+  // Contact hub side panel (HUB-20)
+  sidePanel: PanelRight,
 } as const satisfies Record<string, LucideIcon>;
 
 export type ActionKey = keyof typeof ACTION_ICONS;

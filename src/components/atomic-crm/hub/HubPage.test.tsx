@@ -603,7 +603,9 @@ describe("HubPage", () => {
         </StoryWrapper>,
       );
 
-      await expect.element(screen.getByText("Met at the fair")).toBeVisible();
+      await expect
+        .element(screen.getByText("Met at the fair").first())
+        .toBeVisible();
       const side = screen.container.querySelector("aside") as HTMLElement;
       expect(side.getBoundingClientRect().width).toBe(320);
       expect(getComputedStyle(side).borderLeftWidth).toBe("1px");
