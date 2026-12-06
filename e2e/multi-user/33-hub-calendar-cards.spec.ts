@@ -387,7 +387,7 @@ test("the invitation card has the three answer icons, and one tap sends the answ
   await stubTimeline(page, invitationItems);
   await stubInvitations(page);
   const answers: unknown[] = [];
-  await page.route(/\/messages\/[^/]+\/answer$/, (route) => {
+  await page.route(/\/messages\/[^/]+\/invitation\/answer$/, (route) => {
     answers.push(route.request().postDataJSON());
     return route.fulfill({
       json: {
