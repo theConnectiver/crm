@@ -75,49 +75,6 @@ export function SubTabs<V extends string>({
   );
 }
 
-/** Label and native checkbox on one 44 px line. */
-export const CheckField = ({
-  label,
-  checked,
-  onChange,
-}: {
-  label: string;
-  checked: boolean;
-  onChange: (checked: boolean) => void;
-}) => (
-  <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm">
-    <input
-      type="checkbox"
-      className="size-5 shrink-0 accent-primary"
-      checked={checked}
-      onChange={(event) => onChange(event.target.checked)}
-    />
-    <span>{label}</span>
-  </label>
-);
-
-export const NumberField = ({
-  label,
-  value,
-  onChange,
-  step = 1,
-}: {
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-  step?: number;
-}) => (
-  <label className="flex min-w-0 flex-col gap-1.5 text-[13px] font-medium">
-    {label}
-    <InputBox
-      type="number"
-      step={step}
-      value={value}
-      onChange={(event) => onChange(event.target.value)}
-    />
-  </label>
-);
-
 // One surface: the container carries the focus outline, the control inside
 // carries none.
 const boxClass =
@@ -128,14 +85,6 @@ const innerClass =
 export const InputBox = (props: ComponentProps<"input">) => (
   <div data-slot="field" className={boxClass}>
     <input {...props} className={innerClass} />
-  </div>
-);
-
-export const SelectBox = ({ children, ...props }: ComponentProps<"select">) => (
-  <div data-slot="field" className={boxClass}>
-    <select {...props} className={innerClass}>
-      {children}
-    </select>
   </div>
 );
 
