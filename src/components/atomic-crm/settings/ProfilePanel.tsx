@@ -1,11 +1,25 @@
 import { useGetIdentity, useGetOne } from "ra-core";
+import { useInRouterContext } from "react-router";
 
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+
+import { AdministrationPage } from "../admin/AdministrationPage";
 import { accountIdentity } from "../layout/accountIdentity";
+import { IconActionLink } from "../misc/IconAction";
 import { useT } from "./text";
 
-/** Who is signed in, read from the `users` table (the account is managed in Domaines et comptes). */
+/** A password is never shown: this is only the mask of the row. */
+const PASSWORD_MASK = "••••••••••";
+const ROW = "flex min-h-14 items-center justify-between gap-3 border-b";
+
+/**
+ * Who is signed in: avatar, display name, domain, role and a password row. The
+ * super-admin also gets the way to the account screen and the sentence that
+ * explains it; nobody else sees an admin-only line.
+ */
 export const ProfilePanel = () => {
   const t = useT();
+  const inRouter = useInRouterContext();
   const { data: identity } = useGetIdentity();
   const { data: user } = useGetOne(
     "sales",
@@ -13,20 +27,50 @@ export const ProfilePanel = () => {
     { enabled: identity?.id !== undefined },
   );
   const who = accountIdentity(identity);
-  const role =
-    user?.role === "super-admin" ? t("profile.super_admin") : t("profile.user");
+  const isAdmin = user?.role === "super-admin";
+  const role = isAdmin ? t("profile.super_admin") : t("profile.user");
 
   return (
-    <dl className="grid max-w-[620px] grid-cols-[minmax(0,10rem)_1fr] gap-x-4 gap-y-3 text-sm">
-      <dt className="text-muted-foreground">{t("profile.address")}</dt>
-      <dd className="font-mono break-all">{who.email}</dd>
-      <dt className="text-muted-foreground">{t("profile.domain")}</dt>
-      <dd className="font-mono break-all">{who.domain}</dd>
-      <dt className="text-muted-foreground">{t("profile.role")}</dt>
-      <dd>{user ? role : ""}</dd>
-      <dd className="col-span-2 text-xs text-muted-foreground">
-        {t("profile.note")}
-      </dd>
-    </dl>
+    <div className="flex max-w-[620px] flex-col gap-2">
+      <div className="flex items-center gap-4 pb-4">
+        <Avatar size="lg" aria-hidden="true">
+          <AvatarFallback>{who.name.charAt(0).toUpperCase()}</AvatarFallback>
+        </Avatar>
+        <div className="flex min-w-0 flex-col">
+          <p className="truncate text-base font-semibold">{who.name}</p>
+          {who.name !== who.email && (
+            <p className="truncate text-sm text-muted-foreground">
+              {who.email}
+            </p>
+          )}
+        </div>
+      </div>
+      <dl className="text-sm">
+        <div className={ROW}>
+          <dt className="text-muted-foreground">{t("profile.domain")}</dt>
+          <dd className="font-mono break-all">{who.domain}</dd>
+        </div>
+        <div className={ROW}>
+          <dt className="text-muted-foreground">{t("profile.role")}</dt>
+          <dd>{user ? role : ""}</dd>
+        </div>
+        <div className={ROW}>
+          <dt className="text-muted-foreground">{t("profile.password")}</dt>
+          <dd className="flex items-center gap-2">
+            <span aria-hidden="true">{PASSWORD_MASK}</span>
+            {isAdmin && inRouter && (
+              <IconActionLink
+                action="setPassword"
+                label={t("profile.change_password")}
+                to={AdministrationPage.path}
+              />
+            )}
+          </dd>
+        </div>
+      </dl>
+      {isAdmin && (
+        <p className="text-xs text-muted-foreground">{t("profile.note")}</p>
+      )}
+    </div>
   );
 };

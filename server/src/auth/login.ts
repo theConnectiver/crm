@@ -227,7 +227,10 @@ export async function registerLogin(
       }
       const token = sessions.create(
         { subject: user.stalwartAccountId, email: user.email },
-        { maxPerUser: MAX_SESSIONS_PER_USER },
+        {
+          maxPerUser: MAX_SESSIONS_PER_USER,
+          userAgent: request.headers["user-agent"],
+        },
       );
       return reply
         .header("cache-control", "no-store")

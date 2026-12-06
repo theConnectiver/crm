@@ -11,7 +11,6 @@ import {
 import { useNotify, useRefresh } from "ra-core";
 
 import { usePapaParse } from "../misc/usePapaParse";
-import { DataImportDialog } from "./DataImportDialog";
 import { DataImportProgressToast } from "./DataImportProgressToast";
 import type { ImportableResource, ImportRow } from "./types";
 import type { ImportableResourceName } from "./useImportableResources";
@@ -20,7 +19,8 @@ import { useImportableResources } from "./useImportableResources";
 type DataImportContextValue = {
   resources: ImportableResource[];
   isImporting: boolean;
-  openDialog(resource?: ImportableResourceName): void;
+  /** Imports a CSV file into the named resource; progress shows in a toast. */
+  startImport(file: File, resourceName: ImportableResourceName): void;
 };
 
 const DataImportContext = createContext<DataImportContextValue | undefined>(
@@ -41,10 +41,10 @@ export const DataImportProvider = ({ children }: { children: ReactNode }) => {
   const notify = useNotify();
   const refresh = useRefresh();
   const resources = useImportableResources();
-  const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const [pinnedName, setPinnedName] = useState<ImportableResourceName | null>(
-    null,
-  );
+  const [pending, setPending] = useState<{
+    file: File;
+    name: ImportableResourceName;
+  } | null>(null);
   const [resourceName, setResourceName] =
     useState<ImportableResourceName | null>(null);
 
@@ -93,17 +93,24 @@ export const DataImportProvider = ({ children }: { children: ReactNode }) => {
     return () => window.removeEventListener("beforeunload", confirmLeave);
   }, [isImporting]);
 
-  const openDialog = useCallback(
-    (pinned?: ImportableResourceName) => {
+  const startImport = useCallback(
+    (file: File, name: ImportableResourceName) => {
       if (importer.state === "complete" || importer.state === "error") {
         reset();
       }
-      setPinnedName(pinned ?? null);
-      setResourceName(pinned ?? resources[0]?.name ?? null);
-      setIsDialogOpen(true);
+      setResourceName(name);
+      setPending({ file, name });
     },
-    [importer.state, reset, resources],
+    [importer.state, reset],
   );
+
+  // Parse only once the selected resource (and so its processBatch) is the
+  // one the file was started for: parseCsv closes over processBatch.
+  useEffect(() => {
+    if (!pending || resource?.name !== pending.name) return;
+    parseCsv(pending.file);
+    setPending(null);
+  }, [pending, resource, parseCsv]);
 
   // reset() goes back to `idle`, so the `complete` effect never fires.
   const stopImport = useCallback(() => {
@@ -120,33 +127,14 @@ export const DataImportProvider = ({ children }: { children: ReactNode }) => {
     });
   }, [importer, notify, refresh, reset]);
 
-  const startImport = (file: File) => {
-    parseCsv(file);
-    setIsDialogOpen(false);
-  };
-
   const value = useMemo(
-    () => ({ resources, isImporting, openDialog }),
-    [resources, isImporting, openDialog],
+    () => ({ resources, isImporting, startImport }),
+    [resources, isImporting, startImport],
   );
 
   return (
     <DataImportContext.Provider value={value}>
       {children}
-      {resource && (
-        <DataImportDialog
-          open={isDialogOpen}
-          resources={
-            pinnedName
-              ? resources.filter(({ name }) => name === pinnedName)
-              : resources
-          }
-          resource={resource}
-          onResourceChange={setResourceName}
-          onStart={startImport}
-          onClose={() => setIsDialogOpen(false)}
-        />
-      )}
       <DataImportProgressToast importer={importer} onStop={stopImport} />
     </DataImportContext.Provider>
   );

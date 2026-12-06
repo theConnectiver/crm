@@ -6,6 +6,7 @@ import {
   parseClosingDateInput,
   isISODateString,
   isPastISODate,
+  toISODateOnly,
   validateClosingDate,
 } from "./dealUtils";
 
@@ -134,4 +135,33 @@ describe("isPastISODate", () => {
       expect(isPastISODate(value, now)).toBe(false);
     },
   );
+});
+
+describe("closing dates written as a full ISO date-time", () => {
+  it("keeps the written day of a date-time with milliseconds and a zone", () => {
+    expect(toISODateOnly("2030-03-05T00:00:00.000Z")).toBe("2030-03-05");
+    expect(toISODateOnly("2030-03-05T23:59:59+02:00")).toBe("2030-03-05");
+    expect(toISODateOnly("2030-03-05T10:30")).toBe("2030-03-05");
+  });
+
+  it("returns the day of a plain date and null for anything else", () => {
+    expect(toISODateOnly("2030-03-05")).toBe("2030-03-05");
+    expect(toISODateOnly("20250-12-31")).toBeNull();
+    expect(toISODateOnly("05/03/2030")).toBeNull();
+    expect(toISODateOnly(null)).toBeNull();
+    expect(toISODateOnly(12)).toBeNull();
+  });
+
+  it("accepts a date-time inside the allowed range and refuses one outside", () => {
+    expect(validateClosingDate("2030-03-05T00:00:00.000Z")).toBeUndefined();
+    expect(validateClosingDate("1800-01-01T00:00:00.000Z")).toBe(
+      "resources.deals.invalid_date",
+    );
+  });
+
+  it("shows a date-time in the form field as jj/mm/aaaa", () => {
+    expect(formatClosingDateInput("2030-03-05T00:00:00.000Z")).toBe(
+      "05/03/2030",
+    );
+  });
 });

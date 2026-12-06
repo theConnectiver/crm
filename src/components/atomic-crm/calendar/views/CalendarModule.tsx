@@ -224,6 +224,22 @@ export const CalendarModule = ({
     );
   };
 
+  // Opens the detail sheet on the first start of a pending invitation.
+  const openInvitation = (eventId: string) => {
+    const invitation = invitations.find((item) => item.eventId === eventId);
+    const event = shownEvents.find((item) => item.id === eventId);
+    if (!invitation || !event) return;
+    const found = expandEvent(
+      event,
+      invitation.startMs - 1,
+      invitation.startMs + 1,
+      zone,
+    );
+    const occurrence =
+      found.find((item) => item.startMs === invitation.startMs) ?? found[0];
+    if (occurrence) setOpenOcc(occurrence);
+  };
+
   // The event goes at once; the DELETE is sent when the "Annuler" toast expires.
   const removeEvent = (eventId: string, title: string) => {
     if (!accountId) return;
@@ -387,6 +403,7 @@ export const CalendarModule = ({
           locale={locale}
           zone={zone}
           onAnswer={answer}
+          onOpen={openInvitation}
         />
         <p className="border-t pt-4 text-xs text-muted-foreground">
           {translate("crm.calendar.sync_note")}{" "}
