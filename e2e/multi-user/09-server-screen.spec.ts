@@ -192,11 +192,14 @@ test("an account is created, disabled and deleted from the Comptes tab", async (
   const email = `${name}@cosmohpi.com`;
 
   await page.goto("/#/administration?tab=accounts");
+  await page.getByRole("button", { name: "Créer le compte" }).click();
   await page.getByLabel("Identifiant (avant le @)").fill(name);
+  await page.getByRole("combobox", { name: "Domaine" }).click();
+  await page.getByRole("option", { name: "cosmohpi.com", exact: true }).click();
   await page
     .getByLabel("Mot de passe initial")
     .fill("A-long-throwaway-password-1");
-  await page.getByRole("button", { name: "Créer le compte" }).click();
+  await page.getByRole("button", { name: "Enregistrer" }).click();
   await expect(page.getByText(email, { exact: true })).toBeVisible();
 
   await page.getByRole("button", { name: `Désactiver ${email}` }).click();
@@ -243,7 +246,10 @@ test("at 390 px the tabs are whole, the rows are stacked with their buttons and 
   await page.goto("/#/administration");
   const top = page.getByRole("tablist", { name: "Sections du serveur" });
   await top.getByRole("tab", { name: "Comptes" }).click();
-  await expect(page.locator("select").first()).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Créer le compte" }),
+  ).toBeVisible();
+  await expect(page.locator("select")).toHaveCount(0);
   expect(await smallLists()).toEqual([]);
   for (const name of [
     "Vue d'ensemble",
