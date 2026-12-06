@@ -36,7 +36,10 @@ export type PushPrefs = {
   reminder: boolean;
   overdue: boolean;
 };
-export type IntakePrefs = { autoInvitations: boolean };
+export type IntakePrefs = {
+  autoInvitations: boolean;
+  autoAppointments: boolean;
+};
 /** What the browser hands back for a push subscription (the fields the server stores). */
 export type PushSubscriptionInput = {
   endpoint: string;

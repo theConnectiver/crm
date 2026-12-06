@@ -80,7 +80,10 @@ const memoryApi = (
     pushPublicKey: async () => "",
     subscribePush: async () => {},
     unsubscribePush: async () => {},
-    intakePrefs: async () => ({ autoInvitations: true }),
+    intakePrefs: async () => ({
+      autoInvitations: true,
+      autoAppointments: true,
+    }),
     saveIntakePrefs: async (prefs) => prefs,
     pushPrefs: async () => ({
       mail: true,

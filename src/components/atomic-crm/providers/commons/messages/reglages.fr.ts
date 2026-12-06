@@ -133,6 +133,7 @@ export default {
       intake: {
         auto_invitations:
           "Ajouter automatiquement à l'agenda, comme provisoires, les invitations vérifiées",
+        auto_appointments: "Ajouter automatiquement les rendez-vous détectés",
       },
       sessions: {
         none: "Aucune session.",

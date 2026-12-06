@@ -41,6 +41,7 @@ import { appointmentRoutes } from "./calendar/appointments-routes.ts";
 import { intakeDetectRoutes } from "./intake/detectRoute.ts";
 import { intakeOutcomeRoutes } from "./intake/outcomeRoute.ts";
 import { intakePrefsRoutes } from "./intake/prefsRoute.ts";
+import { intakeUndoRoutes } from "./intake/undoRoute.ts";
 import { buildIntakeScheduler } from "./intake/wiring.ts";
 import { buildEventIndexScheduler } from "./calendar/eventIndexWiring.ts";
 import { buildMailFeed } from "./mail/feed/wiring.ts";
@@ -356,6 +357,7 @@ export async function buildApp({
   await app.register(intakeDetectRoutes, { now, db });
   await app.register(intakeOutcomeRoutes, { db });
   await app.register(intakePrefsRoutes, { db });
+  await app.register(intakeUndoRoutes, { db });
   await app.register(mailLinksRoutes, { db });
   await app.register(timelineRoutes, { db, secret: config.sessionSecret });
   await app.register(conversationsRoutes, { db, secret: config.sessionSecret });
