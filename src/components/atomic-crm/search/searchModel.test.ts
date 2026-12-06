@@ -166,7 +166,22 @@ describe("getSearchResultUrl", () => {
     ).toBeNull();
   });
 
-  it("opens a contact on its details tab on mobile", () => {
+  it("opens the hub of a contact on mobile too, remembering the page the search came from", () => {
+    expect(
+      getSearchResultUrl(
+        {
+          resource: "contacts",
+          record_id: 3,
+          contact_id: 3,
+          deal_id: null,
+        },
+        true,
+        "/mail?message=m1",
+      ),
+    ).toBe("/contacts/3/show?from=%2Fmail%3Fmessage%3Dm1");
+  });
+
+  it("adds no from to a contact link when the origin is unknown", () => {
     expect(
       getSearchResultUrl(
         {
@@ -177,7 +192,7 @@ describe("getSearchResultUrl", () => {
         },
         true,
       ),
-    ).toBe("/contacts/3/show?tab=details");
+    ).toBe("/contacts/3/show");
   });
 
   it("links a task to the contact it belongs to", () => {

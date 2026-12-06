@@ -137,7 +137,12 @@ describe("Mail list rows on a wide screen", () => {
       .element(page.getByText("Dec 24, 2025", { exact: true }))
       .toBeVisible();
     await expect.element(page.getByText(/^\d{2}:\d{2}/)).toBeVisible();
-    expect(page.getByText("ZL", { exact: true }).elements()).toHaveLength(3);
+    expect(
+      page
+        .getByText("ZL", { exact: true })
+        .elements()
+        .filter((el) => (el as HTMLElement).checkVisibility()),
+    ).toHaveLength(3);
   });
 
   it("hides the check box until the row is hovered", async () => {

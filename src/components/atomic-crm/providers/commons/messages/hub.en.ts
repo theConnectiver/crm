@@ -24,6 +24,7 @@ export default {
       deleted: "%{name} deleted",
       deals_empty: "No deals for this contact.",
       files_empty: "No files for this contact.",
+      open_person: "Open the profile of %{name}",
     },
   },
 };
