@@ -14,6 +14,7 @@ import { i18nProvider } from "../providers/commons/i18nProvider";
 import { defaultCurrency } from "../root/defaultConfiguration";
 import DealList from "./DealList";
 import { formatDealAmount } from "./dealUtils";
+import { showStageOnBoard } from "./boardStage";
 
 const jsonResponse = (body: unknown) =>
   new Response(JSON.stringify(body), {
@@ -389,6 +390,23 @@ describe("Deal board on a phone", () => {
 
     await screen.getByRole("tab", { name: /^Signée/ }).click();
 
+    await expect.element(screen.getByText("Charlie")).toBeVisible();
+    await expect.element(screen.getByText("Alpha")).not.toBeInTheDocument();
+  });
+
+  it("opens on the stage of the deal just created so the new deal is in view", async () => {
+    // Arrange
+    stubPipeline(STAGES);
+    await page.viewport(390, 844);
+    showStageOnBoard("signed");
+
+    // Act
+    const screen = await render(threeDeals());
+
+    // Assert
+    await expect
+      .element(screen.getByRole("tab", { name: /^Signée/ }))
+      .toHaveAttribute("aria-selected", "true");
     await expect.element(screen.getByText("Charlie")).toBeVisible();
     await expect.element(screen.getByText("Alpha")).not.toBeInTheDocument();
   });

@@ -17,6 +17,7 @@ import { DealFormToolbar } from "./DealFormToolbar";
 import { DealInputs } from "./DealInputs";
 import { useDealStages } from "./useDealPipeline";
 import { dealDialogClass } from "./dealDialog";
+import { showStageOnBoard } from "./boardStage";
 
 export const DealCreate = ({ open }: { open: boolean }) => {
   const redirect = useRedirect();
@@ -38,6 +39,7 @@ export const DealCreate = ({ open }: { open: boolean }) => {
   // stage runs after, in the background, and never navigates: a redirect that
   // came last used to close a record the user had opened in the meantime.
   const onSuccess = (deal: Deal) => {
+    showStageOnBoard(deal.stage);
     redirect("/deals");
     if (!allDeals) return;
     reindexStage(deal).catch(() =>

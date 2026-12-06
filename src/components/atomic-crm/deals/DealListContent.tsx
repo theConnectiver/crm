@@ -21,6 +21,7 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { IconAction } from "../misc/IconAction";
 import { UNDO_DELAY_MS } from "../misc/undoableDelete";
 import type { Deal } from "../types";
+import { takeStageToShow } from "./boardStage";
 import { DealColumn } from "./DealColumn";
 import type { DealsByStage } from "./stages";
 import { getDealsByStage } from "./stages";
@@ -39,11 +40,20 @@ export const DealListContent = () => {
   const translate = useTranslate();
   const isMobile = useIsMobile();
   // The stage shown on a phone; null until a tab is pressed (first stage then).
-  const [activeStage, setActiveStage] = useState<string | null>(null);
+  const [activeStage, setActiveStage] = useState<string | null>(
+    takeStageToShow,
+  );
 
   const [dealsByStage, setDealsByStage] = useState<DealsByStage>(
     getDealsByStage([], dealStages),
   );
+
+  // The board stays mounted under the creation dialog: take the stage of the
+  // deal just created once the list holds it.
+  useEffect(() => {
+    const stage = takeStageToShow();
+    if (stage) setActiveStage(stage);
+  }, [unorderedDeals]);
 
   useEffect(() => {
     if (unorderedDeals) {
@@ -183,6 +193,7 @@ export const DealListContent = () => {
       { droppableId: stage, index: dealsByStage[stage]?.length ?? 0 },
     ).then((saved) => {
       if (!saved) return;
+      setActiveStage(stage);
       const toastId = toast(
         translate("crm.deals.moved_toast", {
           name: deal.name,
@@ -201,6 +212,7 @@ export const DealListContent = () => {
               className="min-h-11 min-w-11"
               onClick={() => {
                 toast.dismiss(toastId);
+                setActiveStage(fromStage);
                 void undoMove(deal, fromStage, fromIndex);
               }}
             />

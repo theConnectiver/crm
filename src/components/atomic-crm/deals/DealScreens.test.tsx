@@ -363,7 +363,12 @@ describe("Deals board", () => {
       .selectOptions("signed");
 
     // Assert
-    await expect.element(piste.getByText("Alpha")).not.toBeInTheDocument();
+    // The board follows the deal to its new stage.
+    await expect
+      .element(
+        screen.getByRole("region", { name: "Signée" }).getByText("Alpha"),
+      )
+      .toBeVisible();
     await expect
       .element(page.getByText(/Affaire .*Alpha.* déplacée vers l'étape Signée/))
       .toBeVisible();
