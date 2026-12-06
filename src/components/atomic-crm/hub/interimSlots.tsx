@@ -3,6 +3,7 @@ import { InfiniteListBase, useRecordContext, useTranslate } from "ra-core";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { NoteCreate, NotesIterator, NotesIteratorMobile } from "../notes";
 import type { Contact } from "../types";
+import { Timeline } from "./timeline/Timeline";
 
 /**
  * Interim slot content: the notes the contact page already showed, in the
@@ -53,3 +54,16 @@ export const InterimThreadSlot = () => {
     </InfiniteListBase>
   );
 };
+
+/**
+ * The thread slot until HUB-18: the timeline, then the notes list the contact
+ * page already showed (notes are the only place a phone shows them, and the
+ * note e2e specs read them here). HUB-18 draws notes as cards, deletes this
+ * wrapper and points `hubSlots.ts` at `Timeline` again.
+ */
+export const TimelineWithNotes = () => (
+  <div className="flex flex-col gap-4">
+    <Timeline />
+    <InterimThreadSlot />
+  </div>
+);

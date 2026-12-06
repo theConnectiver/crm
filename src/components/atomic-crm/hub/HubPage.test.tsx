@@ -26,6 +26,15 @@ const mockIsMobile = vi.hoisted(() => vi.fn(() => true));
 vi.mock("@/hooks/use-mobile", () => ({
   useIsMobile: mockIsMobile,
 }));
+vi.mock("./timeline/timelineApi", async (importOriginal) => {
+  const original = await importOriginal<object>();
+  return {
+    ...original,
+    timelineApi: {
+      getPage: async () => ({ items: [], nextCursor: null }),
+    },
+  };
+});
 
 describe("HubPage", () => {
   beforeEach(() => {
