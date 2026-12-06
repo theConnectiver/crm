@@ -10,7 +10,10 @@ import {
   POLL_DEADLINE_MS,
 } from "../src/mail/feed/feedWorker.ts";
 import { mailIndexerActor } from "../src/mail/index/authorizeMailIndexer.ts";
-import type { StalwartAdminClient } from "../src/stalwart/admin/index.ts";
+import {
+  initStalwartAdmin,
+  type StalwartAdminClient,
+} from "../src/stalwart/admin/index.ts";
 import { createFeedSubscribers } from "../src/mail/feed/feedSubscribers.ts";
 import { testConfig } from "./helpers.ts";
 import {
@@ -104,7 +107,17 @@ async function setup() {
           args.accountId === account && (method === undefined || m === method),
       );
     });
-  return { app, db, server, scope, at, addUser, deliver, methodCalls };
+  return {
+    app,
+    db,
+    server,
+    config,
+    scope,
+    at,
+    addUser,
+    deliver,
+    methodCalls,
+  };
 }
 
 describe("mail feed worker", () => {
@@ -363,8 +376,17 @@ describe("feed subscribers registry", () => {
 });
 
 describe("mail feed worker deadline", () => {
-  afterEach(() => {
+  const workers: { close(): Promise<void> }[] = [];
+  const dbs: Db[] = [];
+  afterEach(async () => {
+    // close() stops the lanes after their current user; a hanging user ends at
+    // its deadline, so advance the fake clock past it before the real one returns.
+    const closing = Promise.all(workers.splice(0).map((w) => w.close()));
+    if (vi.isFakeTimers())
+      await vi.advanceTimersByTimeAsync(POLL_DEADLINE_MS * 2);
+    await closing;
     vi.useRealTimers();
+    for (const db of dbs.splice(0)) db.close();
   });
 
   it("indexes a healthy user in the same pass even when more accounts hang than there are slots", async () => {
@@ -423,6 +445,8 @@ describe("mail feed worker deadline", () => {
       subscribers: createFeedSubscribers(),
       log: { warn: (m) => warnings.push(m) },
     });
+    workers.push(worker);
+    dbs.push(db);
 
     const pass = worker.run(now);
     await vi.advanceTimersByTimeAsync(POLL_DEADLINE_MS * 3);
@@ -431,7 +455,6 @@ describe("mail feed worker deadline", () => {
     expect(scope.getMessage(good, "m1")?.subject).toBe("Hello");
     expect(warnings).toHaveLength(6);
     expect(warnings.every((w) => w.includes("FeedDeadlineError"))).toBe(true);
-    db.close();
   });
 
   function lateFixture(users: string[]) {
@@ -470,14 +493,18 @@ describe("mail feed worker deadline", () => {
     });
     const worker = (
       mail: (method: string, args: { accountId: string }) => Promise<unknown>,
-    ) =>
-      createFeedWorker({
+    ) => {
+      const w = createFeedWorker({
         db,
         actor: mailIndexerActor(),
         admin: () => ({ mail }) as unknown as StalwartAdminClient,
         subscribers: createFeedSubscribers(),
         log: { warn: () => {} },
       });
+      workers.push(w);
+      return w;
+    };
+    dbs.push(db);
     const inbox = { list: [{ id: "inbox", name: "Inbox", role: "inbox" }] };
     return { db, scope, ids, email, worker, inbox };
   }
@@ -504,8 +531,6 @@ describe("mail feed worker deadline", () => {
     await second;
 
     expect(f.scope.getMessage(f.ids.get("good")!, "m1")?.subject).toBe("Hello");
-    await vi.advanceTimersByTimeAsync(POLL_DEADLINE_MS * 4);
-    f.db.close();
   });
 
   it("writes nothing for an account that answers after its deadline", async () => {
@@ -528,6 +553,72 @@ describe("mail feed worker deadline", () => {
     const id = f.ids.get("slow")!;
     expect(f.scope.getMessage(id, "m1")).toBeNull();
     expect(f.scope.getState(id)).toEqual(before);
-    f.db.close();
+  });
+
+  it("makes no further admin call or write after close, even for a queued failing user", async () => {
+    vi.useFakeTimers();
+    const f = lateFixture(["f1", "f2", "f3"]);
+    const calls: string[] = [];
+    let hang = true;
+    const worker = f.worker(async (method, args) => {
+      calls.push(args.accountId);
+      if (hang) return new Promise<never>(() => {});
+      if (method === "Email/query") return { ids: ["m1"] };
+      if (method === "Mailbox/get") return f.inbox;
+      return { list: [f.email("f2")] };
+    });
+    // First pass: every account times out once and is backed off.
+    const first = worker.run(new Date(START));
+    await vi.advanceTimersByTimeAsync(POLL_DEADLINE_MS * 4);
+    await first;
+    calls.length = 0;
+    // Later pass: the three failing users queue on the best-effort lane.
+    await worker.run(new Date(START + 10 * 60_000));
+    await vi.advanceTimersByTimeAsync(1);
+    expect(calls).toEqual(["acc-f1"]);
+
+    hang = false;
+    const closing = worker.close();
+    await vi.advanceTimersByTimeAsync(POLL_DEADLINE_MS * 4);
+    await closing;
+    await worker.run(new Date(START + 20 * 60_000));
+    await vi.advanceTimersByTimeAsync(POLL_DEADLINE_MS);
+
+    expect(calls).toEqual(["acc-f1"]);
+    for (const n of ["f1", "f2", "f3"]) {
+      expect(f.scope.getMessage(f.ids.get(n)!, "m1")).toBeNull();
+    }
+  });
+});
+
+describe("mail feed cached admin client", () => {
+  const sessionFetches = (t: Awaited<ReturnType<typeof setup>>) =>
+    t.server.requests.filter((r) => r.url === "/jmap/session").length;
+
+  it("reuses one JMAP session across ticks", async () => {
+    const t = await setup();
+    t.addUser("a", "session");
+    await t.app.mailFeed.tick();
+    t.at(15);
+    await t.app.mailFeed.tick();
+    t.at(30);
+    await t.app.mailFeed.tick();
+
+    expect(sessionFetches(t)).toBe(1);
+  });
+
+  it("rebuilds the client when the admin configuration is initialised again", async () => {
+    const t = await setup();
+    t.addUser("a", "session");
+    await t.app.mailFeed.tick();
+    t.at(15);
+    await t.app.mailFeed.tick();
+    expect(sessionFetches(t)).toBe(1);
+
+    initStalwartAdmin(t.config.stalwartAdmin);
+    t.at(30);
+    await t.app.mailFeed.tick();
+
+    expect(sessionFetches(t)).toBe(2);
   });
 });

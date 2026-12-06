@@ -74,6 +74,8 @@ class FeedDeadlineError extends Error {
 export type FeedWorker = {
   /** One pass at `now`; never rejects for a single user's failure. */
   run(now: Date): Promise<void>;
+  /** Stops new work and waits for the best-effort lane; call before closing the db. */
+  close(): Promise<void>;
 };
 
 function parseCursor(text: string | null): Cursor | null {
@@ -183,6 +185,7 @@ export function createFeedWorker(deps: FeedWorkerDeps): FeedWorker {
       saveCursor(user.id, { receivedAt: now.toISOString(), ids: [] }, now);
       return;
     }
+    if (isExpired()) return;
     const admin = deps.admin();
     const changed: string[] = [];
     try {
@@ -260,6 +263,8 @@ export function createFeedWorker(deps: FeedWorkerDeps): FeedWorker {
 
   const inFlight = new Set<number>();
   const lastOk = new Map<number, number>();
+  let closed = false;
+  let failingLane: Promise<void> = Promise.resolve();
 
   /** One user's pass under its deadline; a failure only backs that user off. */
   async function pollOne(user: ActiveUser, now: Date): Promise<void> {
@@ -274,7 +279,10 @@ export function createFeedWorker(deps: FeedWorkerDeps): FeedWorker {
         }, deadlineMs);
       });
       try {
-        await Promise.race([pollUser(user, now, () => expired), deadline]);
+        await Promise.race([
+          pollUser(user, now, () => expired || closed),
+          deadline,
+        ]);
       } finally {
         clearTimeout(timer);
       }
@@ -297,7 +305,12 @@ export function createFeedWorker(deps: FeedWorkerDeps): FeedWorker {
   }
 
   return {
+    async close() {
+      closed = true;
+      await failingLane;
+    },
     async run(now) {
+      if (closed) return;
       const active = activeUsers(now);
       const activeIds = new Set(active.map((u) => u.id));
       for (const id of backoff.keys()) {
@@ -316,11 +329,13 @@ export function createFeedWorker(deps: FeedWorkerDeps): FeedWorker {
         .sort((a, b) => (lastOk.get(a.id) ?? 0) - (lastOk.get(b.id) ?? 0));
       const failing = due.filter((u) => backoff.has(u.id));
       const lane = (queue: ActiveUser[]) => async () => {
-        while (queue.length > 0) await pollOne(queue.shift()!, now);
+        while (!closed && queue.length > 0) await pollOne(queue.shift()!, now);
       };
       if (failing.length > 0) {
         for (const u of failing) inFlight.add(u.id);
-        void lane(failing)();
+        failingLane = Promise.all([failingLane, lane(failing)()]).then(
+          () => undefined,
+        );
       }
       const slots = failing.length > 0 ? CONCURRENCY - 1 : CONCURRENCY;
       for (const u of healthy) inFlight.add(u.id);

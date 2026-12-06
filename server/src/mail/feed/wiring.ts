@@ -50,12 +50,20 @@ export function buildMailFeed(deps: MailFeedDeps): MailFeed {
     subscribers,
     log: deps.log,
   });
+  const scheduler = createFeedScheduler({
+    worker,
+    now: deps.now,
+    log: deps.log,
+  });
   return {
-    scheduler: createFeedScheduler({
-      worker,
-      now: deps.now,
-      log: deps.log,
-    }),
+    scheduler: {
+      ...scheduler,
+      // Stop the ticks, then drain the failing-user lane before the db closes.
+      stop: async () => {
+        await scheduler.stop();
+        await worker.close();
+      },
+    },
     subscribers,
   };
 }
