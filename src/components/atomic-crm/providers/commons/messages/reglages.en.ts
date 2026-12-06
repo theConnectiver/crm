@@ -27,6 +27,8 @@ export default {
         super_admin: "Super-administrator",
         user: "User",
         note: "The account is managed in Domains and accounts.",
+        password: "Password",
+        change_password: "Change the password",
       },
       signature: {
         address: "Address",
@@ -133,7 +135,8 @@ export default {
       },
       sessions: {
         none: "No session.",
-        opened: "Session opened on %{date}",
+        unknown_device: "Unknown device",
+        unknown_browser: "Unknown browser",
         last_seen: "Last activity on %{date}",
         current: "Current session",
         close: "Close",

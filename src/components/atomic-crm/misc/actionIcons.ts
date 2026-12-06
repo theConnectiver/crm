@@ -31,6 +31,7 @@ import {
   FolderInput,
   FolderPlus,
   Forward,
+  GripVertical,
   HandCoins,
   ImageDown,
   Italic,
@@ -44,6 +45,7 @@ import {
   MailPlus,
   MailOpen,
   Maximize2,
+  PanelLeft,
   PenLine,
   Paperclip,
   PhoneCall,
@@ -185,6 +187,7 @@ export const ACTION_ICONS = {
   previousPage: ChevronsLeft,
   nextPage: ChevronsRight,
   // Mail: folders
+  folders: PanelLeft,
   newFolder: FolderPlus,
   more: EllipsisVertical,
   // Mail: composer
@@ -254,6 +257,7 @@ export const ACTION_ICONS = {
   viewArchived: FolderArchive,
   moveUp: ArrowUp,
   moveDown: ArrowDown,
+  dragHandle: GripVertical,
   options: Settings2,
   updateImage: ImageUp,
   // Server, accounts and access

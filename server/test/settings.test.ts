@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import type { FastifyInstance } from "fastify";
 import { SESSION_COOKIE } from "../src/auth/session.ts";
+import { deviceLabel } from "../src/settings/sessions.ts";
 import type { Db } from "../src/db/open.ts";
 import { makeBareApp } from "./helpers.ts";
 import {
@@ -450,6 +451,104 @@ describe("sessions", () => {
     expect(
       (await send(a, "DELETE", "/api/settings/sessions/nope")).statusCode,
     ).toBe(400);
+  });
+
+  it("lists the device and browser read from each session's user agent, and never the raw header", async () => {
+    const { app, a, send } = await setup();
+    app.sessions.create(
+      { subject: "acc-a", email: "a@example.test" },
+      { userAgent: CHROME_ON_WINDOWS },
+    );
+    const answer = await send(a, "GET", "/api/settings/sessions");
+    const list = answer.json().sessions as {
+      current: boolean;
+      device: string | null;
+      browser: string | null;
+    }[];
+    expect(list.find((x) => !x.current)).toMatchObject({
+      device: "Windows",
+      browser: "Chrome",
+    });
+    // The caller's own session was created without a user agent.
+    expect(list.find((x) => x.current)).toMatchObject({
+      device: null,
+      browser: null,
+    });
+    expect(answer.body).not.toContain("Mozilla");
+  });
+
+  it("keeps at most 300 characters of a user agent", async () => {
+    const { app, db } = await setup();
+    app.sessions.create(
+      { subject: "acc-a", email: "a@example.test" },
+      { userAgent: "x".repeat(1000) },
+    );
+    const row = db
+      .prepare(
+        "select length(user_agent) as n from sessions where user_agent like 'x%'",
+      )
+      .get() as { n: number };
+    expect(row.n).toBe(300);
+  });
+});
+
+const CHROME_ON_WINDOWS =
+  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36";
+
+describe("deviceLabel", () => {
+  it.each([
+    [CHROME_ON_WINDOWS, "Windows", "Chrome"],
+    [
+      "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1",
+      "iPhone",
+      "Safari",
+    ],
+    [
+      "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/126.0.6478.153 Mobile/15E148 Safari/604.1",
+      "iPhone",
+      "Chrome",
+    ],
+    [
+      "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36",
+      "Android",
+      "Chrome",
+    ],
+    [
+      "Mozilla/5.0 (Linux; Android 14; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/25.0 Chrome/121.0.0.0 Mobile Safari/537.36",
+      "Android",
+      "Samsung Internet",
+    ],
+    [
+      "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Safari/605.1.15",
+      "Mac",
+      "Safari",
+    ],
+    [
+      "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:127.0) Gecko/20100101 Firefox/127.0",
+      "Mac",
+      "Firefox",
+    ],
+    [
+      "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36 Edg/126.0.0.0",
+      "Linux",
+      "Edge",
+    ],
+    [
+      "Mozilla/5.0 (X11; CrOS x86_64 14541.0.0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
+      "ChromeOS",
+      "Chrome",
+    ],
+  ])(
+    "reads user agent #%# as the right device and browser",
+    (ua, device, browser) => {
+      expect(deviceLabel(ua)).toEqual({ device, browser });
+    },
+  );
+
+  it("answers null for both parts when the user agent is missing or unknown", () => {
+    for (const ua of [undefined, null, "", "curl/8.4.0"]) {
+      expect(deviceLabel(ua)).toEqual({ device: null, browser: null });
+    }
   });
 });
 

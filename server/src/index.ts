@@ -27,6 +27,7 @@ async function main(): Promise<void> {
   app.pushScheduler.start();
   app.intakeScheduler.start();
   app.eventIndexScheduler.start();
+  app.mailFeed.start();
 
   const backups = startBackupScheduler(db, config.backup, {
     info: (msg) => app.log.info(msg),
@@ -38,6 +39,7 @@ async function main(): Promise<void> {
     await app.pushScheduler.stop();
     await app.intakeScheduler.stop();
     await app.eventIndexScheduler.stop();
+    await app.mailFeed.stop();
     await app.close();
     db.close();
   };

@@ -70,6 +70,9 @@ const PaneView = ({
       toolbarRef={{ current: null }}
       summary=""
       boxName={() => null}
+      foldersLabel="Mailboxes and folders: Inbox"
+      foldersExpanded={false}
+      onFolders={noop}
       onSearch={noop}
       onFilters={noop}
       onSort={noop}

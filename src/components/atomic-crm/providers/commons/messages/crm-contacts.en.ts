@@ -7,8 +7,18 @@ export default {
       close: "Close",
       columns_button: "Columns",
       columns_label: "Table columns",
-      move_up: "Move column %{column} up",
-      move_down: "Move column %{column} down",
+      move: "Move column %{column}",
+      sort_by: "Sort by %{column}",
+      resize: "Resize column %{column}",
+      drag_instructions:
+        "To move this column, press the space bar, then the arrow keys, then the space bar again to drop it.",
+      announce: {
+        start:
+          "Column %{column} picked up, position %{position}. Use the arrow keys to move it.",
+        update: "Column %{column}: position %{position}.",
+        drop: "Column %{column} dropped at position %{position}.",
+        cancel: "Move of column %{column} cancelled.",
+      },
       views_button: "Views",
       views_label: "Saved views",
       views_empty: "No saved view.",
