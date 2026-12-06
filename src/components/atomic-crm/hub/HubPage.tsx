@@ -12,7 +12,6 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ContactEditSheet } from "../contacts/ContactEditSheet";
 import { useTrackRecentContact } from "../contacts/useRecentContacts";
-import { AsideSection } from "../misc/AsideSection";
 import { useUndoableDelete } from "../misc/undoableDelete";
 import { NoteCreateSheet } from "../notes/NoteCreateSheet";
 import { TaskCreateSheet } from "../tasks/TaskCreateSheet";
@@ -21,6 +20,7 @@ import { HubHeader } from "./HubHeader";
 import { HubLoadError, HubProviders } from "./HubProviders";
 import { HUB_TABS, hubBackTarget, parseHubTab } from "./hubKeys";
 import { HUB_SLOTS, HUB_TAB_LABELS } from "./hubSlots";
+import { SidePanel } from "./panel/SidePanel";
 
 /**
  * `/contacts/:id`: the contact hub. One surface under the header: on a
@@ -148,18 +148,7 @@ const HubReady = ({ record }: { record: Contact }) => {
           >
             <Thread />
           </section>
-          <aside className="w-80 shrink-0 border-l pt-4 pl-6">
-            {(["infos", "tasks", "deals", "files"] as const).map((tab) => {
-              const Slot = HUB_SLOTS[tab];
-              return tab === "infos" ? (
-                <Slot key={tab} />
-              ) : (
-                <AsideSection key={tab} title={translate(HUB_TAB_LABELS[tab])}>
-                  <Slot />
-                </AsideSection>
-              );
-            })}
-          </aside>
+          <SidePanel />
         </div>
       )}
     </div>

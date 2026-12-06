@@ -1,13 +1,11 @@
 import type { ComponentType } from "react";
 
-import { HubAside } from "./HubAside";
-import {
-  InterimDealsSlot,
-  InterimFilesSlot,
-  InterimTasksSlot,
-  InterimThreadSlot,
-} from "./interimSlots";
+import { InterimThreadSlot } from "./interimSlots";
 import type { HubTab } from "./hubKeys";
+import { DealsSection } from "./panel/DealsSection";
+import { FilesSection } from "./panel/FilesSection";
+import { InfoSection } from "./panel/InfoSection";
+import { TasksSection } from "./panel/TasksSection";
 
 /**
  * The registry of the hub: which component fills each slot. HUB-16 onward
@@ -17,10 +15,10 @@ import type { HubTab } from "./hubKeys";
  */
 export const HUB_SLOTS: Record<HubTab, ComponentType> = {
   thread: InterimThreadSlot,
-  deals: InterimDealsSlot,
-  tasks: InterimTasksSlot,
-  files: InterimFilesSlot,
-  infos: HubAside,
+  deals: DealsSection,
+  tasks: TasksSection,
+  files: FilesSection,
+  infos: InfoSection,
 };
 
 /** Message keys of the tab names. */
