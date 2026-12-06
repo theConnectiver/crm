@@ -11,6 +11,7 @@ import { createCrmDb, StoryWrapper } from "@/test/StoryWrapper";
 import { ResourceDefinitionContextProvider, type DataProvider } from "ra-core";
 import { DataImportButton } from "./DataImportButton";
 import { ImportPage } from "../misc/ImportPage";
+import { MAX_PREVIEW_BYTES } from "./previewFile";
 import { DataImportProvider } from "./DataImportProvider";
 import { AllResources, SingleResource } from "./DataImportButton.stories";
 import type { ImportRow, ProcessImportBatch } from "./types";
@@ -346,6 +347,33 @@ describe("DataImportButton", () => {
     await expect
       .element(screen.getByRole("link", { name: "Download a CSV template" }))
       .toHaveAttribute("download", "crm_deals_sample.csv");
+  });
+
+  it("explains in the import page that a dropped file is over the size limit", async () => {
+    const screen = await render(
+      <StoryWrapper initialEntries={["/import?resource=contacts"]}>
+        <ImportPage />
+      </StoryWrapper>,
+    );
+    await expect
+      .poll(() => document.querySelector('input[type="file"]'))
+      .toBeTruthy();
+    const input =
+      document.querySelector<HTMLInputElement>('input[type="file"]')!;
+
+    await page.elementLocator(input).upload(
+      new File([new Uint8Array(MAX_PREVIEW_BYTES + 1)], "huge.csv", {
+        type: "text/csv",
+      }),
+    );
+
+    await expect
+      .element(
+        screen.getByText(
+          "This file is over 10 MB. Split it into smaller files.",
+        ),
+      )
+      .toBeVisible();
   });
 
   it("lists only the resources the running app registers in the import page", async () => {
