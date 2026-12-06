@@ -91,6 +91,25 @@ async function center(target: Locator) {
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 }
 
+/** The box of an element once it stops moving: the chooser sheet slides in, and a finger aims at the settled place. */
+async function settledBox(locator: Locator) {
+  let previous = "";
+  await expect
+    .poll(async () => {
+      const box = JSON.stringify(await locator.boundingBox());
+      const stable = box === previous;
+      previous = box;
+      return stable;
+    })
+    .toBe(true);
+  return JSON.parse(previous) as {
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+  };
+}
+
 /** A finger drag: a press that lifts the item, then a move, then a release (Chromium touch events). */
 async function touchDrag(
   page: Page,
@@ -257,8 +276,8 @@ for (const [width, height] of [
       page.getByRole("button", { name: `Déplacer la colonne ${column}` });
 
     await page.getByRole("button", { name: "Champs" }).click();
-    const owner = (await grip("Responsable").boundingBox())!;
-    const organization = (await grip("Organisation").boundingBox())!;
+    const owner = await settledBox(grip("Responsable"));
+    const organization = await settledBox(grip("Organisation"));
     expect(owner.height).toBeGreaterThanOrEqual(44);
     expect(organization.height).toBeGreaterThanOrEqual(44);
 
