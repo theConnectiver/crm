@@ -22,6 +22,7 @@ import {
   isPastISODate,
 } from "./dealUtils";
 import { useDealCategories, useDealMoney } from "./useDealPipeline";
+import { useDealMailDrop } from "./useMailDeal";
 
 // A card shows at most this many contact chips, then one "+N" chip.
 const MAX_CONTACT_CHIPS = 2;
@@ -152,6 +153,8 @@ export const DealCardContent = ({
   const categories = useDealCategories();
   const { currency, locale } = useDealMoney();
   const redirect = useRedirect();
+  // Board cards (they carry the stage list) accept a dropped mail; the archived list does not.
+  const mailDrop = useDealMailDrop(deal.id, Boolean(stages && onMove));
   const open = () => {
     redirect(`/deals/${deal.id}/show`, undefined, undefined, undefined, {
       _scrollToTop: false,
@@ -167,12 +170,14 @@ export const DealCardContent = ({
     <div
       {...provided?.draggableProps}
       {...provided?.dragHandleProps}
+      {...mailDrop}
       ref={provided?.innerRef}
       onClick={open}
       onKeyDown={handleKeyDown}
       className={cn(
         "flex min-h-[44px] cursor-pointer items-center gap-2 border-b border-border px-1 py-2 outline-0 focus-visible:outline-2 focus-visible:outline-ring",
         snapshot?.isDragging && "bg-background shadow-md",
+        "data-[mail-over]:bg-background",
       )}
     >
       <RecordContextProvider value={deal}>

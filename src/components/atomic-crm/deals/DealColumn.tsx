@@ -6,6 +6,7 @@ import { IconActionLink } from "../misc/IconAction";
 import type { Deal, DealStage } from "../types";
 import { DealCard } from "./DealCard";
 import { formatDealAmount } from "./dealUtils";
+import { useStageMailDrop } from "./useMailDeal";
 import { useDealMoney } from "./useDealPipeline";
 
 export const DealColumn = ({
@@ -22,6 +23,8 @@ export const DealColumn = ({
   const translate = useTranslate();
   const { currency, locale } = useDealMoney();
   const totalAmount = deals.reduce((sum, deal) => sum + (deal.amount ?? 0), 0);
+  // A mail dropped on the column creates a deal at the top of this stage.
+  const mailDrop = useStageMailDrop(stage.value);
   return (
     <section aria-label={stage.label} className="min-w-0">
       <header className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 border-b border-border pb-1">
@@ -48,9 +51,11 @@ export const DealColumn = ({
           <div
             ref={droppableProvided.innerRef}
             {...droppableProvided.droppableProps}
+            {...mailDrop}
             className={cn(
               "mt-2 flex min-h-24 flex-col rounded-md px-2 py-1 transition-colors motion-reduce:transition-none",
               snapshot.isDraggingOver ? "bg-accent" : "bg-muted",
+              "data-[mail-over]:bg-accent",
             )}
           >
             {deals.map((deal, index) => (
