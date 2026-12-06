@@ -1,3 +1,4 @@
+import { StrictMode } from "react";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
 import { I18nContextProvider, ResourceContextProvider } from "ra-core";
@@ -14,6 +15,7 @@ import { i18nProvider } from "../providers/commons/i18nProvider";
 import { defaultCurrency } from "../root/defaultConfiguration";
 import DealList from "./DealList";
 import { formatDealAmount } from "./dealUtils";
+import { showStageOnBoard } from "./boardStage";
 
 const jsonResponse = (body: unknown) =>
   new Response(JSON.stringify(body), {
@@ -352,4 +354,135 @@ describe("Deal board filter chips", () => {
       await page.viewport(1440, 900);
     },
   );
+});
+
+describe("Deal board on a phone", () => {
+  afterEach(async () => {
+    vi.unstubAllGlobals();
+    await page.viewport(1440, 900);
+  });
+
+  const threeDeals = () =>
+    board({
+      deals: [
+        buildDeal({ id: 1, name: "Alpha", stage: "lead" }),
+        buildDeal({ id: 2, index: 1, name: "Bravo", stage: "lead" }),
+        buildDeal({ id: 3, name: "Charlie", stage: "signed" }),
+      ],
+    });
+
+  it("shows one tab per stage with its counter and only the chosen stage at a time", async () => {
+    // Arrange
+    stubPipeline(STAGES);
+    await page.viewport(390, 844);
+
+    // Act
+    const screen = await render(threeDeals());
+
+    // Assert
+    await expect
+      .element(screen.getByRole("tab", { name: /^Piste\W*2$/ }))
+      .toHaveAttribute("aria-selected", "true");
+    await expect
+      .element(screen.getByRole("tab", { name: /^Signée\W*1$/ }))
+      .toHaveAttribute("aria-selected", "false");
+    await expect.element(screen.getByText("Alpha")).toBeVisible();
+    await expect.element(screen.getByText("Charlie")).not.toBeInTheDocument();
+
+    await screen.getByRole("tab", { name: /^Signée/ }).click();
+
+    await expect.element(screen.getByText("Charlie")).toBeVisible();
+    await expect.element(screen.getByText("Alpha")).not.toBeInTheDocument();
+  });
+
+  it("opens on the stage of the deal just created so the new deal is in view", async () => {
+    // Arrange
+    stubPipeline(STAGES);
+    await page.viewport(390, 844);
+    showStageOnBoard("signed");
+
+    // Act
+    const screen = await render(threeDeals());
+
+    // Assert
+    await expect
+      .element(screen.getByRole("tab", { name: /^Signée/ }))
+      .toHaveAttribute("aria-selected", "true");
+    await expect.element(screen.getByText("Charlie")).toBeVisible();
+    await expect.element(screen.getByText("Alpha")).not.toBeInTheDocument();
+  });
+
+  it("opens on the created deal's stage when rendered inside StrictMode", async () => {
+    // Arrange
+    stubPipeline(STAGES);
+    await page.viewport(390, 844);
+    showStageOnBoard("signed");
+
+    // Act
+    const screen = await render(<StrictMode>{threeDeals()}</StrictMode>);
+
+    // Assert
+    await expect
+      .element(screen.getByRole("tab", { name: /^Signée/ }))
+      .toHaveAttribute("aria-selected", "true");
+    await expect.element(screen.getByText("Charlie")).toBeVisible();
+  });
+
+  it("keeps the stage tabs stuck while the page scrolls", async () => {
+    // Arrange
+    stubPipeline(STAGES);
+    await page.viewport(390, 844);
+
+    // Act
+    const screen = await render(threeDeals());
+    await expect.element(screen.getByRole("tablist")).toBeVisible();
+
+    // Assert
+    const stuck = screen.getByRole("tablist").element().parentElement!;
+    expect(getComputedStyle(stuck).position).toBe("sticky");
+  });
+
+  it.each([430, 390, 360])(
+    "gives the tabs and the stage menu a 44 px target and no sideways scroll at %i px",
+    async (width) => {
+      // Arrange
+      stubPipeline(STAGES);
+      await page.viewport(width, 844);
+
+      // Act
+      const screen = await render(threeDeals());
+      await expect.element(screen.getByText("Alpha")).toBeVisible();
+
+      // Assert
+      const targets = [
+        screen.getByRole("tab", { name: /^Piste/ }),
+        screen.getByRole("tab", { name: /^Signée/ }),
+        screen.getByRole("combobox", { name: /Déplacer « Alpha »/ }),
+      ];
+      for (const target of targets) {
+        await expect
+          .poll(() => target.element().getBoundingClientRect().height)
+          .toBeGreaterThanOrEqual(43.5);
+      }
+      expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width);
+    },
+  );
+
+  it("keeps every column side by side without tabs on a computer", async () => {
+    // Arrange
+    stubPipeline(STAGES);
+    await page.viewport(1440, 900);
+
+    // Act
+    const screen = await render(threeDeals());
+
+    // Assert
+    await expect
+      .element(screen.getByRole("region", { name: "Piste" }))
+      .toBeVisible();
+    await expect
+      .element(screen.getByRole("region", { name: "Signée" }))
+      .toBeVisible();
+    await expect.element(screen.getByRole("tablist")).not.toBeInTheDocument();
+  });
 });

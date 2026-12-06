@@ -34,6 +34,8 @@ export default {
           "Déplacement annulé. L'affaire %{name} reste à l'étape %{stage}, position %{position}.",
       },
       move_to: "Déplacer « %{name} » vers l'étape",
+      moved_toast: "Affaire « %{name} » déplacée vers l'étape %{stage}",
+      stage_tabs: "Étapes des affaires",
       date_placeholder: "jj/mm/aaaa",
       reindex_error:
         "L'affaire est créée, mais l'ordre des affaires de l'étape n'a pas pu être mis à jour.",
