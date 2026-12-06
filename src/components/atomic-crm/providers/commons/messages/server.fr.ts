@@ -111,6 +111,7 @@ export default {
       },
       aliases: {
         title: "Alias",
+        sheet_title: "Ajouter un alias",
         empty: "Aucun alias.",
         alias: "Alias",
         owner: "Livré à",
@@ -128,6 +129,7 @@ export default {
       },
       groups: {
         title: "Groupes",
+        sheet_title: "Créer un groupe",
         empty: "Aucun groupe.",
         no_members: "Aucun membre.",
         new: "Nouveau groupe",
@@ -141,6 +143,7 @@ export default {
       },
       lists: {
         title: "Listes de diffusion",
+        sheet_title: "Créer une liste de diffusion",
         empty: "Aucune liste de diffusion.",
         no_members: "Aucun membre.",
         members_count: "%{smart_count} membre |||| %{smart_count} membres",
