@@ -1,6 +1,8 @@
 // Mail links API (INT-9, PRD 15 I5). Policy `own-account`: a session, and the
 // account in the URL must be the user's own. Rows are also scoped to the user,
-// so another user's link answers 404, the same as a missing one.
+// so another user's link answers 404, the same as a missing one. A link is only
+// stored for a message of the caller's own mailbox and for a record that exists
+// (INT-9b): records are shared, so existence is the whole record check.
 
 import type { FastifyInstance } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
@@ -9,11 +11,18 @@ import { applyPolicy } from "../../auth/policy.ts";
 import type { Db } from "../../db/open.ts";
 import { errorBodySchema, HttpError } from "../../errors.ts";
 import { actorOf } from "../../auth/guard.ts";
-import { accountIdSchema } from "../routes/mailboxes.ts";
+import { stalwartAs } from "../../stalwart/admin/index.ts";
+import { getEmails } from "../jmap/email.ts";
+import { mailScope } from "../index/mailScope.ts";
+import {
+  accountIdSchema,
+  actorOf as stalwartActorOf,
+} from "../routes/mailboxes.ts";
 import {
   createLink,
   deleteLink,
   ENTITY_TYPES,
+  entityExists,
   listByEntity,
   listByMessage,
 } from "./links.ts";
@@ -47,6 +56,29 @@ const createBody = z
   })
   .strict();
 
+/**
+ * Index lag: a message opened before the feed indexed it is still the user's.
+ * One Email/get on the route's account (already authorized by the own-account
+ * policy); any miss or error counts as not found.
+ */
+async function inMailbox(
+  actor: Parameters<typeof stalwartAs>[0],
+  accountId: string,
+  messageId: string,
+): Promise<boolean> {
+  try {
+    const rows = await getEmails(
+      stalwartAs(actor),
+      accountId,
+      [messageId],
+      ["id"],
+    );
+    return rows.length > 0;
+  } catch {
+    return false;
+  }
+}
+
 export async function mailLinksRoutes(
   app: FastifyInstance,
   { db }: { db: Db },
@@ -74,15 +106,27 @@ export async function mailLinksRoutes(
       schema: {
         tags,
         summary:
-          "Link a message to a record made from it (the same pair twice returns the first link)",
+          "Link a message to a record made from it (404 unless the message is the caller's and the record exists; the same pair twice returns the first link)",
         params: z.object({ accountId: accountIdSchema }),
         body: createBody,
         response: { 201: linkOut, ...errors },
       },
     },
     async (request, reply) => {
-      const link = createLink(db, userIdOf(request), actorOf(request), {
-        accountId: request.params.accountId,
+      const userId = userIdOf(request);
+      // Same 404 for an unknown message, another user's message and an unknown
+      // record: the answer reveals nothing the record GET does not already.
+      const { accountId } = request.params;
+      const { messageId } = request.body;
+      if (
+        mailScope(db).getMessage(userId, messageId) === null &&
+        !(await inMailbox(stalwartActorOf(request), accountId, messageId))
+      )
+        throw new HttpError(404, "Not found.");
+      if (!entityExists(db, request.body.entityType, request.body.entityId))
+        throw new HttpError(404, "Not found.");
+      const link = createLink(db, userId, actorOf(request), {
+        accountId,
         ...request.body,
       });
       return reply.code(201).send(link);
