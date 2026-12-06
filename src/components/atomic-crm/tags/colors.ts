@@ -10,3 +10,6 @@ export const colors = [
   "#bcd4e6",
   "#99c1de",
 ];
+
+/** The colour a new tag starts with: the first swatch of the palette. */
+export const DEFAULT_TAG_COLOR = colors[0];

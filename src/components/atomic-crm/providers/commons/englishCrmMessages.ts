@@ -362,9 +362,12 @@ export const englishCrmMessages = {
         edit_title: "Edit tag",
         name_label: "Tag name",
         name_placeholder: "Enter tag name",
+        preview: "Preview",
+        preview_empty: "Your tag",
       },
       empty: "No tags yet.",
       deleted: "Tag deleted",
+      usage: "%{smart_count} contact |||| %{smart_count} contacts",
     },
   },
   crm: {
