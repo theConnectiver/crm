@@ -1,6 +1,13 @@
 import { useEffect, useState } from "react";
 
 import { EmptyState } from "@/components/ui/empty-state";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 import { AccountSelect, SaveStatus, TextArea } from "./common";
 import { htmlToPlain, textToHtml, useT } from "./text";
@@ -83,26 +90,33 @@ export const SignaturePanel = ({
         onChange={onAccount}
       />
       {(identities?.length ?? 0) > 1 && (
-        <fieldset className="flex flex-col">
-          <legend className="text-[13px] font-semibold">
+        <div className="flex flex-col gap-1.5">
+          <span aria-hidden="true" className="text-[13px] font-medium">
             {t("signature.address")}
-          </legend>
-          {identities?.map((identity) => (
-            <label
-              key={identity.id}
-              className="flex min-h-11 cursor-pointer items-center gap-2.5"
+          </span>
+          <Select
+            value={identityId}
+            items={identities?.map((i) => ({ value: i.id, label: i.email }))}
+            onValueChange={(next) => {
+              const identity = identities?.find((i) => i.id === next);
+              if (identity) pick(identity);
+            }}
+          >
+            <SelectTrigger
+              aria-label={t("signature.address")}
+              className="w-full"
             >
-              <input
-                type="radio"
-                name="signature-identity"
-                className="size-5 shrink-0 accent-primary"
-                checked={identity.id === identityId}
-                onChange={() => pick(identity)}
-              />
-              <span className="font-mono text-[12.5px]">{identity.email}</span>
-            </label>
-          ))}
-        </fieldset>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {identities?.map((identity) => (
+                <SelectItem key={identity.id} value={identity.id}>
+                  {identity.email}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
       )}
       <label className="flex flex-col gap-1.5 text-[13px] font-medium">
         {t("signature.label")}
