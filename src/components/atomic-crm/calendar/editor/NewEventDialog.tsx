@@ -1,14 +1,14 @@
 import { useTranslate } from "ra-core";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { DrawerTitle } from "@/components/ui/drawer";
+import { FormDrawer } from "../../misc/FormDrawer";
 import { AppointmentEditor } from "./AppointmentEditor";
 import type { Appointment, AppointmentsApi } from "./appointmentsApi";
 
-/** "Nouvel événement": the appointment form in a dialog (full screen on a phone). */
+/**
+ * "Nouvel événement": the appointment form in a form sheet (UI-05): a bottom
+ * sheet on a phone, a bounded side sheet on desktop. The name and props stay
+ * those of the former dialog so its callers do not change.
+ */
 export const NewEventDialog = ({
   accountId,
   open,
@@ -27,13 +27,13 @@ export const NewEventDialog = ({
 }) => {
   const translate = useTranslate();
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      {/* content-start: on a phone the dialog is as tall as the screen, and a grid
-          would otherwise spread its rows apart */}
-      <DialogContent className="content-start">
-        <DialogHeader>
-          <DialogTitle>{translate("crm.calendar.new_event")}</DialogTitle>
-        </DialogHeader>
+    <FormDrawer open={open} onOpenChange={onOpenChange}>
+      <div className="box-content flex min-h-14 shrink-0 items-center border-b py-2 pr-13 pl-4">
+        <DrawerTitle className="min-w-0 flex-1 text-lg leading-tight font-semibold break-words">
+          {translate("crm.calendar.new_event")}
+        </DrawerTitle>
+      </div>
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto p-4">
         <AppointmentEditor
           accountId={accountId}
           api={api}
@@ -43,7 +43,7 @@ export const NewEventDialog = ({
             onOpenChange(false);
           }}
         />
-      </DialogContent>
-    </Dialog>
+      </div>
+    </FormDrawer>
   );
 };

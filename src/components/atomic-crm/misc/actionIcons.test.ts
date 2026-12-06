@@ -257,6 +257,11 @@ const TEXT_CONTROL_EXCEPTIONS: {
     why: "table row: the company name opens the record",
   },
   {
+    file: "calendar/invitations/PendingInvitations.tsx",
+    contains: "onOpen(invitation.eventId)",
+    why: "list row: the invitation title opens the event detail",
+  },
+  {
     file: "contacts/ContactGridCell.tsx",
     contains: "/contacts/${contact.id}/show",
     why: "grid cell: the contact name opens the record",
