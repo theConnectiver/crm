@@ -20,6 +20,8 @@ export const POLL_MS = 15_000;
 /** First reconnect delay; it doubles after each failure up to the cap. */
 export const BACKOFF_START_MS = 1_000;
 export const BACKOFF_MAX_MS = 30_000;
+/** How long a stream must stay open before the reconnect delay is reset. */
+export const STABLE_OPEN_MS = 60_000;
 
 /**
  * The contact ids of a `mail.changed` payload, or null when the payload is not
@@ -60,7 +62,7 @@ const onMailChanged = (queryClient: QueryClient, raw: unknown): void => {
  * Opens the stream and keeps it alive; returns the function that closes it.
  * Without `EventSource`, or while the stream is not open, the hub queries are
  * invalidated every `POLL_MS` (the polling fallback). A lost stream is closed
- * and reopened with a doubling delay; on reopen, one refresh catches up with
+ * and reopened with a doubling delay, reset only once a stream stays open for `STABLE_OPEN_MS`; on reopen, one refresh catches up with
  * what was missed.
  */
 export const openHubEvents = (queryClient: QueryClient): (() => void) => {
@@ -70,6 +72,7 @@ export const openHubEvents = (queryClient: QueryClient): (() => void) => {
   let delay = BACKOFF_START_MS;
   let pollTimer: ReturnType<typeof setInterval> | undefined;
   let retryTimer: ReturnType<typeof setTimeout> | undefined;
+  let stableTimer: ReturnType<typeof setTimeout> | undefined;
 
   const startPolling = (): void => {
     if (pollTimer === undefined) {
@@ -87,7 +90,12 @@ export const openHubEvents = (queryClient: QueryClient): (() => void) => {
     source = next;
     next.onopen = () => {
       if (source !== next) return;
-      delay = BACKOFF_START_MS;
+      // Only a stream that stays open resets the delay: with more streams than
+      // the server allows, evicted tabs would otherwise reconnect every second.
+      clearTimeout(stableTimer);
+      stableTimer = setTimeout(() => {
+        delay = BACKOFF_START_MS;
+      }, STABLE_OPEN_MS);
       stopPolling();
       if (wasLost) {
         wasLost = false;
@@ -100,6 +108,7 @@ export const openHubEvents = (queryClient: QueryClient): (() => void) => {
     });
     next.onerror = () => {
       if (source !== next) return;
+      clearTimeout(stableTimer);
       next.close();
       source = null;
       wasLost = true;
@@ -116,6 +125,7 @@ export const openHubEvents = (queryClient: QueryClient): (() => void) => {
     stopped = true;
     stopPolling();
     clearTimeout(retryTimer);
+    clearTimeout(stableTimer);
     source?.close();
     source = null;
   };

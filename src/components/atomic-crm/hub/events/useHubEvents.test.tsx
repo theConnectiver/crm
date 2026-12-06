@@ -12,6 +12,7 @@ import {
   HUB_CONVERSATIONS_KEY,
   HUB_EVENTS_URL,
   POLL_MS,
+  STABLE_OPEN_MS,
   openHubEvents,
   useHubEvents,
 } from "./useHubEvents";
@@ -181,6 +182,40 @@ describe("openHubEvents", () => {
     expect(timeline7).toHaveBeenCalledTimes(before + 1);
 
     latest().onerror?.();
+    await vi.advanceTimersByTimeAsync(BACKOFF_START_MS);
+    expect(FakeEventSource.instances).toHaveLength(4);
+    stop();
+  });
+
+  it("keeps doubling the reconnect delay when the stream drops before it is stable", async () => {
+    const stop = openHubEvents(client);
+    latest().onerror?.();
+    await vi.advanceTimersByTimeAsync(BACKOFF_START_MS);
+    expect(FakeEventSource.instances).toHaveLength(2);
+
+    latest().onopen?.();
+    await vi.advanceTimersByTimeAsync(STABLE_OPEN_MS - 1);
+    latest().onerror?.();
+
+    await vi.advanceTimersByTimeAsync(2 * BACKOFF_START_MS - 1);
+    expect(FakeEventSource.instances).toHaveLength(2);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(FakeEventSource.instances).toHaveLength(3);
+    stop();
+  });
+
+  it("resets the reconnect delay to 1 s once the stream stayed open for the stable period", async () => {
+    const stop = openHubEvents(client);
+    latest().onerror?.();
+    await vi.advanceTimersByTimeAsync(BACKOFF_START_MS);
+    latest().onerror?.();
+    await vi.advanceTimersByTimeAsync(2 * BACKOFF_START_MS);
+    expect(FakeEventSource.instances).toHaveLength(3);
+
+    latest().onopen?.();
+    await vi.advanceTimersByTimeAsync(STABLE_OPEN_MS);
+    latest().onerror?.();
+
     await vi.advanceTimersByTimeAsync(BACKOFF_START_MS);
     expect(FakeEventSource.instances).toHaveLength(4);
     stop();
