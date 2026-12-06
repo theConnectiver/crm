@@ -49,7 +49,14 @@ const itemSchema = z.discriminatedUnion("kind", [
     end: z.number(),
     mine: z.boolean(),
     title: nullableText,
+    status: z.enum(["confirmed", "tentative"]).nullable(),
     ownerEmail: z.string(),
+  }),
+  z.object({
+    ...base,
+    kind: z.literal("invitation"),
+    action: z.enum(["inserted", "updated", "skipped"]),
+    eventId: nullableText,
   }),
   z.object({
     ...base,

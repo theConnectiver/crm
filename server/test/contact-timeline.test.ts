@@ -4,6 +4,7 @@ import type { FastifyInstance } from "fastify";
 import { SESSION_COOKIE } from "../src/auth/session.ts";
 import { writeAudit } from "../src/audit.ts";
 import { eventScope } from "../src/calendar/eventIndex.ts";
+import { KINDS } from "../src/hub/timeline.ts";
 import { rebuildAddresses } from "../src/contacts/addresses.ts";
 import type { Db } from "../src/db/open.ts";
 import { mailScope, type MailRow } from "../src/mail/index/mailScope.ts";
@@ -93,10 +94,16 @@ const page = (res: { json: () => unknown }) =>
   res.json() as { items: Item[]; nextCursor: string | null };
 
 describe("contact timeline", () => {
-  it("returns the six kinds, newest first, with no body field", async () => {
+  it("returns all seven kinds, newest first, with no body field", async () => {
     const { db, a, contact, get } = await setup();
     const c = contact(PAT);
-    mailScope(db).upsertMessages(a.id, [mail("m1", 6000, [PAT])]);
+    mailScope(db).upsertMessages(a.id, [
+      mail("m1", 6000, [PAT]),
+      mail("inv1", 5500, [PAT]),
+    ]);
+    db.prepare(
+      "insert into intake_log (user_id, kind, message_id, uid, action) values (?, 'invitation', 'inv1', 'u1', 'inserted')",
+    ).run(a.id);
     eventScope(db).upsertEvents(a.id, [
       {
         uid: "ev1",
@@ -138,17 +145,16 @@ describe("contact timeline", () => {
     const res = await get(a, `/api/contacts/${c}/timeline`);
     expect(res.statusCode).toBe(200);
     const body = page(res);
-    expect(body.items.map((i) => i.kind)).toEqual([
-      "mail",
-      "event",
-      "note",
-      "task",
-      "deal",
-      "link",
-    ]);
+    const kinds = new Set(body.items.map((i) => i.kind));
+    expect([...kinds].sort()).toEqual([...KINDS].sort());
+    const stamps = body.items.map((i) => i.ts);
+    expect(stamps).toEqual([...stamps].sort((x, y) => y - x));
     expect(body.nextCursor).toBeNull();
     expect(body.items[0]).toMatchObject({ subject: "subject m1", id: "m1" });
-    expect(body.items[5]).toMatchObject({ entityType: "task", entityId: task });
+    expect(body.items.find((i) => i.kind === "link")).toMatchObject({
+      entityType: "task",
+      entityId: task,
+    });
     expect(JSON.stringify(body)).not.toMatch(/"(body|preview|html|text_body)"/);
     expect(deal).toBeGreaterThan(0);
   });
@@ -205,6 +211,74 @@ describe("contact timeline", () => {
       mine: true,
       title: "Private dentist",
     });
+  });
+
+  it("tells a tentative appointment from a confirmed one for its owner only", async () => {
+    const { db, a, b, contact, get } = await setup();
+    const c = contact(PAT);
+    const row = (
+      uid: string,
+      start: number,
+      status: "tentative" | "confirmed",
+    ) => ({
+      uid,
+      jmapId: null,
+      start,
+      end: start + 100,
+      title: uid,
+      organizer: PAT,
+      status,
+      attendees: [PAT],
+    });
+    eventScope(db).upsertEvents(a.id, [row("mine-t", 3000, "tentative")]);
+    eventScope(db).upsertEvents(a.id, [row("mine-c", 2000, "confirmed")]);
+    eventScope(db).upsertEvents(b.id, [row("theirs", 1000, "tentative")]);
+    const items = page(await get(a, `/api/contacts/${c}/timeline`)).items;
+    expect(items.map((i) => [i.ts, i.status])).toEqual([
+      [3000, "tentative"],
+      [2000, "confirmed"],
+      [1000, null],
+    ]);
+  });
+
+  it("lists the invitations the intake handled, for the mailbox owner only", async () => {
+    const { db, a, b, contact, get } = await setup();
+    const c = contact(PAT);
+    mailScope(db).upsertMessages(a.id, [
+      mail("inv1", 4000, [PAT]),
+      mail("inv2", 3000, [PAT]),
+      mail("inv3", 2000, [PAT]),
+      mail("plain", 1000, [PAT]),
+    ]);
+    const log = db.prepare(
+      "insert into intake_log (user_id, kind, message_id, uid, action) values (?, 'invitation', ?, ?, ?)",
+    );
+    log.run(a.id, "inv1", "u1", "inserted");
+    log.run(a.id, "inv2", "u2", "skipped");
+    log.run(a.id, "inv3", "u3", "failed");
+    const asA = page(
+      await get(a, `/api/contacts/${c}/timeline?kinds=invitation`),
+    );
+    expect(asA.items).toEqual([
+      {
+        id: "inv1",
+        kind: "invitation",
+        ts: 4000,
+        action: "inserted",
+        eventId: "u1",
+      },
+      {
+        id: "inv2",
+        kind: "invitation",
+        ts: 3000,
+        action: "skipped",
+        eventId: "u2",
+      },
+    ]);
+    const asB = page(
+      await get(b, `/api/contacts/${c}/timeline?kinds=invitation`),
+    );
+    expect(asB.items).toEqual([]);
   });
 
   it("lists a mail once under each known participant's contact", async () => {

@@ -4,6 +4,11 @@ import type { FeedSubscribers } from "../mail/feed/feedSubscribers.ts";
 import { createPushScheduler, type PushScheduler } from "../push/scheduler.ts";
 import { stalwartAs } from "../stalwart/admin/index.ts";
 import {
+  createFeedDetection,
+  DETECTION_FEED_SUBSCRIBER,
+  DETECTION_PASS_INTERVAL_MS,
+} from "./feedDetection.ts";
+import {
   createFeedInvitation,
   INVITATION_FEED_SUBSCRIBER,
   INVITATION_PASS_INTERVAL_MS,
@@ -46,9 +51,21 @@ export function buildIntakeScheduler(deps: IntakeSchedulerDeps): PushScheduler {
     log,
     admin: () => stalwartAs(authorizeIntakeScanner()),
   });
-  const unsubscribe = feed.subscribers.subscribe(
+  const unsubscribeInvitations = feed.subscribers.subscribe(
     INVITATION_FEED_SUBSCRIBER,
     invitations.subscriber,
+  );
+  // HUB-12 (D-H5): appointments detected in the text of the same messages.
+  const appointments = createFeedDetection({
+    db,
+    authservId,
+    log,
+    now: now ?? Date.now,
+    admin: () => stalwartAs(authorizeIntakeScanner()),
+  });
+  const unsubscribeAppointments = feed.subscribers.subscribe(
+    DETECTION_FEED_SUBSCRIBER,
+    appointments.subscriber,
   );
   const scheduler = createPushScheduler({
     now,
@@ -58,6 +75,11 @@ export function buildIntakeScheduler(deps: IntakeSchedulerDeps): PushScheduler {
         name: "intake-invitations",
         intervalMs: INVITATION_PASS_INTERVAL_MS,
         run: () => invitations.processPending(),
+      },
+      {
+        name: "intake-appointments",
+        intervalMs: DETECTION_PASS_INTERVAL_MS,
+        run: () => appointments.processPending(),
       },
     ],
   });
@@ -71,7 +93,8 @@ export function buildIntakeScheduler(deps: IntakeSchedulerDeps): PushScheduler {
       await scheduler.tick(name);
     },
     async stop() {
-      unsubscribe();
+      unsubscribeInvitations();
+      unsubscribeAppointments();
       await scheduler.stop();
     },
   };
