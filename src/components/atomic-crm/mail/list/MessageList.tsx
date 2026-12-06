@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Avatar } from "../../contactsModule/Avatar";
 import { IconAction } from "../../misc/IconAction";
 import { PersonLink } from "../../misc/PersonLink";
+import { startMailDrag } from "../dragPayload";
 import { paneControlFocus } from "../paneFocus";
 import type { MailMessage } from "../mailbox-switch/mailApi";
 
@@ -55,6 +56,7 @@ export const MessageList = ({
   openId,
   onOpen,
   boxName,
+  accountId,
 }: {
   messages: MailMessage[];
   selected: ReadonlySet<string>;
@@ -68,6 +70,8 @@ export const MessageList = ({
   onOpen?: (id: string) => void;
   /** Name of the folder a message sits in, shown as a badge (a search crosses folders). */
   boxName?: (message: MailMessage) => string | null;
+  /** The mail account: when given, a row can be dragged (agenda, deals) with this account in the payload. */
+  accountId?: string;
 }) => {
   const translate = useTranslate();
   const locale = useLocale();
@@ -102,6 +106,17 @@ export const MessageList = ({
               data-selected={selected.has(m.id)}
               data-open={m.id === openId}
               data-selecting={selecting}
+              draggable={accountId ? true : undefined}
+              onDragStart={
+                accountId
+                  ? (event) =>
+                      startMailDrag(event, accountId, {
+                        id: m.id,
+                        threadId: m.threadId,
+                        subject: m.subject,
+                      })
+                  : undefined
+              }
             >
               <div className="pointer-events-none relative z-10 mt-1.5 flex shrink-0 items-start md:grid md:size-11 md:place-items-center">
                 <label className="pointer-events-auto flex min-h-11 w-11 cursor-pointer items-center justify-center rounded-md has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-[-2px] has-[input:focus-visible]:outline-ring md:col-start-1 md:row-start-1 md:opacity-0 md:group-hover/row:opacity-100 md:group-focus-within/row:opacity-100 md:group-data-[selecting=true]/row:opacity-100">

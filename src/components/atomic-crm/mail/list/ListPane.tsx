@@ -17,6 +17,7 @@ import { AdvancedSearch } from "../search/AdvancedSearch";
 import { SearchBox } from "../search/SearchBox";
 import { hasAdvancedFilters, type ListFilters } from "./filterMessages";
 import { MessageList } from "./MessageList";
+import { AgendaDropTray } from "./AgendaDropTray";
 import { MessageListSkeleton } from "./MessageListSkeleton";
 
 const SORT_KEYS = ["newest", "oldest", "sender", "subject", "size"] as const;
@@ -219,6 +220,7 @@ export const ListPane = ({
         />
       ) : page ? (
         <MessageList
+          accountId={accountKey || undefined}
           messages={shown}
           selected={selected}
           openId={openId}
@@ -262,6 +264,7 @@ export const ListPane = ({
           />
         </div>
       ) : null}
+      <AgendaDropTray />
     </>
   );
 };

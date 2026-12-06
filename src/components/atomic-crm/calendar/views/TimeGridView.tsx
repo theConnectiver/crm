@@ -7,7 +7,10 @@ import {
   type CSSProperties,
 } from "react";
 import { cn } from "@/lib/utils";
+import { DEFAULT_SLOT_HOUR, type MailSlot } from "../editor/mailEvent";
+import type { MailDragPayload } from "../../mail/dragPayload";
 import { EventLabel, EventOpenButton } from "./EventLabel";
+import { hourAtOffset, mailDropProps } from "./mailDrop";
 import { toneOf, type ViewContext } from "./viewContext";
 import { nowMinutes, openingMinute, type Segment } from "./layout";
 import type { Occurrence } from "./recurrence";
@@ -49,6 +52,7 @@ export const TimeGridView = ({
   ctx,
   onOpenDay,
   onOpenEvent,
+  onDropMail,
 }: {
   days: string[];
   today: string;
@@ -56,6 +60,8 @@ export const TimeGridView = ({
   ctx: ViewContext;
   onOpenDay?: (day: string) => void;
   onOpenEvent: (occ: Occurrence) => void;
+  /** A mail dropped on a day header (09:00) or on an hour of a day column. Without it nothing accepts a drop. */
+  onDropMail?: (payload: MailDragPayload, slot: MailSlot) => void;
 }) => {
   const translate = useTranslate();
   const scroller = useRef<HTMLDivElement>(null);
@@ -145,6 +151,12 @@ export const TimeGridView = ({
   const allDayOf = (day: string) =>
     (byDay.get(day) ?? []).filter((s) => s.occ.allDay);
   const nowMin = nowMinutes(now, ctx.zone);
+  const dropOn = (day: string, hourAt: (y: number) => number) =>
+    onDropMail
+      ? mailDropProps((payload, offset) =>
+          onDropMail(payload, { day, hour: hourAt(offset.y) }),
+        )
+      : {};
   return (
     <div
       ref={scroller}
@@ -161,7 +173,8 @@ export const TimeGridView = ({
               <div
                 key={day}
                 data-day={day}
-                className="min-w-0 snap-start border-l p-2"
+                {...dropOn(day, () => DEFAULT_SLOT_HOUR)}
+                className="min-w-0 snap-start border-l p-2 data-[mail-over]:bg-act"
               >
                 <div className="flex items-center gap-2 max-md:flex-col max-md:gap-0">
                   <span className="text-xs text-muted-foreground">
@@ -258,7 +271,8 @@ export const TimeGridView = ({
             <ul
               key={day}
               aria-label={text(day, { dateStyle: "full" })}
-              className="relative snap-start border-l"
+              {...dropOn(day, (y) => hourAtOffset(y, HOUR_PX))}
+              className="relative snap-start border-l data-[mail-over]:bg-act"
               style={{
                 backgroundImage:
                   "repeating-linear-gradient(to bottom, transparent 0, transparent calc(3rem - 1px), var(--border) calc(3rem - 1px), var(--border) 3rem)",

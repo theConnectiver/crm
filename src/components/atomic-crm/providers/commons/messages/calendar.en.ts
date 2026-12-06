@@ -64,6 +64,14 @@ export default {
           invalid_address: "Invalid address: %{address}",
         },
       },
+      mail_event: {
+        created: "Event created: %{title}",
+        error: "The event could not be created. Try again in a moment.",
+        icon: "Create an event from the mail",
+        tray: "Drop on the calendar",
+        tray_hint: "Drop the mail on a day to create an event",
+        tray_day: "Create an event on %{day}",
+      },
       deal_events: {
         title: "Events",
         empty: "No event for this deal.",

@@ -1,3 +1,4 @@
+import DOMPurify from "dompurify";
 import { HttpError } from "ra-core";
 import { describe, expect, it } from "vitest";
 import { issueOf } from "./composeErrors";
@@ -92,5 +93,20 @@ describe("quotedBody", () => {
     expect(quotedBody({ ...base, mode: "forward" }, say, "fr")).toContain(
       "forward:<br>forward_from:Zoe &lt;script&gt;",
     );
+  });
+
+  it("keeps tables and lists of the original inside the quote, through the editor's sanitizer", () => {
+    const original =
+      "<table><tbody><tr><td>Qty</td><td>3</td></tr></tbody></table><ul><li>one</li><li>two</li></ul><ol><li>first</li></ol>";
+
+    const html = quotedBody({ ...base, quoteHtml: original }, say, "fr");
+    const loaded = DOMPurify.sanitize(html, { FORBID_ATTR: ["style"] });
+    const quote = new DOMParser()
+      .parseFromString(loaded, "text/html")
+      .querySelector("blockquote");
+
+    expect(quote?.querySelectorAll("table td")).toHaveLength(2);
+    expect(quote?.querySelectorAll("ul > li")).toHaveLength(2);
+    expect(quote?.querySelectorAll("ol > li")).toHaveLength(1);
   });
 });

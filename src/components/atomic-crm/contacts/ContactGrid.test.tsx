@@ -9,9 +9,14 @@ import {
   decodeFilters,
   decodeSort,
   encodeFilters,
-  moveColumn,
+  lockAxis,
+  reorderColumns,
   sanitizeColumns,
+  sanitizeWidths,
   toggleColumn,
+  DEFAULT_COLUMN_WIDTHS,
+  MAX_COLUMN_WIDTH,
+  MIN_COLUMN_WIDTH,
   type ContactGridView,
 } from "./contactGrid";
 import {
@@ -80,16 +85,42 @@ describe("contact grid helpers", () => {
     expect(sanitizeColumns("broken")).toEqual(["name"]);
   });
 
-  it("moves a column by one place and stops at the edges", () => {
-    expect(moveColumn(["name", "title", "owner"], "owner", -1)).toEqual([
+  it("moves a column to a new place and ignores a move that goes nowhere", () => {
+    expect(reorderColumns(["name", "title", "owner"], 2, 1)).toEqual([
       "name",
       "owner",
       "title",
     ]);
-    expect(moveColumn(["name", "title"], "name", -1)).toEqual([
-      "name",
+    expect(reorderColumns(["name", "title", "owner"], 0, 2)).toEqual([
       "title",
+      "owner",
+      "name",
     ]);
+    expect(reorderColumns(["name", "title"], 1, 1)).toEqual(["name", "title"]);
+    expect(reorderColumns(["name", "title"], 0, 5)).toEqual(["name", "title"]);
+  });
+
+  it("keeps a stored width within bounds and falls back to the default for a bad value", () => {
+    const widths = sanitizeWidths({
+      title: 5000,
+      owner: 3,
+      name: 300.4,
+      last_seen: "wide",
+    });
+
+    expect(widths.title).toBe(MAX_COLUMN_WIDTH);
+    expect(widths.owner).toBe(MIN_COLUMN_WIDTH);
+    expect(widths.name).toBe(300);
+    expect(widths.last_seen).toBe(DEFAULT_COLUMN_WIDTHS.last_seen);
+    expect(sanitizeWidths("broken")).toEqual(DEFAULT_COLUMN_WIDTHS);
+  });
+
+  it("slides a dragged item along one axis only", () => {
+    const style = { transform: "translate(12px, -7.5px)" };
+
+    expect(lockAxis(style, "x")?.transform).toBe("translate(12px, 0px)");
+    expect(lockAxis(style, "y")?.transform).toBe("translate(0px, -7.5px)");
+    expect(lockAxis(undefined, "x")).toBeUndefined();
   });
 
   it("hides and shows a column, but never the name", () => {
@@ -141,7 +172,7 @@ describe("contact grid inline edit", () => {
 });
 
 describe("contact grid columns", () => {
-  it("hides a column and moves another one from the chooser", async () => {
+  it("hides a column from the chooser", async () => {
     const screen = await render(<Grid />);
     await expect
       .poll(() => headers(screen.container))
@@ -152,13 +183,6 @@ describe("contact grid columns", () => {
     await expect
       .poll(() => headers(screen.container))
       .not.toContain("Job title");
-
-    await screen
-      .getByRole("button", { name: "Move column Account manager up" })
-      .click();
-    await expect
-      .poll(() => headers(screen.container).slice(2, 4))
-      .toEqual(["Account manager", "Organization"]);
   });
 });
 

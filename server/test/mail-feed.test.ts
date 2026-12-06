@@ -26,7 +26,8 @@ const START = Date.parse("2026-12-02T10:00:00Z");
 const ZOE = "zoe@client.test";
 
 let current:
-  { app: FastifyInstance; db: Db; server: FakeMailServer } | undefined;
+  | { app: FastifyInstance; db: Db; server: FakeMailServer }
+  | undefined;
 afterEach(async () => {
   await current?.app.close();
   current?.db.close();
@@ -193,7 +194,7 @@ describe("mail feed worker", () => {
     expect(t.methodCalls("acc-b", "Email/query").length - before.b).toBe(1);
   });
 
-  it("hands {userId, emailIds} to every subscriber after the upsert, ids only", async () => {
+  it("hands the ids and in-memory headers to every subscriber after the upsert", async () => {
     const t = await setup();
     const a = t.addUser("a", "session");
     const seen: { batch: unknown; indexed: boolean }[] = [];
@@ -208,8 +209,23 @@ describe("mail feed worker", () => {
     t.deliver("a", "m2", 6);
     t.at(15);
     await t.app.mailFeed.tick();
+    const header = (id: string) => ({
+      emailId: id,
+      fromName: "Zoe",
+      fromAddress: ZOE,
+      subject: `Subject ${id}`,
+      seen: false,
+      inInbox: true,
+    });
     expect(seen).toEqual([
-      { batch: { userId: a, emailIds: ["m1", "m2"] }, indexed: true },
+      {
+        batch: {
+          userId: a,
+          emailIds: ["m1", "m2"],
+          headers: [header("m1"), header("m2")],
+        },
+        indexed: true,
+      },
     ]);
     t.at(30);
     await t.app.mailFeed.tick();

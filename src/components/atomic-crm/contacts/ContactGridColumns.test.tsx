@@ -1,0 +1,146 @@
+import { render } from "vitest-browser-react";
+import { userEvent } from "vitest/browser";
+import { ResourceContextProvider } from "ra-core";
+
+import { StoryWrapper, buildContact } from "@/test/StoryWrapper";
+import { ContactList } from "./ContactList";
+import {
+  ContactViewsApiContext,
+  type ContactViewsApi,
+} from "./contactViewsApi";
+
+// UI-28: the column header of the contacts table is dragged to move its column,
+// clicked to sort the list and resized by its right edge; the chooser moves a
+// column by drag and drop (no up and down buttons).
+
+const contacts = [
+  buildContact({
+    id: 1,
+    first_name: "Ada",
+    last_name: "Lovelace",
+    title: "CTO",
+  }),
+  buildContact({
+    id: 2,
+    first_name: "Grace",
+    last_name: "Hopper",
+    title: "Rear Admiral",
+  }),
+];
+
+const viewsApi: ContactViewsApi = {
+  list: async () => [],
+  create: async () => {
+    throw new Error("not used in these tests");
+  },
+  remove: async () => undefined,
+};
+
+const Grid = () => (
+  <StoryWrapper data={{ contacts }}>
+    <ContactViewsApiContext.Provider value={viewsApi}>
+      <ResourceContextProvider value="contacts">
+        <ContactList />
+      </ResourceContextProvider>
+    </ContactViewsApiContext.Provider>
+  </StoryWrapper>
+);
+
+/** Labels of the sortable column headers, in the order of the table. */
+const labels = (container: HTMLElement) =>
+  Array.from(container.querySelectorAll("thead th[aria-sort]")).map((th) =>
+    th.textContent?.trim(),
+  );
+
+const firstRow = (container: HTMLElement) =>
+  container.querySelector("tbody tr")?.textContent ?? "";
+
+describe("contact grid header", () => {
+  it("sorts the rows when a header is clicked and reverses them on a second click", async () => {
+    const screen = await render(<Grid />);
+    const header = screen.getByRole("button", { name: "Sort by Job title" });
+
+    await header.click();
+    await expect
+      .poll(
+        () =>
+          screen.container.querySelector('th[aria-sort="ascending"]')
+            ?.textContent,
+      )
+      .toContain("Job title");
+    await expect.poll(() => firstRow(screen.container)).toContain("Ada");
+
+    await header.click();
+    await expect
+      .poll(
+        () =>
+          screen.container.querySelector('th[aria-sort="descending"]')
+            ?.textContent,
+      )
+      .toContain("Job title");
+    await expect.poll(() => firstRow(screen.container)).toContain("Grace");
+  });
+
+  it("moves a column to the right when its header is dragged one place", async () => {
+    const screen = await render(<Grid />);
+    await expect
+      .poll(() => labels(screen.container).slice(0, 3))
+      .toEqual(["Name", "Job title", "Organization"]);
+
+    const handle = screen
+      .getByRole("button", { name: "Sort by Job title" })
+      .element() as HTMLElement;
+    handle.focus();
+    await userEvent.keyboard(" ");
+    await userEvent.keyboard("{ArrowRight}");
+    await userEvent.keyboard(" ");
+
+    await expect
+      .poll(() => labels(screen.container).slice(0, 3))
+      .toEqual(["Name", "Organization", "Job title"]);
+  });
+
+  it("widens a column when its right edge is dragged to the right", async () => {
+    const screen = await render(<Grid />);
+    const edge = screen.getByRole("separator", {
+      name: "Resize column Job title",
+    });
+    await expect.element(edge).toBeInTheDocument();
+    const cell = () => edge.element().closest("th") as HTMLElement;
+    const before = cell().getBoundingClientRect().width;
+
+    await userEvent.dragAndDrop(
+      edge,
+      screen.getByRole("button", { name: "Sort by Organization" }),
+    );
+
+    await expect
+      .poll(() => cell().getBoundingClientRect().width)
+      .toBeGreaterThan(before);
+  });
+});
+
+describe("contact grid column chooser", () => {
+  it("has no up and down buttons and moves a column that is dragged", async () => {
+    const screen = await render(<Grid />);
+    await screen.getByRole("button", { name: "Columns" }).click();
+
+    await expect
+      .element(
+        screen.getByRole("button", { name: "Move column Account manager up" }),
+      )
+      .not.toBeInTheDocument();
+
+    const handle = screen
+      .getByRole("button", { name: "Move column Account manager" })
+      .element() as HTMLElement;
+    handle.focus();
+    await userEvent.keyboard(" ");
+    await userEvent.keyboard("{ArrowUp}");
+    await userEvent.keyboard(" ");
+
+    await expect
+      .poll(() => labels(screen.container).slice(0, 4))
+      .toEqual(["Name", "Job title", "Account manager", "Organization"]);
+  });
+});

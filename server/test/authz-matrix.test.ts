@@ -76,6 +76,7 @@ describe("authorization matrix", () => {
     expect(checked).toContain("POST /api/admin/accounts/adopt");
     expect(checked).toContain("POST /api/admin/accounts/:id/password");
     expect(checked).toContain("DELETE /api/admin/accounts/:id");
+    expect(checked).toContain("GET /api/events");
   });
 
   it("answers 401 to a session with no users row or a disabled user, on every kind of policy", async () => {
@@ -91,6 +92,7 @@ describe("authorization matrix", () => {
       "/auth/tokens",
       `/api/mail/accounts/acc-a/mailboxes`,
       "/api/admin/domains",
+      "/api/events",
     ];
     for (const url of routes) {
       const res = await app.inject({ url, headers: ghost });

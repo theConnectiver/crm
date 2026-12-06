@@ -65,7 +65,7 @@ import { viewsRoutes } from "./records/views-routes.ts";
 import { messagingSearchRoutes } from "./mail/search/routes.ts";
 import { initStalwartAdmin } from "./stalwart/admin/index.ts";
 import type { PushScheduler } from "./push/scheduler.ts";
-import { buildPushScheduler } from "./push/wiring.ts";
+import { buildPushScheduler, subscribeMailPush } from "./push/wiring.ts";
 import { createStalwartClient } from "./stalwart/client.ts";
 import { registerContactWriteGate, syncRoutes } from "./stalwart/routes.ts";
 import {
@@ -74,6 +74,7 @@ import {
   type MirrorOptions,
 } from "./stalwart/sync.ts";
 import { hubSendRoutes } from "./hub/sendRoute.ts";
+import { eventsRoutes } from "./hub/eventsRoute.ts";
 
 /** Largest accepted request body; bigger ones get 413. */
 export const BODY_LIMIT_BYTES = 1024 * 1024;
@@ -99,6 +100,8 @@ export type AppDeps = {
   dnsResolver?: DnsResolver;
   /** Web Push transport; tests replace it so no request leaves the process. */
   pushTransport?: Transport;
+  /** SSE heartbeat period in ms (default 25 s); tests lower it. */
+  eventsHeartbeatMs?: number;
   mirror?: Partial<
     Pick<MirrorOptions, "intervalMs" | "reconcileEveryMs" | "schedule">
   > & { autoStart?: boolean };
@@ -115,6 +118,7 @@ export async function buildApp({
   loginTimeoutMs,
   dnsResolver,
   pushTransport,
+  eventsHeartbeatMs,
 }: AppDeps) {
   // Startup only: this process is the single writer, so no upload is live yet.
   removePartialUploads(config.attachments.dir);
@@ -331,6 +335,12 @@ export async function buildApp({
   });
   app.decorate("mailFeed", mailFeed.scheduler);
   app.decorate("mailFeedSubscribers", mailFeed.subscribers);
+  // HUB-10: the mail push is a feed subscriber (no JMAP polling of its own).
+  subscribeMailPush({
+    db,
+    sender: pushSender,
+    subscribers: mailFeed.subscribers,
+  });
   app.addHook("onClose", async () => mailFeed.scheduler.stop());
   await app.register(systemAdminRoutes, { db, actorOf });
   await app.register(calendarRoutes, { db });
@@ -344,6 +354,12 @@ export async function buildApp({
   await app.register(timelineRoutes, { db, secret: config.sessionSecret });
   await app.register(conversationsRoutes, { db, secret: config.sessionSecret });
   await app.register(hubSendRoutes, { db, limits: config.mail, now });
+  // HUB-13: per-user SSE channel, fed by the mail feed (ids only).
+  await app.register(eventsRoutes, {
+    db,
+    subscribers: mailFeed.subscribers,
+    heartbeatMs: eventsHeartbeatMs,
+  });
   registerOpenApi(app);
   if (config.staticDir)
     await app.register(staticRoutes, { root: config.staticDir });
