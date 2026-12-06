@@ -287,7 +287,7 @@ export function mailScope(db: Db) {
      * One row per counterpart address of the caller (HUB-7): the sender of an
      * inbound mail, the To and Cc recipients of an outbound one. The caller's
      * own address and the other recipients of an inbound mail never count.
-     * Metadata only; mapping an address to a contact is done by the caller of
+     * The unread count covers inbound rows only. Metadata only; mapping an address to a contact is done by the caller of
      * this function, from `contact_addresses`.
      */
     conversationAddresses(userId: number): ConversationAddress[] {
@@ -297,7 +297,7 @@ export function mailScope(db: Db) {
           `select address_norm, email_id, received_at, direction, subject, unread_total
              from (
                select s.address_norm, s.email_id, s.received_at, s.direction, s.subject,
-                      sum(s.unread) over w as unread_total,
+                      sum(case when s.direction = 'in' then s.unread else 0 end) over w as unread_total,
                       row_number() over (w order by s.received_at desc, s.email_id desc) as rn
                  from (
                    select p.address_norm, m.email_id, m.received_at, m.direction,
@@ -363,7 +363,10 @@ export function mailScope(db: Db) {
           JSON.stringify(addresses),
           Math.min(Math.max(limit, 1), 200),
         ) as (IndexRow & { unread: number })[];
-      return rows.map((r) => ({ ...summary(r), unread: r.unread === 1 }));
+      return rows.map((r) => ({
+        ...summary(r),
+        unread: r.direction === "in" && r.unread === 1,
+      }));
     },
 
     getCorrespondent(userId: number, address: string): Correspondent | null {

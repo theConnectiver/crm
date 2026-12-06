@@ -1,34 +1,48 @@
 import type { Db } from "../../db/open.ts";
-import type { PushScheduler } from "../../push/scheduler.ts";
+import {
+  createPushScheduler,
+  type PushScheduler,
+} from "../../push/scheduler.ts";
 import {
   stalwartAs,
   type StalwartAdminClient,
 } from "../../stalwart/admin/index.ts";
 import { mailIndexerActor } from "../index/authorizeMailIndexer.ts";
+import { createBackfill, type Clock } from "./backfill.ts";
 import { createFeedScheduler } from "./feedScheduler.ts";
 import {
   createFeedSubscribers,
   type FeedSubscribers,
 } from "./feedSubscribers.ts";
+import { enabledFeedUsers } from "./feedUsers.ts";
 import { createFeedWorker } from "./feedWorker.ts";
 
 /** Feed calls never retry and give up fast: a slow account is retried next tick. */
 const FEED_CALL_POLICY = { timeoutMs: 5_000, maxRetries: 0 } as const;
+/** The backfill looks for unfinished users this often (a finished user costs no JMAP call). */
+export const BACKFILL_EVERY_MS = 60_000;
 
 export type MailFeedDeps = {
   db: Db;
   now?: () => number;
+  /** Clock of the backfill throttle (tests pass a simulated one). */
+  clock?: Clock;
   log?: { warn: (msg: string) => void };
 };
 
 export type MailFeed = {
-  /** The scheduler: the server entry starts it, tests drive it with `tick()`. */
+  /**
+   * Feed worker plus backfill: `start` and `stop` drive both, `tick()` runs the
+   * feed worker only. The server entry starts it, tests drive it with `tick()`.
+   */
   scheduler: PushScheduler;
+  /** The backfill alone (HUB-4), for tests. */
+  backfill: PushScheduler;
   /** Where the other consumers register (HUB-10, HUB-11, HUB-12, HUB-13). */
   subscribers: FeedSubscribers;
 };
 
-/** Builds the feed worker with its scheduler and subscriber registry. */
+/** Builds the feed worker and the backfill with their schedulers and the subscriber registry. */
 export function buildMailFeed(deps: MailFeedDeps): MailFeed {
   const actor = mailIndexerActor();
   const subscribers = createFeedSubscribers();
@@ -46,15 +60,43 @@ export function buildMailFeed(deps: MailFeedDeps): MailFeed {
     now: deps.now,
     log: deps.log,
   });
+  let stopped = false;
+  const backfill = createBackfill({
+    db: deps.db,
+    actor,
+    admin,
+    clock: deps.clock,
+    log: deps.log,
+    shouldStop: () => stopped,
+  });
+  const backfillScheduler = createPushScheduler({
+    now: deps.now,
+    log: deps.log,
+    triggers: [
+      {
+        name: "mail-backfill",
+        intervalMs: BACKFILL_EVERY_MS,
+        run: () => backfill.runAll(enabledFeedUsers(deps.db)),
+      },
+    ],
+  });
   return {
     scheduler: {
       ...scheduler,
-      // Stop the ticks, then drain the failing-user lane before the db closes.
+      start: () => {
+        scheduler.start();
+        backfillScheduler.start();
+      },
+      // Stop the ticks, end the backfill at its next page, then drain the
+      // failing-user lane before the db closes.
       stop: async () => {
+        stopped = true;
+        await backfillScheduler.stop();
         await scheduler.stop();
         await worker.close();
       },
     },
+    backfill: backfillScheduler,
     subscribers,
   };
 }
