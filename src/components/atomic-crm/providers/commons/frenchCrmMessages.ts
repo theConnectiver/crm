@@ -427,6 +427,7 @@ export const frenchCrmMessages = {
       deal_default_name: "Affaire créée depuis un courrier",
       deal_created: "Affaire créée à partir du courrier",
       deal_error: "L’affaire n’a pas pu être créée. Réessayez dans un instant.",
+      deal_undo_error: "L’affaire n’a pas pu être annulée",
       deal_linked: "Courrier lié à l’affaire, note ajoutée",
       deal_already_linked: "Ce courrier est déjà lié à cette affaire",
       deal_link_error:

@@ -422,6 +422,7 @@ export const englishCrmMessages = {
       deal_default_name: "Deal created from a mail",
       deal_created: "Deal created from the mail",
       deal_error: "The deal could not be created. Try again in a moment.",
+      deal_undo_error: "The deal could not be undone",
       deal_linked: "Mail linked to the deal, note added",
       deal_already_linked: "This mail is already linked to this deal",
       deal_link_error: "The mail could not be linked. Try again in a moment.",

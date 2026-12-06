@@ -65,6 +65,7 @@ export const useMailDeal = ({
     ref: MailRef,
     doneKey: string,
     errorKey: string,
+    undoErrorKey: string,
     work: (message: MessageContent) => Promise<Made | null>,
     afterUndo?: () => Promise<void>,
   ) => {
@@ -90,7 +91,9 @@ export const useMailDeal = ({
         if (isUndo)
           void undoMade(deps, ref.accountId, made)
             .then(() => afterUndo?.())
-            .then(refresh, () => notify(errorKey, { type: "error" }));
+            .catch(() => notify(undoErrorKey, { type: "error" }))
+            // Refresh either way, so no ghost card stays after a failure.
+            .finally(refresh);
       });
       notify(doneKey, { undoable: true });
     } catch {
@@ -112,6 +115,7 @@ export const useMailDeal = ({
       ref,
       "crm.mail_reader.deal_created",
       "crm.mail_reader.deal_error",
+      "crm.mail_reader.deal_undo_error",
       async (message) => {
         const { data: siblings } = await dataProvider.getList<Deal>("deals", {
           // One page holds a whole stage, as on the board.
@@ -147,6 +151,7 @@ export const useMailDeal = ({
       ref,
       "crm.mail_reader.deal_linked",
       "crm.mail_reader.deal_link_error",
+      "crm.mail_reader.deal_undo_error",
       (message) =>
         linkMailToDeal(deps, {
           accountId: ref.accountId,

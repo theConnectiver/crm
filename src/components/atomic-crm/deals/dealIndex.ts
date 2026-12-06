@@ -65,7 +65,7 @@ export const compactStageIndexes = async (
     .flatMap((deal, position) =>
       deal.index === position ? [] : [{ ...deal, index: position }],
     );
-  await Promise.all(
+  const results = await Promise.allSettled(
     moved.map((deal) =>
       dataProvider.update("deals", {
         id: deal.id,
@@ -74,5 +74,15 @@ export const compactStageIndexes = async (
       }),
     ),
   );
-  patchCachedDeals(queryClient, new Map(moved.map((d) => [d.id, d])));
+  // Patch the cache with the updates that went through, then report the first failure.
+  patchCachedDeals(
+    queryClient,
+    new Map(
+      moved.flatMap((deal, i) =>
+        results[i].status === "fulfilled" ? [[deal.id, deal] as const] : [],
+      ),
+    ),
+  );
+  const failure = results.find((r) => r.status === "rejected");
+  if (failure) throw failure.reason;
 };

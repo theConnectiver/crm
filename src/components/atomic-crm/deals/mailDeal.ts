@@ -99,6 +99,20 @@ export async function undoMade(
     await dataProvider.deleteContactIfUnused(made.contactId);
 }
 
+/** Undoes a partial result after `cause`; a failed rollback is thrown, keeping `cause`. */
+async function rollback(
+  deps: MailDealDeps,
+  accountId: string,
+  made: Made,
+  cause: unknown,
+): Promise<void> {
+  try {
+    await undoMade(deps, accountId, made);
+  } catch {
+    throw new Error("Rollback failed after an error", { cause });
+  }
+}
+
 /**
  * Creates a deal from a mail: name = subject, contact = the sender (a card is
  * made first when none holds the address), company = the one whose web site is
@@ -159,7 +173,7 @@ export async function createDealFromMail(
     made.linkId = link.id;
     return made;
   } catch (error) {
-    await undoMade(deps, accountId, made).catch(() => undefined);
+    await rollback(deps, accountId, made, error);
     throw error;
   }
 }
@@ -210,7 +224,7 @@ export async function linkMailToDeal(
     made.linkId = link.id;
     return made;
   } catch (error) {
-    await undoMade(deps, accountId, made).catch(() => undefined);
+    await rollback(deps, accountId, made, error);
     throw error;
   }
 }

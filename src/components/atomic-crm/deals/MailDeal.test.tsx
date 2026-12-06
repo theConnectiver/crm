@@ -43,7 +43,7 @@ const MESSAGE = {
 };
 
 /** The mail and links routes the board talks to, kept in memory. */
-const stubMailApi = () => {
+const stubMailApi = ({ failLinkCreate = false } = {}) => {
   const realFetch = globalThis.fetch;
   const rows: { id: number; message_id: string; entity_id: number }[] = [];
   vi.stubGlobal(
@@ -70,6 +70,8 @@ const stubMailApi = () => {
       if (url.includes("/messages/m1/content"))
         return Promise.resolve(json(MESSAGE));
       if (url.includes("/api/mail/accounts/acc/links")) {
+        if (method === "POST" && failLinkCreate)
+          return Promise.resolve(json({ error: "boom" }, 500));
         if (method === "POST") {
           const body = JSON.parse(String(init?.body));
           const row = {
@@ -465,7 +467,7 @@ describe("Mail dropped on the deals board", () => {
     },
   );
 
-  it("shows the error and shows the error toast when compaction fails during Annuler", async () => {
+  it("removes the created card and shows the undo error when compaction fails during Annuler", async () => {
     // Arrange
     stubMailApi();
     const base = createDataProvider({
@@ -473,12 +475,23 @@ describe("Mail dropped on the deals board", () => {
       silent: true,
     });
     let failReads = false;
+    let failedOnce = false;
     const failing = {
       ...base,
-      getList: ((resource: string, params: object) =>
-        failReads && resource === "deals"
-          ? Promise.reject(new Error("read failed"))
-          : base.getList(resource, params as never)) as typeof base.getList,
+      getList: ((resource: string, params: object) => {
+        const { pagination } = params as { pagination?: { perPage: number } };
+        // Only the stage compaction reads a whole stage at once.
+        if (
+          failReads &&
+          !failedOnce &&
+          resource === "deals" &&
+          pagination?.perPage === 1000
+        ) {
+          failedOnce = true;
+          return Promise.reject(new Error("read failed"));
+        }
+        return base.getList(resource, params as never);
+      }) as typeof base.getList,
     };
     await render(board({ deals: lead3 }, failing as never));
     await expect.element(page.getByText("C", { exact: true })).toBeVisible();
@@ -488,6 +501,35 @@ describe("Mail dropped on the deals board", () => {
     // Act
     failReads = true;
     await page.getByRole("button", { name: "Undo" }).click();
+
+    // Assert
+    await expect
+      .element(page.getByText("The deal could not be undone"))
+      .toBeVisible();
+    await expect
+      .element(page.getByText("Quote for Friday"))
+      .not.toBeInTheDocument();
+  });
+
+  it("shows the error when the rollback of a failed drop fails too", async () => {
+    // Arrange
+    stubMailApi({ failLinkCreate: true });
+    const base = createDataProvider({
+      db: createCrmDb(cloneDeep({ deals: lead3 }) as never),
+      silent: true,
+    });
+    const failing = {
+      ...base,
+      delete: ((resource: string, params: object) =>
+        resource === "deals"
+          ? Promise.reject(new Error("delete failed"))
+          : base.delete(resource, params as never)) as typeof base.delete,
+    };
+    await render(board({ deals: lead3 }, failing as never));
+    await expect.element(page.getByText("C", { exact: true })).toBeVisible();
+
+    // Act
+    dropMail(leadColumn());
 
     // Assert
     await expect
@@ -569,6 +611,12 @@ describe("Mail dropped on the deals board", () => {
 
     // Assert
     await expect.poll(leadIndexes).toBe("Quote for Friday:0,A:1,Old:5");
+
+    // Act
+    await page.getByRole("button", { name: "Undo" }).click();
+
+    // Assert
+    await expect.poll(leadIndexes).toBe("A:0,Old:5");
   });
 
   it("highlights the card while a mail is over it and ignores a drag that carries no mail", async () => {
