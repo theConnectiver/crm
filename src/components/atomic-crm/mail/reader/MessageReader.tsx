@@ -6,6 +6,7 @@ import { OpenPersonAction, PersonLink } from "../../misc/PersonLink";
 import { paneControlFocus } from "../paneFocus";
 import { AddSenderToContacts } from "./AddSenderToContacts";
 import { ReaderCards } from "./cards/ReaderCards";
+import { DealFromMail } from "./DealFromMail";
 import { EventFromMail } from "./EventFromMail";
 import { NoteFromMail } from "./NoteFromMail";
 import { TaskFromMail } from "./TaskFromMail";
@@ -148,6 +149,7 @@ export const MessageReader = ({
           <TaskFromMail accountId={accountId} messageId={messageId} api={api} />
           <NoteFromMail accountId={accountId} messageId={messageId} api={api} />
           <EventFromMail accountId={accountId} messageId={messageId} />
+          <DealFromMail accountId={accountId} messageId={messageId} api={api} />
         </div>
       </header>
 

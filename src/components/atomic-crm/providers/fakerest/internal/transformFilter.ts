@@ -1,4 +1,5 @@
 import { transformContainsFilter } from "./transformContainsFilter";
+import { transformIlikeFilter } from "./transformIlikeFilter";
 import { transformInFilter } from "./transformInFilter";
 import { transformOrFilter } from "./transformOrFilter";
 
@@ -48,6 +49,11 @@ export function transformFilter(filter: Record<string, any>) {
     if (key.endsWith("@ov")) {
       transformedFilters[`${key.slice(0, -3)}_inc_any`] =
         transformContainsFilter(value);
+      continue;
+    }
+
+    if (key.endsWith("@ilike")) {
+      transformedFilters[`${key.slice(0, -6)}_q`] = transformIlikeFilter(value);
       continue;
     }
 

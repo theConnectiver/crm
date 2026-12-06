@@ -1,0 +1,356 @@
+import {
+  useDataProvider,
+  ResourceContextProvider,
+  type DataProvider,
+} from "ra-core";
+import { useState } from "react";
+import { render } from "vitest-browser-react";
+import { page } from "vitest/browser";
+
+import { buildCompany, buildDeal, StoryWrapper } from "@/test/StoryWrapper";
+import { writeMailDrag } from "../mail/dragPayload";
+import DealList from "./DealList";
+
+type Data = Parameters<typeof StoryWrapper>[0]["data"];
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { "content-type": "application/json" },
+  });
+
+const MESSAGE = {
+  id: "m1",
+  threadId: "t1",
+  subject: "Quote for Friday",
+  from: [{ name: "Zoe Martin", email: "zoe@acme.test" }],
+  to: [],
+  cc: [],
+  replyTo: [],
+  receivedAt: "2026-11-20T10:00:00Z",
+  document: "",
+  text: "SECRET BODY",
+  remoteImages: 0,
+  imagesShown: false,
+  attachments: [],
+};
+
+/** The mail and links routes the board talks to, kept in memory. */
+const stubMailApi = () => {
+  const realFetch = globalThis.fetch;
+  const rows: { id: number; message_id: string; entity_id: number }[] = [];
+  vi.stubGlobal(
+    "fetch",
+    (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+      const url = String(input);
+      const method = init?.method ?? "GET";
+      if (url.includes("/api/meta/pipelines"))
+        return Promise.resolve(json([{ id: 1, key: "sales" }]));
+      if (url.includes("/api/meta/stages"))
+        return Promise.resolve(
+          json(
+            [
+              { key: "lead", label: "Piste" },
+              { key: "signed", label: "Signée" },
+            ].map((stage, position) => ({
+              ...stage,
+              id: position + 1,
+              pipeline_id: 1,
+              position,
+            })),
+          ),
+        );
+      if (url.includes("/messages/m1/content"))
+        return Promise.resolve(json(MESSAGE));
+      if (url.includes("/api/mail/accounts/acc/links")) {
+        if (method === "POST") {
+          const body = JSON.parse(String(init?.body));
+          const row = {
+            id: rows.length + 1,
+            message_id: body.messageId,
+            entity_id: body.entityId,
+          };
+          rows.push(row);
+          return Promise.resolve(
+            json(
+              {
+                ...row,
+                account_id: "acc",
+                thread_id: body.threadId,
+                entity_type: body.entityType,
+                created_at: "",
+              },
+              201,
+            ),
+          );
+        }
+        if (method === "DELETE") {
+          const id = Number(url.split("/").pop());
+          const at = rows.findIndex((row) => row.id === id);
+          if (at >= 0) rows.splice(at, 1);
+          return Promise.resolve(new Response(null, { status: 204 }));
+        }
+        const entityId = Number(
+          new URL(url, "http://x").searchParams.get("entityId"),
+        );
+        return Promise.resolve(
+          json({
+            links: rows
+              .filter((row) => row.entity_id === entityId)
+              .map((row) => ({
+                ...row,
+                account_id: "acc",
+                thread_id: null,
+                entity_type: "deal",
+                created_at: "",
+              })),
+          }),
+        );
+      }
+      return realFetch(input, init);
+    },
+  );
+  return rows;
+};
+
+/** Reads the deal notes of the data provider as a user would find them. */
+const Probe = () => {
+  const dataProvider = useDataProvider<DataProvider>();
+  const [text, setText] = useState("");
+  const read = async () => {
+    const notes = await dataProvider.getList("deal_notes", {
+      pagination: { page: 1, perPage: 50 },
+      sort: { field: "id", order: "ASC" },
+      filter: {},
+    });
+    setText(`notes=${notes.data.map((n) => n.text).join("|")}`);
+  };
+  return (
+    <>
+      <button onClick={() => void read()}>probe</button>
+      <p data-testid="probe">{text}</p>
+    </>
+  );
+};
+
+const board = (data: object = {}) => (
+  <StoryWrapper
+    data={
+      {
+        companies: [
+          buildCompany({
+            id: 1,
+            name: "Acme",
+            website: "https://www.acme.test",
+          }),
+        ],
+        contacts: [],
+        users: [],
+        organizations: [],
+        deals: [
+          buildDeal({
+            id: 1,
+            name: "Existing deal",
+            stage: "lead",
+            company_id: 1,
+          }),
+        ],
+        deal_notes: [],
+        ...data,
+      } as unknown as Data
+    }
+  >
+    <ResourceContextProvider value="deals">
+      <DealList />
+    </ResourceContextProvider>
+    <Probe />
+  </StoryWrapper>
+);
+
+/** Fires the drag events a browser fires when a mail row is dropped on `target`. */
+const dropMail = (target: Element) => {
+  const transfer = new DataTransfer();
+  writeMailDrag(transfer, {
+    v: 1,
+    accountId: "acc",
+    messages: [{ id: "m1", threadId: "t1", subject: "Quote for Friday" }],
+  });
+  for (const type of ["dragenter", "dragover", "drop"])
+    target.dispatchEvent(
+      new DragEvent(type, {
+        bubbles: true,
+        cancelable: true,
+        dataTransfer: transfer,
+      }),
+    );
+};
+
+const card = () => document.querySelector('[data-rfd-draggable-id="1"]')!;
+const leadColumn = () =>
+  document.querySelector('[data-rfd-droppable-id="lead"]')!;
+
+const notes = async () => {
+  await page.getByRole("button", { name: "probe" }).click();
+  return page.getByTestId("probe");
+};
+
+describe("Mail dropped on the deals board", () => {
+  beforeAll(() => {
+    page.viewport(1440, 900);
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("links the mail to the deal and adds a note without the body when it is dropped on a card", async () => {
+    // Arrange
+    const rows = stubMailApi();
+    await render(board());
+    await expect.element(page.getByText("Existing deal")).toBeVisible();
+
+    // Act
+    dropMail(card());
+
+    // Assert
+    await expect
+      .element(page.getByText("Mail linked to the deal, note added"))
+      .toBeVisible();
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ message_id: "m1", entity_id: 1 });
+    const shown = await notes();
+    await expect
+      .poll(() => shown.element().textContent ?? "")
+      .toMatch(/Quote for Friday[\s\S]*2026-11-20[\s\S]*zoe@acme\.test/);
+    expect(shown.element().textContent).not.toContain("SECRET BODY");
+  });
+
+  it("says the mail is already linked and adds nothing when the same mail is dropped on the same card again", async () => {
+    // Arrange
+    const rows = stubMailApi();
+    await render(board());
+    await expect.element(page.getByText("Existing deal")).toBeVisible();
+    dropMail(card());
+    await expect
+      .element(page.getByText("Mail linked to the deal, note added"))
+      .toBeVisible();
+
+    // Act
+    dropMail(card());
+
+    // Assert
+    await expect
+      .element(page.getByText("This mail is already linked to this deal"))
+      .toBeVisible();
+    expect(rows).toHaveLength(1);
+  });
+
+  it("removes the link and the note when the user taps Annuler after a drop on a card", async () => {
+    // Arrange
+    const rows = stubMailApi();
+    await render(board());
+    await expect.element(page.getByText("Existing deal")).toBeVisible();
+    dropMail(card());
+    await expect
+      .element(page.getByText("Mail linked to the deal, note added"))
+      .toBeVisible();
+
+    // Act
+    await page.getByRole("button", { name: "Undo" }).click();
+
+    // Assert
+    await expect.poll(() => rows.length).toBe(0);
+    await expect
+      .poll(async () => (await notes()).element().textContent)
+      .toBe("notes=");
+  });
+
+  it("creates a deal named after the subject, with the sender and the company of the domain, at the top of the column it is dropped on", async () => {
+    // Arrange
+    stubMailApi();
+    await render(board());
+    await expect.element(page.getByText("Existing deal")).toBeVisible();
+
+    // Act
+    dropMail(leadColumn());
+
+    // Assert
+    await expect
+      .element(page.getByText("Deal created from the mail"))
+      .toBeVisible();
+    const lead = page.getByRole("region", { name: "Piste" });
+    await expect.element(lead.getByText("Quote for Friday")).toBeVisible();
+    await expect.element(lead.getByText("Zoe Martin")).toBeVisible();
+    await expect.element(lead.getByText("Acme").first()).toBeVisible();
+    const names = Array.from(
+      document.querySelectorAll(
+        '[data-rfd-droppable-id="lead"] [data-rfd-draggable-id]',
+      ),
+    ).map((el) => el.textContent ?? "");
+    expect(names[0]).toContain("Quote for Friday");
+  });
+
+  it("removes the deal and its link when the user taps Annuler after a drop on a column", async () => {
+    // Arrange
+    const rows = stubMailApi();
+    await render(board());
+    await expect.element(page.getByText("Existing deal")).toBeVisible();
+    dropMail(leadColumn());
+    await expect
+      .element(page.getByText("Deal created from the mail"))
+      .toBeVisible();
+    expect(rows).toHaveLength(1);
+
+    // Act
+    await page.getByRole("button", { name: "Undo" }).click();
+
+    // Assert
+    await expect.poll(() => rows.length).toBe(0);
+    await expect
+      .element(page.getByText("Quote for Friday"))
+      .not.toBeInTheDocument();
+    await expect.element(page.getByText("Existing deal")).toBeVisible();
+  });
+
+  it("highlights the card while a mail is over it and ignores a drag that carries no mail", async () => {
+    // Arrange
+    stubMailApi();
+    await render(board());
+    await expect.element(page.getByText("Existing deal")).toBeVisible();
+    const target = card();
+
+    // Act
+    const mailTransfer = new DataTransfer();
+    writeMailDrag(mailTransfer, {
+      v: 1,
+      accountId: "acc",
+      messages: [{ id: "m1", threadId: null, subject: "S" }],
+    });
+    target.dispatchEvent(
+      new DragEvent("dragover", {
+        bubbles: true,
+        cancelable: true,
+        dataTransfer: mailTransfer,
+      }),
+    );
+    const overWithMail = target.hasAttribute("data-mail-over");
+    target.dispatchEvent(
+      new DragEvent("dragleave", {
+        bubbles: true,
+        relatedTarget: document.body,
+      }),
+    );
+    const plain = new DataTransfer();
+    plain.setData("text/plain", "hello");
+    target.dispatchEvent(
+      new DragEvent("dragover", {
+        bubbles: true,
+        cancelable: true,
+        dataTransfer: plain,
+      }),
+    );
+
+    // Assert
+    expect(overWithMail).toBe(true);
+    expect(target.hasAttribute("data-mail-over")).toBe(false);
+  });
+});

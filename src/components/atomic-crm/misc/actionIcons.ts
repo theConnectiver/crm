@@ -33,6 +33,7 @@ import {
   Forward,
   GripVertical,
   HandCoins,
+  Handshake,
   ImageDown,
   Italic,
   Laptop,
@@ -179,6 +180,7 @@ export const ACTION_ICONS = {
   addSenderToContacts: BookUser,
   taskFromMail: ClipboardPlus,
   noteFromMail: NotebookPen,
+  dealFromMail: Handshake,
   download: Download,
   showImages: ImageDown,
   // Mail: list
