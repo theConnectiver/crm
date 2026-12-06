@@ -328,6 +328,38 @@ describe("mail feed worker", () => {
     });
   });
 
+  it("flags a mail as in the inbox even when a folder with a lower id also holds it", async () => {
+    // Arrange
+    const t = await setup();
+    const b = t.addUser("b", "session");
+    const batches: { headers?: { emailId: string; inInbox: boolean }[] }[] = [];
+    t.app.mailFeedSubscribers.subscribe("probe", (batch) => {
+      batches.push(batch);
+    });
+    await t.app.mailFeed.tick();
+    t.server.account("acc-b").emails.push({
+      id: "lowfolder1",
+      threadId: "t-lowfolder1",
+      mailboxIds: { "b-clients": true, "b-inbox": true },
+      keywords: {},
+      from: [{ name: "Zoe", email: ZOE }],
+      to: [{ email: "b@example.test" }],
+      subject: "Both",
+      receivedAt: new Date(START + 5000).toISOString(),
+      hasAttachment: false,
+    });
+    t.at(15);
+
+    // Act
+    await t.app.mailFeed.tick();
+
+    // Assert
+    expect(t.scope.getMessage(b, "lowfolder1")?.mailboxRole).toBeNull();
+    expect(batches.flatMap((x) => x.headers ?? [])).toEqual([
+      expect.objectContaining({ emailId: "lowfolder1", inInbox: true }),
+    ]);
+  });
+
   it("indexes every mail within one tick of its arrival (index lag well under 20 s)", async () => {
     expect(FEED_TICK_MS).toBeLessThanOrEqual(15_000);
     const t = await setup();

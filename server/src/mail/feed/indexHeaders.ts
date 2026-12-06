@@ -81,6 +81,18 @@ export function placeOf(
   return first === undefined ? null : { role: roles.get(first) ?? null };
 }
 
+/**
+ * Whether the message sits in an inbox, whatever its other folders: the index
+ * keeps one folder per message (placeOf), but a message in the inbox and a
+ * folder with a lower id is still new inbox mail.
+ */
+export function inInboxOf(mailboxIds: unknown, roles: RoleMap): boolean {
+  if (!isObject(mailboxIds)) return false;
+  return Object.entries(mailboxIds).some(
+    ([id, member]) => member === true && roles.get(id) === "inbox",
+  );
+}
+
 /** Valid addresses of one header, at most MAX_ADDRESSES. */
 export function addressList(value: unknown): string[] {
   if (!Array.isArray(value)) return [];

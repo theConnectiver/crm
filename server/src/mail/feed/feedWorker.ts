@@ -27,6 +27,7 @@ import {
   addressList,
   directionOf,
   HEADER_PROPERTIES,
+  inInboxOf,
   placeOf,
   unreadOf,
 } from "./indexHeaders.ts";
@@ -238,7 +239,7 @@ export function createFeedWorker(deps: FeedWorkerDeps): FeedWorker {
             fromAddress: from.email,
             subject: text(e.subject).trim(),
             seen: keywords.$seen === true,
-            inInbox: place.role === "inbox",
+            inInbox: inInboxOf(e.mailboxIds, roleOf),
           });
         }
         if (seen.length === 0) return;
