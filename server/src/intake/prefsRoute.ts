@@ -1,5 +1,6 @@
 // `GET|PUT /api/intake/prefs`: the signed-in user's own intake switches
-// (INT-3: invitations are added automatically; on unless switched off, D-I2).
+// (INT-3: invitations are added automatically; HUB-12: detected appointments
+// are added automatically; both on unless switched off, D-I2, D-H5).
 // Policy "session": a cookie, never an API token; the row is always the
 // caller's own, so there is no id to guess.
 
@@ -15,6 +16,18 @@ const prefsSchema = z
     autoInvitations: z
       .boolean()
       .describe("Add verified invitations to the calendar as tentative"),
+    autoAppointments: z
+      .boolean()
+      .describe(
+        "Add detected appointments of known, verified contacts to the calendar as tentative",
+      ),
+  })
+  .strict();
+
+const putSchema = z
+  .object({
+    autoInvitations: prefsSchema.shape.autoInvitations,
+    autoAppointments: prefsSchema.shape.autoAppointments.optional(),
   })
   .strict();
 
@@ -45,9 +58,15 @@ export async function intakePrefsRoutes(
   };
   const read = (userId: number) => {
     const row = db
-      .prepare("select auto_invitations from intake_prefs where user_id = ?")
-      .get(userId) as { auto_invitations: number } | undefined;
-    return { autoInvitations: (row?.auto_invitations ?? 1) === 1 };
+      .prepare(
+        "select auto_invitations, auto_appointments from intake_prefs where user_id = ?",
+      )
+      .get(userId) as
+      { auto_invitations: number; auto_appointments: number } | undefined;
+    return {
+      autoInvitations: (row?.auto_invitations ?? 1) === 1,
+      autoAppointments: (row?.auto_appointments ?? 1) === 1,
+    };
   };
 
   r.get(
@@ -67,17 +86,25 @@ export async function intakePrefsRoutes(
     {
       schema: {
         tags: ["intake"],
-        summary: "Replace the intake switches",
-        body: prefsSchema,
+        summary:
+          "Replace the intake switches (an omitted autoAppointments is left as it is)",
+        body: putSchema,
         response: { 200: prefsSchema, ...errors },
       },
     },
     async (request) => {
       const userId = userIdOf(request);
+      const next = {
+        autoInvitations: request.body.autoInvitations,
+        autoAppointments:
+          request.body.autoAppointments ?? read(userId).autoAppointments,
+      };
       db.prepare(
-        `insert into intake_prefs (user_id, auto_invitations) values (?, ?)
-         on conflict(user_id) do update set auto_invitations = excluded.auto_invitations`,
-      ).run(userId, +request.body.autoInvitations);
+        `insert into intake_prefs (user_id, auto_invitations, auto_appointments) values (?, ?, ?)
+         on conflict(user_id) do update set
+           auto_invitations = excluded.auto_invitations,
+           auto_appointments = excluded.auto_appointments`,
+      ).run(userId, +next.autoInvitations, +next.autoAppointments);
       return read(userId);
     },
   );

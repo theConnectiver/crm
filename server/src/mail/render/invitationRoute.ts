@@ -134,7 +134,7 @@ async function fetchEmail(
  * message order, newest first), or null when the server does not expose it. Only
  * that one is returned: the others may have been written by the sender.
  */
-async function topmostAuthenticationResults(
+export async function topmostAuthenticationResults(
   admin: StalwartAdminClient,
   accountId: string,
   id: string,
