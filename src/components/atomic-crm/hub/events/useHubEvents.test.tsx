@@ -181,6 +181,8 @@ describe("openHubEvents", () => {
     await settle();
     expect(timeline7).toHaveBeenCalledTimes(before + 1);
 
+    // The delay only resets once the stream stays open for STABLE_OPEN_MS.
+    await vi.advanceTimersByTimeAsync(STABLE_OPEN_MS);
     latest().onerror?.();
     await vi.advanceTimersByTimeAsync(BACKOFF_START_MS);
     expect(FakeEventSource.instances).toHaveLength(4);
