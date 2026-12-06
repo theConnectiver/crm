@@ -8,8 +8,10 @@
 // and never logged). `processPending`, run on the intake scheduler, hands each
 // queued message to `scanMessage` one at a time per user, oldest first. A
 // message that fails stays at the head of its user's queue and is retried on
-// the next pass; after five failed passes it is recorded as failed in
-// `intake_log` and skipped, so one bad message never blocks the inbox.
+// the next pass. A failing message is retried at the head and holds the later
+// messages of that user for up to MAX_ATTEMPTS-1 passes; on the MAX_ATTEMPTS-th
+// failure it is recorded as failed in `intake_log` and removed from the queue,
+// and the later messages resume.
 //
 // The queue is durable (HUB-11b, table `intake_pending`): a restart resumes
 // where the last process stopped, a burst of any size is worked off MAX_PER_PASS
@@ -47,6 +49,8 @@ export type FeedInvitationDeps = ScanDeps & {
   log?: { warn: (msg: string) => void };
   /** The per-message handler; tests replace it. */
   scan?: typeof scanMessage;
+  /** Queue bound per user; tests lower it. Production uses MAX_PENDING. */
+  maxPending?: number;
 };
 
 export type FeedInvitation = {
@@ -59,7 +63,9 @@ export type FeedInvitation = {
 export function createFeedInvitation(deps: FeedInvitationDeps): FeedInvitation {
   const { db, log } = deps;
   const scan = deps.scan ?? scanMessage;
-  const queue = createPendingQueue(db, "invitation");
+  const queue = createPendingQueue(db, "invitation", {
+    maxPending: deps.maxPending,
+  });
   const eligible = db.prepare(
     `select u.id, u.stalwart_account_id, u.email
      from users u
@@ -114,7 +120,7 @@ export function createFeedInvitation(deps: FeedInvitationDeps): FeedInvitation {
           const name = error instanceof Error ? error.name : "Error";
           const attempts = head.attempts + 1;
           if (attempts < MAX_ATTEMPTS) {
-            queue.retry(head.seq, attempts);
+            queue.retry(userId, head.seq, attempts);
             log?.warn(
               `intake: invitation scan failed for user ${userId} (${name})`,
             );
@@ -122,7 +128,7 @@ export function createFeedInvitation(deps: FeedInvitationDeps): FeedInvitation {
           }
           record(db, user, head.id, { action: "failed", reason: name });
         }
-        queue.remove(head.seq);
+        queue.remove(userId, head.seq);
       }
     } catch (error) {
       const name = error instanceof Error ? error.name : "Error";

@@ -14,7 +14,17 @@ export const MAX_PENDING = 50_000;
 
 export type PendingMessage = { seq: number; id: string; attempts: number };
 
-export function createPendingQueue(db: Db, consumer: PendingConsumer) {
+export type PendingQueueOptions = {
+  /** Queue bound; tests lower it. Production always uses the default. */
+  maxPending?: number;
+};
+
+export function createPendingQueue(
+  db: Db,
+  consumer: PendingConsumer,
+  options: PendingQueueOptions = {},
+) {
+  const bound = options.maxPending ?? MAX_PENDING;
   const known = db.prepare(
     "select 1 from intake_pending where user_id = ? and consumer = ? and message_id = ?",
   );
@@ -29,9 +39,11 @@ export function createPendingQueue(db: Db, consumer: PendingConsumer) {
       where user_id = ? and consumer = ? order by seq limit 1`,
   );
   const setAttempts = db.prepare(
-    "update intake_pending set attempts = ? where seq = ?",
+    "update intake_pending set attempts = ? where seq = ? and user_id = ?",
   );
-  const drop = db.prepare("delete from intake_pending where seq = ?");
+  const drop = db.prepare(
+    "delete from intake_pending where seq = ? and user_id = ?",
+  );
   const dropUser = db.prepare(
     "delete from intake_pending where user_id = ? and consumer = ?",
   );
@@ -47,7 +59,7 @@ export function createPendingQueue(db: Db, consumer: PendingConsumer) {
     add(userId: number, ids: readonly string[]): number {
       return db.transaction(() => {
         const queued = (size.get(userId, consumer) as { n: number }).n;
-        let room = Math.max(MAX_PENDING - queued, 0);
+        let room = Math.max(bound - queued, 0);
         let skipped = 0;
         for (const id of ids) {
           if (known.get(userId, consumer, id) !== undefined) continue;
@@ -70,12 +82,12 @@ export function createPendingQueue(db: Db, consumer: PendingConsumer) {
       );
     },
     /** Records a failed attempt; the message stays at the head. */
-    retry(seq: number, attempts: number): void {
-      setAttempts.run(attempts, seq);
+    retry(userId: number, seq: number, attempts: number): void {
+      setAttempts.run(attempts, seq, userId);
     },
     /** The message is handled (or given up on). */
-    remove(seq: number): void {
-      drop.run(seq);
+    remove(userId: number, seq: number): void {
+      drop.run(seq, userId);
     },
     /** Forgets everything queued for the user. */
     clear(userId: number): void {

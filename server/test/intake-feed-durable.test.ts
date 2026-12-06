@@ -78,7 +78,7 @@ describe.each<Kind>(["invitation", "suggestion"])(
       };
       const warnings: string[] = [];
       /** A consumer as one process would build it; call twice for a restart. */
-      const start = () => {
+      const start = (options: { maxPending?: number } = {}) => {
         const log = { warn: (m: string) => warnings.push(m) };
         const consumer =
           kind === "invitation"
@@ -88,6 +88,7 @@ describe.each<Kind>(["invitation", "suggestion"])(
                 log,
                 admin: noJmap,
                 scan: scan as never,
+                maxPending: options.maxPending,
               })
             : createFeedDetection({
                 db,
@@ -96,6 +97,7 @@ describe.each<Kind>(["invitation", "suggestion"])(
                 log,
                 admin: noJmap,
                 scan: scan as never,
+                maxPending: options.maxPending,
               });
         const subscribers = createFeedSubscribers();
         subscribers.subscribe(
@@ -232,6 +234,28 @@ describe.each<Kind>(["invitation", "suggestion"])(
         { message_id: "bad", action: "failed" },
         { message_id: "good", action: "skipped" },
       ]);
+      expect(t.queued(a)).toBe(0);
+    });
+
+    it("refuses new mails above the queue bound, warns once per overflow, and never scans the refused ones", async () => {
+      // Arrange: a queue bounded at three mails.
+      const t = setup();
+      const a = t.addUser("a");
+      const process = t.start({ maxPending: 3 });
+
+      // Act: a first burst of five overflows by two.
+      await process.publish(a, ["m1", "m2", "m3", "m4", "m5"]);
+      const afterFirstBurst = t.warnings.length;
+      const queuedAfterFirstBurst = t.queued(a);
+      // A second burst while the queue is still full overflows again.
+      await process.publish(a, ["m6", "m7"]);
+      await process.consumer.processPending();
+
+      // Assert
+      expect(queuedAfterFirstBurst).toBe(3);
+      expect(afterFirstBurst).toBe(1);
+      expect(t.warnings).toHaveLength(2);
+      expect(t.scanned).toEqual([`${a}:m1`, `${a}:m2`, `${a}:m3`]);
       expect(t.queued(a)).toBe(0);
     });
 

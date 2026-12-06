@@ -3,9 +3,10 @@
 // only QUEUES the ids of messages that reached the Inbox (no network, no body,
 // no other header), and `processPending`, run on the intake scheduler, hands
 // each queued message to `detectMessage` one at a time per user, oldest first.
-// A failing message stays at the head of its user's queue and is retried on
-// the next pass; after MAX_ATTEMPTS failed passes it is recorded as failed and
-// skipped. The queue is durable (HUB-11b, table `intake_pending`): a restart
+// A failing message is retried at the head of its user's queue and holds the
+// later messages of that user for up to MAX_ATTEMPTS-1 passes; on the
+// MAX_ATTEMPTS-th failure it is recorded as failed and removed from the queue,
+// and the later messages resume. The queue is durable (HUB-11b, table `intake_pending`): a restart
 // resumes where the last process stopped and a burst of any size is worked off
 // MAX_PER_PASS messages per user per pass. `intake_log` is unique per user and
 // message, so a message is never handled twice.
@@ -44,6 +45,8 @@ export type FeedDetectionDeps = AutoInsertDeps & {
   log?: { warn: (msg: string) => void };
   /** The per-message handler; tests replace it. */
   scan?: typeof detectMessage;
+  /** Queue bound per user; tests lower it. Production uses MAX_PENDING. */
+  maxPending?: number;
 };
 
 export type FeedDetection = {
@@ -56,7 +59,9 @@ export type FeedDetection = {
 export function createFeedDetection(deps: FeedDetectionDeps): FeedDetection {
   const { db, log } = deps;
   const scan = deps.scan ?? detectMessage;
-  const queue = createPendingQueue(db, "suggestion");
+  const queue = createPendingQueue(db, "suggestion", {
+    maxPending: deps.maxPending,
+  });
   const eligible = db.prepare(
     "select id, stalwart_account_id, email from users where id = ? and disabled_at is null",
   );
@@ -106,7 +111,7 @@ export function createFeedDetection(deps: FeedDetectionDeps): FeedDetection {
           const name = error instanceof Error ? error.name : "Error";
           const attempts = head.attempts + 1;
           if (attempts < MAX_ATTEMPTS) {
-            queue.retry(head.seq, attempts);
+            queue.retry(userId, head.seq, attempts);
             log?.warn(
               `intake: appointment scan failed for user ${userId} (${name})`,
             );
@@ -114,7 +119,7 @@ export function createFeedDetection(deps: FeedDetectionDeps): FeedDetection {
           }
           recordMessage(db, user, head.id, { action: "failed", reason: name });
         }
-        queue.remove(head.seq);
+        queue.remove(userId, head.seq);
       }
     } catch (error) {
       const name = error instanceof Error ? error.name : "Error";
