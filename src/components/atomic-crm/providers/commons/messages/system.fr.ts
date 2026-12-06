@@ -13,9 +13,12 @@ export default {
         certificates: "Certificats",
       },
       loading: "Chargement…",
-      save: "Enregistrer",
       saved: "Enregistré.",
-      invalid: "Vérifiez les valeurs saisies.",
+      stepper: {
+        decrease: "Diminuer : %{label}",
+        increase: "Augmenter : %{label}",
+      },
+      units: { minutes: "%{count} min" },
       failure: {
         unavailable:
           "Le serveur de messagerie ne répond pas. Réessayez dans un instant.",
@@ -62,6 +65,7 @@ export default {
         kind_ip: "Adresse IP, tout le serveur",
         kind_sender: "Expéditeur, compte choisi",
         remove: "Retirer %{address}",
+        removed: "%{address} retiré.",
         account: "Compte pour les expéditeurs",
         scope:
           "Les adresses d’expéditeur valent pour le compte choisi. Les adresses IP valent pour tout le serveur.",

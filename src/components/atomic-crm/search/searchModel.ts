@@ -224,16 +224,17 @@ type LinkableResult = Pick<
 export const getSearchResultUrl = (
   result: LinkableResult,
   isMobile: boolean,
+  from?: string,
 ): string | null => {
   switch (result.resource) {
     case "companies":
       return `/companies/${result.record_id}/show`;
     case "contacts":
-      // On mobile, open the details tab: looking up a contact is usually
-      // about reaching their email or phone, not their notes.
-      return isMobile
-        ? `/contacts/${result.record_id}/show?tab=details`
-        : `/contacts/${result.record_id}/show`;
+      // The hub of the contact; `from` lets its back icon return to the page
+      // the search was opened from.
+      return `/contacts/${result.record_id}/show${
+        from ? `?from=${encodeURIComponent(from)}` : ""
+      }`;
     case "deals":
       return isMobile ? null : `/deals/${result.record_id}/show`;
     case "tasks":

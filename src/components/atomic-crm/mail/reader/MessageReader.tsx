@@ -1,7 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { useLocaleState, useTranslate } from "ra-core";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { ActionGlyph, IconAction } from "../../misc/IconAction";
+import { OpenPersonAction, PersonLink } from "../../misc/PersonLink";
+import { paneControlFocus } from "../paneFocus";
 import { AddSenderToContacts } from "./AddSenderToContacts";
 import { ReaderCards } from "./cards/ReaderCards";
 import { NoteFromMail } from "./NoteFromMail";
@@ -100,7 +102,17 @@ export const MessageReader = ({
           <span className="text-muted-foreground">
             {translate("crm.mail_reader.from")}{" "}
           </span>
-          {people(message.from)}
+          {message.from.map((address, index) => (
+            <Fragment key={`${address.email}-${index}`}>
+              {index > 0 ? ", " : null}
+              <PersonLink
+                email={address.email}
+                linkClassName="hover:underline max-md:pointer-events-none"
+              >
+                {person(address)}
+              </PersonLink>
+            </Fragment>
+          ))}
           {date ? (
             <span className="text-muted-foreground"> · {date}</span>
           ) : null}
@@ -122,6 +134,15 @@ export const MessageReader = ({
           </p>
         ) : null}
         <div className="flex items-center gap-1">
+          {sender ? (
+            <OpenPersonAction
+              email={sender.email}
+              label={translate("crm.hub.open_person", {
+                name: sender.name?.trim() || sender.email,
+              })}
+              className={paneControlFocus}
+            />
+          ) : null}
           {sender ? <AddSenderToContacts sender={sender} /> : null}
           <TaskFromMail accountId={accountId} messageId={messageId} api={api} />
           <NoteFromMail accountId={accountId} messageId={messageId} api={api} />

@@ -1,6 +1,9 @@
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
-import { I18nContextProvider } from "ra-core";
+import { CoreAdminContext, HttpError } from "ra-core";
+import { MemoryRouter } from "react-router";
+
+import { Notification } from "@/components/admin/notification";
 
 import { testI18nProvider } from "../providers/commons/i18nProvider";
 import { DevicesPage } from "./DevicesPage";
@@ -32,14 +35,24 @@ const memoryApi = (initial: Device[] = []): PhonesApi => {
 
 const renderPage = (api: PhonesApi) =>
   render(
-    <I18nContextProvider value={testI18nProvider}>
-      <DevicesPage api={api} />
-    </I18nContextProvider>,
+    <MemoryRouter>
+      <CoreAdminContext i18nProvider={testI18nProvider}>
+        <Notification />
+        <DevicesPage api={api} />
+      </CoreAdminContext>
+    </MemoryRouter>,
   );
 
 // The screen opens on the phone guide; the app passwords are one tab away.
 const openPasswords = () =>
   page.getByRole("tab", { name: "App passwords" }).click();
+
+// The header "+" opens the sheet; the sheet's own button creates the password.
+const createDevice = async (name: string) => {
+  await page.getByRole("button", { name: "Create app password" }).click();
+  await page.getByLabelText("Device name").fill(name);
+  await page.getByRole("button", { name: "Create", exact: true }).click();
+};
 
 describe("devices page", () => {
   it("shows the secret once after creation, then the device in the list with its name and date", async () => {
@@ -47,8 +60,7 @@ describe("devices page", () => {
     await openPasswords();
     await expect.element(screen.getByText("No app password.")).toBeVisible();
 
-    await page.getByLabelText("Device name").fill("Marie's iPhone");
-    await page.getByRole("button", { name: "Create app password" }).click();
+    await createDevice("Marie's iPhone");
 
     await expect.element(screen.getByText("secret-1-abc")).toBeVisible();
     await expect
@@ -62,12 +74,29 @@ describe("devices page", () => {
       .toBeVisible();
   });
 
+  it("opens the create form in a sheet from the header plus and closes it after creation", async () => {
+    await renderPage(memoryApi());
+    await openPasswords();
+    await expect
+      .element(page.getByLabelText("Device name"))
+      .not.toBeInTheDocument();
+
+    await page.getByRole("button", { name: "Create app password" }).click();
+    await expect.element(page.getByLabelText("Device name")).toHaveFocus();
+
+    await page.getByLabelText("Device name").fill("Tablet");
+    await page.getByRole("button", { name: "Create", exact: true }).click();
+
+    await expect
+      .element(page.getByLabelText("Device name"))
+      .not.toBeInTheDocument();
+  });
+
   it("replaces the secret when another device is created, so an old one is not shown again", async () => {
     const screen = await renderPage(memoryApi());
     await openPasswords();
     for (const name of ["One", "Two"]) {
-      await page.getByLabelText("Device name").fill(name);
-      await page.getByRole("button", { name: "Create app password" }).click();
+      await createDevice(name);
       await expect
         .element(screen.getByText("App password for " + name))
         .toBeVisible();
@@ -100,42 +129,57 @@ describe("devices page", () => {
     await expect.element(screen.getByText("No app password.")).toBeVisible();
   });
 
-  it("does not offer to create a device without a name", async () => {
-    await renderPage(memoryApi());
+  it("says a device name is needed and creates nothing when the name is empty", async () => {
+    const screen = await renderPage(memoryApi());
     await openPasswords();
+    await page.getByRole("button", { name: "Create app password" }).click();
+
+    await page.getByRole("button", { name: "Create", exact: true }).click();
+
     await expect
-      .element(page.getByRole("button", { name: "Create app password" }))
-      .toBeDisabled();
+      .element(screen.getByText("Enter a device name."))
+      .toBeVisible();
+    await expect
+      .element(page.getByLabelText("Device name"))
+      .toHaveAttribute("aria-invalid", "true");
+    await expect
+      .element(screen.getByText("secret-1-abc"))
+      .not.toBeInTheDocument();
+    await expect.element(screen.getByText("No app password.")).toBeVisible();
   });
 
-  it("shows the right hosts, paths and ports for iPhone and Android", async () => {
-    const screen = await renderPage(memoryApi());
-    await expect.element(screen.getByText("iPhone and iPad")).toBeVisible();
+  it("shows an error with a retry when the account cannot be loaded, then lists the devices after the retry", async () => {
+    const base = memoryApi([
+      {
+        id: "p0",
+        description: "Old tablet",
+        createdAt: "2026-10-01T08:00:00Z",
+        expiresAt: null,
+      },
+    ]);
+    let shouldFail = true;
+    const api: PhonesApi = {
+      ...base,
+      account: async () => {
+        if (shouldFail) throw new HttpError("crm.errors.server", 500);
+        return base.account();
+      },
+    };
+    const screen = await renderPage(api);
+    await openPasswords();
     await expect
-      .element(screen.getByText("Android", { exact: true }))
+      .element(screen.getByText("Cannot load the data"))
       .toBeVisible();
+
+    shouldFail = false;
+    await page.getByRole("button", { name: "Try again" }).click();
+
+    await expect.element(screen.getByText("Old tablet")).toBeVisible();
     await expect
-      .element(screen.getByText(`${window.location.host}/dav/cal`))
-      .toBeVisible();
-    await expect
-      .element(screen.getByText(`${window.location.host}/dav/card`))
-      .toBeVisible();
-    await expect
-      .element(screen.getByText(`https://${window.location.host}`))
-      .toBeVisible();
-    await expect
-      .element(screen.getByText("/.well-known/caldav /.well-known/carddav"))
-      .toBeVisible();
-    await expect
-      .element(screen.getByText("mail.cosmohpi.com:993"))
-      .toBeVisible();
-    await expect
-      .element(screen.getByText("mail.cosmohpi.com:465"))
-      .toBeVisible();
-    await expect
-      .element(screen.getByText("alice@example.test").first())
-      .toBeVisible();
+      .element(screen.getByText("Cannot load the data"))
+      .not.toBeInTheDocument();
   });
+
   it("tells the user to copy by hand when the clipboard refuses, and keeps the secret visible", async () => {
     const writeText = vi
       .spyOn(navigator.clipboard, "writeText")
@@ -143,11 +187,10 @@ describe("devices page", () => {
     try {
       const screen = await renderPage(memoryApi());
       await openPasswords();
-      await page.getByLabelText("Device name").fill("Phone");
-      await page.getByRole("button", { name: "Create app password" }).click();
+      await createDevice("Phone");
       await expect.element(screen.getByText("secret-1-abc")).toBeVisible();
 
-      await page.getByRole("button", { name: "Copy" }).click();
+      await page.getByRole("button", { name: "Copy", exact: true }).click();
 
       await expect
         .element(

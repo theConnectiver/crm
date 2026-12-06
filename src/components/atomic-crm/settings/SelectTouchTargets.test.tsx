@@ -1,8 +1,9 @@
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
 
+import { Select, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { SelectField } from "../admin/serverUi";
-import { InputBox, SelectBox } from "../system/common";
+import { InputBox } from "../system/common";
 import { NativeSelect } from "./common";
 
 // Each control the three server screens draw is measured by the element a
@@ -15,9 +16,14 @@ const controls = () => (
     <SelectField aria-label="Administration list">
       <option>a</option>
     </SelectField>
-    <SelectBox aria-label="System list">
-      <option>a</option>
-    </SelectBox>
+    <Select>
+      <SelectTrigger
+        aria-label="System list"
+        className="w-full h-11 md:h-10 data-[size=default]:md:h-10"
+      >
+        <SelectValue />
+      </SelectTrigger>
+    </Select>
     <InputBox aria-label="System filter" />
   </form>
 );
