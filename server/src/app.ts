@@ -69,6 +69,7 @@ import {
   type Mirror,
   type MirrorOptions,
 } from "./stalwart/sync.ts";
+import { hubSendRoutes } from "./hub/sendRoute.ts";
 
 /** Largest accepted request body; bigger ones get 413. */
 export const BODY_LIMIT_BYTES = 1024 * 1024;
@@ -327,6 +328,7 @@ export async function buildApp({
   await app.register(intakePrefsRoutes, { db });
   await app.register(mailLinksRoutes, { db });
   await app.register(timelineRoutes, { db, secret: config.sessionSecret });
+  await app.register(hubSendRoutes, { db, limits: config.mail, now });
   registerOpenApi(app);
   if (config.staticDir)
     await app.register(staticRoutes, { root: config.staticDir });
