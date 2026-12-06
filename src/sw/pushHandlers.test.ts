@@ -142,6 +142,18 @@ describe("handleNotificationClick", () => {
     expect(clients.openWindow).not.toHaveBeenCalled();
   });
 
+  it("navigates an existing window to a deep link with a query", async () => {
+    const { wins, clients } = makeClients([{ url: `${origin}/contacts` }]);
+    await handleNotificationClick(
+      clients,
+      origin,
+      "/calendar?date=2026-12-10&event=inv1",
+    );
+    expect(wins[0].navigate).toHaveBeenCalledWith(
+      `${origin}/calendar?date=2026-12-10&event=inv1`,
+    );
+  });
+
   it("opens a window when none is open", async () => {
     const { clients } = makeClients([]);
     await handleNotificationClick(clients, origin, "/tasks");
