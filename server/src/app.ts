@@ -268,7 +268,7 @@ export async function buildApp({
   await app.register(messageRoutes);
   await app.register(submitRoutes, { db, limits: config.mail });
   await app.register(uploadRoutes, { limits: config.mail });
-  await app.register(readerRoutes);
+  await app.register(readerRoutes, { db });
   await app.register(invitationRoutes, {
     authservId: new URL(config.stalwartUrl).hostname,
   });
