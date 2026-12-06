@@ -6,7 +6,8 @@ import { getEmails } from "../jmap/email.ts";
 import { listMailboxes } from "../jmap/mailbox.ts";
 
 // Headers of one mailbox for the private index (HUB-4). Headers only: no
-// body, no preview, no keywords. Whatever Stalwart answers is untrusted, so
+// body, no preview; the only keyword that is used is `$seen`, read into the
+// unread flag (HUB-3b). Whatever Stalwart answers is untrusted, so
 // every field is checked and clipped here, before the writer sees it.
 
 /** The only properties the index ever asks Stalwart for. */
@@ -14,6 +15,7 @@ export const HEADER_PROPERTIES = [
   "id",
   "threadId",
   "mailboxIds",
+  "keywords",
   "from",
   "to",
   "cc",
@@ -54,6 +56,13 @@ export const directionOf = (role: string | null): Direction =>
   role === "sent" ? "out" : "in";
 
 /**
+ * Unread for the index: an incoming message without the `$seen` keyword.
+ * Outgoing mail is never unread (the sender wrote it).
+ */
+export const unreadOf = (keywords: unknown, direction: Direction): boolean =>
+  direction === "in" && !(isObject(keywords) && keywords.$seen === true);
+
+/**
  * Where a message sits for the index: its folders without trash, junk and
  * drafts; the one with the lowest id gives the role. Null when no folder is
  * left (the message is not indexed).
@@ -73,7 +82,7 @@ export function placeOf(
 }
 
 /** Valid addresses of one header, at most MAX_ADDRESSES. */
-function addressList(value: unknown): string[] {
+export function addressList(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
   const out: string[] = [];
   for (const item of value) {
@@ -122,6 +131,7 @@ export async function fetchHeaders(
     ) {
       continue;
     }
+    const direction = directionOf(place.role);
     headers.push({
       emailId: id,
       threadId:
@@ -129,13 +139,14 @@ export async function fetchHeaders(
           ? raw.threadId
           : null,
       receivedAt: received,
-      direction: directionOf(place.role),
+      direction,
       mailboxRole: place.role,
       subject:
         typeof raw.subject === "string"
           ? raw.subject.slice(0, MAX_SUBJECT)
           : "",
       hasAttachment: raw.hasAttachment === true,
+      unread: unreadOf(raw.keywords, direction),
       from: addressList(raw.from),
       to: addressList(raw.to),
       cc: addressList(raw.cc),
