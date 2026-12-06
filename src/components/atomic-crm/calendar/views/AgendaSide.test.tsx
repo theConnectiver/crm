@@ -79,7 +79,7 @@ describe("Agenda side column: mini-month", () => {
     const screen = await render(<Screen />);
     await page.getByRole("button", { name: "Day", exact: true }).click();
 
-    await pill("Friday, December 11, 2026").click();
+    await pill("Go to 11 December").click();
 
     await expect
       .element(
@@ -99,7 +99,7 @@ describe("Agenda side column: mini-month", () => {
     await expect
       .element(screen.getByRole("heading", { name: "January 2027" }))
       .toBeVisible();
-    await expect.element(pill("Friday, January 1, 2027")).toBeVisible();
+    await expect.element(pill("Go to 1 January")).toBeVisible();
   });
 });
 

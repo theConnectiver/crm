@@ -25,6 +25,7 @@ export default {
       },
       mini_previous: "Mois précédent",
       mini_next: "Mois suivant",
+      mini_go_to: "Aller au %{day} %{month}",
       new_event: "Nouvel événement",
       open_day: "Ouvrir %{day}",
       open_day_events:

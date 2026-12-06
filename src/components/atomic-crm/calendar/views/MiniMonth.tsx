@@ -47,7 +47,10 @@ export const MiniMonth = ({
           {Number(day.slice(8))}
         </span>
       ),
-      ariaLabel: format(locale, { dateStyle: "full" }).format(at(day)),
+      ariaLabel: translate("crm.calendar.mini_go_to", {
+        day: Number(day.slice(8)),
+        month: format(locale, { month: "long" }).format(at(day)),
+      }),
       pressed: day === anchor,
       onPick: () => onPick(day),
     }));

@@ -28,7 +28,14 @@ const today = () => {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 };
 
-/** The full French date the mini-month chip and the day-view title both use. */
+/** The mini-month chip name: "Aller au 12 décembre". */
+const goTo = (key: string) =>
+  `Aller au ${Number(key.slice(8))} ${new Intl.DateTimeFormat("fr-FR", {
+    month: "long",
+    timeZone: "UTC",
+  }).format(Date.parse(`${key}T00:00:00Z`))}`;
+
+/** The full French date the day-view title uses. */
 const fullFrench = (key: string) =>
   new Intl.DateTimeFormat("fr-FR", {
     dateStyle: "full",
@@ -100,13 +107,15 @@ test("the side column has a mini-month, coloured pills and no native select", as
   const { context, page } = await open(browser, 1440, 900);
   await page.goto("/#/calendar");
 
-  const aside = page.getByRole("complementary");
+  const aside = page.getByRole("complementary", {
+    name: "Agendas et invitations",
+  });
   const pills = aside
     .getByRole("group", { name: "Mes agendas" })
     .getByRole("button");
   await expect(pills.first()).toBeVisible();
   await expect(pills.first()).toHaveAttribute("aria-pressed", "true");
-  expect(await aside.innerText()).not.toContain("@");
+  expect((await pills.allInnerTexts()).join(" ")).not.toContain("@");
   await expect(page.locator("select")).toHaveCount(0);
   await expect(aside.getByRole("checkbox")).toHaveCount(0);
 
@@ -115,9 +124,7 @@ test("the side column has a mini-month, coloured pills and no native select", as
   await pills.first().click();
 
   await page.getByRole("button", { name: "Jour", exact: true }).click();
-  await aside
-    .getByRole("button", { name: fullFrench(today()), exact: true })
-    .click();
+  await aside.getByRole("button", { name: goTo(today()), exact: true }).click();
   await expect(
     page.getByRole("heading", { name: fullFrench(today()) }),
   ).toBeVisible();
