@@ -81,12 +81,28 @@ test("sends from the docked composer to the chosen address and shows the bubble 
   await form.getByRole("textbox", { name: "Objet" }).fill("Rendez-vous");
   await form.getByRole("textbox", { name: "Message" }).fill("Bonjour Alan");
 
+  // The sent bubble gives way to the timeline's own bubble as soon as the
+  // refetched timeline holds the mail. Hold that refetch so the bubble's "Envoyé"
+  // status is observed deterministically, then release it.
+  let releaseTimeline = () => {};
+  const timelineHeld = new Promise<void>((resolve) => {
+    releaseTimeline = resolve;
+  });
+  await page.route(/\/api\/contacts\/\d+\/timeline/, async (route) => {
+    await timelineHeld;
+    await route.continue();
+  });
+
   const before = (await fixtureState()).mailSubmissions;
   await form.getByRole("button", { name: "Envoyer" }).click();
 
   const bubble = page.getByRole("listitem").filter({ hasText: "Bonjour Alan" });
   await expect(bubble).toBeVisible();
   await expect(bubble.getByText("Envoyé")).toBeVisible();
+  releaseTimeline();
+  await expect(
+    page.getByRole("article", { name: /^Envoyé à Alan/ }),
+  ).toBeVisible();
   await expect(form.getByRole("textbox", { name: "Message" })).toHaveValue("");
   await expect(page.getByRole("dialog")).toHaveCount(0);
 
