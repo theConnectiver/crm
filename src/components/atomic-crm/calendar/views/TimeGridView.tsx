@@ -1,15 +1,22 @@
 import { useTranslate } from "ra-core";
-import { useEffect, useLayoutEffect, useRef, type CSSProperties } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+} from "react";
 import { cn } from "@/lib/utils";
 import { EventLabel } from "./EventLabel";
 import { toneOf, type ViewContext } from "./viewContext";
-import type { Segment } from "./layout";
+import { nowMinutes, openingMinute, type Segment } from "./layout";
 import { naiveMs, parseDayKey } from "./zonedTime";
 
 /**
- * Wide screens use the lane-based template (`--cols`); a phone uses `--pcols`:
- * three days across (`--col`, a third of the width left of the hour gutter),
- * at least 7rem per lane for a crowded day.
+ * Wide screens use `--cols`: the hour gutter, then one equal column per day, so
+ * the whole week fits whatever the overlaps. A phone uses `--pcols`: three days
+ * across (`--col`, a third of the width left of the hour gutter), at least 7rem
+ * per lane for a crowded day.
  */
 const gridColumns = "grid-cols-[var(--cols)] max-md:grid-cols-[var(--pcols)]";
 
@@ -18,6 +25,10 @@ const HOUR_PX = 48;
 const GUTTER_PX = 48;
 /** Days in view at once on a phone: the rest scrolls sideways, snapped to a day. */
 const PHONE_DAYS = 3;
+/** The grid opens this many minutes above the current time or the first event. */
+const OPEN_LEAD_MIN = 60;
+/** The now line moves once a minute. */
+const NOW_TICK_MS = 60_000;
 
 /** Marks the searched-for event so that it can be scrolled to and focused. */
 const foundProps = (eventId: string, ctx: ViewContext) =>
@@ -46,6 +57,11 @@ export const TimeGridView = ({
   const translate = useTranslate();
   const scroller = useRef<HTMLDivElement>(null);
   const first = days[0];
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(Date.now()), NOW_TICK_MS);
+    return () => window.clearInterval(id);
+  }, []);
   const focused = useRef<string | undefined>(undefined);
   // A search result for an event: scroll to it and focus it, once.
   useEffect(() => {
@@ -75,8 +91,29 @@ export const TimeGridView = ({
     );
     // The week changes with its first day.
   }, [first, today]);
-  // Overlapping events sit side by side: a day gets at least 7rem per lane, so
-  // every title stays readable (the grid scrolls inside its frame if needed).
+  // The hour grid opens on the current time (when the view holds today), else
+  // on the first event, else on 08:00. It opens again once, when the events of
+  // the period arrive; after that the user's own scrolling is left alone.
+  const opened = useRef<{ key: string; timed: boolean } | undefined>(undefined);
+  useLayoutEffect(() => {
+    const el = scroller.current;
+    if (!el) return;
+    const key = `${first}/${days.length}`;
+    const timed = days.some((day) =>
+      (byDay.get(day) ?? []).some((s) => !s.occ.allDay),
+    );
+    if (opened.current?.key === key && (opened.current.timed || !timed)) return;
+    opened.current = { key, timed };
+    const minute = openingMinute(
+      days,
+      byDay,
+      today,
+      nowMinutes(Date.now(), ctx.zone),
+    );
+    el.scrollTop = (Math.max(0, minute - OPEN_LEAD_MIN) / 60) * HOUR_PX;
+  }, [days, byDay, first, today, ctx.zone]);
+  // On a phone a day with overlapping events gets at least 7rem per lane, so
+  // every title stays readable (the grid scrolls sideways inside its frame).
   const lanesOf = (day: string) =>
     Math.max(
       1,
@@ -84,9 +121,7 @@ export const TimeGridView = ({
         .filter((s) => !s.occ.allDay)
         .map((s) => s.lanes),
     );
-  const columns = `3rem ${days
-    .map((day) => `minmax(${lanesOf(day) * 7}rem, 1fr)`)
-    .join(" ")}`;
+  const columns = `3rem repeat(${days.length}, minmax(0, 1fr))`;
   // The 7rem floor only applies to a day with overlapping events; any other
   // day is a plain third, so three whole days fit at 360 and 390 px.
   const phoneTracks = days.map((day) =>
@@ -104,23 +139,22 @@ export const TimeGridView = ({
     new Intl.DateTimeFormat(ctx.locale, { timeZone: "UTC", ...options }).format(
       naiveMs(parseDayKey(day)),
     );
+  const allDayOf = (day: string) =>
+    (byDay.get(day) ?? []).filter((s) => s.occ.allDay);
+  const nowMin = nowMinutes(now, ctx.zone);
   return (
     <div
       ref={scroller}
-      className="@container snap-x snap-mandatory overflow-x-auto scroll-pl-12 border-t"
+      className="@container max-h-[calc(100dvh-16rem)] min-h-80 snap-x snap-mandatory overflow-x-auto overflow-y-auto scroll-pl-12 border-t"
       style={frame}
     >
       <div
-        className={cn(
-          days.length > 1 &&
-            "relative min-w-[36rem] max-md:w-[var(--pwidth)] max-md:min-w-0",
-        )}
+        className={cn(days.length > 1 && "relative max-md:w-[var(--pwidth)]")}
       >
-        <div className={cn("grid border-b text-xs", gridColumns)}>
-          <div className="sticky left-0 z-10 bg-background" />
-          {days.map((day) => {
-            const allDay = (byDay.get(day) ?? []).filter((s) => s.occ.allDay);
-            return (
+        <div className="sticky top-0 z-20 bg-background">
+          <div className={cn("grid border-b text-xs", gridColumns)}>
+            <div className="sticky left-0 z-10 bg-background" />
+            {days.map((day) => (
               <div
                 key={day}
                 data-day={day}
@@ -152,17 +186,33 @@ export const TimeGridView = ({
                     </time>
                   )}
                 </div>
-                {allDay.length > 0 ? (
+              </div>
+            ))}
+          </div>
+          <div
+            data-all-day-row=""
+            className={cn("grid border-b text-xs", gridColumns)}
+          >
+            <div className="sticky left-0 z-10 flex items-center bg-background px-1 text-[10px] leading-tight text-muted-foreground">
+              {translate("crm.calendar.all_day")}
+            </div>
+            {days.map((day) => (
+              <div
+                key={day}
+                className="min-h-8 min-w-0 snap-start border-l p-1"
+              >
+                {allDayOf(day).length > 0 ? (
                   <ul
                     aria-label={`${translate("crm.calendar.all_day")}, ${text(day, { dateStyle: "full" })}`}
+                    className="space-y-1"
                   >
-                    {allDay.map((segment) => (
+                    {allDayOf(day).map((segment) => (
                       <li
                         key={segment.occ.key}
                         {...foundProps(segment.occ.eventId, ctx)}
                         className={cn(
                           FOUND,
-                          "mt-1 rounded px-1.5 py-0.5 text-xs",
+                          "rounded px-1.5 py-0.5 text-xs",
                           toneOf(ctx, segment.occ.calendarId).chip,
                         )}
                       >
@@ -177,8 +227,8 @@ export const TimeGridView = ({
                   </ul>
                 ) : null}
               </div>
-            );
-          })}
+            ))}
+          </div>
         </div>
         <div
           className={cn("grid", gridColumns)}
@@ -204,6 +254,16 @@ export const TimeGridView = ({
                   "repeating-linear-gradient(to bottom, transparent 0, transparent calc(3rem - 1px), var(--border) calc(3rem - 1px), var(--border) 3rem)",
               }}
             >
+              {day === today ? (
+                <li
+                  aria-hidden="true"
+                  data-now-line=""
+                  className="pointer-events-none absolute inset-x-0 z-[5] h-0.5 -translate-y-1/2 bg-destructive"
+                  style={{ top: (nowMin / 60) * HOUR_PX }}
+                >
+                  <span className="absolute left-0 top-1/2 size-2 -translate-y-1/2 rounded-full bg-destructive" />
+                </li>
+              ) : null}
               {(byDay.get(day) ?? [])
                 .filter((s) => !s.occ.allDay)
                 .map((segment) => (
@@ -213,7 +273,7 @@ export const TimeGridView = ({
                     {...foundProps(segment.occ.eventId, ctx)}
                     className={cn(
                       FOUND,
-                      "absolute overflow-hidden rounded px-1.5 py-0.5 text-xs leading-tight",
+                      "absolute min-w-0 overflow-hidden rounded px-1.5 py-0.5 text-xs leading-tight",
                       toneOf(ctx, segment.occ.calendarId).chip,
                     )}
                     style={{

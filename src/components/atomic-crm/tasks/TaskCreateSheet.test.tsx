@@ -1,6 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
-import { userEvent } from "vitest/browser";
 import { Mobile } from "./TaskCreateSheet.stories";
 import { useDataProvider, type DataProvider } from "ra-core";
 import { buildContact, StoryWrapper } from "@/test/StoryWrapper";
@@ -62,9 +61,10 @@ describe("TaskCreateSheet", () => {
     const typeOptions = screen.getByRole("listbox");
     await typeOptions.getByText("Call").click();
 
-    const dueDateInput = screen.getByLabelText(/due date/i);
-    await dueDateInput.clear();
-    await dueDateInput.fill("2026-03-06T12:30");
+    await screen.getByLabelText(/due date/i).click();
+    await screen.getByRole("button", { name: "Tomorrow", exact: true }).click();
+    // desktop viewport: the picker is a popover, closed by its trigger again
+    await screen.getByLabelText(/due date/i).click();
 
     await screen.getByRole("button", { name: /^save$/i }).click();
 
@@ -98,6 +98,12 @@ describe("TaskCreateSheet", () => {
       text: "Follow up about onboarding",
       type: "call",
     });
+    // the chip "Tomorrow" moved the due date one day on from now (23 to 25 h,
+    // the range absorbs a daylight-saving change)
+    const hoursAhead =
+      (Date.parse(createdTask!.due_date) - Date.now()) / 3_600_000;
+    expect(hoursAhead).toBeGreaterThan(22);
+    expect(hoursAhead).toBeLessThan(26);
     expect(tasks.data).toHaveLength(2);
 
     await expect
@@ -123,23 +129,40 @@ describe("TaskCreateSheet", () => {
     expect(getComputedStyle(item).outlineStyle).toBe("none");
   });
 
-  it("draws a single focus outline on a date field: its input field, not the form item around the label", async () => {
+  it("shows the due date as a French 24 h picker button, never a native datetime-local input", async () => {
     const screen = await render(<Mobile />);
 
-    await expect
-      .poll(() => document.querySelector('input[type="datetime-local"]'))
-      .not.toBeNull();
-    const date = document.querySelector<HTMLInputElement>(
-      'input[type="datetime-local"]',
-    )!;
-    await userEvent.click(date);
+    const trigger = screen.getByLabelText(/due date/i);
+    await expect.element(trigger).toBeVisible();
 
-    const item = date.closest<HTMLElement>('[data-slot="form-item"]')!;
-    const field = date.closest<HTMLElement>('[data-slot="input-field"]')!;
-    expect(screen).toBeDefined();
-    expect(getComputedStyle(field).outlineWidth).toBe("2px");
+    expect(document.querySelector('input[type="datetime-local"]')).toBeNull();
+    // the picker opens with the three quick chips
+    await trigger.click();
+    await expect
+      .element(screen.getByRole("button", { name: "Today", exact: true }))
+      .toBeVisible();
+    await expect
+      .element(screen.getByRole("button", { name: "Tomorrow", exact: true }))
+      .toBeVisible();
+    await expect
+      .element(screen.getByRole("button", { name: "Next week", exact: true }))
+      .toBeVisible();
+  });
+
+  it("keeps the focus outline off the form item around the due date label", async () => {
+    // Arrange
+    const screen = await render(<Mobile />);
+    const trigger = screen.getByLabelText(/due date/i);
+    await expect.element(trigger).toBeVisible();
+
+    // Act
+    (trigger.element() as HTMLElement).focus();
+
+    // Assert: no outline on the form item that wraps the label and the field
+    const item = (trigger.element() as HTMLElement).closest<HTMLElement>(
+      '[data-slot="form-item"]',
+    )!;
     expect(getComputedStyle(item).outlineStyle).toBe("none");
-    expect(getComputedStyle(date).outlineWidth).toBe("0px");
   });
 
   it("creates the task without sales_id, the server sets its owner", async () => {
