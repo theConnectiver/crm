@@ -7,6 +7,7 @@ import { errorBodySchema } from "../errors.ts";
 import { stalwartAs } from "../stalwart/admin/index.ts";
 import { buildAppointmentSink } from "./eventIndexWiring.ts";
 import { createAppointments } from "./appointments.ts";
+import { isDateOnly, isIanaZone, isUtcInstant } from "./ics.ts";
 import { fail } from "./routes.ts";
 
 const errors = {
@@ -31,10 +32,59 @@ const accountAndUid = account.extend({
   uid: z.string().regex(/^[A-Za-z0-9._@-]{1,128}$/, "Invalid appointment uid"),
 });
 
-const utc = z
+const when = z
   .string()
-  .datetime()
-  .describe("UTC date-time, e.g. 2026-12-01T09:00:00Z");
+  .max(32)
+  .describe(
+    "UTC date-time (2026-12-01T09:00:00Z), or a YYYY-MM-DD date when allDay is true (the end date is exclusive)",
+  );
+const allDayField = z
+  .boolean()
+  .describe("All-day event: start and end are YYYY-MM-DD dates");
+const calendarIdField = id.describe(
+  "JMAP id of one of the organizer's own calendars; the default calendar when absent",
+);
+const timeZoneField = z
+  .string()
+  .max(64)
+  .refine(isIanaZone, "Unknown time zone")
+  .describe("IANA time zone of the wall time, e.g. Europe/Paris");
+
+/** Shape of start and end for the declared kind; unchecked when allDay is absent on an update. */
+function checkTimes(
+  b: {
+    allDay?: boolean;
+    start?: string;
+    end?: string;
+    timeZone?: string | null;
+  },
+  assumed: boolean | undefined,
+  ctx: z.RefinementCtx,
+): void {
+  const allDay = b.allDay ?? assumed;
+  for (const key of ["start", "end"] as const) {
+    const value = b[key];
+    if (value === undefined || allDay === undefined) continue;
+    const ok = allDay ? isDateOnly(value) : isUtcInstant(value);
+    if (!ok) {
+      ctx.addIssue({
+        code: "custom",
+        path: [key],
+        message: allDay
+          ? "Expected a YYYY-MM-DD date for an all-day event."
+          : "Expected a UTC date-time, e.g. 2026-12-01T09:00:00Z.",
+      });
+    }
+  }
+  if (b.allDay === true && b.timeZone !== undefined && b.timeZone !== null) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["timeZone"],
+      message: "An all-day event has no time zone.",
+    });
+  }
+}
+
 const participant = z
   .object({
     email: z.string().email().max(254),
@@ -49,8 +99,6 @@ const participants = z
   );
 const fields = {
   title: z.string().trim().min(1).max(500),
-  start: utc,
-  end: utc,
   location: z.string().max(500).nullable(),
   description: z.string().max(20_000).nullable(),
 };
@@ -58,8 +106,11 @@ const fields = {
 const createBody = z
   .object({
     title: fields.title,
-    start: fields.start,
-    end: fields.end,
+    start: when,
+    end: when,
+    allDay: allDayField.optional(),
+    calendarId: calendarIdField.optional(),
+    timeZone: timeZoneField.optional(),
     location: fields.location.optional(),
     description: fields.description.optional(),
     participants: participants.default([]),
@@ -67,6 +118,7 @@ const createBody = z
     dealId: z.number().int().positive().optional(),
   })
   .strict()
+  .superRefine((b, ctx) => checkTimes(b, false, ctx))
   .refine((b) => Date.parse(b.end) > Date.parse(b.start), {
     message: "The end must be after the start.",
     path: ["end"],
@@ -75,13 +127,19 @@ const createBody = z
 const updateBody = z
   .object({
     title: fields.title.optional(),
-    start: fields.start.optional(),
-    end: fields.end.optional(),
+    start: when.optional(),
+    end: when.optional(),
+    allDay: allDayField.optional(),
+    calendarId: calendarIdField
+      .optional()
+      .describe("Only the calendar the appointment is already in is accepted"),
+    timeZone: timeZoneField.nullable().optional(),
     location: fields.location.optional(),
     description: fields.description.optional(),
     participants: participants.optional(),
   })
   .strict()
+  .superRefine((b, ctx) => checkTimes(b, undefined, ctx))
   .refine((b) => Object.keys(b).length > 0, "Nothing to update");
 
 const listQuery = z.object({
@@ -97,6 +155,9 @@ const appointment = z.object({
   title: z.string(),
   start: z.string(),
   end: z.string(),
+  allDay: z.boolean(),
+  calendarId: z.string().nullable(),
+  timeZone: z.string().nullable(),
   location: z.string().nullable(),
   description: z.string().nullable(),
   status: z.enum(["confirmed", "tentative", "cancelled"]),

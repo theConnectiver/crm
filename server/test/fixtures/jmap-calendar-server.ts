@@ -11,8 +11,8 @@ import type { AddressInfo } from "node:net";
 // Only `sendSchedulingMessages: true` on an attendee status change records a
 // REPLY in `sentReplies`.
 //
-// CalDAV (CA4, ADR-013): `PROPFIND` on `/dav/cal/<email>/` lists one collection,
-// `default/`; `PUT` of an .ics stores it and, for each ATTENDEE whose address is
+// CalDAV (CA4, ADR-013): `PROPFIND` on `/dav/cal/<email>/` lists two collections,
+// `default/` (Personal) and the Work one; `PUT` of an .ics stores it and, for each ATTENDEE whose address is
 // one of the fixture accounts, copies it into that account's collection and
 // records an invitation (a cancelled event records a cancellation). Addresses
 // that match no account are recorded in `externalAttendees`: what the real
@@ -63,6 +63,8 @@ export async function startFakeCalendarServer(
     emails?: Record<string, string>;
     /** Stalwart accounts listed by `x:Account` that have no calendar seed. */
     directory?: { id: string; email: string }[];
+    /** DAV path segment of the Work calendar collection (default `<id>-work`, i.e. the JMAP id). */
+    workSegment?: (id: string) => string;
   } = {},
 ) {
   const key = options.key ?? FAKE_CALENDAR_KEY;
@@ -95,7 +97,13 @@ export async function startFakeCalendarServer(
   const dav = new Map<string, Map<string, DavResource>>();
   const collectionOf = (id: string) =>
     `/dav/cal/${encodeURIComponent(emailOf(id))}/default/`;
-  for (const id of accounts.keys()) dav.set(collectionOf(id), new Map());
+  const workSegment = options.workSegment ?? ((id: string) => `${id}-work`);
+  const workCollectionOf = (id: string) =>
+    `/dav/cal/${encodeURIComponent(emailOf(id))}/${workSegment(id)}/`;
+  for (const id of accounts.keys()) {
+    dav.set(collectionOf(id), new Map());
+    dav.set(workCollectionOf(id), new Map());
+  }
   const davInvitations: DavInvitation[] = [];
   const externalAttendees: { uid: string; email: string }[] = [];
   let etagCounter = 1;
@@ -477,20 +485,25 @@ export async function startFakeCalendarServer(
       return;
     }
     if (method === "PROPFIND") {
-      const home = [...dav.keys()].find(
+      const children = [...dav.keys()].filter(
         (c) => c.startsWith(path) && c !== path,
       );
-      if (!path.endsWith("/") || !home) {
+      if (!path.endsWith("/") || children.length === 0) {
         res.writeHead(404).end();
         return;
       }
-      const collection = path.endsWith("/default/") ? [] : [home];
-      const hrefs = [path, ...collection];
+      const nameOf = (c: string) =>
+        c.endsWith("/default/") ? "Personal" : "Work";
+      const responses = [
+        `<d:response><d:href>${path}</d:href></d:response>`,
+        ...children.map(
+          (c) =>
+            `<d:response><d:href>${c}</d:href><d:propstat><d:prop><d:displayname>${nameOf(c)}</d:displayname></d:prop></d:propstat></d:response>`,
+        ),
+      ];
       res.writeHead(207, { "content-type": "application/xml" });
       res.end(
-        `<?xml version="1.0"?><d:multistatus xmlns:d="DAV:">${hrefs
-          .map((h) => `<d:response><d:href>${h}</d:href></d:response>`)
-          .join("")}</d:multistatus>`,
+        `<?xml version="1.0"?><d:multistatus xmlns:d="DAV:">${responses.join("")}</d:multistatus>`,
       );
       return;
     }
@@ -613,8 +626,18 @@ export async function startFakeCalendarServer(
     /** CalDAV requests received. */
     davRequests: () => requests.filter((r) => r.url.startsWith("/dav/")),
     /** The .ics of an event in an account's calendar, or undefined. */
-    davEvent: (accountId: string, uid: string): string | undefined =>
-      dav.get(collectionOf(accountId))?.get(`${uid}.ics`)?.text,
+    davEvent: (
+      accountId: string,
+      uid: string,
+      collection: "default" | "work" = "default",
+    ): string | undefined =>
+      dav
+        .get(
+          collection === "work"
+            ? workCollectionOf(accountId)
+            : collectionOf(accountId),
+        )
+        ?.get(`${uid}.ics`)?.text,
     /**
      * An attendee answers an invitation: the organizer's copy gets the new
      * PARTSTAT, as Stalwart does when the reply arrives.
