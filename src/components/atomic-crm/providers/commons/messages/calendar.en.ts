@@ -25,7 +25,9 @@ export default {
         location: "Location",
         invitees: "Invitees",
         invitees_help:
-          "One address per line. Invitees on the server get the calendar invitation; for an outside address, the CRM sends nothing.",
+          "Type a name or an address. Invitees on the server get the calendar invitation; for an outside address, the CRM sends nothing.",
+        deal: "Deal",
+        deal_none: "No deal",
         answers: "Answers",
         cancelled: "This event is cancelled.",
         save: "Save",
@@ -38,6 +40,11 @@ export default {
           end_after_start: "The end must be after the start.",
           invalid_address: "Invalid address: %{address}",
         },
+      },
+      deal_events: {
+        title: "Events",
+        empty: "No event for this deal.",
+        cancelled: "cancelled",
       },
     },
   },
