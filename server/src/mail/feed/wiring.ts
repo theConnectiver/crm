@@ -1,7 +1,6 @@
 import type { Db } from "../../db/open.ts";
 import type { PushScheduler } from "../../push/scheduler.ts";
 import {
-  stalwartAdminGeneration,
   stalwartAs,
   type StalwartAdminClient,
 } from "../../stalwart/admin/index.ts";
@@ -33,16 +32,8 @@ export type MailFeed = {
 export function buildMailFeed(deps: MailFeedDeps): MailFeed {
   const actor = mailIndexerActor();
   const subscribers = createFeedSubscribers();
-  // One bounded client (its JMAP session is cached per instance), rebuilt only
-  // when the admin configuration is replaced.
-  let cached: { generation: number; client: StalwartAdminClient } | undefined;
-  const admin = (): StalwartAdminClient => {
-    const generation = stalwartAdminGeneration();
-    if (!cached || cached.generation !== generation) {
-      cached = { generation, client: stalwartAs(actor, FEED_CALL_POLICY) };
-    }
-    return cached.client;
-  };
+  // stalwartAs reuses one bounded client (and its JMAP session) per policy.
+  const admin = (): StalwartAdminClient => stalwartAs(actor, FEED_CALL_POLICY);
   const worker = createFeedWorker({
     db: deps.db,
     actor,

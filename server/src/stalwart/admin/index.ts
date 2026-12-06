@@ -28,10 +28,9 @@ export { ADMIN_OBJECT_NAMES } from "./generated/types.ts";
 export type StalwartAdminClient = Readonly<AdminTransport>;
 
 let transport: AdminTransport | undefined;
-let generation = 0;
-
-/** Changes each time `initStalwartAdmin` runs: a cached client is stale when it moves. */
-export const stalwartAdminGeneration = (): number => generation;
+// Bounded clients keep their JMAP session per instance, so one is reused per
+// policy until `initStalwartAdmin` replaces the configuration.
+let bounded = new Map<string, StalwartAdminClient>();
 let rebuild:
   | ((policy: { timeoutMs?: number; maxRetries?: number }) => AdminTransport)
   | undefined;
@@ -55,7 +54,7 @@ export function initStalwartAdmin(
       logger: deps.logger,
       ...policy,
     });
-  generation += 1;
+  bounded = new Map();
   transport = settings ? build() : undefined;
   rebuild = settings ? build : undefined;
 }
@@ -71,6 +70,14 @@ export function stalwartAs(
     );
   }
   if (!transport) throw new StalwartAdminNotConfiguredError();
-  if (policy && rebuild) return Object.freeze({ ...rebuild(policy) });
+  if (policy && rebuild) {
+    const key = `${policy.timeoutMs ?? ""}/${policy.maxRetries ?? ""}`;
+    let client = bounded.get(key);
+    if (!client) {
+      client = Object.freeze({ ...rebuild(policy) });
+      bounded.set(key, client);
+    }
+    return client;
+  }
   return Object.freeze({ ...transport });
 }
