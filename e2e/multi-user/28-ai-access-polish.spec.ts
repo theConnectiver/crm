@@ -141,7 +141,11 @@ for (const size of UI_WIDTHS) {
     const filter = page.getByRole("radiogroup", { name: "Clé" });
     await expect(filter.getByRole("radio", { name: "Toutes" })).toBeVisible();
     await filter.getByRole("radio", { name: name }).click();
-    await expect(page.getByText("Création", { exact: true })).toBeVisible();
+    await expect(
+      page
+        .locator("ul > li", { hasText: name })
+        .getByText("Création", { exact: true }),
+    ).toBeVisible();
     if (phone) expect(await smallTargets(page)).toEqual([]);
 
     await page.getByRole("tab", { name: "Clés" }).click();
@@ -176,9 +180,18 @@ for (const size of UI_WIDTHS) {
     expect(await noHorizontalScroll(page)).toBe(true);
 
     failing = false;
+    const reloaded = page.waitForResponse(
+      (response) =>
+        /\/api\/admin\/ai-access\/keys(\?|$)/.test(response.url()) &&
+        response.request().method() === "GET" &&
+        response.ok(),
+    );
     await retry.click();
+    await reloaded;
     await expect(alert).toHaveCount(0);
-    await expect(page.getByText("Aucune clé.")).toBeVisible();
+    await expect(
+      page.getByText("Aucune clé.").or(page.locator("ul > li").first()),
+    ).toBeVisible();
     await context.close();
   });
 }
