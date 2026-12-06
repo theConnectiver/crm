@@ -45,6 +45,14 @@ export type ConversationAddress = {
   unreadCount: number;
 };
 
+/** A message whose invitation the intake handled (HUB-17). */
+export type InvitationRow = {
+  emailId: string;
+  receivedAt: number;
+  action: "inserted" | "updated" | "skipped";
+  uid: string | null;
+};
+
 export type ConversationMessage = MailSummary & { unread: boolean };
 
 function requireUser(userId: number): number {
@@ -298,6 +306,53 @@ export function mailScope(db: Db) {
           Math.min(Math.max(limit, 1), 200),
         );
       return (rows as IndexRow[]).map(summary);
+    },
+
+    /**
+     * The caller's messages with any of the addresses that carried an
+     * invitation the intake handled (HUB-17): `inserted` and `updated` are
+     * shown with their automatic outcome, `skipped` stays answerable by hand.
+     * One row per message; no subject, no body.
+     */
+    invitationsByAddresses(
+      userId: number,
+      addresses: string[],
+      bound: Bound | null,
+      limit: number,
+    ): InvitationRow[] {
+      requireUser(userId);
+      if (addresses.length === 0) return [];
+      const b = boundClause(bound, "m.received_at", "m.email_id");
+      const rows = db
+        .prepare(
+          `select m.email_id, m.received_at, l.action, l.uid
+             from mail_index m
+             join intake_log l on l.user_id = m.user_id and l.kind = 'invitation'
+                              and l.message_id = m.email_id
+            where m.user_id = ? and ${b.sql}
+              and l.action in ('inserted', 'updated', 'skipped')
+              and exists (select 1 from mail_party p
+                           where p.user_id = m.user_id and p.email_id = m.email_id
+                             and p.address_norm in (select value from json_each(?)))
+            order by m.received_at desc, m.email_id desc limit ?`,
+        )
+        .all(
+          userId,
+          ...b.params,
+          JSON.stringify(addresses),
+          Math.min(Math.max(limit, 1), 200),
+        ) as {
+        email_id: string;
+        received_at: number;
+        action: "inserted" | "updated" | "skipped";
+        uid: string | null;
+      }[];
+      return rows.map((r) => ({
+        emailId: r.email_id,
+        receivedAt: r.received_at,
+        action: r.action,
+        uid: r.uid,
+      }));
     },
 
     /**

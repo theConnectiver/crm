@@ -331,12 +331,12 @@ describe("the hub timeline", () => {
   });
 
   it("ignores an item of a kind that has no card yet", async () => {
-    const task: TimelineItem = {
+    const task = {
       id: "7",
-      kind: "event",
+      kind: "reminder",
       ts: at(0),
       text: "Call",
-    };
+    } as unknown as TimelineItem;
     const { api } = apiOf({ items: [task, mail("m1")], nextCursor: null });
     const screen = await renderTimeline(api);
 
