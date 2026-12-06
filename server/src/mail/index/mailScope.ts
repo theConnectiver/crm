@@ -427,6 +427,29 @@ export function mailScope(db: Db) {
       ).run(userId, state.cursor, state.backfillPos, now);
     },
 
+    /**
+     * The distinct counterpart addresses (same rule as `conversationAddresses`)
+     * of some of the caller's messages: what the SSE channel maps to contact
+     * ids (HUB-13). An id the caller does not own yields nothing.
+     */
+    counterpartAddresses(userId: number, emailIds: string[]): string[] {
+      requireUser(userId);
+      if (emailIds.length === 0) return [];
+      const rows = db
+        .prepare(
+          `select distinct p.address_norm as address_norm
+             from mail_index m
+             join mail_party p
+               on p.user_id = m.user_id and p.email_id = m.email_id
+            where m.user_id = ?
+              and m.email_id in (select value from json_each(?))
+              and ((m.direction = 'in' and p.role = 'from')
+                or (m.direction = 'out' and p.role in ('to', 'cc')))`,
+        )
+        .all(userId, JSON.stringify(emailIds)) as { address_norm: string }[];
+      return rows.map((r) => r.address_norm);
+    },
+
     /** Remove everything the index holds for one user. */
     purgeUser(userId: number): void {
       requireUser(userId);
