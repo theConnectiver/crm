@@ -73,6 +73,7 @@ export function parseEvent(e: CalendarEvent): EventRow | "cancelled" | null {
     end,
     title: (typeof e.title === "string" ? e.title : "").slice(0, MAX_TITLE),
     organizer,
+    status: e.status === "tentative" ? "tentative" : "confirmed",
     attendees,
   };
 }
@@ -162,6 +163,7 @@ export function createAppointmentSink(db: Db, writer: EventIndexWriter) {
         end,
         title: event.title.slice(0, MAX_TITLE),
         organizer,
+        status: event.status === "tentative" ? "tentative" : "confirmed",
         attendees: [
           organizer,
           ...event.participants.map((p) => normalizeAddress(p.email)),
