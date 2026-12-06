@@ -372,9 +372,16 @@ describe("mobile shell", () => {
     await expect
       .element(screen.getByRole("link", { name: "AI access", exact: true }))
       .toBeVisible();
-    const rows = [
-      ...screen.getByRole("dialog").element().querySelectorAll("a"),
-    ];
+    // Measure once the sheet's entry transition is over: a row measured
+    // mid-transition can report a fractional height below 44 px.
+    const dialog = screen.getByRole("dialog").element();
+    await Promise.all(
+      dialog.getAnimations({ subtree: true }).map((a) => a.finished),
+    );
+    await expect
+      .poll(() => dialog.hasAttribute("data-starting-style"))
+      .toBe(false);
+    const rows = [...dialog.querySelectorAll("a")];
     expect(rows).toHaveLength(12);
     for (const row of rows) {
       expect(row.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
