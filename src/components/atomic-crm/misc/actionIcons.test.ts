@@ -334,7 +334,7 @@ const TEXT_CONTROL_EXCEPTIONS: {
     why: "a value shown as an external link",
   },
   {
-    file: "hub/interimSlots.tsx",
+    file: "hub/panel/DealsSection.tsx",
     contains: "/deals/",
     why: "a deal of the contact listed as a link to its page",
   },
