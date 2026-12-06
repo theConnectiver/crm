@@ -132,3 +132,16 @@ export const formatClosingDateInput = (value: unknown): string => {
   const [year, month, day] = value.split("-");
   return `${day}/${month}/${year}`;
 };
+
+/**
+ * True when a YYYY-MM-DD date is before today's date (local time zone). The
+ * day itself is not past; anything that is not an ISO date is not past.
+ */
+export const isPastISODate = (
+  value: unknown,
+  now: Date = new Date(),
+): boolean => {
+  if (!isISODateString(value)) return false;
+  const today = `${String(now.getFullYear()).padStart(4, "0")}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  return value < today;
+};
