@@ -32,6 +32,8 @@ export const SESSION_ACTIVE_MS = 30 * 60_000;
 const PAGE = 100;
 const MAX_PAGES_PER_TICK = 5;
 const CONCURRENCY = 4;
+/** A user's pass is abandoned after this; the slot goes to the next user. */
+export const POLL_DEADLINE_MS = 10_000;
 const BACKOFF_BASE_MS = 15_000;
 const BACKOFF_MAX_MS = 5 * 60_000;
 /** Mailboxes whose mail is not part of a conversation. */
@@ -61,7 +63,13 @@ export type FeedWorkerDeps = {
   admin: () => StalwartAdminClient;
   subscribers: FeedSubscribers;
   log?: { warn: (msg: string) => void };
+  /** Per-user deadline in ms (default POLL_DEADLINE_MS). */
+  pollDeadlineMs?: number;
 };
+
+class FeedDeadlineError extends Error {
+  override name = "FeedDeadlineError";
+}
 
 export type FeedWorker = {
   /** One pass at `now`; never rejects for a single user's failure. */
@@ -165,7 +173,11 @@ export function createFeedWorker(deps: FeedWorkerDeps): FeedWorker {
     return rows.map((r) => ({ id: r.id, accountId: r.account_id }));
   }
 
-  async function pollUser(user: ActiveUser, now: Date): Promise<void> {
+  async function pollUser(
+    user: ActiveUser,
+    now: Date,
+    isExpired: () => boolean,
+  ): Promise<void> {
     let cursor = parseCursor(scope.getState(user.id).cursor);
     if (!cursor) {
       saveCursor(user.id, { receivedAt: now.toISOString(), ids: [] }, now);
@@ -181,6 +193,7 @@ export function createFeedWorker(deps: FeedWorkerDeps): FeedWorker {
           after: cursor.receivedAt,
           limit: PAGE,
         });
+        if (isExpired()) return;
         const known = new Set(cursor.ids);
         const fresh = page.ids.filter((id) => !known.has(id));
         if (fresh.length === 0) return;
@@ -194,6 +207,7 @@ export function createFeedWorker(deps: FeedWorkerDeps): FeedWorker {
           Object.keys((e.mailboxIds ?? {}) as Record<string, unknown>),
         );
         const roleOf = await rolesOf(admin, user.accountId, wanted);
+        if (isExpired()) return;
         const seen: Seen[] = [];
         const rows: MailHeaders[] = [];
         for (const e of emails) {
@@ -246,15 +260,36 @@ export function createFeedWorker(deps: FeedWorkerDeps): FeedWorker {
 
   return {
     async run(now) {
-      const users = activeUsers(now).filter(
+      const active = activeUsers(now);
+      const activeIds = new Set(active.map((u) => u.id));
+      for (const id of backoff.keys()) {
+        if (!activeIds.has(id)) backoff.delete(id);
+      }
+      const users = active.filter(
         (u) => (backoff.get(u.id)?.nextAt ?? 0) <= now.getTime(),
       );
+      const deadlineMs = deps.pollDeadlineMs ?? POLL_DEADLINE_MS;
       let next = 0;
       const worker = async () => {
         while (next < users.length) {
           const user = users[next++]!;
           try {
-            await pollUser(user, now);
+            let expired = false;
+            let timer: ReturnType<typeof setTimeout> | undefined;
+            const deadline = new Promise<never>((_, reject) => {
+              timer = setTimeout(() => {
+                expired = true;
+                reject(new FeedDeadlineError());
+              }, deadlineMs);
+            });
+            try {
+              await Promise.race([
+                pollUser(user, now, () => expired),
+                deadline,
+              ]);
+            } finally {
+              clearTimeout(timer);
+            }
             backoff.delete(user.id);
           } catch (error) {
             const failures = (backoff.get(user.id)?.failures ?? 0) + 1;

@@ -1,10 +1,16 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { FastifyInstance } from "fastify";
 import { buildApp } from "../src/app.ts";
 import { migrate } from "../src/db/migrate.ts";
 import { openDatabase, type Db } from "../src/db/open.ts";
 import { mailScope } from "../src/mail/index/mailScope.ts";
-import { FEED_TICK_MS } from "../src/mail/feed/feedWorker.ts";
+import {
+  createFeedWorker,
+  FEED_TICK_MS,
+  POLL_DEADLINE_MS,
+} from "../src/mail/feed/feedWorker.ts";
+import { mailIndexerActor } from "../src/mail/index/authorizeMailIndexer.ts";
+import type { StalwartAdminClient } from "../src/stalwart/admin/index.ts";
 import { createFeedSubscribers } from "../src/mail/feed/feedSubscribers.ts";
 import { testConfig } from "./helpers.ts";
 import {
@@ -352,5 +358,78 @@ describe("feed subscribers registry", () => {
     await subscribers.publish({ userId: 1, emailIds: ["y"] });
     expect(calls).toEqual([1]);
     expect(subscribers.size).toBe(0);
+  });
+});
+
+describe("mail feed worker deadline", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("indexes a healthy user in the same pass even when more accounts hang than there are slots", async () => {
+    vi.useFakeTimers();
+    const db = openDatabase(testConfig({}).databasePath);
+    migrate(db);
+    const scope = mailScope(db);
+    const now = new Date(START);
+    const cursor = JSON.stringify({ receivedAt: now.toISOString(), ids: [] });
+    const add = (n: string) => {
+      const id = Number(
+        db
+          .prepare(
+            "insert into users (stalwart_account_id, email, role, created_at) values (?, ?, 'user', 0)",
+          )
+          .run(`acc-${n}`, `${n}@example.test`).lastInsertRowid,
+      );
+      db.prepare(
+        "insert into sessions (id_hash, subject, email, created_at, last_seen_at) values (?, ?, ?, ?, ?)",
+      ).run(`h-${n}`, `sub-${n}`, `${n}@example.test`, START, START);
+      scope.setState(id, { cursor, backfillPos: null }, START);
+      return id;
+    };
+    // Six hanging accounts first (more than the pool), the healthy one last.
+    for (const n of ["h1", "h2", "h3", "h4", "h5", "h6"]) add(n);
+    const good = add("good");
+    const admin = {
+      mail: async (method: string, args: { accountId: string }) => {
+        if (args.accountId !== "acc-good") return new Promise<never>(() => {});
+        if (method === "Email/query") return { ids: ["m1"] };
+        if (method === "Mailbox/get") {
+          return { list: [{ id: "inbox", name: "Inbox", role: "inbox" }] };
+        }
+        return {
+          list: [
+            {
+              id: "m1",
+              threadId: "t1",
+              mailboxIds: { inbox: true },
+              keywords: {},
+              from: [{ email: ZOE }],
+              to: [{ email: "good@example.test" }],
+              subject: "Hello",
+              receivedAt: new Date(START + 5000).toISOString(),
+              hasAttachment: false,
+            },
+          ],
+        };
+      },
+    } as unknown as StalwartAdminClient;
+    const warnings: string[] = [];
+    const worker = createFeedWorker({
+      db,
+      actor: mailIndexerActor(),
+      admin: () => admin,
+      subscribers: createFeedSubscribers(),
+      log: { warn: (m) => warnings.push(m) },
+    });
+
+    const pass = worker.run(now);
+    await vi.advanceTimersByTimeAsync(POLL_DEADLINE_MS * 3);
+    await pass;
+
+    expect(scope.getMessage(good, "m1")?.subject).toBe("Hello");
+    expect(warnings).toHaveLength(6);
+    expect(warnings.every((w) => w.includes("FeedDeadlineError"))).toBe(true);
+    db.close();
   });
 });

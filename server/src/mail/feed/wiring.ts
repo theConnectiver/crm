@@ -9,6 +9,9 @@ import {
 } from "./feedSubscribers.ts";
 import { createFeedWorker } from "./feedWorker.ts";
 
+/** Feed calls never retry and give up fast: a slow account is retried next tick. */
+const FEED_CALL_POLICY = { timeoutMs: 5_000, maxRetries: 0 } as const;
+
 export type MailFeedDeps = {
   db: Db;
   now?: () => number;
@@ -29,7 +32,7 @@ export function buildMailFeed(deps: MailFeedDeps): MailFeed {
   const worker = createFeedWorker({
     db: deps.db,
     actor,
-    admin: () => stalwartAs(actor),
+    admin: () => stalwartAs(actor, FEED_CALL_POLICY),
     subscribers,
     log: deps.log,
   });

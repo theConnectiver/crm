@@ -28,6 +28,12 @@ export { ADMIN_OBJECT_NAMES } from "./generated/types.ts";
 export type StalwartAdminClient = Readonly<AdminTransport>;
 
 let transport: AdminTransport | undefined;
+let rebuild:
+  | ((policy: { timeoutMs?: number; maxRetries?: number }) => AdminTransport)
+  | undefined;
+
+/** A bounded call policy for a caller that must not wait on a slow account. */
+export type StalwartCallPolicy = { timeoutMs?: number; maxRetries?: number };
 
 /**
  * Configure the client once at startup from `config.stalwartAdmin` (the key
@@ -38,22 +44,28 @@ export function initStalwartAdmin(
   settings: AdminSettings | undefined,
   deps: { fetchImpl?: typeof fetch; logger?: JmapLogger } = {},
 ): void {
-  transport = settings
-    ? createAdminTransport({
-        settings,
-        fetchImpl: deps.fetchImpl,
-        logger: deps.logger,
-      })
-    : undefined;
+  const build = (policy: StalwartCallPolicy = {}) =>
+    createAdminTransport({
+      settings: settings!,
+      fetchImpl: deps.fetchImpl,
+      logger: deps.logger,
+      ...policy,
+    });
+  transport = settings ? build() : undefined;
+  rebuild = settings ? build : undefined;
 }
 
 /** A client for an Actor the guard already authorized. */
-export function stalwartAs(actor: Actor): StalwartAdminClient {
+export function stalwartAs(
+  actor: Actor,
+  policy?: StalwartCallPolicy,
+): StalwartAdminClient {
   if (!isMintedActor(actor)) {
     throw new TypeError(
       "stalwartAs needs an Actor produced by the authorization guard",
     );
   }
   if (!transport) throw new StalwartAdminNotConfiguredError();
+  if (policy && rebuild) return Object.freeze({ ...rebuild(policy) });
   return Object.freeze({ ...transport });
 }
