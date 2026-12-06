@@ -354,6 +354,23 @@ const TEXT_CONTROL_EXCEPTIONS: {
     contains: "href=",
     why: "starter page of the admin kit",
   },
+  // Settings: the section list is a choice among sections (aria-current), not an action.
+  {
+    file: "settings/ReglagesPage.tsx",
+    contains: "onTab(value, !isMobile)",
+    why: "section row of the settings list: picks the section shown (tab), not an action",
+  },
+  {
+    file: "settings/ReglagesPage.tsx",
+    contains: "to={importTo}",
+    why: "navigation row of the settings list: leads to the import sub-page",
+  },
+  // Tags: the count is a value, and the link opens the contacts filtered by the tag.
+  {
+    file: "tags/TagsPage.tsx",
+    contains: "resources.tags.usage",
+    why: "contact count of the tag shown as a link to the filtered list, not an action",
+  },
 ];
 
 describe("no action drawn as a text button", () => {

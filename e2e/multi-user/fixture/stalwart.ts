@@ -181,6 +181,7 @@ const rootMailbox = () => ({
       subject: "Private to root",
       receivedAt: "2026-11-23T10:00:00Z",
       preview: "Only root",
+      from: [{ name: "Alice Martin", email: "alice@example.com" }],
       blobId: "root-blob1",
     },
   ],
