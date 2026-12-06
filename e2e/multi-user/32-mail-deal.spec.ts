@@ -234,6 +234,17 @@ test("a mail dropped on a column creates a deal at that stage, and Annuler remov
 }) => {
   const subject = unique("Courrier colonne");
   madeDeals.push(subject);
+  // The board only renders its stage columns when at least one deal exists:
+  // seed one so this test owns its precondition.
+  const anchorName = unique("Affaire ancre");
+  madeDeals.push(anchorName);
+  const anchor = await root.post("/api/deals", {
+    name: anchorName,
+    stage: "opportunity",
+    amount: 1000,
+    index: 0,
+  });
+  expect(anchor.status).toBe(201);
   const ctx = await sessionContext(browser, viewports[3]!);
   const page = await ctx.newPage();
   await withSender(
