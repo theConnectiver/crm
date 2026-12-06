@@ -430,6 +430,16 @@ export const englishCrmMessages = {
       invitation_current: "Your answer: %{answer}",
       invitation_error: "The answer could not be sent. Try again in a moment.",
       invitation_not_sent: "Reply not sent: sender not verified",
+      appointment_card: "Detected appointment",
+      appointment_where: "Where: %{where}",
+      appointment_with: "With: %{who}",
+      appointment_add: "Add to the calendar",
+      appointment_dismiss: "Dismiss this suggestion",
+      appointment_added: "Appointment added to the calendar",
+      appointment_added_line: "Added to the calendar",
+      appointment_default_title: "Appointment",
+      appointment_error:
+        "The appointment could not be handled. Try again in a moment.",
       thread:
         "Conversation of %{smart_count} message |||| Conversation of %{smart_count} messages",
     },

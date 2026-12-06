@@ -161,6 +161,13 @@ const fakeReader = (): ReaderApi => ({
   getContent: async (_acc, id) =>
     content(id, id === "m1" ? "Quote" : "Invoice"),
   getThread: async () => ({ threadId: "t", items: [] }),
+  getAppointments: async () => ({
+    messageId: "m1",
+    candidates: [],
+    outcome: null,
+  }),
+  setOutcome: async () => {},
+  clearOutcome: async () => {},
 });
 
 // Two messages in one conversation, so the thread view (rows and buttons) shows.
@@ -181,6 +188,13 @@ const threadedReader = (): ReaderApi => ({
       hasAttachment: false,
     })),
   }),
+  getAppointments: async () => ({
+    messageId: "m1",
+    candidates: [],
+    outcome: null,
+  }),
+  setOutcome: async () => {},
+  clearOutcome: async () => {},
 });
 
 // Ring width classes on any control inside the pane. A control shows keyboard
