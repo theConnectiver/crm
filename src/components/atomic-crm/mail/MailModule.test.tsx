@@ -1214,23 +1214,32 @@ describe("Mail module on a 360 px phone", () => {
     noPageScroll();
   });
 
-  it("folds the folders behind one button so the list comes first", async () => {
+  it("opens the mailbox and the folders from a drawer icon, so the list comes first", async () => {
     const screen = await render(<Module api={phoneApi()} />);
-    const toggle = screen.getByRole("button", {
-      name: /Mailboxes and folders: Inbox/,
-    });
     await expect.element(screen.getByText("Preview of Quote")).toBeVisible();
-    // The mailbox stays in view; only the folder list folds.
-    await expect.element(screen.getByText("me@example.test")).toBeVisible();
-    const folders = () =>
-      document.querySelector("nav")!.lastElementChild!.checkVisibility();
-    expect(folders()).toBe(false);
+    // Closed: neither the mailbox nor the folders take room on the screen.
+    await expect
+      .element(screen.getByText("me@example.test"))
+      .not.toBeInTheDocument();
+    await expect
+      .element(screen.getByRole("button", { name: /^Clients/ }))
+      .not.toBeInTheDocument();
 
-    await toggle.click();
-    expect(folders()).toBe(true);
+    await page
+      .getByRole("button", { name: /Mailboxes and folders: Inbox/ })
+      .click();
+
+    const drawer = screen.getByRole("dialog", {
+      name: "Mailboxes and folders",
+    });
+    await expect.element(drawer).toBeVisible();
+    await expect.element(drawer.getByText("me@example.test")).toBeVisible();
     await page.getByRole("button", { name: /^Clients/ }).click();
 
-    expect(folders()).toBe(false);
+    await expect.element(drawer).not.toBeInTheDocument();
+    await expect
+      .element(screen.getByRole("heading", { name: "Clients", level: 2 }))
+      .toBeVisible();
   });
 
   it("closes the composer with Escape and gives focus back to New message", async () => {
@@ -1277,6 +1286,127 @@ describe("Mail module at 768 px", () => {
       .getByRole("region", { name: "Message detail" })
       .element();
     expect(detail.getBoundingClientRect().right).toBeLessThanOrEqual(768);
+  });
+});
+
+describe("Mail module compose button and pane widths", () => {
+  const oneMessage = () => fakeApi([message("m1", "Quote", "inbox")]);
+  const composeButtons = () =>
+    page.getByRole("button", { name: "New message" }).elements();
+  const width = (element: Element) => element.getBoundingClientRect().width;
+  afterEach(async () => {
+    await page.viewport(1280, 800);
+  });
+
+  it("shows one compose button on a phone, floating inside the screen", async () => {
+    await page.viewport(360, 780);
+    const screen = await render(
+      <Module api={oneMessage()} composeApi={fakeCompose().api} />,
+    );
+    await expect.element(screen.getByText("Preview of Quote")).toBeVisible();
+
+    const buttons = await composeButtons();
+
+    expect(buttons).toHaveLength(1);
+    const box = buttons[0].getBoundingClientRect();
+    expect(getComputedStyle(buttons[0]).position).toBe("fixed");
+    expect(box.width).toBeGreaterThanOrEqual(44);
+    expect(box.height).toBeGreaterThanOrEqual(44);
+    expect(box.right).toBeLessThanOrEqual(360);
+    expect(box.bottom).toBeLessThanOrEqual(780);
+  });
+
+  it("starts the first message within 148 px of the screen top on a phone, under the 52 px top bar", async () => {
+    await page.viewport(360, 780);
+    const screen = await render(<Module api={oneMessage()} />);
+    await expect.element(screen.getByText("Preview of Quote")).toBeVisible();
+
+    const row = await screen
+      .getByRole("list", { name: "Messages" })
+      .getByRole("listitem")
+      .first()
+      .element();
+
+    expect(row.getBoundingClientRect().top).toBeLessThanOrEqual(148);
+  });
+
+  it("shows one compose button on a computer, in the list header", async () => {
+    const screen = await render(
+      <Module api={oneMessage()} composeApi={fakeCompose().api} />,
+    );
+    await expect.element(screen.getByText("Preview of Quote")).toBeVisible();
+
+    const buttons = await composeButtons();
+
+    expect(buttons).toHaveLength(1);
+    expect(getComputedStyle(buttons[0]).position).not.toBe("fixed");
+    expect(buttons[0].getBoundingClientRect().height).toBe(40);
+  });
+
+  it("folds the folders with one icon on a computer and brings them back", async () => {
+    const screen = await render(<Module api={oneMessage()} />);
+    const folder = screen.getByRole("button", { name: /^Inbox/ });
+    await expect.element(folder).toBeVisible();
+
+    await page
+      .getByRole("button", { name: /Mailboxes and folders: Inbox/ })
+      .click();
+
+    await expect.element(folder).not.toBeInTheDocument();
+    await expect.element(screen.getByText("Preview of Quote")).toBeVisible();
+
+    await page
+      .getByRole("button", { name: /Mailboxes and folders: Inbox/ })
+      .click();
+
+    await expect.element(folder).toBeVisible();
+  });
+
+  it("keeps the folders at 224 px, the list at 340 px or more and the reading pane at 440 px or more at 1100 px", async () => {
+    await page.viewport(1100, 800);
+    const screen = await render(<Module api={oneMessage()} />);
+    await expect.element(screen.getByText("Preview of Quote")).toBeVisible();
+    await page.getByRole("button", { name: "Quote", exact: true }).click();
+    const detail = screen.getByRole("region", { name: "Message detail" });
+    await expect.element(detail).toBeVisible();
+
+    const folders = await screen
+      .getByRole("navigation", { name: "Mailboxes and folders" })
+      .element();
+    const list = await screen
+      .getByRole("region", { name: "Messages" })
+      .element();
+
+    expect(width(folders.parentElement!)).toBe(224);
+    expect(width(list)).toBeGreaterThanOrEqual(340);
+    expect(width(await detail.element())).toBeGreaterThanOrEqual(440);
+  });
+
+  it("puts the folders in a drawer and keeps list and reading pane side by side at 900 px", async () => {
+    await page.viewport(900, 800);
+    const screen = await render(<Module api={oneMessage()} />);
+    await expect.element(screen.getByText("Preview of Quote")).toBeVisible();
+    await page.getByRole("button", { name: "Quote", exact: true }).click();
+    const detail = screen.getByRole("region", { name: "Message detail" });
+    await expect.element(detail).toBeVisible();
+    await expect
+      .element(
+        screen.getByRole("navigation", { name: "Mailboxes and folders" }),
+      )
+      .not.toBeInTheDocument();
+    const list = await screen
+      .getByRole("region", { name: "Messages" })
+      .element();
+    expect(width(list)).toBeGreaterThanOrEqual(340);
+    expect(width(await detail.element())).toBeGreaterThanOrEqual(440);
+
+    await page
+      .getByRole("button", { name: /Mailboxes and folders: Inbox/ })
+      .click();
+
+    await expect
+      .element(screen.getByRole("dialog", { name: "Mailboxes and folders" }))
+      .toBeVisible();
   });
 });
 
