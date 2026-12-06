@@ -6,6 +6,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 import { IcsFeedPanel } from "../calendar/ics/IcsFeedPanel";
 import type { IcsFeedApi } from "../calendar/ics/icsFeedApi";
+import { PageShell } from "../layout/PageShell";
+import { ErrorState } from "../misc/ErrorState";
 import { PasswordsPanel } from "./PasswordsPanel";
 import { PhoneGuide } from "./PhoneGuide";
 import {
@@ -45,6 +47,10 @@ const DevicesTabs = ({
   const [account, setAccount] = useState<PhoneAccount>();
   const [devices, setDevices] = useState<Device[]>();
   const [failed, setFailed] = useState(false);
+  // The first load (account, then list) failed; kept apart from `failed`, which
+  // is an action (create, revoke) that failed on a screen that did load.
+  const [loadFailure, setLoadFailure] = useState<{ error: unknown }>();
+  const [attempt, setAttempt] = useState(0);
 
   const load = useCallback(
     async (who: PhoneAccount) => setDevices(await api.list(who.accountId)),
@@ -60,11 +66,16 @@ const DevicesTabs = ({
         setAccount(who);
         await load(who);
       })
-      .catch(() => live && setFailed(true));
+      .catch((error: unknown) => live && setLoadFailure({ error }));
     return () => {
       live = false;
     };
-  }, [api, load]);
+  }, [api, load, attempt]);
+
+  const retry = () => {
+    setLoadFailure(undefined);
+    setAttempt((n) => n + 1);
+  };
 
   const act = async (work: (who: PhoneAccount) => Promise<void>) => {
     if (!account) return false;
@@ -80,7 +91,7 @@ const DevicesTabs = ({
   };
 
   return (
-    <div className="flex flex-col gap-5 p-4 md:p-6 max-w-[1000px]">
+    <PageShell className="flex flex-col gap-5 py-4 md:py-6">
       <div className="flex flex-col gap-1">
         <h1 className="text-[22px] font-semibold">{d("title", "Devices")}</h1>
         <p className="text-muted-foreground">
@@ -112,18 +123,22 @@ const DevicesTabs = ({
           <PhoneGuide email={account?.email} />
         </TabsContent>
         <TabsContent value="passwords" className="pt-5">
-          <PasswordsPanel
-            api={api}
-            account={account}
-            devices={devices}
-            act={act}
-          />
+          {loadFailure ? (
+            <ErrorState error={loadFailure.error} onRetry={retry} />
+          ) : (
+            <PasswordsPanel
+              api={api}
+              account={account}
+              devices={devices}
+              act={act}
+            />
+          )}
         </TabsContent>
         <TabsContent value="ics" className="pt-5">
           <IcsFeedPanel api={icsApi} origin={origin} />
         </TabsContent>
       </Tabs>
-    </div>
+    </PageShell>
   );
 };
 

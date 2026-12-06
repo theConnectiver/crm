@@ -10,7 +10,14 @@ import type { DomainTab } from "./domainTabs";
 import { useAdminApi, type AdminDomain } from "./adminApi";
 import type { DnsCheck } from "./serverApi";
 import { useServerApi } from "./serverApi";
-import { ErrorLine, TextField } from "./serverUi";
+import {
+  AdminCreateSheet,
+  FieldBlock,
+  RequiredHint,
+  TextField,
+} from "./serverUi";
+import { KEYS } from "./useServerData";
+import { ErrorState } from "../misc/ErrorState";
 import { IconAction } from "../misc/IconAction";
 import { UNDO_DELAY_LONG_MS, useUndoableDelete } from "../misc/undoableDelete";
 
@@ -40,6 +47,86 @@ const DomainBadge = ({ domain }: { domain: AdminDomain }) => {
   );
 };
 
+/** The create-domain sheet: name and optional description. Closing it clears the fields. */
+const DomainCreateSheet = ({
+  open,
+  onOpenChange,
+  onCreated,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onCreated: (id: string) => void;
+}) => {
+  const translate = useTranslate();
+  const api = useAdminApi();
+  const queryClient = useQueryClient();
+  const [name, setName] = useState("");
+  const [description, setDescription] = useState("");
+  const [submitted, setSubmitted] = useState(false);
+  const nameMissing = name.trim() === "";
+  const reset = () => {
+    setName("");
+    setDescription("");
+    setSubmitted(false);
+  };
+  const create = useMutation({
+    mutationFn: () =>
+      api.createDomain({
+        name: name.trim(),
+        ...(description.trim() ? { description: description.trim() } : {}),
+      }),
+    onSuccess: (domain) => {
+      reset();
+      onOpenChange(false);
+      onCreated(domain.id);
+      return queryClient.invalidateQueries({ queryKey: KEYS.domains });
+    },
+  });
+  const handleOpenChange = (next: boolean) => {
+    if (!next) {
+      reset();
+      create.reset();
+    }
+    onOpenChange(next);
+  };
+  const submit = () => {
+    setSubmitted(true);
+    if (nameMissing) return;
+    create.mutate();
+  };
+
+  return (
+    <AdminCreateSheet
+      open={open}
+      onOpenChange={handleOpenChange}
+      title={translate("crm.admin.domains.sheet_title")}
+      error={create.error}
+      pending={create.isPending}
+      onSubmit={submit}
+    >
+      <FieldBlock
+        label={translate("crm.admin.domains.name")}
+        hint={<RequiredHint show={submitted && nameMissing} />}
+      >
+        <TextField
+          data-autofocus
+          autoComplete="off"
+          placeholder="exemple.fr"
+          aria-invalid={submitted && nameMissing}
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+        />
+      </FieldBlock>
+      <FieldBlock label={translate("crm.admin.domains.description")}>
+        <TextField
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+        />
+      </FieldBlock>
+    </AdminCreateSheet>
+  );
+};
+
 /** Domains of the mail server: the list on the left, the selected domain on the right. */
 export const DomainsTab = ({
   selected,
@@ -56,24 +143,10 @@ export const DomainsTab = ({
   const api = useAdminApi();
   const queryClient = useQueryClient();
   const domains = useQuery({
-    queryKey: ["admin", "domains"],
+    queryKey: KEYS.domains,
     queryFn: api.listDomains,
   });
-  const [name, setName] = useState("");
-  const [description, setDescription] = useState("");
-  const create = useMutation({
-    mutationFn: () =>
-      api.createDomain({
-        name: name.trim(),
-        ...(description.trim() ? { description: description.trim() } : {}),
-      }),
-    onSuccess: (domain) => {
-      setName("");
-      setDescription("");
-      onSelect(domain.id);
-      return queryClient.invalidateQueries({ queryKey: ["admin", "domains"] });
-    },
-  });
+  const [creating, setCreating] = useState(false);
   const { undoableDelete, isHidden } = useUndoableDelete();
   const list = (domains.data ?? []).filter((d) => !isHidden(d.id));
   const current = list.find((d) => d.id === selected) ?? list[0];
@@ -87,14 +160,32 @@ export const DomainsTab = ({
       delayMs: UNDO_DELAY_LONG_MS,
       run: async () => {
         await api.deleteDomain(domain.id);
-        await queryClient.invalidateQueries({ queryKey: ["admin", "domains"] });
+        await queryClient.invalidateQueries({ queryKey: KEYS.domains });
       },
     });
 
   return (
     <div className="flex flex-wrap items-start gap-x-8 gap-y-6">
       <div className="flex min-w-0 flex-1 basis-[240px] flex-col sm:max-w-[320px]">
-        <ErrorLine error={domains.error ?? create.error} />
+        <div className="flex items-center justify-between gap-2 pb-2">
+          <h2 className="text-base font-semibold">
+            {translate("crm.admin.domains.title")}
+          </h2>
+          <IconAction
+            action="add"
+            variant="default"
+            label={translate("crm.admin.domains.add")}
+            aria-haspopup="dialog"
+            type="button"
+            onClick={() => setCreating(true)}
+          />
+        </div>
+        {domains.error ? (
+          <ErrorState
+            error={domains.error}
+            onRetry={() => void domains.refetch()}
+          />
+        ) : null}
         {domains.data && list.length === 0 ? (
           <EmptyState>{translate("crm.admin.domains.empty")}</EmptyState>
         ) : null}
@@ -113,38 +204,11 @@ export const DomainsTab = ({
             </li>
           ))}
         </ul>
-        <form
-          className="flex flex-col gap-2 pt-4"
-          onSubmit={(event) => {
-            event.preventDefault();
-            create.mutate();
-          }}
-        >
-          <label className="flex flex-col gap-1 text-sm">
-            {translate("crm.admin.domains.name")}
-            <TextField
-              value={name}
-              placeholder="exemple.fr"
-              onChange={(e) => setName(e.target.value)}
-            />
-          </label>
-          <label className="flex flex-col gap-1 text-sm">
-            {translate("crm.admin.domains.description")}
-            <TextField
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-            />
-          </label>
-          <div>
-            <IconAction
-              action="add"
-              variant="default"
-              label={translate("crm.admin.domains.add")}
-              type="submit"
-              disabled={create.isPending || name.trim() === ""}
-            />
-          </div>
-        </form>
+        <DomainCreateSheet
+          open={creating}
+          onOpenChange={setCreating}
+          onCreated={onSelect}
+        />
       </div>
       {current ? (
         <DomainDetail
@@ -154,7 +218,7 @@ export const DomainsTab = ({
           onTab={onTab}
           onDelete={() => removeDomain(current)}
         />
-      ) : domains.data ? null : (
+      ) : domains.data || domains.error ? null : (
         <p className="text-sm text-muted-foreground">
           {translate("crm.server.dns.pick")}
         </p>

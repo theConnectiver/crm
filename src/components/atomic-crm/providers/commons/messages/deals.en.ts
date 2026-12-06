@@ -38,6 +38,7 @@ export default {
       reindex_error:
         "The deal is created, but the order of the deals in its stage could not be updated.",
       move_error: "The deal could not be moved.",
+      add_to_stage: "Add a deal to stage %{stage}",
       empty_filtered: "No deal matches these filters.",
       none_selected: "Nothing selected",
       selected_summary:

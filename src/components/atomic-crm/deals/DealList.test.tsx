@@ -1,5 +1,5 @@
 import { render } from "vitest-browser-react";
-import { page, userEvent } from "vitest/browser";
+import { page } from "vitest/browser";
 
 import { OwnerFilter, OwnerFilterAsMember } from "./DealList.stories";
 
@@ -8,35 +8,37 @@ describe("DealList", () => {
     page.viewport(1600, 900);
   });
 
-  it("lets a user filter the board by owner and clear the filter", async () => {
+  it("lets a user filter the board by owner with a chip and clear the filter by pressing it again", async () => {
+    // Arrange
     const screen = await render(<OwnerFilter />);
-
     await expect.element(screen.getByText("Jane deal")).toBeVisible();
     await expect.element(screen.getByText("Marie deal")).toBeVisible();
+    const marie = page.getByRole("button", { name: "Marie", exact: true });
 
-    await page.getByText("Filters").click();
-    await page.getByRole("combobox", { name: "Owner" }).click();
-    await page.getByRole("option", { name: "marie@example.test" }).click();
+    // Act
+    await marie.click();
 
+    // Assert
     await expect.element(screen.getByText("Jane deal")).not.toBeInTheDocument();
     await expect.element(screen.getByText("Marie deal")).toBeVisible();
+    await expect.element(marie).toHaveAttribute("aria-pressed", "true");
 
-    const clearButton = page.getByRole("button", { name: "Clear value" });
-    await clearButton.element().focus();
-    await userEvent.keyboard("{Enter}");
+    await marie.click();
 
     await expect.element(screen.getByText("Jane deal")).toBeVisible();
     await expect.element(screen.getByText("Marie deal")).toBeVisible();
+    await expect.element(marie).toHaveAttribute("aria-pressed", "false");
   });
 
-  it("gives a member the same owner filter, in place of the retired only-mine switch", async () => {
+  it("gives a member a Me chip that keeps only their own deals, in place of the retired only-mine switch", async () => {
+    // Arrange
     const screen = await render(<OwnerFilterAsMember />);
     await expect.element(screen.getByText("Jane deal")).toBeVisible();
 
-    await page.getByText("Filters").click();
-    await page.getByRole("combobox", { name: "Owner" }).click();
-    await page.getByRole("option", { name: "marie@example.test" }).click();
+    // Act
+    await page.getByRole("button", { name: "Me", exact: true }).click();
 
+    // Assert
     await expect.element(screen.getByText("Jane deal")).not.toBeInTheDocument();
     await expect.element(screen.getByText("Marie deal")).toBeVisible();
     await expect

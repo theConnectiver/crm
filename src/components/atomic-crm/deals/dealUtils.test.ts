@@ -5,6 +5,7 @@ import {
   formatISODateString,
   parseClosingDateInput,
   isISODateString,
+  isPastISODate,
   validateClosingDate,
 } from "./dealUtils";
 
@@ -110,4 +111,27 @@ describe("closing date field", () => {
     expect(formatClosingDateInput(null)).toBe("");
     expect(formatClosingDateInput("05/03")).toBe("05/03");
   });
+});
+
+describe("isPastISODate", () => {
+  const now = new Date(2030, 2, 5, 15, 0, 0);
+
+  it("is true for a day before today", () => {
+    expect(isPastISODate("2030-03-04", now)).toBe(true);
+  });
+
+  it("is false for today, whatever the hour", () => {
+    expect(isPastISODate("2030-03-05", now)).toBe(false);
+  });
+
+  it("is false for a day after today", () => {
+    expect(isPastISODate("2030-03-06", now)).toBe(false);
+  });
+
+  it.each([null, undefined, "", "demain", "05/03/2030"])(
+    "is false for %j, which is not an ISO date",
+    (value) => {
+      expect(isPastISODate(value, now)).toBe(false);
+    },
+  );
 });
