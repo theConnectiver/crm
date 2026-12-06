@@ -2,20 +2,28 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { FastifyInstance } from "fastify";
 import { SESSION_COOKIE } from "../src/auth/session.ts";
 import type { Db } from "../src/db/open.ts";
+import { mailScope, type MailRow } from "../src/mail/index/mailScope.ts";
 import { makeBareApp } from "./helpers.ts";
+import {
+  startFakeMailServer,
+  type FakeMailServer,
+} from "./fixtures/jmap-mail-server.ts";
 
 let current: { app: FastifyInstance; db: Db } | undefined;
+let fake: FakeMailServer | undefined;
 afterEach(async () => {
   await current?.app.close();
   current?.db.close();
+  await fake?.close();
+  fake = undefined;
   current = undefined;
 });
 
-async function setup() {
-  const { app, db } = await makeBareApp(
-    {},
-    { requestsPerMinute: 10_000, authFailuresPerMinute: 10_000 },
-  );
+async function setup(overrides: Record<string, string> = {}) {
+  const { app, db } = await makeBareApp(overrides, {
+    requestsPerMinute: 10_000,
+    authFailuresPerMinute: 10_000,
+  });
   current = { app, db };
   const login = (n: string) => {
     const email = `${n}@example.test`;
@@ -31,6 +39,28 @@ async function setup() {
   const a = login("a");
   const b = login("b");
   await app.ready();
+  // Records the existing tests link to (ids 7 and 12) and one of each other type.
+  db.prepare(
+    "insert into contact_refs (id, stalwart_id, first_name) values (1, 's1', 'C')",
+  ).run();
+  db.prepare(
+    "insert into tasks (id, contact_id, text) values (7, 1, 't')",
+  ).run();
+  db.prepare(
+    "insert into contact_notes (id, contact_id, text) values (12, 1, 'n')",
+  ).run();
+  db.prepare(
+    "insert into deals (id, name, stage) values (5, 'D', 'lead')",
+  ).run();
+  // Message m1 is in A's index, message b1 in B's: the index is per user.
+  const idOf = (n: string) =>
+    (
+      db
+        .prepare("select id from users where email = ?")
+        .get(`${n}@example.test`) as { id: number }
+    ).id;
+  mailScope(db).upsertMessages(idOf("a"), [indexed("m1")]);
+  mailScope(db).upsertMessages(idOf("b"), [indexed("b1")]);
   const send = (
     headers: Record<string, string>,
     method: "GET" | "POST" | "DELETE",
@@ -39,6 +69,18 @@ async function setup() {
   ) => app.inject({ method, url, headers, payload: payload as object });
   return { db, a, b, send };
 }
+
+const indexed = (id: string): MailRow => ({
+  emailId: id,
+  threadId: `t-${id}`,
+  receivedAt: 1000,
+  direction: "in",
+  mailboxRole: "inbox",
+  subject: `subject ${id}`,
+  hasAttachment: false,
+  senderVerified: true,
+  parties: [{ role: "from", address: "pat@example.test" }],
+});
 
 const base = "/api/mail/accounts/acc-a";
 const body = {
@@ -189,5 +231,155 @@ describe("mail links of a note", () => {
     expect(byOwner.json().links).toHaveLength(1);
     expect(byOther.json().links).toEqual([]);
     expect(createInForeignMailbox.statusCode).toBe(403);
+  });
+});
+
+describe("mail link guards (INT-9b)", () => {
+  const count = (db: Db, table: string) =>
+    (db.prepare(`select count(*) as n from ${table}`).get() as { n: number }).n;
+
+  it.each([
+    ["task", 7],
+    ["note", 12],
+    ["deal", 5],
+    ["contact", 1],
+  ])("links the caller's own message to an existing %s", async (type, id) => {
+    const { a, send } = await setup();
+
+    const res = await send(a, "POST", `${base}/links`, {
+      messageId: "m1",
+      entityType: type,
+      entityId: id,
+    });
+
+    expect(res.statusCode).toBe(201);
+    expect(res.json()).toMatchObject({ entity_type: type, entity_id: id });
+  });
+
+  it.each(["task", "note", "deal", "contact"])(
+    "answers 404 and stores nothing for an unknown %s",
+    async (type) => {
+      const { db, a, send } = await setup();
+
+      const res = await send(a, "POST", `${base}/links`, {
+        messageId: "m1",
+        entityType: type,
+        entityId: 999,
+      });
+
+      expect(res.statusCode).toBe(404);
+      expect(count(db, "mail_links")).toBe(0);
+      expect(
+        db
+          .prepare(
+            "select count(*) as n from audit_log where entity = 'mail_links'",
+          )
+          .get(),
+      ).toEqual({ n: 0 });
+    },
+  );
+
+  it("answers 404 for a message that is in neither the index nor Stalwart", async () => {
+    const { db, a, send } = await setup();
+
+    const res = await send(a, "POST", `${base}/links`, {
+      ...body,
+      messageId: "ghost",
+    });
+
+    expect(res.statusCode).toBe(404);
+    expect(count(db, "mail_links")).toBe(0);
+  });
+
+  it("answers 404 for a message that only another user has, on either account", async () => {
+    const { db, a, b, send } = await setup();
+
+    const aWithBsMail = await send(a, "POST", `${base}/links`, {
+      ...body,
+      messageId: "b1",
+    });
+    const bWithAsMail = await send(
+      b,
+      "POST",
+      "/api/mail/accounts/acc-b/links",
+      { ...body, messageId: "m1" },
+    );
+
+    expect(aWithBsMail.statusCode).toBe(404);
+    expect(bWithAsMail.statusCode).toBe(404);
+    expect(count(db, "mail_links")).toBe(0);
+  });
+
+  it("gives the same answer for a foreign message and an unknown record", async () => {
+    const { a, send } = await setup();
+
+    const foreignMail = await send(a, "POST", `${base}/links`, {
+      ...body,
+      messageId: "b1",
+    });
+    const unknownRecord = await send(a, "POST", `${base}/links`, {
+      ...body,
+      entityId: 999,
+    });
+
+    expect(foreignMail.json()).toEqual(unknownRecord.json());
+  });
+
+  it("links another user's task: records are shared by every user", async () => {
+    const { db, b, send } = await setup();
+    // Task 7 exists and was not made by B: B may still link their own mail to it.
+    const res = await send(b, "POST", "/api/mail/accounts/acc-b/links", {
+      messageId: "b1",
+      entityType: "task",
+      entityId: 7,
+    });
+
+    expect(res.statusCode).toBe(201);
+    expect(count(db, "mail_links")).toBe(1);
+  });
+
+  describe("with Stalwart reachable (index lag)", () => {
+    const stalwartSetup = async () => {
+      fake = await startFakeMailServer({});
+      return setup({
+        STALWART_INTERNAL_URL: fake.origin,
+        STALWART_ADMIN_KEY: fake.key,
+      });
+    };
+
+    it("links a message Stalwart has but the index does not know yet", async () => {
+      const { a, send } = await stalwartSetup();
+
+      const res = await send(a, "POST", `${base}/links`, {
+        ...body,
+        messageId: "a-m1",
+      });
+
+      expect(res.statusCode).toBe(201);
+    });
+
+    it("answers 404 for a message absent from both the index and Stalwart", async () => {
+      const { db, a, send } = await stalwartSetup();
+
+      const res = await send(a, "POST", `${base}/links`, {
+        ...body,
+        messageId: "ghost",
+      });
+
+      expect(res.statusCode).toBe(404);
+      expect(count(db, "mail_links")).toBe(0);
+    });
+
+    it("still refuses another user's account before looking at the mail", async () => {
+      const { db, a, send } = await stalwartSetup();
+
+      const res = await send(a, "POST", "/api/mail/accounts/acc-b/links", {
+        ...body,
+        messageId: "b-m1",
+      });
+
+      expect(res.statusCode).toBe(403);
+      expect(count(db, "mail_links")).toBe(0);
+    });
   });
 });
