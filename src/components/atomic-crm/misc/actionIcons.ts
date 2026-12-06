@@ -22,6 +22,7 @@ import {
   ClipboardPlus,
   Copy,
   Check,
+  Hourglass,
   Download,
   EllipsisVertical,
   Eraser,
@@ -55,6 +56,7 @@ import {
   ReplyAll,
   Save,
   Send,
+  Signature,
   ShieldAlert,
   SlidersHorizontal,
   Star,
@@ -308,6 +310,9 @@ export const ACTION_ICONS = {
   increase: SquarePlus,
   // Contact hub side panel (HUB-20)
   sidePanel: PanelRight,
+  // Contact hub composer (HUB-19)
+  signature: Signature,
+  sending: Hourglass,
 } as const satisfies Record<string, LucideIcon>;
 
 export type ActionKey = keyof typeof ACTION_ICONS;
