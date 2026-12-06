@@ -366,6 +366,30 @@ describe("conversation messages", () => {
     );
   });
 
+  it("counts only incoming unread messages and reports outgoing ones as read", async () => {
+    // Arrange
+    const { db, a, get } = await setup();
+    mailScope(db).upsertMessages(a.id, [
+      inbound("m1", 100, STRANGER, { unread: true }),
+      outbound("m2", 200, STRANGER, { unread: true }),
+    ]);
+
+    // Act
+    const body = list(await get(a, "/api/mail/conversations"));
+    const messages = thread(
+      await get(a, `/api/mail/conversations/${addressKey(STRANGER)}/messages`),
+    );
+
+    // Assert
+    expect(body.items.map((c) => [c.key, c.unreadCount])).toEqual([
+      [addressKey(STRANGER), 1],
+    ]);
+    expect(messages.items.map((m) => [m.id, m.unread])).toEqual([
+      ["m2", false],
+      ["m1", true],
+    ]);
+  });
+
   it("serves the messages of an unknown address and reports their unread flag", async () => {
     const { db, a, get } = await setup();
     const writer = createIndexWriter(db, authorizeMailIndexer());

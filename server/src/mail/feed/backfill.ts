@@ -65,6 +65,8 @@ export type BackfillDeps = {
   clock?: Clock;
   throttle?: Throttle;
   log?: FeedLog;
+  /** Polled between pages and users; true makes the run return, position saved. */
+  shouldStop?: () => boolean;
 };
 
 /** `indexed` counts rows written (a message seen on two pages counts twice). */
@@ -128,6 +130,7 @@ export function createBackfill(deps: BackfillDeps) {
       }
       savePosition(userId, String(position));
       before = position + 1000;
+      if (deps.shouldStop?.()) return { indexed, skipped, done: false };
     }
     savePosition(userId, BACKFILL_DONE);
     return { indexed, skipped, done: true };
@@ -136,6 +139,7 @@ export function createBackfill(deps: BackfillDeps) {
   /** One user failing never stops the others. */
   async function runAll(users: readonly FeedUser[]): Promise<void> {
     for (const user of users) {
+      if (deps.shouldStop?.()) return;
       try {
         await run(user);
       } catch (error) {

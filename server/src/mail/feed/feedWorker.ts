@@ -23,6 +23,14 @@ import { createIndexWriter, type MailHeaders } from "../index/indexWriter.ts";
 import { mailScope } from "../index/mailScope.ts";
 import { getEmails, queryEmails } from "../jmap/email.ts";
 import { listMailboxes } from "../jmap/mailbox.ts";
+import {
+  addressList,
+  directionOf,
+  HEADER_PROPERTIES,
+  inInboxOf,
+  placeOf,
+  unreadOf,
+} from "./indexHeaders.ts";
 import type { FeedHeader, FeedSubscribers } from "./feedSubscribers.ts";
 
 /** Poll period. Index lag is at most one tick, well under the 20 s budget. */
@@ -36,21 +44,6 @@ const CONCURRENCY = 4;
 export const POLL_DEADLINE_MS = 10_000;
 const BACKOFF_BASE_MS = 15_000;
 const BACKOFF_MAX_MS = 5 * 60_000;
-/** Mailboxes whose mail is not part of a conversation. */
-const SKIPPED_ROLES = new Set(["drafts", "trash", "junk"]);
-/** Headers only: never `preview`, `bodyValues`, `textBody`, `htmlBody`, `blobId`. */
-const HEADER_PROPERTIES = [
-  "id",
-  "threadId",
-  "mailboxIds",
-  "keywords",
-  "from",
-  "to",
-  "cc",
-  "subject",
-  "receivedAt",
-  "hasAttachment",
-] as const;
 
 type Cursor = { receivedAt: string; ids: string[] };
 type ActiveUser = { id: number; accountId: string };
@@ -114,13 +107,6 @@ function advance(cursor: Cursor, seen: Seen[]): Cursor {
 
 const text = (value: unknown): string =>
   typeof value === "string" ? value : "";
-
-function addressesOf(value: unknown): string[] {
-  if (!Array.isArray(value)) return [];
-  return value
-    .map((a) => text((a as { email?: unknown } | null)?.email))
-    .filter((a) => a !== "");
-}
 
 /** First From entry as `{ name, email }`, empty strings when absent. */
 function firstFrom(value: unknown): { name: string; email: string } {
@@ -227,32 +213,24 @@ export function createFeedWorker(deps: FeedWorkerDeps): FeedWorker {
           const receivedAt = text(e.receivedAt);
           if (id === "" || Number.isNaN(Date.parse(receivedAt))) continue;
           seen.push({ id, receivedAt });
-          const mailboxRoles = Object.entries(
-            (e.mailboxIds ?? {}) as Record<string, unknown>,
-          )
-            .filter(([, inBox]) => inBox === true)
-            .map(([mailboxId]) => roleOf.get(mailboxId) ?? null);
           const keywords = (e.keywords ?? {}) as Record<string, unknown>;
-          const isDraft = keywords.$draft === true;
-          const isSkipped =
-            mailboxRoles.length > 0 &&
-            mailboxRoles.every((r) => r !== null && SKIPPED_ROLES.has(r));
-          if (isDraft || isSkipped) continue;
-          const isSent = mailboxRoles.includes("sent");
+          // Same folder rule as the backfill and the reconcile (indexHeaders).
+          const place = placeOf(e.mailboxIds, roleOf);
+          if (keywords.$draft === true || place === null) continue;
+          const direction = directionOf(place.role);
           rows.push({
             emailId: id,
             threadId: text(e.threadId) || null,
             receivedAt: Date.parse(receivedAt),
-            direction: isSent ? "out" : "in",
-            mailboxRole: isSent
-              ? "sent"
-              : (mailboxRoles.find((r) => r !== null) ?? null),
+            direction,
+            mailboxRole: place.role,
             subject: text(e.subject),
             hasAttachment: e.hasAttachment === true,
             senderVerified: null,
-            from: addressesOf(e.from),
-            to: addressesOf(e.to),
-            cc: addressesOf(e.cc),
+            unread: unreadOf(keywords, direction),
+            from: addressList(e.from),
+            to: addressList(e.to),
+            cc: addressList(e.cc),
           });
           const from = firstFrom(e.from);
           headers.push({
@@ -261,7 +239,7 @@ export function createFeedWorker(deps: FeedWorkerDeps): FeedWorker {
             fromAddress: from.email,
             subject: text(e.subject).trim(),
             seen: keywords.$seen === true,
-            inInbox: mailboxRoles.includes("inbox"),
+            inInbox: inInboxOf(e.mailboxIds, roleOf),
           });
         }
         if (seen.length === 0) return;
