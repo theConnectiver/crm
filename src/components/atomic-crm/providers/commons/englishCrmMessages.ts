@@ -530,8 +530,10 @@ export const englishCrmMessages = {
       delete: "Delete",
       delete_named: "Delete %{name}",
       save: "Save",
+      required: "Fill in this field.",
       domains: {
         title: "Domains",
+        sheet_title: "Add a domain",
         empty: "No domains.",
         name: "Domain name",
         description: "Description",
@@ -543,6 +545,7 @@ export const englishCrmMessages = {
       },
       accounts: {
         title: "Accounts",
+        sheet_title: "Create an account",
         empty: "No accounts.",
         name: "Username (before the @)",
         domain: "Domain",
@@ -561,11 +564,13 @@ export const englishCrmMessages = {
         enable_named: "Enable %{name}",
         "role_super-admin": "Super-admin",
         role_user: "User",
-        not_adopted: "not in the CRM yet",
-        disabled: "disabled",
+        status_active: "Active",
+        status_disabled: "Disabled",
+        status_not_adopted: "Not in the CRM yet",
+        status_no_password: "No password",
+        quota_use: "Quota used: %{percent}%",
         password_too_short:
           "The password must be at least %{min} characters long.",
-        no_password: "no password",
         deleted: "Account %{name} deleted",
       },
       dkim: {

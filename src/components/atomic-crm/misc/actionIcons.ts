@@ -72,6 +72,7 @@ import {
   CircleMinus,
   CirclePlay,
   Columns3,
+  ContactRound,
   Eye,
   FileDown,
   FileUp,
@@ -290,6 +291,7 @@ export const ACTION_ICONS = {
   clearDate: CalendarOff,
   // Contact hub (HUB-15)
   call: PhoneCall,
+  openHub: ContactRound,
   // Stepper rows (UI-16)
   decrease: SquareMinus,
   increase: SquarePlus,
