@@ -274,7 +274,7 @@ export async function buildApp({
   await app.register(syncRoutes, { mirror });
   await app.register(mailboxRoutes, { db });
   await app.register(folderRoutes);
-  await app.register(messageRoutes);
+  await app.register(messageRoutes, { db });
   await app.register(submitRoutes, { db, limits: config.mail });
   await app.register(uploadRoutes, { limits: config.mail });
   await app.register(readerRoutes, { db });
