@@ -32,7 +32,7 @@ const LABEL_TONE: Record<RecordState, string> = {
 };
 
 /**
- * The one verification status of a domain: "Valide" or "N à corriger".
+ * The one verification status of a domain: "Valid" or "N to fix".
  * Shown once, in the domain header; the rows below only highlight what fails.
  */
 export const DnsSummaryBadge = ({ check }: { check: DnsCheck }) => {
