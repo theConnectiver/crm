@@ -65,7 +65,7 @@ import { viewsRoutes } from "./records/views-routes.ts";
 import { messagingSearchRoutes } from "./mail/search/routes.ts";
 import { initStalwartAdmin } from "./stalwart/admin/index.ts";
 import type { PushScheduler } from "./push/scheduler.ts";
-import { buildPushScheduler } from "./push/wiring.ts";
+import { buildPushScheduler, subscribeMailPush } from "./push/wiring.ts";
 import { createStalwartClient } from "./stalwart/client.ts";
 import { registerContactWriteGate, syncRoutes } from "./stalwart/routes.ts";
 import {
@@ -331,6 +331,12 @@ export async function buildApp({
   });
   app.decorate("mailFeed", mailFeed.scheduler);
   app.decorate("mailFeedSubscribers", mailFeed.subscribers);
+  // HUB-10: the mail push is a feed subscriber (no JMAP polling of its own).
+  subscribeMailPush({
+    db,
+    sender: pushSender,
+    subscribers: mailFeed.subscribers,
+  });
   app.addHook("onClose", async () => mailFeed.scheduler.stop());
   await app.register(systemAdminRoutes, { db, actorOf });
   await app.register(calendarRoutes, { db });
