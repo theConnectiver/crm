@@ -78,6 +78,12 @@ export default {
         tray_hint: "Drop the mail on a day to create an event",
         tray_day: "Create an event on %{day}",
       },
+      move: {
+        done: "Event moved: %{title}",
+        failed: "The event could not be moved. Try again in a moment.",
+        undo_failed: "The move could not be undone.",
+        resize: "Change the duration",
+      },
       deal_events: {
         title: "Events",
         empty: "No event for this deal.",
