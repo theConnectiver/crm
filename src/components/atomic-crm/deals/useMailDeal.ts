@@ -17,7 +17,11 @@ import {
 } from "../mail/reader/readerApi";
 import type { CrmDataProvider } from "../providers/types";
 import type { Deal } from "../types";
-import { compactStageIndexes, shiftDealIndexes } from "./dealIndex";
+import {
+  compactStageIndexes,
+  enqueueStageTask,
+  shiftDealIndexes,
+} from "./dealIndex";
 import { dealMailDrop } from "./dealMailDrop";
 import {
   createDealFromMail,
@@ -67,7 +71,7 @@ export const useMailDeal = ({
     errorKey: string,
     undoErrorKey: string,
     work: (message: MessageContent) => Promise<Made | null>,
-    afterUndo?: () => Promise<void>,
+    stage?: string,
   ) => {
     if (inFlight.current) return;
     inFlight.current = true;
@@ -89,8 +93,15 @@ export const useMailDeal = ({
       refresh();
       addUndoable(({ isUndo }) => {
         if (isUndo)
-          void undoMade(deps, ref.accountId, made)
-            .then(() => afterUndo?.())
+          void (
+            stage
+              ? // Serialized with the other index changes of the stage.
+                enqueueStageTask(stage, async () => {
+                  await undoMade(deps, ref.accountId, made);
+                  await compactStageIndexes(dataProvider, queryClient, stage);
+                })
+              : undoMade(deps, ref.accountId, made)
+          )
             .catch(() => notify(undoErrorKey, { type: "error" }))
             // Refresh either way, so no ghost card stays after a failure.
             .finally(refresh);
@@ -98,6 +109,8 @@ export const useMailDeal = ({
       notify(doneKey, { undoable: true });
     } catch {
       notify(errorKey, { type: "error" });
+      // A failed rollback can leave an orphan card: show what the server has.
+      refresh();
     } finally {
       inFlight.current = false;
       setPending(false);
@@ -116,33 +129,45 @@ export const useMailDeal = ({
       "crm.mail_reader.deal_created",
       "crm.mail_reader.deal_error",
       "crm.mail_reader.deal_undo_error",
-      async (message) => {
-        const { data: siblings } = await dataProvider.getList<Deal>("deals", {
-          // One page holds a whole stage, as on the board.
-          pagination: { page: 1, perPage: 1000 },
-          sort: { field: "index", order: "ASC" },
-          // Archived deals are off the board, so they are never shifted.
-          filter: { stage, "archived_at@is": null },
-        });
-        const made = await createDealFromMail(deps, {
-          accountId: ref.accountId,
-          message,
-          stage,
-          index: 0,
-          defaultName: translate("crm.mail_reader.deal_default_name"),
-        });
-        try {
-          await shiftDealIndexes(dataProvider, queryClient, siblings, 1);
-        } catch (error) {
-          // Drop the new deal and close whatever gap the shift left.
-          await undoMade(deps, ref.accountId, made);
-          await compactStageIndexes(dataProvider, queryClient, stage);
-          throw error;
-        }
-        return made;
-      },
+      (message) =>
+        enqueueStageTask(stage, async () => {
+          const { data: siblings } = await dataProvider.getList<Deal>("deals", {
+            // One page holds a whole stage, as on the board.
+            pagination: { page: 1, perPage: 1000 },
+            sort: { field: "index", order: "ASC" },
+            // Archived deals are off the board, so they are never shifted.
+            filter: { stage, "archived_at@is": null },
+          });
+          const made = await createDealFromMail(deps, {
+            accountId: ref.accountId,
+            message,
+            stage,
+            index: 0,
+            defaultName: translate("crm.mail_reader.deal_default_name"),
+          });
+          try {
+            await shiftDealIndexes(dataProvider, queryClient, siblings, 1);
+          } catch (error) {
+            // Drop the new deal and close whatever gap the shift left.
+            let rollbackError: unknown;
+            try {
+              await undoMade(deps, ref.accountId, made);
+            } catch (e) {
+              rollbackError = e;
+            }
+            try {
+              await compactStageIndexes(dataProvider, queryClient, stage);
+            } catch (e) {
+              rollbackError ??= e;
+            }
+            throw rollbackError
+              ? new Error("Rollback of the new deal failed", { cause: error })
+              : error;
+          }
+          return made;
+        }),
       // Compaction (not a shift back) so stacked drops can be undone in any order.
-      () => compactStageIndexes(dataProvider, queryClient, stage),
+      stage,
     );
 
   /** Links a mail to a deal and adds a note on it. */

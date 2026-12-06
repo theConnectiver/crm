@@ -413,6 +413,8 @@ describe("Mail dropped on the deals board", () => {
     await expect.poll(leadIndexes).toBe("A:0,B:1,C:2");
   });
 
+  // Undos of one stage run one after the other, so two take longer than the default poll.
+  const UNDO_POLL_MS = 15_000;
   const lead3 = [
     buildDeal({ id: 1, name: "A", stage: "lead", index: 0 }),
     buildDeal({ id: 2, name: "B", stage: "lead", index: 1 }),
@@ -460,10 +462,38 @@ describe("Mail dropped on the deals board", () => {
       // Act
       await undos.nth(first).click();
       await expect.poll(() => undos.elements().length).toBe(1);
-      await undos.nth(0).click();
+      // A DOM click: the remaining toast is still sliding, which stalls a pointer click.
+      (undos.nth(0).element() as HTMLElement).click();
 
       // Assert
-      await expect.poll(leadIndexes).toBe("A:0,B:1,C:2");
+      await expect
+        .poll(leadIndexes, { timeout: UNDO_POLL_MS })
+        .toBe("A:0,B:1,C:2");
+    },
+  );
+
+  it.each([
+    ["newest first", [0, 1]],
+    ["oldest first", [1, 0]],
+  ])(
+    "restores dense original indexes when both stacked drops are undone back to back, %s",
+    async (_order, order) => {
+      // Arrange
+      await twoDrops();
+      const undos = page.getByRole("button", { name: "Undo" });
+      await expect.poll(() => undos.elements().length).toBe(2);
+      const buttons = undos.elements() as HTMLElement[];
+
+      // Act: both clicks land before either undo has finished
+      for (const i of order) buttons[i].click();
+
+      // Assert
+      await expect
+        .poll(leadIndexes, {
+          message: "lead indexes after both undos",
+          timeout: UNDO_POLL_MS,
+        })
+        .toBe("A:0,B:1,C:2");
     },
   );
 
@@ -537,6 +567,14 @@ describe("Mail dropped on the deals board", () => {
         page.getByText("The deal could not be created. Try again in a moment."),
       )
       .toBeVisible();
+    // The orphan deal the failed rollback left on the server is on the board too.
+    await expect.element(page.getByText("Quote for Friday")).toBeVisible();
+    await expect
+      .poll(() => page.getByText("Quote for Friday").elements().length)
+      .toBe(1);
+    await expect
+      .poll(async () => (await leadIndexes()).split(",").sort())
+      .toContain("Quote for Friday:0");
   });
 
   it("leaves the stage dense with no new deal when a sibling update fails during the shift", async () => {

@@ -3,6 +3,26 @@ import type { DataProvider, GetListResult } from "ra-core";
 
 import type { Deal } from "../types";
 
+const stageChains = new Map<string, Promise<unknown>>();
+
+/**
+ * Runs `task` after every earlier task of the same stage has settled (a failed
+ * one does not block it), so each stage index read sees the previous write.
+ */
+export const enqueueStageTask = <T>(
+  stage: string,
+  task: () => Promise<T>,
+): Promise<T> => {
+  const previous = stageChains.get(stage) ?? Promise.resolve();
+  const next = previous.then(task, task);
+  const tail = next.catch(() => undefined);
+  stageChains.set(stage, tail);
+  void tail.then(() => {
+    if (stageChains.get(stage) === tail) stageChains.delete(stage);
+  });
+  return next;
+};
+
 /**
  * Moves the given deals of one stage by `delta` positions (+1 makes room for a
  * new deal at index 0, -1 closes the gap it leaves), in the database and in the
