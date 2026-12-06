@@ -90,7 +90,7 @@ for (const [width, height] of viewports) {
 
   test(`the edit sheet lists Delete last and keeps its footer whole at ${width} px (E2, E3)`, async () => {
     await page.setViewportSize({ width, height });
-    await page.goto(`/#/deals/${dealId}/edit`);
+    await page.goto(`/#/deals/${dealId}`);
     const dialog = page.getByRole("dialog");
     await expect(
       dialog.getByRole("button", { name: "Enregistrer" }),
@@ -164,7 +164,7 @@ for (const [width, height] of viewports) {
 
 test("saving the edit sheet stores the plain day of a date-time closing date (E4)", async () => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto(`/#/deals/${dealId}/edit`);
+  await page.goto(`/#/deals/${dealId}`);
   const closing = page.getByLabel("Date de clôture prévue");
   await expect(closing).toHaveValue("05/03/2030");
   await page
