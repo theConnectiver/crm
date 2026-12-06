@@ -9,6 +9,7 @@ import {
   CalendarPlus2,
   CalendarPlus,
   CalendarX2,
+  CalendarMinus,
   CalendarOff,
   CircleChevronLeft,
   CircleChevronRight,
@@ -125,6 +126,7 @@ import {
   SunMedium,
   SquareArrowDown,
   OctagonAlert,
+  PanelRight,
 } from "lucide-react";
 
 /**
@@ -208,6 +210,7 @@ export const ACTION_ICONS = {
   save: Save,
   createAppointment: CalendarPlus,
   cancelAppointment: CalendarX2,
+  dismissSuggestion: CalendarMinus,
   acceptInvitation: CalendarCheck,
   maybeInvitation: CalendarClock,
   declineInvitation: CircleX,
@@ -294,6 +297,8 @@ export const ACTION_ICONS = {
   // Stepper rows (UI-16)
   decrease: SquareMinus,
   increase: SquarePlus,
+  // Contact hub side panel (HUB-20)
+  sidePanel: PanelRight,
 } as const satisfies Record<string, LucideIcon>;
 
 export type ActionKey = keyof typeof ACTION_ICONS;

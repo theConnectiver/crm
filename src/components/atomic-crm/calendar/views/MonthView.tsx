@@ -1,10 +1,11 @@
 import { useTranslate } from "ra-core";
 import { cn } from "@/lib/utils";
 import { toneOf } from "./viewContext";
-import { EventLabel } from "./EventLabel";
+import { EventLabel, EventOpenButton } from "./EventLabel";
 import { monthRange } from "./ranges";
 import type { ViewContext } from "./viewContext";
 import type { Segment } from "./layout";
+import type { Occurrence } from "./recurrence";
 import { addDays, naiveMs, parseDayKey } from "./zonedTime";
 
 const dayText = (key: string, ctx: ViewContext, options: object) =>
@@ -18,12 +19,14 @@ export const MonthView = ({
   byDay,
   ctx,
   onOpenDay,
+  onOpenEvent,
 }: {
   anchor: string;
   today: string;
   byDay: Map<string, Segment[]>;
   ctx: ViewContext;
   onOpenDay: (day: string) => void;
+  onOpenEvent: (occ: Occurrence) => void;
 }) => {
   const translate = useTranslate();
   const { first, from } = monthRange(anchor);
@@ -108,17 +111,24 @@ export const MonthView = ({
                       <li
                         key={segment.occ.key}
                         className={cn(
-                          "mb-0.5 rounded px-1.5 py-0.5",
+                          "mb-0.5 rounded",
                           toneOf(ctx, segment.occ.calendarId).chip,
                         )}
                       >
-                        <EventLabel
+                        <EventOpenButton
                           occ={segment.occ}
-                          ctx={ctx}
-                          chip
-                          wrap
+                          onOpen={onOpenEvent}
                           untitled={translate("crm.calendar.untitled")}
-                        />
+                          className="max-md:min-h-11"
+                        >
+                          <EventLabel
+                            occ={segment.occ}
+                            ctx={ctx}
+                            chip
+                            wrap
+                            untitled={translate("crm.calendar.untitled")}
+                          />
+                        </EventOpenButton>
                       </li>
                     ))}
                   </ul>

@@ -430,7 +430,12 @@ describe("mobile shell", () => {
     await expect
       .element(screen.getByRole("button", { name: "More" }))
       .not.toBeInTheDocument();
-    expect(document.querySelectorAll("nav")).toHaveLength(1);
+    // Réglages has its own "Sections" nav (UI-17), so count the main
+    // navigation landmark and the tab bar marker, not every <nav>.
+    expect(
+      document.querySelectorAll('[aria-label="Main navigation"]'),
+    ).toHaveLength(1);
+    expect(document.querySelector("[data-tab-id]")).toBeNull();
     await expect
       .element(screen.getByText("Go to… or run a command"))
       .toBeVisible();

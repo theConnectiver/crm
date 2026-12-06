@@ -28,6 +28,13 @@ const message = (over: Partial<MessageContent> = {}): MessageContent => ({
 const readerOf = (content: MessageContent): ReaderApi => ({
   getContent: async () => content,
   getThread: async () => ({ threadId: "t1", items: [] }),
+  getAppointments: async () => ({
+    messageId: "m1",
+    candidates: [],
+    outcome: null,
+  }),
+  setOutcome: async () => {},
+  clearOutcome: async () => {},
 });
 
 /** A links client that keeps its rows in memory. */
