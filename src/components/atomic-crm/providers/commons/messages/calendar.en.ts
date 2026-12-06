@@ -36,6 +36,11 @@ export default {
         title: "Title",
         start: "Start",
         end: "End",
+        all_day: "All day",
+        time_zone: "Time zone",
+        calendar: "Calendar",
+        calendar_default: "Default calendar",
+        calendar_locked: "An existing event cannot move to another calendar.",
         location: "Location",
         invitees: "Invitees",
         invitees_help:

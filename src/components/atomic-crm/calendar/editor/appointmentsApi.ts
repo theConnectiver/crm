@@ -18,6 +18,12 @@ export type Appointment = {
   status: "confirmed" | "tentative" | "cancelled";
   organizer: string;
   participants: (InvitedParticipant & { internal: boolean })[];
+  /** All-day: `start` and `end` are `YYYY-MM-DD` dates and `end` is exclusive. Optional so older fixtures still type. */
+  allDay?: boolean;
+  /** JMAP id of the calendar the event is in; null for the default one. */
+  calendarId?: string | null;
+  /** IANA zone the event was written in; null for UTC and for all-day. */
+  timeZone?: string | null;
 };
 
 export type AppointmentInput = {
@@ -29,6 +35,12 @@ export type AppointmentInput = {
   participants: { email: string; name?: string | null }[];
   contactId?: number;
   dealId?: number;
+  /** `start` and `end` are `YYYY-MM-DD` dates, `end` exclusive. */
+  allDay?: boolean;
+  /** Create only; on update, only the stored calendar is accepted. */
+  calendarId?: string;
+  /** IANA zone; never sent with `allDay: true`. */
+  timeZone?: string | null;
 };
 
 /** The `/api/calendar/accounts/:id/appointments` routes of the CRM server. */

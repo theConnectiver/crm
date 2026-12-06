@@ -94,7 +94,9 @@ describe("DealAppointments", () => {
     await expect
       .element(page.getByRole("dialog", { name: "Nouvel événement" }))
       .toBeVisible();
-    await expect.element(page.getByLabelText("Affaire")).toHaveValue("3");
+    await expect
+      .element(page.getByRole("combobox", { name: "Affaire" }))
+      .toHaveTextContent("Refonte site");
   });
 
   it("draws nothing when the user has no calendar account", async () => {

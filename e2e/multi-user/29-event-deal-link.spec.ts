@@ -58,9 +58,11 @@ test("an event created with a deal chosen shows on the deal sheet", async ({
   await page.getByRole("button", { name: "Nouvel événement" }).click();
   const dialog = page.getByRole("dialog", { name: "Nouvel événement" });
   await dialog.getByLabel("Titre").fill(title);
-  await dialog.getByLabel("Début").fill("2026-12-14T09:00");
-  await dialog.getByLabel("Fin").fill("2026-12-14T10:00");
-  await dialog.getByLabel("Affaire").selectOption({ label: dealName });
+  await dialog.getByRole("button", { name: "Début", exact: true }).click();
+  await page.getByRole("button", { name: "Demain", exact: true }).click();
+  await dialog.getByRole("button", { name: "Début", exact: true }).click();
+  await dialog.getByRole("combobox", { name: "Affaire" }).click();
+  await page.getByRole("option", { name: dealName }).click();
   const saved = page.waitForResponse(
     (r) => r.url().includes("/appointments") && r.request().method() === "POST",
   );
