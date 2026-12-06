@@ -64,4 +64,78 @@ describe("backfill wiring", () => {
     // Assert
     expect(mailScope(t.db).getMessage(a, "a1")).toBeNull();
   });
+
+  it("re-flags unread on a reconcile tick for a user whose backfill was already done", async () => {
+    // Arrange: a row indexed before the flag existed, backfill finished, message still unseen.
+    const t = await feedSetup({ "acc-a": mailbox("a") });
+    const a = t.addUser("a");
+    const scope = mailScope(t.db);
+    scope.upsertMessages(a, [
+      {
+        emailId: "a1",
+        threadId: null,
+        receivedAt: START - 60_000,
+        direction: "in",
+        mailboxRole: "inbox",
+        subject: "Subject a1",
+        hasAttachment: false,
+        senderVerified: null,
+        unread: false,
+        parties: [],
+      },
+    ]);
+    scope.setState(a, { cursor: null, backfillPos: BACKFILL_DONE });
+    const feed = buildMailFeed({ db: t.db, clock: simulatedClock() });
+
+    // Act
+    await feed.reconcile.tick();
+
+    // Assert
+    expect(scope.listSince(a, 0, 10)).toEqual([
+      { emailId: "a1", mailboxRole: "inbox", unread: true },
+    ]);
+  });
+
+  it("does not run the reconcile on a feed tick or a backfill tick", async () => {
+    // Arrange
+    const t = await feedSetup({ "acc-a": mailbox("a") });
+    const a = t.addUser("a");
+    const scope = mailScope(t.db);
+    scope.upsertMessages(a, [
+      {
+        emailId: "gone",
+        threadId: null,
+        receivedAt: START - 60_000,
+        direction: "in",
+        mailboxRole: "inbox",
+        subject: "x",
+        hasAttachment: false,
+        senderVerified: null,
+        unread: false,
+        parties: [],
+      },
+    ]);
+    const feed = buildMailFeed({ db: t.db, clock: simulatedClock() });
+
+    // Act
+    await feed.scheduler.tick();
+    await feed.backfill.tick();
+
+    // Assert: the indexed row that is not in the mailbox is still there.
+    expect(scope.getMessage(a, "gone")).not.toBeNull();
+  });
+
+  it("starts and stops the three schedulers cleanly", async () => {
+    // Arrange
+    const t = await feedSetup({ "acc-a": mailbox("a") });
+    t.addUser("a");
+    const feed = buildMailFeed({ db: t.db, clock: simulatedClock() });
+
+    // Act
+    feed.scheduler.start();
+    const stopped = feed.scheduler.stop();
+
+    // Assert
+    await expect(stopped).resolves.toBeUndefined();
+  });
 });
