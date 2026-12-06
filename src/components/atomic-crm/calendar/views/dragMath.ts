@@ -54,6 +54,30 @@ export const resizeRange = (
   ),
 });
 
+/** A range dragged over an empty grid with no length gets this length (a long press without moving). */
+export const DEFAULT_CREATE_MIN = 60;
+
+/**
+ * The range dragged from minute `fromMin` to minute `toMin` of one day: both
+ * ends snapped to quarter hours and kept inside the day, in order whichever
+ * way it was dragged. A range with no length starts where it was pressed and
+ * lasts DEFAULT_CREATE_MIN (shifted up so that it ends at midnight at the latest).
+ */
+export const createRange = (
+  fromMin: number,
+  toMin: number,
+): { startMin: number; endMin: number } => {
+  const clamp = (minute: number) =>
+    Math.min(DAY_MIN, Math.max(0, snapMinutes(minute)));
+  const a = clamp(fromMin);
+  const b = clamp(toMin);
+  const startMin = Math.min(a, b);
+  const endMin = Math.max(a, b);
+  if (endMin > startMin) return { startMin, endMin };
+  const start = Math.min(startMin, DAY_MIN - DEFAULT_CREATE_MIN);
+  return { startMin: start, endMin: start + DEFAULT_CREATE_MIN };
+};
+
 /** The instant at which `zone`'s clock shows `minute` (0 to 1440) of the day `YYYY-MM-DD`. */
 export const toInstant = (day: string, minute: number, zone: string): number =>
   instantAt(

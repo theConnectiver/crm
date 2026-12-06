@@ -226,4 +226,22 @@ describe("appointment form", () => {
       end: saved.end,
     });
   });
+
+  it("opens a new event on the dragged range and its zone, which a saved event ignores", () => {
+    const range = {
+      start: "2026-12-07T13:00:00.000Z",
+      end: "2026-12-07T14:30:00.000Z",
+      timeZone: "Asia/Tokyo",
+    };
+    expect(initialValues(undefined, undefined, [], range)).toMatchObject({
+      start: range.start,
+      end: range.end,
+      timeZone: "Asia/Tokyo",
+      allDay: false,
+    });
+    expect(initialValues(saved, undefined, [], range)).toMatchObject({
+      start: saved.start,
+      end: saved.end,
+    });
+  });
 });

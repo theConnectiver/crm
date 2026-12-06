@@ -50,23 +50,27 @@ const atHour = (day: string, hour: number, zone: string): string => {
   return iso(partsToInstant({ y: f.y, m: f.m, d: f.d, h: hour, min: 0 }, zone));
 };
 
-/** The form for a saved event, or an empty one (with the deal and guests it opens with). */
+/** A range a new event opens on (dragged over the Agenda grid): UTC ISO instants and the zone the grid shows. */
+export type DefaultRange = { start: string; end: string; timeZone?: string };
+
+/** The form for a saved event, or an empty one (with the deal, guests and range it opens with). */
 export function initialValues(
   appointment: Appointment | undefined,
   dealId: number | undefined,
   defaultParticipants: string[],
+  range?: DefaultRange,
 ): FormValues {
   const allDay = appointment?.allDay === true;
   return {
     title: appointment?.title ?? "",
-    start: appointment?.start ?? "",
+    start: appointment?.start ?? range?.start ?? "",
     end: appointment
       ? allDay
         ? addDays(appointment.end, -1)
         : appointment.end
-      : "",
+      : (range?.end ?? ""),
     allDay,
-    timeZone: appointment?.timeZone ?? DEFAULT_ZONE,
+    timeZone: appointment?.timeZone ?? range?.timeZone ?? DEFAULT_ZONE,
     calendarId: appointment?.calendarId ?? "",
     location: appointment?.location ?? "",
     participants: appointment
