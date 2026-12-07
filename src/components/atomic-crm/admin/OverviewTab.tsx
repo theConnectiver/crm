@@ -40,13 +40,15 @@ const Stat = ({
   <div
     className={cn(
       TILE,
-      "flex flex-col gap-3 p-5 motion-safe:hover:-translate-y-0.5 motion-safe:hover:shadow-md motion-safe:transition-[transform,box-shadow]",
+      "flex flex-col gap-3 p-5 max-md:gap-2 max-md:p-4 motion-safe:hover:-translate-y-0.5 motion-safe:hover:shadow-md motion-safe:transition-[transform,box-shadow]",
     )}
   >
-    <span className="flex size-10 items-center justify-center rounded-xl bg-brand-soft text-brand-strong">
-      <Icon aria-hidden="true" className="size-5" />
+    <span className="flex items-center gap-3 text-sm font-medium text-muted-foreground">
+      <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand-strong">
+        <Icon aria-hidden="true" className="size-[18px]" />
+      </span>
+      {label}
     </span>
-    <span className="text-sm text-muted-foreground">{label}</span>
     {value === undefined ? (
       <Skeleton aria-hidden="true" className="h-8 w-14" />
     ) : (
