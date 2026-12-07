@@ -85,7 +85,7 @@ export const DealCreate = ({ open }: { open: boolean }) => {
 const CreateHeader = () => {
   const translate = useTranslate();
   return (
-    <DialogTitle className="text-[22px] font-semibold">
+    <DialogTitle className="text-[22px] leading-7 font-semibold tracking-tight">
       {translate("resources.deals.action.new")}
     </DialogTitle>
   );

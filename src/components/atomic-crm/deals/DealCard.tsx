@@ -28,7 +28,7 @@ import { useDealMailDrop } from "./useMailDeal";
 const MAX_CONTACT_CHIPS = 2;
 
 const chipClass =
-  "inline-flex max-w-full min-w-0 items-center rounded-full bg-background px-2 py-0.5 text-xs text-muted-foreground";
+  "inline-flex max-w-full min-w-0 items-center rounded-full bg-secondary px-2 py-0.5 text-xs text-muted-foreground";
 
 export const DealCard = ({
   deal,
@@ -133,8 +133,8 @@ const ContactChips = ({ ids }: { ids: Identifier[] }) => {
 
 /**
  * One deal as a row of the board: name, company, amount and categories, then
- * the owner avatar, the closing date and the contact chips. No frame of its
- * own (one surface); only the row being dragged is lifted.
+ * the owner avatar, the closing date and the contact chips. The card is the one raised
+ * surface of the board (the column behind it is bare); the card being dragged is lifted.
  */
 export const DealCardContent = ({
   provided,
@@ -175,14 +175,16 @@ export const DealCardContent = ({
       onClick={open}
       onKeyDown={handleKeyDown}
       className={cn(
-        "flex min-h-[44px] cursor-pointer items-center gap-2 border-b border-border px-1 py-2 outline-0 focus-visible:outline-2 focus-visible:outline-ring",
-        snapshot?.isDragging && "bg-background shadow-md",
-        "data-[mail-over]:bg-background",
+        "flex min-h-[44px] cursor-pointer items-center gap-2 rounded-xl border border-border/60 bg-card px-3 py-2.5 shadow-xs outline-0 transition-[background-color,box-shadow] hover:bg-accent hover:shadow-sm focus-visible:outline-2 focus-visible:outline-ring motion-reduce:transition-none",
+        snapshot?.isDragging && "shadow-md",
+        "data-[mail-over]:bg-accent",
       )}
     >
       <RecordContextProvider value={deal}>
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span className="text-sm font-medium break-words">{deal.name}</span>
+          <span className="text-sm font-medium tracking-tight break-words">
+            {deal.name}
+          </span>
           <span className="text-xs text-muted-foreground break-words">
             <ReferenceField
               source="company_id"
@@ -191,7 +193,9 @@ export const DealCardContent = ({
             />
           </span>
           <span className="text-xs text-muted-foreground tabular-nums break-words">
-            {formatDealAmount(deal.amount, currency, locale)}
+            <span className="font-semibold text-foreground">
+              {formatDealAmount(deal.amount, currency, locale)}
+            </span>
             {deal.categories?.length
               ? ` · ${formatDealCategories(categories, deal.categories)}`
               : ""}
