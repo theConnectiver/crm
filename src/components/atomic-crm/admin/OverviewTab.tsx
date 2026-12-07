@@ -2,7 +2,7 @@ import { useTranslate } from "ra-core";
 import { useQuery } from "@tanstack/react-query";
 import {
   AtSign,
-  CircleCheck,
+  BadgeCheck,
   Globe,
   Inbox,
   Users,
@@ -161,7 +161,7 @@ export const OverviewTab = ({
           </ul>
           {todo.data?.items.length === 0 ? (
             <p className="flex items-center gap-2 text-sm text-muted-foreground">
-              <CircleCheck aria-hidden="true" className="size-4 text-ok" />
+              <BadgeCheck aria-hidden="true" className="size-4 text-ok" />
               {translate("crm.server.overview.todo_empty")}
             </p>
           ) : null}

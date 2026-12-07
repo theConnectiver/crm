@@ -1,4 +1,4 @@
-import { Handshake } from "lucide-react";
+import { ListTree } from "lucide-react";
 import { useGetList, useRecordContext, useTranslate } from "ra-core";
 import { Link } from "react-router";
 
@@ -44,7 +44,7 @@ export const DealsSection = () => {
       }
     >
       {open.length === 0 ? (
-        <PanelEmpty icon={Handshake} text={translate("crm.hub.deals_empty")} />
+        <PanelEmpty icon={ListTree} text={translate("crm.hub.deals_empty")} />
       ) : (
         <ul className="flex flex-col">
           {open.map((deal) => (

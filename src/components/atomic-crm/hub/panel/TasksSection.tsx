@@ -1,4 +1,4 @@
-import { ListChecks } from "lucide-react";
+import { ClipboardList } from "lucide-react";
 import { useState } from "react";
 import {
   useGetList,
@@ -78,7 +78,7 @@ export const TasksSection = () => {
       ) : null}
       {ordered.length === 0 ? (
         <PanelEmpty
-          icon={ListChecks}
+          icon={ClipboardList}
           text={translate("crm.hub.panel.tasks_empty")}
         />
       ) : (

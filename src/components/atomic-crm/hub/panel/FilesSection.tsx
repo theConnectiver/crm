@@ -1,4 +1,4 @@
-import { Paperclip } from "lucide-react";
+import { FileText } from "lucide-react";
 import { useState } from "react";
 import { useGetList, useRecordContext, useTranslate } from "ra-core";
 
@@ -49,7 +49,7 @@ export const FilesSection = () => {
         contact_id={record.id}
       />
       {files.length === 0 ? (
-        <PanelEmpty icon={Paperclip} text={translate("crm.hub.files_empty")} />
+        <PanelEmpty icon={FileText} text={translate("crm.hub.files_empty")} />
       ) : (
         <ul className="flex flex-col">
           {files.map(({ key, attachment }) => (

@@ -1,4 +1,4 @@
-import { UsersRound } from "lucide-react";
+import { Users } from "lucide-react";
 import { useTranslate } from "ra-core";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -242,7 +242,7 @@ export const GroupsSection = () => {
         />
       ) : null}
       {!groups.error && visible?.length === 0 ? (
-        <ServerEmpty icon={UsersRound}>
+        <ServerEmpty icon={Users}>
           {translate("crm.server.groups.empty")}
         </ServerEmpty>
       ) : null}

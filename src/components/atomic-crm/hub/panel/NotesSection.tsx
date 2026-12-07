@@ -1,4 +1,4 @@
-import { StickyNote } from "lucide-react";
+import { NotebookText } from "lucide-react";
 import { useState } from "react";
 import {
   useGetList,
@@ -69,7 +69,7 @@ export const NotesSection = () => {
       ) : null}
       {visible.length === 0 ? (
         <PanelEmpty
-          icon={StickyNote}
+          icon={NotebookText}
           text={translate("crm.hub.panel.notes_empty")}
         />
       ) : (

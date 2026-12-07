@@ -1,4 +1,4 @@
-import { ListChecks } from "lucide-react";
+import { ClipboardList } from "lucide-react";
 import { useTranslate } from "ra-core";
 import { useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -267,7 +267,7 @@ export const ListsSection = () => {
         <ErrorState error={lists.error} onRetry={() => void lists.refetch()} />
       ) : null}
       {!lists.error && visible?.length === 0 ? (
-        <ServerEmpty icon={ListChecks}>
+        <ServerEmpty icon={ClipboardList}>
           {translate("crm.server.lists.empty")}
         </ServerEmpty>
       ) : null}
