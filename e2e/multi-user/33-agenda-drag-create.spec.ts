@@ -33,6 +33,11 @@ const NEXT = new Date(Date.parse(`${DAY}T00:00:00Z`) + 86_400_000)
 const at = (day: string, hour: number, minute = 0) =>
   `${day}T${pad(hour)}:${pad(minute)}:00Z`;
 const HOUR_PX = 48;
+/** The day `ahead` days from today: far enough that no other spec seeds it, while today carries the events of every earlier spec and a crowded day grid has no empty spot to press. */
+const daysAhead = (ahead: number) =>
+  new Date(Date.parse(`${DAY}T00:00:00Z`) + ahead * 86_400_000)
+    .toISOString()
+    .slice(0, 10);
 /** The given date of the month `ahead` months from now: a day no other test or spec seeds, since the fixture never forgets a seeded event. */
 const dayAhead = (ahead: number, date: number) => {
   const now = new Date(`${DAY}T00:00:00Z`);
@@ -129,9 +134,9 @@ const eventItem = (page: Page, title: string) =>
     .locator("xpath=ancestor::li[1]");
 
 /** Scrolls the hour grid so that 11:00 is at its top, and returns the centre x and the top of today's column. */
-async function gridColumn(page: Page) {
+async function gridColumn(page: Page, day = DAY) {
   await page.waitForLoadState("networkidle");
-  const column = page.locator(`[data-day-col="${DAY}"]`);
+  const column = page.locator(`[data-day-col="${day}"]`);
   await expect(column).toBeVisible();
   await column.evaluate((el) => {
     const scroller = el.closest(".overflow-y-auto") as HTMLElement;
@@ -228,13 +233,19 @@ for (const [width, height, ahead] of [
   [390, 844, 3],
   [430, 932, 4],
 ] as const) {
+  // One empty day per viewport, found by paging forward from today.
+  const emptyDay = 20 + ahead;
+  const emptyDate = daysAhead(emptyDay);
   test(`at ${width} px a long press then a drag over an empty range opens the form, with no sideways scroll`, async ({
     browser,
   }) => {
     const { context, page } = await open(browser, width, height);
     await page.goto("/#/calendar");
     await page.getByRole("button", { name: "Jour", exact: true }).click();
-    const { x, top } = await gridColumn(page);
+    for (let i = 0; i < emptyDay; i += 1) {
+      await page.getByRole("button", { name: "Suivant", exact: true }).click();
+    }
+    const { x, top } = await gridColumn(page, emptyDate);
     const y = (hour: number, minute = 0) =>
       top + ((hour * 60 + minute) / 60) * HOUR_PX + 1;
     const cdp = await context.newCDPSession(page);
@@ -256,8 +267,8 @@ for (const [width, height, ahead] of [
 
     const appointment = await saveForm(page, unique("Atelier tactile"));
     const stored = await read(appointment.uid);
-    expect(stored.start).toBe(at(DAY, 15));
-    expect(stored.end).toBe(at(DAY, 16, 30));
+    expect(stored.start).toBe(at(emptyDate, 15));
+    expect(stored.end).toBe(at(emptyDate, 16, 30));
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= window.innerWidth,
