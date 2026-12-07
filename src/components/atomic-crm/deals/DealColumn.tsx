@@ -26,29 +26,27 @@ export const DealColumn = ({
   // A mail dropped on the column creates a deal at the top of this stage.
   const mailDrop = useStageMailDrop(stage.value);
   return (
-    <section
-      aria-label={stage.label}
-      className="min-w-0 rounded-2xl border border-border/60 bg-card p-3 shadow-xs"
-    >
-      <header className="flex items-start justify-between gap-2 pb-1">
-        <div className="flex min-w-0 flex-col gap-1">
-          <h2 className="min-w-0 text-sm font-semibold tracking-tight [overflow-wrap:normal]">
-            {stage.label}
-            <span className="sr-only">, </span>
-            <span className="mt-1 flex w-fit min-w-6 justify-center rounded-full bg-brand-soft px-1.5 text-xs font-medium text-brand-strong tabular-nums">
-              {deals.length}
-            </span>
-          </h2>
-          <p className="text-xs font-medium text-muted-foreground tabular-nums">
-            {formatDealAmount(totalAmount, currency, locale)}
-          </p>
-        </div>
+    <section aria-label={stage.label} className="min-w-0">
+      <header className="grid min-h-[4.25rem] grid-cols-[minmax(0,1fr)_auto] content-start gap-x-2 gap-y-1 px-1 pb-2">
+        <h2 className="col-start-1 row-start-1 min-w-0 self-center text-sm font-semibold tracking-tight [overflow-wrap:normal]">
+          {stage.label}
+          <span className="sr-only">, {deals.length}</span>
+        </h2>
+        <p className="col-start-1 row-start-2 flex items-center gap-2 text-xs font-medium text-muted-foreground tabular-nums">
+          <span
+            aria-hidden="true"
+            className="inline-flex min-w-6 justify-center rounded-full bg-brand-soft px-1.5 text-brand-strong"
+          >
+            {deals.length}
+          </span>
+          <span>{formatDealAmount(totalAmount, currency, locale)}</span>
+        </p>
         <IconActionLink
           action="add"
           to="/deals/create"
           state={{ record: { stage: stage.value } }}
           label={translate("crm.deals.add_to_stage", { stage: stage.label })}
-          className="shrink-0"
+          className="col-start-2 row-span-2 row-start-1 shrink-0"
         />
       </header>
       <Droppable droppableId={stage.value}>
@@ -58,8 +56,8 @@ export const DealColumn = ({
             {...droppableProvided.droppableProps}
             {...mailDrop}
             className={cn(
-              "mt-2 flex min-h-24 flex-col rounded-xl transition-colors motion-reduce:transition-none",
-              snapshot.isDraggingOver ? "bg-brand-soft" : "bg-muted/50",
+              "mt-1 flex min-h-24 flex-col gap-2 rounded-xl transition-colors motion-reduce:transition-none",
+              snapshot.isDraggingOver && "bg-brand-soft",
               "data-[mail-over]:bg-brand-soft",
             )}
           >

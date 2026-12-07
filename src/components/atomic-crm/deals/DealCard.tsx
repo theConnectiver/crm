@@ -133,8 +133,8 @@ const ContactChips = ({ ids }: { ids: Identifier[] }) => {
 
 /**
  * One deal as a row of the board: name, company, amount and categories, then
- * the owner avatar, the closing date and the contact chips. No frame of its
- * own (one surface); only the row being dragged is lifted.
+ * the owner avatar, the closing date and the contact chips. The card is the one raised
+ * surface of the board (the column behind it is bare); the card being dragged is lifted.
  */
 export const DealCardContent = ({
   provided,
@@ -175,8 +175,8 @@ export const DealCardContent = ({
       onClick={open}
       onKeyDown={handleKeyDown}
       className={cn(
-        "flex min-h-[44px] cursor-pointer items-center gap-2 rounded-xl border-b border-border/60 px-2 py-2.5 outline-0 transition-colors last:border-b-0 hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring motion-reduce:transition-none",
-        snapshot?.isDragging && "border-transparent bg-card shadow-md",
+        "flex min-h-[44px] cursor-pointer items-center gap-2 rounded-xl border border-border/60 bg-card px-3 py-2.5 shadow-xs outline-0 transition-[background-color,box-shadow] hover:bg-accent hover:shadow-sm focus-visible:outline-2 focus-visible:outline-ring motion-reduce:transition-none",
+        snapshot?.isDragging && "shadow-md",
         "data-[mail-over]:bg-accent",
       )}
     >

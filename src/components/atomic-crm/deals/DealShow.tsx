@@ -87,7 +87,7 @@ const DealShowContent = () => {
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex flex-wrap items-center justify-between gap-2 pr-10">
+      <div className="flex flex-wrap items-center justify-between gap-2 pr-14">
         <div className="flex min-w-0 items-center gap-3 max-md:[&_a]:inline-flex max-md:[&_a]:min-h-[44px] max-md:[&_a]:min-w-[44px] max-md:[&_a]:items-center max-md:[&_a]:justify-center">
           <ReferenceField
             source="company_id"
