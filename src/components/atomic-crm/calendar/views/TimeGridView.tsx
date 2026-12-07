@@ -28,12 +28,16 @@ import { naiveMs, parseDayKey } from "./zonedTime";
 const gridColumns = "grid-cols-[var(--cols)] max-md:grid-cols-[var(--pcols)]";
 
 const HOUR_PX = 48;
+/** An event is never drawn shorter than this, so its single-line title stays readable. */
+const MIN_EVENT_PX = 24;
+/** Events shorter than this (minutes) show their title alone on one line. */
+const SHORT_EVENT_MIN = 60;
 /** Width of the hour gutter, in px (3rem). */
 const GUTTER_PX = 48;
 /** Days in view at once on a phone: the rest scrolls sideways, snapped to a day. */
 const PHONE_DAYS = 3;
-/** The grid opens this many minutes above the current time or the first event. */
-const OPEN_LEAD_MIN = 60;
+/** The grid opens this many minutes above the first event or the current time. */
+const OPEN_LEAD_MIN = 30;
 /** The now line moves once a minute. */
 const NOW_TICK_MS = 60_000;
 
@@ -51,6 +55,9 @@ const DRAGGABLE =
   "cursor-grab select-none [-webkit-touch-callout:none] max-md:overflow-visible";
 /** An empty day column that creates by dragging: no text selection, no long-press callout on iOS. */
 const CREATABLE = "select-none [-webkit-touch-callout:none]";
+
+const isShort = (segment: Segment) =>
+  segment.endMin - segment.startMin < SHORT_EVENT_MIN;
 
 /** The range of a move or of a new event being dragged, drawn until the pointer is released. */
 const Ghost = ({ preview }: { preview: DragPreview }) => (
@@ -357,7 +364,7 @@ export const TimeGridView = ({
                     style={{
                       top: (segment.startMin / 60) * HOUR_PX,
                       height: Math.max(
-                        14,
+                        MIN_EVENT_PX,
                         ((segment.endMin - segment.startMin) / 60) * HOUR_PX,
                       ),
                       left: `${(segment.lane / segment.lanes) * 100}%`,
@@ -374,7 +381,8 @@ export const TimeGridView = ({
                         occ={segment.occ}
                         ctx={ctx}
                         chip
-                        wrap
+                        wrap={!isShort(segment)}
+                        showTime={!isShort(segment)}
                         untitled={translate("crm.calendar.untitled")}
                       />
                     </EventOpenButton>

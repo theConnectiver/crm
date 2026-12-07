@@ -35,7 +35,7 @@ export const EventLabel = ({
       )}
     >
       {showTime && !occ.allDay ? (
-        <span className="mr-1 tabular-nums opacity-75">
+        <span className="block tabular-nums opacity-75">
           {timeText(occ.startMs, ctx)}
         </span>
       ) : null}

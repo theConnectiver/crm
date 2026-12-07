@@ -478,7 +478,7 @@ export const CalendarModule = ({
           </h2>
           <div className="flex items-center gap-1 justify-self-end [grid-area:nav] md:order-1 md:gap-2">
             {invitations.length > 0 ? (
-              <span className="relative inline-flex">
+              <span className="relative mr-2 inline-flex">
                 <IconAction
                   action="invitations"
                   label={translate("crm.calendar.invitations_count", {
