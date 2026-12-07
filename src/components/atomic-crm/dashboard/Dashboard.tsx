@@ -1,5 +1,6 @@
 import { useGetIdentity, useTranslate } from "ra-core";
 
+import { accountIdentity } from "../layout/accountIdentity";
 import { DayGroupedActivity } from "./DayGroupedActivity";
 import { NextTasks } from "./NextTasks";
 import { SummaryCards } from "./SummaryCards";
@@ -16,8 +17,7 @@ const capitalize = (text: string) =>
 export const DashboardView = ({ mailApi }: { mailApi?: HomeMailApi }) => {
   const translate = useTranslate();
   const { data: identity } = useGetIdentity();
-  const rawName = identity?.fullName?.split(/[\s@]/)[0];
-  const firstName = rawName ? capitalize(rawName) : undefined;
+  const firstName = accountIdentity(identity).name.split(" ")[0] || undefined;
   const today = capitalize(
     new Intl.DateTimeFormat("fr-FR", {
       weekday: "long",
@@ -27,7 +27,7 @@ export const DashboardView = ({ mailApi }: { mailApi?: HomeMailApi }) => {
     }).format(new Date()),
   );
   return (
-    <div className="flex flex-col gap-8 max-w-[1280px]">
+    <div className="flex flex-col gap-8 max-w-[1280px] lg:min-h-[calc(100dvh-8rem)]">
       <header className="flex flex-col gap-1">
         <h1 className="text-3xl font-semibold text-balance max-md:text-2xl">
           {firstName
@@ -39,7 +39,7 @@ export const DashboardView = ({ mailApi }: { mailApi?: HomeMailApi }) => {
 
       <SummaryCards mailApi={mailApi} />
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <div className="grid flex-1 grid-cols-1 gap-6 lg:grid-cols-2">
         <section
           aria-labelledby="home-tasks"
           className="flex flex-col gap-3 rounded-2xl border border-border/60 bg-card p-5 shadow-xs"

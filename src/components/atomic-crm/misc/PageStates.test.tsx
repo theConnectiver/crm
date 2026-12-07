@@ -95,6 +95,23 @@ describe("page states", () => {
     expect(clicks).toBe(1);
   });
 
+  it("renders its title as a heading, level 2 by default and the level asked for otherwise", async () => {
+    await render(
+      wrap(
+        <>
+          <EmptyState icon={Inbox} title="Aucun contact" />
+          <EmptyState icon={Inbox} title="Aucune note" headingLevel={3} />
+        </>,
+      ),
+    );
+    await expect
+      .element(page.getByRole("heading", { name: "Aucun contact", level: 2 }))
+      .toBeVisible();
+    await expect
+      .element(page.getByRole("heading", { name: "Aucune note", level: 3 }))
+      .toBeVisible();
+  });
+
   it("shows no action when none is given", async () => {
     await render(wrap(<EmptyState icon={Inbox} title="Aucun contact" />));
     expect(document.querySelector("button")).toBeNull();

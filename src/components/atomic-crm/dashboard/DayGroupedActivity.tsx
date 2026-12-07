@@ -1,16 +1,29 @@
 import { keepPreviousData } from "@tanstack/react-query";
 import { isToday, isYesterday, startOfDay } from "date-fns";
-import { History } from "lucide-react";
+import {
+  Building2,
+  Briefcase,
+  History,
+  NotebookText,
+  UserRound,
+} from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import { useGetList, useLocaleState, useTranslate } from "ra-core";
-import { Fragment, useState } from "react";
+import { useState } from "react";
 
-import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ActivityItem } from "../activity/ActivityLogIterator";
 import { EmptyState } from "../misc/EmptyState";
 import { ErrorState } from "../misc/ErrorState";
 import { IconAction } from "../misc/IconAction";
 import type { Activity } from "../types";
+import { COMPANY_CREATED, CONTACT_CREATED, DEAL_CREATED } from "../consts";
+
+const ICON_BY_TYPE: Record<string, LucideIcon> = {
+  [COMPANY_CREATED]: Building2,
+  [CONTACT_CREATED]: UserRound,
+  [DEAL_CREATED]: Briefcase,
+};
 
 const PAGE = 20;
 
@@ -61,7 +74,12 @@ export const DayGroupedActivity = () => {
   }
   if (!data?.length) {
     return (
-      <EmptyState icon={History} title={translate("crm.home.no_activity")} />
+      <EmptyState
+        icon={History}
+        headingLevel={3}
+        title={translate("crm.home.no_activity")}
+        hint={translate("crm.home.no_activity_hint")}
+      />
     );
   }
 
@@ -83,14 +101,24 @@ export const DayGroupedActivity = () => {
           <h3 className="mb-3 text-xs font-semibold text-muted-foreground">
             {dayLabel(group.day)}
           </h3>
-          <div className="space-y-4">
-            {group.items.map((activity, index) => (
-              <Fragment key={activity.id}>
-                <ActivityItem activity={activity} />
-                {index < group.items.length - 1 && <Separator />}
-              </Fragment>
-            ))}
-          </div>
+          <ol className="relative flex flex-col gap-4 before:absolute before:top-3 before:bottom-3 before:left-4 before:w-px before:bg-border">
+            {group.items.map((activity) => {
+              const Icon = ICON_BY_TYPE[activity.type] ?? NotebookText;
+              return (
+                <li key={activity.id} className="relative flex gap-3">
+                  <span
+                    aria-hidden="true"
+                    className="relative z-10 flex size-8 shrink-0 items-center justify-center rounded-full border border-border bg-card text-muted-foreground"
+                  >
+                    <Icon className="size-4" />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <ActivityItem activity={activity} />
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
         </div>
       ))}
       {total != null && data.length < total ? (
