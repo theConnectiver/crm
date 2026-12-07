@@ -76,6 +76,7 @@ export const DayGroupedActivity = () => {
     return (
       <EmptyState
         icon={History}
+        headingLevel={3}
         title={translate("crm.home.no_activity")}
         hint={translate("crm.home.no_activity_hint")}
       />
