@@ -7,7 +7,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { formatDealAmount } from "../deals/dealUtils";
 import { useDealMoney } from "../deals/useDealPipeline";
-import { EmptyState } from "../misc/EmptyState";
 import { ErrorState } from "../misc/ErrorState";
 import { WelcomePanel } from "./WelcomePanel";
 import {
@@ -32,6 +31,7 @@ type CardProps = {
   id: string;
   label: string;
   emptyTitle: string;
+  hint: string;
   icon: LucideIcon;
   to: string;
   tally: Tally;
@@ -57,6 +57,7 @@ const SummaryCard = ({
   id,
   label,
   emptyTitle,
+  hint,
   icon,
   to,
   tally,
@@ -83,20 +84,21 @@ const SummaryCard = ({
   return (
     <Link to={to} data-testid={testId} className={cn(SURFACE, LINK)}>
       <CardHeading icon={icon} label={label} />
-      {tally.count === 0 ? (
-        <EmptyState icon={icon} title={emptyTitle} />
-      ) : (
-        <>
-          <span className="text-3xl font-semibold tabular-nums">
-            {tally.count}
-          </span>
-          {money ? (
-            <span className="text-sm text-muted-foreground">
-              {formatDealAmount(tally.amount, currency, locale)}
-            </span>
-          ) : null}
-        </>
-      )}
+      <span
+        className={cn(
+          "text-3xl font-semibold tabular-nums",
+          tally.count === 0 && "text-muted-foreground",
+        )}
+      >
+        {tally.count}
+      </span>
+      <span className="text-sm text-muted-foreground">
+        {tally.count === 0
+          ? emptyTitle
+          : money
+            ? formatDealAmount(tally.amount, currency, locale)
+            : hint}
+      </span>
     </Link>
   );
 };
@@ -130,6 +132,7 @@ export const SummaryCards = ({
           id="mail"
           label={translate("crm.home.cards.mail")}
           emptyTitle={translate("crm.home.cards.mail_empty")}
+          hint={translate("crm.home.cards.mail_hint")}
           icon={Inbox}
           to="/mail"
           tally={mail}
@@ -138,6 +141,7 @@ export const SummaryCards = ({
           id="events"
           label={translate("crm.home.cards.events")}
           emptyTitle={translate("crm.home.cards.events_empty")}
+          hint={translate("crm.home.cards.events_hint")}
           icon={CalendarDays}
           to={`/calendar?date=${events.today}`}
           tally={events}
@@ -146,6 +150,7 @@ export const SummaryCards = ({
           id="tasks"
           label={translate("crm.home.cards.tasks")}
           emptyTitle={translate("crm.home.cards.tasks_empty")}
+          hint={translate("crm.home.cards.tasks_hint")}
           icon={ListTodo}
           to="/tasks"
           tally={tasks}
@@ -154,6 +159,7 @@ export const SummaryCards = ({
           id="deals"
           label={translate("crm.home.cards.deals")}
           emptyTitle={translate("crm.home.cards.deals_empty")}
+          hint={translate("crm.home.cards.deals_hint")}
           icon={DollarSign}
           to="/deals"
           tally={deals}
