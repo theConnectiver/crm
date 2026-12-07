@@ -23,7 +23,7 @@ import {
 // inside it. The empty and error states bring their own tall padding; inside a
 // card they are shortened.
 const SURFACE =
-  "flex min-h-11 flex-col gap-3 rounded-2xl border border-border/60 bg-card p-5 shadow-xs [&_[data-slot=empty-state]]:items-start [&_[data-slot=empty-state]]:p-0 [&_[data-slot=empty-state]]:text-left [&_[data-slot=empty-icon]]:hidden [&_[data-slot=empty-state]_p]:text-sm [&_[data-slot=empty-state]_p]:font-normal [&_[data-slot=empty-state]_p]:text-muted-foreground [&_[role=alert]]:py-4";
+  "flex min-h-11 flex-col gap-3 rounded-2xl border border-border/60 bg-card p-5 shadow-xs max-md:gap-2 max-md:p-4 [&_[data-slot=empty-state]]:items-start [&_[data-slot=empty-state]]:p-0 [&_[data-slot=empty-state]]:text-left [&_[data-slot=empty-icon]]:hidden [&_[data-slot=empty-state]_p]:text-sm [&_[data-slot=empty-state]_p]:font-normal [&_[data-slot=empty-state]_p]:text-muted-foreground [&_[role=alert]]:py-4";
 const LINK =
   "outline-0 transition-[box-shadow,transform] motion-safe:hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
@@ -83,15 +83,17 @@ const SummaryCard = ({
   }
   return (
     <Link to={to} data-testid={testId} className={cn(SURFACE, LINK)}>
-      <CardHeading icon={icon} label={label} />
-      <span
-        className={cn(
-          "text-3xl font-semibold tabular-nums",
-          tally.count === 0 && "text-muted-foreground",
-        )}
-      >
-        {tally.count}
-      </span>
+      <div className="flex items-center justify-between gap-3 md:flex-col md:items-start md:justify-start">
+        <CardHeading icon={icon} label={label} />
+        <span
+          className={cn(
+            "text-3xl font-semibold tabular-nums max-md:text-2xl",
+            tally.count === 0 && "text-muted-foreground",
+          )}
+        >
+          {tally.count}
+        </span>
+      </div>
       <span className="text-sm text-muted-foreground">
         {tally.count === 0
           ? emptyTitle
