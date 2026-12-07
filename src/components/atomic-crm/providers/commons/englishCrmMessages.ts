@@ -366,6 +366,7 @@ export const englishCrmMessages = {
         preview_empty: "Your tag",
       },
       empty: "No tags yet.",
+      helper: "Tags sort your contacts and can be filtered in the list.",
       deleted: "Tag deleted",
       usage: "%{smart_count} contact |||| %{smart_count} contacts",
     },

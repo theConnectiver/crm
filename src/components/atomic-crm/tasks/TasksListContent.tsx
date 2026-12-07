@@ -7,6 +7,9 @@ import { EmptyState } from "../misc/EmptyState";
 import { Chip, Chips } from "@/components/ui/segmented";
 import { TasksListByDueDate } from "./TasksListByDueDate";
 
+const ACTIVE =
+  "aria-pressed:bg-brand-soft aria-pressed:text-brand-strong aria-pressed:font-medium";
+
 type Scope = "mine" | "all";
 
 /**
@@ -30,10 +33,18 @@ export const TasksListContent = ({
           role="group"
           aria-label={translate("resources.tasks.scope.label")}
         >
-          <Chip selected={scope === "mine"} onClick={() => setScope("mine")}>
+          <Chip
+            className={ACTIVE}
+            selected={scope === "mine"}
+            onClick={() => setScope("mine")}
+          >
             {translate("resources.tasks.scope.mine")}
           </Chip>
-          <Chip selected={scope === "all"} onClick={() => setScope("all")}>
+          <Chip
+            className={ACTIVE}
+            selected={scope === "all"}
+            onClick={() => setScope("all")}
+          >
             {translate("resources.tasks.scope.all")}
           </Chip>
         </Chips>

@@ -371,6 +371,8 @@ export const frenchCrmMessages = {
         preview_empty: "Votre étiquette",
       },
       empty: "Aucune étiquette pour le moment.",
+      helper:
+        "Les étiquettes classent vos contacts et se filtrent dans la liste.",
       deleted: "Étiquette supprimée",
       usage: "%{smart_count} contact |||| %{smart_count} contacts",
     },
