@@ -26,16 +26,19 @@ export const DealColumn = ({
   // A mail dropped on the column creates a deal at the top of this stage.
   const mailDrop = useStageMailDrop(stage.value);
   return (
-    <section aria-label={stage.label} className="min-w-0">
-      <header className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 border-b border-border pb-1">
+    <section
+      aria-label={stage.label}
+      className="min-w-0 rounded-2xl border border-border/60 bg-card p-3 shadow-xs"
+    >
+      <header className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 pb-1">
         <h2 className="min-w-0 flex-1 text-sm font-semibold break-words">
           {stage.label}
           <span className="sr-only">, </span>
-          <span className="ml-2 font-normal text-muted-foreground">
+          <span className="ml-2 inline-flex min-w-6 justify-center rounded-full bg-brand-soft px-1.5 text-xs font-medium text-brand-strong tabular-nums">
             {deals.length}
           </span>
         </h2>
-        <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
+        <span className="shrink-0 text-xs font-medium text-muted-foreground tabular-nums">
           {formatDealAmount(totalAmount, currency, locale)}
         </span>
         <IconActionLink
@@ -53,9 +56,9 @@ export const DealColumn = ({
             {...droppableProvided.droppableProps}
             {...mailDrop}
             className={cn(
-              "mt-2 flex min-h-24 flex-col rounded-md px-2 py-1 transition-colors motion-reduce:transition-none",
-              snapshot.isDraggingOver ? "bg-accent" : "bg-muted",
-              "data-[mail-over]:bg-accent",
+              "mt-2 flex min-h-24 flex-col rounded-xl transition-colors motion-reduce:transition-none",
+              snapshot.isDraggingOver ? "bg-brand-soft" : "bg-muted/50",
+              "data-[mail-over]:bg-brand-soft",
             )}
           >
             {deals.map((deal, index) => (
@@ -69,7 +72,7 @@ export const DealColumn = ({
             ))}
             {droppableProvided.placeholder}
             {deals.length === 0 && !snapshot.isDraggingOver ? (
-              <p className="py-3 text-center text-[13px] text-muted-foreground">
+              <p className="rounded-xl border border-dashed border-border py-6 text-center text-[13px] text-muted-foreground">
                 {translate("crm.deals.column_empty")}
               </p>
             ) : null}

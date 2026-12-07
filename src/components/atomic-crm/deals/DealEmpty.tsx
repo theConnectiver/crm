@@ -2,7 +2,8 @@ import { useGetList, useTranslate } from "ra-core";
 import { matchPath, useLocation, Link } from "react-router";
 import type { ReactNode } from "react";
 import { CreateButton } from "@/components/admin/create-button";
-import { Progress } from "@/components/ui/progress";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Handshake } from "lucide-react";
 
 import { DataImportButton } from "../dataImport/DataImportButton";
 import type { Contact } from "../types";
@@ -21,12 +22,18 @@ export const DealEmpty = ({ children }: { children?: ReactNode }) => {
     },
   );
 
-  if (contactsLoading) return <Progress value={50} />;
+  if (contactsLoading)
+    return (
+      <Skeleton className="mx-auto my-16 h-40 w-full max-w-sm rounded-2xl" />
+    );
 
   return (
-    <div className="flex flex-col items-center gap-4 py-16 text-center">
+    <div className="mx-auto flex max-w-md flex-col items-center gap-4 rounded-2xl border border-border/60 bg-card px-6 py-12 text-center shadow-xs">
+      <span className="flex size-12 items-center justify-center rounded-2xl bg-brand-soft text-brand-strong">
+        <Handshake aria-hidden="true" className="size-6" />
+      </span>
       <div className="flex flex-col gap-1 text-[13px] text-muted-foreground">
-        <h1 className="text-sm font-semibold text-foreground">
+        <h1 className="text-base font-semibold text-foreground">
           {translate("resources.deals.empty.title")}
         </h1>
         {contacts && contacts.length > 0 ? (
