@@ -23,7 +23,7 @@ const NameCell = ({ contact }: { contact: Contact }) => {
     >
       <Avatar />
       <span className="min-w-0">
-        <span className="block font-medium">{name}</span>
+        <span className="block font-medium text-foreground">{name}</span>
         {contact.title || contact.company_id != null || contact.nb_tasks ? (
           <span className="block text-xs text-muted-foreground">
             {contact.title && contact.company_id != null

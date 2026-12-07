@@ -24,11 +24,11 @@ export const ContactBackgroundInfo = () => {
     : "";
 
   return (
-    <div>
+    <div className="flex flex-col gap-0.5">
       <WithRecord<Contact>
         render={(record) =>
           record?.background ? (
-            <div className="pb-2 text-sm">
+            <div className="pb-2 text-sm leading-relaxed text-foreground">
               <TextField source="background" record={record} />
             </div>
           ) : null
@@ -42,7 +42,7 @@ export const ContactBackgroundInfo = () => {
         isDraft={(record as Contact & Ownership).is_draft === 1}
       />
       {formattedFirstSeen ? (
-        <div className="text-muted-foreground md:py-0.5">
+        <div className="text-muted-foreground tabular-nums md:py-0.5">
           <span className="text-sm">
             {translate("resources.contacts.background.added_on", {
               date: formattedFirstSeen,
@@ -52,7 +52,7 @@ export const ContactBackgroundInfo = () => {
       ) : null}
 
       {formattedLastSeen ? (
-        <div className="text-muted-foreground md:py-0.5">
+        <div className="text-muted-foreground tabular-nums md:py-0.5">
           <span className="text-sm">
             {translate("resources.contacts.background.last_activity_on", {
               date: formattedLastSeen,

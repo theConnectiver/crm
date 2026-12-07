@@ -25,7 +25,7 @@ describe("ContactList", () => {
   it("renders an invite to create the first contact when the app is empty", async () => {
     const screen = await render(<DesktopEmpty />);
     await expect
-      .element(screen.getByText("No contacts found"))
+      .element(screen.getByRole("heading", { name: "No contacts found" }))
       .toBeInTheDocument();
     await expect
       .element(screen.getByText("It seems your contact list is empty."))
@@ -38,7 +38,7 @@ describe("ContactList", () => {
     await expect.element(screen.getByText("Ada Lovelace")).toBeVisible();
     await expect.element(screen.getByText("Grace Hopper")).toBeVisible();
     await expect
-      .element(screen.getByText("No contacts found"))
+      .element(screen.getByRole("heading", { name: "No contacts found" }))
       .not.toBeInTheDocument();
   });
 

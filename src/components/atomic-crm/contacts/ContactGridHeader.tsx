@@ -78,7 +78,7 @@ const HeaderCell = ({
         order === "ASC" ? "ascending" : order === "DESC" ? "descending" : "none"
       }
       style={{ width }}
-      className="relative p-0 font-semibold"
+      className="relative p-0 font-medium"
     >
       <Draggable draggableId={`col-${column.key}`} index={index}>
         {(drag, snapshot) => (
@@ -95,8 +95,8 @@ const HeaderCell = ({
               if (event.key === "Enter") onSort();
             }}
             className={cn(
-              "flex min-h-11 cursor-grab select-none items-center gap-1 px-3 pr-4 outline-0 focus-visible:outline-2 focus-visible:outline-ring",
-              snapshot.isDragging && "bg-muted",
+              "flex min-h-11 cursor-grab select-none items-center gap-1 px-3 pr-4 outline-0 transition-colors duration-(--dur-fast) hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring",
+              snapshot.isDragging && "rounded-lg bg-brand-soft shadow-sm",
             )}
           >
             <span className="min-w-0 truncate">{label}</span>
@@ -149,7 +149,7 @@ export const ContactGridHeader = ({
             <tr
               ref={droppable.innerRef}
               {...droppable.droppableProps}
-              className="border-b text-left text-xs font-semibold text-muted-foreground"
+              className="border-b border-border/60 bg-sub text-left text-xs font-medium uppercase tracking-wider text-muted-foreground"
             >
               <th
                 scope="col"

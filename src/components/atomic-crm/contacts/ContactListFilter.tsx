@@ -108,7 +108,7 @@ export const ContactListFilter = ({ sheet = false }: { sheet?: boolean }) => {
               label={
                 <Badge
                   variant="secondary"
-                  className="text-black text-sm md:text-xs font-normal cursor-pointer"
+                  className="text-foreground text-sm md:text-xs font-normal cursor-pointer"
                   style={{
                     backgroundColor: record?.color,
                   }}
@@ -145,7 +145,7 @@ export const ContactListFilter = ({ sheet = false }: { sheet?: boolean }) => {
   }
   // On a desktop they are a plain column: no frame, the name search sits above the table.
   return (
-    <aside className="flex w-52 min-w-52 flex-col gap-5 pt-1">
+    <aside className="flex w-52 min-w-52 flex-col gap-2 pt-1 [&_button]:rounded-lg [&_button]:transition-colors [&_button:hover]:bg-brand-soft">
       {categories}
     </aside>
   );
@@ -233,7 +233,7 @@ export const ContactListFilterSummary = () => {
             label={
               <Badge
                 variant="secondary"
-                className="text-black text-sm md:text-xs font-normal cursor-pointer"
+                className="text-foreground text-sm md:text-xs font-normal cursor-pointer"
                 style={{
                   backgroundColor: record?.color,
                 }}
