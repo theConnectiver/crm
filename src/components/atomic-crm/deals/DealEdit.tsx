@@ -81,8 +81,8 @@ function EditHeader() {
   }
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 pr-10">
-      <DialogTitle className="text-[22px] font-semibold">
+    <div className="flex flex-wrap items-center justify-between gap-2 pr-14">
+      <DialogTitle className="text-[22px] leading-7 font-semibold tracking-tight">
         {defaultTitle}
       </DialogTitle>
       <div className="flex gap-2 max-md:[&_button]:min-h-[44px]">

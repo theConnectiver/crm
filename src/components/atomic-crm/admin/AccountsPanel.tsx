@@ -1,13 +1,13 @@
+import { Users } from "lucide-react";
 import { useState } from "react";
 import { useTranslate } from "ra-core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { EmptyState } from "@/components/ui/empty-state";
-
+import { cn } from "@/lib/utils";
 import { AccountCreateSheet } from "./AccountCreateSheet";
 import { AccountRow } from "./AccountRow";
 import { useAccountsApi, type AdminAccount } from "./accountsApi";
-import { ErrorLine } from "./serverUi";
+import { ErrorLine, RowsSkeleton, ServerEmpty, TILE } from "./serverUi";
 import { KEYS, useDomains } from "./useServerData";
 import { ErrorState } from "../misc/ErrorState";
 import { IconAction } from "../misc/IconAction";
@@ -50,9 +50,15 @@ export const AccountsPanel = () => {
   const waiting = visible?.filter((a) => !a.adopted).length ?? 0;
 
   return (
-    <section aria-labelledby="admin-accounts" className="flex flex-col gap-2">
+    <section
+      aria-labelledby="admin-accounts"
+      className={cn(TILE, "flex flex-col gap-2 p-5")}
+    >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="admin-accounts" className="text-lg font-semibold">
+        <h2
+          id="admin-accounts"
+          className="text-lg font-semibold tracking-tight"
+        >
           {translate("crm.admin.accounts.title")}
         </h2>
         <div className="flex items-center gap-2">
@@ -86,8 +92,11 @@ export const AccountsPanel = () => {
         />
       ) : null}
       {!accounts.error && visible?.length === 0 ? (
-        <EmptyState>{translate("crm.admin.accounts.empty")}</EmptyState>
+        <ServerEmpty icon={Users}>
+          {translate("crm.admin.accounts.empty")}
+        </ServerEmpty>
       ) : null}
+      {accounts.isLoading ? <RowsSkeleton /> : null}
       <ul className="flex flex-col divide-y">
         {visible?.map((account) => (
           <AccountRow

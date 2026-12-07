@@ -10,7 +10,7 @@ import { UrlField } from "@/components/admin/url-field";
 import { SelectField } from "@/components/admin/select-field";
 
 import { formatLocalizedDate } from "../misc/RelativeDate";
-import { AsideSection } from "../misc/AsideSection";
+import { CompanyPanel as AsideSection } from "./CompanyPanel";
 import { useConfigurationContext } from "../root/ConfigurationContext";
 import type { Company } from "../types";
 import { getTranslatedCompanySizeLabel } from "./getTranslatedCompanySizeLabel";
@@ -23,7 +23,7 @@ export const CompanyAside = () => {
   if (!record) return null;
 
   return (
-    <div className="hidden w-full space-y-4 sm:block lg:w-80 lg:min-w-80">
+    <div className="hidden w-full flex-col gap-4 sm:flex lg:w-80 lg:min-w-80">
       <CompanyInfo record={record} />
 
       <AddressInfo record={record} />

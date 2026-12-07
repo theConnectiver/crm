@@ -81,7 +81,7 @@ export const MessageList = ({
     messages.length > 0 && messages.every((m) => selected.has(m.id));
   return (
     <div>
-      <label className="flex min-h-11 cursor-pointer items-center gap-2.5 border-b px-4 text-[13px]">
+      <label className="flex min-h-11 cursor-pointer items-center gap-2.5 border-b border-border/60 px-4 text-[13px] text-muted-foreground">
         <Checkbox
           checked={allSelected}
           onChange={(event) => onToggleAll(event.target.checked)}
@@ -102,7 +102,7 @@ export const MessageList = ({
           return (
             <li
               key={m.id}
-              className="group/row relative flex items-start border-b px-1 hover:bg-sub data-[selected=true]:bg-sub data-[open=true]:bg-sub"
+              className="group/row relative flex items-start border-b border-border/60 px-1 transition-colors duration-[var(--dur-fast)] before:absolute before:inset-y-2 before:left-0 before:w-0.5 before:rounded-full before:bg-brand before:opacity-0 hover:bg-sub/70 data-[open=true]:bg-brand-soft/60 data-[open=true]:before:opacity-100 data-[selected=true]:bg-brand-soft/60"
               data-selected={selected.has(m.id)}
               data-open={m.id === openId}
               data-selecting={selecting}
@@ -146,13 +146,13 @@ export const MessageList = ({
                 <div className="flex items-center gap-2">
                   {unread ? (
                     <span
-                      className="size-2 shrink-0 rounded-full bg-link"
+                      className="size-2 shrink-0 rounded-full bg-brand"
                       aria-hidden="true"
                     />
                   ) : null}
                   <span
                     title={senderName}
-                    className={`relative min-w-0 flex-1 truncate text-sm ${unread ? "font-semibold" : ""}`}
+                    className={`relative min-w-0 flex-1 truncate text-sm ${unread ? "font-semibold" : "font-medium"}`}
                   >
                     <PersonLink
                       email={from?.email}
@@ -189,16 +189,16 @@ export const MessageList = ({
                   )}
                 </div>
                 <div
-                  className="truncate text-muted-foreground"
+                  className="truncate text-[13px] text-muted-foreground"
                   title={m.preview}
                 >
                   {m.preview}
                 </div>
                 {box || m.hasAttachment ? (
                   <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-                    {box ? <Badge variant="outline">{box}</Badge> : null}
+                    {box ? <Badge variant="secondary">{box}</Badge> : null}
                     {m.hasAttachment ? (
-                      <Badge variant="outline">
+                      <Badge variant="secondary">
                         <File aria-hidden="true" />
                         <span className="sr-only">
                           {translate("crm.mail.list.attachment")}

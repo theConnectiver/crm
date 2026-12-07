@@ -86,9 +86,9 @@ export const AccountRow = ({
     <li className="flex flex-col">
       <div
         data-slot="account-row"
-        className="flex min-h-14 flex-wrap items-center gap-x-3 gap-y-1 py-2"
+        className="-mx-2 flex min-h-14 flex-wrap items-center gap-x-3 gap-y-1 rounded-xl px-2 py-2 motion-safe:transition-colors hover:bg-muted/50"
       >
-        <Avatar size="lg" aria-hidden="true">
+        <Avatar size="lg" aria-hidden="true" className="bg-brand-soft">
           <AvatarFallback>
             {account.email.charAt(0).toUpperCase()}
           </AvatarFallback>

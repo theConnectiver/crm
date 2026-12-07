@@ -45,7 +45,7 @@ export const Layout = ({ children }: { children: ReactNode }) => {
           <main
             id="main-content"
             tabIndex={-1}
-            className="flex-1 p-6 outline-none max-md:p-4 max-md:pt-2 max-md:pb-[calc(var(--tab-bar-height)+1rem)]"
+            className="flex-1 px-6 pt-4 pb-10 outline-none max-md:p-4 max-md:pt-2 max-md:pb-[calc(var(--tab-bar-height)+1rem)]"
           >
             <ErrorBoundary FallbackComponent={Error}>
               <Suspense fallback={<PageSkeleton />}>{children}</Suspense>

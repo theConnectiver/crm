@@ -1,3 +1,4 @@
+import { ClipboardList } from "lucide-react";
 import { useState } from "react";
 import {
   useGetList,
@@ -10,12 +11,13 @@ import {
 import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
 import { IconAction } from "../../misc/IconAction";
+import { ICON_DELETE, ICON_EDIT } from "./rowActionClasses";
 import { formatRelativeDue } from "../../tasks/formatRelativeDue";
 import { TaskCreateSheet } from "../../tasks/TaskCreateSheet";
 import { TaskEditSheet } from "../../tasks/TaskEditSheet";
 import { useTaskCheck } from "../../tasks/useTaskCheck";
 import type { Contact, Task } from "../../types";
-import { PanelEmpty, PanelSection } from "./PanelSection";
+import { PanelEmpty, PanelSection, PanelSkeleton } from "./PanelSection";
 import { useRecordDelete } from "./useRecordDelete";
 
 /**
@@ -42,7 +44,8 @@ export const TasksSection = () => {
     },
     { enabled: !!record },
   );
-  if (!record || isPending) return null;
+  if (!record) return null;
+  if (isPending) return <PanelSkeleton />;
   const visible = (tasks ?? []).filter((task) => !isHidden(task.id));
   const ordered = [
     ...visible.filter((task) => !task.done_date),
@@ -74,7 +77,10 @@ export const TasksSection = () => {
         />
       ) : null}
       {ordered.length === 0 ? (
-        <PanelEmpty text={translate("crm.hub.panel.tasks_empty")} />
+        <PanelEmpty
+          icon={ClipboardList}
+          text={translate("crm.hub.panel.tasks_empty")}
+        />
       ) : (
         <ul className="flex flex-col">
           {ordered.map((task) => (
@@ -147,12 +153,13 @@ const TaskRow = ({
       </div>
       <IconAction
         action="edit"
+        className={ICON_EDIT}
         label={translate("crm.hub.panel.edit_task")}
         onClick={onEdit}
       />
       <IconAction
         action="trash"
-        tone="destructive"
+        className={ICON_DELETE}
         label={translate("crm.hub.panel.delete_task")}
         onClick={onDelete}
       />

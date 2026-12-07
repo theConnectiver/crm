@@ -27,7 +27,10 @@ export const CalendarPills = ({
   const titleId = useId();
   return (
     <div className="flex flex-col gap-2">
-      <p id={titleId} className="text-xs font-semibold">
+      <p
+        id={titleId}
+        className="text-[11px] font-medium tracking-[0.08em] text-muted-foreground uppercase"
+      >
         {translate("crm.calendar.my_calendars")}
       </p>
       <div
@@ -45,7 +48,7 @@ export const CalendarPills = ({
               aria-pressed={shown}
               onClick={() => onToggle(calendar.id)}
               className={cn(
-                "inline-flex h-8 max-w-full min-w-0 items-center gap-2 rounded-full border px-3 text-sm font-medium outline-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring max-md:h-11 max-md:px-4",
+                "inline-flex h-8 max-w-full min-w-0 items-center gap-2 rounded-full border px-3 text-sm font-medium outline-0 transition-colors duration-(--dur-fast) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring max-md:h-11 max-md:px-4",
                 shown
                   ? cn("border-transparent", tone?.chip)
                   : "border-input bg-transparent text-muted-foreground",

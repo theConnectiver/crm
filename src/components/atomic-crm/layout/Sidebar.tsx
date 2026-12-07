@@ -44,22 +44,22 @@ export const Sidebar = () => {
   return (
     <aside
       className={cn(
-        "hidden shrink-0 border-sidebar-border bg-sidebar text-sidebar-foreground",
+        "hidden shrink-0 border-sidebar-border bg-linear-to-b from-sidebar to-sidebar/70 text-sidebar-foreground",
         "md:sticky md:top-0 md:flex md:h-dvh md:w-58 md:flex-col md:border-r",
       )}
     >
       <Link
         to="/"
-        className="flex shrink-0 items-center gap-3 px-4 py-4 text-foreground no-underline"
+        className="mx-2 mt-3 mb-1 flex shrink-0 items-center gap-3 rounded-lg px-2 py-2 text-foreground no-underline outline-0 hover:bg-sidebar-accent/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
       >
         <span
           aria-hidden="true"
-          className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground"
+          className="flex size-9 items-center justify-center rounded-xl bg-linear-to-br from-brand to-brand-strong text-brand-foreground shadow-sm ring-1 ring-foreground/10"
         >
           <CosmoMark className="w-6" />
         </span>
         <span className="flex min-w-0 flex-col">
-          <span className="text-sm font-semibold leading-tight">
+          <span className="text-[15px] font-semibold leading-tight tracking-tight">
             {translate("crm.shell.brand")}
           </span>
           {account.domain ? (
@@ -72,14 +72,14 @@ export const Sidebar = () => {
 
       <nav
         aria-label={translate("crm.shell.navigation")}
-        className="flex min-w-0 flex-1 flex-col gap-1 overflow-y-auto px-2"
+        className="flex min-w-0 flex-1 flex-col gap-0.5 overflow-y-auto px-2"
       >
         {NAV_GROUPS.map((group) => {
           const groupItems = items.filter((entry) => entry.group === group);
           if (groupItems.length === 0) return null;
           return (
-            <div key={group} className="flex flex-col gap-1">
-              <p className="px-2 pt-4 pb-1 text-xs font-semibold text-muted-foreground">
+            <div key={group} className="flex flex-col gap-0.5">
+              <p className="px-3 pt-5 pb-1.5 text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground">
                 {translate(`crm.shell.groups.${group}`)}
               </p>
               {groupItems.map((entry) => (
@@ -94,7 +94,7 @@ export const Sidebar = () => {
         })}
       </nav>
 
-      <div className="border-t border-sidebar-border p-2">
+      <div className="m-2 rounded-xl border border-sidebar-border bg-card p-1 shadow-xs">
         <AccountMenu
           name={account.name}
           email={account.email}
@@ -120,11 +120,12 @@ const SidebarLink = ({
       aria-current={isActive ? "page" : undefined}
       data-nav-id={entry.id}
       className={cn(
-        "flex h-10 shrink-0 outline-0 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring items-center gap-3 rounded-md px-3 text-sm font-medium whitespace-nowrap text-foreground no-underline hover:bg-sidebar-accent",
-        isActive && "bg-sidebar-accent font-semibold",
+        "relative flex h-10 shrink-0 outline-0 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring items-center gap-3 rounded-lg px-3 text-sm font-normal whitespace-nowrap text-muted-foreground no-underline hover:bg-sidebar-accent/60 hover:text-foreground",
+        isActive &&
+          "bg-sidebar-accent font-medium text-sidebar-accent-foreground shadow-xs hover:bg-sidebar-accent hover:text-sidebar-accent-foreground before:absolute before:inset-y-2.5 before:left-0 before:w-0.5 before:rounded-full before:bg-brand",
       )}
     >
-      <Icon className="size-4 shrink-0" />
+      <Icon aria-hidden="true" className="size-[18px] shrink-0" />
       {translate(entry.labelKey)}
     </Link>
   );

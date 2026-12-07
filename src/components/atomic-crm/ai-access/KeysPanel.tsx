@@ -1,4 +1,4 @@
-import { Bot } from "lucide-react";
+import { Bot, KeySquare } from "lucide-react";
 import { useTranslate } from "ra-core";
 import { useState, type FormEvent } from "react";
 
@@ -21,6 +21,7 @@ import { EmptyState } from "../misc/EmptyState";
 import { ErrorState } from "../misc/ErrorState";
 import { FormDrawer } from "../misc/FormDrawer";
 import { IconAction } from "../misc/IconAction";
+import { IconChip, RowsSkeleton } from "../settings/Tile";
 
 type Props = {
   api: AiAccessApi;
@@ -160,25 +161,44 @@ export const KeysPanel = ({
 
       <section aria-labelledby="active-keys" className="border-t pt-5">
         <div className="flex items-center justify-between gap-3">
-          <h2 id="active-keys" className="text-base font-semibold">
+          <h2
+            id="active-keys"
+            className="text-lg font-semibold tracking-[-0.01em]"
+          >
             {t("active_keys")}
           </h2>
-          <IconAction
-            action="add"
-            variant="default"
-            label={t("new_key")}
-            type="button"
-            onClick={() => setSheetOpen(true)}
-          />
+          {active?.length !== 0 && (
+            <IconAction
+              action="add"
+              variant="default"
+              label={t("new_key")}
+              type="button"
+              onClick={() => setSheetOpen(true)}
+            />
+          )}
         </div>
-        {active?.length === 0 && <EmptyState icon={Bot} title={t("no_keys")} />}
+        {active === undefined && (
+          <RowsSkeleton label={translate("crm.errors.loading")} />
+        )}
+        {active?.length === 0 && (
+          <EmptyState
+            icon={Bot}
+            title={t("no_keys")}
+            action={{
+              action: "add",
+              label: t("new_key"),
+              onClick: () => setSheetOpen(true),
+            }}
+          />
+        )}
         <ul className="mt-1">
           {active?.map((key) => (
             <li
               key={key.id}
-              className="flex flex-wrap items-center justify-between gap-3 py-3 border-b"
+              className="flex items-center gap-3 border-b border-border/60 py-3 last:border-b-0"
             >
-              <div className="flex flex-col min-w-0 grow basis-72">
+              <IconChip icon={KeySquare} />
+              <div className="flex flex-col min-w-0 grow">
                 <strong className="font-medium break-words">{key.name}</strong>
                 <span className="text-xs text-muted-foreground">
                   {rights(key)}

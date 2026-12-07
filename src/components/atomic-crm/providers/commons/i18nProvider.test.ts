@@ -54,3 +54,12 @@ describe("i18nProvider", () => {
     expect(getInitialLocale()).toBe("fr");
   });
 });
+
+describe("unknown note author label", () => {
+  it("is defined in French so no '??' is ever shown", async () => {
+    const { i18nProvider } = await import("./i18nProvider");
+    expect(i18nProvider.translate("resources.notes.unknown_author")).toBe(
+      "Un membre de l'équipe",
+    );
+  });
+});

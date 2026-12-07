@@ -35,7 +35,7 @@ export const SidePanel = () => {
   const Files = HUB_SLOTS.files;
   const Infos = HUB_SLOTS.infos;
   const sections = (
-    <div>
+    <div className="flex flex-col gap-4">
       <Deals />
       <Tasks />
       <NotesSection />

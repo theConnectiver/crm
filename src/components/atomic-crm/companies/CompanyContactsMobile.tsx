@@ -3,7 +3,7 @@ import { RecordContextProvider, useListContext, useTranslate } from "ra-core";
 import { Link, useLocation } from "react-router";
 
 import { Avatar } from "../contacts/Avatar";
-import { AsideSection } from "../misc/AsideSection";
+import { CompanyPanel as AsideSection } from "./CompanyPanel";
 import { Status } from "../misc/Status";
 import type { Company, Contact } from "../types";
 

@@ -6,7 +6,7 @@ import { SaveButton } from "@/components/admin/form";
 export const DealFormToolbar = () => (
   <div
     role="toolbar"
-    className="sticky bottom-0 z-10 -mx-6 flex flex-row justify-end gap-2 border-t border-border bg-popover px-6 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] max-md:[&_button]:h-[44px]"
+    className="sticky bottom-0 z-10 -mx-6 flex flex-row justify-end gap-2 border-t border-border/60 bg-popover px-6 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] max-md:[&_button]:h-[44px]"
   >
     <CancelButton />
     <SaveButton />

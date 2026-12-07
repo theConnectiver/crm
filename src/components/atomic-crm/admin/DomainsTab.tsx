@@ -1,9 +1,10 @@
+import { Globe } from "lucide-react";
 import { useTranslate } from "ra-core";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
+import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
-import { EmptyState } from "@/components/ui/empty-state";
 
 import { DomainDetail } from "./DomainDetail";
 import type { DomainTab } from "./domainTabs";
@@ -15,6 +16,10 @@ import {
   FieldBlock,
   RequiredHint,
   TextField,
+  ServerEmpty,
+  InitialChip,
+  TILE,
+  RowsSkeleton,
 } from "./serverUi";
 import { KEYS } from "./useServerData";
 import { ErrorState } from "../misc/ErrorState";
@@ -166,7 +171,12 @@ export const DomainsTab = ({
 
   return (
     <div className="flex flex-wrap items-start gap-x-8 gap-y-6">
-      <div className="flex min-w-0 flex-1 basis-[240px] flex-col sm:max-w-[320px]">
+      <div
+        className={cn(
+          TILE,
+          "flex min-w-0 flex-1 basis-[240px] flex-col p-4 sm:max-w-[340px]",
+        )}
+      >
         <div className="flex items-center justify-between gap-2 pb-2">
           <h2 className="text-base font-semibold">
             {translate("crm.admin.domains.title")}
@@ -186,19 +196,23 @@ export const DomainsTab = ({
             onRetry={() => void domains.refetch()}
           />
         ) : null}
+        {domains.isLoading ? <RowsSkeleton /> : null}
         {domains.data && list.length === 0 ? (
-          <EmptyState>{translate("crm.admin.domains.empty")}</EmptyState>
+          <ServerEmpty icon={Globe}>
+            {translate("crm.admin.domains.empty")}
+          </ServerEmpty>
         ) : null}
-        <ul className="border-t">
+        <ul className="flex flex-col gap-1">
           {list.map((domain) => (
-            <li key={domain.id} className="border-b">
+            <li key={domain.id}>
               <button
                 type="button"
                 aria-pressed={domain.id === current?.id}
                 onClick={() => onSelect(domain.id)}
-                className="flex min-h-11 w-full items-center justify-between gap-2 px-2 text-left text-sm outline-none hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring aria-pressed:font-semibold aria-pressed:bg-muted"
+                className="flex min-h-14 w-full items-center gap-3 rounded-xl px-2 text-left text-sm outline-none motion-safe:transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring aria-pressed:bg-muted aria-pressed:font-medium"
               >
-                <span className="min-w-0 break-all">{domain.name}</span>
+                <InitialChip name={domain.name} />
+                <span className="min-w-0 flex-1 break-all">{domain.name}</span>
                 <DomainBadge domain={domain} />
               </button>
             </li>

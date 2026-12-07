@@ -1,9 +1,9 @@
+import { AtSign } from "lucide-react";
 import { useTranslate } from "ra-core";
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { Badge } from "@/components/ui/badge";
-import { EmptyState } from "@/components/ui/empty-state";
 import {
   Table,
   TableBody,
@@ -25,6 +25,7 @@ import {
   Section,
   TextField,
   STACKED_TABLE,
+  ServerEmpty,
 } from "./serverUi";
 import {
   KEYS,
@@ -248,7 +249,9 @@ export const AliasesSection = () => {
       {error ? (
         <ErrorState error={error} onRetry={retry} />
       ) : accounts && visible.length === 0 ? (
-        <EmptyState>{translate("crm.server.aliases.empty")}</EmptyState>
+        <ServerEmpty icon={AtSign}>
+          {translate("crm.server.aliases.empty")}
+        </ServerEmpty>
       ) : (
         <Table className={STACKED_TABLE}>
           <TableHeader>

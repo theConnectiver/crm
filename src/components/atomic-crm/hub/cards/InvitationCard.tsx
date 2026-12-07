@@ -61,7 +61,7 @@ const InvitationCardView = ({
 }) => {
   const translate = useTranslate();
   const notify = useNotify();
-  const [locale = "en"] = useLocaleState();
+  const [locale = "fr"] = useLocaleState();
   const addUndoable = useAddUndoableMutation();
   const { data: identity } = useGetIdentity();
   const { accounts } = useMailAccounts();

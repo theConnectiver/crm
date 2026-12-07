@@ -12,7 +12,7 @@ import { useLastExchange } from "./useTimeline";
 export const LastExchange = ({ api = timelineApi }: { api?: TimelineApi }) => {
   const record = useRecordContext<Contact>();
   const translate = useTranslate();
-  const [locale = "en"] = useLocaleState();
+  const [locale = "fr"] = useLocaleState();
   const { data } = useLastExchange(record?.id, api);
   if (data === null || data === undefined) return null;
   return (

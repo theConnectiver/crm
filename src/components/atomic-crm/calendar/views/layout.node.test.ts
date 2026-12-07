@@ -28,11 +28,17 @@ describe("nowMinutes", () => {
 });
 
 describe("openingMinute", () => {
-  it("opens on the current time when the view holds today", () => {
+  it("opens on the earliest event rather than the current time when the view holds today", () => {
     const byDay = segmentsByDay(
       [occurrence("a", "2026-12-08T06:00:00", "2026-12-08T07:00:00")],
       "UTC",
     );
+
+    expect(openingMinute(week, byDay, "2026-12-09", 13 * 60 + 5)).toBe(360);
+  });
+
+  it("opens on the current time when the view holds today and no timed event", () => {
+    const byDay = segmentsByDay([], "UTC");
 
     expect(openingMinute(week, byDay, "2026-12-09", 13 * 60 + 5)).toBe(785);
   });

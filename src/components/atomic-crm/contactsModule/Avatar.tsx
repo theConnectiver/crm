@@ -10,8 +10,9 @@ export const Avatar = ({
 }) => (
   <span
     aria-hidden="true"
+    data-slot="avatar"
     style={{ width: size, height: size, fontSize: size > 40 ? 18 : 12 }}
-    className="inline-flex flex-none items-center justify-center rounded-full bg-muted font-semibold"
+    className="inline-flex flex-none items-center justify-center rounded-full bg-brand-soft text-brand-strong font-semibold"
   >
     {initials(name)}
   </span>

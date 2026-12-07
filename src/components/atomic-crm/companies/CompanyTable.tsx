@@ -55,7 +55,7 @@ const SortHeader = ({
         active ? (sort?.order === "ASC" ? "ascending" : "descending") : "none"
       }
       className={cn(
-        "h-11 px-2 text-left text-xs font-semibold md:h-10",
+        "h-11 px-3 text-left text-xs font-medium md:h-10",
         className,
       )}
     >
@@ -118,14 +118,14 @@ export const CompanyTable = ({ isHidden, onDelete }: CompanyTableProps) => {
   return (
     <div className="@container min-w-0">
       <table className="w-full border-collapse text-sm">
-        <thead className="border-b border-border">
+        <thead className="border-b border-border/60 bg-muted/40">
           <tr>
             <SortHeader field="name" label={head("name")} />
             <th
               scope="col"
               className={cn(
                 col.sector,
-                "h-10 px-2 text-left text-xs font-semibold text-muted-foreground",
+                "h-10 px-3 text-left text-xs font-medium text-muted-foreground",
               )}
             >
               {head("sector")}
@@ -134,7 +134,7 @@ export const CompanyTable = ({ isHidden, onDelete }: CompanyTableProps) => {
               scope="col"
               className={cn(
                 col.size,
-                "h-10 px-2 text-left text-xs font-semibold text-muted-foreground",
+                "h-10 px-3 text-left text-xs font-medium text-muted-foreground",
               )}
             >
               {head("size")}
@@ -143,7 +143,7 @@ export const CompanyTable = ({ isHidden, onDelete }: CompanyTableProps) => {
               scope="col"
               className={cn(
                 col.owner,
-                "h-10 px-2 text-left text-xs font-semibold text-muted-foreground",
+                "h-10 px-3 text-left text-xs font-medium text-muted-foreground",
               )}
             >
               {head("owner")}
@@ -157,7 +157,7 @@ export const CompanyTable = ({ isHidden, onDelete }: CompanyTableProps) => {
               scope="col"
               className={cn(
                 col.counts,
-                "h-10 px-2 text-right text-xs font-semibold text-muted-foreground",
+                "h-10 px-3 text-right text-xs font-medium text-muted-foreground",
               )}
             >
               {head("deals")}
@@ -174,8 +174,11 @@ export const CompanyTable = ({ isHidden, onDelete }: CompanyTableProps) => {
         </thead>
         <tbody>
           {rows.map((company) => (
-            <tr key={company.id} className="border-b border-border">
-              <td className="w-full max-w-0 px-2 py-2">
+            <tr
+              key={company.id}
+              className="border-b border-border/60 transition-colors last:border-b-0 hover:bg-muted/50"
+            >
+              <td className="w-full max-w-0 px-3 py-2.5">
                 <Link
                   to={createPath({
                     resource: "companies",
@@ -186,7 +189,7 @@ export const CompanyTable = ({ isHidden, onDelete }: CompanyTableProps) => {
                 >
                   <CompanyAvatar record={company} />
                   <span className="min-w-0">
-                    <span className="block break-words font-medium">
+                    <span className="block break-words font-medium leading-tight">
                       {company.name}
                     </span>
                     <span className="block break-words text-xs text-muted-foreground @2xl:hidden">
@@ -212,22 +215,26 @@ export const CompanyTable = ({ isHidden, onDelete }: CompanyTableProps) => {
                   </span>
                 </Link>
               </td>
-              <td className={cn(col.sector, "px-2 text-muted-foreground")}>
-                {sectorLabel(company.sector)}
+              <td className={cn(col.sector, "px-3")}>
+                {sectorLabel(company.sector) ? (
+                  <span className="inline-flex max-w-full items-center rounded-full bg-brand-soft px-2.5 py-0.5 text-xs font-medium text-brand-strong">
+                    {sectorLabel(company.sector)}
+                  </span>
+                ) : null}
               </td>
-              <td className={cn(col.size, "px-2 text-muted-foreground")}>
+              <td className={cn(col.size, "px-3 text-muted-foreground")}>
                 {sizeLabel(company.size)}
               </td>
-              <td className={cn(col.owner, "px-2 text-muted-foreground")}>
+              <td className={cn(col.owner, "px-3 text-muted-foreground")}>
                 {company.owner_email}
               </td>
-              <td className={cn(col.counts, "px-2 text-right tabular-nums")}>
+              <td className={cn(col.counts, "px-3 text-right tabular-nums")}>
                 {company.nb_contacts ?? 0}
               </td>
-              <td className={cn(col.counts, "px-2 text-right tabular-nums")}>
+              <td className={cn(col.counts, "px-3 text-right tabular-nums")}>
                 {company.nb_deals ?? 0}
               </td>
-              <td className={cn(col.created, "px-2 text-muted-foreground")}>
+              <td className={cn(col.created, "px-3 text-muted-foreground")}>
                 {company.created_at
                   ? formatLocalizedDate(company.created_at, locale)
                   : ""}

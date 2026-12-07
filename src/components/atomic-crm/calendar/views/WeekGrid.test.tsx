@@ -235,3 +235,50 @@ describe.each([
     expect(rect(chip).top).toBeGreaterThanOrEqual(rect(row).bottom - 1);
   });
 });
+
+describe("Week grid scroll position and short events", () => {
+  beforeEach(async () => {
+    await page.viewport(1440, 900);
+  });
+
+  it("opens on an early event instead of cutting it off when the week holds today", async () => {
+    await render(
+      <Screen
+        events={[timed("early", "Comité de pilotage", today, 3)]}
+        day={today}
+      />,
+    );
+    const { scroller } = await openWeek("Week");
+    const chip = page.getByText("Comité de pilotage").element().closest("li")!;
+
+    await vi.waitFor(() => {
+      expect(rect(chip).top).toBeGreaterThanOrEqual(
+        scroller.getBoundingClientRect().top,
+      );
+    });
+    expect(scroller.scrollTop).toBeCloseTo(2.5 * HOUR_PX, -1);
+  });
+
+  it("keeps a 30 minute event readable on one line with its title inside the block", async () => {
+    await render(
+      <Screen
+        events={[
+          {
+            ...timed("short", "Appel fournisseur", PAST_DAY, 13),
+            duration: "PT30M",
+          },
+        ]}
+        day={PAST_DAY}
+      />,
+    );
+    await openWeek("Week");
+    const title = page.getByText("Appel fournisseur").element();
+    const chip = title.closest("li")!;
+
+    await vi.waitFor(() => {
+      expect(rect(chip).height).toBeGreaterThanOrEqual(24);
+    });
+    expect(rect(title).bottom).toBeLessThanOrEqual(rect(chip).bottom + 1);
+    expect(rect(title).right).toBeLessThanOrEqual(rect(chip).right + 1);
+  });
+});

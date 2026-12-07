@@ -127,18 +127,21 @@ export const LoginPage = (props: { redirectTo?: string }) => {
       >
         <form
           onSubmit={submit}
-          className="w-full max-w-sm"
+          className="w-full max-w-sm rounded-2xl border border-border/60 bg-card p-6 shadow-md md:p-8"
           aria-labelledby="login-heading"
         >
           <h2
             id="login-heading"
-            className="mb-4 text-xl font-semibold tracking-tight"
+            className="mb-1 text-2xl font-semibold tracking-[-0.02em]"
           >
             Connexion
           </h2>
+          <p className="mb-5 text-sm text-muted-foreground">
+            Entrez vos identifiants pour accéder à votre espace.
+          </p>
           <div
             data-testid="login-surface"
-            className="divide-y divide-input rounded-md border border-input focus-within:outline-2 focus-within:outline-(--login-focus) has-[[aria-invalid=true]]:border-destructive"
+            className="divide-y divide-input rounded-xl border border-input focus-within:outline-2 focus-within:outline-(--login-focus) has-[[aria-invalid=true]]:border-destructive"
           >
             <div>
               <Label htmlFor="login-email" className={labelClass}>
@@ -234,7 +237,7 @@ export const LoginPage = (props: { redirectTo?: string }) => {
           </p>
           <Button
             type="submit"
-            className="mt-4 w-full bg-(color:--login-accent) text-(color:--login-on-accent) hover:bg-(color:--login-accent-hover) focus-visible:outline-(--login-focus)"
+            className="mt-5 h-11 w-full shadow-sm bg-(color:--login-accent) text-(color:--login-on-accent) hover:bg-(color:--login-accent-hover) focus-visible:outline-(--login-focus)"
             disabled={loading}
           >
             Se connecter

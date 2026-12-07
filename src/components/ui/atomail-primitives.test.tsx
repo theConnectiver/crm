@@ -24,6 +24,7 @@ const TOKENS = [
   "--sb",
   "--act",
   "--pr",
+  "--brand",
   "--prf",
   "--lk",
   "--ok",
@@ -65,7 +66,9 @@ describe("Atomail tokens", () => {
     for (const name of TOKENS) {
       expect(light[name], name).not.toBe("")
     }
-    expect(light["--pr"]).toBe("#18181b")
+    // The primary follows the single brand accent (amendment 2026-12-07)
+    expect(light["--pr"]).toBe("#5d55d6")
+    expect(light["--brand"]).toBe("#5d55d6")
     expect(light["--ring"]).toBe("#5d55d6")
   })
 
@@ -79,10 +82,11 @@ describe("Atomail tokens", () => {
     for (const name of TOKENS) {
       expect(dark[name], name).not.toBe("")
     }
-    expect(dark["--bg"]).toBe("#09090b")
-    expect(dark["--pr"]).toBe("#fafafa")
+    expect(dark["--bg"]).toBe("#13131a")
+    expect(dark["--pr"]).toBe("#9e99f1")
+    expect(dark["--brand"]).toBe("#9e99f1")
     // the surface, text and border tokens must differ from light mode
-    for (const name of ["--bg", "--fg", "--bd", "--sub", "--pr"]) {
+    for (const name of ["--bg", "--fg", "--bd", "--sub", "--brand"]) {
       expect(dark[name], name).not.toBe(light[name])
     }
   })

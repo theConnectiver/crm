@@ -61,6 +61,7 @@ export const HubHeader = ({
     <>
       <IconActionLink
         action="compose"
+        variant="default"
         label={translate("crm.hub.actions.write")}
         to={`${MAIL_MODULE_PATH}?compose=new`}
       />
@@ -123,8 +124,11 @@ export const HubHeader = ({
   );
 
   return (
-    <header data-slot="hub-header" className="border-b">
-      <div className="flex h-16 items-center gap-2">
+    <header
+      data-slot="hub-header"
+      className="mb-4 rounded-2xl border border-border/60 bg-background px-4 shadow-xs max-md:mb-0 max-md:px-2"
+    >
+      <div className="flex h-16 items-center gap-3">
         <IconAction
           action="back"
           className="max-md:-ml-3"
@@ -133,11 +137,11 @@ export const HubHeader = ({
         />
         <Avatar />
         <div className="min-w-0 flex-1">
-          <h1 className="truncate text-lg leading-6 font-semibold">
+          <h1 className="truncate text-xl leading-7 font-semibold tracking-tight">
             <RecordRepresentation />
           </h1>
           {record.title || hasCompany ? (
-            <div className="-mt-2 flex min-w-0 items-center gap-1 text-sm text-muted-foreground">
+            <div className="flex min-w-0 flex-wrap items-center gap-x-1 text-sm text-muted-foreground">
               {record.title ? (
                 <span className="truncate">
                   {hasCompany
@@ -159,7 +163,9 @@ export const HubHeader = ({
         )}
       </div>
       {isMobile ? (
-        <div className="flex h-11 items-center justify-between">{actions}</div>
+        <div className="flex h-11 items-center justify-between border-t border-border/60">
+          {actions}
+        </div>
       ) : null}
       <ContactMergeDialog
         open={mergeOpen}

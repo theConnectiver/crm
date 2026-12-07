@@ -10,7 +10,8 @@ import { useT } from "./text";
 
 /** A password is never shown: this is only the mask of the row. */
 const PASSWORD_MASK = "••••••••••";
-const ROW = "flex min-h-14 items-center justify-between gap-3 border-b";
+const ROW =
+  "flex min-h-14 items-center justify-between gap-3 border-b border-border/60 last:border-b-0";
 
 /**
  * Who is signed in: avatar, display name, domain, role and a password row. The
@@ -33,11 +34,15 @@ export const ProfilePanel = () => {
   return (
     <div className="flex max-w-[620px] flex-col gap-2">
       <div className="flex items-center gap-4 pb-4">
-        <Avatar size="lg" aria-hidden="true">
-          <AvatarFallback>{who.name.charAt(0).toUpperCase()}</AvatarFallback>
+        <Avatar size="lg" aria-hidden="true" className="size-16 text-xl">
+          <AvatarFallback className="bg-brand-soft font-semibold text-brand-strong">
+            {who.name.charAt(0).toUpperCase()}
+          </AvatarFallback>
         </Avatar>
         <div className="flex min-w-0 flex-col">
-          <p className="truncate text-base font-semibold">{who.name}</p>
+          <p className="truncate text-xl font-semibold tracking-[-0.01em]">
+            {who.name}
+          </p>
           {who.name !== who.email && (
             <p className="truncate text-sm text-muted-foreground">
               {who.email}

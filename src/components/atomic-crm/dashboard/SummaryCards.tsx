@@ -7,8 +7,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { formatDealAmount } from "../deals/dealUtils";
 import { useDealMoney } from "../deals/useDealPipeline";
-import { EmptyState } from "../misc/EmptyState";
 import { ErrorState } from "../misc/ErrorState";
+import { WelcomePanel } from "./WelcomePanel";
 import {
   defaultMailApi,
   useOpenDeals,
@@ -23,9 +23,9 @@ import {
 // inside it. The empty and error states bring their own tall padding; inside a
 // card they are shortened.
 const SURFACE =
-  "flex min-h-11 flex-col gap-2 rounded-lg border border-border p-4 [&_[data-slot=empty-state]]:py-4 [&_[role=alert]]:py-4";
+  "flex min-h-11 flex-col gap-3 rounded-2xl border border-border/60 bg-card p-5 shadow-xs max-md:gap-2 max-md:p-4 [&_[data-slot=empty-state]]:items-start [&_[data-slot=empty-state]]:p-0 [&_[data-slot=empty-state]]:text-left [&_[data-slot=empty-icon]]:hidden [&_[data-slot=empty-state]_p]:text-sm [&_[data-slot=empty-state]_p]:font-normal [&_[data-slot=empty-state]_p]:text-muted-foreground [&_[role=alert]]:py-4";
 const LINK =
-  "hover:bg-muted outline-0 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
+  "outline-0 transition-[box-shadow,transform] motion-safe:hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 type CardProps = {
   id: string;
@@ -44,8 +44,10 @@ const CardHeading = ({
   icon: LucideIcon;
   label: string;
 }) => (
-  <span className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
-    <Icon aria-hidden="true" className="size-4" />
+  <span className="flex items-center gap-3 text-sm font-medium text-muted-foreground">
+    <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand-strong">
+      <Icon aria-hidden="true" className="size-[18px]" />
+    </span>
     {label}
   </span>
 );
@@ -79,21 +81,24 @@ const SummaryCard = ({
   }
   return (
     <Link to={to} data-testid={testId} className={cn(SURFACE, LINK)}>
-      <CardHeading icon={icon} label={label} />
+      <div className="flex items-center justify-between gap-3 md:flex-col md:items-start md:justify-start">
+        <CardHeading icon={icon} label={label} />
+        <span
+          className={cn(
+            "font-display text-3xl tabular-nums max-md:text-2xl",
+            tally.count === 0 && "text-muted-foreground",
+          )}
+        >
+          {tally.count}
+        </span>
+      </div>
       {tally.count === 0 ? (
-        <EmptyState icon={icon} title={emptyTitle} />
-      ) : (
-        <>
-          <span className="text-[28px] leading-none font-semibold">
-            {tally.count}
-          </span>
-          {money ? (
-            <span className="text-sm text-muted-foreground">
-              {formatDealAmount(tally.amount, currency, locale)}
-            </span>
-          ) : null}
-        </>
-      )}
+        <span className="text-sm text-muted-foreground">{emptyTitle}</span>
+      ) : money ? (
+        <span className="text-sm text-muted-foreground">
+          {formatDealAmount(tally.amount, currency, locale)}
+        </span>
+      ) : null}
     </Link>
   );
 };
@@ -113,45 +118,51 @@ export const SummaryCards = ({
   const events = useTodayEvents();
   const tasks = useOverdueTasks();
   const deals = useOpenDeals();
+  const isEmptyAccount = [mail, events, tasks, deals].every(
+    (tally) => !tally.isPending && tally.error == null && tally.count === 0,
+  );
   return (
-    <section
-      aria-label={translate("crm.home.summary")}
-      data-testid="home-summary"
-      className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4"
-    >
-      <SummaryCard
-        id="mail"
-        label={translate("crm.home.cards.mail")}
-        emptyTitle={translate("crm.home.cards.mail_empty")}
-        icon={Inbox}
-        to="/mail"
-        tally={mail}
-      />
-      <SummaryCard
-        id="events"
-        label={translate("crm.home.cards.events")}
-        emptyTitle={translate("crm.home.cards.events_empty")}
-        icon={CalendarDays}
-        to={`/calendar?date=${events.today}`}
-        tally={events}
-      />
-      <SummaryCard
-        id="tasks"
-        label={translate("crm.home.cards.tasks")}
-        emptyTitle={translate("crm.home.cards.tasks_empty")}
-        icon={ListTodo}
-        to="/tasks"
-        tally={tasks}
-      />
-      <SummaryCard
-        id="deals"
-        label={translate("crm.home.cards.deals")}
-        emptyTitle={translate("crm.home.cards.deals_empty")}
-        icon={DollarSign}
-        to="/deals"
-        tally={deals}
-        money
-      />
-    </section>
+    <>
+      <section
+        aria-label={translate("crm.home.summary")}
+        data-testid="home-summary"
+        className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4"
+      >
+        <SummaryCard
+          id="mail"
+          label={translate("crm.home.cards.mail")}
+          emptyTitle={translate("crm.home.cards.mail_empty")}
+          icon={Inbox}
+          to="/mail"
+          tally={mail}
+        />
+        <SummaryCard
+          id="events"
+          label={translate("crm.home.cards.events")}
+          emptyTitle={translate("crm.home.cards.events_empty")}
+          icon={CalendarDays}
+          to={`/calendar?date=${events.today}`}
+          tally={events}
+        />
+        <SummaryCard
+          id="tasks"
+          label={translate("crm.home.cards.tasks")}
+          emptyTitle={translate("crm.home.cards.tasks_empty")}
+          icon={ListTodo}
+          to="/tasks"
+          tally={tasks}
+        />
+        <SummaryCard
+          id="deals"
+          label={translate("crm.home.cards.deals")}
+          emptyTitle={translate("crm.home.cards.deals_empty")}
+          icon={DollarSign}
+          to="/deals"
+          tally={deals}
+          money
+        />
+      </section>
+      {isEmptyAccount ? <WelcomePanel /> : null}
+    </>
   );
 };

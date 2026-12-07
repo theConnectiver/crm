@@ -26,7 +26,7 @@ export const SearchBox = ({
     >
       <label
         htmlFor={id}
-        className="flex min-h-10 items-center gap-2 rounded-md border bg-background px-3 text-muted-foreground focus-within:outline-2 focus-within:outline-ring max-md:min-h-11"
+        className="flex min-h-10 items-center gap-2 rounded-[10px] border bg-sub/60 px-3 transition-shadow duration-[var(--dur-fast)] focus-within:bg-card focus-within:shadow-xs text-muted-foreground focus-within:outline-2 focus-within:outline-ring max-md:min-h-11"
       >
         <Search className="size-4 shrink-0" aria-hidden="true" />
         <span className="sr-only">{translate("crm.mail.search.label")}</span>

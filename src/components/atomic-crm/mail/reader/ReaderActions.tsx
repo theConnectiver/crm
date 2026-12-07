@@ -28,9 +28,9 @@ export const ReaderActions = ({
   onReply,
   onAct,
 }: {
-  /** @deprecated No longer used (the task and note icons moved to the message header). */
+  /** @deprecated No longer used (the task and note icons live in the message header). */
   accountId?: string;
-  /** @deprecated No longer used (the task and note icons moved to the message header). */
+  /** @deprecated No longer used. */
   readerApi?: ReaderApi;
   openId: string | null;
   /** The junk folder of the mailbox, if it has one (and the open folder is not it). */
@@ -48,7 +48,7 @@ export const ReaderActions = ({
     <div
       role="group"
       aria-label={translate("crm.mail.detail_actions")}
-      className="sticky bottom-[var(--tab-bar-height,0px)] z-10 order-last flex items-center justify-between border-t bg-background px-0.5 @3xl:top-0 @3xl:bottom-auto @3xl:order-first @3xl:justify-start @3xl:gap-1 @3xl:border-t-0 @3xl:border-b @3xl:px-4 @3xl:py-2.5"
+      className="sticky bottom-[var(--tab-bar-height,0px)] z-10 order-last flex items-center justify-between border-t bg-card/95 px-0.5 backdrop-blur @3xl:top-0 @3xl:bottom-auto @3xl:order-first @3xl:justify-start @3xl:gap-1 @3xl:border-t-0 @3xl:border-b @3xl:px-4 @3xl:py-2.5"
     >
       <IconAction
         action="back"
@@ -103,14 +103,14 @@ export const ReaderActions = ({
           <span aria-hidden="true" data-separator className={SEPARATOR} />
           <IconAction
             action={inTrash ? "destroy" : "trash"}
-            tone="danger"
+            tone="destructive"
             label={translate(
               inTrash
                 ? "crm.mail.actions.delete_forever"
                 : "crm.mail.actions.delete",
             )}
             disabled={disabled}
-            className={BUTTON}
+            className={`${BUTTON} text-muted-foreground`}
             onClick={() => onAct(inTrash ? "destroy" : "trash", true)}
           />
         </>

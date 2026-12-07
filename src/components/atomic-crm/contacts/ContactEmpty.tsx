@@ -2,6 +2,8 @@ import { CreateButton } from "@/components/admin/create-button";
 import { useState } from "react";
 import { IconAction } from "../misc/IconAction";
 import { useTranslate } from "ra-core";
+import { Users } from "lucide-react";
+import { EmptyState } from "../misc/EmptyState";
 
 import useAppBarHeight from "../misc/useAppBarHeight";
 import { DataImportButton } from "../dataImport/DataImportButton";
@@ -27,18 +29,13 @@ export const ContactEmpty = ({
           height: `calc(100dvh - ${appbarHeight + reservedHeight}px)`,
         }}
       >
-        <img
-          src="./img/empty.svg"
-          alt={translate("resources.contacts.empty.title")}
+        <EmptyState
+          icon={Users}
+          title={translate("resources.contacts.empty.title")}
         />
-        <div className="flex flex-col gap-0 items-center">
-          <h6 className="text-lg font-bold">
-            {translate("resources.contacts.empty.title")}
-          </h6>
-          <p className="text-sm text-muted-foreground text-center mb-4">
-            {translate("resources.contacts.empty.description")}
-          </p>
-        </div>
+        <p className="-mt-2 mb-2 max-w-sm text-center text-sm text-muted-foreground">
+          {translate("resources.contacts.empty.description")}
+        </p>
         <div className="flex flex-row gap-2">
           {isMobile ? (
             <IconAction

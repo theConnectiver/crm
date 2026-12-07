@@ -51,10 +51,13 @@ export const PendingInvitations = ({
   return (
     <section
       aria-labelledby="calendar-invitations"
-      className="flex flex-col gap-2.5 border-t pt-4"
+      className="flex flex-col gap-2.5 border-t border-border/60 pt-4"
     >
       <div className="flex items-center gap-2">
-        <h2 id="calendar-invitations" className="text-xs font-semibold">
+        <h2
+          id="calendar-invitations"
+          className="text-[11px] font-medium tracking-[0.08em] text-muted-foreground uppercase"
+        >
           {translate("crm.calendar.pending_invitations")}
         </h2>
         {invitations.length > 0 ? (
@@ -71,7 +74,7 @@ export const PendingInvitations = ({
         ) : null}
       </div>
       {invitations.length === 0 ? (
-        <p className="text-xs text-muted-foreground">
+        <p className="rounded-xl bg-muted/50 px-3 py-2.5 text-xs text-muted-foreground">
           {translate("crm.calendar.no_invitations")}
         </p>
       ) : (
@@ -79,7 +82,7 @@ export const PendingInvitations = ({
           {invitations.map((invitation) => (
             <li
               key={invitation.eventId}
-              className="flex flex-col gap-1.5 border-b pb-2.5 pt-2.5 first:pt-0"
+              className="flex flex-col gap-1.5 border-b border-border/60 pb-2.5 pt-2.5 first:pt-0 last:border-b-0"
             >
               <button
                 type="button"
