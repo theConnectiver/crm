@@ -17,7 +17,7 @@ export const AppointmentCard = ({ item }: CardProps) =>
 
 const AppointmentCardView = ({ item }: { item: OtherItem }) => {
   const translate = useTranslate();
-  const [locale = "en"] = useLocaleState();
+  const [locale = "fr"] = useLocaleState();
   const mine = item.mine === true;
   const when = formatWhen(item.ts, locale);
   const end = typeof item.end === "number" ? item.end : item.ts;

@@ -8,6 +8,7 @@ import {
 } from "ra-core";
 
 import { IconAction } from "../../misc/IconAction";
+import { ICON_DELETE, ICON_EDIT } from "./rowActionClasses";
 import { RelativeDate } from "../../misc/RelativeDate";
 import { NoteCreateSheet } from "../../notes/NoteCreateSheet";
 import { NoteEditSheet } from "../../notes/NoteEditSheet";
@@ -85,12 +86,13 @@ export const NotesSection = () => {
               </div>
               <IconAction
                 action="edit"
+                className={ICON_EDIT}
                 label={translate("crm.hub.panel.edit_note")}
                 onClick={() => setEditId(note.id)}
               />
               <IconAction
                 action="trash"
-                tone="destructive"
+                className={ICON_DELETE}
                 label={translate("crm.hub.panel.delete_note")}
                 onClick={() => remove(note)}
               />

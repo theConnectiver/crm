@@ -75,7 +75,7 @@ const DetectedCardView = ({
   const translate = useTranslate();
   const notify = useNotify();
   const addUndoable = useAddUndoableMutation();
-  const [locale = "en"] = useLocaleState();
+  const [locale = "fr"] = useLocaleState();
   const { data: identity } = useGetIdentity();
   const { accounts } = useMailAccounts();
   const accountId = ownAccountId(accounts, identity?.id);

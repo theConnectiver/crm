@@ -12,7 +12,7 @@ import { OwnershipLine } from "../ownership/OwnershipFilters";
 export const ContactBackgroundInfo = () => {
   const record = useRecordContext<Contact>();
   const translate = useTranslate();
-  const [locale = "en"] = useLocaleState();
+  const [locale = "fr"] = useLocaleState();
   if (!record) return null;
 
   const formattedLastSeen = record.last_seen

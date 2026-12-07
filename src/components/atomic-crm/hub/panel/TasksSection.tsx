@@ -11,6 +11,7 @@ import {
 import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
 import { IconAction } from "../../misc/IconAction";
+import { ICON_DELETE, ICON_EDIT } from "./rowActionClasses";
 import { formatRelativeDue } from "../../tasks/formatRelativeDue";
 import { TaskCreateSheet } from "../../tasks/TaskCreateSheet";
 import { TaskEditSheet } from "../../tasks/TaskEditSheet";
@@ -152,12 +153,13 @@ const TaskRow = ({
       </div>
       <IconAction
         action="edit"
+        className={ICON_EDIT}
         label={translate("crm.hub.panel.edit_task")}
         onClick={onEdit}
       />
       <IconAction
         action="trash"
-        tone="destructive"
+        className={ICON_DELETE}
         label={translate("crm.hub.panel.delete_task")}
         onClick={onDelete}
       />

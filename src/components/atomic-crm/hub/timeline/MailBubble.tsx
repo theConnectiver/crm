@@ -56,7 +56,7 @@ const MailBubbleView = ({
   reader: ReaderApi;
 }) => {
   const translate = useTranslate();
-  const [locale = "en"] = useLocaleState();
+  const [locale = "fr"] = useLocaleState();
   const { data: identity } = useGetIdentity();
   const { accounts } = useMailAccounts();
   // The caller's own mailbox: the timeline never names an account.

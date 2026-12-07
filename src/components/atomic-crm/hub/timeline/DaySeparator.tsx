@@ -5,7 +5,7 @@ import { dayLabel } from "./timelineFormat";
 /** A quiet pill with the day, centred between two groups of bubbles. */
 export const DaySeparator = ({ ts }: { ts: number }) => {
   const translate = useTranslate();
-  const [locale = "en"] = useLocaleState();
+  const [locale = "fr"] = useLocaleState();
   const label = dayLabel(ts, new Date(), locale, translate);
   return (
     <div

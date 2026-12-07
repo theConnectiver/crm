@@ -55,7 +55,7 @@ const NameCell = ({ contact }: { contact: Contact }) => {
 };
 
 const LastSeenCell = ({ contact }: { contact: Contact }) => {
-  const [locale = "en"] = useLocaleState();
+  const [locale = "fr"] = useLocaleState();
   return contact.last_seen ? (
     <span className="text-xs text-muted-foreground" title={contact.last_seen}>
       {formatRelativeDate(contact.last_seen, locale)}{" "}
