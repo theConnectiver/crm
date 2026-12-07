@@ -28,11 +28,7 @@ export const CompanyAvatar = (props: {
         alt={record.name}
         className="rounded-[inherit] object-contain"
       />
-      <AvatarFallback
-        className={cn(
-          "rounded-[inherit] bg-brand-soft font-semibold text-brand-strong",
-        )}
-      >
+      <AvatarFallback className="rounded-[inherit] font-semibold">
         {getCompanyInitials(record.name)}
       </AvatarFallback>
     </Avatar>

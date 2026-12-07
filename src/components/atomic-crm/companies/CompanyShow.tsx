@@ -62,7 +62,7 @@ const CompanyHeader = ({ record }: { record: Company }) => {
   const labelOf = useSectorLabel();
   const sector = companySectors.find((s) => s.value === record.sector);
   return (
-    <div className="flex items-center gap-4 rounded-2xl border border-border/60 bg-card p-5 shadow-xs">
+    <div className="flex flex-wrap items-center gap-4 rounded-2xl border border-border/60 bg-card p-5 shadow-xs">
       <CompanyAvatar width={56} height={56} />
       <div className="min-w-0 flex-1">
         <h1 className="break-words text-[28px] font-semibold leading-tight tracking-tight max-md:text-[22px]">
@@ -74,6 +74,7 @@ const CompanyHeader = ({ record }: { record: Company }) => {
           </span>
         ) : null}
       </div>
+      <CompanyActions />
     </div>
   );
 };
@@ -97,9 +98,8 @@ const CompanyShowContentMobile = () => {
       </MobileHeader>
 
       <MobileContent>
-        <div className="mb-4 flex flex-col gap-3">
+        <div className="mb-4">
           <CompanyHeader record={record} />
-          <CompanyActions />
         </div>
         <div className="flex flex-col gap-4 pb-2">
           <CompanyInfo record={record} />
@@ -136,11 +136,14 @@ const CompanyShowContent = () => {
   return (
     <div className="flex flex-col gap-6 pb-2 lg:flex-row">
       <section className="min-w-0 flex-1">
-        <div className="mb-4 flex flex-col gap-3">
+        <div className="mb-4">
           <CompanyHeader record={record} />
-          <CompanyActions />
         </div>
-        <Tabs defaultValue={currentTab} onValueChange={handleTabChange}>
+        <Tabs
+          defaultValue={currentTab}
+          onValueChange={handleTabChange}
+          className="rounded-2xl border border-border/60 bg-card p-5 shadow-xs"
+        >
           <TabsList className="w-full justify-start rounded-xl">
             <TabsTrigger value="activity" className="flex-none">
               {translate("crm.common.activity")}
