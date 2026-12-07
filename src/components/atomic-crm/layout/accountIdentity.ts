@@ -15,12 +15,24 @@ type IdentityLike = {
 const asEmail = (value: unknown): string =>
   typeof value === "string" && value.includes("@") ? value : "";
 
+/** "camille.martin@x.fr" -> "Camille Martin": a readable name when the server only knows the address. */
+const nameFromEmail = (email: string): string =>
+  email
+    .split("@")[0]
+    .split(/[._-]+/)
+    .filter(Boolean)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(" ");
+
 export const accountIdentity = (
   identity: IdentityLike | undefined,
 ): AccountIdentity => {
   const email = asEmail(identity?.email) || asEmail(identity?.id);
   return {
-    name: identity?.fullName ?? email,
+    name:
+      identity?.fullName && identity.fullName !== email
+        ? identity.fullName
+        : nameFromEmail(email) || email,
     email,
     domain: email.split("@")[1] ?? "",
   };
