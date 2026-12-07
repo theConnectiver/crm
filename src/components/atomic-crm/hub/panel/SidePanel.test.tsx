@@ -373,4 +373,18 @@ describe("the side panel of the hub", () => {
       )
       .toBeVisible();
   });
+
+  it("shows each section as its own raised tile", async () => {
+    const screen = await renderHub();
+    const panel = screen.getByRole("complementary", { name: "Contact panel" });
+    await expect.element(panel).toBeVisible();
+    const tiles = (panel.element() as HTMLElement).querySelectorAll(
+      '[data-slot="panel-section"]',
+    );
+    expect(tiles.length).toBeGreaterThanOrEqual(4);
+    for (const tile of tiles) {
+      expect(getComputedStyle(tile).borderTopWidth).toBe("1px");
+      expect(tile.querySelector('[data-slot="panel-section"]')).toBeNull();
+    }
+  });
 });

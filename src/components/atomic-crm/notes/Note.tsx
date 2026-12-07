@@ -95,13 +95,14 @@ export const Note = ({
     <div
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
-      className="mb-4"
+      data-slot="note"
+      className="group/note mb-3 rounded-2xl border border-border/60 bg-background p-4 shadow-xs"
     >
-      <div className="flex items-center space-x-4 w-full">
+      <div className="flex w-full flex-wrap items-center gap-x-3 gap-y-1">
         <ReferenceField source="company_id" reference="companies" link="show">
           <CompanyAvatar width={20} height={20} />
         </ReferenceField>
-        <div className="inline-flex h-full items-center text-sm text-muted-foreground">
+        <div className="inline-flex h-full items-center text-sm font-medium text-foreground">
           {!isResolving &&
             translate(
               isCurrentUser
@@ -116,7 +117,12 @@ export const Note = ({
         {resource === "contact_notes" && typeof note.id === "number" ? (
           <NoteMailOrigin noteId={note.id} />
         ) : null}
-        <span className={`${isHover ? "visible" : "invisible"}`}>
+        <span
+          className={cn(
+            "max-md:visible md:focus-within:visible",
+            isHover ? "visible" : "md:invisible",
+          )}
+        >
           <IconAction
             action="edit"
             label={translate("resources.notes.action.edit")}
@@ -130,7 +136,7 @@ export const Note = ({
           />
         </span>
         <div className="flex-1"></div>
-        <span className="text-sm text-muted-foreground">
+        <span className="text-xs text-muted-foreground">
           <RelativeDate date={note.date} />
         </span>
       </div>
@@ -153,7 +159,7 @@ export const Note = ({
           </div>
         </Form>
       ) : (
-        <div className="pt-2 text-sm max-w-150">
+        <div className="pt-3 text-sm max-w-150">
           {note.text &&
             (isCollapsedCompact ? (
               <p ref={contentRef} className="line-clamp-2">

@@ -28,12 +28,16 @@ import { naiveMs, parseDayKey } from "./zonedTime";
 const gridColumns = "grid-cols-[var(--cols)] max-md:grid-cols-[var(--pcols)]";
 
 const HOUR_PX = 48;
+/** An event is never drawn shorter than this, so its single-line title stays readable. */
+const MIN_EVENT_PX = 24;
+/** Events shorter than this (minutes) show their title alone on one line. */
+const SHORT_EVENT_MIN = 60;
 /** Width of the hour gutter, in px (3rem). */
 const GUTTER_PX = 48;
 /** Days in view at once on a phone: the rest scrolls sideways, snapped to a day. */
 const PHONE_DAYS = 3;
-/** The grid opens this many minutes above the current time or the first event. */
-const OPEN_LEAD_MIN = 60;
+/** The grid opens this many minutes above the first event or the current time. */
+const OPEN_LEAD_MIN = 30;
 /** The now line moves once a minute. */
 const NOW_TICK_MS = 60_000;
 
@@ -52,12 +56,15 @@ const DRAGGABLE =
 /** An empty day column that creates by dragging: no text selection, no long-press callout on iOS. */
 const CREATABLE = "select-none [-webkit-touch-callout:none]";
 
+const isShort = (segment: Segment) =>
+  segment.endMin - segment.startMin < SHORT_EVENT_MIN;
+
 /** The range of a move or of a new event being dragged, drawn until the pointer is released. */
 const Ghost = ({ preview }: { preview: DragPreview }) => (
   <li
     aria-hidden="true"
     data-drag-ghost=""
-    className="pointer-events-none absolute inset-x-0.5 z-30 overflow-hidden rounded bg-primary px-1.5 py-0.5 text-xs leading-tight text-primary-foreground shadow-md"
+    className="pointer-events-none absolute inset-x-0.5 z-30 overflow-hidden rounded-lg bg-primary px-1.5 py-0.5 text-xs leading-tight text-primary-foreground shadow-md"
     style={{
       top: (preview.startMin / 60) * HOUR_PX,
       height: Math.max(
@@ -234,7 +241,7 @@ export const TimeGridView = ({
                       aria-current={day === today ? "date" : undefined}
                       onClick={() => onOpenDay(day)}
                       className={cn(
-                        "inline-flex size-7 items-center justify-center rounded-full text-[13px] font-medium outline-0 hover:bg-act focus-visible:outline-2 focus-visible:outline-ring max-md:size-11",
+                        "inline-flex size-7 items-center justify-center rounded-full text-[13px] font-medium tabular-nums outline-0 hover:bg-act focus-visible:outline-2 focus-visible:outline-ring max-md:size-11",
                         day === today &&
                           "bg-primary text-primary-foreground hover:bg-primary",
                       )}
@@ -273,7 +280,7 @@ export const TimeGridView = ({
                         {...foundProps(segment.occ.eventId, ctx)}
                         className={cn(
                           FOUND,
-                          "rounded text-xs",
+                          "rounded-md text-xs",
                           toneOf(ctx, segment.occ.calendarId).chip,
                         )}
                       >
@@ -349,7 +356,7 @@ export const TimeGridView = ({
                     {...drag.moveProps(segment, day)}
                     className={cn(
                       FOUND,
-                      "absolute min-w-0 overflow-hidden rounded text-xs leading-tight max-md:min-h-11",
+                      "absolute min-w-0 overflow-hidden rounded-lg text-xs leading-tight ring-1 ring-card max-md:min-h-11",
                       toneOf(ctx, segment.occ.calendarId).chip,
                       drag.canMove(segment.occ) && DRAGGABLE,
                       drag.preview?.key === segment.occ.key && "opacity-40",
@@ -357,7 +364,7 @@ export const TimeGridView = ({
                     style={{
                       top: (segment.startMin / 60) * HOUR_PX,
                       height: Math.max(
-                        14,
+                        MIN_EVENT_PX,
                         ((segment.endMin - segment.startMin) / 60) * HOUR_PX,
                       ),
                       left: `${(segment.lane / segment.lanes) * 100}%`,
@@ -374,7 +381,8 @@ export const TimeGridView = ({
                         occ={segment.occ}
                         ctx={ctx}
                         chip
-                        wrap
+                        wrap={!isShort(segment)}
+                        showTime={!isShort(segment)}
                         untitled={translate("crm.calendar.untitled")}
                       />
                     </EventOpenButton>

@@ -107,6 +107,10 @@ describe("shell navigation model", () => {
 
   it("offers the primary button only on list screens that can create", () => {
     // Courrier carries its own single compose button, in the list header.
+    expect(primaryActionFor("/")).toMatchObject({
+      kind: "link",
+      to: "/contacts/create",
+    });
     expect(primaryActionFor("/mail")).toBeNull();
     expect(primaryActionFor("/companies/")).toMatchObject({ kind: "link" });
     expect(primaryActionFor("/companies/12/show")).toBeNull();

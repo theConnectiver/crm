@@ -123,7 +123,7 @@ export const GlobalSearchButton = ({
           variant="outline"
           onClick={openDialog}
           aria-label={translate("crm.search.title")}
-          className="h-10 min-w-0 flex-1 justify-start px-3 font-normal text-muted-foreground max-md:h-11"
+          className="h-10 min-w-0 flex-1 justify-start rounded-lg bg-card px-3 font-normal text-muted-foreground shadow-xs hover:bg-card hover:text-foreground hover:shadow-sm max-md:h-11"
         >
           <Search />
           <span className="flex-1 truncate text-left">

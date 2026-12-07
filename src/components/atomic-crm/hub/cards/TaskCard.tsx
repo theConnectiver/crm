@@ -22,7 +22,7 @@ export const TaskCard = ({ item }: CardProps) =>
 
 const TaskCardView = ({ item }: { item: OtherItem }) => {
   const translate = useTranslate();
-  const [locale = "en"] = useLocaleState();
+  const [locale = "fr"] = useLocaleState();
   const contact = useRecordContext<Contact>();
   const [editOpen, setEditOpen] = useState(false);
   const { record, gone } = useLiveRecord<Task>("tasks", item.id);

@@ -38,7 +38,7 @@ export const TopBar = () => {
       className={
         isMobile
           ? "sticky top-0 z-30 flex h-[calc(52px+env(safe-area-inset-top))] items-center gap-1 border-b bg-background pt-[env(safe-area-inset-top)] pr-2 pl-4"
-          : "flex items-center gap-3 px-6 py-3"
+          : "flex items-center gap-3 px-6 pt-5 pb-1"
       }
     >
       {isMobile ? (
@@ -53,7 +53,7 @@ export const TopBar = () => {
           variant="default"
           to={action.to}
           label={translate(action.labelKey)}
-          className="size-10 shrink-0 max-md:size-11"
+          className="size-10 shrink-0 shadow-sm max-md:size-11"
         />
       ) : null}
       {action?.kind === "new-task" ? (
@@ -62,7 +62,7 @@ export const TopBar = () => {
             action={action.icon}
             variant="default"
             label={translate(action.labelKey)}
-            className="size-10 shrink-0 max-md:size-11"
+            className="size-10 shrink-0 shadow-sm max-md:size-11"
             onClick={() => setTaskOpen(true)}
           />
           <TaskCreateSheet open={taskOpen} onOpenChange={setTaskOpen} />
@@ -74,7 +74,7 @@ export const TopBar = () => {
             action={action.icon}
             variant="default"
             label={translate(action.labelKey)}
-            className="size-10 shrink-0 max-md:size-11"
+            className="size-10 shrink-0 shadow-sm max-md:size-11"
             onClick={() => setTagOpen(true)}
           />
           <TagCreateModal open={tagOpen} onClose={() => setTagOpen(false)} />

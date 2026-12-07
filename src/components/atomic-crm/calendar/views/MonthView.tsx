@@ -52,16 +52,16 @@ export const MonthView = ({
   const month = first.slice(0, 7);
   const days = Array.from({ length: 42 }, (_, i) => addDays(from, i));
   return (
-    <div className="border-t border-l md:overflow-x-auto">
+    <div className="border-t md:overflow-x-auto">
       <div className="md:min-w-[44rem]">
         <ol
           aria-hidden="true"
-          className="grid grid-cols-7 text-xs font-semibold text-muted-foreground"
+          className="grid grid-cols-7 bg-muted/50 text-xs font-medium tracking-wide text-muted-foreground uppercase"
         >
           {days.slice(0, 7).map((day) => (
             <li
               key={day}
-              className="border-r border-b p-2 max-md:px-0 max-md:py-1.5 max-md:text-center"
+              className="border-b p-2 max-md:px-0 max-md:py-1.5 max-md:text-center [&:not(:last-child)]:border-r"
             >
               {dayText(day, ctx, { weekday: "short" })}
             </li>
@@ -87,7 +87,7 @@ export const MonthView = ({
                   : {})}
                 {...(grabbed ? drag.moveProps(grabbed, day) : {})}
                 className={cn(
-                  "relative flex min-h-26 min-w-0 flex-col gap-0.5 border-b border-r p-1.5 text-xs data-[mail-over]:bg-act max-md:min-h-16 max-md:items-center max-md:p-0 max-md:select-none max-md:[-webkit-touch-callout:none]",
+                  "relative flex min-h-26 min-w-0 flex-col gap-0.5 border-b p-1.5 text-xs transition-colors duration-(--dur-fast) hover:bg-muted/40 data-[mail-over]:bg-act max-md:min-h-16 max-md:items-center max-md:p-0 max-md:select-none max-md:[-webkit-touch-callout:none] [&:not(:nth-child(7n))]:border-r [&:nth-last-child(-n+7)]:border-b-0",
                   drag.preview?.day === day && "bg-act",
                 )}
               >
@@ -104,9 +104,9 @@ export const MonthView = ({
                   aria-current={day === today ? "date" : undefined}
                   onClick={() => onOpenDay(day)}
                   className={cn(
-                    "inline-flex size-7 items-center justify-center rounded-full text-[13px] font-medium outline-0 hover:bg-act focus-visible:outline-2 focus-visible:outline-ring max-md:size-11",
+                    "inline-flex size-7 items-center justify-center rounded-full text-[13px] font-medium tabular-nums outline-0 hover:bg-act focus-visible:outline-2 focus-visible:outline-ring max-md:size-11",
                     day === today
-                      ? "bg-primary text-primary-foreground hover:bg-primary"
+                      ? "bg-primary text-primary-foreground shadow-xs hover:bg-primary"
                       : !day.startsWith(month) && "text-muted-foreground",
                   )}
                 >
@@ -144,7 +144,7 @@ export const MonthView = ({
                         key={segment.occ.key}
                         {...(isMobile ? {} : drag.moveProps(segment, day))}
                         className={cn(
-                          "mb-0.5 rounded",
+                          "mb-0.5 rounded-md",
                           toneOf(ctx, segment.occ.calendarId).chip,
                           !isMobile &&
                             drag.canMove(segment.occ) &&

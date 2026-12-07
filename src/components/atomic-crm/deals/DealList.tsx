@@ -6,6 +6,7 @@ import {
 } from "ra-core";
 import { ListErrorState } from "../misc/ErrorState";
 import { matchPath, useLocation } from "react-router";
+import { Skeleton } from "@/components/ui/skeleton";
 import { ExportButton } from "@/components/admin/export-button";
 
 import { DataImportButton } from "../dataImport/DataImportButton";
@@ -35,6 +36,29 @@ const DealList = () => {
   );
 };
 
+// Placeholder shown while the board loads: a title bar and four column tiles.
+const DealBoardSkeleton = () => (
+  <div
+    data-slot="deal-board-skeleton"
+    aria-hidden="true"
+    className="flex w-full flex-col gap-4"
+  >
+    <Skeleton className="h-8 w-40" />
+    <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(min(100%,10.5rem),1fr))]">
+      {[0, 1, 2, 3].map((n) => (
+        <div
+          key={n}
+          className="flex flex-col gap-3 rounded-2xl border border-border/60 bg-card p-3 shadow-xs"
+        >
+          <Skeleton className="h-5 w-24" />
+          <Skeleton className="h-12 w-full" />
+          <Skeleton className="h-12 w-full" />
+        </div>
+      ))}
+    </div>
+  </div>
+);
+
 const DealLayout = () => {
   const translate = useTranslate();
   const location = useLocation();
@@ -45,7 +69,7 @@ const DealLayout = () => {
   const { data, isPending, error, filterValues, total } = useListContext();
   const hasFilters = filterValues && Object.keys(filterValues).length > 0;
 
-  if (isPending) return null;
+  if (isPending) return <DealBoardSkeleton />;
   if (error) return <ListErrorState />;
   if (!data?.length && !hasFilters)
     return (
@@ -58,10 +82,10 @@ const DealLayout = () => {
   return (
     <section className="flex w-full flex-col gap-4 pb-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-[22px] font-semibold">
+        <h1 className="text-[28px] leading-9 font-semibold tracking-tight">
           {translate("crm.deals.title")}
           <span className="sr-only">, </span>
-          <span className="ml-2 text-sm font-normal text-muted-foreground">
+          <span className="ml-3 inline-flex rounded-full bg-brand-soft px-2.5 align-middle text-sm font-medium text-brand-strong tabular-nums">
             {total}
           </span>
         </h1>

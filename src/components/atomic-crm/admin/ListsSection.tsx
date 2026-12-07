@@ -1,8 +1,7 @@
+import { ClipboardList } from "lucide-react";
 import { useTranslate } from "ra-core";
 import { useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-
-import { EmptyState } from "@/components/ui/empty-state";
 
 import type { AdminDomain } from "./adminApi";
 import { useServerApi, type ListView } from "./serverApi";
@@ -15,6 +14,7 @@ import {
   Section,
   TextField,
   TextAreaField,
+  ServerEmpty,
 } from "./serverUi";
 import { KEYS, useDomains } from "./useServerData";
 import { ErrorState } from "../misc/ErrorState";
@@ -267,7 +267,9 @@ export const ListsSection = () => {
         <ErrorState error={lists.error} onRetry={() => void lists.refetch()} />
       ) : null}
       {!lists.error && visible?.length === 0 ? (
-        <EmptyState>{translate("crm.server.lists.empty")}</EmptyState>
+        <ServerEmpty icon={ClipboardList}>
+          {translate("crm.server.lists.empty")}
+        </ServerEmpty>
       ) : null}
       <ul className="border-t">
         {visible?.map((list) => (

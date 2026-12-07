@@ -1,3 +1,4 @@
+import { NotebookText } from "lucide-react";
 import { useState } from "react";
 import {
   useGetList,
@@ -7,11 +8,12 @@ import {
 } from "ra-core";
 
 import { IconAction } from "../../misc/IconAction";
+import { ICON_DELETE, ICON_EDIT } from "./rowActionClasses";
 import { RelativeDate } from "../../misc/RelativeDate";
 import { NoteCreateSheet } from "../../notes/NoteCreateSheet";
 import { NoteEditSheet } from "../../notes/NoteEditSheet";
 import type { Contact, ContactNote } from "../../types";
-import { PanelEmpty, PanelSection } from "./PanelSection";
+import { PanelEmpty, PanelSection, PanelSkeleton } from "./PanelSection";
 import { useRecordDelete } from "./useRecordDelete";
 
 /**
@@ -37,7 +39,8 @@ export const NotesSection = () => {
     },
     { enabled: !!record },
   );
-  if (!record || isPending) return null;
+  if (!record) return null;
+  if (isPending) return <PanelSkeleton />;
   const visible = (notes ?? []).filter((note) => !isHidden(note.id));
   return (
     <PanelSection
@@ -65,7 +68,10 @@ export const NotesSection = () => {
         />
       ) : null}
       {visible.length === 0 ? (
-        <PanelEmpty text={translate("crm.hub.panel.notes_empty")} />
+        <PanelEmpty
+          icon={NotebookText}
+          text={translate("crm.hub.panel.notes_empty")}
+        />
       ) : (
         <ul className="flex flex-col">
           {visible.map((note) => (
@@ -80,12 +86,13 @@ export const NotesSection = () => {
               </div>
               <IconAction
                 action="edit"
+                className={ICON_EDIT}
                 label={translate("crm.hub.panel.edit_note")}
                 onClick={() => setEditId(note.id)}
               />
               <IconAction
                 action="trash"
-                tone="destructive"
+                className={ICON_DELETE}
                 label={translate("crm.hub.panel.delete_note")}
                 onClick={() => remove(note)}
               />

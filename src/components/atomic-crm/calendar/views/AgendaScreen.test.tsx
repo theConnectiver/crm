@@ -165,7 +165,7 @@ describe("Agenda: actions", () => {
 });
 
 describe("Agenda: one surface", () => {
-  it("has no frame, shadow or nested background, and one outline at a time", async () => {
+  it("is two raised tiles holding no nested frame or shadow, and one outline at a time", async () => {
     const screen = await render(<Screen events={[]} />);
     await expect
       .element(screen.getByRole("heading", { level: 2, name: /20\d\d/ }))
@@ -182,7 +182,28 @@ describe("Agenda: one surface", () => {
       );
       return sides.length === 4 || style.boxShadow !== "none";
     });
-    expect(framed).toEqual([]);
+    // Amendment 2026-12-07: the side column and the agenda are two raised
+    // tiles on the canvas; the root itself has no frame.
+    expect(framed).toEqual([
+      screen.getByRole("complementary").element(),
+      root.querySelector(":scope > section"),
+    ]);
+    // A tile never holds another frame or shadow (buttons are controls).
+    const nested = [
+      ...root.querySelectorAll<HTMLElement>(
+        "aside *:not(button, select, input, [role='combobox']), section *:not(button, select, input, [role='combobox'])",
+      ),
+    ].filter((el) => {
+      const style = getComputedStyle(el);
+      const sides = ["Top", "Right", "Bottom", "Left"].filter(
+        (side) =>
+          parseFloat(
+            style.getPropertyValue(`border-${side.toLowerCase()}-width`),
+          ) > 0,
+      );
+      return sides.length === 4 || style.boxShadow !== "none";
+    });
+    expect(nested).toEqual([]);
 
     const outlined = () =>
       [...root.querySelectorAll<HTMLElement>("*")].filter((el) => {

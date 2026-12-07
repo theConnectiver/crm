@@ -1,3 +1,4 @@
+import { Server } from "lucide-react";
 import { useTranslate } from "ra-core";
 import { useSearchParams } from "react-router";
 import { AccessDenied } from "../misc/AccessDenied";
@@ -12,7 +13,7 @@ import { GroupsSection } from "./GroupsSection";
 import { ListsSection } from "./ListsSection";
 import { OverviewTab } from "./OverviewTab";
 import { QueueTab } from "./QueueTab";
-import { WRAPPING_TABS } from "./serverUi";
+import { PageHeader, WRAPPING_TABS } from "./serverUi";
 import { useAdminAccess } from "./useIsSuperAdmin";
 
 export const SERVER_TABS = [
@@ -50,15 +51,12 @@ export const AdministrationPage = () => {
   };
 
   return (
-    <div className="flex max-w-[1180px] flex-col gap-5">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-[22px] leading-tight font-semibold">
-          {translate("crm.server.title")}
-        </h1>
-        <p className="text-sm text-muted-foreground">
-          {translate("crm.server.subtitle")}
-        </p>
-      </div>
+    <div className="flex max-w-[1180px] flex-col gap-6">
+      <PageHeader
+        icon={Server}
+        title={translate("crm.server.title")}
+        subtitle={translate("crm.server.subtitle")}
+      />
       <Tabs value={tab} onValueChange={(value) => go({ tab: String(value) })}>
         <TabsList
           aria-label={translate("crm.server.sections")}
@@ -94,7 +92,7 @@ export const AdministrationPage = () => {
         <TabsContent value="accounts" className="pt-5">
           <AccountsPanel />
         </TabsContent>
-        <TabsContent value="aliases" className="flex flex-col gap-8 pt-5">
+        <TabsContent value="aliases" className="flex flex-col gap-4 pt-5">
           <AliasesSection />
           <GroupsSection />
           <ListsSection />

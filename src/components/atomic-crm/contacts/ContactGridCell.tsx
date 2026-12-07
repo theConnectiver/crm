@@ -23,7 +23,7 @@ const NameCell = ({ contact }: { contact: Contact }) => {
     >
       <Avatar />
       <span className="min-w-0">
-        <span className="block font-medium">{name}</span>
+        <span className="block font-medium text-foreground">{name}</span>
         {contact.title || contact.company_id != null || contact.nb_tasks ? (
           <span className="block text-xs text-muted-foreground">
             {contact.title && contact.company_id != null
@@ -55,7 +55,7 @@ const NameCell = ({ contact }: { contact: Contact }) => {
 };
 
 const LastSeenCell = ({ contact }: { contact: Contact }) => {
-  const [locale = "en"] = useLocaleState();
+  const [locale = "fr"] = useLocaleState();
   return contact.last_seen ? (
     <span className="text-xs text-muted-foreground" title={contact.last_seen}>
       {formatRelativeDate(contact.last_seen, locale)}{" "}

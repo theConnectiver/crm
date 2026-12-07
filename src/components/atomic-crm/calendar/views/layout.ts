@@ -40,8 +40,8 @@ export const nowMinutes = (ms: number, zone: string): number =>
 const DEFAULT_OPEN_MIN = 8 * 60;
 
 /**
- * The minute the hour grid opens on: the current time when the view holds
- * today, else the earliest timed event of the view, else 08:00.
+ * The minute the hour grid opens on: the earliest timed event of the view,
+ * else the current time when the view holds today, else 08:00.
  */
 export function openingMinute(
   days: string[],
@@ -49,11 +49,11 @@ export function openingMinute(
   today: string,
   nowMin: number,
 ): number {
-  if (days.includes(today)) return nowMin;
   const starts = days.flatMap((day) =>
     (byDay.get(day) ?? []).filter((s) => !s.occ.allDay).map((s) => s.startMin),
   );
-  return starts.length > 0 ? Math.min(...starts) : DEFAULT_OPEN_MIN;
+  if (starts.length > 0) return Math.min(...starts);
+  return days.includes(today) ? nowMin : DEFAULT_OPEN_MIN;
 }
 
 /** Occurrences cut into the days they cover; side-by-side lanes for overlaps. */

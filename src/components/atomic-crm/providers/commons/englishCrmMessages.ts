@@ -255,6 +255,7 @@ export const englishCrmMessages = {
       empty: "No notes yet",
       author_added: "%{name} added a note",
       you_added: "You added a note",
+      unknown_author: "A team member",
       me: "Me",
       list: {
         error_loading: "Error loading notes",
@@ -366,6 +367,7 @@ export const englishCrmMessages = {
         preview_empty: "Your tag",
       },
       empty: "No tags yet.",
+      helper: "Tags sort your contacts and can be filtered in the list.",
       deleted: "Tag deleted",
       usage: "%{smart_count} contact |||| %{smart_count} contacts",
     },

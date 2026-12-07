@@ -604,7 +604,7 @@ describe("HubPage", () => {
       expect(window.location.search).not.toContain("tab=");
     });
 
-    it("lays out the thread and a 320 px side zone on a desktop", async () => {
+    it("lays out the thread and a 320 px side zone behind a 1 px edge on a desktop", async () => {
       mockIsMobile.mockReturnValue(false);
       const screen = await render(
         <StoryWrapper data={data}>

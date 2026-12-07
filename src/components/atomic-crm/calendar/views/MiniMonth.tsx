@@ -39,11 +39,7 @@ export const MiniMonth = ({
     .map((day) => ({
       key: day,
       label: (
-        <span
-          className={
-            day === today ? "font-bold underline underline-offset-4" : undefined
-          }
-        >
+        <span className={day === today ? "font-bold" : undefined}>
           {Number(day.slice(8))}
         </span>
       ),
@@ -57,7 +53,7 @@ export const MiniMonth = ({
   return (
     <div className="flex flex-col gap-1">
       <div className="flex items-center justify-between">
-        <span className="text-sm font-semibold first-letter:uppercase">
+        <span className="text-sm font-semibold tracking-tight first-letter:uppercase">
           {title}
         </span>
         <div className="flex items-center gap-1">

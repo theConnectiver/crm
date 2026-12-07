@@ -83,9 +83,9 @@ describe("page states", () => {
       ),
     );
     const icon = document.querySelector(
-      '[data-slot="empty-state"] svg',
-    ) as SVGElement;
-    expect(icon.getBoundingClientRect().width).toBe(40);
+      '[data-slot="empty-icon"]',
+    ) as HTMLElement;
+    expect(icon.getBoundingClientRect().width).toBe(48);
     await expect.element(page.getByText("Aucun contact")).toBeVisible();
     const button = page.getByRole("button", { name: "Nouveau contact" });
     expect(
@@ -93,6 +93,23 @@ describe("page states", () => {
     ).toBeGreaterThanOrEqual(44);
     await button.click();
     expect(clicks).toBe(1);
+  });
+
+  it("renders its title as a heading, level 2 by default and the level asked for otherwise", async () => {
+    await render(
+      wrap(
+        <>
+          <EmptyState icon={Inbox} title="Aucun contact" />
+          <EmptyState icon={Inbox} title="Aucune note" headingLevel={3} />
+        </>,
+      ),
+    );
+    await expect
+      .element(page.getByRole("heading", { name: "Aucun contact", level: 2 }))
+      .toBeVisible();
+    await expect
+      .element(page.getByRole("heading", { name: "Aucune note", level: 3 }))
+      .toBeVisible();
   });
 
   it("shows no action when none is given", async () => {

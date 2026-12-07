@@ -144,7 +144,7 @@ const HubReady = ({ record }: { record: Contact }) => {
         <div className="flex min-w-0">
           <section
             aria-label={translate(HUB_TAB_LABELS.thread)}
-            className="min-w-0 flex-1 pt-4 pr-6"
+            className="min-w-0 flex-1 pt-0 pr-6"
           >
             <Thread />
           </section>

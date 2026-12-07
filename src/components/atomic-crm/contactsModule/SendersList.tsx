@@ -6,6 +6,8 @@ import {
   type DataProvider,
 } from "ra-core";
 import { useQueryClient } from "@tanstack/react-query";
+import { MailCheck } from "lucide-react";
+import { EmptyState } from "../misc/EmptyState";
 import { Avatar } from "./Avatar";
 import { splitSenderName } from "./contactName";
 import { contactExistsForEmail } from "./contactLookup";
@@ -58,12 +60,12 @@ export const SendersList = ({ senders }: { senders: Sender[] }) => {
 
   if (visible.length === 0) {
     return (
-      <p
-        role="status"
-        className="p-10 text-center text-[13px] text-muted-foreground"
-      >
-        {translate("crm.contacts_module.senders_empty")}
-      </p>
+      <div role="status">
+        <EmptyState
+          icon={MailCheck}
+          title={translate("crm.contacts_module.senders_empty")}
+        />
+      </div>
     );
   }
   return (
@@ -76,7 +78,7 @@ export const SendersList = ({ senders }: { senders: Sender[] }) => {
         return (
           <li
             key={sender.email}
-            className="flex items-center gap-3 px-4 py-2.5 border-b"
+            className="flex items-center gap-3 px-4 py-2.5 border-b border-border/40 transition-colors hover:bg-brand-soft/60"
           >
             <Avatar name={label} />
             <div className="min-w-0 flex-1">

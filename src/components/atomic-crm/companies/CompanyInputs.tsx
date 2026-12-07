@@ -27,14 +27,14 @@ const isUrl = (url: string) => {
 };
 
 export const CompanyInputs = () => (
-  <div className="flex flex-col gap-5">
+  <div className="flex flex-col gap-4">
     <CompanyDisplayInputs />
-    <div className="grid grid-cols-1 gap-x-8 gap-y-5 md:grid-cols-2">
-      <div className="flex flex-col gap-5">
+    <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:items-start">
+      <div className="flex flex-col gap-4">
         <CompanyContactInputs />
         <CompanyContextInputs />
       </div>
-      <div className="flex flex-col gap-5">
+      <div className="flex flex-col gap-4">
         <CompanyAddressInputs />
         <CompanyAdditionalInformationInputs />
       </div>
@@ -42,7 +42,7 @@ export const CompanyInputs = () => (
   </div>
 );
 
-// Sections are separated by a rule and space, never framed.
+// Each section is one raised tile; the fields inside carry no frame of their own.
 const Section = ({
   title,
   children,
@@ -50,8 +50,10 @@ const Section = ({
   title: string;
   children: ReactNode;
 }) => (
-  <section className="flex flex-col gap-4 border-t border-border pt-5">
-    <h2 className="text-base font-semibold">{title}</h2>
+  <section className="flex flex-col gap-4 rounded-2xl border border-border/60 bg-card p-5 shadow-xs">
+    <h2 className="text-xs font-medium uppercase tracking-[0.08em] text-muted-foreground">
+      {title}
+    </h2>
     {children}
   </section>
 );
@@ -60,7 +62,7 @@ const CompanyDisplayInputs = () => {
   const translate = useTranslate();
   const record = useRecordContext<Company>();
   return (
-    <div className="flex flex-row items-start gap-4 max-md:[&_button]:min-h-11 max-md:[&_button]:min-w-11">
+    <div className="flex flex-row items-start gap-4 rounded-2xl border border-border/60 bg-card p-5 shadow-xs max-md:[&_button]:min-h-11 max-md:[&_button]:min-w-11">
       <ImageEditorField
         source="logo"
         type="avatar"

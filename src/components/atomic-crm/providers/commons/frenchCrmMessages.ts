@@ -259,6 +259,7 @@ export const frenchCrmMessages = {
       empty: "Aucune note pour l'instant",
       author_added: "%{name} a ajouté une note",
       you_added: "Vous avez ajouté une note",
+      unknown_author: "Un membre de l'équipe",
       me: "Moi",
       list: {
         error_loading: "Erreur lors du chargement des notes",
@@ -371,6 +372,8 @@ export const frenchCrmMessages = {
         preview_empty: "Votre étiquette",
       },
       empty: "Aucune étiquette pour le moment.",
+      helper:
+        "Les étiquettes classent vos contacts et se filtrent dans la liste.",
       deleted: "Étiquette supprimée",
       usage: "%{smart_count} contact |||| %{smart_count} contacts",
     },

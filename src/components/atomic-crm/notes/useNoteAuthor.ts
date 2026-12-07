@@ -1,5 +1,5 @@
 import type { Identifier } from "ra-core";
-import { useGetIdentity } from "ra-core";
+import { useGetIdentity, useTranslate } from "ra-core";
 
 import { useOwnerName } from "../ownership/useOwnerName";
 
@@ -16,6 +16,7 @@ type NoteWithAuthor = {
  * HTTP provider and a numeric id in demo mode, so both are compared.
  */
 export const useNoteAuthor = (note?: NoteWithAuthor | null) => {
+  const translate = useTranslate();
   const { identity, isPending } = useGetIdentity();
   const ownerId = note?.owner_id ?? note?.sales_id;
   const ownerEmail = note?.owner_email;
@@ -36,6 +37,10 @@ export const useNoteAuthor = (note?: NoteWithAuthor | null) => {
   return {
     isCurrentUser,
     isResolving: isPending,
-    name: ownerEmail || lookedUpName,
+    // useOwnerName answers "??" when the lookup fails: never show it.
+    name:
+      ownerEmail ||
+      (lookedUpName && lookedUpName !== "??" ? lookedUpName : "") ||
+      translate("resources.notes.unknown_author"),
   };
 };

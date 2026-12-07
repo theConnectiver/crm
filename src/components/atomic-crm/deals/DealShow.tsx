@@ -68,7 +68,9 @@ export const DealShow = ({ open, id }: { open: boolean; id?: string }) => {
 // One label above one value; the grid of facts has no frame.
 const Fact = ({ label, children }: { label: string; children: ReactNode }) => (
   <div className="flex min-w-0 flex-col gap-0.5">
-    <dt className="text-xs font-semibold text-muted-foreground">{label}</dt>
+    <dt className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+      {label}
+    </dt>
     <dd className="min-w-0 text-sm">{children}</dd>
   </div>
 );
@@ -85,7 +87,7 @@ const DealShowContent = () => {
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex flex-wrap items-center justify-between gap-2 pr-10">
+      <div className="flex flex-wrap items-center justify-between gap-2 pr-14">
         <div className="flex min-w-0 items-center gap-3 max-md:[&_a]:inline-flex max-md:[&_a]:min-h-[44px] max-md:[&_a]:min-w-[44px] max-md:[&_a]:items-center max-md:[&_a]:justify-center">
           <ReferenceField
             source="company_id"
@@ -95,9 +97,19 @@ const DealShowContent = () => {
           >
             <CompanyAvatar />
           </ReferenceField>
-          <DialogTitle className="min-w-0 text-[22px] font-semibold">
-            {record.name}
-          </DialogTitle>
+          <div className="flex min-w-0 flex-col gap-0.5">
+            <DialogTitle className="min-w-0 text-[22px] leading-7 font-semibold tracking-tight">
+              {record.name}
+            </DialogTitle>
+            <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+              <span className="font-semibold text-foreground tabular-nums">
+                {formatDealAmount(record.amount, currency, locale)}
+              </span>
+              <span className="rounded-full bg-brand-soft px-2 py-0.5 text-xs font-medium text-brand-strong">
+                {findDealLabel(stages, record.stage) ?? record.stage}
+              </span>
+            </p>
+          </div>
         </div>
         <div className="flex gap-2 max-md:[&_a]:min-h-[44px] max-md:[&_button]:min-h-[44px]">
           {record.archived_at ? (
@@ -121,12 +133,6 @@ const DealShowContent = () => {
       ) : null}
 
       <dl className="grid grid-cols-1 gap-x-8 gap-y-4 border-t border-border pt-5 sm:grid-cols-2">
-        <Fact label={translate("resources.deals.fields.stage")}>
-          {findDealLabel(stages, record.stage) ?? record.stage}
-        </Fact>
-        <Fact label={translate("resources.deals.fields.amount")}>
-          {formatDealAmount(record.amount, currency, locale)}
-        </Fact>
         <Fact label={translate("resources.deals.fields.expected_closing_date")}>
           <span className="flex items-center gap-2">
             <span>

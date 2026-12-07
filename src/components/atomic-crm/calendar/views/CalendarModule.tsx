@@ -1,6 +1,8 @@
 import { useGetIdentity, useLocale, useTranslate } from "ra-core";
 import { useEffect, useMemo, useState } from "react";
+import { CalendarDays } from "lucide-react";
 import { Link } from "react-router";
+import { EmptyState } from "../../misc/EmptyState";
 import { ErrorState } from "../../misc/ErrorState";
 import { IconAction } from "../../misc/IconAction";
 import { useUndoableDelete } from "../../misc/undoableDelete";
@@ -87,7 +89,7 @@ type Loaded =
   | { state: "ready"; calendars: CalendarInfo[]; events: CalendarEvent[] };
 
 const tab =
-  "h-11 border-b-2 border-transparent px-3 text-sm font-medium text-muted-foreground outline-0 hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring aria-pressed:border-foreground aria-pressed:font-semibold aria-pressed:text-foreground max-md:min-w-0 max-md:px-1";
+  "h-9 rounded-lg px-3.5 text-sm font-medium text-muted-foreground outline-0 transition-colors duration-(--dur-fast) hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring aria-pressed:bg-card aria-pressed:text-foreground aria-pressed:shadow-xs max-md:h-11 max-md:min-w-0 max-md:px-1";
 
 /**
  * Agenda of one account: "Mes agendas" and the pending invitations on the
@@ -386,21 +388,24 @@ export const CalendarModule = ({
   };
   if (accounts?.length === 0) {
     return (
-      <p
+      <div
         role="status"
-        className="py-10 text-center text-[13px] text-muted-foreground"
+        className="rounded-2xl border border-border/60 bg-card shadow-xs"
       >
-        {translate("crm.calendar.no_account")}
-      </p>
+        <EmptyState
+          icon={CalendarDays}
+          title={translate("crm.calendar.no_account")}
+        />
+      </div>
     );
   }
 
   return (
-    <div className="flex flex-wrap gap-x-6 gap-y-4">
+    <div className="flex flex-wrap items-start gap-x-4 gap-y-4">
       <h1 className="sr-only">{translate("crm.calendar.title")}</h1>
       <aside
         aria-label={translate("crm.calendar.sidebar")}
-        className="flex flex-[0_0_17rem] flex-col gap-4 border-r pr-6 max-md:order-2 max-md:flex-[1_1_100%] max-md:border-t max-md:border-r-0 max-md:pr-0 max-md:pt-4"
+        className="flex flex-[0_0_17rem] flex-col gap-4 rounded-2xl border border-border/60 bg-card shadow-xs p-4 max-md:order-2 max-md:flex-[1_1_100%] max-md:px-2"
       >
         <MiniMonth
           anchor={anchor}
@@ -448,7 +453,7 @@ export const CalendarModule = ({
           items={zoneChoices(zone, locale)}
           onChange={setZone}
         />
-        <p className="border-t pt-4 text-xs text-muted-foreground">
+        <p className="border-t border-border/60 pt-4 text-xs text-muted-foreground">
           {translate("crm.calendar.sync_note")}{" "}
           <Link
             to="/devices"
@@ -462,18 +467,18 @@ export const CalendarModule = ({
 
       <section
         aria-label={translate("crm.calendar.title")}
-        className="flex min-w-0 flex-[1_1_32rem] flex-col gap-3.5"
+        className="flex min-w-0 flex-[1_1_32rem] flex-col gap-4 rounded-2xl border border-border/60 bg-card shadow-xs p-4 max-md:px-0 max-md:py-3"
       >
-        <div className="grid grid-cols-[minmax(0,1fr)_auto_2.75rem] items-center gap-x-3 gap-y-2 [grid-template-areas:'title_nav_nav'_'tabs_tabs_add'] md:flex md:flex-wrap md:gap-x-2">
+        <div className="max-md:px-3 grid grid-cols-[minmax(0,1fr)_auto_2.75rem] items-center gap-x-3 gap-y-2 [grid-template-areas:'title_nav_nav'_'tabs_tabs_add'] md:flex md:flex-wrap md:gap-x-2">
           <h2
             aria-live="polite"
-            className="text-lg leading-tight font-semibold [grid-area:title] first-letter:uppercase md:order-2 md:ml-2 md:text-[22px]"
+            className="text-lg leading-tight font-semibold [grid-area:title] first-letter:uppercase md:order-2 md:ml-2 md:text-[26px] md:tracking-tight"
           >
             {title}
           </h2>
           <div className="flex items-center gap-1 justify-self-end [grid-area:nav] md:order-1 md:gap-2">
             {invitations.length > 0 ? (
-              <span className="relative inline-flex">
+              <span className="relative mr-2 inline-flex">
                 <IconAction
                   action="invitations"
                   label={translate("crm.calendar.invitations_count", {
@@ -509,7 +514,7 @@ export const CalendarModule = ({
           <div
             role="group"
             aria-label={translate("crm.calendar.views")}
-            className="grid min-w-0 grid-cols-[repeat(4,minmax(0,1fr))] [grid-area:tabs] md:order-3 md:ml-auto md:flex"
+            className="grid min-w-0 grid-cols-[repeat(4,minmax(0,1fr))] gap-0.5 rounded-xl bg-muted p-1 [grid-area:tabs] md:order-3 md:ml-auto md:flex"
           >
             {VIEWS.map((name) => (
               <button
@@ -549,7 +554,7 @@ export const CalendarModule = ({
               <Skeleton
                 key={row}
                 data-row
-                className="h-16 w-full max-md:h-14"
+                className="h-16 w-full rounded-xl max-md:h-14"
               />
             ))}
           </div>
@@ -570,7 +575,12 @@ export const CalendarModule = ({
             anchor={anchor}
             byDay={byDay}
             ctx={ctx}
+            today={today}
             onOpenEvent={setOpenOcc}
+            onCreate={() => {
+              setNewRange(null);
+              setCreating(true);
+            }}
           />
         ) : (
           <TimeGridView

@@ -56,7 +56,7 @@ const MailBubbleView = ({
   reader: ReaderApi;
 }) => {
   const translate = useTranslate();
-  const [locale = "en"] = useLocaleState();
+  const [locale = "fr"] = useLocaleState();
   const { data: identity } = useGetIdentity();
   const { accounts } = useMailAccounts();
   // The caller's own mailbox: the timeline never names an account.
@@ -85,10 +85,10 @@ const MailBubbleView = ({
       aria-label={label}
       data-direction={item.direction}
       className={cn(
-        "flex max-w-[85%] min-w-0 animate-in flex-col gap-2 rounded-2xl px-3 py-2 text-sm duration-200 fade-in-0 slide-in-from-bottom-2 motion-reduce:animate-none md:max-w-[70%]",
+        "flex max-w-[85%] min-w-0 animate-in flex-col gap-2 rounded-2xl px-4 py-2.5 text-sm duration-200 fade-in-0 slide-in-from-bottom-2 motion-reduce:animate-none md:max-w-[min(70%,640px)]",
         received
-          ? "self-start border border-elevated-border bg-elevated"
-          : "self-end bg-primary/10",
+          ? "self-start border border-elevated-border bg-elevated shadow-xs"
+          : "self-end bg-brand-soft text-foreground",
         originalOpen && "w-full max-w-full md:max-w-full",
       )}
     >

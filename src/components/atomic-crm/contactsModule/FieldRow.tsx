@@ -27,10 +27,13 @@ export const FieldRow = ({
   const [text, setText] = useState(() => format(field.value));
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="text-[13px] font-medium">
+      <label
+        htmlFor={id}
+        className="text-[13px] font-medium text-muted-foreground"
+      >
         {label}
       </label>
-      <div className="flex items-center min-h-10 max-md:min-h-11 px-3 rounded-md border border-input focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-ring">
+      <div className="flex items-center min-h-10 max-md:min-h-11 px-3 rounded-[10px] border border-input bg-background transition-colors hover:border-brand/40 focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-ring">
         <input
           id={id}
           name={field.name}

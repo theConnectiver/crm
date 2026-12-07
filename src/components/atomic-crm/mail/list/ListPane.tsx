@@ -27,7 +27,7 @@ export type SortKey = (typeof SORT_KEYS)[number];
 // height comes from the shell; 0 when the screen is shown alone); from 768 px
 // it is a 40 px primary icon button at the end of the header row.
 const COMPOSE_CLASS =
-  "max-md:fixed max-md:right-4 max-md:bottom-[calc(var(--tab-bar-height,0px)+1rem)] max-md:z-30 max-md:size-14 max-md:rounded-full max-md:shadow-lg max-md:[&_svg:not([class*='size-'])]:size-6 md:size-10";
+  "max-md:fixed max-md:right-4 max-md:bottom-[calc(var(--tab-bar-height,0px)+1rem)] max-md:z-30 max-md:size-14 max-md:rounded-full max-md:shadow-lg md:shadow-sm max-md:[&_svg:not([class*='size-'])]:size-6 md:size-10";
 
 /**
  * The middle pane: a one-line header (folders, title and counters, filters,
@@ -116,7 +116,7 @@ export const ListPane = ({
   const last = page ? page.position + page.items.length : 0;
   return (
     <>
-      <div className="flex flex-col border-b">
+      <div className="flex flex-col border-b bg-card">
         <div className="flex min-h-11 items-center gap-1 px-2 md:min-h-14 md:px-4">
           <IconAction
             action="folders"
@@ -127,7 +127,7 @@ export const ListPane = ({
           />
           <div className="flex min-w-0 flex-1 flex-col px-1">
             <h2
-              className="truncate text-base leading-tight font-semibold"
+              className="truncate text-lg leading-tight font-semibold tracking-[-0.02em]"
               title={title}
             >
               {title}

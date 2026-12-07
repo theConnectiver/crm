@@ -1,15 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
 import { useLocaleState, useTranslate } from "ra-core";
 import { Fragment, useState } from "react";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Avatar } from "../../contactsModule/Avatar";
 import { ActionGlyph, IconAction } from "../../misc/IconAction";
-import { OpenPersonAction, PersonLink } from "../../misc/PersonLink";
-import { paneControlFocus } from "../paneFocus";
-import { AddSenderToContacts } from "./AddSenderToContacts";
+import { PersonLink } from "../../misc/PersonLink";
+import { SenderActions } from "./SenderActions";
 import { ReaderCards } from "./cards/ReaderCards";
-import { DealFromMail } from "./DealFromMail";
-import { EventFromMail } from "./EventFromMail";
-import { NoteFromMail } from "./NoteFromMail";
-import { TaskFromMail } from "./TaskFromMail";
 import {
   blobPath,
   createReaderApi,
@@ -77,7 +74,20 @@ export const MessageReader = ({
   }
   const message = content.data;
   if (!message) {
-    return <p aria-busy="true">{translate("crm.mail_reader.loading")}</p>;
+    return (
+      <div role="status" aria-busy="true" className="flex flex-col gap-4">
+        <span className="sr-only">{translate("crm.mail_reader.loading")}</span>
+        <Skeleton className="h-7 w-2/3" />
+        <div className="flex items-center gap-3">
+          <Skeleton className="size-10 rounded-full" />
+          <div className="flex flex-1 flex-col gap-2">
+            <Skeleton className="h-3.5 w-1/3" />
+            <Skeleton className="h-3 w-1/2" />
+          </div>
+        </div>
+        <Skeleton className="h-40 w-full" />
+      </div>
+    );
   }
 
   const date = message.receivedAt
@@ -92,32 +102,35 @@ export const MessageReader = ({
   return (
     <article
       aria-label={message.subject || translate("crm.mail_reader.no_subject")}
-      className="flex flex-col gap-3"
+      className="flex flex-col gap-4"
     >
-      <header className="flex flex-col gap-1 text-sm">
+      <header className="flex flex-col gap-1.5 border-b border-border/60 pb-4 text-sm">
         {showSubject ? (
-          <h2 className="text-[22px] leading-tight font-semibold">
+          <h2 className="text-2xl leading-tight font-semibold tracking-[-0.02em] text-pretty">
             {message.subject || translate("crm.mail_reader.no_subject")}
           </h2>
         ) : null}
-        <p>
-          <span className="text-muted-foreground">
-            {translate("crm.mail_reader.from")}{" "}
+        <p className="flex items-center gap-3">
+          <Avatar name={sender?.name || sender?.email || ""} />
+          <span className="min-w-0">
+            <span className="text-muted-foreground">
+              {translate("crm.mail_reader.from")}{" "}
+            </span>
+            {message.from.map((address, index) => (
+              <Fragment key={`${address.email}-${index}`}>
+                {index > 0 ? ", " : null}
+                <PersonLink
+                  email={address.email}
+                  linkClassName="hover:underline max-md:pointer-events-none"
+                >
+                  {person(address)}
+                </PersonLink>
+              </Fragment>
+            ))}
+            {date ? (
+              <span className="text-muted-foreground"> · {date}</span>
+            ) : null}
           </span>
-          {message.from.map((address, index) => (
-            <Fragment key={`${address.email}-${index}`}>
-              {index > 0 ? ", " : null}
-              <PersonLink
-                email={address.email}
-                linkClassName="hover:underline max-md:pointer-events-none"
-              >
-                {person(address)}
-              </PersonLink>
-            </Fragment>
-          ))}
-          {date ? (
-            <span className="text-muted-foreground"> · {date}</span>
-          ) : null}
         </p>
         {message.to.length > 0 ? (
           <p>
@@ -136,20 +149,12 @@ export const MessageReader = ({
           </p>
         ) : null}
         <div className="flex items-center gap-1">
-          {sender ? (
-            <OpenPersonAction
-              email={sender.email}
-              label={translate("crm.hub.open_person", {
-                name: sender.name?.trim() || sender.email,
-              })}
-              className={paneControlFocus}
-            />
-          ) : null}
-          {sender ? <AddSenderToContacts sender={sender} /> : null}
-          <TaskFromMail accountId={accountId} messageId={messageId} api={api} />
-          <NoteFromMail accountId={accountId} messageId={messageId} api={api} />
-          <EventFromMail accountId={accountId} messageId={messageId} />
-          <DealFromMail accountId={accountId} messageId={messageId} api={api} />
+          <SenderActions
+            accountId={accountId}
+            messageId={messageId}
+            sender={sender}
+            api={api}
+          />
         </div>
       </header>
 
@@ -167,7 +172,7 @@ export const MessageReader = ({
                 aria-label={translate("crm.mail_reader.download_named", {
                   name: file.name,
                 })}
-                className="inline-flex max-w-full min-h-11 items-center gap-2 rounded-full bg-act px-3 outline-none hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring md:min-h-8"
+                className="inline-flex max-w-full min-h-11 items-center gap-2 rounded-xl border border-border/60 bg-sub/60 px-3 outline-none transition-colors duration-[var(--dur-fast)] hover:bg-brand-soft focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring md:min-h-8"
               >
                 <ActionGlyph action="download" className="size-4 shrink-0" />
                 <span className="min-w-0 truncate">{file.name}</span>
@@ -203,7 +208,7 @@ export const MessageReader = ({
         sandbox={FRAME_SANDBOX}
         referrerPolicy="no-referrer"
         src={`/api/mail/accounts/${encodeURIComponent(accountId)}/messages/${encodeURIComponent(messageId)}/render?images=${showImages}`}
-        className="h-[60vh] w-full border-0"
+        className="h-[60vh] w-full rounded-xl border-0"
       />
     </article>
   );

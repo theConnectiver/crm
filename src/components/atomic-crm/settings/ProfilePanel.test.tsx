@@ -47,6 +47,9 @@ describe("profile panel", () => {
       .element(screen.getByText("User", { exact: true }))
       .toBeVisible();
     await expect.element(screen.getByText("A", { exact: true })).toBeVisible();
+    await expect
+      .element(screen.getByText("Alice", { exact: true }))
+      .toBeVisible();
     await expect.element(screen.getByText("alice@example.test")).toBeVisible();
     await expect
       .element(screen.getByText("Password", { exact: true }))
