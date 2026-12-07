@@ -24,9 +24,9 @@ export const MessageListSkeleton = () => {
           key={row}
           data-row
           aria-hidden="true"
-          className="flex items-start gap-3 border-b px-4 py-3"
+          className="flex items-start gap-3 border-b border-border/60 px-4 py-3.5"
         >
-          <Skeleton className="size-8 shrink-0 rounded-full" />
+          <Skeleton className="size-9 shrink-0 rounded-full" />
           <div className="flex min-w-0 grow flex-col gap-2">
             <Skeleton className="h-3.5 w-1/3 max-w-full" />
             <Skeleton className="h-3.5 w-4/5 max-w-full" />

@@ -5,6 +5,7 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
+import { MailOpen } from "lucide-react";
 import { useGetIdentity, useTranslate } from "ra-core";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
@@ -435,14 +436,14 @@ export const MailModule = ({
 
   return (
     <CSPProvider nonce={cspNonce()}>
-      <div ref={setContainer} className="@container">
+      <div ref={setContainer} className="@container px-2 pb-2 @[52.5rem]:p-4">
         <div
           ref={root}
-          className={`flex min-h-96 ${inline ? "flex-row" : "flex-col"} @[52.5rem]:h-[calc(100dvh-4.0625rem)]`}
+          className={`flex min-h-96 ${inline ? "flex-row" : "flex-col"} overflow-hidden rounded-2xl border border-border/60 bg-card shadow-xs @[52.5rem]:h-[calc(100dvh-4.0625rem-2rem)]`}
         >
           <h1 className="sr-only">{translate("crm.mail.page_title")}</h1>
           {inline && !foldersFolded ? (
-            <div className="w-56 shrink-0 overflow-y-auto border-r">
+            <div className="w-56 shrink-0 overflow-y-auto border-r bg-sidebar/60">
               {folderPane}
             </div>
           ) : null}
@@ -559,7 +560,7 @@ export const MailModule = ({
                   onReply={openCompose}
                   onAct={actOnOpen}
                 />
-                <div className="max-w-3xl p-4 @3xl:p-6">
+                <div className="max-w-3xl p-4 @3xl:p-8">
                   <OpenMessage
                     accountId={accountId}
                     messageId={openId}
@@ -583,9 +584,14 @@ export const MailModule = ({
             ) : (
               <div
                 aria-label={translate("crm.mail.panes.reading")}
-                className="hidden min-w-0 flex-1 items-center justify-center p-10 text-[13px] text-muted-foreground @[52.5rem]:flex @[52.5rem]:min-w-[27.5rem] @[52.5rem]:flex-[2_1_27.5rem]"
+                className="hidden min-w-0 flex-1 flex-col items-center justify-center gap-3 p-10 text-center @[52.5rem]:flex @[52.5rem]:min-w-[27.5rem] @[52.5rem]:flex-[2_1_27.5rem]"
               >
-                {translate("crm.mail.panes.reading_empty")}
+                <span className="flex size-12 items-center justify-center rounded-2xl bg-brand-soft text-brand-strong">
+                  <MailOpen aria-hidden="true" className="size-6" />
+                </span>
+                <p className="max-w-xs text-base font-medium text-pretty">
+                  {translate("crm.mail.panes.reading_empty")}
+                </p>
               </div>
             )}
           </div>

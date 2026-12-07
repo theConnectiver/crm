@@ -23,14 +23,14 @@ export const FolderTree = ({
 }) => {
   const translate = useTranslate();
   return (
-    <ul>
+    <ul className="flex flex-col gap-0.5">
       {folders.map((folder) => (
         <li key={folder.id} className="group flex items-center">
           <button
             type="button"
             onClick={() => onSelect(folder.id)}
             aria-current={folder.id === selectedId ? "true" : undefined}
-            className={`flex min-h-10 min-w-0 grow ${INDENT[Math.min(folder.depth, INDENT.length - 1)]} items-center justify-between gap-2 rounded-md pr-2 text-left text-[13px] outline-none hover:bg-act aria-[current=true]:bg-act aria-[current=true]:font-semibold focus-visible:underline max-md:min-h-11`}
+            className={`flex min-h-10 min-w-0 grow ${INDENT[Math.min(folder.depth, INDENT.length - 1)]} items-center justify-between gap-2 rounded-[10px] pr-2.5 text-left text-sm outline-none transition-colors duration-[var(--dur-fast)] hover:bg-sub aria-[current=true]:bg-brand-soft aria-[current=true]:font-medium aria-[current=true]:text-brand-strong focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring max-md:min-h-11`}
           >
             <span
               className={`relative line-clamp-2 min-w-0 break-words ${folder.isSubscribed ? "" : "text-muted-foreground"}`}

@@ -48,7 +48,7 @@ export const ReaderActions = ({
     <div
       role="group"
       aria-label={translate("crm.mail.detail_actions")}
-      className="sticky bottom-[var(--tab-bar-height,0px)] z-10 order-last flex items-center justify-between border-t bg-background px-0.5 @3xl:top-0 @3xl:bottom-auto @3xl:order-first @3xl:justify-start @3xl:gap-1 @3xl:border-t-0 @3xl:border-b @3xl:px-4 @3xl:py-2.5"
+      className="sticky bottom-[var(--tab-bar-height,0px)] z-10 order-last flex items-center justify-between border-t bg-card/95 px-0.5 backdrop-blur @3xl:top-0 @3xl:bottom-auto @3xl:order-first @3xl:justify-start @3xl:gap-1 @3xl:border-t-0 @3xl:border-b @3xl:px-4 @3xl:py-2.5"
     >
       <IconAction
         action="back"
