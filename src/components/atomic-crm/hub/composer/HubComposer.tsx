@@ -225,7 +225,7 @@ const HubComposerForm = ({
           ? { bottom: 0, transform: `translateY(-${inset}px)` }
           : undefined
       }
-      className="sticky bottom-0 z-20 flex min-w-0 flex-col gap-2 border-t bg-background pt-2 pb-2 focus-within:outline-2 focus-within:-outline-offset-2 focus-within:outline-ring max-md:bottom-[var(--tab-bar-height,0px)]"
+      className="sticky bottom-0 z-20 flex min-w-0 flex-col gap-2 rounded-2xl border border-border/60 bg-background p-3 shadow-sm focus-within:outline-2 focus-within:-outline-offset-2 focus-within:outline-ring max-md:bottom-[var(--tab-bar-height,0px)]"
       onSubmit={(event) => {
         event.preventDefault();
         submit();

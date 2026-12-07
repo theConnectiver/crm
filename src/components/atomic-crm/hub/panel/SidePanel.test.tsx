@@ -327,14 +327,14 @@ describe("the side panel of the hub", () => {
       .toBeVisible();
   });
 
-  it("is a 320 px column behind a 1 px edge from 1280 px", async () => {
+  it("is a 320 px column of separate tiles from 1280 px", async () => {
     const screen = await renderHub();
 
     const panel = screen.getByRole("complementary", { name: "Contact panel" });
     await expect.element(panel).toBeVisible();
     const side = panel.element() as HTMLElement;
     expect(side.getBoundingClientRect().width).toBe(320);
-    expect(getComputedStyle(side).borderLeftWidth).toBe("1px");
+    expect(getComputedStyle(side).borderLeftWidth).toBe("0px");
   });
 
   it("opens the sections in a sheet under 1280 px, with no column", async () => {
@@ -372,5 +372,19 @@ describe("the side panel of the hub", () => {
         screen.getByRole("region", { name: "Deals" }).getByText("Big deal"),
       )
       .toBeVisible();
+  });
+
+  it("shows each section as its own raised tile", async () => {
+    const screen = await renderHub();
+    const panel = screen.getByRole("complementary", { name: "Contact panel" });
+    await expect.element(panel).toBeVisible();
+    const tiles = (panel.element() as HTMLElement).querySelectorAll(
+      '[data-slot="panel-section"]',
+    );
+    expect(tiles.length).toBeGreaterThanOrEqual(4);
+    for (const tile of tiles) {
+      expect(getComputedStyle(tile).borderTopWidth).toBe("1px");
+      expect(tile.querySelector('[data-slot="panel-section"]')).toBeNull();
+    }
   });
 });

@@ -1,3 +1,4 @@
+import { StickyNote } from "lucide-react";
 import { useState } from "react";
 import {
   useGetList,
@@ -11,7 +12,7 @@ import { RelativeDate } from "../../misc/RelativeDate";
 import { NoteCreateSheet } from "../../notes/NoteCreateSheet";
 import { NoteEditSheet } from "../../notes/NoteEditSheet";
 import type { Contact, ContactNote } from "../../types";
-import { PanelEmpty, PanelSection } from "./PanelSection";
+import { PanelEmpty, PanelSection, PanelSkeleton } from "./PanelSection";
 import { useRecordDelete } from "./useRecordDelete";
 
 /**
@@ -37,7 +38,8 @@ export const NotesSection = () => {
     },
     { enabled: !!record },
   );
-  if (!record || isPending) return null;
+  if (!record) return null;
+  if (isPending) return <PanelSkeleton />;
   const visible = (notes ?? []).filter((note) => !isHidden(note.id));
   return (
     <PanelSection
@@ -65,7 +67,10 @@ export const NotesSection = () => {
         />
       ) : null}
       {visible.length === 0 ? (
-        <PanelEmpty text={translate("crm.hub.panel.notes_empty")} />
+        <PanelEmpty
+          icon={StickyNote}
+          text={translate("crm.hub.panel.notes_empty")}
+        />
       ) : (
         <ul className="flex flex-col">
           {visible.map((note) => (
