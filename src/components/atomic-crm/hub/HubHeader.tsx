@@ -126,9 +126,9 @@ export const HubHeader = ({
   return (
     <header
       data-slot="hub-header"
-      className="mb-4 rounded-2xl border border-border/60 bg-background px-4 shadow-xs max-md:px-2"
+      className="mb-4 rounded-2xl border border-border/60 bg-background px-4 shadow-xs max-md:mb-0 max-md:px-2"
     >
-      <div className="flex min-h-20 items-center gap-3 py-2">
+      <div className="flex h-16 items-center gap-3">
         <IconAction
           action="back"
           className="max-md:-ml-3"

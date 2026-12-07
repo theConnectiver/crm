@@ -35,6 +35,7 @@ export const DealEmpty = ({ children }: { children?: ReactNode }) => {
       <EmptyState
         icon={CircleDollarSign}
         title={translate("resources.deals.empty.title")}
+        headingLevel={1}
         hint={
           hasContacts
             ? translate("resources.deals.empty.description")

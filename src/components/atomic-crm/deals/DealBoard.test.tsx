@@ -229,7 +229,7 @@ describe("Deal board columns", () => {
       .toBeGreaterThanOrEqual(43.5);
   });
 
-  it("keeps the columns bare at rest so each card is the only raised surface", async () => {
+  it("tints the drop area of every column at rest, empty or not", async () => {
     // Arrange
     stubPipeline(STAGES);
 
@@ -248,7 +248,9 @@ describe("Deal board columns", () => {
       const drop = document.querySelector(
         `[data-rfd-droppable-id="${stage}"]`,
       )!;
-      expect(getComputedStyle(drop).backgroundColor).toBe("rgba(0, 0, 0, 0)");
+      expect(getComputedStyle(drop).backgroundColor).not.toBe(
+        "rgba(0, 0, 0, 0)",
+      );
     }
     const card = screen
       .getByText("Alpha")

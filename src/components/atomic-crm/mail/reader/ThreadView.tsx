@@ -72,7 +72,6 @@ export const ThreadView = ({
           key={items[0].id}
           accountId={accountId}
           messageId={items[0].id}
-          barOwned
           api={api}
         />
         {reply?.messageId === items[0].id ? (
@@ -122,7 +121,6 @@ export const ThreadView = ({
                 accountId={accountId}
                 messageId={item.id}
                 showSubject={false}
-                barOwned={item.id === first}
                 api={api}
               />
             ) : null}

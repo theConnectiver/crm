@@ -49,7 +49,7 @@ export const SidePanel = () => {
       <aside
         data-slot="side-panel"
         aria-label={translate("crm.hub.panel.title")}
-        className="w-80 shrink-0 pt-4 pl-6"
+        className="w-80 shrink-0 border-l pt-4 pl-6"
       >
         <div className="mb-2 flex justify-end">
           <IconAction

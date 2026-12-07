@@ -181,7 +181,8 @@ const Screen = ({ api = defaultApi, tab, importTo, onTab }: Props) => {
         <ScreenHeader title={t("title")} />
       )}
       <SaveStatus state={failed ? "failed" : "idle"} />
-      <div className="grid items-start gap-4 md:grid-cols-[240px_minmax(0,1fr)] md:gap-6">
+      {/* 238 px = the 220 px sections list + the tile's 8 px padding and 1 px border on each side. */}
+      <div className="grid items-start gap-4 md:grid-cols-[238px_minmax(0,1fr)] md:gap-6">
         {(!isMobile || current === undefined) && (
           <Tile
             className="p-2 md:sticky md:top-4 max-md:p-2"

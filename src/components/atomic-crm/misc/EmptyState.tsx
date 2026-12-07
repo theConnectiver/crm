@@ -17,8 +17,8 @@ export const EmptyState = ({
 }: {
   icon: LucideIcon;
   title: string;
-  /** Level of the title heading: 2 by default, 3 inside a section that already has an h2. */
-  headingLevel?: 2 | 3 | 4;
+  /** Level of the title heading: 2 by default, 1 on a screen with no other title, 3 inside a section that already has an h2. */
+  headingLevel?: 1 | 2 | 3 | 4;
   /** One calm line under the title that says what will appear here. */
   hint?: string;
   action?: Pick<

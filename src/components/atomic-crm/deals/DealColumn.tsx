@@ -56,8 +56,8 @@ export const DealColumn = ({
             {...droppableProvided.droppableProps}
             {...mailDrop}
             className={cn(
-              "mt-1 flex min-h-24 flex-col gap-2 rounded-xl transition-colors motion-reduce:transition-none",
-              snapshot.isDraggingOver && "bg-brand-soft",
+              "mt-1 flex min-h-24 flex-col gap-2 rounded-xl p-1 transition-colors motion-reduce:transition-none",
+              snapshot.isDraggingOver ? "bg-brand-soft" : "bg-muted/60",
               "data-[mail-over]:bg-brand-soft",
             )}
           >

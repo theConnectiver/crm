@@ -4,7 +4,6 @@ import { composeParam } from "../compose/composeParam";
 import type { MessageAction } from "../mailbox-switch/mailApi";
 import { paneControlFocus } from "../paneFocus";
 import type { ReaderApi } from "./readerApi";
-import { BarSenderActions } from "./SenderActions";
 
 // Never shrinks below its 44 px touch size, so the phone bar stays one line.
 const BUTTON = `shrink-0 ${paneControlFocus}`;
@@ -21,8 +20,6 @@ const SEPARATOR = "hidden h-5 w-px shrink-0 bg-border @3xl:block";
  * message header, not here.
  */
 export const ReaderActions = ({
-  accountId,
-  readerApi,
   openId,
   junkId,
   inTrash,
@@ -31,8 +28,9 @@ export const ReaderActions = ({
   onReply,
   onAct,
 }: {
-  /** The mailbox of the open message (the sender icons read it). */
+  /** @deprecated No longer used (the task and note icons live in the message header). */
   accountId?: string;
+  /** @deprecated No longer used. */
   readerApi?: ReaderApi;
   openId: string | null;
   /** The junk folder of the mailbox, if it has one (and the open folder is not it). */
@@ -78,18 +76,6 @@ export const ReaderActions = ({
               }
             />
           ))}
-          {accountId ? (
-            <>
-              <span aria-hidden="true" data-separator className={SEPARATOR} />
-              <div className="hidden items-center gap-1 @3xl:flex">
-                <BarSenderActions
-                  accountId={accountId}
-                  messageId={openId}
-                  api={readerApi}
-                />
-              </div>
-            </>
-          ) : null}
           <span aria-hidden="true" data-separator className={SEPARATOR} />
           <IconAction
             action="markUnread"

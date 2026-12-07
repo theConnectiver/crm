@@ -3,7 +3,6 @@ import { page } from "vitest/browser";
 import { vi } from "vitest";
 import { StoryWrapper } from "@/test/StoryWrapper";
 import { ReaderActions } from "./ReaderActions";
-import type { ReaderApi } from "./readerApi";
 
 // Audit M15, reader part: on a touch screen the name of an icon is shown by a
 // long press (the tooltip needs a hover), so every action of the reading bar
@@ -141,53 +140,29 @@ describe("Reading pane actions on a computer", () => {
     );
     expect(tops.size).toBe(1);
   });
-});
 
-describe("Reading pane sender icons on a computer", () => {
-  it("draws the sender icons in the bar, each named by its tooltip", async () => {
-    await page.viewport(1440, 900);
-    const api = {
-      getContent: vi.fn(async () => ({
-        replyTo: [],
-        document: "",
-        text: "",
-        id: "m1",
-        threadId: null,
-        subject: "Quote",
-        from: [{ name: "Zoe", email: "zoe@example.test" }],
-        to: [],
-        cc: [],
-        attachments: [],
-        remoteImages: 0,
-        imagesShown: false,
-        receivedAt: null,
-      })),
-    } as unknown as ReaderApi;
+  it("offers the task and note actions in the message header, not in the bar", async () => {
     await render(
-      <StoryWrapper data={{}}>
-        <div className="@container w-[1000px]">
-          <ReaderActions
-            accountId="acc-a"
-            readerApi={api}
-            openId="m1"
-            junkId={null}
-            inTrash={false}
-            disabled={false}
-            onBack={() => {}}
-            onReply={() => {}}
-            onAct={() => {}}
-          />
-        </div>
+      <StoryWrapper>
+        <ReaderActions
+          accountId="acc"
+          openId="m1"
+          junkId={null}
+          inTrash={false}
+          disabled={false}
+          onBack={() => {}}
+          onReply={() => {}}
+          onAct={() => {}}
+        />
       </StoryWrapper>,
     );
     const bar = page.getByRole("group", { name: "Message actions" });
-    await expect
-      .element(
-        bar.getByRole("button", { name: "Create a task from this mail" }),
-      )
-      .toBeVisible();
-    await expect
-      .element(bar.getByRole("button", { name: "Add Zoe to contacts" }))
-      .toBeVisible();
+    await expect.element(bar).toBeVisible();
+    expect(
+      bar.element().querySelector('[data-action="taskFromMail"]'),
+    ).toBeNull();
+    expect(
+      bar.element().querySelector('[data-action="noteFromMail"]'),
+    ).toBeNull();
   });
 });

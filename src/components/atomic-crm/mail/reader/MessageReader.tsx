@@ -48,15 +48,12 @@ export const MessageReader = ({
   accountId,
   messageId,
   showSubject = true,
-  barOwned = false,
   api = defaultApi,
 }: {
   accountId: string;
   messageId: string;
   /** False inside a thread: the thread view draws the subject once, above the rows. */
   showSubject?: boolean;
-  /** True when the reader bar draws the sender icons (computer widths): the header keeps them on a phone only. */
-  barOwned?: boolean;
   api?: ReaderApi;
 }) => {
   const translate = useTranslate();
@@ -151,9 +148,7 @@ export const MessageReader = ({
             {people(message.cc)}
           </p>
         ) : null}
-        <div
-          className={`flex items-center gap-1 ${barOwned ? "@3xl:hidden" : ""}`}
-        >
+        <div className="flex items-center gap-1">
           <SenderActions
             accountId={accountId}
             messageId={messageId}

@@ -368,13 +368,13 @@ describe("settings page", () => {
     expect(chipped[0].getAttribute("aria-current")).toBe("page");
   });
 
-  it("keeps the sections in a 240 px left tile (222 px of rows) with the open one on the right", async () => {
+  it("keeps the sections in a left tile (220 px of rows) with the open one on the right", async () => {
     const screen = await renderPage(memoryApi());
 
     const nav = screen.getByRole("navigation", { name: "Sections" });
     await expect.element(nav).toBeVisible();
     const column = (nav.element() as HTMLElement).getBoundingClientRect();
-    expect(column.width).toBe(222);
+    expect(column.width).toBe(220);
     const profile = screen.getByRole("region", {
       name: "Profile",
       exact: true,

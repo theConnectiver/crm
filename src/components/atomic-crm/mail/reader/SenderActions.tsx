@@ -1,4 +1,3 @@
-import { useQuery } from "@tanstack/react-query";
 import { useTranslate } from "ra-core";
 import { OpenPersonAction } from "../../misc/PersonLink";
 import { paneControlFocus } from "../paneFocus";
@@ -48,33 +47,5 @@ export const SenderActions = ({
       <EventFromMail accountId={accountId} messageId={messageId} />
       <DealFromMail accountId={accountId} messageId={messageId} api={api} />
     </>
-  );
-};
-
-/**
- * The same icons in the top bar of the reading pane (computer widths). The
- * message is read with the query the reader uses, so it is fetched once.
- */
-export const BarSenderActions = ({
-  accountId,
-  messageId,
-  api = defaultApi,
-}: {
-  accountId: string;
-  messageId: string;
-  api?: ReaderApi;
-}) => {
-  const content = useQuery({
-    queryKey: ["mail", accountId, "content", messageId, false],
-    queryFn: () => api.getContent(accountId, messageId, { showImages: false }),
-  });
-  if (!content.data) return null;
-  return (
-    <SenderActions
-      accountId={accountId}
-      messageId={messageId}
-      sender={content.data.from[0]}
-      api={api}
-    />
   );
 };

@@ -29,7 +29,9 @@ export const DashboardView = ({ mailApi }: { mailApi?: HomeMailApi }) => {
   return (
     <div className="flex flex-col gap-8 max-w-[1280px] lg:min-h-[calc(100dvh-8rem)]">
       <header className="flex flex-col gap-1">
-        <h1 className="sr-only">{translate("crm.shell.home")}</h1>
+        <h1 className="text-sm font-medium tracking-wide text-muted-foreground uppercase">
+          {translate("crm.shell.home")}
+        </h1>
         <p className="font-display text-3xl text-balance max-md:text-2xl">
           {firstName
             ? translate("crm.home.greeting", { name: firstName })

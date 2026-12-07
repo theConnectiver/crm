@@ -110,19 +110,17 @@ export const ContactsModule = ({ mailApi }: { mailApi?: MailApi }) => {
                   className="w-full min-h-11 bg-transparent text-sm text-foreground outline-none"
                 />
               </div>
-              <p
-                role="status"
-                aria-live="polite"
-                className="text-xs text-muted-foreground"
-              >
-                {isPending
-                  ? ""
-                  : contacts.length === 0
-                    ? ""
-                    : translate("crm.contacts_module.count", {
-                        smart_count: contacts.length,
-                      })}
-              </p>
+              {!isPending && contacts.length > 0 ? (
+                <p
+                  role="status"
+                  aria-live="polite"
+                  className="text-xs text-muted-foreground"
+                >
+                  {translate("crm.contacts_module.count", {
+                    smart_count: contacts.length,
+                  })}
+                </p>
+              ) : null}
             </div>
             <ul
               aria-label={translate("crm.contacts_module.list")}

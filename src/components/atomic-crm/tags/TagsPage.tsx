@@ -8,7 +8,6 @@ import { EmptyState } from "../misc/EmptyState";
 import { IconAction } from "../misc/IconAction";
 
 import type { Contact, Tag } from "../types";
-import { TagCreateModal } from "./TagCreateModal";
 import { TagEditModal } from "./TagEditModal";
 import { TagLabel } from "./TagLabel";
 import { useTags } from "./useTags";
@@ -49,7 +48,6 @@ export const TagsPage = () => {
   const translate = useTranslate();
   const notify = useNotify();
   const { data: tags = [], isPending } = useTags();
-  const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState<Tag | null>(null);
   const [deleteOne] = useDelete<Tag>();
 
@@ -87,11 +85,6 @@ export const TagsPage = () => {
           <EmptyState
             icon={TagIcon}
             title={translate("resources.tags.empty")}
-            action={{
-              action: "add",
-              label: translate("resources.tags.action.create"),
-              onClick: () => setCreating(true),
-            }}
           />
         </div>
       ) : (
@@ -130,20 +123,6 @@ export const TagsPage = () => {
           ))}
         </ul>
       )}
-      {!isPending && tags.length > 0 ? (
-        <div className="mt-4 flex items-center gap-2">
-          <IconAction
-            action="add"
-            variant="outline"
-            label={translate("resources.tags.action.create")}
-            onClick={() => setCreating(true)}
-          />
-          <p className="text-sm text-muted-foreground">
-            {translate("resources.tags.helper")}
-          </p>
-        </div>
-      ) : null}
-      <TagCreateModal open={creating} onClose={() => setCreating(false)} />
       {editing ? (
         <TagEditModal
           tag={editing}

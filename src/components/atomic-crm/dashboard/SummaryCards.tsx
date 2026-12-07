@@ -31,7 +31,6 @@ type CardProps = {
   id: string;
   label: string;
   emptyTitle: string;
-  hint: string;
   icon: LucideIcon;
   to: string;
   tally: Tally;
@@ -57,7 +56,6 @@ const SummaryCard = ({
   id,
   label,
   emptyTitle,
-  hint,
   icon,
   to,
   tally,
@@ -94,13 +92,13 @@ const SummaryCard = ({
           {tally.count}
         </span>
       </div>
-      <span className="text-sm text-muted-foreground">
-        {tally.count === 0
-          ? emptyTitle
-          : money
-            ? formatDealAmount(tally.amount, currency, locale)
-            : hint}
-      </span>
+      {tally.count === 0 ? (
+        <span className="text-sm text-muted-foreground">{emptyTitle}</span>
+      ) : money ? (
+        <span className="text-sm text-muted-foreground">
+          {formatDealAmount(tally.amount, currency, locale)}
+        </span>
+      ) : null}
     </Link>
   );
 };
@@ -134,7 +132,6 @@ export const SummaryCards = ({
           id="mail"
           label={translate("crm.home.cards.mail")}
           emptyTitle={translate("crm.home.cards.mail_empty")}
-          hint={translate("crm.home.cards.mail_hint")}
           icon={Inbox}
           to="/mail"
           tally={mail}
@@ -143,7 +140,6 @@ export const SummaryCards = ({
           id="events"
           label={translate("crm.home.cards.events")}
           emptyTitle={translate("crm.home.cards.events_empty")}
-          hint={translate("crm.home.cards.events_hint")}
           icon={CalendarDays}
           to={`/calendar?date=${events.today}`}
           tally={events}
@@ -152,7 +148,6 @@ export const SummaryCards = ({
           id="tasks"
           label={translate("crm.home.cards.tasks")}
           emptyTitle={translate("crm.home.cards.tasks_empty")}
-          hint={translate("crm.home.cards.tasks_hint")}
           icon={ListTodo}
           to="/tasks"
           tally={tasks}
@@ -161,7 +156,6 @@ export const SummaryCards = ({
           id="deals"
           label={translate("crm.home.cards.deals")}
           emptyTitle={translate("crm.home.cards.deals_empty")}
-          hint={translate("crm.home.cards.deals_hint")}
           icon={DollarSign}
           to="/deals"
           tally={deals}

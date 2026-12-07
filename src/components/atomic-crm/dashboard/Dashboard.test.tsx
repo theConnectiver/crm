@@ -271,15 +271,13 @@ describe("Home page: summary cards (A1, A2)", () => {
   it("counts the unread mail of the inbox only", async () => {
     await renderHome({ mailboxes: [inbox, junk] });
 
-    await expect.poll(() => cardText("mail")).toBe("Courrier non lu3à lire");
+    await expect.poll(() => cardText("mail")).toBe("Courrier non lu3");
   });
 
   it("counts today's events, leaving out cancelled ones and other days", async () => {
     await renderHome({ events: eventsOfTheDay });
 
-    await expect
-      .poll(() => cardText("events"))
-      .toBe("Événements aujourd'hui1au programme");
+    await expect.poll(() => cardText("events")).toBe("Événements aujourd'hui1");
   });
 
   it("counts today's occurrence of a recurring event (UI-20)", async () => {
@@ -292,9 +290,7 @@ describe("Home page: summary cards (A1, A2)", () => {
     };
     await renderHome({ events: [...eventsOfTheDay, weekly] });
 
-    await expect
-      .poll(() => cardText("events"))
-      .toBe("Événements aujourd'hui2au programme");
+    await expect.poll(() => cardText("events")).toBe("Événements aujourd'hui2");
   });
 
   it("does not count a cancelled occurrence of a recurring event (UI-20)", async () => {
@@ -310,9 +306,7 @@ describe("Home page: summary cards (A1, A2)", () => {
     };
     await renderHome({ events: [...eventsOfTheDay, weekly] });
 
-    await expect
-      .poll(() => cardText("events"))
-      .toBe("Événements aujourd'hui1au programme");
+    await expect.poll(() => cardText("events")).toBe("Événements aujourd'hui1");
   });
 
   it("counts the user's own open tasks that are overdue", async () => {
@@ -353,9 +347,7 @@ describe("Home page: summary cards (A1, A2)", () => {
       ],
     });
 
-    await expect
-      .poll(() => cardText("tasks"))
-      .toBe("Tâches en retard1à traiter");
+    await expect.poll(() => cardText("tasks")).toBe("Tâches en retard1");
   });
 
   it("counts open deals and adds up their amount, leaving out won, lost and archived deals", async () => {
@@ -427,13 +419,11 @@ describe("Home page: summary cards (A1, A2)", () => {
 
     const retry = page.getByRole("button", { name: "Réessayer" });
     await expect.element(retry).toBeVisible();
-    await expect
-      .poll(() => cardText("events"))
-      .toBe("Événements aujourd'hui1au programme");
+    await expect.poll(() => cardText("events")).toBe("Événements aujourd'hui1");
 
     await retry.click();
 
-    await expect.poll(() => cardText("mail")).toBe("Courrier non lu3à lire");
+    await expect.poll(() => cardText("mail")).toBe("Courrier non lu3");
   });
 });
 

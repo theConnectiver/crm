@@ -604,7 +604,7 @@ describe("HubPage", () => {
       expect(window.location.search).not.toContain("tab=");
     });
 
-    it("lays out the thread and a 320 px side zone of tiles on a desktop", async () => {
+    it("lays out the thread and a 320 px side zone behind a 1 px edge on a desktop", async () => {
       mockIsMobile.mockReturnValue(false);
       const screen = await render(
         <StoryWrapper data={data}>
@@ -617,7 +617,7 @@ describe("HubPage", () => {
         .toBeVisible();
       const side = screen.container.querySelector("aside") as HTMLElement;
       expect(side.getBoundingClientRect().width).toBe(320);
-      expect(getComputedStyle(side).borderLeftWidth).toBe("0px");
+      expect(getComputedStyle(side).borderLeftWidth).toBe("1px");
       // Tasks, deals and files stay reachable in the side zone.
       await expect
         .element(screen.getByText(/Send the quote/).first())
@@ -629,7 +629,7 @@ describe("HubPage", () => {
       expect(screen.getByRole("tab").query()).toBeNull();
     });
 
-    it("draws an 80 px header with a 40 px avatar and the five actions plus an overflow", async () => {
+    it("draws a 64 px header with a 40 px avatar and the five actions plus an overflow", async () => {
       mockIsMobile.mockReturnValue(false);
       const screen = await render(
         <StoryWrapper data={data}>
@@ -645,7 +645,7 @@ describe("HubPage", () => {
       const header = screen.container.querySelector(
         '[data-slot="hub-header"]',
       ) as HTMLElement;
-      expect(header.firstElementChild!.getBoundingClientRect().height).toBe(80);
+      expect(header.firstElementChild!.getBoundingClientRect().height).toBe(64);
       const avatar = header.querySelector(
         '[data-slot="avatar"]',
       ) as HTMLElement;
