@@ -1,8 +1,9 @@
 import { useTranslate } from "ra-core";
 import { useState, type FormEvent } from "react";
 
+import { Smartphone, KeySquare } from "lucide-react";
+
 import { DrawerTitle } from "@/components/ui/drawer";
-import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
@@ -10,6 +11,8 @@ import type { Device, NewDevice, PhoneAccount, PhonesApi } from "./phonesApi";
 import { useLongDate } from "./useLongDate";
 import { FormDrawer } from "../misc/FormDrawer";
 import { IconAction } from "../misc/IconAction";
+import { IconChip, RowsSkeleton } from "../settings/Tile";
+import { EmptyState as InviteState } from "../misc/EmptyState";
 
 type Props = {
   api: PhonesApi;
@@ -122,27 +125,44 @@ export const PasswordsPanel = ({ api, devices, act }: Props) => {
 
       <section aria-labelledby="passwords-list" className="flex flex-col">
         <div className="flex items-center justify-between gap-3">
-          <h2 id="passwords-list" className="text-base font-semibold">
+          <h2
+            id="passwords-list"
+            className="text-lg font-semibold tracking-[-0.01em]"
+          >
             {d("passwords.active_title", "Active app passwords")}
           </h2>
-          <IconAction
-            action="add"
-            variant="default"
-            label={t("create", "Create app password")}
-            type="button"
-            onClick={() => setOpen(true)}
-          />
+          {devices?.length !== 0 && (
+            <IconAction
+              action="add"
+              variant="default"
+              label={t("create", "Create app password")}
+              type="button"
+              onClick={() => setOpen(true)}
+            />
+          )}
         </div>
+        {devices === undefined && (
+          <RowsSkeleton label={translate("crm.errors.loading")} />
+        )}
         {devices?.length === 0 && (
-          <EmptyState>{d("passwords.empty", "No app password.")}</EmptyState>
+          <InviteState
+            icon={KeySquare}
+            title={d("passwords.empty", "No app password.")}
+            action={{
+              action: "add",
+              label: t("create", "Create app password"),
+              onClick: () => setOpen(true),
+            }}
+          />
         )}
         <ul className="mt-1">
           {devices?.map((device) => (
             <li
               key={device.id}
-              className="flex flex-wrap items-center justify-between gap-3 py-3 border-b"
+              className="flex items-center gap-3 border-b border-border/60 py-3 last:border-b-0"
             >
-              <div className="flex flex-col min-w-0 grow basis-60">
+              <IconChip icon={Smartphone} />
+              <div className="flex flex-col min-w-0 grow">
                 <strong className="font-medium break-words">
                   {device.description}
                 </strong>

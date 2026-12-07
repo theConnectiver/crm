@@ -353,13 +353,28 @@ describe("settings page", () => {
     await expect.element(screen.getByText("Current session")).toBeVisible();
   });
 
-  it("keeps the sections in a 220 px left column with the open one on the right", async () => {
+  it("shows the tinted chip on the open section only, the other rows keep a bare icon", async () => {
+    const screen = await renderPage(memoryApi(), "/settings?tab=rules");
+
+    const nav = screen.getByRole("navigation", { name: "Sections" });
+    await expect.element(nav).toBeVisible();
+    const rows = Array.from(
+      (nav.element() as HTMLElement).querySelectorAll("button"),
+    );
+    const chipped = rows.filter((row) =>
+      row.querySelector('[data-slot="icon-chip"]'),
+    );
+    expect(chipped).toHaveLength(1);
+    expect(chipped[0].getAttribute("aria-current")).toBe("page");
+  });
+
+  it("keeps the sections in a 240 px left tile (222 px of rows) with the open one on the right", async () => {
     const screen = await renderPage(memoryApi());
 
     const nav = screen.getByRole("navigation", { name: "Sections" });
     await expect.element(nav).toBeVisible();
     const column = (nav.element() as HTMLElement).getBoundingClientRect();
-    expect(column.width).toBe(220);
+    expect(column.width).toBe(222);
     const profile = screen.getByRole("region", {
       name: "Profile",
       exact: true,
