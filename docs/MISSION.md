@@ -719,3 +719,105 @@ L59 (12 parcels, 15 agent-days) and L60 (UI-55, 1.5 agent-days) are counted in D
 | CPO jobs HJ1 to HJ9, design checks HD1 to HD8, budgets HP1 to HP6 | HUB-25 (measured), with the parcels of PRD 17.10 |
 | CTO section 10 [SEC] items 1 to 9 | (1) HUB-2, HUB-14; (2) HUB-12, HUB-14; (3) HUB-2; (4) HUB-2, HUB-6; (5) HUB-2, HUB-25; (6) HUB-13; (7) HUB-8; (8) HUB-3, HUB-4; (9) HUB-1 |
 | CPO postponements (section 6) | deferred pool L59 |
+
+## Amendment 2026-12-07: assistant and MCP, batches L61 onward
+
+Source: `docs/PRD.md` section 18 (decisions D-A1 to D-A6; open question 18.7 on mail content and an external model) and `docs/ROADMAP.md`. Docs-only amendment: no code changes with it. The branch is stacked on PR 279 (`claude/mcp-ui`), which carries PR 278 and PR 279 work and is not merged yet; Domain 30 parcels marked delivered stay "pending merge" until `dev` has them. Batches L61 onward follow L60. Quota classes as above (S about 0.5 agent-day, M about 1.5, L about 3.5). Dependencies are binding; parcels of one batch are independent and disjoint in files. `[SEC]` needs a security review; `[OP]` is an operator parcel. Paths are under `server/src/` unless they start with `src/`, `e2e/`, `docs/`, `scripts/`, `.circleci/` or `adr/`.
+
+### Domain 30. MCP and OAuth (MCP)
+
+| ID | Goal | Files | Acceptance test | Deps | Batch | Size |
+|---|---|---|---|---|---|---|
+| MCP-1 `[SEC]` | OAuth 2.1 authorization server with PKCE, DCR, RFC 8414, RFC 9728 and RFC 7009 | `oauth/`, `adr/ADR-019` | Register, PKCE flow, revoke; metadata documents served; a wrong verifier is refused | none | delivered, PR 278/279 pending merge | L |
+| MCP-2 `[SEC]` | Fine scopes and user-bound rotating tokens; refresh can only narrow | `oauth/`, `auth/` | Old refresh token refused after rotation; a refresh asking for more scopes is refused; token acts as its user | MCP-1 | delivered, PR 278/279 pending merge | M |
+| MCP-3 | Built-in MCP server on `/mcp` generated from OpenAPI | `mcp/`, `adr/ADR-020`, `docs/mcp.md` | `tools/list` returns one tool per operation; a call runs the real route with the caller's header; 401 carries the resource metadata link | MCP-2 | delivered, PR 278/279 pending merge | L |
+| MCP-4 | Parity matrix test between routes and tools | `test/mcp-parity.test.ts`, `mcp/descriptions.ts` | A route that is neither tool nor in `EXCLUDED` fails the test | MCP-3 | delivered, PR 278/279 pending merge | S |
+| MCP-5 `[SEC]` | Approval queue with `Idempotency-Key` and undo from `audit_log` | `approvals/`, `migrations/0037`, `adr/ADR-021` | A Bearer delete is held, runs once after session approval, replay returns the first answer, undo restores the record | MCP-2 | delivered, PR 278/279 pending merge | L |
+| MCP-6 | Connected apps, MCP address and approvals screens | `src/components/atomic-crm/settings/`, `e2e/` | Owner lists and revokes a grant, approves and rejects a held action in the UI | MCP-5 | delivered, PR 278/279 pending merge | M |
+| MCP-7 `[SEC]` | Secret redaction in held requests and idempotency cache; scope filtering of search and activity; key re-check at approval | `approvals/`, `records/`, `search/` | No secret value in approval details or replay; search omits resources outside read scopes; a revoked key fails its approval | MCP-5 | delivered, PR 278/279 pending merge | M |
+| MCP-8 `[SEC]` | Enforce the RFC 8707 resource indicator so a token is bound to its audience | `oauth/`, `mcp/`, `docs/mcp.md` | A token requested for another resource is refused on `/mcp`; the known limit is removed from `docs/mcp.md` | MCP-7 merged | L61 | M |
+
+### Domain 31. Safety (SAFE)
+
+| ID | Goal | Files | Acceptance test | Deps | Batch | Size |
+|---|---|---|---|---|---|---|
+| SAFE-1 `[SEC]` | Split admin and mail scopes so no single token reads any mailbox | `auth/`, `oauth/`, `mail/` | A super-admin token with `mail:read` plus an admin scope reads only its own mailbox; test fails on the old behaviour | MCP-7 merged | L61 | M |
+| SAFE-2 | Kill switch: revoke every grant and key of a user in one action, with an audit row | `oauth/`, `auth/`, `src/components/atomic-crm/settings/` | After the switch every token answers 401 and the audit log has one row; a fresh grant works | MCP-6 merged | L62 | S |
+| SAFE-3 `[SEC]` | Limits on the queue: expiry of held actions, cap per grant, French batch summary with a risk label | `approvals/`, `src/components/atomic-crm/settings/` | A held action expires after the configured delay and cannot run; the 21st pending action of one grant is refused; the list groups by risk | MCP-7 merged | L62 | M |
+| SAFE-4 | Release stale `running` idempotency keys instead of 24 hours of 409 | `approvals/idempotency.ts` | A key marked running past its timeout can be reused; a live one still returns 409 | MCP-7 merged | L61 | S |
+
+### Domain 32. Assistant over API (AI)
+
+Owner decision of 2026-12-07: the model is connected by API and the owner handles it. Per 18.7, no `mail:read` for the assistant until the owner decides.
+
+| ID | Goal | Files | Acceptance test | Deps | Batch | Size |
+|---|---|---|---|---|---|---|
+| AI-1 | Connection config: model endpoint, key reference and allowed scopes, stored server-side, secret never returned | `settings/assistant.ts`, `migrations/0038`, `src/components/atomic-crm/settings/` | Saving a config never echoes the key; the owner can disable the assistant; scopes are limited to a list without `mail:read` | MCP-6 merged | L62 | M |
+| AI-2 | French evaluation bench: task classes (find, summarise record, draft note, create task, held write), fixtures, pass threshold, no mail data | `test/ai-bench/`, `docs/` | Bench runs offline against a stub model and reports a rate per class; below threshold the run fails | none | L61 | M |
+| AI-3 `[SEC]` | Assistant loop as an MCP OAuth client with no special privilege | `assistant/` | The loop obtains its token through the OAuth flow; its tool list equals another client's for the same scopes; a held action stays held | AI-1, MCP-8 | L63 | L |
+| AI-4 | Assistant tasks: owner queues a task, the assistant runs it, result and held actions are attached | `assistant/tasks.ts`, `migrations/0039` | A queued task ends `done` or `failed` with its trace; held actions link back to it | AI-3 | L64 | M |
+| AI-5 | Assistant panel in the UI: ask, see steps, open held actions | `src/components/atomic-crm/assistant/` | At 360, 390, 430 and 1440 px, French only, targets >= 44 px under 768 px: a question shows its steps and a link to the approval | AI-3 | L64 | M |
+| AI-6 | Assistant settings screen on top of AI-1: scopes, model check, disable | `src/components/atomic-crm/settings/` | The connection test shows ok or the error; disabling stops new tasks | AI-1 | L63 | S |
+| AI-7 | Weekly review of held and refused actions with bench regression check | `assistant/review.ts`, `docs/OPERATIONS.md` | The review lists last week's held actions and flags a bench drop | AI-4, AI-2 | L65 | S |
+
+### Domain 33. Foundations (FND)
+
+| ID | Goal | Files | Acceptance test | Deps | Batch | Size |
+|---|---|---|---|---|---|---|
+| FND-1 | FTS5 search replacing `LIKE`, rebuildable | `search/`, `migrations/0040` | Existing search fixtures keep their rank order; index rebuilds from tables; 10 000 rows answer inside the budget set in the test | none | L61 | M |
+| FND-2 | Front bundle split by route | `vite.config.ts`, `src/` | Build reports the main chunk under the limit written in the test; routes lazy-load | none | L61 | S |
+| FND-3 `[OP]` | Off-site backups of the SQLite file with a restore drill | `scripts/`, `docs/OPERATIONS.md` | A backup lands off the VPS; a restore yields a database passing the integrity check; drill logged | none | L62 | M |
+| FND-4 `[OP]` | Automatic end-to-end lane: merge CircleCI heavy lane (PR 280) and add the CircleCI checkout key, which is missing | `.circleci/config.yml`, `docs/OPERATIONS.md` | The heavy lane starts without a person and goes green on `dev`; until the key exists the lane is red and recorded | PR 280 | L61 | S |
+| FND-5 | Rewrite `MEMORY.md` for the current stack | `MEMORY.md` | Mentions Fastify/SQLite, Stalwart, Dokploy, OAuth/MCP and no Supabase as current | none | delivered by this docs PR | S |
+| FND-6 | Activity view over `audit_log` for the owner, filterable by actor (user, client, assistant) | `activity/`, `src/components/atomic-crm/activity/` | Each audited change shows its actor and an undo entry; filter by actor works | MCP-5 | L63 | M |
+
+### Domain 34. CRM power (CRM)
+
+| ID | Goal | Files | Acceptance test | Deps | Batch | Size |
+|---|---|---|---|---|---|---|
+| CRM-1 | Reports and sales forecast by stage and period | `reports/`, `src/components/atomic-crm/reports/` | Fixture pipeline gives the expected weighted forecast; export matches the screen | FND-1 | L65 | M |
+| CRM-2 `[SEC]` | Automations and outgoing webhooks, signed, through the egress allowlist | `automations/`, `net/egress.ts` | A trigger fires one signed call to an allowed host; a foreign host is refused before connecting | MCP-5 | L66 | L |
+| CRM-3 | Company hub: people, deals, mail counts and timeline on one page | `src/components/atomic-crm/companies/`, `hub/` | The page shows all linked contacts and deals; privacy rules of D-H3 hold | none | L65 | M |
+| CRM-4 | Import mapping and duplicate detection | `contacts/import.ts`, `src/components/atomic-crm/contacts/` | A CSV with renamed columns maps by the owner's choice; duplicates are flagged, never merged silently | none | L65 | M |
+| CRM-5 | Quotes with lines, totals and PDF | `quotes/`, `src/components/atomic-crm/quotes/` | Totals match the fixture; the PDF contains each line; a quote links to a deal | CRM-3 | L67 | L |
+| CRM-6 | Sequences of follow-up tasks (no outbound mail without a tap) | `sequences/` | A sequence creates its tasks at the set offsets; nothing is sent | CRM-2 | L67 | M |
+| CRM-7 `[SEC]` | Teams and roles | `auth/`, `records/` | A member sees only what the role allows, checked on every route | SAFE-1 | L67 | L |
+| CRM-8 | Custom objects beyond the fixed entities | `meta/` | The owner defines an object, fills records, finds them in search | FND-1 | L68 | L |
+
+### Domain 35. Mail and agenda (CAL)
+
+| ID | Goal | Files | Acceptance test | Deps | Batch | Size |
+|---|---|---|---|---|---|---|
+| CAL-1 | Free/busy of the owner's calendar | `calendar/` | A query over a fixture week returns the busy slots; foreign calendars are not read | none | L64 | M |
+| CAL-2 | Public booking link using free/busy | `calendar/booking.ts`, `src/` | A visitor books a free slot; a taken slot is refused; the link can be revoked | CAL-1 | L65 | L |
+| CAL-3 `[SEC]` | iMIP invitations to external guests | `calendar/imip.ts` | A held send reaches Stalwart once approved; the gap of D-I6 is documented | CAL-1, MCP-5 | L66 | M |
+| CAL-4 | Snooze and pin on conversations | `hub/`, `src/` | A snoozed conversation returns at its time; pinned ones stay on top | none | L64 | M |
+| CAL-5 | Notification center | `push/`, `src/` | Held approvals, reminders and mail events appear in one list with read state | MCP-6 merged | L66 | M |
+
+### Domain 36. UI remainder (UIR)
+
+| ID | Goal | Files | Acceptance test | Deps | Batch | Size |
+|---|---|---|---|---|---|---|
+| UIR-1 | Fix the dark-mode strip at 390 px found in PR 266 | `src/` | Screenshot at 390 px dark shows no strip; a Playwright check on the page edge | none | L61 | S |
+| UIR-2 | Attach the screenshots missing from PR 265 | `docs/design/` | Files for 360, 390, 430 and 1440 px in both themes exist and are linked | none | L61 | S |
+| UIR-3 | Re-run the design gate on the whole app | `docs/design/`, `e2e/` | Report lists each screen as pass or a fixed finding | UIR-1 | L62 | M |
+| UIR-4 | Fix the signature race in the composer | `src/components/atomic-crm/mail/` | A test inserts the signature after a slow load and never twice | none | L61 | S |
+| UIR-5 | UI-55 acceptance sweep, moved from L60 | `e2e/` | The sweep of UI-55 runs green at the four widths | UIR-3 | L63 | M |
+| UIR-6 | AI access screenshots using the fictional identity Camille Martin | `docs/design/` | Screens show only the fictional name and address; a grep of the images' source data finds no real contact | MCP-6 | L61 | S |
+
+### Batches (Domains 30 to 36)
+
+| Batch | Parcels | Why together |
+|---|---|---|
+| L61 | MCP-8, SAFE-1, SAFE-4, AI-2, FND-1, FND-2, FND-4, UIR-1, UIR-2, UIR-4, UIR-6 | after PR 279 merge; disjoint files |
+| L62 | SAFE-2, SAFE-3, AI-1, FND-3, UIR-3 | depend on the approvals and settings screens |
+| L63 | AI-3, AI-6, FND-6, UIR-5 | assistant loop needs AI-1 and MCP-8 |
+| L64 | AI-4, AI-5, CAL-1, CAL-4 | tasks and panel on the loop |
+| L65 | AI-7, CRM-1, CRM-3, CRM-4, CAL-2 | reports, company hub, import, booking |
+| L66 | CRM-2, CAL-3, CAL-5 | webhooks, iMIP, notifications |
+| L67 | CRM-5, CRM-6, CRM-7 | quotes, sequences, roles |
+| L68 | CRM-8 | custom objects last |
+
+### Totals (Domains 30 to 36)
+
+Delivered or pending merge: MCP-1 to MCP-7 and FND-5. Open: 36 parcels (10 S, 20 M, 6 L): 10 x 0.5 + 20 x 1.5 + 6 x 3.5 = 56 agent-days. Operator parcels: FND-3, FND-4 (CircleCI checkout key). Parcel to decision map: D-A1, D-A2 to MCP-1, MCP-2, MCP-8, SAFE-1; D-A3 to MCP-3, MCP-4; D-A4 to MCP-5, MCP-7, SAFE-2 to SAFE-4; D-A5, D-A6 to AI-1 to AI-7. Open question 18.7 blocks any mail-reading assistant task.
