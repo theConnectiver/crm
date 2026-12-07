@@ -81,7 +81,7 @@ export const NotesIteratorMobile = ({
 
   return (
     <>
-      <div className="divide-y">
+      <div className="flex flex-col gap-2">
         {data.map((note) => (
           <NoteMobile
             key={note.id}
@@ -113,7 +113,7 @@ export const NoteMobile = ({
       to={`/contacts/${contactId}/notes/${note.id}`}
       state={{ _scrollToTop: true }}
       onClick={() => scrollPositions.set(contactId, window.scrollY)}
-      className="block active:bg-accent/50 -mx-2 px-2 py-2 rounded-md"
+      className="block rounded-2xl border border-border/60 bg-background px-3 py-2.5 shadow-xs active:bg-accent/50"
     >
       <div className="flex items-center space-x-2 w-full">
         <div className="inline-flex h-full items-center text-sm text-muted-foreground">

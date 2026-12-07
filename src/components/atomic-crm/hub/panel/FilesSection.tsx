@@ -1,10 +1,11 @@
+import { Paperclip } from "lucide-react";
 import { useState } from "react";
 import { useGetList, useRecordContext, useTranslate } from "ra-core";
 
 import { ActionGlyph, IconAction } from "../../misc/IconAction";
 import { NoteCreateSheet } from "../../notes/NoteCreateSheet";
 import type { Contact, ContactNote } from "../../types";
-import { PanelEmpty, PanelSection } from "./PanelSection";
+import { PanelEmpty, PanelSection, PanelSkeleton } from "./PanelSection";
 
 /**
  * The files attached to the notes of the contact, one link per file. The "+"
@@ -23,7 +24,8 @@ export const FilesSection = () => {
     },
     { enabled: !!record },
   );
-  if (!record || isPending) return null;
+  if (!record) return null;
+  if (isPending) return <PanelSkeleton />;
   const files = (notes ?? []).flatMap((note) =>
     (note.attachments ?? []).map((attachment, index) => ({
       key: `${note.id}-${index}`,
@@ -47,7 +49,7 @@ export const FilesSection = () => {
         contact_id={record.id}
       />
       {files.length === 0 ? (
-        <PanelEmpty text={translate("crm.hub.files_empty")} />
+        <PanelEmpty icon={Paperclip} text={translate("crm.hub.files_empty")} />
       ) : (
         <ul className="flex flex-col">
           {files.map(({ key, attachment }) => (

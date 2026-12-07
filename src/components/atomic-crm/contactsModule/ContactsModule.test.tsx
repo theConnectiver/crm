@@ -238,4 +238,30 @@ describe("Contacts module", () => {
       .element(screen.getByRole("button", { name: /Ada Lovelace/ }))
       .toBeVisible();
   });
+  it("hides the pick-a-contact pane and offers to create a contact when the list is empty", async () => {
+    const screen = await render(
+      <StoryWrapper data={{ ...data, contacts: [] } as Partial<Db>}>
+        <ContactsModule />
+      </StoryWrapper>,
+    );
+
+    await expect.element(screen.getByText("No contact found")).toBeVisible();
+    await expect
+      .element(screen.getByRole("button", { name: "New Contact" }))
+      .toBeVisible();
+    await expect
+      .element(screen.getByText("Pick a contact from the list."))
+      .not.toBeVisible();
+  });
+
+  it("keeps the selected row's avatar as a visible circle", async () => {
+    const screen = await render(<Module />);
+    await page.getByRole("button", { name: /Ada Lovelace/ }).click();
+
+    const row = screen.getByRole("button", { name: /Ada Lovelace/ });
+    await expect.element(row).toHaveAttribute("aria-current", "true");
+    await expect
+      .element(row.getByText("AL"))
+      .toHaveAttribute("data-slot", "avatar");
+  });
 });

@@ -17,7 +17,7 @@ export const NoteCard = ({ item }: CardProps) =>
 
 const NoteCardView = ({ item }: { item: OtherItem }) => {
   const translate = useTranslate();
-  const [locale = "en"] = useLocaleState();
+  const [locale = "fr"] = useLocaleState();
   const contact = useRecordContext<Contact>();
   const { record, gone } = useLiveRecord<ContactNote>("contact_notes", item.id);
   if (gone) return null;

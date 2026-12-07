@@ -313,7 +313,7 @@ const SavedViews = () => {
                 <li key={view.id} className="flex min-h-11 items-center gap-1">
                   <button
                     type="button"
-                    className="min-h-11 flex-1 rounded-md px-2 text-left hover:bg-muted md:min-h-9"
+                    className="min-h-11 flex-1 rounded-lg px-2 text-left transition-colors hover:bg-brand-soft md:min-h-9"
                     onClick={() => {
                       recall(view);
                       closeOnPhone();
@@ -341,7 +341,7 @@ const SavedViews = () => {
               {translate("crm.contact_grid.view_name")}
             </label>
             {/* The container carries the single focus outline, never the field. */}
-            <div className="flex min-h-11 items-center rounded-md border md:min-h-10 border-input px-3 outline-0 focus-within:outline-2 focus-within:outline-ring">
+            <div className="flex min-h-11 items-center rounded-xl border md:min-h-10 border-input shadow-xs px-3 outline-0 focus-within:outline-2 focus-within:outline-ring">
               <input
                 id={inputId}
                 type="text"

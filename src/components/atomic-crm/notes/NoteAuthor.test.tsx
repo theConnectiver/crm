@@ -65,6 +65,18 @@ describe("the author of a note", () => {
       .toBeVisible();
   });
 
+  it("names an unresolved author neutrally instead of showing '??'", async () => {
+    await page.viewport(1440, 900);
+    const screen = await renderDesktop(
+      buildNote({ owner_id: 99, owner_email: null }),
+      { users: [] },
+    );
+
+    await expect
+      .element(screen.getByText("A team member added a note"))
+      .toBeVisible();
+  });
+
   it("shows the author e-mail, or 'Me', on the phone note", async () => {
     await page.viewport(390, 844);
     const render1 = (note: ContactNote) =>

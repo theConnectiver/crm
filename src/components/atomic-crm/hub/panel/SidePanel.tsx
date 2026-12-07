@@ -35,7 +35,7 @@ export const SidePanel = () => {
   const Files = HUB_SLOTS.files;
   const Infos = HUB_SLOTS.infos;
   const sections = (
-    <div>
+    <div className="flex flex-col gap-4">
       <Deals />
       <Tasks />
       <NotesSection />
@@ -49,7 +49,7 @@ export const SidePanel = () => {
       <aside
         data-slot="side-panel"
         aria-label={translate("crm.hub.panel.title")}
-        className="w-80 shrink-0 border-l pt-4 pl-6"
+        className="w-80 shrink-0 pt-4 pl-6"
       >
         <div className="mb-2 flex justify-end">
           <IconAction

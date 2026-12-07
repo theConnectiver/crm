@@ -1,3 +1,4 @@
+import { Handshake } from "lucide-react";
 import { useGetList, useRecordContext, useTranslate } from "ra-core";
 import { Link } from "react-router";
 
@@ -6,7 +7,7 @@ import { findDealLabel } from "../../deals/dealUtils";
 import { useDealStages } from "../../deals/useDealPipeline";
 import { IconActionLink } from "../../misc/IconAction";
 import type { Contact, Deal } from "../../types";
-import { PanelEmpty, PanelSection } from "./PanelSection";
+import { PanelEmpty, PanelSection, PanelSkeleton } from "./PanelSection";
 
 /**
  * The open deals of the contact, each with its stage. The "+" icon opens the
@@ -25,7 +26,8 @@ export const DealsSection = () => {
     },
     { enabled: !!record },
   );
-  if (!record || isPending) return null;
+  if (!record) return null;
+  if (isPending) return <PanelSkeleton />;
   const open = (deals ?? []).filter(
     (deal) => !deal.archived_at && !CLOSED_STAGES.includes(deal.stage),
   );
@@ -42,7 +44,7 @@ export const DealsSection = () => {
       }
     >
       {open.length === 0 ? (
-        <PanelEmpty text={translate("crm.hub.deals_empty")} />
+        <PanelEmpty icon={Handshake} text={translate("crm.hub.deals_empty")} />
       ) : (
         <ul className="flex flex-col">
           {open.map((deal) => (

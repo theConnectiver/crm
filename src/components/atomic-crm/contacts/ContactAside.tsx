@@ -22,7 +22,7 @@ export const ContactAside = ({ link = "edit" }: { link?: "edit" | "show" }) => {
   if (!record) return null;
 
   return (
-    <div className="hidden sm:block w-92 min-w-92 text-sm">
+    <div className="hidden sm:flex w-92 min-w-92 flex-col gap-2 text-sm [&_h3]:text-xs [&_h3]:font-medium [&_h3]:uppercase [&_h3]:tracking-wider [&_h3]:text-muted-foreground">
       <div className="mb-4 -ml-1">
         {link === "edit" ? (
           <EditButton label="resources.contacts.action.edit" />
@@ -69,7 +69,7 @@ export const ContactAside = ({ link = "edit" }: { link?: "edit" | "show" }) => {
 
       {link !== "edit" && (
         <>
-          <div className="mt-6 pt-6 border-t hidden sm:flex flex-row gap-2 items-center">
+          <div className="mt-4 pt-4 border-t border-border/60 hidden sm:flex flex-row gap-2 items-center">
             <ExportVCardButton />
             <ContactMergeButton />
             <DeleteButton />
