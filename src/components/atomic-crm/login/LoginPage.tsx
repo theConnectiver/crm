@@ -6,6 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Notification } from "@/components/admin/notification";
 import { CosmoMark } from "../layout/CosmoMark";
 import { ActionGlyph, IconAction } from "../misc/IconAction";
+import { oauthNextPath } from "./oauthNext";
 import "./login-brand.css";
 
 /** Code the server answers (401) when the account needs an authenticator code. */
@@ -67,10 +68,13 @@ export const LoginPage = (props: { redirectTo?: string }) => {
     setLoading(true);
     setError(undefined);
     try {
+      const oauthNext = oauthNextPath(window.location.search);
       await login(
         { email, password, ...(needsTotp ? { totp } : {}) },
         props.redirectTo,
       );
+      // A full navigation: the consent page is served by the server, not the front.
+      if (oauthNext) window.location.assign(oauthNext);
     } catch (failure) {
       if (isTotpRequired(failure) && !needsTotp) {
         // Asking for the code is the next step, not a failure.

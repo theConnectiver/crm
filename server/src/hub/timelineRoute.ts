@@ -114,7 +114,7 @@ export async function timelineRoutes(
   // Cursors are sealed with a key derived from the session secret, so they
   // survive a restart as long as the secret does; any other cursor is a 400.
   const keys = makeTimelineKeys(secret);
-  applyPolicy(app, "session");
+  applyPolicy(app, "session-or-oauth");
   const r = app.withTypeProvider<ZodTypeProvider>();
 
   r.get(

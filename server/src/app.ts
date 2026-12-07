@@ -19,6 +19,7 @@ import {
 import { registerErrorHandler } from "./errors.ts";
 import { setupAuth } from "./auth/routes.ts";
 import { tokenRoutes } from "./auth/token-routes.ts";
+import { oauthRoutes } from "./oauth/routes.ts";
 import {
   actorOf,
   registerSecurity,
@@ -201,6 +202,7 @@ export async function buildApp({
     loginCanary,
     loginTimeoutMs,
   });
+  await app.register(oauthRoutes, { db, config, now });
   await app.register(tokenRoutes, {
     db,
     actorOf,

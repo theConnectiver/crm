@@ -17,9 +17,18 @@ import {
 } from "./policy.ts";
 import { findUserByAccountId, findUserByEmail } from "./users.ts";
 import type { FeedTokenStore } from "./feed-tokens.ts";
+import { ACCESS_PREFIX } from "../oauth/store.ts";
+import { satisfies, scopeFor, type OAuthScope } from "../oauth/scopes.ts";
+import { resourceMetadataUrl, publicOrigin } from "../oauth/routes.ts";
 
 export type Principal =
-  | { kind: "session"; subject: string; email: string }
+  | {
+      kind: "session";
+      subject: string;
+      email: string;
+      /** Set when the caller is an OAuth access token acting as this user. */
+      oauth?: { clientId: string; grantId: number; scopes: OAuthScope[] };
+    }
   | {
       kind: "token";
       id: number;
@@ -104,7 +113,12 @@ export function actorOf(request: FastifyRequest): string | null {
   const p = request.principal;
   if (!p) return null;
   if (p.kind === "feed") return `feed:${p.accountId}`;
-  return p.kind === "session" ? `session:${p.email}` : `token:${p.id}`;
+  if (p.kind === "session") {
+    return p.oauth
+      ? `oauth:${p.oauth.clientId}:${p.email}`
+      : `session:${p.email}`;
+  }
+  return `token:${p.id}`;
 }
 
 /**
@@ -138,12 +152,22 @@ export function registerGuard(
     db: Db;
     failures: RateLimiter;
     feedTokens: FeedTokenStore;
+    /** Requests per minute for one OAuth client acting as one user. */
+    oauthLimiter: RateLimiter;
   },
 ): void {
-  const { config, db, failures, feedTokens } = deps;
+  const { config, db, failures, feedTokens, oauthLimiter } = deps;
 
-  function fail(request: FastifyRequest, reply: FastifyReply): never {
-    void reply.header("www-authenticate", "Bearer");
+  // MCP clients find the authorization server from this challenge (RFC 9728).
+  const challenge = (request: FastifyRequest, extra = "") =>
+    `Bearer ${extra ? `${extra}, ` : ""}resource_metadata="${resourceMetadataUrl(publicOrigin(config, request))}"`;
+
+  function fail(
+    request: FastifyRequest,
+    reply: FastifyReply,
+    extra = "",
+  ): never {
+    void reply.header("www-authenticate", challenge(request, extra));
     const { allowed, retryAfterSeconds } = failures.hit(request.ip);
     if (!allowed) tooMany(reply, retryAfterSeconds);
     return unauthenticated();
@@ -209,6 +233,81 @@ export function registerGuard(
       const serviceToken = config.stalwartServiceToken;
       if (secret && serviceToken && safeEqual(secret, serviceToken)) {
         return fail(request, reply);
+      }
+      if (secret?.startsWith(ACCESS_PREFIX)) {
+        const access = app.oauth.verifyAccess(secret);
+        if (!access) return fail(request, reply, 'error="invalid_token"');
+        if (!policy) return noPolicy();
+        if (!(policy as Policy).oauth) {
+          void reply.header(
+            "www-authenticate",
+            challenge(request, 'error="insufficient_scope"'),
+          );
+          throw new HttpError(
+            403,
+            "insufficient_scope: this route needs a browser session.",
+          );
+        }
+        const limit = oauthLimiter.hit(`${access.clientId}:${access.userId}`);
+        if (!limit.allowed) tooMany(reply, limit.retryAfterSeconds);
+        const url = request.routeOptions.url ?? "";
+        const entity = (request.params as { entity?: unknown } | undefined)
+          ?.entity;
+        const needs = request.is404
+          ? undefined
+          : scopeFor(
+              request.method,
+              url,
+              typeof entity === "string" ? entity : undefined,
+            );
+        const missing = needs?.all.filter((n) => !satisfies(access.scopes, n));
+        if (!needs || missing!.length > 0) {
+          const wanted = (needs ? missing! : []).join(" ");
+          void reply.header(
+            "www-authenticate",
+            challenge(request, `error="insufficient_scope", scope="${wanted}"`),
+          );
+          throw new HttpError(
+            403,
+            needs
+              ? `insufficient_scope: this token lacks ${wanted}.`
+              : "insufficient_scope: no scope covers this route.",
+          );
+        }
+        // An OAuth token acts as ITS user. It is the super-admin only when the
+        // user is the super-admin AND the grant carries an admin scope.
+        const hasAdmin =
+          access.scopes.includes("admin:read") ||
+          access.scopes.includes("admin:write");
+        const role =
+          access.role === "super-admin" && hasAdmin ? "super-admin" : "user";
+        if ("role" in policy && policy.role !== role) {
+          throw new HttpError(
+            403,
+            "insufficient_scope: this route is reserved to the super-admin.",
+          );
+        }
+        const { accountParam } = policy as Policy;
+        if (accountParam !== undefined && role !== "super-admin") {
+          const params = request.params as Record<string, unknown> | undefined;
+          const wanted = params?.[accountParam];
+          if (typeof wanted !== "string" || wanted !== access.accountId) {
+            throw new HttpError(403, "This account is not yours.");
+          }
+        }
+        const identity = { subject: access.accountId, email: access.email };
+        request.session = identity;
+        request.principal = {
+          kind: "session",
+          ...identity,
+          oauth: {
+            clientId: access.clientId,
+            grantId: access.grantId,
+            scopes: access.scopes,
+          },
+        };
+        request.actor = issueActor({ subject: access.accountId, role });
+        return;
       }
       const token = secret ? app.tokens.verify(secret) : undefined;
       if (!token) return fail(request, reply);
