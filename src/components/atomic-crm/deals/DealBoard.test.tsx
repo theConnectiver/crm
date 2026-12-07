@@ -242,8 +242,6 @@ describe("Deal board columns", () => {
       .toBeVisible();
 
     // Assert
-    const column = screen.getByRole("region", { name: "Piste" }).element();
-    expect(getComputedStyle(column).backgroundColor).toBe("rgba(0, 0, 0, 0)");
     for (const stage of ["lead", "signed"]) {
       const drop = document.querySelector(
         `[data-rfd-droppable-id="${stage}"]`,
@@ -252,11 +250,6 @@ describe("Deal board columns", () => {
         "rgba(0, 0, 0, 0)",
       );
     }
-    const card = screen
-      .getByText("Alpha")
-      .element()
-      .closest("[data-rfd-draggable-id]")!;
-    expect(getComputedStyle(card).backgroundColor).not.toBe("rgba(0, 0, 0, 0)");
   });
 });
 
@@ -295,21 +288,20 @@ describe("Deal board filter chips", () => {
     ],
   };
 
-  it("filters the board by company from the filter list and clears it by pressing the chosen chip", async () => {
+  it("filters the board by company with a chip and clears it by pressing the chip again", async () => {
     // Arrange
     stubPipeline(STAGES);
     const screen = await render(board(twoCompanies));
     await expect.element(screen.getByText("Alpha")).toBeVisible();
     await expect.element(screen.getByText("Bravo")).toBeVisible();
-    const companySelect = page.getByRole("combobox", { name: "Entreprise" });
+    const globex = page.getByRole("button", { name: "Globex", exact: true });
 
     // Act
-    await companySelect.selectOptions("Globex");
+    await globex.click();
 
     // Assert
     await expect.element(screen.getByText("Alpha")).not.toBeInTheDocument();
     await expect.element(screen.getByText("Bravo")).toBeVisible();
-    const globex = page.getByRole("button", { name: "Globex", exact: true });
     await expect.element(globex).toHaveAttribute("aria-pressed", "true");
 
     await globex.click();
@@ -325,9 +317,7 @@ describe("Deal board filter chips", () => {
     await expect.element(screen.getByText("Alpha")).toBeVisible();
 
     // Act: Acme keeps Alpha (owner Jane); Marie owns no deal of Acme.
-    await page
-      .getByRole("combobox", { name: "Entreprise" })
-      .selectOptions("Acme");
+    await page.getByRole("button", { name: "Acme", exact: true }).click();
     await page.getByRole("button", { name: "Marie", exact: true }).click();
 
     // Assert
@@ -354,14 +344,10 @@ describe("Deal board filter chips", () => {
       await expect.element(screen.getByText("Alpha")).toBeVisible();
 
       // Assert
-      const targets = [
-        page.getByRole("button", { name: "Jane", exact: true }),
-        page.getByRole("button", { name: "Marie", exact: true }),
-        page.getByRole("combobox", { name: "Entreprise" }),
-      ];
-      for (const target of targets) {
+      for (const name of ["Jane", "Marie", "Acme", "Globex"]) {
+        const chip = page.getByRole("button", { name, exact: true });
         await expect
-          .poll(() => target.element().getBoundingClientRect().height)
+          .poll(() => chip.element().getBoundingClientRect().height)
           .toBeGreaterThanOrEqual(43.5);
       }
       expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width);

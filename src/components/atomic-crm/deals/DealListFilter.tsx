@@ -12,7 +12,6 @@ import { Chip, Chips } from "@/components/ui/segmented";
 import { fieldContainerClass } from "../companies/CompanyFields";
 import { ownerDisplayName } from "../ownership/ownerDisplayName";
 import { useCurrentUser, useUsers } from "../ownership/useOwnership";
-import { IconSelect } from "../misc/IconAction";
 import type { Company, Deal } from "../types";
 
 type Choice = { id: Identifier; label: string };
@@ -92,14 +91,13 @@ const OwnerChips = () => {
 };
 
 /**
- * Entreprise: one icon button (the system list opens on a phone) that filters
- * the board on a company of its deals. The company already chosen shows as a
- * pressed chip beside it, even when no deal is left, so the filter can always
- * be cleared.
+ * Entreprise: the companies of the deals on the board, by name. The company
+ * already chosen stays in the row even when no deal is left, so the filter can
+ * always be cleared.
  */
-const CompanyFilter = () => {
+const CompanyChips = () => {
   const translate = useTranslate();
-  const { data, filterValues, setFilters } = useListContext<Deal>();
+  const { data, filterValues } = useListContext<Deal>();
   const selected = filterValues.company_id as Identifier | undefined;
   const ids = [
     ...new Set([
@@ -114,63 +112,37 @@ const CompanyFilter = () => {
     { ids },
     { enabled: ids.length > 0 },
   );
-  const sorted = [...(companies ?? [])]
+  const choices: Choice[] = [...(companies ?? [])]
     .filter(Boolean)
-    .sort((a, b) => a.name.localeCompare(b.name, "fr"));
-  if (sorted.length === 0) return null;
-  const choose = (value: string) => {
-    const others = omit(filterValues, "company_id");
-    setFilters(value === "" ? others : { ...others, company_id: value });
-  };
-  const chosen = sorted.find(
-    (company) => String(company.id) === String(selected),
-  );
+    .sort((a, b) => a.name.localeCompare(b.name, "fr"))
+    .map((company) => ({ id: company.id, label: company.name }));
   return (
-    <div className="flex min-w-0 items-center gap-2">
-      <IconSelect
-        action="applyFilter"
-        label={translate("resources.deals.fields.company_id")}
-        value={selected != null ? String(selected) : ""}
-        onChange={(event) => choose(event.target.value)}
-      >
-        <option value="">
-          {translate("resources.deals.fields.company_id")}
-        </option>
-        {sorted.map((company) => (
-          <option key={company.id} value={String(company.id)}>
-            {company.name}
-          </option>
-        ))}
-      </IconSelect>
-      {chosen ? (
-        <Chip selected onClick={() => choose("")} className="max-w-64">
-          <span className="min-w-0 truncate">{chosen.name}</span>
-        </Chip>
-      ) : null}
-    </div>
+    <FilterChipRow
+      source="company_id"
+      label={translate("resources.deals.fields.company_id")}
+      choices={choices}
+    />
   );
 };
 
-/** Search field and the company filter on one line, then the Responsable chips. */
+/** Search field, then the Responsable and Entreprise chips. */
 export const DealListFilter = () => {
   const translate = useTranslate();
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex flex-wrap items-center gap-2">
-        <FilterLiveForm>
-          <div
-            className={`${fieldContainerClass} md:w-80 max-md:[&_button]:size-11`}
-          >
-            <SearchInput
-              source="q"
-              aria-label={translate("crm.deals.search")}
-              inputClassName="h-[44px] md:h-10 border-0 bg-transparent pl-3 pr-20 outline-0 focus-visible:outline-0"
-            />
-          </div>
-        </FilterLiveForm>
-        <CompanyFilter />
-      </div>
+      <FilterLiveForm>
+        <div
+          className={`${fieldContainerClass} md:max-w-sm max-md:[&_button]:size-11`}
+        >
+          <SearchInput
+            source="q"
+            aria-label={translate("crm.deals.search")}
+            inputClassName="h-[44px] md:h-10 border-0 bg-transparent pl-3 pr-20 outline-0 focus-visible:outline-0"
+          />
+        </div>
+      </FilterLiveForm>
       <OwnerChips />
+      <CompanyChips />
     </div>
   );
 };
