@@ -30,17 +30,19 @@ export const DealColumn = ({
       aria-label={stage.label}
       className="min-w-0 rounded-2xl border border-border/60 bg-card p-3 shadow-xs"
     >
-      <header className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 pb-1">
-        <h2 className="min-w-0 flex-1 text-sm font-semibold break-words">
-          {stage.label}
-          <span className="sr-only">, </span>
-          <span className="ml-2 inline-flex min-w-6 justify-center rounded-full bg-brand-soft px-1.5 text-xs font-medium text-brand-strong tabular-nums">
-            {deals.length}
-          </span>
-        </h2>
-        <span className="shrink-0 text-xs font-medium text-muted-foreground tabular-nums">
-          {formatDealAmount(totalAmount, currency, locale)}
-        </span>
+      <header className="flex items-start justify-between gap-2 pb-1">
+        <div className="flex min-w-0 flex-col gap-1">
+          <h2 className="min-w-0 text-sm font-semibold tracking-tight [overflow-wrap:normal]">
+            {stage.label}
+            <span className="sr-only">, </span>
+            <span className="mt-1 flex w-fit min-w-6 justify-center rounded-full bg-brand-soft px-1.5 text-xs font-medium text-brand-strong tabular-nums">
+              {deals.length}
+            </span>
+          </h2>
+          <p className="text-xs font-medium text-muted-foreground tabular-nums">
+            {formatDealAmount(totalAmount, currency, locale)}
+          </p>
+        </div>
         <IconActionLink
           action="add"
           to="/deals/create"
