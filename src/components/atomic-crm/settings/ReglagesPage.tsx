@@ -2,10 +2,10 @@ import { useEffect, useState } from "react";
 import {
   Bell,
   Clock,
-  FileDown,
-  Laptop,
+  FileInput,
+  Monitor,
   Palette,
-  PenLine,
+  PenTool,
   User,
   Workflow,
   type LucideIcon,
@@ -49,12 +49,12 @@ export type SettingsTab = (typeof SETTINGS_TABS)[number];
 
 const TAB_ICONS: Record<SettingsTab, LucideIcon> = {
   profile: User,
-  signature: PenLine,
+  signature: PenTool,
   auto_reply: Clock,
   rules: Workflow,
   appearance: Palette,
   notifications: Bell,
-  sessions: Laptop,
+  sessions: Monitor,
 };
 
 const asTab = (value: string | null): SettingsTab | undefined =>
@@ -202,7 +202,7 @@ const Screen = ({ api = defaultApi, tab, importTo, onTab }: Props) => {
                     <Link to={importTo} className={cn(ROW, rowClass)}>
                       <span className="flex min-w-0 items-center gap-3">
                         <IconChip
-                          icon={FileDown}
+                          icon={FileInput}
                           className="size-8 rounded-lg [&_svg]:size-4"
                         />
                         {t("import")}

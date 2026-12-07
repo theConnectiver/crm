@@ -1,7 +1,7 @@
 import { useTranslate } from "ra-core";
 import { useState, type FormEvent } from "react";
 
-import { Smartphone, KeyRound } from "lucide-react";
+import { Smartphone, KeySquare } from "lucide-react";
 
 import { DrawerTitle } from "@/components/ui/drawer";
 import { Input } from "@/components/ui/input";
@@ -146,7 +146,7 @@ export const PasswordsPanel = ({ api, devices, act }: Props) => {
         )}
         {devices?.length === 0 && (
           <InviteState
-            icon={KeyRound}
+            icon={KeySquare}
             title={d("passwords.empty", "No app password.")}
             action={{
               action: "add",

@@ -1,7 +1,7 @@
 import { useLocale, useTranslate } from "ra-core";
 import { useCallback, useEffect, useState } from "react";
 
-import { Laptop } from "lucide-react";
+import { Monitor } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -71,7 +71,7 @@ export const SessionsPanel = ({ api }: { api: SettingsApi }) => {
             key={s.id}
             className="flex min-h-16 items-center gap-3 border-b border-border/60 py-3 last:border-b-0"
           >
-            <IconChip icon={Laptop} />
+            <IconChip icon={Monitor} />
             <div className="flex min-w-0 grow flex-col">
               <strong className="truncate font-medium">{label(s)}</strong>
               <span className="text-xs text-muted-foreground">

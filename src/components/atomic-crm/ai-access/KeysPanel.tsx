@@ -1,4 +1,4 @@
-import { Bot, KeyRound } from "lucide-react";
+import { Bot, KeySquare } from "lucide-react";
 import { useTranslate } from "ra-core";
 import { useState, type FormEvent } from "react";
 
@@ -197,7 +197,7 @@ export const KeysPanel = ({
               key={key.id}
               className="flex items-center gap-3 border-b border-border/60 py-3 last:border-b-0"
             >
-              <IconChip icon={KeyRound} />
+              <IconChip icon={KeySquare} />
               <div className="flex flex-col min-w-0 grow">
                 <strong className="font-medium break-words">{key.name}</strong>
                 <span className="text-xs text-muted-foreground">
