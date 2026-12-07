@@ -1,5 +1,6 @@
 import { useTranslate } from "ra-core";
 import { useCallback, useEffect, useState } from "react";
+import { PageShell } from "../layout/PageShell";
 import { AccessDenied } from "../misc/AccessDenied";
 import { ScreenHeader, Tile } from "../settings/Tile";
 
@@ -61,7 +62,7 @@ const AiAccessScreen = ({ api = defaultApi }: { api?: AiAccessApi }) => {
   };
 
   return (
-    <div className="flex flex-col gap-6 p-4 md:p-6 max-w-[1120px]">
+    <PageShell className="flex flex-col gap-6 py-4 md:py-6">
       <ScreenHeader
         title={translate("crm.shell.items.ai_access")}
         subtitle={t("subtitle")}
@@ -101,7 +102,7 @@ const AiAccessScreen = ({ api = defaultApi }: { api?: AiAccessApi }) => {
           </Tile>
         </TabsContent>
       </Tabs>
-    </div>
+    </PageShell>
   );
 };
 

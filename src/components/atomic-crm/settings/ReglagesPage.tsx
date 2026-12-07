@@ -15,6 +15,7 @@ import { Link, useInRouterContext, useSearchParams } from "react-router";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
 
+import { PageShell } from "../layout/PageShell";
 import { ActionGlyph, IconAction } from "../misc/IconAction";
 import { ImportPage } from "../misc/ImportPage";
 import { AppearancePanel } from "./AppearancePanel";
@@ -77,12 +78,24 @@ const DESKTOP_ROW =
   "min-h-11 rounded-xl px-2 font-medium text-muted-foreground transition-colors duration-(--dur-fast) hover:bg-muted hover:text-foreground aria-[current=page]:bg-brand-soft aria-[current=page]:text-brand-strong";
 const PHONE_ROW = "min-h-14 gap-3 rounded-xl px-2 text-base hover:bg-muted";
 
-const TabGlyph = ({ value }: { value: SettingsTab }) => (
-  <IconChip
-    icon={TAB_ICONS[value]}
-    className="size-8 rounded-lg [&_svg]:size-4"
-  />
-);
+/** The icon alone at rest; the tinted chip marks the open section only. */
+const RowGlyph = ({
+  icon: Icon,
+  active = false,
+}: {
+  icon: LucideIcon;
+  active?: boolean;
+}) =>
+  active ? (
+    <IconChip icon={Icon} className="size-8 rounded-lg [&_svg]:size-4" />
+  ) : (
+    <span
+      aria-hidden="true"
+      className="flex size-8 shrink-0 items-center justify-center"
+    >
+      <Icon className="size-4" />
+    </span>
+  );
 
 const Screen = ({ api = defaultApi, tab, importTo, onTab }: Props) => {
   const t = useT();
@@ -151,7 +164,7 @@ const Screen = ({ api = defaultApi, tab, importTo, onTab }: Props) => {
   const rowClass = isMobile ? PHONE_ROW : DESKTOP_ROW;
 
   return (
-    <div className="flex max-w-[1120px] flex-col gap-6 p-4 md:p-6">
+    <PageShell className="flex flex-col gap-6 py-4 md:py-6">
       {isMobile && current ? (
         <header className="flex items-center gap-1">
           <IconAction
@@ -185,7 +198,10 @@ const Screen = ({ api = defaultApi, tab, importTo, onTab }: Props) => {
                       onClick={() => onTab(value, !isMobile)}
                     >
                       <span className="flex min-w-0 items-center gap-3">
-                        <TabGlyph value={value} />
+                        <RowGlyph
+                          icon={TAB_ICONS[value]}
+                          active={current === value}
+                        />
                         {t(`tabs.${value}`)}
                       </span>
                       {isMobile && (
@@ -201,10 +217,7 @@ const Screen = ({ api = defaultApi, tab, importTo, onTab }: Props) => {
                   <li className="mt-1 border-t border-border/60 pt-1">
                     <Link to={importTo} className={cn(ROW, rowClass)}>
                       <span className="flex min-w-0 items-center gap-3">
-                        <IconChip
-                          icon={FileInput}
-                          className="size-8 rounded-lg [&_svg]:size-4"
-                        />
+                        <RowGlyph icon={FileInput} />
                         {t("import")}
                       </span>
                       {isMobile && (
@@ -230,7 +243,7 @@ const Screen = ({ api = defaultApi, tab, importTo, onTab }: Props) => {
           </Tile>
         )}
       </div>
-    </div>
+    </PageShell>
   );
 };
 
