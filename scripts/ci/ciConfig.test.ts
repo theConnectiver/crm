@@ -14,7 +14,7 @@ const active = config
 
 const imageLines = active
   .split("\n")
-  .filter((line) => /^\s*-?\s*image:/.test(line));
+  .filter((line) => /^\s*-\s*image:/.test(line));
 
 const indentOf = (line: string) => line.length - line.trimStart().length;
 
