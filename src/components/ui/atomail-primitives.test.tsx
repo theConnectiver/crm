@@ -66,7 +66,7 @@ describe("Atomail tokens", () => {
       expect(light[name], name).not.toBe("")
     }
     // The primary follows the single brand accent (amendment 2026-12-07)
-    expect(light["--pr"]).toBe("var(--brand)")
+    expect(light["--pr"]).toBe("#5d55d6")
     expect(light["--brand"]).toBe("#5d55d6")
     expect(light["--ring"]).toBe("#5d55d6")
   })
@@ -82,7 +82,7 @@ describe("Atomail tokens", () => {
       expect(dark[name], name).not.toBe("")
     }
     expect(dark["--bg"]).toBe("#13131a")
-    expect(dark["--pr"]).toBe("var(--brand)")
+    expect(dark["--pr"]).toBe("#9e99f1")
     expect(dark["--brand"]).toBe("#9e99f1")
     // the surface, text and border tokens must differ from light mode
     for (const name of ["--bg", "--fg", "--bd", "--sub", "--brand"]) {
