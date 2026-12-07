@@ -106,6 +106,30 @@ export const SENSITIVE: readonly SensitiveRule[] = [
     summary: ({ params }) =>
       `Annuler la modification enregistrée n° ${params["auditId"] ?? "?"}`,
   },
+  // Mailbox access in disguise: app passwords, forwarding filters, auto-reply.
+  ...(["POST", "PATCH", "PUT", "DELETE"] as const).flatMap(
+    (method): SensitiveRule[] => [
+      {
+        method,
+        pattern: /^\/api\/phones\/app-passwords\//,
+        summary: () =>
+          method === "DELETE"
+            ? "Révoquer un mot de passe d'application"
+            : "Créer un mot de passe d'application (accès IMAP/SMTP à la messagerie)",
+      },
+      {
+        method,
+        pattern: /^\/api\/settings\/accounts\/:accountId\/filters/,
+        summary: () =>
+          "Modifier les filtres de la messagerie (redirections possibles)",
+      },
+      {
+        method,
+        pattern: /^\/api\/settings\/accounts\/:accountId\/auto-reply$/,
+        summary: () => "Modifier la réponse automatique de la messagerie",
+      },
+    ],
+  ),
   ...(["POST", "PATCH", "PUT", "DELETE"] as const).map(
     (method): SensitiveRule => ({
       method,
