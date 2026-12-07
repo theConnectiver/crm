@@ -25,6 +25,7 @@ const ENTRIES = [
   ["Étiquettes", "/tags"],
   ["Domaines et comptes", "/administration"],
   ["Antispam et système", "/system"],
+  ["À valider", "/approvals"],
   ["Accès IA", "/ai-access"],
   ["Réglages", "/settings"],
 ] as const;

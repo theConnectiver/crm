@@ -54,6 +54,7 @@ test("the page never shows a broken API address, and loads clean", async () => {
   await expect(
     page.getByRole("heading", { name: "Accès IA", level: 1 }),
   ).toBeVisible();
+  await page.getByRole("tab", { name: "Clés API (ancien mode)" }).click();
   await expect(page.getByText("Aucune clé.")).toBeVisible();
   const text = (await page.locator("body").textContent()) ?? "";
   expect(text).not.toContain("undefined");
@@ -64,6 +65,7 @@ test("the page never shows a broken API address, and loads clean", async () => {
 
 test("the secret is shown once, the key's actions reach the log, then it is revoked", async () => {
   await page.goto("/#/ai-access");
+  await page.getByRole("tab", { name: "Clés API (ancien mode)" }).click();
   await page.getByRole("button", { name: "Nouvelle clé" }).click();
   await page.getByLabel("Nom", { exact: true }).fill("Clé de test");
   await page.getByRole("radio", { name: "Lecture et écriture" }).click();
@@ -83,6 +85,7 @@ test("the secret is shown once, the key's actions reach the log, then it is revo
   expect(write.status).toBe(201);
 
   await page.reload();
+  await page.getByRole("tab", { name: "Clés API (ancien mode)" }).click();
   await expect(page.getByTestId("key-secret")).toHaveCount(0);
   await expect(page.getByText("Clé de test")).toBeVisible();
 

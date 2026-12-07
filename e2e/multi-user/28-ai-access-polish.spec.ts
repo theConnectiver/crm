@@ -64,6 +64,7 @@ for (const size of UI_WIDTHS) {
     const consoleLines: string[] = [];
     page.on("console", (message) => consoleLines.push(message.text()));
     await page.goto("/#/ai-access");
+    await page.getByRole("tab", { name: "Clés API (ancien mode)" }).click();
     await expect(page.getByText("Aucune clé.")).toBeVisible();
 
     await page.getByRole("button", { name: "Nouvelle clé" }).click();
@@ -134,6 +135,7 @@ for (const size of UI_WIDTHS) {
     if (phone) expect(await smallTargets(page)).toEqual([]);
 
     await page.reload();
+    await page.getByRole("tab", { name: "Clés API (ancien mode)" }).click();
     await expect(page.getByTestId("key-secret")).toHaveCount(0);
     await expect(page.getByText(name)).toBeVisible();
 
@@ -169,6 +171,7 @@ for (const size of UI_WIDTHS) {
         : route.continue(),
     );
     await page.goto("/#/ai-access");
+    await page.getByRole("tab", { name: "Clés API (ancien mode)" }).click();
 
     const alert = page.locator("main").getByRole("alert");
     await expect(alert).toContainText("Impossible de charger les données");
@@ -190,7 +193,9 @@ for (const size of UI_WIDTHS) {
     await reloaded;
     await expect(alert).toHaveCount(0);
     await expect(
-      page.getByText("Aucune clé.").or(page.locator("ul > li").first()),
+      page
+        .getByText("Aucune clé.")
+        .or(page.getByRole("tabpanel").locator("ul > li").first()),
     ).toBeVisible();
     await context.close();
   });
