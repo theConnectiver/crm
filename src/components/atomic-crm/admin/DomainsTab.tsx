@@ -209,7 +209,7 @@ export const DomainsTab = ({
                 type="button"
                 aria-pressed={domain.id === current?.id}
                 onClick={() => onSelect(domain.id)}
-                className="flex min-h-14 w-full items-center gap-3 rounded-xl px-2 text-left text-sm outline-none motion-safe:transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring aria-pressed:bg-brand-soft aria-pressed:font-medium"
+                className="flex min-h-14 w-full items-center gap-3 rounded-xl px-2 text-left text-sm outline-none motion-safe:transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring aria-pressed:bg-muted aria-pressed:font-medium"
               >
                 <InitialChip name={domain.name} />
                 <span className="min-w-0 flex-1 break-all">{domain.name}</span>

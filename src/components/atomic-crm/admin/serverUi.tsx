@@ -275,10 +275,12 @@ export const InitialChip = ({ name }: { name: string }) => (
 export const ServerEmpty = ({
   icon,
   children,
+  action,
 }: {
   icon: LucideIcon;
   children: string;
-}) => <EmptyState icon={icon} title={children} />;
+  action?: ComponentProps<typeof EmptyState>["action"];
+}) => <EmptyState icon={icon} title={children} action={action} />;
 
 /** Loading skeleton for a list: `rows` placeholder rows of the real row height. */
 export const RowsSkeleton = ({ rows = 3 }: { rows?: number }) => (
