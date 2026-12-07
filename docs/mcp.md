@@ -1,6 +1,6 @@
 # MCP server (API section)
 
-The CRM is also an MCP server: an AI client plugged in over HTTP can do everything the UI does. Decision record: `adr/ADR-019-mcp-server-from-openapi.md`.
+The CRM is also an MCP server: an AI client plugged in over HTTP can do everything the UI does. Decision record: `adr/ADR-020-mcp-server-from-openapi.md`.
 
 ## Endpoint
 

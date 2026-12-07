@@ -1,4 +1,4 @@
-// See adr/ADR-019-mcp-server-from-openapi.md
+// See adr/ADR-020-mcp-server-from-openapi.md
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { z } from "zod";

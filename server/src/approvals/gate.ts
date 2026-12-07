@@ -14,7 +14,7 @@ import {
   type StoredPrincipal,
 } from "./store.ts";
 
-// The approval gate (see adr/ADR-019-approval-queue-idempotency-undo.md).
+// The approval gate (see adr/ADR-021-approval-queue-idempotency-undo.md).
 // A preHandler on every route: a request authenticated by a Bearer credential
 // (an API key today, an OAuth token later) is held when it matches the
 // sensitive table, and a Bearer write carrying `Idempotency-Key` is replayed

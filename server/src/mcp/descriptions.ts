@@ -1,4 +1,4 @@
-// See adr/ADR-019-mcp-server-from-openapi.md
+// See adr/ADR-020-mcp-server-from-openapi.md
 /**
  * Hand-written knowledge the OpenAPI document cannot carry: which operations
  * are not exposed to MCP (and why), nicer tool names, descriptions where the

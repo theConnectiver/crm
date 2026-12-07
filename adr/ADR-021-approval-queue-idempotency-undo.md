@@ -1,4 +1,4 @@
-# ADR-019 — Approval queue, idempotency and undo for API clients
+# ADR-021 — Approval queue, idempotency and undo for API clients
 
 - **Date**: 2026-12-07
 - **Ticket**: SAFE-1/3

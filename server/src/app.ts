@@ -395,7 +395,7 @@ export async function buildApp({
     subscribers: mailFeed.subscribers,
     heartbeatMs: eventsHeartbeatMs,
   });
-  // MCP-3: the whole API as MCP tools, over the routes above (adr/ADR-019-mcp-server-from-openapi.md).
+  // MCP-3: the whole API as MCP tools, over the routes above (adr/ADR-020-mcp-server-from-openapi.md).
   await app.register(mcpRoutes, { publicUrl: config.apiPublicUrl, now });
   registerOpenApi(app);
   if (config.staticDir)

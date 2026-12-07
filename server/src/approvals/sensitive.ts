@@ -1,6 +1,6 @@
 // The one table of API actions that a Bearer caller may not run alone.
 // A match is stored as a pending action and runs only when a person approves.
-// See adr/ADR-019-approval-queue-idempotency-undo.md
+// See adr/ADR-021-approval-queue-idempotency-undo.md
 
 export type SensitiveRule = {
   method: "POST" | "PATCH" | "PUT" | "DELETE";

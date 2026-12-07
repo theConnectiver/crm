@@ -1,4 +1,4 @@
-# ADR-019: The MCP server is generated from the OpenAPI document and runs every tool on the real route
+# ADR-020: The MCP server is generated from the OpenAPI document and runs every tool on the real route
 
 - **Date**: 2026-12-07
 - **Status**: proposed (until the owner accepts it)

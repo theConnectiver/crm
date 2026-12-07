@@ -1,4 +1,4 @@
-// See adr/ADR-019-mcp-server-from-openapi.md
+// See adr/ADR-020-mcp-server-from-openapi.md
 import { ENTITIES, type Entity } from "../records/entities.ts";
 import {
   ACTION_SEGMENTS,
