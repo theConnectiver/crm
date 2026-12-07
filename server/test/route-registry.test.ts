@@ -25,11 +25,11 @@ const OWN_ACCOUNT_PREFIXES = ["/api/calendar/", "/api/mail/"];
 // Routes under those prefixes that legitimately use another policy.
 const OWN_ACCOUNT_EXCEPTIONS = new Map([
   // No :accountId in the URL: the answer is limited to the accounts the user may open.
-  ["GET /api/calendar/accounts", "session"],
-  ["GET /api/mail/accounts", "session"],
+  ["GET /api/calendar/accounts", "session-or-oauth"],
+  ["GET /api/mail/accounts", "session-or-oauth"],
   // No :accountId in the URL: the answer is limited to the caller's own rows (HUB-7).
-  ["GET /api/mail/conversations", "session"],
-  ["GET /api/mail/conversations/:key/messages", "session"],
+  ["GET /api/mail/conversations", "session-or-oauth"],
+  ["GET /api/mail/conversations/:key/messages", "session-or-oauth"],
 ]);
 
 describe("shared policy: own-account", () => {
@@ -144,8 +144,26 @@ describe("route registry (deny by default)", () => {
 
   it("pins the allowlist to the strict minimum", () => {
     expect([...ALLOWLIST].sort()).toEqual([
+      "GET /.well-known/oauth-authorization-server",
+      "GET /.well-known/oauth-protected-resource",
+      "GET /.well-known/oauth-protected-resource/api",
+      "GET /.well-known/oauth-protected-resource/mcp",
       "GET /healthz",
+      "GET /oauth/authorize",
+      "GET /oauth/consent",
+      "GET /openapi.json",
+      "OPTIONS /.well-known/oauth-authorization-server",
+      "OPTIONS /.well-known/oauth-protected-resource",
+      "OPTIONS /.well-known/oauth-protected-resource/api",
+      "OPTIONS /.well-known/oauth-protected-resource/mcp",
+      "OPTIONS /oauth/register",
+      "OPTIONS /oauth/revoke",
+      "OPTIONS /oauth/token",
       "POST /api/auth/login",
+      "POST /oauth/consent",
+      "POST /oauth/register",
+      "POST /oauth/revoke",
+      "POST /oauth/token",
     ]);
   });
 
@@ -159,8 +177,10 @@ describe("route registry (deny by default)", () => {
       "own-account",
       "push-poller",
       "session",
+      "session-or-oauth",
       "session-or-token",
       "super-admin",
+      "super-admin-session",
     ]);
   });
 

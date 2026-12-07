@@ -3,6 +3,7 @@ import {
   createFeedTokenStore,
   type FeedTokenStore,
 } from "../auth/feed-tokens.ts";
+import { createOAuthStore, type OAuthStore } from "../oauth/store.ts";
 import { createTokenStore, type TokenStore } from "../auth/tokens.ts";
 import type { Config } from "../config.ts";
 import type { Db } from "../db/open.ts";
@@ -21,6 +22,8 @@ export type RateLimitSettings = {
   loginPerMinute: number;
   /** Login attempts per account and per address in 15 minutes (11th is refused). */
   loginAttempts: number;
+  /** Requests per minute for one OAuth client acting as one user (on top of the per-address limit). */
+  oauthRequestsPerMinute: number;
 };
 
 export const DEFAULT_RATE_LIMITS: RateLimitSettings = {
@@ -28,6 +31,7 @@ export const DEFAULT_RATE_LIMITS: RateLimitSettings = {
   authFailuresPerMinute: 20,
   loginPerMinute: 20,
   loginAttempts: 10,
+  oauthRequestsPerMinute: 300,
 };
 
 const LOGIN_ROUTES = new Set(["/api/auth/login"]);
@@ -36,6 +40,8 @@ const WINDOW_MS = 60_000;
 declare module "fastify" {
   interface FastifyInstance {
     tokens: TokenStore;
+    /** OAuth clients, grants and tokens (oauth/). */
+    oauth: OAuthStore;
     /** Secret tokens of the read-only ICS feed (CA6). */
     feedTokens: FeedTokenStore;
   }
@@ -60,8 +66,10 @@ export function registerSecurity(
   const requests = make(limits.requestsPerMinute);
   const logins = make(limits.loginPerMinute);
   const failures = make(limits.authFailuresPerMinute);
+  const oauthLimiter = make(limits.oauthRequestsPerMinute);
 
   app.decorate("tokens", createTokenStore(deps.db, deps.now));
+  app.decorate("oauth", createOAuthStore(deps.db, deps.now));
   const feedTokens = createFeedTokenStore(deps.db, deps.now);
   app.decorate("feedTokens", feedTokens);
 
@@ -81,5 +89,6 @@ export function registerSecurity(
     db: deps.db,
     failures,
     feedTokens,
+    oauthLimiter,
   });
 }

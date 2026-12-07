@@ -205,7 +205,7 @@ export async function calendarRoutes(
     "/api/calendar/accounts",
     {
       // No :accountId in the URL: the answer is limited to what the user may reach.
-      config: { policy: "session" },
+      config: { policy: "session-or-oauth" },
       schema: {
         tags,
         summary: "Accounts whose calendar the user may open",

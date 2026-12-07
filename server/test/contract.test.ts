@@ -183,6 +183,7 @@ describe("declared security", () => {
     "/api/auth/login",
     "/api/feeds/ics/{token}/calendar.ics",
     "/healthz",
+    "/openapi.json",
   ];
 
   async function operations() {
