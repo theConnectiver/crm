@@ -388,7 +388,7 @@ describe("contact delete (audited)", () => {
     expect(auditRows(ctx!).map((r) => r.cause)).toContain("delete-failed");
   });
 
-  it("answers 404 for an unknown contact and 403 to a token, with no audit entry", async () => {
+  it("answers 404 for an unknown contact and holds a token's delete, with no audit entry", async () => {
     const { app, a, tokenHeaders, seedContact } = await setup();
     expect(
       (
@@ -408,7 +408,7 @@ describe("contact delete (audited)", () => {
           headers: tokenHeaders,
         })
       ).statusCode,
-    ).toBe(403);
+    ).toBe(202); // held for approval: nothing is deleted or audited yet
     expect(auditRows(ctx!)).toEqual([]);
   });
 });

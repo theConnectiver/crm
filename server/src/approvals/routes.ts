@@ -1,0 +1,233 @@
+import type { FastifyInstance, FastifyRequest } from "fastify";
+import type { ZodTypeProvider } from "fastify-type-provider-zod";
+import { z } from "zod";
+import { writeAudit } from "../audit.ts";
+import { actorOf } from "../auth/guard.ts";
+import type { Db } from "../db/open.ts";
+import { HttpError, errorBodySchema } from "../errors.ts";
+import { requesterOf, type Gate } from "./gate.ts";
+import { STATUSES, type PendingAction } from "./store.ts";
+import { undoAudit } from "./undo.ts";
+
+const errors = {
+  400: errorBodySchema,
+  401: errorBodySchema,
+  403: errorBodySchema,
+  404: errorBodySchema,
+  409: errorBodySchema,
+  422: errorBodySchema,
+};
+
+const actionSchema = z.object({
+  id: z.number().int(),
+  createdAt: z.string(),
+  requester: z.string(),
+  userId: z.number().int().nullable(),
+  method: z.string(),
+  url: z.string(),
+  body: z.unknown(),
+  summary: z
+    .string()
+    .describe("What the action does, in French, for the approver"),
+  preview: z
+    .unknown()
+    .describe("Snapshot of the records a delete or merge concerns"),
+  status: z.enum(STATUSES),
+  decidedBy: z.string().nullable(),
+  decidedAt: z.string().nullable(),
+  resultStatus: z.number().int().nullable(),
+  resultBody: z.unknown(),
+  expiresAt: z.string(),
+});
+
+type Viewer =
+  | { kind: "session"; userId: number; superAdmin: boolean }
+  | { kind: "bearer"; requester: string };
+
+function viewerOf(db: Db, request: FastifyRequest): Viewer {
+  const p = request.principal;
+  if (p?.kind === "session") {
+    const user = db
+      .prepare("select id, role from users where email = ?")
+      .get(p.email) as { id: number; role: string } | undefined;
+    if (!user) throw new HttpError(403, "Unknown user.");
+    return {
+      kind: "session",
+      userId: user.id,
+      superAdmin: user.role === "super-admin",
+    };
+  }
+  return {
+    kind: "bearer",
+    requester: requesterOf(p as { kind: string; id?: unknown }),
+  };
+}
+
+const mayRead = (viewer: Viewer, action: PendingAction): boolean =>
+  viewer.kind === "bearer"
+    ? action.requester === viewer.requester
+    : viewer.superAdmin || action.userId === viewer.userId;
+
+export async function approvalRoutes(
+  app: FastifyInstance,
+  { db, gate }: { db: Db; gate: Gate },
+): Promise<void> {
+  const r = app.withTypeProvider<ZodTypeProvider>();
+  const { store } = gate;
+  const tags = ["approvals"];
+  const params = z.object({ id: z.coerce.number().int().min(1) });
+
+  const load = (request: FastifyRequest, id: number): PendingAction => {
+    const action = store.find(id);
+    // Not yours reads as not found, so ids cannot be probed.
+    if (!action || !mayRead(viewerOf(db, request), action)) {
+      throw new HttpError(404, "Pending action not found.");
+    }
+    return action;
+  };
+
+  r.get(
+    "/api/approvals",
+    {
+      config: { policy: "session-or-token" },
+      schema: {
+        operationId: "approvals_list",
+        tags,
+        summary: "List pending actions (yours; the super-admin sees all)",
+        querystring: z.object({
+          status: z.enum(STATUSES).optional(),
+          limit: z.coerce.number().int().min(1).max(200).default(50),
+          offset: z.coerce.number().int().min(0).default(0),
+        }),
+        response: { 200: z.array(actionSchema), ...errors },
+      },
+    },
+    async (request) => {
+      const viewer = viewerOf(db, request);
+      const { status, limit, offset } = request.query;
+      return store.list({
+        status,
+        limit,
+        offset,
+        ...(viewer.kind === "bearer"
+          ? { requester: viewer.requester }
+          : viewer.superAdmin
+            ? {}
+            : { userId: viewer.userId }),
+      });
+    },
+  );
+
+  r.get(
+    "/api/approvals/:id",
+    {
+      config: { policy: "session-or-token" },
+      schema: {
+        operationId: "approvals_get",
+        tags,
+        summary: "Read one pending action and its outcome",
+        params,
+        response: { 200: actionSchema, ...errors },
+      },
+    },
+    async (request) => load(request, request.params.id),
+  );
+
+  const decide =
+    (to: "approved" | "rejected") =>
+    async (request: FastifyRequest<{ Params: { id: number } }>) => {
+      const action = load(request, request.params.id);
+      const by = actorOf(request) ?? "unknown";
+      if (!store.decide(action.id, to, by)) {
+        throw new HttpError(409, `This action is already ${action.status}.`);
+      }
+      writeAudit(db, {
+        actor: by,
+        action: "update",
+        entity: "pending_actions",
+        recordId: action.id,
+        before: { status: "pending" },
+        after: { status: to, decidedBy: by },
+      });
+      if (to === "approved") {
+        const principal = store.principalOf(action.id)!;
+        const res = await gate.replay(principal, {
+          method: action.method,
+          url: action.url,
+          body: action.body === null ? null : JSON.stringify(action.body),
+        });
+        const outcome = store.finish(action.id, res.status, res.body);
+        writeAudit(db, {
+          actor: by,
+          action: "update",
+          entity: "pending_actions",
+          recordId: action.id,
+          before: { status: "approved" },
+          after: { status: outcome, resultStatus: res.status },
+        });
+      }
+      return store.find(action.id)!;
+    };
+
+  r.post(
+    "/api/approvals/:id/approve",
+    {
+      config: { policy: "session" },
+      schema: {
+        operationId: "approvals_approve",
+        tags,
+        summary:
+          "Approve a pending action and run it as its original requester",
+        description:
+          "Session only. The stored request is replayed once; the answer carries its outcome (status executed or failed, resultStatus, resultBody).",
+        params,
+        body: z.object({}).strict().nullish(),
+        response: { 200: actionSchema, ...errors },
+      },
+    },
+    decide("approved"),
+  );
+
+  r.post(
+    "/api/approvals/:id/reject",
+    {
+      config: { policy: "session" },
+      schema: {
+        operationId: "approvals_reject",
+        tags,
+        summary: "Reject a pending action; nothing runs",
+        params,
+        body: z.object({}).strict().nullish(),
+        response: { 200: actionSchema, ...errors },
+      },
+    },
+    decide("rejected"),
+  );
+
+  r.post(
+    "/api/undo/:auditId",
+    {
+      config: { policy: "session-or-token" },
+      schema: {
+        operationId: "undo",
+        tags,
+        summary: "Undo one audited change of a CRM record",
+        description:
+          "Restores the before snapshot of an audit entry (create: deleted, update: previous values, delete: recreated with the same id). Audited itself; 409 when the record changed since.",
+        params: z.object({ auditId: z.coerce.number().int().min(1) }),
+        body: z.object({}).strict().nullish(),
+        response: {
+          200: z.object({
+            auditId: z.number().int(),
+            action: z.enum(["create", "update", "delete"]),
+            entity: z.string(),
+            recordId: z.number().int(),
+            record: z.record(z.string(), z.unknown()).nullable(),
+          }),
+          ...errors,
+        },
+      },
+    },
+    async (request) => undoAudit(db, request.params.auditId, actorOf(request)),
+  );
+}

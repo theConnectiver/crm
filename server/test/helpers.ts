@@ -66,11 +66,30 @@ export async function makeApp(attachmentsMaxBytes?: number) {
       : { ATTACHMENTS_MAX_BYTES: String(attachmentsMaxBytes) },
   );
   const { token } = app.tokens.create("test", "write");
-  const inject = app.inject.bind(app) as (opts: object) => unknown;
-  app.inject = ((opts: { headers?: Record<string, string> }) =>
-    inject({
+  const inject = app.inject.bind(app) as (opts: object) => Promise<{
+    statusCode: number;
+    json: () => { pendingActionId?: number };
+  }>;
+  // The data tests are about data, not about the approval queue (see
+  // approvals.test.ts): a held action is approved at once and the answer of
+  // the replayed request stands in for the held one.
+  app.inject = (async (opts: { headers?: Record<string, string> }) => {
+    const res = await inject({
       ...opts,
       headers: { authorization: `Bearer ${token}`, ...opts.headers },
-    })) as typeof app.inject;
+    });
+    const held =
+      res.statusCode === 202 ? res.json().pendingActionId : undefined;
+    if (held === undefined) return res;
+    const { store, replay } = app.approvals;
+    const action = store.find(held)!;
+    store.decide(held, "approved", "test");
+    const out = await replay(store.principalOf(held)!, {
+      method: action.method,
+      url: action.url,
+      body: action.body === null ? null : JSON.stringify(action.body),
+    });
+    return out.response;
+  }) as unknown as typeof app.inject;
   return { app, db, config };
 }
