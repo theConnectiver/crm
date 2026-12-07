@@ -24,6 +24,7 @@ const TOKENS = [
   "--sb",
   "--act",
   "--pr",
+  "--brand",
   "--prf",
   "--lk",
   "--ok",
