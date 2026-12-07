@@ -453,6 +453,41 @@ describe("authorization flow", () => {
     expect(narrower.json().scope).toBe("contacts:read");
   });
 
+  it("enforces the narrowed scope on the new access token and its next rotation", async () => {
+    const { app, a, login, token, bearer } = await setup();
+    const { res } = await login(a, "contacts:read mail:read");
+    const narrowed = (
+      await token({
+        grant_type: "refresh_token",
+        refresh_token: res.json().refresh_token,
+        scope: "contacts:read",
+      })
+    ).json();
+    const headers = bearer(narrowed.access_token);
+    expect(
+      (await app.inject({ url: "/api/contacts", headers })).statusCode,
+    ).toBe(200);
+    expect(
+      (await app.inject({ url: "/api/mail/accounts", headers })).statusCode,
+    ).toBe(403);
+    // Rotating again without a scope keeps the narrowed set.
+    const again = (
+      await token({
+        grant_type: "refresh_token",
+        refresh_token: narrowed.refresh_token,
+      })
+    ).json();
+    expect(again.scope).toBe("contacts:read");
+    expect(
+      (
+        await app.inject({
+          url: "/api/mail/accounts",
+          headers: bearer(again.access_token),
+        })
+      ).statusCode,
+    ).toBe(403);
+  });
+
   it("revokes the grant on /oauth/revoke, for an access or a refresh token", async () => {
     const { app, a, login, bearer, audit, clientIdOf } = await setup();
     const { res } = await login(a, "contacts:read");

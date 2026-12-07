@@ -102,8 +102,8 @@ export function createOAuthStore(db: Db, now: () => number) {
     const accessToken = secret(ACCESS_PREFIX);
     const refreshToken = secret(REFRESH_PREFIX);
     const insert = db.prepare(
-      `insert into oauth_tokens (grant_id, kind, token_hash, created_at, expires_at)
-       values (?, ?, ?, ?, ?)`,
+      `insert into oauth_tokens (grant_id, kind, token_hash, created_at, expires_at, scopes)
+       values (?, ?, ?, ?, ?, ?)`,
     );
     const actor = `oauth:${grant.client_id}:${emailOf(grant.user_id)}`;
     for (const [kind, value, ttl] of [
@@ -111,7 +111,8 @@ export function createOAuthStore(db: Db, now: () => number) {
       ["refresh", refreshToken, REFRESH_TTL_MS],
     ] as const) {
       const id = Number(
-        insert.run(grant.id, kind, digest(value), t, t + ttl).lastInsertRowid,
+        insert.run(grant.id, kind, digest(value), t, t + ttl, scopes)
+          .lastInsertRowid,
       );
       audit("create", "oauth_tokens", id, actor, {
         grant_id: grant.id,
@@ -241,6 +242,7 @@ export function createOAuthStore(db: Db, now: () => number) {
               redirect_uri: string;
               expires_at: number;
               used_at: number | null;
+              token_scopes: string | null;
               disabled_at: number | null;
             })
           | undefined;
@@ -281,7 +283,7 @@ export function createOAuthStore(db: Db, now: () => number) {
       return db.transaction((): TokenSet | OAuthFailure => {
         const row = db
           .prepare(
-            `select t.id as token_id, t.expires_at, t.used_at,
+            `select t.id as token_id, t.expires_at, t.used_at, t.scopes as token_scopes,
                     g.id, g.user_id, g.client_id, g.scopes, g.resource, g.revoked_at,
                     u.disabled_at
                from oauth_tokens t
@@ -294,6 +296,7 @@ export function createOAuthStore(db: Db, now: () => number) {
               token_id: number;
               expires_at: number;
               used_at: number | null;
+              token_scopes: string | null;
               disabled_at: number | null;
             })
           | undefined;
@@ -306,7 +309,8 @@ export function createOAuthStore(db: Db, now: () => number) {
         if (row.expires_at <= now() || row.disabled_at !== null) {
           return "invalid_grant";
         }
-        let scopes = row.scopes;
+        // A narrowed token stays narrowed on the next rotation unless it asks again.
+        let scopes = row.token_scopes ?? row.scopes;
         if (input.scopes && input.scopes.length > 0) {
           const granted = row.scopes.split(" ");
           if (!input.scopes.every((s) => granted.includes(s))) {
@@ -335,7 +339,8 @@ export function createOAuthStore(db: Db, now: () => number) {
       const t = now();
       const row = db
         .prepare(
-          `select k.id as token_id, k.last_used_at, g.id as grant_id, g.client_id, g.scopes,
+          `select k.id as token_id, k.last_used_at, g.id as grant_id, g.client_id,
+                  coalesce(k.scopes, g.scopes) as scopes,
                   u.id as user_id, u.email, u.stalwart_account_id, u.role
              from oauth_tokens k
              join oauth_grants g on g.id = k.grant_id
