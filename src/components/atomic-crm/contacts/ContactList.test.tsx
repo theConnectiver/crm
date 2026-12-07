@@ -4,6 +4,7 @@ import { page } from "vitest/browser";
 import {
   AdminAccountManagerFilter,
   DesktopEmpty,
+  DesktopEmptyWithImportPage,
   DesktopSuccess,
   DesktopLoading,
   DesktopError,
@@ -207,13 +208,29 @@ describe("ContactList", () => {
       .click();
   });
 
-  it("offers a contacts import from the empty list that skips the resource choice", async () => {
-    const screen = await render(<DesktopEmpty />);
+  it("imports contacts from the import page with no resource to pick", async () => {
+    const screen = await render(<DesktopEmptyWithImportPage />);
 
-    // The import is a page now: the link opens it with the contacts resource preselected.
+    await screen.getByRole("link", { name: "Import CSV" }).click();
+
     await expect
-      .element(screen.getByRole("link", { name: "Import CSV" }))
-      .toHaveAttribute("href", expect.stringContaining("resource=contacts"));
+      .element(screen.getByRole("heading", { level: 1, name: "Import data" }))
+      .toBeVisible();
+    await expect
+      .poll(() => document.querySelector('input[type="file"]'))
+      .toBeTruthy();
+    const input =
+      document.querySelector<HTMLInputElement>('input[type="file"]')!;
+    await page.elementLocator(input).upload(
+      new File(["first_name,last_name\nAda,Lovelace"], "contacts.csv", {
+        type: "text/csv",
+      }),
+    );
+
+    await expect.element(screen.getByText(/Contacts/).first()).toBeVisible();
+    await expect
+      .element(screen.getByLabelText("Resource"))
+      .not.toBeInTheDocument();
   });
 
   describe("account manager filter", () => {

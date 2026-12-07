@@ -1,7 +1,9 @@
 import type { Meta } from "@storybook/react-vite";
 import { ResourceContextProvider } from "ra-core";
+import { Route, Routes } from "react-router";
 
 import { ContactList } from "./ContactList";
+import { ImportPage } from "../misc/ImportPage";
 
 import { StoryWrapper, buildContact } from "@/test/StoryWrapper";
 
@@ -36,6 +38,22 @@ export const DesktopEmpty = () => (
     <ResourceContextProvider value="contacts">
       <ContactList />
     </ResourceContextProvider>
+  </StoryWrapper>
+);
+
+export const DesktopEmptyWithImportPage = () => (
+  <StoryWrapper>
+    <Routes>
+      <Route path={ImportPage.path} element={<ImportPage />} />
+      <Route
+        path="*"
+        element={
+          <ResourceContextProvider value="contacts">
+            <ContactList />
+          </ResourceContextProvider>
+        }
+      />
+    </Routes>
   </StoryWrapper>
 );
 
