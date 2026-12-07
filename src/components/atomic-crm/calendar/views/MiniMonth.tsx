@@ -39,9 +39,7 @@ export const MiniMonth = ({
     .map((day) => ({
       key: day,
       label: (
-        <span
-          className={day === today ? "font-bold text-brand-strong" : undefined}
-        >
+        <span className={day === today ? "font-bold" : undefined}>
           {Number(day.slice(8))}
         </span>
       ),
