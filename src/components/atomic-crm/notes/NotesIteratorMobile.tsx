@@ -113,7 +113,7 @@ export const NoteMobile = ({
       to={`/contacts/${contactId}/notes/${note.id}`}
       state={{ _scrollToTop: true }}
       onClick={() => scrollPositions.set(contactId, window.scrollY)}
-      className="block active:bg-accent/50 -mx-2 px-2 py-2 rounded-md"
+      className="block active:bg-accent/50 py-2 rounded-lg"
     >
       <div className="flex items-center space-x-2 w-full">
         <div className="inline-flex h-full items-center text-sm text-muted-foreground">
