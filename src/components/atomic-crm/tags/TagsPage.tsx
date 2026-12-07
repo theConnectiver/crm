@@ -3,6 +3,7 @@ import { Tag as TagIcon } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
 
+import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "../misc/EmptyState";
 import { IconAction } from "../misc/IconAction";
 
@@ -64,17 +65,34 @@ export const TagsPage = () => {
 
   return (
     <section>
-      <h1 className="text-[22px] font-semibold">
+      <h1 className="text-[22px] font-semibold tracking-tight">
         {translate("crm.shell.items.tags")}
       </h1>
-      {!isPending && tags.length === 0 ? (
-        <EmptyState icon={TagIcon} title={translate("resources.tags.empty")} />
+      {isPending ? (
+        <div
+          role="status"
+          aria-busy="true"
+          className="mt-4 flex flex-col gap-3 rounded-2xl border border-border/60 bg-card p-4 shadow-xs"
+        >
+          <span className="sr-only">{translate("crm.errors.loading")}</span>
+          {[0, 1, 2].map((row) => (
+            <Skeleton key={row} className="h-8 w-full" />
+          ))}
+        </div>
+      ) : null}
+      {isPending ? null : tags.length === 0 ? (
+        <div className="mt-4 rounded-2xl border border-border/60 bg-card shadow-xs">
+          <EmptyState
+            icon={TagIcon}
+            title={translate("resources.tags.empty")}
+          />
+        </div>
       ) : (
-        <ul className="mt-4">
+        <ul className="mt-4 divide-y divide-border/60 overflow-hidden rounded-2xl border border-border/60 bg-card px-2 shadow-xs">
           {tags.map((tag) => (
             <li
               key={tag.id}
-              className="flex items-center gap-1 border-b border-border"
+              className="flex items-center gap-1 rounded-lg px-2 transition-colors duration-150 hover:bg-sub motion-reduce:transition-none"
             >
               <span className="flex h-11 min-w-0 flex-1 items-center">
                 <TagLabel

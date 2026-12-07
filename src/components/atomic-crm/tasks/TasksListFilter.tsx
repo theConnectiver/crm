@@ -33,17 +33,23 @@ export const TaskListFilter = ({
   if (!tasks?.length || !total) return null;
 
   return (
-    <div className="flex flex-col gap-2">
-      <p className="text-xs uppercase tracking-wider text-muted-foreground font-medium mb-2">
-        {title}
-      </p>
+    <div
+      data-slot="task-group"
+      className="overflow-hidden rounded-2xl border border-border/60 bg-card shadow-xs"
+    >
+      <div className="flex items-center justify-between gap-2 px-4 pb-1 pt-4">
+        <h2 className="text-sm font-semibold">{title}</h2>
+        <span className="rounded-full bg-sub px-2 py-0.5 text-xs font-medium tabular-nums text-muted-foreground">
+          {total}
+        </span>
+      </div>
       <ResourceContextProvider value="tasks">
         <ListContextProvider value={listContext}>
           <TasksIterator showContact={showContact} />
         </ListContextProvider>
       </ResourceContextProvider>
       {total > listContext.perPage && (
-        <div className="flex justify-center">
+        <div className="flex justify-center border-t border-border/60 py-1">
           <IconAction
             action="loadMore"
             variant="outline"
