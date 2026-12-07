@@ -1,3 +1,5 @@
+import { Users } from "lucide-react";
+import { EmptyState } from "../misc/EmptyState";
 import { IconActionLink } from "../misc/IconAction";
 import { ReferenceManyField } from "@/components/admin/reference-many-field";
 import { SortButton } from "@/components/admin/sort-button";
@@ -31,6 +33,7 @@ import MobileHeader from "../layout/MobileHeader";
 import { MobileBackButton } from "../misc/MobileBackButton";
 import { formatRelativeDate } from "../misc/RelativeDate";
 import { Status } from "../misc/Status";
+import { useSectorLabel } from "./useSectorLabel";
 import { useConfigurationContext } from "../root/ConfigurationContext";
 import type { Company, Contact, Deal } from "../types";
 import {
@@ -54,6 +57,27 @@ export const CompanyShow = (props: ShowBaseProps = {}) => {
   );
 };
 
+const CompanyHeader = ({ record }: { record: Company }) => {
+  const { companySectors } = useConfigurationContext();
+  const labelOf = useSectorLabel();
+  const sector = companySectors.find((s) => s.value === record.sector);
+  return (
+    <div className="flex items-center gap-4 rounded-2xl border border-border/60 bg-card p-5 shadow-xs">
+      <CompanyAvatar width={56} height={56} />
+      <div className="min-w-0 flex-1">
+        <h1 className="break-words text-[28px] font-semibold leading-tight tracking-tight max-md:text-[22px]">
+          {record.name}
+        </h1>
+        {sector ? (
+          <span className="mt-1.5 inline-flex items-center rounded-full bg-brand-soft px-2.5 py-0.5 text-xs font-medium text-brand-strong">
+            {labelOf(sector)}
+          </span>
+        ) : null}
+      </div>
+    </div>
+  );
+};
+
 const CompanyShowContentMobile = () => {
   const translate = useTranslate();
   const { record, isPending } = useShowContext<Company>();
@@ -73,22 +97,17 @@ const CompanyShowContentMobile = () => {
       </MobileHeader>
 
       <MobileContent>
-        <div className="mb-6">
-          <div className="flex items-center mb-4">
-            <CompanyAvatar />
-            <div className="mx-3 flex-1">
-              <h1 className="break-words text-[22px] font-semibold">
-                {record.name}
-              </h1>
-            </div>
-          </div>
+        <div className="mb-4 flex flex-col gap-3">
+          <CompanyHeader record={record} />
           <CompanyActions />
         </div>
-        <CompanyInfo record={record} />
-        <CompanyContactsMobile record={record} />
-        <AddressInfo record={record} />
-        <ContextInfo record={record} />
-        <AdditionalInfo record={record} />
+        <div className="flex flex-col gap-4 pb-2">
+          <CompanyInfo record={record} />
+          <CompanyContactsMobile record={record} />
+          <AddressInfo record={record} />
+          <ContextInfo record={record} />
+          <AdditionalInfo record={record} />
+        </div>
       </MobileContent>
     </>
   );
@@ -115,17 +134,14 @@ const CompanyShowContent = () => {
   if (isPending || !record) return null;
 
   return (
-    <div className="flex flex-col gap-8 pb-2 lg:flex-row">
+    <div className="flex flex-col gap-6 pb-2 lg:flex-row">
       <section className="min-w-0 flex-1">
-        <div className="mb-3 flex items-center gap-3">
-          <CompanyAvatar />
-          <h1 className="min-w-0 flex-1 break-words text-[22px] font-semibold">
-            {record.name}
-          </h1>
+        <div className="mb-4 flex flex-col gap-3">
+          <CompanyHeader record={record} />
           <CompanyActions />
         </div>
         <Tabs defaultValue={currentTab} onValueChange={handleTabChange}>
-          <TabsList className="w-full justify-start">
+          <TabsList className="w-full justify-start rounded-xl">
             <TabsTrigger value="activity" className="flex-none">
               {translate("crm.common.activity")}
             </TabsTrigger>
@@ -167,11 +183,18 @@ const CompanyShowContent = () => {
                 </div>
               </ReferenceManyField>
             ) : (
-              <div className="flex flex-col gap-4">
-                <div className="mt-1 flex flex-row justify-end space-x-2">
-                  <CreateRelatedContactButton />
-                </div>
-              </div>
+              <EmptyState
+                icon={Users}
+                title={translate("resources.companies.no_contacts")}
+                action={{
+                  action: "newContact",
+                  label: translate("resources.contacts.action.add"),
+                  onClick: () =>
+                    navigate("/contacts/create", {
+                      state: { record: { company_id: record.id } },
+                    }),
+                }}
+              />
             )}
           </TabsContent>
           <TabsContent value="deals">
@@ -208,7 +231,7 @@ const ContactsIterator = () => {
             <RouterLink
               to={`/contacts/${contact.id}/show`}
               state={{ from: location.pathname }}
-              className="flex items-center justify-between hover:bg-muted py-2 transition-colors"
+              className="flex items-center justify-between rounded-xl px-3 py-2.5 transition-colors hover:bg-muted/60"
             >
               <div className="mr-4">
                 <Avatar />
@@ -274,7 +297,7 @@ const DealsIterator = () => {
           <div key={deal.id} className="p-0 text-sm">
             <RouterLink
               to={`/deals/${deal.id}/show`}
-              className="flex items-center justify-between hover:bg-muted py-2 px-4 transition-colors"
+              className="flex items-center justify-between rounded-xl px-3 py-2.5 transition-colors hover:bg-muted/60"
             >
               <div className="flex-1 min-w-0">
                 <div className="font-medium">{deal.name}</div>

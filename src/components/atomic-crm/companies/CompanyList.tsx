@@ -6,6 +6,9 @@ import {
   useListContext,
   useTranslate,
 } from "ra-core";
+import { SearchX } from "lucide-react";
+import { Skeleton } from "@/components/ui/skeleton";
+import { EmptyState } from "../misc/EmptyState";
 import { ListErrorState } from "../misc/ErrorState";
 import { useUndoableDelete } from "../misc/undoableDelete";
 import type { Company } from "../types";
@@ -70,17 +73,17 @@ const CompanyListLayout = () => {
   const hiddenCount = (data ?? []).filter((c) => isHidden(c.id)).length;
   const shownTotal = Math.max((total ?? 0) - hiddenCount, 0);
 
-  if (isPending) return null;
+  if (isPending) return <CompanyListSkeleton />;
   if (error) return <ListErrorState />;
   if (!data?.length && !hasFilters) return <CompanyEmpty />;
 
   return (
-    <section className="flex flex-col gap-4 pb-2">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-[22px] font-semibold">
-          {translate("crm.companies.title")}
+    <section className="flex flex-col gap-5 pb-2">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="flex items-baseline gap-2 text-[28px] font-semibold leading-tight tracking-tight">
+          <span>{translate("crm.companies.title")}</span>
           <span className="sr-only">, </span>
-          <span className="ml-2 text-sm font-normal text-muted-foreground">
+          <span className="rounded-full bg-muted px-2.5 py-0.5 text-sm font-medium tabular-nums text-muted-foreground">
             {shownTotal}
           </span>
         </h1>
@@ -89,13 +92,14 @@ const CompanyListLayout = () => {
           <ExportButton />
         </div>
       </div>
-      <div className="flex flex-col gap-6 md:flex-row">
+      <div className="flex flex-col gap-4 md:flex-row md:items-start">
         <CompanyListFilter />
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 overflow-hidden rounded-2xl border border-border/60 bg-card shadow-xs">
           {!data?.length ? (
-            <p className="py-8 text-center text-[13px] text-muted-foreground">
-              {translate("crm.companies.empty_filtered")}
-            </p>
+            <EmptyState
+              icon={SearchX}
+              title={translate("crm.companies.empty_filtered")}
+            />
           ) : (
             <CompanyTable isHidden={isHidden} onDelete={onDelete} />
           )}
@@ -104,3 +108,27 @@ const CompanyListLayout = () => {
     </section>
   );
 };
+
+const CompanyListSkeleton = () => (
+  <section
+    className="flex flex-col gap-5 pb-2"
+    aria-busy="true"
+    data-slot="company-list-skeleton"
+  >
+    <Skeleton className="h-9 w-48" />
+    <div className="overflow-hidden rounded-2xl border border-border/60 bg-card shadow-xs">
+      {Array.from({ length: 6 }, (_, i) => (
+        <div
+          key={i}
+          className="flex items-center gap-3 border-b border-border/60 px-4 py-3 last:border-b-0"
+        >
+          <Skeleton className="size-10 rounded-xl" />
+          <div className="flex flex-1 flex-col gap-2">
+            <Skeleton className="h-4 w-40" />
+            <Skeleton className="h-3 w-28" />
+          </div>
+        </div>
+      ))}
+    </div>
+  </section>
+);

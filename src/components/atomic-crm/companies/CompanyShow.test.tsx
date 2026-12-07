@@ -151,6 +151,25 @@ describe("CompanyShow on desktop", () => {
     }));
   });
 
+  it("shows the company initials next to its name in the header", async () => {
+    const screen = await render(
+      <StoryWrapper
+        data={{
+          companies: [
+            buildCompany({ id: 1, name: "Acme Industries", sector: "Tech" }),
+          ],
+        }}
+      >
+        <CompanyShow resource="companies" id={1} />
+      </StoryWrapper>,
+    );
+
+    await expect
+      .element(screen.getByRole("heading", { name: "Acme Industries" }))
+      .toBeVisible();
+    await expect.element(screen.getByText("AI", { exact: true })).toBeVisible();
+  });
+
   it("labels the deals with the pipeline stages and shows amounts in euros", async () => {
     const screen = await render(
       <StoryWrapper
