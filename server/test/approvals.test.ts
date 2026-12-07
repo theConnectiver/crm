@@ -91,6 +91,28 @@ describe("approval queue", () => {
     expect(again.statusCode).toBe(409);
   });
 
+  it("refuses to replay for an API key revoked before the approval", async () => {
+    const ctx = await setup();
+    const { id } = await company(ctx);
+    const held = await ctx.app.inject({
+      method: "DELETE",
+      url: `/api/companies/${id}`,
+      headers: ctx.tokenHeaders,
+    });
+    expect(held.statusCode).toBe(202);
+    const key = ctx.db
+      .prepare("select id from api_tokens where revoked_at is null")
+      .get() as { id: number };
+    expect(ctx.app.tokens.revoke(key.id)).toBe(true);
+    const res = await ctx.app.inject({
+      method: "POST",
+      url: `/api/approvals/${held.json().pendingActionId}/approve`,
+      headers: ctx.root.headers,
+    });
+    expect(res.json()).toMatchObject({ status: "failed", resultStatus: 401 });
+    expect(exists(ctx, id)).toBe(true);
+  });
+
   it("reject leaves the record untouched", async () => {
     const ctx = await setup();
     const { id } = await company(ctx);

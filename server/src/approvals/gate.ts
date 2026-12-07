@@ -99,6 +99,12 @@ function liveGrant(db: Db, grantId: number) {
     | undefined;
 }
 
+/** True while the API key exists and is not revoked. */
+const liveKey = (db: Db, id: number): boolean =>
+  db
+    .prepare("select 1 from api_tokens where id = ? and revoked_at is null")
+    .get(id) !== undefined;
+
 /** The CRM user an API key acts for: the super-admin (a key has no user of its own). */
 function ownerOf(db: Db): number | null {
   const row = db
@@ -155,13 +161,16 @@ export function registerApprovalGate(
   const verify = app.tokens.verify.bind(app.tokens);
   app.tokens.verify = (secret: string) => {
     const principal = replays.get(secret);
-    return principal?.kind === "token"
-      ? {
-          id: principal.id,
-          scope: principal.scope as "read" | "write",
-          domains: principal.domains,
-        }
-      : verify(secret);
+    if (principal === undefined) return verify(secret);
+    // Like an OAuth grant, the key must still be valid when the human approves.
+    if (principal.kind !== "token" || !liveKey(db, principal.id)) {
+      return undefined;
+    }
+    return {
+      id: principal.id,
+      scope: principal.scope as "read" | "write",
+      domains: principal.domains,
+    };
   };
   // An OAuth replay does not need the 15-minute access token to be alive: the
   // grant is what counts. A revoked grant (or a disabled user) refuses it.

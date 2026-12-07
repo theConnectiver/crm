@@ -27,3 +27,13 @@ Listed with one reason each in `EXCLUDED` (`server/src/mcp/descriptions.ts`): br
 ## Approvals
 
 Sensitive actions (deletes, merges, mail sends, admin changes) made with a Bearer credential are held, not run: the tool answers "PENDING USER APPROVAL" with the `pendingActionId`, and the model must not retry. Poll `approvals_get`; `approvals_list` lists your held actions and `undo` reverts one audited change. Approving or rejecting is a human decision: those routes are session-only and are not tools. For an OAuth caller the action is stored with its grant, user and scopes and replays as that user after approval, even if the 15-minute access token has expired, unless the grant was revoked. See `adr/ADR-021-approval-queue-idempotency-undo.md`.
+
+Held requests are stored with secret fields (password, secret, token, key values) redacted: `GET /api/approvals[/:id]` never returns them, and the real body is kept in a separate column only until the action runs or is rejected. A response that carries a secret is cached under `Idempotency-Key` redacted; the replayed answer has the header `Idempotent-Secret-Redacted: true`. Details of a held action are visible to the grant or API key that made it, and to the session of the user it belongs to (not to other users, the super-admin included). Every Bearer undo is held, and an undo of a create needs the `delete` scope. An API key revoked before approval makes the approval fail.
+
+## Known limits
+
+Backlog, not fixed:
+
+- The OAuth resource indicator (RFC 8707) is not enforced: a token is not bound to the audience it was requested for.
+- A super-admin token with `mail:read` plus an admin scope reads any mailbox.
+- A request interrupted while running under an `Idempotency-Key` stays at 409 ("still running") for 24 hours, until the key expires.
