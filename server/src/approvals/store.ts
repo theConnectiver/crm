@@ -1,0 +1,203 @@
+import type { Db } from "../db/open.ts";
+
+export const APPROVAL_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+
+export const STATUSES = [
+  "pending",
+  "approved",
+  "rejected",
+  "expired",
+  "executed",
+  "failed",
+] as const;
+export type ApprovalStatus = (typeof STATUSES)[number];
+
+/** Who is calling when it is not a session: what is stored to replay the call. */
+export type StoredPrincipal = {
+  kind: string;
+  id: number;
+  scope: string;
+  domains: string[] | null;
+};
+
+type Row = {
+  id: number;
+  created_at: number;
+  requester: string;
+  principal_json: string;
+  user_id: number | null;
+  method: string;
+  url: string;
+  body_json: string | null;
+  summary: string;
+  preview_json: string | null;
+  status: ApprovalStatus;
+  decided_by: string | null;
+  decided_at: number | null;
+  result_status: number | null;
+  result_body: string | null;
+  expires_at: number;
+};
+
+export type PendingAction = {
+  id: number;
+  createdAt: string;
+  requester: string;
+  userId: number | null;
+  method: string;
+  url: string;
+  body: unknown;
+  summary: string;
+  preview: unknown;
+  status: ApprovalStatus;
+  decidedBy: string | null;
+  decidedAt: string | null;
+  resultStatus: number | null;
+  resultBody: unknown;
+  expiresAt: string;
+};
+
+const iso = (ms: number | null) =>
+  ms === null ? null : new Date(ms).toISOString();
+const parse = (text: string | null): unknown => {
+  if (text === null) return null;
+  try {
+    return JSON.parse(text) as unknown;
+  } catch {
+    return text;
+  }
+};
+
+export function toAction(row: Row): PendingAction {
+  return {
+    id: row.id,
+    createdAt: iso(row.created_at)!,
+    requester: row.requester,
+    userId: row.user_id,
+    method: row.method,
+    url: row.url,
+    body: parse(row.body_json),
+    summary: row.summary,
+    preview: parse(row.preview_json),
+    status: row.status,
+    decidedBy: row.decided_by,
+    decidedAt: iso(row.decided_at),
+    resultStatus: row.result_status,
+    resultBody: parse(row.result_body),
+    expiresAt: iso(row.expires_at)!,
+  };
+}
+
+export type NewAction = {
+  requester: string;
+  principal: StoredPrincipal;
+  userId: number | null;
+  method: string;
+  url: string;
+  body: unknown;
+  summary: string;
+  preview: unknown;
+};
+
+export function createApprovalStore(db: Db, now: () => number) {
+  const get = (id: number): Row | undefined =>
+    db.prepare("select * from pending_actions where id = ?").get(id) as
+      Row | undefined;
+
+  /** Pending rows past their deadline become `expired`. */
+  const expireDue = () =>
+    db
+      .prepare(
+        "update pending_actions set status = 'expired' where status = 'pending' and expires_at <= ?",
+      )
+      .run(now());
+
+  return {
+    create(action: NewAction): PendingAction {
+      const row = db
+        .prepare(
+          `insert into pending_actions
+             (created_at, requester, principal_json, user_id, method, url, body_json, summary, preview_json, expires_at)
+           values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) returning *`,
+        )
+        .get(
+          now(),
+          action.requester,
+          JSON.stringify(action.principal),
+          action.userId,
+          action.method,
+          action.url,
+          action.body === undefined ? null : JSON.stringify(action.body),
+          action.summary,
+          action.preview === undefined ? null : JSON.stringify(action.preview),
+          now() + APPROVAL_TTL_MS,
+        ) as Row;
+      return toAction(row);
+    },
+
+    find(id: number): PendingAction | undefined {
+      expireDue();
+      const row = get(id);
+      return row && toAction(row);
+    },
+
+    principalOf(id: number): StoredPrincipal | undefined {
+      const row = get(id);
+      return row && (JSON.parse(row.principal_json) as StoredPrincipal);
+    },
+
+    list(filter: {
+      status?: ApprovalStatus;
+      userId?: number;
+      requester?: string;
+      limit: number;
+      offset: number;
+    }): PendingAction[] {
+      expireDue();
+      const where: string[] = [];
+      const args: (string | number)[] = [];
+      if (filter.status) {
+        where.push("status = ?");
+        args.push(filter.status);
+      }
+      if (filter.userId !== undefined) {
+        where.push("user_id = ?");
+        args.push(filter.userId);
+      }
+      if (filter.requester !== undefined) {
+        where.push("requester = ?");
+        args.push(filter.requester);
+      }
+      const rows = db
+        .prepare(
+          `select * from pending_actions ${where.length ? `where ${where.join(" and ")}` : ""}
+           order by id desc limit ? offset ?`,
+        )
+        .all(...args, filter.limit, filter.offset) as Row[];
+      return rows.map(toAction);
+    },
+
+    /** pending -> approved or rejected, once; false when it was not pending. */
+    decide(id: number, to: "approved" | "rejected", by: string): boolean {
+      expireDue();
+      return (
+        db
+          .prepare(
+            "update pending_actions set status = ?, decided_by = ?, decided_at = ? where id = ? and status = 'pending'",
+          )
+          .run(to, by, now(), id).changes === 1
+      );
+    },
+
+    finish(id: number, status: number, body: string): ApprovalStatus {
+      const outcome: ApprovalStatus =
+        status >= 200 && status < 300 ? "executed" : "failed";
+      db.prepare(
+        "update pending_actions set status = ?, result_status = ?, result_body = ? where id = ?",
+      ).run(outcome, status, body, id);
+      return outcome;
+    },
+  };
+}
+
+export type ApprovalStore = ReturnType<typeof createApprovalStore>;
