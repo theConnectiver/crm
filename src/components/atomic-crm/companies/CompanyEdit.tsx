@@ -11,7 +11,7 @@ const EditTitle = () => {
   const record = useRecordContext<Company>();
   return (
     <div className="flex flex-wrap items-center justify-between gap-2">
-      <h1 className="min-w-0 break-words text-[22px] font-semibold">
+      <h1 className="min-w-0 break-words text-[28px] font-semibold leading-tight tracking-tight max-md:text-[22px]">
         {record?.name ?? translate("resources.companies.action.edit")}
       </h1>
       <CompanyActions withEdit={false} />

@@ -24,7 +24,7 @@ import { cn } from "@/lib/utils";
 // One surface: the border and the single focus outline belong to the wrapper
 // (`:focus-within`), the native control inside has neither.
 export const fieldContainerClass =
-  "rounded-md border border-input outline-0 focus-within:outline-2 focus-within:outline-ring has-aria-invalid:border-destructive";
+  "rounded-[10px] border border-input bg-card outline-0 focus-within:outline-2 focus-within:outline-ring has-aria-invalid:border-destructive";
 const controlClass =
   "block w-full min-w-0 border-0 bg-transparent px-3 text-sm outline-0 focus:outline-0 focus-visible:outline-0 placeholder:text-muted-foreground";
 

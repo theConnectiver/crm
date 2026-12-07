@@ -9,7 +9,7 @@ export const CompanyCreate = () => {
   return (
     <CreateBase redirect="show" transform={withHttps}>
       <section className="flex flex-col gap-5">
-        <h1 className="text-[22px] font-semibold">
+        <h1 className="text-[28px] font-semibold leading-tight tracking-tight max-md:text-[22px]">
           {translate("crm.companies.new_title")}
         </h1>
         <Form>
