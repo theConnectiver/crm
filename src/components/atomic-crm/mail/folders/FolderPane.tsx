@@ -4,7 +4,7 @@ import { MailboxSwitch } from "../mailbox-switch/MailboxSwitch";
 import type { MailAccount } from "../mailbox-switch/mailApi";
 
 const heading =
-  "px-2.5 pt-3.5 pb-1 text-xs font-semibold text-muted-foreground";
+  "px-2.5 pt-3.5 pb-1 text-[11px] font-medium tracking-[0.08em] text-muted-foreground uppercase";
 
 /**
  * The folders pane: the mailbox (a picker for the super-admin, the address for
@@ -44,7 +44,7 @@ export const FolderPane = ({
             onChange={onAccount}
           />
         ) : own ? (
-          <p className="truncate px-2.5 py-2 text-[13px] font-semibold">
+          <p className="truncate px-2.5 py-2 text-sm font-medium">
             {own.email}
           </p>
         ) : null}

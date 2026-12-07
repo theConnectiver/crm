@@ -4,6 +4,7 @@ import { composeParam } from "../compose/composeParam";
 import type { MessageAction } from "../mailbox-switch/mailApi";
 import { paneControlFocus } from "../paneFocus";
 import type { ReaderApi } from "./readerApi";
+import { BarSenderActions } from "./SenderActions";
 
 // Never shrinks below its 44 px touch size, so the phone bar stays one line.
 const BUTTON = `shrink-0 ${paneControlFocus}`;
@@ -20,6 +21,8 @@ const SEPARATOR = "hidden h-5 w-px shrink-0 bg-border @3xl:block";
  * message header, not here.
  */
 export const ReaderActions = ({
+  accountId,
+  readerApi,
   openId,
   junkId,
   inTrash,
@@ -28,9 +31,8 @@ export const ReaderActions = ({
   onReply,
   onAct,
 }: {
-  /** @deprecated No longer used (the task and note icons moved to the message header). */
+  /** The mailbox of the open message (the sender icons read it). */
   accountId?: string;
-  /** @deprecated No longer used (the task and note icons moved to the message header). */
   readerApi?: ReaderApi;
   openId: string | null;
   /** The junk folder of the mailbox, if it has one (and the open folder is not it). */
@@ -48,7 +50,7 @@ export const ReaderActions = ({
     <div
       role="group"
       aria-label={translate("crm.mail.detail_actions")}
-      className="sticky bottom-[var(--tab-bar-height,0px)] z-10 order-last flex items-center justify-between border-t bg-background px-0.5 @3xl:top-0 @3xl:bottom-auto @3xl:order-first @3xl:justify-start @3xl:gap-1 @3xl:border-t-0 @3xl:border-b @3xl:px-4 @3xl:py-2.5"
+      className="sticky bottom-[var(--tab-bar-height,0px)] z-10 order-last flex items-center justify-between border-t bg-card/95 px-0.5 backdrop-blur @3xl:top-0 @3xl:bottom-auto @3xl:order-first @3xl:justify-start @3xl:gap-1 @3xl:border-t-0 @3xl:border-b @3xl:px-4 @3xl:py-2.5"
     >
       <IconAction
         action="back"
@@ -76,6 +78,18 @@ export const ReaderActions = ({
               }
             />
           ))}
+          {accountId ? (
+            <>
+              <span aria-hidden="true" data-separator className={SEPARATOR} />
+              <div className="hidden items-center gap-1 @3xl:flex">
+                <BarSenderActions
+                  accountId={accountId}
+                  messageId={openId}
+                  api={readerApi}
+                />
+              </div>
+            </>
+          ) : null}
           <span aria-hidden="true" data-separator className={SEPARATOR} />
           <IconAction
             action="markUnread"
@@ -103,14 +117,14 @@ export const ReaderActions = ({
           <span aria-hidden="true" data-separator className={SEPARATOR} />
           <IconAction
             action={inTrash ? "destroy" : "trash"}
-            tone="danger"
+            tone="destructive"
             label={translate(
               inTrash
                 ? "crm.mail.actions.delete_forever"
                 : "crm.mail.actions.delete",
             )}
             disabled={disabled}
-            className={BUTTON}
+            className={`${BUTTON} text-muted-foreground`}
             onClick={() => onAct(inTrash ? "destroy" : "trash", true)}
           />
         </>

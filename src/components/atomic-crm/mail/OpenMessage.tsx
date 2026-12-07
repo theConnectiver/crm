@@ -51,6 +51,7 @@ export const OpenMessage = ({
         key={messageId}
         accountId={accountId}
         messageId={messageId}
+        barOwned
         api={api}
       />
       {reply ? <div className="mt-3 border-t pt-3">{reply}</div> : null}
