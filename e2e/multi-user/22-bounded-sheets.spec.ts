@@ -62,7 +62,7 @@ for (const [width, height] of [
 
     const box = (await sheet.boundingBox())!;
     if (width >= 768) {
-      expect(box.width).toBeLessThanOrEqual(560);
+      expect(Math.round(box.width)).toBeLessThanOrEqual(560);
       expect(Math.round(box.x + box.width)).toBe(width);
       // the modal hides the sidebar from the accessibility tree, so it is
       // located by tag; it must still be on screen and outside the sheet

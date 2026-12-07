@@ -16,6 +16,9 @@ import {
   type ActorKey,
 } from "./support.ts";
 
+/** Mirrors WIDE_QUERY ("(min-width: 1280px)") in src/components/atomic-crm/hub/panel/useIsWide.ts: the side panel renders only from this width. */
+const SIDE_PANEL_MIN_WIDTH = 1280;
+
 // The author of a note (UX-NoteAuthor), through the page: two users each see
 // the right author on the notes of a contact and of a deal, at 1440 and 390 px.
 // The contact, the deal and the notes are created through the HTTP surface,
@@ -159,8 +162,20 @@ test.describe("author of a note", () => {
               : page.locator("#main-content");
           const own = who === "a" ? noteOfA : noteOfB;
           const theirs = who === "a" ? noteOfB : noteOfA;
-          await expect(main.getByText(own)).toBeVisible();
-          await expect(main.getByText(theirs)).toBeVisible();
+          for (const text of [own, theirs]) {
+            if (screen === "deal") {
+              await expect(main.getByText(text)).toHaveCount(1);
+              continue;
+            }
+            // A contact note shows once on each surface: the thread, the
+            // author-attributed activity feed, and (desktop only) the side panel.
+            const panel = viewport.width >= SIDE_PANEL_MIN_WIDTH ? 1 : 0;
+            await expect(main.getByRole("log").getByText(text)).toHaveCount(1);
+            await expect(
+              main.getByRole("complementary").getByText(text),
+            ).toHaveCount(panel);
+            await expect(main.getByText(text)).toHaveCount(2 + panel);
+          }
 
           // The other user is named by e-mail; the current user is "Vous"/"Moi".
           await expect(

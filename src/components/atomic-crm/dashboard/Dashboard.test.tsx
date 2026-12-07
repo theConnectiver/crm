@@ -571,10 +571,14 @@ describe("Home page: activity by day (A4)", () => {
   });
 
   it("puts a heading for today and one for an older day, each over its own rows", async () => {
-    const old = new Date(Date.now() - 3 * DAY).toISOString();
+    // Midday today, so the test does not depend on how close to midnight it runs
+    // (now + 1 h lands on tomorrow after 23:00 local time).
+    const midday = new Date();
+    midday.setHours(12, 0, 0, 0);
+    const old = new Date(midday.getTime() - 3 * DAY).toISOString();
     const screen = await renderHome({
       activity: [
-        company(1, "Boulangerie Récente", dueSoon),
+        company(1, "Boulangerie Récente", midday.toISOString()),
         company(2, "Boulangerie Ancienne", old),
       ],
     });

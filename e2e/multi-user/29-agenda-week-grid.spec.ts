@@ -87,7 +87,10 @@ test("at 1440 px the week shows seven equal days and four overlapping events wit
   const titles = ["Un", "Deux", "Trois", "Quatre"].map((t) =>
     unique(`Chevauchement ${t}`),
   );
-  for (const title of titles) await seed(timed(title, dayKey(0), 15));
+  // Sunday of the current week (Monday-first): the phone test reads the first columns
+  // of the week and expects them without overlapping events.
+  const overlapDay = dayKey((7 - new Date().getDay()) % 7);
+  for (const title of titles) await seed(timed(title, overlapDay, 15));
   const { context, page } = await open(browser, 1440, 900);
   await openWeek(page);
   const scroller = scrollerOf(page);

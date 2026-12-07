@@ -4,6 +4,7 @@ import { page } from "vitest/browser";
 import {
   AdminAccountManagerFilter,
   DesktopEmpty,
+  DesktopEmptyWithImportPage,
   DesktopSuccess,
   DesktopLoading,
   DesktopError,
@@ -207,17 +208,31 @@ describe("ContactList", () => {
       .click();
   });
 
-  it("imports contacts from a dialog with no resource to pick", async () => {
-    const screen = await render(<DesktopEmpty />);
+  it("imports contacts from the import page with contacts preselected", async () => {
+    const screen = await render(<DesktopEmptyWithImportPage />);
 
-    await screen.getByRole("button", { name: "Import CSV" }).click();
+    await screen.getByRole("link", { name: "Import CSV" }).click();
 
     await expect
-      .element(screen.getByRole("heading", { name: "Import contacts" }))
+      .element(screen.getByRole("heading", { level: 1, name: "Import data" }))
       .toBeVisible();
     await expect
-      .element(screen.getByLabelText("Resource"))
-      .not.toBeInTheDocument();
+      .poll(() => document.querySelector('input[type="file"]'))
+      .toBeTruthy();
+    const input =
+      document.querySelector<HTMLInputElement>('input[type="file"]')!;
+    await page.elementLocator(input).upload(
+      new File(["first_name,last_name\nAda,Lovelace"], "contacts.csv", {
+        type: "text/csv",
+      }),
+    );
+
+    await expect
+      .element(screen.getByText(/1 rows found \(Contacts\)\./))
+      .toBeVisible();
+    await expect
+      .element(screen.getByRole("combobox", { name: "CSV file data" }))
+      .toHaveTextContent("Contacts");
   });
 
   describe("account manager filter", () => {
