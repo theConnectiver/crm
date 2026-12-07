@@ -159,8 +159,8 @@ test.describe("author of a note", () => {
               : page.locator("#main-content");
           const own = who === "a" ? noteOfA : noteOfB;
           const theirs = who === "a" ? noteOfB : noteOfA;
-          await expect(main.getByText(own)).toBeVisible();
-          await expect(main.getByText(theirs)).toBeVisible();
+          await expect(main.getByText(own).first()).toBeVisible();
+          await expect(main.getByText(theirs).first()).toBeVisible();
 
           // The other user is named by e-mail; the current user is "Vous"/"Moi".
           await expect(

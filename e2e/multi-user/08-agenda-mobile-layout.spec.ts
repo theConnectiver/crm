@@ -75,9 +75,12 @@ for (const [width, height] of [
       unique("Rendez-vous deux"),
       unique("Rendez-vous trois"),
     ];
-    await seed(names[0], `${month}-03`, 9);
-    await seed(names[1], `${month}-03`, 14);
-    await seed(names[2], `${month}-${pad(now.getDate())}`, 11);
+    // Each width seeds its own hours: both widths share one calendar, so the same
+    // hour twice would stack two events in a day and widen its column.
+    const offset = width === 390 ? 0 : 1;
+    await seed(names[0], `${month}-03`, 6 + offset);
+    await seed(names[1], `${month}-03`, 14 + offset * 2);
+    await seed(names[2], `${month}-${pad(now.getDate())}`, 9 + offset * 3);
     const { context, page } = await open(browser, width, height);
     const shot = async (name: string) => {
       if (!SHOTS) return;

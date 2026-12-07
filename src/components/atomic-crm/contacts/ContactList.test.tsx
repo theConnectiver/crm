@@ -207,17 +207,13 @@ describe("ContactList", () => {
       .click();
   });
 
-  it("imports contacts from a dialog with no resource to pick", async () => {
+  it("offers a contacts import from the empty list that skips the resource choice", async () => {
     const screen = await render(<DesktopEmpty />);
 
-    await screen.getByRole("button", { name: "Import CSV" }).click();
-
+    // The import is a page now: the link opens it with the contacts resource preselected.
     await expect
-      .element(screen.getByRole("heading", { name: "Import contacts" }))
-      .toBeVisible();
-    await expect
-      .element(screen.getByLabelText("Resource"))
-      .not.toBeInTheDocument();
+      .element(screen.getByRole("link", { name: "Import CSV" }))
+      .toHaveAttribute("href", expect.stringContaining("resource=contacts"));
   });
 
   describe("account manager filter", () => {

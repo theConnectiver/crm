@@ -64,6 +64,8 @@ async function open(
       sameSite: "Strict",
     },
   ]);
+  // The seeded events sit in December 2026: pin the browser date to that month.
+  await context.clock.setFixedTime(new Date("2026-12-07T10:00:00+01:00"));
   return { context, page: await context.newPage() };
 }
 
@@ -163,9 +165,9 @@ for (const [width, height] of [
     await page
       .getByRole("button", { name: /^Ouvrir \S+ 3 décembre 2026/ })
       .tap();
-    await expect(page.getByRole("heading", { level: 1 })).toContainText(
-      "3 décembre 2026",
-    );
+    await expect(
+      page.getByRole("heading", { level: 2, name: /3 décembre 2026/ }),
+    ).toBeVisible();
     expect(
       await page.evaluate(
         () =>
