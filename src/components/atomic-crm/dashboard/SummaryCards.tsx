@@ -7,7 +7,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { formatDealAmount } from "../deals/dealUtils";
 import { useDealMoney } from "../deals/useDealPipeline";
-import { EmptyState } from "../misc/EmptyState";
 import { ErrorState } from "../misc/ErrorState";
 import { WelcomePanel } from "./WelcomePanel";
 import {
@@ -24,7 +23,7 @@ import {
 // inside it. The empty and error states bring their own tall padding; inside a
 // card they are shortened.
 const SURFACE =
-  "flex min-h-11 flex-col gap-3 rounded-2xl border border-border/60 bg-card p-5 shadow-xs [&_[data-slot=empty-state]]:items-start [&_[data-slot=empty-state]]:p-0 [&_[data-slot=empty-state]]:text-left [&_[data-slot=empty-icon]]:hidden [&_[data-slot=empty-state]_p]:text-sm [&_[data-slot=empty-state]_p]:font-normal [&_[data-slot=empty-state]_p]:text-muted-foreground [&_[role=alert]]:py-4";
+  "flex min-h-11 flex-col gap-3 rounded-2xl border border-border/60 bg-card p-5 shadow-xs max-md:gap-2 max-md:p-4 [&_[data-slot=empty-state]]:items-start [&_[data-slot=empty-state]]:p-0 [&_[data-slot=empty-state]]:text-left [&_[data-slot=empty-icon]]:hidden [&_[data-slot=empty-state]_p]:text-sm [&_[data-slot=empty-state]_p]:font-normal [&_[data-slot=empty-state]_p]:text-muted-foreground [&_[role=alert]]:py-4";
 const LINK =
   "outline-0 transition-[box-shadow,transform] motion-safe:hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
@@ -32,6 +31,7 @@ type CardProps = {
   id: string;
   label: string;
   emptyTitle: string;
+  hint: string;
   icon: LucideIcon;
   to: string;
   tally: Tally;
@@ -57,6 +57,7 @@ const SummaryCard = ({
   id,
   label,
   emptyTitle,
+  hint,
   icon,
   to,
   tally,
@@ -82,21 +83,24 @@ const SummaryCard = ({
   }
   return (
     <Link to={to} data-testid={testId} className={cn(SURFACE, LINK)}>
-      <CardHeading icon={icon} label={label} />
-      {tally.count === 0 ? (
-        <EmptyState icon={icon} title={emptyTitle} />
-      ) : (
-        <>
-          <span className="text-3xl font-semibold tabular-nums">
-            {tally.count}
-          </span>
-          {money ? (
-            <span className="text-sm text-muted-foreground">
-              {formatDealAmount(tally.amount, currency, locale)}
-            </span>
-          ) : null}
-        </>
-      )}
+      <div className="flex items-center justify-between gap-3 md:flex-col md:items-start md:justify-start">
+        <CardHeading icon={icon} label={label} />
+        <span
+          className={cn(
+            "text-3xl font-semibold tabular-nums max-md:text-2xl",
+            tally.count === 0 && "text-muted-foreground",
+          )}
+        >
+          {tally.count}
+        </span>
+      </div>
+      <span className="text-sm text-muted-foreground">
+        {tally.count === 0
+          ? emptyTitle
+          : money
+            ? formatDealAmount(tally.amount, currency, locale)
+            : hint}
+      </span>
     </Link>
   );
 };
@@ -130,6 +134,7 @@ export const SummaryCards = ({
           id="mail"
           label={translate("crm.home.cards.mail")}
           emptyTitle={translate("crm.home.cards.mail_empty")}
+          hint={translate("crm.home.cards.mail_hint")}
           icon={Inbox}
           to="/mail"
           tally={mail}
@@ -138,6 +143,7 @@ export const SummaryCards = ({
           id="events"
           label={translate("crm.home.cards.events")}
           emptyTitle={translate("crm.home.cards.events_empty")}
+          hint={translate("crm.home.cards.events_hint")}
           icon={CalendarDays}
           to={`/calendar?date=${events.today}`}
           tally={events}
@@ -146,6 +152,7 @@ export const SummaryCards = ({
           id="tasks"
           label={translate("crm.home.cards.tasks")}
           emptyTitle={translate("crm.home.cards.tasks_empty")}
+          hint={translate("crm.home.cards.tasks_hint")}
           icon={ListTodo}
           to="/tasks"
           tally={tasks}
@@ -154,6 +161,7 @@ export const SummaryCards = ({
           id="deals"
           label={translate("crm.home.cards.deals")}
           emptyTitle={translate("crm.home.cards.deals_empty")}
+          hint={translate("crm.home.cards.deals_hint")}
           icon={DollarSign}
           to="/deals"
           tally={deals}
