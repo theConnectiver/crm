@@ -100,9 +100,9 @@ export const Task = ({
 
   return (
     <>
-      <div className="flex items-start justify-between">
+      <div className="group flex items-start justify-between gap-1 px-3 transition-colors duration-150 hover:bg-sub motion-reduce:transition-none">
         <div className="flex flex-1 items-start gap-0">
-          <label className="-my-1 -ml-3 flex size-11 shrink-0 items-center justify-center transition-transform duration-150 active:scale-90 motion-reduce:transition-none">
+          <label className="-my-1 flex size-11 shrink-0 items-center justify-center transition-transform duration-150 active:scale-90 motion-reduce:transition-none">
             <Checkbox
               id={labelId}
               checked={isChecked}
@@ -118,7 +118,7 @@ export const Task = ({
           </label>
           <div
             className={cn(
-              "min-w-0 flex-1 pt-2.5 transition-opacity duration-300 motion-reduce:transition-none",
+              "min-w-0 flex-1 pt-2 transition-opacity duration-300 motion-reduce:transition-none",
               isChecked && "opacity-60",
             )}
           >
@@ -130,7 +130,7 @@ export const Task = ({
             >
               {task.text}
             </div>
-            <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
+            <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1.5 pb-2.5 text-xs text-muted-foreground">
               {showContact && (
                 <ReferenceField<TData, Contact>
                   source="contact_id"
@@ -162,9 +162,10 @@ export const Task = ({
               {due && (
                 <span
                   className={cn(
+                    "inline-flex items-center rounded-full bg-sub px-2 py-0.5 font-medium",
                     due.isOverdue &&
                       !isChecked &&
-                      "font-medium text-destructive",
+                      "bg-destructive/10 text-destructive",
                   )}
                 >
                   {due.text}
@@ -175,67 +176,70 @@ export const Task = ({
                   role="img"
                   aria-label={typeName}
                   title={typeName}
-                  className="inline-flex"
+                  className="inline-flex items-center gap-1 rounded-full bg-brand-soft px-2 py-0.5 font-medium text-brand-strong"
                 >
-                  <TypeIcon aria-hidden="true" className="size-4" />
+                  <TypeIcon aria-hidden="true" className="size-3.5" />
+                  <span aria-hidden="true">{typeName}</span>
                 </span>
               )}
             </div>
           </div>
         </div>
 
-        <DropdownMenu>
-          <IconMenuTrigger
-            action="more"
-            label={translate("resources.tasks.actions.title")}
-          />
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem
-              className="cursor-pointer h-12 md:h-8 px-4 md:px-2 text-base md:text-sm"
-              onClick={() => {
-                update("tasks", {
-                  id: task.id,
-                  data: {
-                    due_date: new Date(Date.now() + 24 * 60 * 60 * 1000)
-                      .toISOString()
-                      .slice(0, 10),
-                  },
-                  previousData: task,
-                });
-              }}
-            >
-              {translate("resources.tasks.actions.postpone_tomorrow")}
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              className="cursor-pointer h-12 md:h-8 px-4 md:px-2 text-base md:text-sm"
-              onClick={() => {
-                update("tasks", {
-                  id: task.id,
-                  data: {
-                    due_date: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
-                      .toISOString()
-                      .slice(0, 10),
-                  },
-                  previousData: task,
-                });
-              }}
-            >
-              {translate("resources.tasks.actions.postpone_next_week")}
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              className="cursor-pointer h-12 md:h-8 px-4 md:px-2 text-base md:text-sm"
-              onClick={handleEdit}
-            >
-              {translate("ra.action.edit")}
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              className="cursor-pointer h-12 md:h-8 px-4 md:px-2 text-base md:text-sm"
-              onClick={handleDelete}
-            >
-              {translate("ra.action.delete")}
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <div className="-mt-1 shrink-0">
+          <DropdownMenu>
+            <IconMenuTrigger
+              action="more"
+              label={translate("resources.tasks.actions.title")}
+            />
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem
+                className="cursor-pointer h-12 md:h-8 px-4 md:px-2 text-base md:text-sm"
+                onClick={() => {
+                  update("tasks", {
+                    id: task.id,
+                    data: {
+                      due_date: new Date(Date.now() + 24 * 60 * 60 * 1000)
+                        .toISOString()
+                        .slice(0, 10),
+                    },
+                    previousData: task,
+                  });
+                }}
+              >
+                {translate("resources.tasks.actions.postpone_tomorrow")}
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                className="cursor-pointer h-12 md:h-8 px-4 md:px-2 text-base md:text-sm"
+                onClick={() => {
+                  update("tasks", {
+                    id: task.id,
+                    data: {
+                      due_date: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
+                        .toISOString()
+                        .slice(0, 10),
+                    },
+                    previousData: task,
+                  });
+                }}
+              >
+                {translate("resources.tasks.actions.postpone_next_week")}
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                className="cursor-pointer h-12 md:h-8 px-4 md:px-2 text-base md:text-sm"
+                onClick={handleEdit}
+              >
+                {translate("ra.action.edit")}
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                className="cursor-pointer h-12 md:h-8 px-4 md:px-2 text-base md:text-sm"
+                onClick={handleDelete}
+              >
+                {translate("ra.action.delete")}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
       </div>
 
       {isMobile ? (

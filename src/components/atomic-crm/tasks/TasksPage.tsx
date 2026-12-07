@@ -12,7 +12,7 @@ export const TasksPage = () => {
   const translate = useTranslate();
   return (
     <section>
-      <h1 className="text-[22px] font-semibold">
+      <h1 className="text-[22px] font-semibold tracking-tight">
         {translate("crm.shell.items.tasks")}
       </h1>
       <div className="mt-4">

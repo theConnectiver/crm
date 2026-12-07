@@ -17,7 +17,7 @@ export const TasksIterator = ({
   const tasks = data.filter((task) => !isDone(task) || isRecentlyDone(task));
 
   return (
-    <div className={`space-y-4 md:space-y-2 ${className || ""}`}>
+    <div className={`divide-y divide-border/60 ${className || ""}`}>
       {tasks.map((task) => (
         <Task task={task} showContact={showContact} key={task.id} />
       ))}
