@@ -1,7 +1,10 @@
 import { InfiniteListBase, useRecordContext, useTranslate } from "ra-core";
 
+import { StickyNote } from "lucide-react";
+
 import { useIsMobile } from "@/hooks/use-mobile";
 import { NoteCreate, NotesIterator, NotesIteratorMobile } from "../notes";
+import { EmptyState } from "../misc/EmptyState";
 import type { Contact } from "../types";
 import { Timeline } from "./timeline/Timeline";
 
@@ -28,9 +31,10 @@ export const InterimThreadSlot = () => {
       storeKey={false}
       empty={
         isMobile ? (
-          <p className="py-8 text-center text-muted-foreground">
-            {translate("resources.notes.empty")}
-          </p>
+          <EmptyState
+            icon={StickyNote}
+            title={translate("resources.notes.empty")}
+          />
         ) : (
           <NoteCreate reference="contacts" showStatus className="mt-4" />
         )

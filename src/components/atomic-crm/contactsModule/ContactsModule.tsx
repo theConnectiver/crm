@@ -2,6 +2,8 @@ import { useGetList, useTranslate, type Identifier } from "ra-core";
 import { Search, UserRound, UserSearch } from "lucide-react";
 import { useId, useState } from "react";
 
+import { ContactCreateSheet } from "../contacts/ContactCreateSheet";
+
 import { OwnershipLine } from "../ownership/OwnershipFilters";
 import type { MailApi } from "../mail/mailbox-switch/mailApi";
 import type { Contact, Ownership } from "../types";
@@ -33,6 +35,7 @@ export const ContactsModule = ({ mailApi }: { mailApi?: MailApi }) => {
   const translate = useTranslate();
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<Identifier | null>(null);
+  const [createOpen, setCreateOpen] = useState(false);
   const [view, setView] = useState<"contacts" | "senders">("contacts");
   const searchId = useId();
   const q = search.trim();
@@ -46,10 +49,19 @@ export const ContactsModule = ({ mailApi }: { mailApi?: MailApi }) => {
   );
   const { available, senders } = useUnknownSenders(mailApi);
   const showSenders = available && view === "senders";
+  const listEmpty = showSenders
+    ? senders.length === 0
+    : !isPending && contacts.length === 0;
+  // The "pick a contact" pane only helps when there is something to pick: it is
+  // hidden on a phone until a card is open, and everywhere when the list is empty.
+  const paneClass =
+    selected != null ? "" : listEmpty ? "hidden" : "max-md:hidden";
 
   return (
     <div className="flex flex-col md:flex-row min-h-96 overflow-hidden rounded-2xl border border-border/60 bg-card shadow-xs">
-      <div className="max-md:w-full w-80 shrink-0 border-b border-border/60 md:border-b-0 md:border-r flex flex-col">
+      <div
+        className={`max-md:w-full shrink-0 border-b border-border/60 md:border-b-0 flex flex-col ${selected == null && listEmpty ? "md:w-full" : "w-80 md:border-r"}`}
+      >
         {available && (
           <div
             role="tablist"
@@ -135,6 +147,11 @@ export const ContactsModule = ({ mailApi }: { mailApi?: MailApi }) => {
                   <EmptyState
                     icon={UserSearch}
                     title={translate("crm.contacts_module.no_result")}
+                    action={{
+                      action: "newContact",
+                      label: translate("resources.contacts.action.new"),
+                      onClick: () => setCreateOpen(true),
+                    }}
                   />
                 </li>
               )}
@@ -147,7 +164,7 @@ export const ContactsModule = ({ mailApi }: { mailApi?: MailApi }) => {
                     type="button"
                     onClick={() => setSelected(contact.id)}
                     aria-current={contact.id === selected ? "true" : undefined}
-                    className="relative flex w-full items-center gap-3 text-left px-4 py-2 min-h-11 transition-colors hover:bg-brand-soft/60 aria-[current=true]:bg-brand-soft aria-[current=true]:[&_.name]:font-semibold outline-none before:absolute before:inset-y-0 before:left-0 before:w-1 aria-[current=true]:before:bg-brand focus-visible:before:bg-brand focus-visible:[&_.name]:underline"
+                    className="relative flex items-center gap-3 text-left px-4 py-2 min-h-14 transition-colors hover:bg-brand-soft/60 aria-[current=true]:bg-brand-soft aria-[current=true]:[&_.name]:font-semibold aria-[current=true]:[&_[data-slot=avatar]]:bg-card aria-[current=true]:[&_[data-slot=avatar]]:ring-1 aria-[current=true]:[&_[data-slot=avatar]]:ring-brand outline-none max-md:mx-2 max-md:w-[calc(100%-1rem)] max-md:rounded-xl md:w-full before:absolute before:inset-y-0 before:left-0 before:w-1 max-md:before:hidden aria-[current=true]:before:bg-brand focus-visible:before:bg-brand focus-visible:[&_.name]:underline max-md:focus-visible:outline-2 max-md:focus-visible:-outline-offset-2 max-md:focus-visible:outline-ring"
                   >
                     <Avatar name={fullName(contact)} />
                     <span className="min-w-0 flex-1">
@@ -158,6 +175,7 @@ export const ContactsModule = ({ mailApi }: { mailApi?: MailApi }) => {
                         ownerEmail={contact.owner_email}
                         organizationName={contact.organization_name}
                         isDraft={contact.is_draft === 1}
+                        className="truncate text-sm text-muted-foreground"
                       />
                     </span>
                   </button>
@@ -167,7 +185,9 @@ export const ContactsModule = ({ mailApi }: { mailApi?: MailApi }) => {
           </>
         )}
       </div>
-      <div className="grow min-w-0 bg-background/40 p-6 max-md:p-4">
+      <div
+        className={`grow min-w-0 bg-background/40 p-6 max-md:p-4 ${paneClass}`}
+      >
         {selected == null ? (
           <EmptyState
             icon={UserRound}
@@ -177,6 +197,9 @@ export const ContactsModule = ({ mailApi }: { mailApi?: MailApi }) => {
           <ContactCard key={selected} id={selected} />
         )}
       </div>
+      {createOpen && (
+        <ContactCreateSheet open={createOpen} onOpenChange={setCreateOpen} />
+      )}
     </div>
   );
 };
