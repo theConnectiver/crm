@@ -367,4 +367,4 @@ export const STACKED_TABLE =
 
 /** Tab bar that wraps onto several lines instead of scrolling or cutting a label. */
 export const WRAPPING_TABS =
-  "h-auto w-full flex-wrap justify-start group-data-horizontal/tabs:h-auto [&_[data-slot=tabs-indicator]]:bg-brand";
+  "h-auto w-full flex-wrap justify-start group-data-horizontal/tabs:h-auto";
