@@ -41,6 +41,7 @@ export const CORS_PATHS = [
 ] as const;
 
 const REGISTER_PER_MINUTE = 10;
+const TOKEN_PER_MINUTE = 60;
 const PKCE_CHALLENGE = /^[A-Za-z0-9_-]{43}$/;
 const PKCE_VERIFIER = /^[A-Za-z0-9\-._~]{43,128}$/;
 const MAX_STATE = 512;
@@ -113,6 +114,11 @@ export async function oauthRoutes(
   const store = app.oauth;
   const registerLimit = createRateLimiter({
     max: REGISTER_PER_MINUTE,
+    windowMs: 60_000,
+    now,
+  });
+  const tokenLimit = createRateLimiter({
+    max: TOKEN_PER_MINUTE,
     windowMs: 60_000,
     now,
   });
@@ -607,9 +613,18 @@ export async function oauthRoutes(
     OAUTH_PATHS.token,
     {
       bodyLimit: 16 * 1024,
-      schema: { ...hidden, body: any, response: { 200: any, 400: any } },
+      schema: {
+        ...hidden,
+        body: any,
+        response: { 200: any, 400: any, 429: any },
+      },
     },
     async (request, reply) => {
+      const hit = tokenLimit.hit(request.ip);
+      if (!hit.allowed) {
+        void reply.header("retry-after", String(hit.retryAfterSeconds));
+        return noStore(reply).code(429).send({ error: "slow_down" });
+      }
       const parsed = tokenBody.safeParse(request.body);
       if (!parsed.success) {
         return oauthError(

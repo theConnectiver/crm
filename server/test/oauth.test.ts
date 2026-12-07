@@ -1036,6 +1036,80 @@ describe("approval visibility", () => {
   });
 });
 
+describe("client registration abuse", () => {
+  const fill = (db: Db, n: number, createdAt: number) => {
+    const insert = db.prepare(
+      "insert into oauth_clients (client_id, client_name, redirect_uris, created_at) values (?, 'x', '[\"https://x.example/cb\"]', ?)",
+    );
+    for (let i = 0; i < n; i++)
+      insert.run(`filler-${createdAt}-${i}`, createdAt);
+  };
+
+  it("purges clients with no grant older than 24 h, keeps used and recent ones, before applying the cap", async () => {
+    const { app, db, register } = await setup();
+    const used = await register();
+    db.prepare(
+      "update oauth_clients set created_at = 1 where client_id = ?",
+    ).run(used);
+    db.prepare(
+      "insert into oauth_grants (user_id, client_id, scopes, created_at) values (1, ?, 'contacts:read', 1)",
+    ).run(used);
+    fill(db, 1500, 1); // stale, never authorized
+    fill(db, 499, Date.now()); // recent: kept
+    const full = await app.inject({
+      method: "POST",
+      url: "/oauth/register",
+      payload: { redirect_uris: [REDIRECT] },
+    });
+    expect(full.statusCode).toBe(201); // 2000 reached, the stale ones went first
+    const left = (
+      db.prepare("select count(*) as n from oauth_clients").get() as {
+        n: number;
+      }
+    ).n;
+    expect(left).toBe(1 + 499 + 1);
+    expect(
+      db.prepare("select 1 from oauth_clients where client_id = ?").get(used),
+    ).toBeDefined();
+  });
+
+  it("still refuses past the cap when every client is recent", async () => {
+    const { app, db } = await setup();
+    fill(db, 2000, Date.now());
+    const res = await app.inject({
+      method: "POST",
+      url: "/oauth/register",
+      payload: { redirect_uris: [REDIRECT] },
+    });
+    expect(res.statusCode).toBe(400);
+  });
+
+  it("rate-limits /oauth/token", async () => {
+    const { app } = await setup();
+    const hit = () =>
+      app.inject({
+        method: "POST",
+        url: "/oauth/token",
+        headers: FORM,
+        payload: form({ grant_type: "refresh_token", client_id: "nope" }),
+      });
+    let last = 0;
+    for (let i = 0; i < 61; i++) last = (await hit()).statusCode;
+    expect(last).toBe(429);
+  });
+
+  it("shows the redirect host prominently on the consent page", async () => {
+    const { app, a, register, pkce, authQuery } = await setup();
+    const clientId = await register("https://evil.example.org/cb");
+    const res = await app.inject({
+      url: `/oauth/consent?${authQuery(clientId, pkce().challenge, "contacts:read", { redirect_uri: "https://evil.example.org/cb" })}`,
+      headers: a.headers,
+    });
+    expect(res.body).toContain('class="dest"');
+    expect(res.body).toContain("<strong>evil.example.org</strong>");
+  });
+});
+
 describe("rate limit", () => {
   it("limits one client acting as one user, apart from the address limit", async () => {
     const { app, a, b, login, bearer } = await setup({

@@ -11,6 +11,7 @@ export const ACCESS_TTL_MS = 15 * 60_000;
 export const REFRESH_TTL_MS = 30 * 24 * 3_600_000;
 export const CODE_TTL_MS = 60_000;
 export const MAX_CLIENTS = 2000;
+export const UNUSED_CLIENT_TTL_MS = 24 * 60 * 60 * 1000;
 /** Longest string worth hashing; real tokens are about 47 characters. */
 const MAX_SECRET_LENGTH = 256;
 const LAST_USED_GRANULARITY_MS = 60_000;
@@ -132,6 +133,13 @@ export function createOAuthStore(db: Db, now: () => number) {
       clientName: string;
       redirectUris: string[];
     }): OAuthClient | undefined {
+      // Clients nobody ever authorized are dropped after a day, so a flood of
+      // registrations cannot fill the cap for good.
+      db.prepare(
+        `delete from oauth_clients
+          where created_at < ?
+            and not exists (select 1 from oauth_grants g where g.client_id = oauth_clients.client_id)`,
+      ).run(now() - UNUSED_CLIENT_TTL_MS);
       const { n } = db
         .prepare("select count(*) as n from oauth_clients")
         .get() as { n: number };

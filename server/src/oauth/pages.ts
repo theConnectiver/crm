@@ -27,6 +27,8 @@ ul{list-style:none;padding:0;margin:1rem 0}
 li{margin:.5rem 0}
 label{display:flex;gap:.5rem;align-items:flex-start}
 .warn{font-weight:600}
+.dest{border:2px solid currentColor;border-radius:.4rem;padding:.6rem .8rem;margin:.75rem 0}
+.dest strong{display:block;font-size:1.15rem;word-break:break-all}
 .actions{display:flex;gap:.75rem;margin-top:1.25rem}
 button{font:inherit;padding:.6rem 1.1rem;border-radius:.4rem;border:1px solid currentColor;cursor:pointer;background:transparent;color:inherit}
 button.primary{background:#4b3fd1;border-color:#4b3fd1;color:#fff}
@@ -82,7 +84,8 @@ export function consentPage(nonce: string, view: ConsentView): string {
     nonce,
     "COSMO CRM : autoriser l'accès",
     `<h1>Autoriser « ${esc(view.clientName)} » ?</h1>
-<p>Cette application, qui renverra vers <strong>${esc(view.redirectHost)}</strong>, demande à agir en votre nom (${esc(view.email)}) dans COSMO CRM.</p>
+<div class="dest"><small>Vous serez renvoyé vers ce site :</small><strong>${esc(view.redirectHost)}</strong></div>
+<p>Cette application demande à agir en votre nom (${esc(view.email)}) dans COSMO CRM. Ne continuez que si vous reconnaissez ce site.</p>
 <p class="warn">Décochez ce que vous ne souhaitez pas lui permettre.</p>
 <form method="post" action="/oauth/consent">
 ${hidden}
