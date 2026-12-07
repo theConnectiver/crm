@@ -15,6 +15,7 @@ export const EventLabel = ({
   showTime = true,
   chip = false,
   wrap = false,
+  dot = true,
 }: {
   occ: Occurrence;
   ctx: ViewContext;
@@ -23,6 +24,8 @@ export const EventLabel = ({
   chip?: boolean;
   /** Let a long title run over several lines instead of cutting it. */
   wrap?: boolean;
+  /** Show the calendar colour dot when not a chip. */
+  dot?: boolean;
 }) =>
   wrap ? (
     <span
@@ -45,7 +48,7 @@ export const EventLabel = ({
         occ.status === "cancelled" && "line-through opacity-70",
       )}
     >
-      {chip ? null : (
+      {chip || !dot ? null : (
         <span
           aria-hidden="true"
           className={cn(

@@ -57,7 +57,7 @@ const Ghost = ({ preview }: { preview: DragPreview }) => (
   <li
     aria-hidden="true"
     data-drag-ghost=""
-    className="pointer-events-none absolute inset-x-0.5 z-30 overflow-hidden rounded bg-primary px-1.5 py-0.5 text-xs leading-tight text-primary-foreground shadow-md"
+    className="pointer-events-none absolute inset-x-0.5 z-30 overflow-hidden rounded-lg bg-primary px-1.5 py-0.5 text-xs leading-tight text-primary-foreground shadow-md"
     style={{
       top: (preview.startMin / 60) * HOUR_PX,
       height: Math.max(
@@ -234,7 +234,7 @@ export const TimeGridView = ({
                       aria-current={day === today ? "date" : undefined}
                       onClick={() => onOpenDay(day)}
                       className={cn(
-                        "inline-flex size-7 items-center justify-center rounded-full text-[13px] font-medium outline-0 hover:bg-act focus-visible:outline-2 focus-visible:outline-ring max-md:size-11",
+                        "inline-flex size-7 items-center justify-center rounded-full text-[13px] font-medium tabular-nums outline-0 hover:bg-act focus-visible:outline-2 focus-visible:outline-ring max-md:size-11",
                         day === today &&
                           "bg-primary text-primary-foreground hover:bg-primary",
                       )}
@@ -273,7 +273,7 @@ export const TimeGridView = ({
                         {...foundProps(segment.occ.eventId, ctx)}
                         className={cn(
                           FOUND,
-                          "rounded text-xs",
+                          "rounded-md text-xs",
                           toneOf(ctx, segment.occ.calendarId).chip,
                         )}
                       >
@@ -349,7 +349,7 @@ export const TimeGridView = ({
                     {...drag.moveProps(segment, day)}
                     className={cn(
                       FOUND,
-                      "absolute min-w-0 overflow-hidden rounded text-xs leading-tight max-md:min-h-11",
+                      "absolute min-w-0 overflow-hidden rounded-lg text-xs leading-tight ring-1 ring-card max-md:min-h-11",
                       toneOf(ctx, segment.occ.calendarId).chip,
                       drag.canMove(segment.occ) && DRAGGABLE,
                       drag.preview?.key === segment.occ.key && "opacity-40",

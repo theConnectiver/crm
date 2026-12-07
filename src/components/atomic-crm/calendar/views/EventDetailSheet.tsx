@@ -1,3 +1,4 @@
+import { CalendarDays, Clock, Users, type LucideIcon } from "lucide-react";
 import { useState } from "react";
 import { useTranslate } from "ra-core";
 import { DrawerTitle } from "@/components/ui/drawer";
@@ -59,14 +60,24 @@ type Editing =
 
 const Row = ({
   label,
+  icon: Icon,
   children,
 }: {
   label: string;
+  icon: LucideIcon;
   children: React.ReactNode;
 }) => (
-  <div>
-    <dt className="text-xs font-semibold text-muted-foreground">{label}</dt>
-    <dd className="mt-0.5">{children}</dd>
+  <div className="flex items-start gap-3">
+    <span
+      aria-hidden="true"
+      className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand-strong"
+    >
+      <Icon className="size-4.5" />
+    </span>
+    <div className="min-w-0 flex-1 pt-0.5">
+      <dt className="text-xs font-medium text-muted-foreground">{label}</dt>
+      <dd className="mt-0.5">{children}</dd>
+    </div>
   </div>
 );
 
@@ -180,7 +191,7 @@ export const EventDetailSheet = ({
             onClick={() => setEditing(null)}
           />
         ) : null}
-        <DrawerTitle className="min-w-0 flex-1 text-lg leading-tight font-semibold break-words">
+        <DrawerTitle className="min-w-0 flex-1 text-xl leading-tight font-semibold tracking-tight break-words">
           {title}
         </DrawerTitle>
       </div>
@@ -188,17 +199,20 @@ export const EventDetailSheet = ({
       {editing === null ? (
         <>
           <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4">
-            <dl className="flex flex-col gap-3 text-sm">
-              <Row label={translate("crm.calendar.detail.when")}>
+            <dl className="flex flex-col gap-4 text-sm">
+              <Row icon={Clock} label={translate("crm.calendar.detail.when")}>
                 <p className="first-letter:uppercase">{dayText}</p>
-                <p className="tabular-nums text-muted-foreground">{range}</p>
+                <p className="tabular-nums font-medium">{range}</p>
                 {zoneLine ? (
                   <p className="tabular-nums text-muted-foreground">
                     {zoneLine}
                   </p>
                 ) : null}
               </Row>
-              <Row label={translate("crm.calendar.detail.calendar")}>
+              <Row
+                icon={CalendarDays}
+                label={translate("crm.calendar.detail.calendar")}
+              >
                 <span className="flex items-center gap-2">
                   <span
                     aria-hidden="true"
@@ -211,7 +225,10 @@ export const EventDetailSheet = ({
                 </span>
               </Row>
               {guests.length > 0 ? (
-                <Row label={translate("crm.calendar.detail.guests")}>
+                <Row
+                  icon={Users}
+                  label={translate("crm.calendar.detail.guests")}
+                >
                   <InvitationStatus participants={guests} />
                 </Row>
               ) : null}
@@ -219,7 +236,7 @@ export const EventDetailSheet = ({
             {isInvitation ? (
               <section
                 aria-label={translate("crm.calendar.detail.your_answer")}
-                className="flex flex-col gap-1.5"
+                className="flex flex-col gap-2 rounded-xl bg-muted/50 p-3"
               >
                 <h3 className="text-xs font-semibold text-muted-foreground">
                   {translate("crm.calendar.detail.your_answer")}
@@ -245,7 +262,7 @@ export const EventDetailSheet = ({
               </section>
             ) : null}
           </div>
-          <div className="flex shrink-0 items-center justify-end gap-2 border-t p-4">
+          <div className="flex shrink-0 items-center justify-end gap-2 border-t border-border/60 p-4">
             {isInvitation ? null : (
               <IconAction
                 action="edit"
