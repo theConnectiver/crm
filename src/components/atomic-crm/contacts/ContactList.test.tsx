@@ -208,7 +208,7 @@ describe("ContactList", () => {
       .click();
   });
 
-  it("imports contacts from the import page with no resource to pick", async () => {
+  it("imports contacts from the import page with contacts preselected", async () => {
     const screen = await render(<DesktopEmptyWithImportPage />);
 
     await screen.getByRole("link", { name: "Import CSV" }).click();
@@ -227,10 +227,12 @@ describe("ContactList", () => {
       }),
     );
 
-    await expect.element(screen.getByText(/Contacts/).first()).toBeVisible();
     await expect
-      .element(screen.getByLabelText("Resource"))
-      .not.toBeInTheDocument();
+      .element(screen.getByText(/1 rows found \(Contacts\)\./))
+      .toBeVisible();
+    await expect
+      .element(screen.getByRole("combobox", { name: "CSV file data" }))
+      .toHaveTextContent("Contacts");
   });
 
   describe("account manager filter", () => {

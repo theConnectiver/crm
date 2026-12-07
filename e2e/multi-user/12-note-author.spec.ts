@@ -159,8 +159,20 @@ test.describe("author of a note", () => {
               : page.locator("#main-content");
           const own = who === "a" ? noteOfA : noteOfB;
           const theirs = who === "a" ? noteOfB : noteOfA;
-          await expect(main.getByText(own).first()).toBeVisible();
-          await expect(main.getByText(theirs).first()).toBeVisible();
+          for (const text of [own, theirs]) {
+            if (screen === "deal") {
+              await expect(main.getByText(text)).toHaveCount(1);
+              continue;
+            }
+            // A contact note shows once on each surface: the thread, the
+            // author-attributed activity feed, and (desktop only) the side panel.
+            const panel = viewport.width >= 1024 ? 1 : 0;
+            await expect(main.getByRole("log").getByText(text)).toHaveCount(1);
+            await expect(
+              main.getByRole("complementary").getByText(text),
+            ).toHaveCount(panel);
+            await expect(main.getByText(text)).toHaveCount(2 + panel);
+          }
 
           // The other user is named by e-mail; the current user is "Vous"/"Moi".
           await expect(
