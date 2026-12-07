@@ -5,6 +5,7 @@ import {
   type ReactNode,
 } from "react";
 import { useTranslate } from "ra-core";
+import type { LucideIcon } from "lucide-react";
 
 import { useErrorText } from "../providers/commons/errors";
 import { DrawerTitle } from "@/components/ui/drawer";
@@ -22,7 +23,9 @@ import {
 } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import { FormDrawer } from "../misc/FormDrawer";
+import { EmptyState } from "../misc/EmptyState";
 import { IconAction } from "../misc/IconAction";
+import { Skeleton } from "@/components/ui/skeleton";
 
 // Fields of this screen: the container (an input group) carries the single
 // focus outline (`:focus-within`); the control inside draws none.
@@ -223,27 +226,101 @@ export const AdminCreateSheet = ({
   );
 };
 
-/** A titled block separated from the previous one by a rule, no frame. `action` sits at the right of the title (a header "+"). */
+/** The one raised surface of this screen: a tile. Never put a tile inside a tile. */
+export const TILE =
+  "rounded-2xl border border-border/60 bg-card shadow-xs motion-safe:transition-shadow";
+
+/** Page header: a tinted icon chip, a tight 28 px title and its subtitle. `action` sits at the right. */
+export const PageHeader = ({
+  icon: Icon,
+  title,
+  subtitle,
+  action,
+}: {
+  icon: LucideIcon;
+  title: string;
+  subtitle: string;
+  action?: ReactNode;
+}) => (
+  <header
+    data-slot="page-header"
+    className="flex flex-wrap items-center justify-between gap-4"
+  >
+    <div className="flex min-w-0 items-center gap-4">
+      <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-brand-soft text-brand-strong">
+        <Icon aria-hidden="true" className="size-6" />
+      </span>
+      <div className="flex min-w-0 flex-col gap-0.5">
+        <h1 className="text-[28px] leading-tight font-semibold tracking-tight max-md:text-2xl">
+          {title}
+        </h1>
+        <p className="text-sm text-muted-foreground">{subtitle}</p>
+      </div>
+    </div>
+    {action}
+  </header>
+);
+
+/** Round initials chip used as the avatar of a domain, a list or a service row. */
+export const InitialChip = ({ name }: { name: string }) => (
+  <span
+    aria-hidden="true"
+    className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-sm font-semibold text-brand-strong uppercase"
+  >
+    {name.trim().charAt(0) || "?"}
+  </span>
+);
+
+/** Empty state of a panel: the shared chip layout with this screen's icon and sentence. */
+export const ServerEmpty = ({
+  icon,
+  children,
+}: {
+  icon: LucideIcon;
+  children: string;
+}) => <EmptyState icon={icon} title={children} />;
+
+/** Loading skeleton for a list: `rows` placeholder rows of the real row height. */
+export const RowsSkeleton = ({ rows = 3 }: { rows?: number }) => (
+  <div aria-hidden="true" data-slot="rows-skeleton" className="flex flex-col">
+    {Array.from({ length: rows }, (_, i) => (
+      <div key={i} className="flex items-center gap-3 py-3">
+        <Skeleton className="size-10 rounded-xl" />
+        <div className="flex flex-1 flex-col gap-2">
+          <Skeleton className="h-4 w-1/3" />
+          <Skeleton className="h-3 w-1/2" />
+        </div>
+      </div>
+    ))}
+  </div>
+);
+
+/** A titled tile. `flat` drops the surface when the section already sits inside a tile. `action` sits at the right of the title. */
 export const Section = ({
   id,
   title,
   note,
   action,
+  flat = false,
   children,
 }: {
   id: string;
   title: string;
   note?: string;
   action?: ReactNode;
+  flat?: boolean;
   children: ReactNode;
 }) => (
   <section
     aria-labelledby={id}
-    className="flex flex-col gap-3 border-t pt-5 first:border-t-0 first:pt-0"
+    className={cn(
+      "flex min-w-0 flex-col gap-3",
+      flat ? "border-t pt-5 first:border-t-0 first:pt-0" : cn(TILE, "p-5"),
+    )}
   >
     <div className="flex items-start justify-between gap-2">
       <div className="flex min-w-0 flex-col gap-1">
-        <h2 id={id} className="text-base font-semibold">
+        <h2 id={id} className="text-base font-semibold tracking-tight">
           {title}
         </h2>
         {note ? <p className="text-xs text-muted-foreground">{note}</p> : null}

@@ -22,7 +22,7 @@ export const Loading = () => {
   );
 };
 
-/** A section: a rule above, a title, then its content. No frame, no card. */
+/** A section: one raised tile with a title, then its content. */
 export const Section = ({
   title,
   children,
@@ -33,9 +33,10 @@ export const Section = ({
   first?: boolean;
 }) => (
   <section
-    className={`flex min-w-0 flex-col gap-3.5 ${first ? "" : "border-t border-border pt-5"}`}
+    data-first={first || undefined}
+    className="flex min-w-0 flex-col gap-3.5 rounded-2xl border border-border/60 bg-card p-5 shadow-xs"
   >
-    <h2 className="text-base font-semibold">{title}</h2>
+    <h2 className="text-base font-semibold tracking-tight">{title}</h2>
     {children}
   </section>
 );

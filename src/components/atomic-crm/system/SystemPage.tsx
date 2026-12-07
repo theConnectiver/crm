@@ -4,6 +4,8 @@ import { AccessDenied } from "../misc/AccessDenied";
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
+import { ShieldCheck } from "lucide-react";
+import { PageHeader } from "../admin/serverUi";
 import { useAdminAccess } from "../admin/useIsSuperAdmin";
 import { AntispamPanel } from "./AntispamPanel";
 import { CertificatesPanel } from "./CertificatesPanel";
@@ -40,18 +42,15 @@ type Props = {
 const SystemTabs = ({ tab, onTab }: Props) => {
   const t = useSystemText();
   return (
-    <div className="flex max-w-[1180px] flex-col gap-5 p-4 md:p-6">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-[22px] font-semibold">
-          {t("title", "Antispam and system")}
-        </h1>
-        <p className="text-muted-foreground">
-          {t(
-            "subtitle",
-            "Reports, filtering, logs and certificates of the mail server.",
-          )}
-        </p>
-      </div>
+    <div className="flex max-w-[1180px] flex-col gap-6 p-4 md:p-6">
+      <PageHeader
+        icon={ShieldCheck}
+        title={t("title", "Antispam and system")}
+        subtitle={t(
+          "subtitle",
+          "Reports, filtering, logs and certificates of the mail server.",
+        )}
+      />
       <Tabs value={tab} onValueChange={(value) => onTab(asTab(String(value)))}>
         <TabsList
           aria-label={t("sections", "Sections")}
