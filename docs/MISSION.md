@@ -752,10 +752,10 @@ Owner decision of 2026-12-07: the model is connected by API and the owner handle
 
 | ID | Goal | Files | Acceptance test | Deps | Batch | Size |
 |---|---|---|---|---|---|---|
-| AI-1 | Connection config: model endpoint, key reference and allowed scopes, stored server-side, secret never returned | `settings/assistant.ts`, `migrations/0038`, `src/components/atomic-crm/settings/` | Saving a config never echoes the key; the owner can disable the assistant; scopes are limited to a list without `mail:read` | MCP-6 merged | L62 | M |
+| AI-1 | Connection config: model endpoint, key reference and allowed scopes, stored server-side, secret never returned | `settings/assistant.ts`, `migrations/next free number`, `src/components/atomic-crm/settings/` | Saving a config never echoes the key; the owner can disable the assistant; scopes are limited to a list without `mail:read` | MCP-6 merged | L62 | M |
 | AI-2 | French evaluation bench: task classes (find, summarise record, draft note, create task, held write), fixtures, pass threshold, no mail data | `test/ai-bench/`, `docs/` | Bench runs offline against a stub model and reports a rate per class; below threshold the run fails | none | L61 | M |
 | AI-3 `[SEC]` | Assistant loop as an MCP OAuth client with no special privilege | `assistant/` | The loop obtains its token through the OAuth flow; its tool list equals another client's for the same scopes; a held action stays held | AI-1, MCP-8 | L63 | L |
-| AI-4 | Assistant tasks: owner queues a task, the assistant runs it, result and held actions are attached | `assistant/tasks.ts`, `migrations/0039` | A queued task ends `done` or `failed` with its trace; held actions link back to it | AI-3 | L64 | M |
+| AI-4 | Assistant tasks: owner queues a task, the assistant runs it, result and held actions are attached | `assistant/tasks.ts`, `migrations/next free number` | A queued task ends `done` or `failed` with its trace; held actions link back to it | AI-3 | L64 | M |
 | AI-5 | Assistant panel in the UI: ask, see steps, open held actions | `src/components/atomic-crm/assistant/` | At 360, 390, 430 and 1440 px, French only, targets >= 44 px under 768 px: a question shows its steps and a link to the approval | AI-3 | L64 | M |
 | AI-6 | Assistant settings screen on top of AI-1: scopes, model check, disable | `src/components/atomic-crm/settings/` | The connection test shows ok or the error; disabling stops new tasks | AI-1 | L63 | S |
 | AI-7 | Weekly review of held and refused actions with bench regression check | `assistant/review.ts`, `docs/OPERATIONS.md` | The review lists last week's held actions and flags a bench drop | AI-4, AI-2 | L65 | S |
@@ -764,7 +764,7 @@ Owner decision of 2026-12-07: the model is connected by API and the owner handle
 
 | ID | Goal | Files | Acceptance test | Deps | Batch | Size |
 |---|---|---|---|---|---|---|
-| FND-1 | FTS5 search replacing `LIKE`, rebuildable | `search/`, `migrations/0040` | Existing search fixtures keep their rank order; index rebuilds from tables; 10 000 rows answer inside the budget set in the test | none | L61 | M |
+| FND-1 | FTS5 search replacing `LIKE`, rebuildable | `search/`, `migrations/next free number` | Existing search fixtures keep their rank order; index rebuilds from tables; 10 000 rows answer inside the budget set in the test | none | L61 | M |
 | FND-2 | Front bundle split by route | `vite.config.ts`, `src/` | Build reports the main chunk under the limit written in the test; routes lazy-load | none | L61 | S |
 | FND-3 `[OP]` | Off-site backups of the SQLite file with a restore drill | `scripts/`, `docs/OPERATIONS.md` | A backup lands off the VPS; a restore yields a database passing the integrity check; drill logged | none | L62 | M |
 | FND-4 `[OP]` | Automatic end-to-end lane: merge CircleCI heavy lane (PR 280) and add the CircleCI checkout key, which is missing | `.circleci/config.yml`, `docs/OPERATIONS.md` | The heavy lane starts without a person and goes green on `dev`; until the key exists the lane is red and recorded | PR 280 | L61 | S |

@@ -795,6 +795,8 @@ In: items of Domains 30 to 36 of `docs/MISSION.md`. Out: hosting, fine-tuning or
 - English in committed files; French only in runtime strings and `docs/ROADMAP.md`.
 - Dependencies: PR 279 merged into `dev` before any Domain 30 follow-up; CircleCI heavy lane PR 280 needs a checkout key that is still missing (operator action); Stalwart stays the identity and mail source.
 - Every parcel tagged `[SEC]` in the plan needs a security review before merge.
+- Every action taken through MCP is undoable from `audit_log` where its target is stored in the CRM database; contacts stored in Stalwart are the documented exception (O12, Q2).
+- The section 16 UI rules (French text, one action = one registry icon with a tooltip, no confirmation dialog, undo toast, no keyboard shortcuts) apply to every new screen introduced by this amendment.
 
 ### 18.7 Open question to the owner (tension, not decided)
 
