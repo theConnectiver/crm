@@ -270,13 +270,15 @@ describe("Home page: summary cards (A1, A2)", () => {
   it("counts the unread mail of the inbox only", async () => {
     await renderHome({ mailboxes: [inbox, junk] });
 
-    await expect.poll(() => cardText("mail")).toBe("Courrier non lu3");
+    await expect.poll(() => cardText("mail")).toBe("Courrier non lu3à lire");
   });
 
   it("counts today's events, leaving out cancelled ones and other days", async () => {
     await renderHome({ events: eventsOfTheDay });
 
-    await expect.poll(() => cardText("events")).toBe("Événements aujourd'hui1");
+    await expect
+      .poll(() => cardText("events"))
+      .toBe("Événements aujourd'hui1au programme");
   });
 
   it("counts today's occurrence of a recurring event (UI-20)", async () => {
@@ -289,7 +291,9 @@ describe("Home page: summary cards (A1, A2)", () => {
     };
     await renderHome({ events: [...eventsOfTheDay, weekly] });
 
-    await expect.poll(() => cardText("events")).toBe("Événements aujourd'hui2");
+    await expect
+      .poll(() => cardText("events"))
+      .toBe("Événements aujourd'hui2au programme");
   });
 
   it("does not count a cancelled occurrence of a recurring event (UI-20)", async () => {
@@ -305,7 +309,9 @@ describe("Home page: summary cards (A1, A2)", () => {
     };
     await renderHome({ events: [...eventsOfTheDay, weekly] });
 
-    await expect.poll(() => cardText("events")).toBe("Événements aujourd'hui1");
+    await expect
+      .poll(() => cardText("events"))
+      .toBe("Événements aujourd'hui1au programme");
   });
 
   it("counts the user's own open tasks that are overdue", async () => {
@@ -346,7 +352,9 @@ describe("Home page: summary cards (A1, A2)", () => {
       ],
     });
 
-    await expect.poll(() => cardText("tasks")).toBe("Tâches en retard1");
+    await expect
+      .poll(() => cardText("tasks"))
+      .toBe("Tâches en retard1à traiter");
   });
 
   it("counts open deals and adds up their amount, leaving out won, lost and archived deals", async () => {
@@ -418,11 +426,13 @@ describe("Home page: summary cards (A1, A2)", () => {
 
     const retry = page.getByRole("button", { name: "Réessayer" });
     await expect.element(retry).toBeVisible();
-    await expect.poll(() => cardText("events")).toBe("Événements aujourd'hui1");
+    await expect
+      .poll(() => cardText("events"))
+      .toBe("Événements aujourd'hui1au programme");
 
     await retry.click();
 
-    await expect.poll(() => cardText("mail")).toBe("Courrier non lu3");
+    await expect.poll(() => cardText("mail")).toBe("Courrier non lu3à lire");
   });
 });
 
@@ -444,12 +454,13 @@ describe("Home page: empty cards and links (A3, A5)", () => {
     await expect
       .element(screen.getByText("Aucune affaire ouverte."))
       .toBeVisible();
-    expect(
-      document.querySelectorAll(
-        '[data-testid="home-summary"] [data-slot="empty-state"]',
-      ),
-    ).toHaveLength(4);
-    expect(cardText("mail")).not.toContain("0");
+    // Every tile shows its figure, 0 included, with its short line under it.
+    expect(cardText("mail")).toBe("Courrier non lu0Aucun courrier non lu.");
+    expect(cardText("events")).toBe(
+      "Événements aujourd'hui0Aucun événement aujourd'hui.",
+    );
+    expect(cardText("tasks")).toBe("Tâches en retard0Aucune tâche en retard.");
+    expect(cardText("deals")).toBe("Affaires ouvertes0Aucune affaire ouverte.");
   });
 
   it("has no link without a visible text, and no shortcut row duplicating the sidebar", async () => {
