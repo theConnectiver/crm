@@ -71,7 +71,13 @@ mode). Validation reflects that:
   unit projects (`app`, `provider`, `claude`, `scripts`) and build for the root, then
   typecheck and tests for `server/`, scoped to the files a push changed. It runs on
   pushes to `dev` only.
-- `.github/workflows/heavy.yml` is the only GitHub workflow and the heavy lane. It
+- The heavy lane runs on CircleCI: pipeline parameter `run_heavy` (boolean, default
+  false) with `heavy_zone` (`docker`, `e2e`, `all`, default `all`), started through the
+  CircleCI API, never by a push. The light workflow does not run when `run_heavy` is
+  true. The jobs `heavy-docker` and `heavy-e2e` run on a Docker machine executor, with
+  `--trace off`, 30 minute caps, and the Playwright report and logs stored as artifacts.
+  `.github/workflows/heavy.yml` is kept as an alternative (GitHub Actions may be
+  disabled on the repository). It
   starts on `workflow_dispatch` only (never on push or pull request), takes the input
   `zone` (`docker`, `e2e`, `all`), has read-only permissions, pins every action by
   full commit SHA, and caps each job at 30 minutes. The `docker` job builds the image,
