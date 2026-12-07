@@ -162,6 +162,7 @@ describe("OpenAPI document", () => {
       "/auth/tokens",
       "/auth/tokens/{id}",
       "/healthz",
+      "/mcp",
       "/openapi.json",
     ]);
     expect(Object.keys(doc.paths["/api/{entity}"]).sort()).toEqual([

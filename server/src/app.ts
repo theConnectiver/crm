@@ -77,6 +77,7 @@ import {
 } from "./stalwart/sync.ts";
 import { hubSendRoutes } from "./hub/sendRoute.ts";
 import { eventsRoutes } from "./hub/eventsRoute.ts";
+import { mcpRoutes } from "./mcp/routes.ts";
 
 /** Largest accepted request body; bigger ones get 413. */
 export const BODY_LIMIT_BYTES = 1024 * 1024;
@@ -165,7 +166,12 @@ export async function buildApp({
   await app.register(swagger, {
     openapi: {
       openapi: "3.1.0",
-      info: { title: "CRM API", version: "0.1.0" },
+      info: {
+        title: "CRM API",
+        version: "0.1.0",
+        description:
+          "Also exposed as an MCP server at POST /mcp (Streamable HTTP, stateless, Bearer pass-through): one tool per operation, generated from this document. See docs/mcp.md.",
+      },
       components: {
         securitySchemes: {
           bearerAuth: {
@@ -370,6 +376,8 @@ export async function buildApp({
     subscribers: mailFeed.subscribers,
     heartbeatMs: eventsHeartbeatMs,
   });
+  // MCP-3: the whole API as MCP tools, over the routes above (adr/ADR-019-mcp-server-from-openapi.md).
+  await app.register(mcpRoutes, { publicUrl: config.apiPublicUrl, now });
   registerOpenApi(app);
   if (config.staticDir)
     await app.register(staticRoutes, { root: config.staticDir });

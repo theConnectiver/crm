@@ -97,6 +97,8 @@ Tokens are managed from the logged-in session only: `POST /auth/tokens`
 `GET /auth/tokens`, `DELETE /auth/tokens/:id` (revokes at once; the row stays
 for the audit trail). Only the SHA-256 digest is stored.
 
+The same API is exposed to AI clients as an MCP server at `POST /mcp` (the Bearer is passed to the routes, which decide): see `docs/mcp.md`.
+
 Hardening: security headers and a CSP with a per-request nonce
 (`request.cspNonce`) on every response, including errors and redirects;
 in-memory rate limits per client address (300 requests per minute except
