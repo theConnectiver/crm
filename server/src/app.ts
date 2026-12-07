@@ -20,6 +20,7 @@ import { registerErrorHandler } from "./errors.ts";
 import { setupAuth } from "./auth/routes.ts";
 import { tokenRoutes } from "./auth/token-routes.ts";
 import { oauthRoutes } from "./oauth/routes.ts";
+import { oauthGrantRoutes } from "./oauth/grants.ts";
 import {
   actorOf,
   registerSecurity,
@@ -234,6 +235,7 @@ export async function buildApp({
     loginTimeoutMs,
   });
   await app.register(oauthRoutes, { db, config, now });
+  await app.register(oauthGrantRoutes, { db, now });
   await app.register(tokenRoutes, {
     db,
     actorOf,
