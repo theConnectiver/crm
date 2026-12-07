@@ -11,10 +11,13 @@ import { IconAction } from "./IconAction";
 export const EmptyState = ({
   icon: Icon,
   title,
+  hint,
   action,
 }: {
   icon: LucideIcon;
   title: string;
+  /** One calm line under the title that says what will appear here. */
+  hint?: string;
   action?: Pick<
     ComponentProps<typeof IconAction>,
     "action" | "label" | "onClick" | "variant"
@@ -31,6 +34,11 @@ export const EmptyState = ({
       <Icon aria-hidden="true" className="size-6" />
     </span>
     <p className="max-w-xs text-base font-medium text-pretty">{title}</p>
+    {hint ? (
+      <p className="max-w-xs text-sm text-muted-foreground text-pretty">
+        {hint}
+      </p>
+    ) : null}
     {action ? <IconAction variant="outline" {...action} /> : null}
   </div>
 );
