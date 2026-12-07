@@ -98,6 +98,14 @@ export const SENSITIVE: readonly SensitiveRule[] = [
     summary: ({ body }) =>
       `Supprimer définitivement ${Array.isArray(body["ids"]) ? body["ids"].length : "des"} mail(s)`,
   },
+  {
+    // An undo can delete (undoing a create) or overwrite a record: held like the
+    // writes it reverses, whatever the entry is.
+    method: "POST",
+    pattern: /^\/api\/undo\/:auditId$/,
+    summary: ({ params }) =>
+      `Annuler la modification enregistrée n° ${params["auditId"] ?? "?"}`,
+  },
   ...(["POST", "PATCH", "PUT", "DELETE"] as const).map(
     (method): SensitiveRule => ({
       method,

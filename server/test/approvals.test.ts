@@ -290,13 +290,22 @@ describe("undo", () => {
       headers: ctx.root.headers,
       payload: { name: "After" },
     });
-    const res = await undo(
+    const held = await undo(
       ctx,
       lastAudit(ctx, "companies", "update"),
       ctx.tokenHeaders,
     );
+    expect(held.statusCode).toBe(202);
+    const res = await ctx.app.inject({
+      method: "POST",
+      url: `/api/approvals/${held.json().pendingActionId}/approve`,
+      headers: ctx.root.headers,
+    });
     expect(res.statusCode).toBe(200);
-    expect(res.json().record.name).toBe("Before");
+    expect(res.json().status).toBe("executed");
+    expect(
+      ctx.db.prepare("select name from companies where id = ?").get(id),
+    ).toEqual({ name: "Before" });
     const row = ctx.db
       .prepare(
         "select cause, actor from audit_log where entity = 'companies' order by id desc limit 1",
@@ -330,15 +339,35 @@ describe("undo", () => {
     ).toBe(409);
   });
 
-  it("removes a created record", async () => {
+  it("removes a created record when a session undoes it", async () => {
     const ctx = await setup();
     const { id } = await company(ctx);
     const res = await undo(
       ctx,
       lastAudit(ctx, "companies", "create"),
-      ctx.tokenHeaders,
+      ctx.root.headers,
     );
     expect(res.statusCode).toBe(200);
+    expect(exists(ctx, id)).toBe(false);
+  });
+
+  it("holds a Bearer undo of a create: 202 pending, nothing deleted until approved", async () => {
+    const ctx = await setup();
+    const { id } = await company(ctx);
+    const held = await undo(
+      ctx,
+      lastAudit(ctx, "companies", "create"),
+      ctx.tokenHeaders,
+    );
+    expect(held.statusCode).toBe(202);
+    expect(held.json()).toMatchObject({ status: "pending" });
+    expect(exists(ctx, id)).toBe(true);
+    const approved = await ctx.app.inject({
+      method: "POST",
+      url: `/api/approvals/${held.json().pendingActionId}/approve`,
+      headers: ctx.root.headers,
+    });
+    expect(approved.json().status).toBe("executed");
     expect(exists(ctx, id)).toBe(false);
   });
 
