@@ -99,7 +99,7 @@ the legacy path. `/openapi.json` is public, which also fixes the 403 a domain-li
 got there. The OAuth endpoints answer permissive CORS (no credentials) so browser-based
 MCP clients can register and exchange codes.
 
-## Consequences
+## Negative consequences
 
 - Record visibility is still "everyone sees everything" (ownership is a field,
   not a right): a token for user A reads user B's contacts and deals if it holds the scope. What a
@@ -107,3 +107,10 @@ MCP clients can register and exchange codes.
   or act as the super-admin.
 - A restart loses nothing: all state is in SQLite.
 - Dropping `crm_` keys later means removing `session-or-token`'s token flag and the key store.
+
+## Alternatives
+
+- Keep only `crm_` API keys: rejected, they have no per-user identity, no consent screen and no
+  narrowing of scopes, and MCP clients expect OAuth discovery and dynamic registration.
+- Delegate to an external identity provider: rejected, it adds a service to run and the CRM
+  already owns users and sessions.

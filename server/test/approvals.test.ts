@@ -45,8 +45,42 @@ describe("approval queue", () => {
         headers: ctx.tokenHeaders,
       })
     ).json();
-    expect(action.summary).toBe(`Supprimer contacts n° ${id}`);
+    expect(action.summary).toBe(`Supprimer le contact n° ${id}`);
     expect(action.preview.records[0].record.first_name).toBe("Ada");
+  });
+
+  it("lists a held contact delete and a held company delete in the owner's queue, in French", async () => {
+    const ctx = await setup();
+    const { id: contactId } = ctx.seedContact(
+      "Camille",
+      "Martin",
+      "camille.martin@exemple.fr",
+    );
+    const { id: companyId } = await company(ctx);
+    for (const url of [
+      `/api/contacts/${contactId}`,
+      `/api/companies/${companyId}`,
+    ]) {
+      const held = await ctx.app.inject({
+        method: "DELETE",
+        url,
+        headers: ctx.tokenHeaders,
+      });
+      expect(held.statusCode).toBe(202);
+    }
+    const list = (
+      await ctx.app.inject({
+        method: "GET",
+        url: "/api/approvals?status=pending",
+        headers: ctx.root.headers,
+      })
+    ).json() as { summary: string }[];
+    expect(list.map((a) => a.summary).sort()).toEqual(
+      [
+        `Supprimer le contact n° ${contactId}`,
+        `Supprimer l'entreprise n° ${companyId}`,
+      ].sort(),
+    );
   });
 
   it("approve runs the held delete as the requester and audits both steps", async () => {

@@ -17,7 +17,7 @@ An external model must be able to do everything the UI does. A hand-written tool
 - What is not exposed lives in `server/src/mcp/descriptions.ts` with one reason per entry (browser sessions, credentials, SSE, binary up/downloads, push registration, `/mcp`, OAuth). A parity test fails when a registered route is neither a tool nor listed there, so a new route cannot be forgotten.
 - Names, descriptions and annotations come from the operation, completed by an override table; destructive operations (DELETE, admin writes, merge, send, invitation answers) carry `destructiveHint`. Three business tools (`search_everything`, `contact_overview`, `schedule_follow_up`), the `crm://{contacts,companies,deals}/{id}` resources and the `daily_brief` prompt compose the same routes.
 
-## Consequences
+## Negative consequences
 
 - A new route is an MCP tool with no extra code, but the parity test forces a decision on exclusion, and a weak summary should get a description override.
 - Rights are exactly the token's: a read key cannot write, a domain-limited key stays limited, session-only routes answer 401/403 until the OAuth parcel gives them token access.

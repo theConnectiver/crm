@@ -15,7 +15,7 @@ An AI assistant drives the CRM with Bearer credentials (API keys now, OAuth toke
 - `Idempotency-Key` on Bearer POST/PATCH/PUT/DELETE: key + requester + request hash + response kept 24 h; same request returns the stored response, a different one returns 422.
 - `POST /api/undo/:auditId` restores the `before` snapshot of an audit entry for CRM records, refused with 409 if the record changed since; contacts (held on Stalwart) are refused with 422.
 
-## Consequences
+## Negative consequences
 
 - A key has no user: its actions belong to the super-admin, who approves them. Admin and mail routes are session-only today, so their rules apply once an OAuth token reaches them.
 - The replay credential wraps `app.tokens.verify` without touching `auth/`; the OAuth work must keep that hook working or expose an equivalent.

@@ -52,6 +52,18 @@ const replyWord = (body: Record<string, unknown>): string => {
   return REPLY_WORDS[raw.toLowerCase()] ?? (raw || "répondre à");
 };
 
+// Singular French label (with its article) of each record entity, for the summary.
+const ENTITY_LABELS: Record<string, string> = {
+  companies: "l'entreprise",
+  contacts: "le contact",
+  deals: "l'affaire",
+  tasks: "la tâche",
+  contact_notes: "la note de contact",
+  deal_notes: "la note d'affaire",
+  tags: "l'étiquette",
+  organizations: "l'organisation",
+};
+
 const ADMIN = /^\/api\/admin\//;
 
 export const SENSITIVE: readonly SensitiveRule[] = [
@@ -143,7 +155,7 @@ export const SENSITIVE: readonly SensitiveRule[] = [
     pattern: /^\/api\//,
     summary: ({ params }) =>
       params["entity"]
-        ? `Supprimer ${params["entity"]} n° ${params["id"] ?? "?"}`
+        ? `Supprimer ${ENTITY_LABELS[params["entity"]] ?? "l'élément"} n° ${params["id"] ?? "?"}`
         : "Supprimer un élément",
   },
 ];

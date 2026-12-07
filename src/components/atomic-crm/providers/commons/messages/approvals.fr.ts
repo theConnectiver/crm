@@ -3,7 +3,7 @@ export default {
   crm: {
     approvals: {
       subtitle:
-        "Les actions sensibles demandées par une IA attendent ici votre accord avant d'être exécutées.",
+        "Les actions sensibles demandées par une IA attendent ici votre accord avant d'être exécutées. Vous ne voyez que vos propres demandes ; les champs secrets sont masqués.",
       filter: "Filtrer par état",
       filters: {
         pending: "En attente",

@@ -3,7 +3,7 @@ export default {
   crm: {
     approvals: {
       subtitle:
-        "Sensitive actions an AI asked for wait here for your approval before they run.",
+        "Sensitive actions an AI asked for wait here for your approval before they run. You only see your own requests; secret fields are masked.",
       filter: "Filter by state",
       filters: {
         pending: "Pending",
