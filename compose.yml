@@ -13,6 +13,8 @@ services:
       # Optional: unset means the server reads or creates <database dir>/session-secret.
       SESSION_SECRET:
       STALWART_URL: ${STALWART_URL:-https://mail.cosmohpi.com}
+      # Public origin of the CRM API, shown on the AI access page (no trailing slash).
+      API_PUBLIC_URL: ${API_PUBLIC_URL:-https://crm.cosmohpi.com}
       STALWART_SERVICE_TOKEN:
       # Stalwart internal access (ADR-010). Both optional for now; passed through only when set.
       STALWART_INTERNAL_URL:
