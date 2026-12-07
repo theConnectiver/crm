@@ -7,6 +7,12 @@ export default {
       next_tasks: "My next tasks",
       latest_activity: "Latest activity",
       summary: "Summary",
+      greeting: "Hello, %{name}",
+      greeting_anonymous: "Hello",
+      welcome_title: "Welcome to COSMO CRM",
+      welcome_body:
+        "Your workspace is empty for now. Add your first contact, company or deal to fill it.",
+      welcome_actions: "Get started",
       today: "Today",
       yesterday: "Yesterday",
       cards: {

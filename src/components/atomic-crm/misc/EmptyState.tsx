@@ -4,7 +4,7 @@ import type { ComponentProps } from "react";
 import { IconAction } from "./IconAction";
 
 /**
- * What a screen shows when there is nothing to list: a 40 px icon, a title and,
+ * What a screen shows when there is nothing to list: a 48 px tinted icon chip, a title and,
  * when a next step exists, one icon action. The caller passes the icon of its
  * own screen (the navigation icon), never an action icon.
  */
@@ -24,8 +24,13 @@ export const EmptyState = ({
     data-slot="empty-state"
     className="flex flex-col items-center gap-3 px-4 py-12 text-center max-md:py-8"
   >
-    <Icon aria-hidden="true" className="size-10 text-muted-foreground" />
-    <p className="text-base font-semibold">{title}</p>
+    <span
+      data-slot="empty-icon"
+      className="flex size-12 items-center justify-center rounded-2xl bg-brand-soft text-brand-strong"
+    >
+      <Icon aria-hidden="true" className="size-6" />
+    </span>
+    <p className="max-w-xs text-base font-medium text-pretty">{title}</p>
     {action ? <IconAction variant="outline" {...action} /> : null}
   </div>
 );

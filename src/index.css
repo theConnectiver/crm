@@ -49,6 +49,9 @@
   --color-warning: var(--wn);
   --color-error: var(--er);
   --color-brand: var(--brand);
+  --color-brand-strong: var(--brand-strong);
+  --color-brand-soft: var(--brand-soft);
+  --color-canvas: var(--canvas);
   --color-elevated: var(--elevated);
   --color-elevated-border: var(--elevated-border);
   --radius-pop: var(--radius-popover);
@@ -65,7 +68,9 @@
   --color-pastel-4-foreground: var(--c4f);
 }
 
-/* Type scale (docs/PRD.md 16.3): size / line height. */
+/* Type scale (amendment 2026-12-07): size / line height / weight. Body is
+   regular, labels medium, headings semibold: weight carries hierarchy, never
+   bold everywhere. */
 @theme {
   --text-xs: 0.75rem;
   --text-xs--line-height: 1rem;
@@ -81,15 +86,36 @@
   --text-xl--font-weight: 600;
   --text-2xl: 1.75rem;
   --text-2xl--line-height: 2.125rem;
+  --text-2xl--letter-spacing: -0.02em;
+  --text-3xl: 2rem;
+  --text-3xl--line-height: 2.25rem;
+  --text-3xl--letter-spacing: -0.025em;
+  --shadow-xs: var(--elev-1);
+  --shadow-sm: var(--elev-2);
+  --shadow-md: var(--elev-3);
+  --shadow-lg: var(--elev-4);
 }
 
 :root {
   /* Brand accent: the only accent of the app, shared with the login page. */
   --brand: #5d55d6;
+  --brand-strong: #4a43c4;
+  --brand-soft: #eeedfc;
   --elevated: #ffffff;
-  --elevated-border: #e4e4e7;
-  --shadow-pop: 0 8px 30px oklch(0 0 0 / 0.18);
-  --shadow-menu: 0 4px 16px oklch(0 0 0 / 0.12);
+  --elevated-border: #e3e3ea;
+  /* Elevation scale: four steps, cool-tinted, never heavier than 0.14 alpha. */
+  --elev-1: 0 1px 2px oklch(0.25 0.03 280 / 0.06);
+  --elev-2:
+    0 1px 2px oklch(0.25 0.03 280 / 0.05),
+    0 4px 12px -2px oklch(0.25 0.03 280 / 0.08);
+  --elev-3:
+    0 2px 4px oklch(0.25 0.03 280 / 0.05),
+    0 12px 24px -6px oklch(0.25 0.03 280 / 0.12);
+  --elev-4:
+    0 4px 8px oklch(0.25 0.03 280 / 0.06),
+    0 24px 48px -12px oklch(0.25 0.03 280 / 0.18);
+  --shadow-pop: var(--elev-4);
+  --shadow-menu: var(--elev-3);
   /* Spacing (4 px base), rows, gutters, content widths */
   --space-1: 4px;
   --space-2: 8px;
@@ -99,12 +125,12 @@
   --space-8: 32px;
   --row-h: 48px;
   --gutter: 24px;
-  --content-max: 1120px;
+  --content-max: 1280px;
   --form-max: 720px;
   /* Control heights: 36 px (32 dense) on a computer, 44 px under 768 px */
   --control-h: 36px;
   --control-h-dense: 32px;
-  --radius-popover: 12px;
+  --radius-popover: 14px;
   --radius-pill: 999px;
   /* Motion */
   --ease-out-token: cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -114,13 +140,14 @@
   /* Atomail tokens (docs/design/ui-spec.md). The shadcn names below are
      derived from them, so a screen can use either family. */
   --bg: #ffffff;
-  --fg: #09090b;
-  --mu: #52525b;
-  --bd: #e4e4e7;
-  --sub: #f4f4f5;
-  --sb: #fafafa;
-  --act: #ececee;
-  --pr: #18181b;
+  --canvas: #f6f6fa;
+  --fg: #0e0e16;
+  --mu: #595968;
+  --bd: #e3e3ea;
+  --sub: #f1f1f6;
+  --sb: #fafafd;
+  --act: var(--brand-soft);
+  --pr: var(--brand);
   --prf: #ffffff;
   --lk: #1d4ed8;
   --ok: #166534;
@@ -137,12 +164,13 @@
   --c4b: #fce7f3;
   --c4f: #831843;
   /* Toast: dark in light mode, light in dark mode (same as the primary) */
-  --toast-bg: var(--pr);
-  --toast-fg: var(--prf);
+  --toast-bg: #17171f;
+  --toast-fg: #ffffff;
 
-  --radius: 0.5rem;
-  /* One surface: cards, popovers and the page share the page background. */
-  --background: var(--bg);
+  --radius: 0.625rem;
+  /* The page is a calm canvas; a tile is one raised white surface on it and
+     never holds another tile (amendment 2026-12-07). */
+  --background: var(--canvas);
   --foreground: var(--fg);
   --card: var(--bg);
   --card-foreground: var(--fg);
@@ -169,7 +197,7 @@
   --sidebar-primary: var(--pr);
   --sidebar-primary-foreground: var(--prf);
   --sidebar-accent: var(--act);
-  --sidebar-accent-foreground: var(--fg);
+  --sidebar-accent-foreground: var(--brand-strong);
   --sidebar-border: var(--bd);
   --sidebar-ring: var(--ring);
   --avatar-0: oklch(0.85 0.08 240);
@@ -185,22 +213,32 @@
 }
 
 .dark {
-  --bg: #09090b;
-  --fg: #fafafa;
-  --mu: #a1a1aa;
-  --bd: #27272a;
-  --sub: #18181b;
-  --act: #27272a;
-  --pr: #fafafa;
-  --prf: #09090b;
+  --bg: #13131a;
+  --canvas: #0b0b10;
+  --fg: #f5f5fa;
+  --mu: #a3a3b4;
+  --bd: #272731;
+  --sub: #1a1a23;
+  --act: #24233f;
+  --pr: var(--brand);
+  --prf: #0b0b10;
+  --brand-strong: #c3c0f7;
+  --brand-soft: #24233f;
+  --toast-bg: #f5f5fa;
+  --toast-fg: #0b0b10;
+  --elev-1: 0 1px 2px oklch(0 0 0 / 0.4);
+  --elev-2: 0 1px 2px oklch(0 0 0 / 0.4), 0 4px 12px -2px oklch(0 0 0 / 0.45);
+  --elev-3: 0 2px 4px oklch(0 0 0 / 0.4), 0 12px 24px -6px oklch(0 0 0 / 0.55);
+  --elev-4:
+    0 4px 8px oklch(0 0 0 / 0.45), 0 24px 48px -12px oklch(0 0 0 / 0.65);
   --lk: #93c5fd;
   --ok: #4ade80;
   --wn: #fbbf24;
   --er: #f87171;
   --brand: #9e99f1;
-  --elevated: #121216;
-  --elevated-border: #2a2a31;
-  --sb: #0d0d10;
+  --elevated: #1a1a23;
+  --elevated-border: #2e2e3a;
+  --sb: #0f0f15;
   --ring: var(--brand);
   --popover: var(--elevated);
   --sidebar-ring: var(--brand);
@@ -291,6 +329,25 @@ body {
   font-family: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
   font-size: 14px;
   line-height: 1.5;
+  font-feature-settings: "cv11", "ss03";
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3 {
+  letter-spacing: -0.011em;
+}
+
+/* Calm, consistent hover and focus transitions on every interactive element. */
+a,
+button,
+[role="button"] {
+  transition:
+    background-color var(--dur-fast) var(--ease-out-token),
+    color var(--dur-fast) var(--ease-out-token),
+    box-shadow var(--dur-base) var(--ease-out-token),
+    transform var(--dur-base) var(--ease-out-token);
 }
 
 @media (prefers-reduced-motion: reduce) {

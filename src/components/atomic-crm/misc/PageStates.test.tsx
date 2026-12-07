@@ -83,9 +83,9 @@ describe("page states", () => {
       ),
     );
     const icon = document.querySelector(
-      '[data-slot="empty-state"] svg',
-    ) as SVGElement;
-    expect(icon.getBoundingClientRect().width).toBe(40);
+      '[data-slot="empty-icon"]',
+    ) as HTMLElement;
+    expect(icon.getBoundingClientRect().width).toBe(48);
     await expect.element(page.getByText("Aucun contact")).toBeVisible();
     const button = page.getByRole("button", { name: "Nouveau contact" });
     expect(

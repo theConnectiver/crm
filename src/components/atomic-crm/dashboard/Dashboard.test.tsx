@@ -173,7 +173,7 @@ describe("Home page", () => {
     const screen = await renderHome();
 
     await expect
-      .element(screen.getByRole("heading", { name: "Accueil", level: 1 }))
+      .element(screen.getByRole("heading", { name: "Bonjour", level: 1 }))
       .toBeVisible();
     await expect
       .element(screen.getByRole("heading", { name: "Mes prochaines tâches" }))
