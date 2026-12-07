@@ -55,6 +55,24 @@ const createDevice = async (name: string) => {
 };
 
 describe("devices page", () => {
+  it("offers one create button on an empty list, in the invitation, and moves it to the header once a device exists", async () => {
+    const screen = await renderPage(memoryApi());
+    await openPasswords();
+    await expect.element(screen.getByText("No app password.")).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "Create app password" }).elements(),
+    ).toHaveLength(1);
+
+    await createDevice("Marie's iPhone");
+
+    await expect
+      .element(screen.getByRole("button", { name: "Revoke Marie's iPhone" }))
+      .toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "Create app password" }).elements(),
+    ).toHaveLength(1);
+  });
+
   it("shows the secret once after creation, then the device in the list with its name and date", async () => {
     const screen = await renderPage(memoryApi());
     await openPasswords();

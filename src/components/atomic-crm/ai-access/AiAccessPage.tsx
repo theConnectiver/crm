@@ -1,6 +1,7 @@
 import { useTranslate } from "ra-core";
 import { useCallback, useEffect, useState } from "react";
 import { AccessDenied } from "../misc/AccessDenied";
+import { ScreenHeader, Tile } from "../settings/Tile";
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
@@ -60,13 +61,11 @@ const AiAccessScreen = ({ api = defaultApi }: { api?: AiAccessApi }) => {
   };
 
   return (
-    <div className="flex flex-col gap-5 p-4 md:p-6 max-w-[1100px]">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-[22px] font-semibold">
-          {translate("crm.shell.items.ai_access")}
-        </h1>
-        <p className="text-muted-foreground">{t("subtitle")}</p>
-      </div>
+    <div className="flex flex-col gap-6 p-4 md:p-6 max-w-[1120px]">
+      <ScreenHeader
+        title={translate("crm.shell.items.ai_access")}
+        subtitle={t("subtitle")}
+      />
       {failed && (
         <p role="alert" className="text-sm text-destructive">
           {t("error")}
@@ -84,18 +83,22 @@ const AiAccessScreen = ({ api = defaultApi }: { api?: AiAccessApi }) => {
             {t("tabs.log")}
           </TabsTrigger>
         </TabsList>
-        <TabsContent value="keys" className="pt-5">
-          <KeysPanel
-            api={api}
-            info={info}
-            keys={keys}
-            act={act}
-            loadFailure={loadFailure}
-            onRetry={retry}
-          />
+        <TabsContent value="keys" className="pt-4">
+          <Tile>
+            <KeysPanel
+              api={api}
+              info={info}
+              keys={keys}
+              act={act}
+              loadFailure={loadFailure}
+              onRetry={retry}
+            />
+          </Tile>
         </TabsContent>
-        <TabsContent value="log" className="pt-5">
-          <LogPanel api={api} keys={keys} version={version} />
+        <TabsContent value="log" className="pt-4">
+          <Tile>
+            <LogPanel api={api} keys={keys} version={version} />
+          </Tile>
         </TabsContent>
       </Tabs>
     </div>

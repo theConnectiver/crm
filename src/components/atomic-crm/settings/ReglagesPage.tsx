@@ -1,4 +1,15 @@
 import { useEffect, useState } from "react";
+import {
+  Bell,
+  Clock,
+  FileDown,
+  Laptop,
+  Palette,
+  PenLine,
+  User,
+  Workflow,
+  type LucideIcon,
+} from "lucide-react";
 import { Link, useInRouterContext, useSearchParams } from "react-router";
 
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -21,6 +32,7 @@ import {
   type SettingsApi,
 } from "./settingsApi";
 import { SignaturePanel } from "./SignaturePanel";
+import { IconChip, ScreenHeader, Tile } from "./Tile";
 
 const defaultApi = createSettingsApi();
 
@@ -34,6 +46,16 @@ export const SETTINGS_TABS = [
   "sessions",
 ] as const;
 export type SettingsTab = (typeof SETTINGS_TABS)[number];
+
+const TAB_ICONS: Record<SettingsTab, LucideIcon> = {
+  profile: User,
+  signature: PenLine,
+  auto_reply: Clock,
+  rules: Workflow,
+  appearance: Palette,
+  notifications: Bell,
+  sessions: Laptop,
+};
 
 const asTab = (value: string | null): SettingsTab | undefined =>
   SETTINGS_TABS.find((tab) => tab === value);
@@ -52,8 +74,15 @@ type Props = {
 const ROW =
   "flex w-full items-center justify-between gap-2 text-left text-sm outline-0 focus-visible:-outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring";
 const DESKTOP_ROW =
-  "min-h-10 rounded-md px-3 hover:bg-muted aria-[current=page]:bg-muted aria-[current=page]:font-semibold";
-const PHONE_ROW = "min-h-14 border-b text-base";
+  "min-h-11 rounded-xl px-2 font-medium text-muted-foreground transition-colors duration-(--dur-fast) hover:bg-muted hover:text-foreground aria-[current=page]:bg-brand-soft aria-[current=page]:text-brand-strong";
+const PHONE_ROW = "min-h-14 gap-3 rounded-xl px-2 text-base hover:bg-muted";
+
+const TabGlyph = ({ value }: { value: SettingsTab }) => (
+  <IconChip
+    icon={TAB_ICONS[value]}
+    className="size-8 rounded-lg [&_svg]:size-4"
+  />
+);
 
 const Screen = ({ api = defaultApi, tab, importTo, onTab }: Props) => {
   const t = useT();
@@ -122,7 +151,7 @@ const Screen = ({ api = defaultApi, tab, importTo, onTab }: Props) => {
   const rowClass = isMobile ? PHONE_ROW : DESKTOP_ROW;
 
   return (
-    <div className="flex max-w-[1000px] flex-col gap-5 p-4 md:p-6">
+    <div className="flex max-w-[1120px] flex-col gap-6 p-4 md:p-6">
       {isMobile && current ? (
         <header className="flex items-center gap-1">
           <IconAction
@@ -131,54 +160,74 @@ const Screen = ({ api = defaultApi, tab, importTo, onTab }: Props) => {
             label={t("back")}
             onClick={() => onTab(undefined, true)}
           />
-          <h1 className="text-[22px] font-semibold">{t(`tabs.${current}`)}</h1>
+          <h1 className="text-2xl font-semibold tracking-[-0.02em]">
+            {t(`tabs.${current}`)}
+          </h1>
         </header>
       ) : (
-        <h1 className="text-[22px] font-semibold">{t("title")}</h1>
+        <ScreenHeader title={t("title")} />
       )}
       <SaveStatus state={failed ? "failed" : "idle"} />
-      <div className="grid gap-6 md:grid-cols-[220px_minmax(0,1fr)]">
+      <div className="grid items-start gap-4 md:grid-cols-[240px_minmax(0,1fr)] md:gap-6">
         {(!isMobile || current === undefined) && (
-          <nav aria-label={t("sections")}>
-            <ul className="flex flex-col gap-0.5 max-md:gap-0">
-              {SETTINGS_TABS.map((value) => (
-                <li key={value}>
-                  <button
-                    type="button"
-                    aria-current={current === value ? "page" : undefined}
-                    className={cn(ROW, rowClass)}
-                    onClick={() => onTab(value, !isMobile)}
-                  >
-                    {t(`tabs.${value}`)}
-                    {isMobile && (
-                      <ActionGlyph
-                        action="nextPeriod"
-                        className="size-5 shrink-0 text-muted-foreground"
-                      />
-                    )}
-                  </button>
-                </li>
-              ))}
-              {importTo && (
-                <li className={isMobile ? "mt-6" : "mt-3 border-t pt-3"}>
-                  <Link to={importTo} className={cn(ROW, rowClass)}>
-                    {t("import")}
-                    {isMobile && (
-                      <ActionGlyph
-                        action="nextPeriod"
-                        className="size-5 shrink-0 text-muted-foreground"
-                      />
-                    )}
-                  </Link>
-                </li>
-              )}
-            </ul>
-          </nav>
+          <Tile
+            className="p-2 md:sticky md:top-4 max-md:p-2"
+            data-slot="settings-nav"
+          >
+            <nav aria-label={t("sections")}>
+              <ul className="flex flex-col gap-0.5">
+                {SETTINGS_TABS.map((value) => (
+                  <li key={value}>
+                    <button
+                      type="button"
+                      aria-current={current === value ? "page" : undefined}
+                      className={cn(ROW, rowClass)}
+                      onClick={() => onTab(value, !isMobile)}
+                    >
+                      <span className="flex min-w-0 items-center gap-3">
+                        <TabGlyph value={value} />
+                        {t(`tabs.${value}`)}
+                      </span>
+                      {isMobile && (
+                        <ActionGlyph
+                          action="nextPeriod"
+                          className="size-5 shrink-0 text-muted-foreground"
+                        />
+                      )}
+                    </button>
+                  </li>
+                ))}
+                {importTo && (
+                  <li className="mt-1 border-t border-border/60 pt-1">
+                    <Link to={importTo} className={cn(ROW, rowClass)}>
+                      <span className="flex min-w-0 items-center gap-3">
+                        <IconChip
+                          icon={FileDown}
+                          className="size-8 rounded-lg [&_svg]:size-4"
+                        />
+                        {t("import")}
+                      </span>
+                      {isMobile && (
+                        <ActionGlyph
+                          action="nextPeriod"
+                          className="size-5 shrink-0 text-muted-foreground"
+                        />
+                      )}
+                    </Link>
+                  </li>
+                )}
+              </ul>
+            </nav>
+          </Tile>
         )}
         {current && (
-          <section aria-label={t(`tabs.${current}`)} className="min-w-0">
+          <Tile
+            role="region"
+            aria-label={t(`tabs.${current}`)}
+            className="min-w-0"
+          >
             {renderPanel(current)}
-          </section>
+          </Tile>
         )}
       </div>
     </div>

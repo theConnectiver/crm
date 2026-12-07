@@ -7,6 +7,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { IcsFeedPanel } from "../calendar/ics/IcsFeedPanel";
 import type { IcsFeedApi } from "../calendar/ics/icsFeedApi";
 import { PageShell } from "../layout/PageShell";
+import { ScreenHeader, Tile } from "../settings/Tile";
 import { ErrorState } from "../misc/ErrorState";
 import { PasswordsPanel } from "./PasswordsPanel";
 import { PhoneGuide } from "./PhoneGuide";
@@ -91,16 +92,14 @@ const DevicesTabs = ({
   };
 
   return (
-    <PageShell className="flex flex-col gap-5 py-4 md:py-6">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-[22px] font-semibold">{d("title", "Devices")}</h1>
-        <p className="text-muted-foreground">
-          {d(
-            "subtitle",
-            "Phones sync over IMAP, CalDAV and CardDAV. There is no ActiveSync.",
-          )}
-        </p>
-      </div>
+    <PageShell className="flex flex-col gap-6 py-4 md:py-6">
+      <ScreenHeader
+        title={d("title", "Devices")}
+        subtitle={d(
+          "subtitle",
+          "Phones sync over IMAP, CalDAV and CardDAV. There is no ActiveSync.",
+        )}
+      />
 
       {failed && (
         <p role="alert" className="text-sm text-destructive">
@@ -119,23 +118,29 @@ const DevicesTabs = ({
             </TabsTrigger>
           ))}
         </TabsList>
-        <TabsContent value="guide" className="pt-5">
-          <PhoneGuide email={account?.email} />
+        <TabsContent value="guide" className="pt-4">
+          <Tile>
+            <PhoneGuide email={account?.email} />
+          </Tile>
         </TabsContent>
-        <TabsContent value="passwords" className="pt-5">
-          {loadFailure ? (
-            <ErrorState error={loadFailure.error} onRetry={retry} />
-          ) : (
-            <PasswordsPanel
-              api={api}
-              account={account}
-              devices={devices}
-              act={act}
-            />
-          )}
+        <TabsContent value="passwords" className="pt-4">
+          <Tile>
+            {loadFailure ? (
+              <ErrorState error={loadFailure.error} onRetry={retry} />
+            ) : (
+              <PasswordsPanel
+                api={api}
+                account={account}
+                devices={devices}
+                act={act}
+              />
+            )}
+          </Tile>
         </TabsContent>
-        <TabsContent value="ics" className="pt-5">
-          <IcsFeedPanel api={icsApi} origin={origin} />
+        <TabsContent value="ics" className="pt-4">
+          <Tile>
+            <IcsFeedPanel api={icsApi} origin={origin} />
+          </Tile>
         </TabsContent>
       </Tabs>
     </PageShell>

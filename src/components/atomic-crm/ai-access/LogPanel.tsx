@@ -106,7 +106,7 @@ export const LogPanel = ({ api, keys, version }: Props) => {
                 {rows.map((row) => (
                   <li
                     key={row.id}
-                    className="grid grid-cols-1 gap-y-0.5 border-b px-1 py-2.5 text-[13px] md:grid-cols-[11rem_12rem_9rem_1fr] md:gap-x-3"
+                    className="grid grid-cols-1 gap-y-0.5 border-b border-border/60 px-1 py-2.5 text-[13px] last:border-b-0 md:grid-cols-[11rem_12rem_9rem_1fr] md:gap-x-3"
                   >
                     <span className="text-muted-foreground">
                       {when(row.at)}
