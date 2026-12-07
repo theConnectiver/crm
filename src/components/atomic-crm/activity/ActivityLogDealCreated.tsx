@@ -3,7 +3,7 @@ import { Link } from "react-router";
 
 import { ReferenceField } from "@/components/admin/reference-field";
 import { RelativeDate } from "../misc/RelativeDate";
-import { useOwnerName } from "../ownership/useOwnerName";
+import { useOwnerFirstName } from "../ownership/useOwnerFirstName";
 import type { ActivityDealCreated } from "../types";
 import { useActivityLogContext } from "./ActivityLogContext";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -21,13 +21,18 @@ export function ActivityLogDealCreated({
   const { deal } = activity;
   const { identity, isPending } = useGetIdentity();
   const isCurrentUser = !isPending && identity?.id === activity.sales_id;
-  const salesName = useOwnerName(activity.sales_id, {
+  const salesName = useOwnerFirstName(activity.sales_id, {
     enabled: !isCurrentUser,
   });
   return (
     <div className="p-0">
       <div className="flex flex-row gap-2 items-start w-full">
-        <div className="w-[20px] h-[20px] bg-gray-300 rounded-full shrink-0" />
+        <span
+          aria-hidden="true"
+          className="flex size-5 shrink-0 items-center justify-center rounded-full bg-brand-soft text-xs font-medium text-brand-strong"
+        >
+          {deal.name.trim().charAt(0).toUpperCase() || "·"}
+        </span>
         <span className="text-muted-foreground text-sm flex-grow">
           {translate(
             isCurrentUser

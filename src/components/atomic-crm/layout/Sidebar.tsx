@@ -54,7 +54,7 @@ export const Sidebar = () => {
       >
         <span
           aria-hidden="true"
-          className="flex size-9 items-center justify-center rounded-xl bg-linear-to-br from-brand to-brand-strong text-white shadow-sm ring-1 ring-black/5"
+          className="flex size-9 items-center justify-center rounded-xl bg-linear-to-br from-brand to-brand-strong text-brand-foreground shadow-sm ring-1 ring-foreground/10"
         >
           <CosmoMark className="w-6" />
         </span>

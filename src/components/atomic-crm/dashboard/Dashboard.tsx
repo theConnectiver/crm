@@ -29,11 +29,12 @@ export const DashboardView = ({ mailApi }: { mailApi?: HomeMailApi }) => {
   return (
     <div className="flex flex-col gap-8 max-w-[1280px] lg:min-h-[calc(100dvh-8rem)]">
       <header className="flex flex-col gap-1">
-        <h1 className="text-3xl font-semibold text-balance max-md:text-2xl">
+        <h1 className="sr-only">{translate("crm.shell.home")}</h1>
+        <p className="font-display text-3xl text-balance max-md:text-2xl">
           {firstName
             ? translate("crm.home.greeting", { name: firstName })
             : translate("crm.home.greeting_anonymous")}
-        </h1>
+        </p>
         <p className="text-base text-muted-foreground">{today}</p>
       </header>
 
@@ -42,7 +43,7 @@ export const DashboardView = ({ mailApi }: { mailApi?: HomeMailApi }) => {
       <div className="grid flex-1 grid-cols-1 gap-6 lg:grid-cols-2">
         <section
           aria-labelledby="home-tasks"
-          className="flex flex-col gap-3 rounded-2xl border border-border/60 bg-card p-5 shadow-xs"
+          className="flex flex-col gap-3 self-start rounded-2xl border border-border/60 bg-card p-5 shadow-xs"
         >
           <h2 id="home-tasks" className="text-lg font-semibold">
             {translate("crm.home.next_tasks")}

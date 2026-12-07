@@ -12,6 +12,7 @@ export type PrimaryAction = { icon: ActionKey; labelKey: string } & (
 export const primaryActionFor = (pathname: string): PrimaryAction | null => {
   const path = pathname.replace(/\/+$/, "") || "/";
   switch (path) {
+    case "/":
     case "/contacts":
       return {
         kind: "link",

@@ -33,8 +33,8 @@ export const Avatar = (props: {
     <ShadcnAvatar className={sizeClass} title={props.title}>
       <AvatarImage src={localImageSrc(record.avatar?.src)} />
       <AvatarFallback className={size && size < 40 ? "text-[10px]" : "text-sm"}>
-        {record.first_name?.charAt(0).toUpperCase()}
-        {record.last_name?.charAt(0).toUpperCase()}
+        {`${record.first_name?.charAt(0) ?? ""}${record.last_name?.charAt(0) ?? ""}`.toUpperCase() ||
+          "·"}
       </AvatarFallback>
     </ShadcnAvatar>
   );

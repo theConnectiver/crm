@@ -173,8 +173,9 @@ describe("Home page", () => {
     const screen = await renderHome();
 
     await expect
-      .element(screen.getByRole("heading", { name: "Bonjour", level: 1 }))
-      .toBeVisible();
+      .element(screen.getByRole("heading", { name: "Accueil", level: 1 }))
+      .toBeInTheDocument();
+    await expect.element(screen.getByText(/^Bonjour/)).toBeVisible();
     await expect
       .element(screen.getByRole("heading", { name: "Mes prochaines tâches" }))
       .toBeVisible();
@@ -438,29 +439,23 @@ describe("Home page: summary cards (A1, A2)", () => {
 
 describe("Home page: empty cards and links (A3, A5)", () => {
   it("shows an empty state in each card that has nothing to count", async () => {
-    const screen = await renderHome({
+    await renderHome({
       mailboxes: [{ ...inbox, unreadEmails: 0 }],
     });
 
+    // Every tile shows its figure, 0 included, with one short line under it.
     await expect
-      .element(screen.getByText("Aucun courrier non lu."))
-      .toBeVisible();
+      .poll(() => cardText("mail"))
+      .toBe("Courrier non lu0Rien pour l'instant");
     await expect
-      .element(screen.getByText("Aucun événement aujourd'hui."))
-      .toBeVisible();
+      .poll(() => cardText("events"))
+      .toBe("Événements aujourd'hui0Rien pour l'instant");
     await expect
-      .element(screen.getByText("Aucune tâche en retard."))
-      .toBeVisible();
+      .poll(() => cardText("tasks"))
+      .toBe("Tâches en retard0Rien pour l'instant");
     await expect
-      .element(screen.getByText("Aucune affaire ouverte."))
-      .toBeVisible();
-    // Every tile shows its figure, 0 included, with its short line under it.
-    expect(cardText("mail")).toBe("Courrier non lu0Aucun courrier non lu.");
-    expect(cardText("events")).toBe(
-      "Événements aujourd'hui0Aucun événement aujourd'hui.",
-    );
-    expect(cardText("tasks")).toBe("Tâches en retard0Aucune tâche en retard.");
-    expect(cardText("deals")).toBe("Affaires ouvertes0Aucune affaire ouverte.");
+      .poll(() => cardText("deals"))
+      .toBe("Affaires ouvertes0Rien pour l'instant");
   });
 
   it("has no link without a visible text, and no shortcut row duplicating the sidebar", async () => {

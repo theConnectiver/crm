@@ -51,6 +51,7 @@
   --color-brand: var(--brand);
   --color-brand-strong: var(--brand-strong);
   --color-brand-soft: var(--brand-soft);
+  --color-brand-foreground: var(--brand-foreground);
   --color-canvas: var(--canvas);
   --color-elevated: var(--elevated);
   --color-elevated-border: var(--elevated-border);
@@ -101,6 +102,7 @@
   --brand: #5d55d6;
   --brand-strong: #4a43c4;
   --brand-soft: #eeedfc;
+  --brand-foreground: #ffffff;
   --elevated: #ffffff;
   --elevated-border: #e3e3ea;
   /* Elevation scale: four steps, cool-tinted, never heavier than 0.14 alpha. */
@@ -224,6 +226,7 @@
   --prf: #0b0b10;
   --brand-strong: #c3c0f7;
   --brand-soft: #24233f;
+  --brand-foreground: #0b0b10;
   --toast-bg: #f5f5fa;
   --toast-fg: #0b0b10;
   --elev-1: 0 1px 2px oklch(0 0 0 / 0.4);
@@ -397,4 +400,11 @@ button,
   [data-slot="skeleton"] {
     animation: none !important;
   }
+}
+
+/* Display weight for the page greeting and the KPI figures: heavier and tighter than body text. */
+@utility font-display {
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
 }

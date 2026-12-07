@@ -87,7 +87,7 @@ const SummaryCard = ({
         <CardHeading icon={icon} label={label} />
         <span
           className={cn(
-            "text-3xl font-semibold tabular-nums max-md:text-2xl",
+            "font-display text-3xl tabular-nums max-md:text-2xl",
             tally.count === 0 && "text-muted-foreground",
           )}
         >
