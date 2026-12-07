@@ -1110,6 +1110,69 @@ describe("client registration abuse", () => {
   });
 });
 
+describe("search and activity scopes", () => {
+  const seedAcme = (db: Db) => {
+    db.prepare(
+      "insert into companies (id, name, created_at) values (1, 'Acmecorp', '2026-01-01T00:00:00Z')",
+    ).run();
+    db.prepare(
+      "insert into contact_refs (id, stalwart_id, first_name, last_name, company_id, first_seen, email_jsonb) values (1, 's1', 'Acme', 'Person', 1, '2026-01-02T00:00:00Z', '[]')",
+    ).run();
+  };
+  const kinds = (body: { resource: string }[]) => [
+    ...new Set(body.map((x) => x.resource)),
+  ];
+
+  it("returns only the kinds of record the token's read scopes cover", async () => {
+    const { app, db, a, login, bearer } = await setup();
+    seedAcme(db);
+    const narrow = bearer(
+      (await login(a, "contacts:read")).res.json().access_token,
+    );
+    const wide = bearer(
+      (await login(a, "contacts:read companies:read")).res.json().access_token,
+    );
+    const search = (headers: Record<string, string>) =>
+      app.inject({ url: "/api/search?q=acme", headers });
+    expect(kinds((await search(narrow)).json())).toEqual(["contacts"]);
+    expect(kinds((await search(wide)).json()).sort()).toEqual([
+      "companies",
+      "contacts",
+    ]);
+    expect(kinds((await search(a.headers)).json()).sort()).toEqual([
+      "companies",
+      "contacts",
+    ]);
+    // Asking for a resource the scopes do not cover returns nothing for it.
+    const asked = await app.inject({
+      url: "/api/search?q=acme&resources=companies",
+      headers: narrow,
+    });
+    expect(asked.json()).toEqual([]);
+  });
+
+  it("limits the activity feed the same way and blanks embedded records", async () => {
+    const { app, db, a, login, bearer } = await setup();
+    seedAcme(db);
+    const feed = async (headers: Record<string, string>) =>
+      (await app.inject({ url: "/api/activity", headers })).json() as {
+        type: string;
+        company: unknown;
+        contact: unknown;
+      }[];
+    const narrow = await feed(
+      bearer((await login(a, "contacts:read")).res.json().access_token),
+    );
+    expect(narrow.map((x) => x.type)).toEqual(["contact.created"]);
+    expect(narrow.every((x) => x.company === null)).toBe(true);
+    const session = await feed(a.headers);
+    expect(session.map((x) => x.type).sort()).toEqual([
+      "company.created",
+      "contact.created",
+    ]);
+  });
+});
+
 describe("rate limit", () => {
   it("limits one client acting as one user, apart from the address limit", async () => {
     const { app, a, b, login, bearer } = await setup({

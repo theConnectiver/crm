@@ -24,6 +24,8 @@ export type ActivityRow = {
 
 export type ActivityQuery = {
   company_id?: number | undefined;
+  /** Only these row types (an OAuth token limited to some read scopes). */
+  types?: readonly string[] | undefined;
   limit: number;
   offset: number;
 };
@@ -31,10 +33,21 @@ export type ActivityQuery = {
 /** Rows of the activity_log view, newest first, JSON columns decoded. */
 export function listActivity(
   db: Db,
-  { company_id, limit, offset }: ActivityQuery,
+  { company_id, types, limit, offset }: ActivityQuery,
 ): ActivityRow[] {
-  const where = company_id === undefined ? "" : "where company_id = ?";
-  const params = company_id === undefined ? [] : [company_id];
+  const conditions: string[] = [];
+  const params: (string | number)[] = [];
+  if (company_id !== undefined) {
+    conditions.push("company_id = ?");
+    params.push(company_id);
+  }
+  if (types !== undefined) {
+    conditions.push(
+      types.length === 0 ? "0" : `type in (${types.map(() => "?").join(", ")})`,
+    );
+    params.push(...types);
+  }
+  const where = conditions.length ? `where ${conditions.join(" and ")}` : "";
   const rows = db
     .prepare(
       `select * from activity_log ${where} order by date desc, id desc limit ? offset ?`,
