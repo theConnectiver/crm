@@ -57,12 +57,25 @@ export const CompanyShow = (props: ShowBaseProps = {}) => {
   );
 };
 
-const CompanyHeader = ({ record }: { record: Company }) => {
+const CompanyHeader = ({
+  record,
+  bare = false,
+}: {
+  record: Company;
+  /** Drawn without its own surface, inside a tile that already has one. */
+  bare?: boolean;
+}) => {
   const { companySectors } = useConfigurationContext();
   const labelOf = useSectorLabel();
   const sector = companySectors.find((s) => s.value === record.sector);
   return (
-    <div className="flex flex-wrap items-center gap-4 rounded-2xl border border-border/60 bg-card p-5 shadow-xs">
+    <div
+      className={
+        bare
+          ? "flex flex-wrap items-center gap-4"
+          : "flex flex-wrap items-center gap-4 rounded-2xl border border-border/60 bg-card p-5 shadow-xs"
+      }
+    >
       <CompanyAvatar width={56} height={56} />
       <div className="min-w-0 flex-1">
         <h1 className="break-words text-[28px] font-semibold leading-tight tracking-tight max-md:text-[22px]">
@@ -136,82 +149,80 @@ const CompanyShowContent = () => {
   return (
     <div className="flex flex-col gap-6 pb-2 lg:flex-row">
       <section className="min-w-0 flex-1">
-        <div className="mb-4">
-          <CompanyHeader record={record} />
-        </div>
-        <Tabs
-          defaultValue={currentTab}
-          onValueChange={handleTabChange}
-          className="rounded-2xl border border-border/60 bg-card p-5 shadow-xs"
-        >
-          <TabsList className="w-full justify-start rounded-xl">
-            <TabsTrigger value="activity" className="flex-none">
-              {translate("crm.common.activity")}
-            </TabsTrigger>
-            <TabsTrigger value="contacts" className="flex-none">
-              {record.nb_contacts === 0
-                ? translate("resources.companies.no_contacts")
-                : translate("resources.companies.nb_contacts", {
-                    smart_count: record.nb_contacts ?? 0,
-                  })}
-            </TabsTrigger>
-            {record.nb_deals ? (
-              <TabsTrigger value="deals" className="flex-none">
-                {translate("resources.companies.nb_deals", {
-                  smart_count: record.nb_deals ?? 0,
-                })}
+        <div className="rounded-2xl border border-border/60 bg-card p-5 shadow-xs">
+          <div className="mb-4">
+            <CompanyHeader record={record} bare />
+          </div>
+          <Tabs defaultValue={currentTab} onValueChange={handleTabChange}>
+            <TabsList className="w-full justify-start rounded-xl [&_[data-slot=tabs-indicator]]:bg-brand">
+              <TabsTrigger value="activity" className="flex-none">
+                {translate("crm.common.activity")}
               </TabsTrigger>
-            ) : null}
-          </TabsList>
-          <TabsContent value="activity" className="pt-2">
-            <ActivityLog companyId={record.id} context="company" />
-          </TabsContent>
-          <TabsContent value="contacts">
-            {record.nb_contacts ? (
-              <ReferenceManyField
-                reference="contacts_summary"
-                target="company_id"
-                sort={{ field: "last_name", order: "ASC" }}
-              >
-                <div className="flex flex-col gap-4">
-                  <div className="mt-1 flex flex-row justify-end space-x-2">
-                    {!!record.nb_contacts && (
-                      <SortButton
-                        fields={["last_name", "first_name", "last_seen"]}
-                      />
-                    )}
-                    <CreateRelatedContactButton />
+              <TabsTrigger value="contacts" className="flex-none">
+                {record.nb_contacts === 0
+                  ? translate("resources.companies.no_contacts")
+                  : translate("resources.companies.nb_contacts", {
+                      smart_count: record.nb_contacts ?? 0,
+                    })}
+              </TabsTrigger>
+              {record.nb_deals ? (
+                <TabsTrigger value="deals" className="flex-none">
+                  {translate("resources.companies.nb_deals", {
+                    smart_count: record.nb_deals ?? 0,
+                  })}
+                </TabsTrigger>
+              ) : null}
+            </TabsList>
+            <TabsContent value="activity" className="pt-2">
+              <ActivityLog companyId={record.id} context="company" />
+            </TabsContent>
+            <TabsContent value="contacts">
+              {record.nb_contacts ? (
+                <ReferenceManyField
+                  reference="contacts_summary"
+                  target="company_id"
+                  sort={{ field: "last_name", order: "ASC" }}
+                >
+                  <div className="flex flex-col gap-4">
+                    <div className="mt-1 flex flex-row justify-end space-x-2">
+                      {!!record.nb_contacts && (
+                        <SortButton
+                          fields={["last_name", "first_name", "last_seen"]}
+                        />
+                      )}
+                      <CreateRelatedContactButton />
+                    </div>
+                    <ContactsIterator />
                   </div>
-                  <ContactsIterator />
-                </div>
-              </ReferenceManyField>
-            ) : (
-              <EmptyState
-                icon={Users}
-                title={translate("resources.companies.no_contacts")}
-                action={{
-                  action: "newContact",
-                  label: translate("resources.contacts.action.add"),
-                  onClick: () =>
-                    navigate("/contacts/create", {
-                      state: { record: { company_id: record.id } },
-                    }),
-                }}
-              />
-            )}
-          </TabsContent>
-          <TabsContent value="deals">
-            {record.nb_deals ? (
-              <ReferenceManyField
-                reference="deals"
-                target="company_id"
-                sort={{ field: "name", order: "ASC" }}
-              >
-                <DealsIterator />
-              </ReferenceManyField>
-            ) : null}
-          </TabsContent>
-        </Tabs>
+                </ReferenceManyField>
+              ) : (
+                <EmptyState
+                  icon={Users}
+                  title={translate("resources.companies.no_contacts")}
+                  action={{
+                    action: "newContact",
+                    label: translate("resources.contacts.action.add"),
+                    onClick: () =>
+                      navigate("/contacts/create", {
+                        state: { record: { company_id: record.id } },
+                      }),
+                  }}
+                />
+              )}
+            </TabsContent>
+            <TabsContent value="deals">
+              {record.nb_deals ? (
+                <ReferenceManyField
+                  reference="deals"
+                  target="company_id"
+                  sort={{ field: "name", order: "ASC" }}
+                >
+                  <DealsIterator />
+                </ReferenceManyField>
+              ) : null}
+            </TabsContent>
+          </Tabs>
+        </div>
       </section>
       <CompanyAside />
     </div>

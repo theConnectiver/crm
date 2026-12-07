@@ -25,12 +25,14 @@ import { useLocaleState } from "ra-core";
 const getDateFnsLocale = (locale: string) =>
   locale.startsWith("fr") ? fr : enUS;
 
+const SHORT_DATE: Intl.DateTimeFormatOptions = {
+  year: "numeric",
+  month: "short",
+  day: "numeric",
+};
+
 export const formatLocalizedDate = (date: string, locale = "en") =>
-  new Intl.DateTimeFormat(locale, {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-  }).format(new Date(date));
+  new Intl.DateTimeFormat(locale, SHORT_DATE).format(new Date(date));
 
 export const formatRelativeDate = (date: string, locale = "en") => {
   const dateObj = new Date(date);
@@ -38,7 +40,7 @@ export const formatRelativeDate = (date: string, locale = "en") => {
   const dateFnsLocale = getDateFnsLocale(locale);
 
   if (differenceInDays(now, dateObj) > 6) {
-    return new Intl.DateTimeFormat(locale).format(dateObj);
+    return new Intl.DateTimeFormat(locale, SHORT_DATE).format(dateObj);
   }
 
   return formatRelative(dateObj, now, { locale: dateFnsLocale });

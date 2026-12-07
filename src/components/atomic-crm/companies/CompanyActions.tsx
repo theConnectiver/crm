@@ -49,13 +49,13 @@ export const CompanyActions = ({ withEdit = true }: { withEdit?: boolean }) => {
   };
 
   return (
-    <div className="flex flex-wrap gap-2 max-md:[&_a]:min-h-11 max-md:[&_button]:min-h-11">
+    <div className="flex flex-wrap gap-2 max-md:[&_a]:min-h-11 max-md:[&_button]:min-h-11 [&_[data-action]]:text-muted-foreground [&_[data-action=edit]]:hover:text-brand [&_[data-action=edit]]:focus-visible:text-brand [&_[data-action=trash]]:hover:text-destructive [&_[data-action=trash]]:focus-visible:text-destructive">
       {withEdit && (
         <EditButton label={translate("resources.companies.action.edit")} />
       )}
       <IconAction
         action="trash"
-        tone="danger"
+        tone="destructive"
         variant="outline"
         label={translate("ra.action.delete")}
         disabled={!record}
