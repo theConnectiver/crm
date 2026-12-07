@@ -33,6 +33,7 @@ export const NextTasks = () => {
     return (
       <EmptyState
         icon={ListTodo}
+        headingLevel={3}
         title={translate("crm.home.no_tasks")}
         hint={translate("crm.home.no_tasks_hint")}
       />
