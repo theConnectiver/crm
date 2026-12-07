@@ -131,7 +131,7 @@ const ContactRow = ({
   const name = `${contact.first_name} ${contact.last_name ?? ""}`.trim();
 
   return (
-    <tr className="border-b align-middle transition-colors hover:bg-muted/50">
+    <tr className="border-b align-middle transition-colors hover:bg-brand-soft/60">
       <td className="w-11 p-0">
         <div
           className="flex size-11 cursor-pointer items-center justify-center"
@@ -177,7 +177,7 @@ export const ContactListContentMobile = () => {
         {[...Array(5)].map((_, index) => (
           <div
             key={index}
-            className="flex flex-row items-center py-2 hover:bg-muted transition-colors"
+            className="flex flex-row items-center py-2 hover:bg-brand-soft/60 transition-colors"
           >
             <div className="flex flex-row gap-4 items-center mr-4">
               <Skeleton className="w-10 h-10 rounded-full" />

@@ -75,14 +75,14 @@ export const ContactCard = ({ id }: { id: Identifier }) => {
     );
 
   return (
-    <div className="flex flex-col gap-5 max-w-[720px]">
+    <div className="flex flex-col gap-6 max-w-[720px]">
       <div className="flex flex-wrap items-center gap-4">
-        <Avatar name={fullName(contact)} size={56} />
+        <Avatar name={fullName(contact)} size={64} />
         <div className="min-w-40 flex-1">
           <h2
             ref={heading}
             tabIndex={-1}
-            className="text-[22px] leading-tight font-semibold outline-none"
+            className="text-[22px] leading-tight font-semibold tracking-tight outline-none"
           >
             {fullName(contact)}
           </h2>
@@ -102,7 +102,7 @@ export const ContactCard = ({ id }: { id: Identifier }) => {
         onSubmit={(values: FieldValues) =>
           void save(values as Partial<ContactRecord>)
         }
-        className="flex flex-col gap-3.5"
+        className="flex flex-col gap-4 rounded-2xl border border-border/60 bg-card p-5 shadow-xs max-md:p-4"
       >
         <FieldRow
           source="first_name"

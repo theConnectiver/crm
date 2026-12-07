@@ -1,10 +1,12 @@
 import { useGetList, useTranslate, type Identifier } from "ra-core";
-import { Search } from "lucide-react";
+import { Search, UserRound, UserSearch } from "lucide-react";
 import { useId, useState } from "react";
 
 import { OwnershipLine } from "../ownership/OwnershipFilters";
 import type { MailApi } from "../mail/mailbox-switch/mailApi";
 import type { Contact, Ownership } from "../types";
+import { EmptyState } from "../misc/EmptyState";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Avatar } from "./Avatar";
 import { ContactCard } from "./ContactCard";
 import { fullName } from "./contactName";
@@ -16,7 +18,7 @@ type ContactRecord = Contact & Ownership;
 const PAGE_SIZE = 50;
 
 const tabClass =
-  "min-h-11 px-3 -mb-px border-b-2 border-transparent text-sm font-medium text-muted-foreground aria-selected:border-foreground aria-selected:text-foreground aria-selected:font-semibold outline-0 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
+  "min-h-11 px-3 -mb-px border-b-2 border-transparent text-sm font-medium text-muted-foreground aria-selected:border-brand aria-selected:text-brand-strong aria-selected:font-semibold outline-0 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
 /**
  * Contacts module (address book): list, search and card of the shared address
@@ -46,13 +48,13 @@ export const ContactsModule = ({ mailApi }: { mailApi?: MailApi }) => {
   const showSenders = available && view === "senders";
 
   return (
-    <div className="flex flex-col md:flex-row min-h-96 border-t">
-      <div className="max-md:w-full w-80 shrink-0 border-b md:border-b-0 md:border-r flex flex-col">
+    <div className="flex flex-col md:flex-row min-h-96 overflow-hidden rounded-2xl border border-border/60 bg-card shadow-xs">
+      <div className="max-md:w-full w-80 shrink-0 border-b border-border/60 md:border-b-0 md:border-r flex flex-col">
         {available && (
           <div
             role="tablist"
             aria-label={translate("crm.contacts_module.views")}
-            className="flex flex-wrap gap-1 px-2 border-b"
+            className="flex flex-wrap gap-1 px-3 border-b border-border/60"
           >
             <button
               type="button"
@@ -81,11 +83,11 @@ export const ContactsModule = ({ mailApi }: { mailApi?: MailApi }) => {
           <SendersList senders={senders} />
         ) : (
           <>
-            <div className="p-3 border-b flex flex-col gap-1">
+            <div className="p-3 border-b border-border/60 flex flex-col gap-1.5">
               <label htmlFor={searchId} className="text-sm font-medium">
                 {translate("crm.contacts_module.search")}
               </label>
-              <div className="flex items-center gap-2 px-3 rounded-md border border-input text-muted-foreground has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring">
+              <div className="flex items-center gap-2 px-3 rounded-[10px] border border-input bg-background text-muted-foreground has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring">
                 <Search className="size-4 shrink-0" aria-hidden="true" />
                 <input
                   id={searchId}
@@ -104,7 +106,7 @@ export const ContactsModule = ({ mailApi }: { mailApi?: MailApi }) => {
                 {isPending
                   ? ""
                   : contacts.length === 0
-                    ? translate("crm.contacts_module.no_result")
+                    ? ""
                     : translate("crm.contacts_module.count", {
                         smart_count: contacts.length,
                       })}
@@ -114,13 +116,38 @@ export const ContactsModule = ({ mailApi }: { mailApi?: MailApi }) => {
               aria-label={translate("crm.contacts_module.list")}
               className="overflow-y-auto"
             >
+              {isPending &&
+                Array.from({ length: 6 }, (_, i) => (
+                  <li
+                    key={i}
+                    aria-hidden="true"
+                    className="flex items-center gap-3 px-4 py-2.5"
+                  >
+                    <Skeleton className="size-8 rounded-full" />
+                    <div className="flex-1 space-y-1.5">
+                      <Skeleton className="h-4 w-32" />
+                      <Skeleton className="h-3 w-24" />
+                    </div>
+                  </li>
+                ))}
+              {!isPending && contacts.length === 0 && (
+                <li role="status">
+                  <EmptyState
+                    icon={UserSearch}
+                    title={translate("crm.contacts_module.no_result")}
+                  />
+                </li>
+              )}
               {contacts.map((contact) => (
-                <li key={contact.id} className="border-b">
+                <li
+                  key={contact.id}
+                  className="border-b border-border/40 last:border-b-0"
+                >
                   <button
                     type="button"
                     onClick={() => setSelected(contact.id)}
                     aria-current={contact.id === selected ? "true" : undefined}
-                    className="relative flex w-full items-center gap-3 text-left px-4 py-2 min-h-11 hover:bg-muted/50 aria-[current=true]:bg-muted aria-[current=true]:[&_.name]:font-semibold outline-none before:absolute before:inset-y-0 before:left-0 before:w-1 focus-visible:before:bg-foreground focus-visible:[&_.name]:underline"
+                    className="relative flex w-full items-center gap-3 text-left px-4 py-2 min-h-11 transition-colors hover:bg-brand-soft/60 aria-[current=true]:bg-brand-soft aria-[current=true]:[&_.name]:font-semibold outline-none before:absolute before:inset-y-0 before:left-0 before:w-1 aria-[current=true]:before:bg-brand focus-visible:before:bg-brand focus-visible:[&_.name]:underline"
                   >
                     <Avatar name={fullName(contact)} />
                     <span className="min-w-0 flex-1">
@@ -140,11 +167,12 @@ export const ContactsModule = ({ mailApi }: { mailApi?: MailApi }) => {
           </>
         )}
       </div>
-      <div className="grow min-w-0 p-6 max-md:p-4">
+      <div className="grow min-w-0 bg-background/40 p-6 max-md:p-4">
         {selected == null ? (
-          <p className="p-10 text-center text-[13px] text-muted-foreground">
-            {translate("crm.contacts_module.pick")}
-          </p>
+          <EmptyState
+            icon={UserRound}
+            title={translate("crm.contacts_module.pick")}
+          />
         ) : (
           <ContactCard key={selected} id={selected} />
         )}
