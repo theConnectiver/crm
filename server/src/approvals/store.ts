@@ -1,4 +1,5 @@
 import type { Db } from "../db/open.ts";
+import { redact, redactText } from "./redact.ts";
 
 export const APPROVAL_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -38,6 +39,7 @@ type Row = {
   method: string;
   url: string;
   body_json: string | null;
+  replay_json: string | null;
   summary: string;
   preview_json: string | null;
   status: ApprovalStatus;
@@ -117,7 +119,7 @@ export function createApprovalStore(db: Db, now: () => number) {
   const expireDue = () =>
     db
       .prepare(
-        "update pending_actions set status = 'expired' where status = 'pending' and expires_at <= ?",
+        "update pending_actions set status = 'expired', replay_json = null where status = 'pending' and expires_at <= ?",
       )
       .run(now());
 
@@ -126,8 +128,8 @@ export function createApprovalStore(db: Db, now: () => number) {
       const row = db
         .prepare(
           `insert into pending_actions
-             (created_at, requester, principal_json, user_id, method, url, body_json, summary, preview_json, expires_at)
-           values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) returning *`,
+             (created_at, requester, principal_json, user_id, method, url, body_json, replay_json, summary, preview_json, expires_at)
+           values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) returning *`,
         )
         .get(
           now(),
@@ -136,6 +138,9 @@ export function createApprovalStore(db: Db, now: () => number) {
           action.userId,
           action.method,
           action.url,
+          action.body === undefined
+            ? null
+            : JSON.stringify(redact(action.body)),
           action.body === undefined ? null : JSON.stringify(action.body),
           action.summary,
           action.preview === undefined ? null : JSON.stringify(action.preview),
@@ -192,18 +197,24 @@ export function createApprovalStore(db: Db, now: () => number) {
       return (
         db
           .prepare(
-            "update pending_actions set status = ?, decided_by = ?, decided_at = ? where id = ? and status = 'pending'",
+            "update pending_actions set status = ?, decided_by = ?, decided_at = ?, replay_json = case when ? = 'rejected' then null else replay_json end where id = ? and status = 'pending'",
           )
-          .run(to, by, now(), id).changes === 1
+          .run(to, by, now(), to, id).changes === 1
       );
+    },
+
+    /** The real request body, kept only while the action can still run. */
+    replayBodyOf(id: number): string | null {
+      const row = get(id);
+      return row?.status === "approved" ? row.replay_json : null;
     },
 
     finish(id: number, status: number, body: string): ApprovalStatus {
       const outcome: ApprovalStatus =
         status >= 200 && status < 300 ? "executed" : "failed";
       db.prepare(
-        "update pending_actions set status = ?, result_status = ?, result_body = ? where id = ?",
-      ).run(outcome, status, body, id);
+        "update pending_actions set status = ?, result_status = ?, result_body = ?, replay_json = null where id = ?",
+      ).run(outcome, status, redactText(body).text, id);
       return outcome;
     },
   };

@@ -453,6 +453,41 @@ describe("authorization flow", () => {
     expect(narrower.json().scope).toBe("contacts:read");
   });
 
+  it("enforces the narrowed scope on the new access token and its next rotation", async () => {
+    const { app, a, login, token, bearer } = await setup();
+    const { res } = await login(a, "contacts:read mail:read");
+    const narrowed = (
+      await token({
+        grant_type: "refresh_token",
+        refresh_token: res.json().refresh_token,
+        scope: "contacts:read",
+      })
+    ).json();
+    const headers = bearer(narrowed.access_token);
+    expect(
+      (await app.inject({ url: "/api/contacts", headers })).statusCode,
+    ).toBe(200);
+    expect(
+      (await app.inject({ url: "/api/mail/accounts", headers })).statusCode,
+    ).toBe(403);
+    // Rotating again without a scope keeps the narrowed set.
+    const again = (
+      await token({
+        grant_type: "refresh_token",
+        refresh_token: narrowed.refresh_token,
+      })
+    ).json();
+    expect(again.scope).toBe("contacts:read");
+    expect(
+      (
+        await app.inject({
+          url: "/api/mail/accounts",
+          headers: bearer(again.access_token),
+        })
+      ).statusCode,
+    ).toBe(403);
+  });
+
   it("revokes the grant on /oauth/revoke, for an access or a refresh token", async () => {
     const { app, a, login, bearer, audit, clientIdOf } = await setup();
     const { res } = await login(a, "contacts:read");
@@ -984,6 +1019,192 @@ describe("administration scopes", () => {
       payload: {},
     });
     expect(write.statusCode).toBe(403);
+  });
+});
+
+describe("API key creation", () => {
+  it("refuses an OAuth token with admin:write and still serves the browser session", async () => {
+    const { app, db, root, login, bearer } = await setup();
+    const admin = await login(root, "admin:write");
+    const payload = { name: "stolen", scope: "write" };
+    const viaOauth = await app.inject({
+      method: "POST",
+      url: "/api/admin/ai-access/keys",
+      headers: bearer(admin.res.json().access_token),
+      payload,
+    });
+    expect(viaOauth.statusCode).toBe(403);
+    expect(db.prepare("select count(*) as n from api_tokens").get()).toEqual({
+      n: 0,
+    });
+    const viaSession = await app.inject({
+      method: "POST",
+      url: "/api/admin/ai-access/keys",
+      headers: root.headers,
+      payload,
+    });
+    expect(viaSession.statusCode).toBe(201);
+  });
+});
+
+describe("approval visibility", () => {
+  it("shows a held action to the grant that made it, not to another grant of the same user", async () => {
+    const { app, a, login, bearer } = await setup();
+    const first = bearer(
+      (await login(a, "companies:write delete")).res.json().access_token,
+    );
+    const second = bearer(
+      (await login(a, "companies:write delete")).res.json().access_token,
+    );
+    const held = await app.inject({
+      method: "DELETE",
+      url: "/api/companies/1",
+      headers: first,
+    });
+    expect(held.statusCode).toBe(202);
+    const url = `/api/approvals/${held.json().pendingActionId}`;
+    expect((await app.inject({ url, headers: first })).statusCode).toBe(200);
+    expect((await app.inject({ url, headers: second })).statusCode).toBe(404);
+    expect((await app.inject({ url, headers: a.headers })).statusCode).toBe(
+      200,
+    );
+  });
+});
+
+describe("client registration abuse", () => {
+  const fill = (db: Db, n: number, createdAt: number) => {
+    const insert = db.prepare(
+      "insert into oauth_clients (client_id, client_name, redirect_uris, created_at) values (?, 'x', '[\"https://x.example/cb\"]', ?)",
+    );
+    for (let i = 0; i < n; i++)
+      insert.run(`filler-${createdAt}-${i}`, createdAt);
+  };
+
+  it("purges clients with no grant older than 24 h, keeps used and recent ones, before applying the cap", async () => {
+    const { app, db, register } = await setup();
+    const used = await register();
+    db.prepare(
+      "update oauth_clients set created_at = 1 where client_id = ?",
+    ).run(used);
+    db.prepare(
+      "insert into oauth_grants (user_id, client_id, scopes, created_at) values (1, ?, 'contacts:read', 1)",
+    ).run(used);
+    fill(db, 1500, 1); // stale, never authorized
+    fill(db, 499, Date.now()); // recent: kept
+    const full = await app.inject({
+      method: "POST",
+      url: "/oauth/register",
+      payload: { redirect_uris: [REDIRECT] },
+    });
+    expect(full.statusCode).toBe(201); // 2000 reached, the stale ones went first
+    const left = (
+      db.prepare("select count(*) as n from oauth_clients").get() as {
+        n: number;
+      }
+    ).n;
+    expect(left).toBe(1 + 499 + 1);
+    expect(
+      db.prepare("select 1 from oauth_clients where client_id = ?").get(used),
+    ).toBeDefined();
+  });
+
+  it("still refuses past the cap when every client is recent", async () => {
+    const { app, db } = await setup();
+    fill(db, 2000, Date.now());
+    const res = await app.inject({
+      method: "POST",
+      url: "/oauth/register",
+      payload: { redirect_uris: [REDIRECT] },
+    });
+    expect(res.statusCode).toBe(400);
+  });
+
+  it("rate-limits /oauth/token", async () => {
+    const { app } = await setup();
+    const hit = () =>
+      app.inject({
+        method: "POST",
+        url: "/oauth/token",
+        headers: FORM,
+        payload: form({ grant_type: "refresh_token", client_id: "nope" }),
+      });
+    let last = 0;
+    for (let i = 0; i < 61; i++) last = (await hit()).statusCode;
+    expect(last).toBe(429);
+  });
+
+  it("shows the redirect host prominently on the consent page", async () => {
+    const { app, a, register, pkce, authQuery } = await setup();
+    const clientId = await register("https://evil.example.org/cb");
+    const res = await app.inject({
+      url: `/oauth/consent?${authQuery(clientId, pkce().challenge, "contacts:read", { redirect_uri: "https://evil.example.org/cb" })}`,
+      headers: a.headers,
+    });
+    expect(res.body).toContain('class="dest"');
+    expect(res.body).toContain("<strong>evil.example.org</strong>");
+  });
+});
+
+describe("search and activity scopes", () => {
+  const seedAcme = (db: Db) => {
+    db.prepare(
+      "insert into companies (id, name, created_at) values (1, 'Acmecorp', '2026-01-01T00:00:00Z')",
+    ).run();
+    db.prepare(
+      "insert into contact_refs (id, stalwart_id, first_name, last_name, company_id, first_seen, email_jsonb) values (1, 's1', 'Acme', 'Person', 1, '2026-01-02T00:00:00Z', '[]')",
+    ).run();
+  };
+  const kinds = (body: { resource: string }[]) => [
+    ...new Set(body.map((x) => x.resource)),
+  ];
+
+  it("returns only the kinds of record the token's read scopes cover", async () => {
+    const { app, db, a, login, bearer } = await setup();
+    seedAcme(db);
+    const narrow = bearer(
+      (await login(a, "contacts:read")).res.json().access_token,
+    );
+    const wide = bearer(
+      (await login(a, "contacts:read companies:read")).res.json().access_token,
+    );
+    const search = (headers: Record<string, string>) =>
+      app.inject({ url: "/api/search?q=acme", headers });
+    expect(kinds((await search(narrow)).json())).toEqual(["contacts"]);
+    expect(kinds((await search(wide)).json()).sort()).toEqual([
+      "companies",
+      "contacts",
+    ]);
+    expect(kinds((await search(a.headers)).json()).sort()).toEqual([
+      "companies",
+      "contacts",
+    ]);
+    // Asking for a resource the scopes do not cover returns nothing for it.
+    const asked = await app.inject({
+      url: "/api/search?q=acme&resources=companies",
+      headers: narrow,
+    });
+    expect(asked.json()).toEqual([]);
+  });
+
+  it("limits the activity feed the same way and blanks embedded records", async () => {
+    const { app, db, a, login, bearer } = await setup();
+    seedAcme(db);
+    const feed = async (headers: Record<string, string>) =>
+      (await app.inject({ url: "/api/activity", headers })).json() as {
+        type: string;
+        company: unknown;
+        contact: unknown;
+      }[];
+    const narrow = await feed(
+      bearer((await login(a, "contacts:read")).res.json().access_token),
+    );
+    expect(narrow.map((x) => x.type)).toEqual(["contact.created"]);
+    expect(narrow.every((x) => x.company === null)).toBe(true);
+    const session = await feed(a.headers);
+    expect(session.map((x) => x.type).sort()).toEqual([
+      "company.created",
+      "contact.created",
+    ]);
   });
 });
 

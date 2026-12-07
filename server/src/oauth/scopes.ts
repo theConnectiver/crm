@@ -52,11 +52,13 @@ export const SCOPE_LABELS: Record<OAuthScope, string> = {
   "tags:read": "Consulter les étiquettes",
   "tags:write": "Créer et modifier les étiquettes",
   "mail:read": "Lire votre messagerie",
-  "mail:send": "Envoyer des e-mails et gérer votre messagerie",
+  "mail:send":
+    "Envoyer des e-mails et gérer votre messagerie (filtres, réponse automatique, mots de passe d'application)",
   "calendar:read": "Consulter votre agenda",
   "calendar:write": "Créer et modifier les événements de votre agenda",
   "settings:read": "Consulter les réglages et le schéma du CRM",
-  "settings:write": "Modifier les réglages et le schéma du CRM",
+  "settings:write":
+    "Modifier les réglages du CRM (signature, préférences, schéma), sans accès à la messagerie",
   "admin:read": "Consulter l'administration (administrateur uniquement)",
   "admin:write": "Modifier l'administration (administrateur uniquement)",
   delete: "Supprimer ou fusionner des éléments",
@@ -175,6 +177,13 @@ const ROUTES: readonly { method: string; pattern: RegExp; need: Need }[] = [
   },
   { method: "*", pattern: /^\/api\/calendar\//, need: { area: "calendar" } },
   // Settings.
+  // Filters can forward mail, auto-reply sends it, app passwords open IMAP/SMTP:
+  // all of them are mailbox access, so they need the mail scopes, not settings.
+  {
+    method: "*",
+    pattern: /^\/api\/settings\/accounts\/:accountId\/(filters|auto-reply)/,
+    need: { area: "mail" },
+  },
   {
     method: "*",
     pattern: /^\/api\/settings\/accounts\//,
@@ -183,7 +192,7 @@ const ROUTES: readonly { method: string; pattern: RegExp; need: Need }[] = [
   {
     method: "*",
     pattern: /^\/api\/phones\//,
-    need: { area: "settings", write: true },
+    need: { area: "mail", write: true },
   },
   {
     method: "*",

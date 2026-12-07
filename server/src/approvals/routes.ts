@@ -41,25 +41,20 @@ const actionSchema = z.object({
 });
 
 type Viewer =
-  | { kind: "session"; userId: number; superAdmin: boolean }
-  | { kind: "bearer"; requester: string };
+  { kind: "session"; userId: number } | { kind: "bearer"; requester: string };
 
 function viewerOf(db: Db, request: FastifyRequest): Viewer {
   const p = request.principal;
   if (p?.kind === "session" && p.oauth) {
-    // An OAuth token sees its own user's actions only, even for the super-admin.
-    return { kind: "session", userId: p.oauth.userId, superAdmin: false };
+    // An OAuth token sees the actions of its own grant only.
+    return { kind: "bearer", requester: requesterOf(p) };
   }
   if (p?.kind === "session") {
     const user = db
       .prepare("select id, role from users where email = ?")
       .get(p.email) as { id: number; role: string } | undefined;
     if (!user) throw new HttpError(403, "Unknown user.");
-    return {
-      kind: "session",
-      userId: user.id,
-      superAdmin: user.role === "super-admin",
-    };
+    return { kind: "session", userId: user.id };
   }
   return {
     kind: "bearer",
@@ -70,7 +65,7 @@ function viewerOf(db: Db, request: FastifyRequest): Viewer {
 const mayRead = (viewer: Viewer, action: PendingAction): boolean =>
   viewer.kind === "bearer"
     ? action.requester === viewer.requester
-    : viewer.superAdmin || action.userId === viewer.userId;
+    : action.userId === viewer.userId;
 
 export async function approvalRoutes(
   app: FastifyInstance,
@@ -97,7 +92,8 @@ export async function approvalRoutes(
       schema: {
         operationId: "approvals_list",
         tags,
-        summary: "List pending actions (yours; the super-admin sees all)",
+        summary:
+          "List pending actions (yours: those of your user, or of your own grant or key)",
         querystring: z.object({
           status: z.enum(STATUSES).optional(),
           limit: z.coerce.number().int().min(1).max(200).default(50),
@@ -115,9 +111,7 @@ export async function approvalRoutes(
         offset,
         ...(viewer.kind === "bearer"
           ? { requester: viewer.requester }
-          : viewer.superAdmin
-            ? {}
-            : { userId: viewer.userId }),
+          : { userId: viewer.userId }),
       });
     },
   );
@@ -158,7 +152,7 @@ export async function approvalRoutes(
         const res = await gate.replay(principal, {
           method: action.method,
           url: action.url,
-          body: action.body === null ? null : JSON.stringify(action.body),
+          body: store.replayBodyOf(action.id),
         });
         const outcome = store.finish(action.id, res.status, res.body);
         writeAudit(db, {

@@ -105,7 +105,8 @@ export async function aiAccessRoutes(
   r.post(
     `${base}/keys`,
     {
-      config,
+      // Minting a secret: the super-admin's browser session only, never an OAuth token.
+      config: { policy: "super-admin-session" },
       schema: {
         tags,
         summary: "Create an API key",

@@ -142,7 +142,16 @@ describe("MCP over OAuth, end to end", () => {
       )
       .get(companyId) as { id: number };
     const undone = await call("undo", { auditId: createAudit.id, body: {} });
-    expect(JSON.stringify(undone)).toContain('"status":200');
+    expect(undone.structuredContent.pendingApproval).toBe(true);
+    expect(
+      db.prepare("select 1 from companies where id = ?").get(companyId),
+    ).toBeDefined();
+    const undoApproved = await app.inject({
+      method: "POST",
+      url: `/api/approvals/${undone.structuredContent.pendingActionId}/approve`,
+      headers: a.headers,
+    });
+    expect(undoApproved.json().status).toBe("executed");
     expect(
       db.prepare("select 1 from companies where id = ?").get(companyId),
     ).toBeUndefined();
