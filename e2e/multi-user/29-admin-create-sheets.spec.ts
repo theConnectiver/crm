@@ -141,7 +141,7 @@ for (const size of UI_WIDTHS) {
       if (phone) {
         expect(Math.round(box.width)).toBe(size.width);
       } else {
-        expect(box.width).toBeLessThanOrEqual(560);
+        expect(Math.round(box.width)).toBeLessThanOrEqual(560);
       }
       if (phone) {
         expect(await smallTargetsIn(page, "[data-slot=drawer-popup]")).toEqual(

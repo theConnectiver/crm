@@ -137,6 +137,8 @@ test("a tag is created, renamed, recoloured, then deleted", async ({
   await page.getByLabel("Nom de l'étiquette").fill(name);
   await page.getByRole("button", { name: "Couleur 2" }).click();
   await page.getByRole("button", { name: "Enregistrer" }).click();
+  // The dialog's live preview repeats the name: wait for it to close.
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByText(name, { exact: true })).toBeVisible();
   const created = (await tagNamed(name))!;
   expect(created).toBeDefined();
@@ -147,6 +149,7 @@ test("a tag is created, renamed, recoloured, then deleted", async ({
   await page.getByLabel("Nom de l'étiquette").fill(`${name} bis`);
   await page.getByRole("button", { name: "Couleur 9" }).click();
   await page.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByText(`${name} bis`, { exact: true })).toBeVisible();
   await expect
     .poll(async () => (await tagNamed(`${name} bis`))?.id)

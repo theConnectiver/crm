@@ -313,6 +313,7 @@ for (const viewport of viewports) {
       "a@example.test",
       "alice@cosmohpi.com",
       "b@example.test",
+      "c@example.test",
       "contact@example.test",
       "root@example.test",
     ]);

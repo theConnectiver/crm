@@ -468,6 +468,36 @@ export async function startStalwartFixture(options: FixtureOptions) {
       });
       return;
     }
+    if (req.method === "POST" && path === "/__fixture/unseed-event") {
+      // Removes an event placed by seed-event, so a spec can leave the shared
+      // calendar as it found it.
+      readBody(req)
+        .then((raw) => {
+          let parsed: unknown;
+          try {
+            parsed = JSON.parse(raw.toString("utf8"));
+          } catch {
+            res.writeHead(400).end("unseed-event needs a JSON body");
+            return;
+          }
+          const body = parsed as { account?: unknown; id?: unknown } | null;
+          if (
+            typeof body !== "object" ||
+            body === null ||
+            typeof body.account !== "string" ||
+            typeof body.id !== "string"
+          ) {
+            res.writeHead(400).end("unseed-event needs string account and id");
+            return;
+          }
+          calendar.unseed(body.account, body.id);
+          json(res, { ok: true });
+        })
+        .catch(() => {
+          res.writeHead(400).end("unseed-event body could not be read");
+        });
+      return;
+    }
     if (path === "/__fixture/app-password-accepted") {
       return json(res, {
         accepted: admin.appPasswordAccepted(

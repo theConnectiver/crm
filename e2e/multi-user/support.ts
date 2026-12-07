@@ -143,7 +143,7 @@ export function sessionCookies(): Record<ActorKey, string> {
  */
 export function actors(): Record<ActorKey, Api> {
   const of = (key: ActorKey) => new Api(() => sessionCookies()[key]);
-  return { root: of("root"), a: of("a"), b: of("b") };
+  return { root: of("root"), a: of("a"), b: of("b"), c: of("c") };
 }
 
 // ---- fixture control -------------------------------------------------------

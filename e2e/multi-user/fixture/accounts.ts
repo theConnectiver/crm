@@ -1,9 +1,9 @@
-// The three accounts of the multi-user suite. Shared by the Stalwart fixture
+// The accounts of the multi-user suite. Shared by the Stalwart fixture
 // and the specs, so a seed and its expectation cannot drift apart.
 // Ids and addresses follow the server's own fixtures (acc-a, a@example.test).
 
 export type E2eAccount = {
-  key: "root" | "a" | "b";
+  key: "root" | "a" | "b" | "c";
   /** Stalwart account id, also `users.stalwart_account_id` once adopted. */
   id: string;
   /** Local part of the name in Stalwart. */
@@ -32,6 +32,15 @@ export const ACCOUNTS: readonly E2eAccount[] = [
     id: "acc-b",
     name: "b",
     email: "b@example.test",
+    role: "user",
+  },
+  // Reserved for the access-denied spec: its own sign-in budget (10 per
+  // account in 15 minutes), so the other specs cannot exhaust it.
+  {
+    key: "c",
+    id: "acc-c",
+    name: "c",
+    email: "c@example.test",
     role: "user",
   },
 ];

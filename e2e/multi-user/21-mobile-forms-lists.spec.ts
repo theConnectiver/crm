@@ -83,10 +83,10 @@ for (const width of [390, 360]) {
     }) => {
       const ctx = await phone(browser, width);
       const page = await ctx.newPage();
-      for (const address of [
-        "/#/settings?tab=auto_reply",
-        "/#/system?tab=antispam",
-      ]) {
+      // The antispam settings use switches since the autosave rework (their
+      // 44 px rows are covered by 09-system-screen), so the real checkboxes
+      // left are the auto-reply ones.
+      for (const address of ["/#/settings?tab=auto_reply"]) {
         await page.goto(address);
         const boxes = page.locator("main input[type=checkbox]");
         await expect(boxes.first()).toBeVisible();
@@ -202,7 +202,50 @@ for (const width of [390, 360]) {
     }) => {
       const ctx = await phone(browser, width);
       const page = await ctx.newPage();
-      for (const address of ["/#/companies", "/#/deals"]) {
+      // The deals board replaced its collapsible panel with filter chips
+      // (UI-30): nothing to collapse there, only the page must not scroll.
+      await page.goto("/#/deals");
+      await expect(
+        page.getByRole("heading", { level: 1, name: /^Affaires/ }),
+      ).toBeVisible();
+      await expect(page.locator("details")).toHaveCount(0);
+      expect(await hscroll(page)).toBeLessThanOrEqual(0);
+      const heading = page.getByRole("heading", {
+        level: 1,
+        name: /^Affaires/,
+      });
+      const chipRow = page
+        .locator('[role="group"]')
+        .filter({ has: page.locator('[data-slot="chip"]') })
+        .first();
+      await expect(chipRow).toBeVisible();
+      const chips = chipRow.getByRole("button");
+      expect(await chips.count()).toBeGreaterThan(0);
+      const rowBox = (await chipRow.boundingBox())!;
+      const headingBox = (await heading.boundingBox())!;
+      // below the heading, inside the viewport width, above the list
+      expect(rowBox.y).toBeGreaterThanOrEqual(headingBox.y + headingBox.height);
+      expect(rowBox.x + rowBox.width).toBeLessThanOrEqual(width);
+      // At phone widths the board is the stage tab strip (DealListContent).
+      const list = page.getByRole("tablist").first();
+      await expect(list).toBeVisible();
+      const listBox = (await list.boundingBox())!;
+      const intersects = (
+        a: { x: number; y: number; width: number; height: number },
+        b: { x: number; y: number; width: number; height: number },
+      ) =>
+        a.x < b.x + b.width &&
+        b.x < a.x + a.width &&
+        a.y < b.y + b.height &&
+        b.y < a.y + a.height;
+      expect(listBox.y).toBeGreaterThanOrEqual(rowBox.y + rowBox.height);
+      expect(intersects(listBox, headingBox)).toBe(false);
+      expect(intersects(listBox, rowBox)).toBe(false);
+      for (const chip of await chips.all()) {
+        if (!(await chip.isVisible())) continue;
+        expect((await chip.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      }
+      for (const address of ["/#/companies"]) {
         await page.goto(address);
         const filters = page.locator("details", {
           has: page.locator("summary", { hasText: "Filtres" }),

@@ -29,6 +29,8 @@ const at = (hour: number) => `${DAY}T${pad(hour)}:00:00Z`;
 type Appointment = { uid: string; start: string; end: string };
 const base = `/api/calendar/accounts/${ROOT.id}/appointments`;
 const created: string[] = [];
+/** Events placed in the fixture calendar, removed after each test: the fixture keeps them otherwise and they crowd the shared day. */
+const seededIds: string[] = [];
 
 const read = async (uid: string) =>
   (await root.get(`${base}/${encodeURIComponent(uid)}`)).json<Appointment>();
@@ -59,6 +61,7 @@ async function seedAppointment(title: string): Promise<string> {
     }),
   });
   expect(seeded.ok).toBe(true);
+  seededIds.push(((await seeded.json()) as { id: string }).id);
   return uid;
 }
 
@@ -66,6 +69,13 @@ async function seedAppointment(title: string): Promise<string> {
 test.afterEach(async () => {
   for (const uid of created.splice(0)) {
     await root.post(`${base}/${encodeURIComponent(uid)}/cancel`, {});
+  }
+  for (const id of seededIds.splice(0)) {
+    const unseeded = await fetch(`${fixtureUrl}/__fixture/unseed-event`, {
+      method: "POST",
+      body: JSON.stringify({ account: ROOT.id, id }),
+    });
+    expect(unseeded.ok).toBe(true);
   }
 });
 

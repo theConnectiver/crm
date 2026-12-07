@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { account } from "./support.ts";
+import { account, freshAddress } from "./support.ts";
 import { mainNav, signInThroughPage } from "./ui.ts";
 
 // A signed-in user who opens a super-admin screen sees the access screen,
@@ -14,12 +14,19 @@ const VIEWPORTS = [
 
 for (const viewport of VIEWPORTS) {
   test.describe(`at ${viewport.width} px`, () => {
-    test.use({ viewport });
+    // Account c belongs to this file alone: the per-account sign-in budget
+    // (10 per 15 min) is spent by "a" and "b" in the other specs of a full run.
+    // Its own client address, so the sign-ins of this file never count against
+    // the address the other specs of the run share.
+    test.use({
+      viewport,
+      extraHTTPHeaders: { "x-forwarded-for": freshAddress() },
+    });
 
     test("a user opening an administration screen sees the access screen, not the home page", async ({
       page,
     }) => {
-      await signInThroughPage(page, account("a"));
+      await signInThroughPage(page, account("c"));
       await expect(mainNav(page)).toBeVisible();
       for (const path of ["/administration", "/system", "/ai-access"]) {
         await page.goto(`/#${path}`);
@@ -39,7 +46,7 @@ for (const viewport of VIEWPORTS) {
     test("the not-found page offers Contacts, Affaires and Accueil, each at least 44 px", async ({
       page,
     }) => {
-      await signInThroughPage(page, account("a"));
+      await signInThroughPage(page, account("c"));
       await expect(mainNav(page)).toBeVisible();
       await page.goto("/#/no-such-page");
       const content = page.locator("#main-content");
