@@ -14,6 +14,7 @@ export default {
         appearance: "Appearance",
         notifications: "Notifications",
         sessions: "Sessions",
+        connected_apps: "Connected apps",
       },
       mailbox: "Mailbox",
       no_mailbox: "No mailbox for this account.",

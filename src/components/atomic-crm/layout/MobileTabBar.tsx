@@ -18,6 +18,7 @@ import {
   activeNavItem,
   visibleNavItems,
 } from "./navModel";
+import { PendingBadge } from "./Sidebar";
 
 const TAB_CLASS =
   "flex h-14 min-w-11 flex-1 flex-col items-center justify-center gap-0.5 rounded-md text-xs font-medium text-muted-foreground no-underline outline-0 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring aria-[current=page]:text-foreground aria-[current=page]:font-semibold";
@@ -106,6 +107,7 @@ export const MobileTabBar = () => {
                     >
                       <Icon className="size-4 shrink-0" />
                       {translate(entry.labelKey)}
+                      {entry.id === "approvals" && <PendingBadge />}
                     </Link>
                   );
                 })}

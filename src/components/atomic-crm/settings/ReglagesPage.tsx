@@ -6,6 +6,7 @@ import {
   Monitor,
   Palette,
   PenTool,
+  Plug,
   User,
   Workflow,
   type LucideIcon,
@@ -18,6 +19,8 @@ import { cn } from "@/lib/utils";
 import { PageShell } from "../layout/PageShell";
 import { ActionGlyph, IconAction } from "../misc/IconAction";
 import { ImportPage } from "../misc/ImportPage";
+import { createAiAccessApi } from "../ai-access/aiAccessApi";
+import { GrantsPanel } from "../ai-access/GrantsPanel";
 import { AppearancePanel } from "./AppearancePanel";
 import { AutoReplyPanel } from "./AutoReplyPanel";
 import { SaveStatus } from "./common";
@@ -36,6 +39,7 @@ import { SignaturePanel } from "./SignaturePanel";
 import { IconChip, ScreenHeader, Tile } from "./Tile";
 
 const defaultApi = createSettingsApi();
+const aiApi = createAiAccessApi();
 
 export const SETTINGS_TABS = [
   "profile",
@@ -45,6 +49,7 @@ export const SETTINGS_TABS = [
   "appearance",
   "notifications",
   "sessions",
+  "connected_apps",
 ] as const;
 export type SettingsTab = (typeof SETTINGS_TABS)[number];
 
@@ -56,6 +61,7 @@ const TAB_ICONS: Record<SettingsTab, LucideIcon> = {
   appearance: Palette,
   notifications: Bell,
   sessions: Monitor,
+  connected_apps: Plug,
 };
 
 const asTab = (value: string | null): SettingsTab | undefined =>
@@ -155,6 +161,8 @@ const Screen = ({ api = defaultApi, tab, importTo, onTab }: Props) => {
         return <NotificationsPanel api={api} />;
       case "sessions":
         return <SessionsPanel api={api} />;
+      case "connected_apps":
+        return <GrantsPanel api={aiApi} />;
     }
   };
 

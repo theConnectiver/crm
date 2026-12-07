@@ -23,6 +23,7 @@ export default {
         administration: "Domains and accounts",
         system: "Antispam and system",
         ai_access: "AI access",
+        approvals: "To approve",
         settings: "Settings",
       },
       search_placeholder: "Search Cosmo",

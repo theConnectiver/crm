@@ -1,5 +1,7 @@
 import {
   Archive,
+  ThumbsUp,
+  Ban,
   ArrowLeft,
   Bold,
   BookmarkPlus,
@@ -278,6 +280,8 @@ export const ACTION_ICONS = {
   open: ExternalLink,
   checkDns: ScanSearch,
   revoke: ShieldOff,
+  approve: ThumbsUp,
+  reject: Ban,
   closeSession: MonitorOff,
   closeOtherSessions: Layers,
   generate: Sparkles,
