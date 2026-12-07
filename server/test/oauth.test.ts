@@ -1012,6 +1012,30 @@ describe("API key creation", () => {
   });
 });
 
+describe("approval visibility", () => {
+  it("shows a held action to the grant that made it, not to another grant of the same user", async () => {
+    const { app, a, login, bearer } = await setup();
+    const first = bearer(
+      (await login(a, "companies:write delete")).res.json().access_token,
+    );
+    const second = bearer(
+      (await login(a, "companies:write delete")).res.json().access_token,
+    );
+    const held = await app.inject({
+      method: "DELETE",
+      url: "/api/companies/1",
+      headers: first,
+    });
+    expect(held.statusCode).toBe(202);
+    const url = `/api/approvals/${held.json().pendingActionId}`;
+    expect((await app.inject({ url, headers: first })).statusCode).toBe(200);
+    expect((await app.inject({ url, headers: second })).statusCode).toBe(404);
+    expect((await app.inject({ url, headers: a.headers })).statusCode).toBe(
+      200,
+    );
+  });
+});
+
 describe("rate limit", () => {
   it("limits one client acting as one user, apart from the address limit", async () => {
     const { app, a, b, login, bearer } = await setup({

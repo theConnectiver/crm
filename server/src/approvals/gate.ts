@@ -8,6 +8,7 @@ import { HttpError } from "../errors.ts";
 import type { Db } from "../db/open.ts";
 import { getRecord } from "../records/service.ts";
 import type { OAuthScope } from "../oauth/scopes.ts";
+import { REDACTED, redactText } from "./redact.ts";
 import { findSensitive } from "./sensitive.ts";
 import {
   createApprovalStore,
@@ -264,6 +265,11 @@ export function registerApprovalGate(
             "A request with this Idempotency-Key is still running.",
           );
         }
+        // A response that carried a secret was cached redacted: the secret is not
+        // given out twice, and the header says so.
+        if (seen.response_body?.includes(REDACTED)) {
+          void reply.header("idempotent-secret-redacted", "true");
+        }
         return reply
           .code(seen.response_status)
           .header(
@@ -324,7 +330,7 @@ export function registerApprovalGate(
       String(
         reply.getHeader("content-type") ?? "application/json; charset=utf-8",
       ),
-      payload,
+      redactText(payload).text,
       mark.requester,
       mark.key,
     );
