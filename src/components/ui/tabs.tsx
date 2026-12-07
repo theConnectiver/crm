@@ -92,7 +92,7 @@ function TabsList({
       {children}
       <TabsPrimitive.Indicator
         data-slot="tabs-indicator"
-        className="pointer-events-none absolute z-10 bg-foreground transition-[left,width,top,height] duration-200 ease-out motion-reduce:transition-none group-data-horizontal/tabs:bottom-0 group-data-horizontal/tabs:left-(--active-tab-left) group-data-horizontal/tabs:h-0.5 group-data-horizontal/tabs:w-(--active-tab-width) group-data-vertical/tabs:top-(--active-tab-top) group-data-vertical/tabs:right-0 group-data-vertical/tabs:h-(--active-tab-height) group-data-vertical/tabs:w-0.5"
+        className="pointer-events-none absolute z-10 bg-brand transition-[left,width,top,height] duration-200 ease-out motion-reduce:transition-none group-data-horizontal/tabs:top-[calc(var(--active-tab-top)+var(--active-tab-height)-3px)] group-data-horizontal/tabs:left-(--active-tab-left) group-data-horizontal/tabs:h-0.5 group-data-horizontal/tabs:w-(--active-tab-width) group-data-vertical/tabs:top-(--active-tab-top) group-data-vertical/tabs:right-0 group-data-vertical/tabs:h-(--active-tab-height) group-data-vertical/tabs:w-0.5"
       />
     </TabsPrimitive.List>
   )

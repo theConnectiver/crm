@@ -1,8 +1,8 @@
+import { Globe } from "lucide-react";
 import { useTranslate } from "ra-core";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { EmptyState } from "@/components/ui/empty-state";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 import { DkimPanel } from "./DkimPanel";
@@ -12,7 +12,15 @@ import { asDomainTab, DOMAIN_TABS, type DomainTab } from "./domainTabs";
 import { useAdminApi, type AdminDomain } from "./adminApi";
 import { useServerApi, type DnsKind } from "./serverApi";
 import { formatDateTime } from "./serverFormat";
-import { ErrorLine, Section, TextField, WRAPPING_TABS } from "./serverUi";
+import { cn } from "@/lib/utils";
+import {
+  ErrorLine,
+  Section,
+  TextField,
+  WRAPPING_TABS,
+  ServerEmpty,
+  TILE,
+} from "./serverUi";
 import { IconAction } from "../misc/IconAction";
 
 /** Description, enable and delete of one domain: the AD1 actions, one click each. */
@@ -142,7 +150,12 @@ export const DomainDetail = ({
       : KIND_LABEL[value];
 
   return (
-    <div className="flex min-w-0 flex-1 basis-[560px] flex-col gap-4">
+    <div
+      className={cn(
+        TILE,
+        "flex min-w-0 flex-1 basis-[560px] flex-col gap-4 p-5",
+      )}
+    >
       <div
         data-slot="domain-header"
         className="flex flex-wrap items-start justify-between gap-3"
@@ -204,14 +217,15 @@ export const DomainDetail = ({
         </TabsList>
         <TabsContent value="overview" className="flex flex-col gap-6 pt-4">
           {main.length === 0 ? (
-            <EmptyState>
+            <ServerEmpty icon={Globe}>
               {translate("crm.server.dns.empty", { kind: "DNS" })}
-            </EmptyState>
+            </ServerEmpty>
           ) : (
             <DnsRecords records={main} check={check.data} />
           )}
           {server.length > 0 ? (
             <Section
+              flat
               id={`server-records-${domain.id}`}
               title={translate("crm.server.dns.server_title")}
               note={translate("crm.server.dns.server_note")}
@@ -227,9 +241,9 @@ export const DomainDetail = ({
             className="flex flex-col gap-6 pt-4"
           >
             {ofKind(value as DnsKind).length === 0 ? (
-              <EmptyState>
+              <ServerEmpty icon={Globe}>
                 {translate("crm.server.dns.empty", { kind: KIND_LABEL[value] })}
-              </EmptyState>
+              </ServerEmpty>
             ) : (
               <DnsRecords
                 records={ofKind(value as DnsKind)}
