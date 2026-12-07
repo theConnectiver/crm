@@ -4,14 +4,9 @@ import { Fragment, useState } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Avatar } from "../../contactsModule/Avatar";
 import { ActionGlyph, IconAction } from "../../misc/IconAction";
-import { OpenPersonAction, PersonLink } from "../../misc/PersonLink";
-import { paneControlFocus } from "../paneFocus";
-import { AddSenderToContacts } from "./AddSenderToContacts";
+import { PersonLink } from "../../misc/PersonLink";
+import { SenderActions } from "./SenderActions";
 import { ReaderCards } from "./cards/ReaderCards";
-import { DealFromMail } from "./DealFromMail";
-import { EventFromMail } from "./EventFromMail";
-import { NoteFromMail } from "./NoteFromMail";
-import { TaskFromMail } from "./TaskFromMail";
 import {
   blobPath,
   createReaderApi,
@@ -53,12 +48,15 @@ export const MessageReader = ({
   accountId,
   messageId,
   showSubject = true,
+  barOwned = false,
   api = defaultApi,
 }: {
   accountId: string;
   messageId: string;
   /** False inside a thread: the thread view draws the subject once, above the rows. */
   showSubject?: boolean;
+  /** True when the reader bar draws the sender icons (computer widths): the header keeps them on a phone only. */
+  barOwned?: boolean;
   api?: ReaderApi;
 }) => {
   const translate = useTranslate();
@@ -153,21 +151,15 @@ export const MessageReader = ({
             {people(message.cc)}
           </p>
         ) : null}
-        <div className="flex items-center gap-1">
-          {sender ? (
-            <OpenPersonAction
-              email={sender.email}
-              label={translate("crm.hub.open_person", {
-                name: sender.name?.trim() || sender.email,
-              })}
-              className={paneControlFocus}
-            />
-          ) : null}
-          {sender ? <AddSenderToContacts sender={sender} /> : null}
-          <TaskFromMail accountId={accountId} messageId={messageId} api={api} />
-          <NoteFromMail accountId={accountId} messageId={messageId} api={api} />
-          <EventFromMail accountId={accountId} messageId={messageId} />
-          <DealFromMail accountId={accountId} messageId={messageId} api={api} />
+        <div
+          className={`flex items-center gap-1 ${barOwned ? "@3xl:hidden" : ""}`}
+        >
+          <SenderActions
+            accountId={accountId}
+            messageId={messageId}
+            sender={sender}
+            api={api}
+          />
         </div>
       </header>
 

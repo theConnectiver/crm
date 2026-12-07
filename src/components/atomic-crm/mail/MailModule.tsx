@@ -5,10 +5,10 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { MailOpen } from "lucide-react";
 import { useGetIdentity, useTranslate } from "ra-core";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
+import { ActionGlyph } from "../misc/IconAction";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { CSPProvider } from "@base-ui/react/csp-provider";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
@@ -587,7 +587,7 @@ export const MailModule = ({
                 className="hidden min-w-0 flex-1 flex-col items-center justify-center gap-3 p-10 text-center @[52.5rem]:flex @[52.5rem]:min-w-[27.5rem] @[52.5rem]:flex-[2_1_27.5rem]"
               >
                 <span className="flex size-12 items-center justify-center rounded-2xl bg-brand-soft text-brand-strong">
-                  <MailOpen aria-hidden="true" className="size-6" />
+                  <ActionGlyph action="markRead" className="size-6" />
                 </span>
                 <p className="max-w-xs text-base font-medium text-pretty">
                   {translate("crm.mail.panes.reading_empty")}

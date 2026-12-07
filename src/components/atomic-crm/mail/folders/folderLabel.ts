@@ -19,7 +19,7 @@ const KNOWN_NAMES: Record<string, string> = {
   archives: "archive",
 };
 
-const roleOf = (folder: Folder): string | null => {
+export const roleOf = (folder: Folder): string | null => {
   if (folder.role && ROLES.has(folder.role)) return folder.role;
   if (folder.role || (folder.depth ?? 0) > 0) return null;
   return KNOWN_NAMES[folder.name.trim().toLowerCase()] ?? null;
