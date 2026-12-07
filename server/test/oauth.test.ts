@@ -987,6 +987,31 @@ describe("administration scopes", () => {
   });
 });
 
+describe("API key creation", () => {
+  it("refuses an OAuth token with admin:write and still serves the browser session", async () => {
+    const { app, db, root, login, bearer } = await setup();
+    const admin = await login(root, "admin:write");
+    const payload = { name: "stolen", scope: "write" };
+    const viaOauth = await app.inject({
+      method: "POST",
+      url: "/api/admin/ai-access/keys",
+      headers: bearer(admin.res.json().access_token),
+      payload,
+    });
+    expect(viaOauth.statusCode).toBe(403);
+    expect(db.prepare("select count(*) as n from api_tokens").get()).toEqual({
+      n: 0,
+    });
+    const viaSession = await app.inject({
+      method: "POST",
+      url: "/api/admin/ai-access/keys",
+      headers: root.headers,
+      payload,
+    });
+    expect(viaSession.statusCode).toBe(201);
+  });
+});
+
 describe("rate limit", () => {
   it("limits one client acting as one user, apart from the address limit", async () => {
     const { app, a, b, login, bearer } = await setup({
