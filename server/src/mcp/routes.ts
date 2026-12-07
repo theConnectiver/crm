@@ -2,6 +2,7 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { z } from "zod";
+import { ACCESS_PREFIX } from "../oauth/store.ts";
 import { createMcpServer } from "./server.ts";
 
 const BEARER = /^Bearer\s+\S+$/i;
@@ -63,6 +64,25 @@ export async function mcpRoutes(
             error: "Unauthorized",
             message:
               "Authentication required: send Authorization: Bearer <token>.",
+          });
+      }
+      // Fail early on a token that is unknown, expired or revoked: tools/list
+      // would otherwise answer without ever reaching a guarded route.
+      const secret = /^Bearer\s+(\S+)$/i.exec(authorization)![1]!;
+      const live = secret.startsWith(ACCESS_PREFIX)
+        ? app.oauth.verifyAccess(secret) !== undefined
+        : app.tokens.verify(secret) !== undefined;
+      if (!live) {
+        return reply
+          .code(401)
+          .header(
+            "www-authenticate",
+            `Bearer error="invalid_token", resource_metadata="${originOf(request, publicUrl)}/.well-known/oauth-protected-resource"`,
+          )
+          .send({
+            statusCode: 401,
+            error: "Unauthorized",
+            message: "The token is invalid, expired or revoked.",
           });
       }
       const server = createMcpServer(

@@ -27,7 +27,12 @@ export type Principal =
       subject: string;
       email: string;
       /** Set when the caller is an OAuth access token acting as this user. */
-      oauth?: { clientId: string; grantId: number; scopes: OAuthScope[] };
+      oauth?: {
+        clientId: string;
+        grantId: number;
+        userId: number;
+        scopes: OAuthScope[];
+      };
     }
   | {
       kind: "token";
@@ -253,13 +258,21 @@ export function registerGuard(
         const url = request.routeOptions.url ?? "";
         const entity = (request.params as { entity?: unknown } | undefined)
           ?.entity;
+        let scopeEntity = typeof entity === "string" ? entity : undefined;
+        let undoAction: string | undefined;
+        if (url === "/api/undo/:auditId") {
+          const auditId = Number(
+            (request.params as { auditId?: unknown } | undefined)?.auditId,
+          );
+          const audit = db
+            .prepare("select entity, action from audit_log where id = ?")
+            .get(auditId) as { entity: string; action: string } | undefined;
+          scopeEntity = audit?.entity;
+          undoAction = audit?.action;
+        }
         const needs = request.is404
           ? undefined
-          : scopeFor(
-              request.method,
-              url,
-              typeof entity === "string" ? entity : undefined,
-            );
+          : scopeFor(request.method, url, scopeEntity, undoAction);
         const missing = needs?.all.filter((n) => !satisfies(access.scopes, n));
         if (!needs || missing!.length > 0) {
           const wanted = (needs ? missing! : []).join(" ");
@@ -303,6 +316,7 @@ export function registerGuard(
           oauth: {
             clientId: access.clientId,
             grantId: access.grantId,
+            userId: access.userId,
             scopes: access.scopes,
           },
         };

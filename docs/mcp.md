@@ -5,7 +5,7 @@ The CRM is also an MCP server: an AI client plugged in over HTTP can do everythi
 ## Endpoint
 
 - `POST {origin}/mcp`: Streamable HTTP, stateless, JSON answers (no SSE stream, no session id). `GET` and `DELETE` answer 405.
-- Authentication: `Authorization: Bearer <token>`. `/mcp` accepts any Bearer and passes it to the real routes, which accept or refuse it per call (a `crm_` API key works today; OAuth tokens work once the OAuth parcel is merged). Without a Bearer header the answer is `401` with `WWW-Authenticate: Bearer resource_metadata="{origin}/.well-known/oauth-protected-resource"`.
+- Authentication: `Authorization: Bearer <token>`. `/mcp` accepts any Bearer and passes it to the real routes, which accept or refuse it per call (a `crm_` API key or an OAuth access token, see `adr/ADR-019-oauth-authorization-server.md`). An unknown, expired or revoked token, or no Bearer header, gets `401` with `WWW-Authenticate: Bearer resource_metadata="{origin}/.well-known/oauth-protected-resource"`.
 - `{origin}` is `API_PUBLIC_URL` when set, otherwise the request's own origin.
 - The route sits behind the same security plugins as the rest of the API (security headers and CSP, rate limit, egress rules for outgoing calls).
 
@@ -23,3 +23,7 @@ One tool per OpenAPI operation, generated from `GET /openapi.json`'s source (`ap
 ## Not exposed
 
 Listed with one reason each in `EXCLUDED` (`server/src/mcp/descriptions.ts`): browser login/session/logout; API token management (`/auth/tokens`); `/openapi.json` and `/healthz`; the SSE stream `/api/events`; binary uploads and downloads (attachments, mail blobs, the HTML renderer, the public ICS feed); Web Push registration; browser session management; `/mcp` itself; OAuth endpoints and `/.well-known/*`. `server/test/mcp-parity.test.ts` fails when a registered route is neither a tool nor excluded.
+
+## Approvals
+
+Sensitive actions (deletes, merges, mail sends, admin changes) made with a Bearer credential are held, not run: the tool answers "PENDING USER APPROVAL" with the `pendingActionId`, and the model must not retry. Poll `approvals_get`; `approvals_list` lists your held actions and `undo` reverts one audited change. Approving or rejecting is a human decision: those routes are session-only and are not tools. For an OAuth caller the action is stored with its grant, user and scopes and replays as that user after approval, even if the 15-minute access token has expired, unless the grant was revoked. See `adr/ADR-021-approval-queue-idempotency-undo.md`.

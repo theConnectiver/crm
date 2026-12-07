@@ -69,6 +69,14 @@ export const EXCLUDED: ReadonlyMap<string, string> = new Map([
   ],
   ["GET /api/settings/sessions", "Lists browser cookie sessions."],
   ["DELETE /api/settings/sessions/{id}", "Ends a browser cookie session."],
+  [
+    "POST /api/approvals/{id}/approve",
+    "Human decision: approving is session-only and a Bearer caller must never approve its own held action.",
+  ],
+  [
+    "POST /api/approvals/{id}/reject",
+    "Human decision: rejecting is session-only and left to the user in the CRM.",
+  ],
   ["GET /mcp", "The MCP endpoint itself."],
   ["POST /mcp", "The MCP endpoint itself."],
   ["DELETE /mcp", "The MCP endpoint itself."],

@@ -735,7 +735,8 @@ describe("scopes", () => {
       url: "/api/companies/1",
       headers: bearer(withDelete.res.json().access_token),
     });
-    expect(ok.statusCode).toBe(200);
+    // Scope accepted; the sensitive delete is then held for approval.
+    expect(ok.statusCode).toBe(202);
   });
 
   it("lets a write scope read, and refuses entities no scope covers", async () => {

@@ -13,12 +13,21 @@ export const STATUSES = [
 export type ApprovalStatus = (typeof STATUSES)[number];
 
 /** Who is calling when it is not a session: what is stored to replay the call. */
-export type StoredPrincipal = {
-  kind: string;
-  id: number;
-  scope: string;
-  domains: string[] | null;
-};
+export type StoredPrincipal =
+  | {
+      kind: "token";
+      id: number;
+      scope: string;
+      domains: string[] | null;
+    }
+  | {
+      /** An OAuth access token: replayed as this user with the grant's scopes. */
+      kind: "oauth";
+      grantId: number;
+      clientId: string;
+      userId: number;
+      scopes: string[];
+    };
 
 type Row = {
   id: number;

@@ -24,3 +24,7 @@ An AI assistant drives the CRM with Bearer credentials (API keys now, OAuth toke
 ## Alternatives considered
 
 - _Not captured at decision time._
+
+## Addendum: OAuth callers
+
+An OAuth access token is a Bearer caller too. The held action stores the grant id, client, user and scopes (`pending_actions.user_id` is the OAuth user). Approval replays the request as that user with those scopes through a one-shot `oat_replay_` credential: the 15-minute access token may be gone, but a revoked grant or a disabled user refuses the replay. Approve and reject stay session-only (owner or super-admin). Undo needs the write scope of the audited entity, plus `delete` when it undoes a create.

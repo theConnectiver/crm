@@ -153,6 +153,28 @@ export function toToolResult(result: RouteResult): ToolResult {
       structuredContent: { status, error: true, message, data },
     };
   }
+  if (status === 202) {
+    const id =
+      data !== null && typeof data === "object" && "pendingActionId" in data
+        ? (data as { pendingActionId: unknown }).pendingActionId
+        : undefined;
+    if (id !== undefined) {
+      const text =
+        `PENDING USER APPROVAL: this action was NOT executed. It is held as pending action ${String(id)} ` +
+        `until the user approves it in the CRM. Do NOT retry or repeat it. ` +
+        `Tell the user it awaits their approval; you may check the outcome later with approvals_get (id ${String(id)}).`;
+      return {
+        content: [{ type: "text", text }],
+        structuredContent: {
+          status,
+          pendingApproval: true,
+          pendingActionId: id,
+          message: text,
+          data,
+        },
+      };
+    }
+  }
   const structuredContent: Record<string, unknown> = { status, data };
   if (contentRange) structuredContent["contentRange"] = contentRange;
   const head = Array.isArray(data)

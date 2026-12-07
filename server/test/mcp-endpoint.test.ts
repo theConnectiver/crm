@@ -101,10 +101,12 @@ describe("tools/call on the real routes", () => {
     expect(updated.structuredContent.data.city).toBe("Lyon");
 
     const deleted = await call("companies_delete", { id });
+    // A Bearer delete is held for the user's approval, not run.
     expect(deleted.isError).toBeUndefined();
-    const gone = await call("companies_get", { id });
-    expect(gone.isError).toBe(true);
-    expect(gone.structuredContent.status).toBe(404);
+    expect(deleted.structuredContent.status).toBe(202);
+    expect(deleted.structuredContent.pendingApproval).toBe(true);
+    const still = await call("companies_get", { id });
+    expect(still.structuredContent.data.name).toBe("Acme");
   });
 
   it("surfaces a 403 from the route as an isError result", async () => {
@@ -115,11 +117,11 @@ describe("tools/call on the real routes", () => {
     expect(res.content[0].text).toMatch(/^HTTP 403: .*read-only/);
   });
 
-  it("surfaces a 401 for a token the routes do not know", async () => {
-    const { call } = await setup();
-    const res = await call("companies_list", {}, "crm_not-a-real-token");
-    expect(res.isError).toBe(true);
-    expect(res.structuredContent.status).toBe(401);
+  it("answers 401 at the endpoint for a token that is not known", async () => {
+    const { rpc } = await setup();
+    const { res } = await rpc("tools/list", {}, "crm_not-a-real-token");
+    expect(res.statusCode).toBe(401);
+    expect(res.headers["www-authenticate"]).toContain("invalid_token");
   });
 
   it("rejects unknown and missing arguments with a readable error", async () => {

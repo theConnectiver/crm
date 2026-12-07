@@ -7,6 +7,7 @@ import type {
 import { HttpError } from "../errors.ts";
 import type { Db } from "../db/open.ts";
 import { getRecord } from "../records/service.ts";
+import type { OAuthScope } from "../oauth/scopes.ts";
 import { findSensitive } from "./sensitive.ts";
 import {
   createApprovalStore,
@@ -21,6 +22,8 @@ import {
 // from storage. A session request is never touched.
 
 export const REPLAY_PREFIX = "crm_replay_";
+// Starts with the OAuth access prefix so the guard routes it to the OAuth branch.
+export const OAUTH_REPLAY_PREFIX = "oat_replay_";
 export const IDEMPOTENCY_TTL_MS = 24 * 60 * 60 * 1000;
 const MUTATING = new Set(["POST", "PATCH", "PUT", "DELETE"]);
 const KEY_PATTERN = /^[\x21-\x7e]{1,200}$/;
@@ -42,19 +45,58 @@ type Notify = (userId: number, summary: string, actionId: number) => void;
 
 /** True when the request is authenticated by a Bearer credential, not a session or a feed URL. */
 export function isBearerRequest(request: FastifyRequest): boolean {
-  const kind = request.principal?.kind;
-  return (
-    request.headers.authorization !== undefined &&
-    kind !== undefined &&
-    kind !== "session" &&
-    kind !== "feed"
-  );
+  const principal = request.principal;
+  if (request.headers.authorization === undefined || !principal) return false;
+  if (principal.kind === "session") return principal.oauth !== undefined;
+  return principal.kind !== "feed";
 }
 
+/** Stable name of the caller: `token:<id>` for a key, `oauth:<grantId>` for an OAuth grant. */
 export const requesterOf = (principal: {
   kind: string;
   id?: unknown;
-}): string => `${principal.kind}:${String(principal.id ?? "")}`;
+  oauth?: { grantId: number };
+}): string =>
+  principal.oauth
+    ? `oauth:${principal.oauth.grantId}`
+    : `${principal.kind}:${String(principal.id ?? "")}`;
+
+/** What to store to replay this request later (a key, or an OAuth grant). */
+function storedPrincipalOf(request: FastifyRequest): StoredPrincipal {
+  const p = request.principal!;
+  if (p.kind === "session" && p.oauth) {
+    return {
+      kind: "oauth",
+      grantId: p.oauth.grantId,
+      clientId: p.oauth.clientId,
+      userId: p.oauth.userId,
+      scopes: [...p.oauth.scopes],
+    };
+  }
+  if (p.kind !== "token") throw new HttpError(403, "Not replayable.");
+  return { kind: "token", id: p.id, scope: p.scope, domains: p.domains };
+}
+
+/** The grant behind a stored OAuth principal, unless it was revoked or its user disabled. */
+function liveGrant(db: Db, grantId: number) {
+  return db
+    .prepare(
+      `select g.id as grant_id, g.client_id, u.id as user_id, u.email,
+              u.stalwart_account_id as account_id, u.role
+         from oauth_grants g join users u on u.id = g.user_id
+        where g.id = ? and g.revoked_at is null and u.disabled_at is null`,
+    )
+    .get(grantId) as
+    | {
+        grant_id: number;
+        client_id: string;
+        user_id: number;
+        email: string;
+        account_id: string;
+        role: "super-admin" | "user";
+      }
+    | undefined;
+}
 
 /** The CRM user an API key acts for: the super-admin (a key has no user of its own). */
 function ownerOf(db: Db): number | null {
@@ -112,7 +154,7 @@ export function registerApprovalGate(
   const verify = app.tokens.verify.bind(app.tokens);
   app.tokens.verify = (secret: string) => {
     const principal = replays.get(secret);
-    return principal
+    return principal?.kind === "token"
       ? {
           id: principal.id,
           scope: principal.scope as "read" | "write",
@@ -120,11 +162,33 @@ export function registerApprovalGate(
         }
       : verify(secret);
   };
+  // An OAuth replay does not need the 15-minute access token to be alive: the
+  // grant is what counts. A revoked grant (or a disabled user) refuses it.
+  const verifyAccess = app.oauth.verifyAccess.bind(app.oauth);
+  app.oauth.verifyAccess = (secret: string) => {
+    const principal = replays.get(secret);
+    if (!principal) return verifyAccess(secret);
+    if (principal.kind !== "oauth") return undefined;
+    const grant = liveGrant(db, principal.grantId);
+    if (!grant) return undefined;
+    return {
+      tokenId: 0,
+      grantId: grant.grant_id,
+      clientId: grant.client_id,
+      userId: grant.user_id,
+      email: grant.email,
+      accountId: grant.account_id,
+      role: grant.role,
+      scopes: principal.scopes as OAuthScope[],
+    };
+  };
 
   const gate: Gate = {
     store,
     async replay(principal, request) {
-      const secret = REPLAY_PREFIX + randomBytes(24).toString("base64url");
+      const secret =
+        (principal.kind === "oauth" ? OAUTH_REPLAY_PREFIX : REPLAY_PREFIX) +
+        randomBytes(24).toString("base64url");
       replays.set(secret, principal);
       try {
         const res = await app.inject({
@@ -154,10 +218,8 @@ export function registerApprovalGate(
     )?.[1];
     if (secret && replays.has(secret)) return; // an approved replay: neither held nor stored
 
-    const principal = request.principal as unknown as StoredPrincipal & {
-      kind: string;
-    };
-    const requester = requesterOf(principal);
+    const principal = storedPrincipalOf(request);
+    const requester = requesterOf(request.principal!);
     const route = request.routeOptions.url ?? "";
 
     const header = request.headers["idempotency-key"];
@@ -222,15 +284,10 @@ export function registerApprovalGate(
     const params = (request.params ?? {}) as Record<string, string>;
     const body = (request.body ?? {}) as Record<string, unknown>;
     const summary = rule.summary({ params, body });
-    const userId = ownerOf(db);
+    const userId = principal.kind === "oauth" ? principal.userId : ownerOf(db);
     const action = store.create({
       requester,
-      principal: {
-        kind: principal.kind,
-        id: principal.id,
-        scope: principal.scope,
-        domains: principal.domains,
-      },
+      principal,
       userId,
       method: request.method,
       url: request.url,
@@ -243,9 +300,9 @@ export function registerApprovalGate(
       pendingActionId: action.id,
       status: "pending",
       message:
-        "Action en attente de validation par l'utilisateur. Interrogez GET /api/approvals/" +
+        "Action en attente de validation par l'utilisateur: NOT executed yet, do not retry. Poll GET /api/approvals/" +
         action.id +
-        " pour connaître l'issue.",
+        " (approvals_get) for the outcome.",
     });
   });
 

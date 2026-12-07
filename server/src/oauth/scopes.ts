@@ -113,6 +113,8 @@ const ENTITY_AREA: Record<string, Area> = {
 type Need = {
   area: Area;
   /** Needs a write scope whatever the method. */ write?: boolean;
+  /** Needs no scope beyond being authenticated. */
+  any?: boolean;
 };
 
 /**
@@ -193,6 +195,19 @@ const ROUTES: readonly { method: string; pattern: RegExp; need: Need }[] = [
     pattern: /^\/api\/intake\/:id\/undo$/,
     need: { area: "calendar", write: true },
   },
+  // Approval queue: reading your own held actions needs no particular scope
+  // (any granted scope set). Approve and reject are session-only routes.
+  {
+    method: "GET",
+    pattern: /^\/api\/approvals(\/:id)?$/,
+    need: { area: "contacts", any: true },
+  },
+  // Undo: the write scope of the entity the audit entry concerns (see scopeFor).
+  {
+    method: "POST",
+    pattern: /^\/api\/undo\/:auditId$/,
+    need: { area: "contacts", write: true },
+  },
   // Administration (the policy also requires the super-admin user).
   { method: "*", pattern: /^\/api\/admin\//, need: { area: "admin" } },
   // Generic records.
@@ -213,13 +228,16 @@ export function scopeFor(
   method: string,
   url: string,
   entity: string | undefined,
+  /** Action of the audit entry an undo reverses (an undone create is a delete). */
+  undoAction?: string,
 ): { all: OAuthScope[] } | undefined {
   const row = ROUTES.find(
     (r) => (r.method === "*" || r.method === method) && r.pattern.test(url),
   );
   if (!row) return undefined;
+  if (row.need.any) return { all: [] };
   let { area } = row.need;
-  if (/^\/api\/:entity/.test(url)) {
+  if (/^\/api\/(:entity|undo\/)/.test(url)) {
     const mapped = entity === undefined ? undefined : ENTITY_AREA[entity];
     if (!mapped) return undefined;
     area = mapped;
@@ -227,7 +245,13 @@ export function scopeFor(
   const reading = READ_METHODS.has(method) && row.need.write !== true;
   const suffix = reading ? "read" : area === "mail" ? "send" : "write";
   const all: OAuthScope[] = [`${area}:${suffix}` as OAuthScope];
-  if (method === "DELETE" || url === "/api/contacts/merge") all.push("delete");
+  if (
+    method === "DELETE" ||
+    url === "/api/contacts/merge" ||
+    undoAction === "create"
+  ) {
+    all.push("delete");
+  }
   return { all };
 }
 
@@ -245,3 +269,17 @@ export function satisfies(
   }
   return false;
 }
+
+/**
+ * Routes that no scope row maps because they do not take an OAuth token
+ * themselves. `/mcp` is public: it passes the caller's Bearer to the real
+ * route behind each tool, and that route is scope-checked above.
+ */
+export const UNSCOPED_ROUTES: ReadonlyMap<string, string> = new Map([
+  [
+    "POST /mcp",
+    "public entry point; every tool call is scope-checked on its own route",
+  ],
+  ["GET /mcp", "stateless endpoint, answers 405"],
+  ["DELETE /mcp", "stateless endpoint, answers 405"],
+]);

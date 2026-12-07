@@ -46,6 +46,10 @@ type Viewer =
 
 function viewerOf(db: Db, request: FastifyRequest): Viewer {
   const p = request.principal;
+  if (p?.kind === "session" && p.oauth) {
+    // An OAuth token sees its own user's actions only, even for the super-admin.
+    return { kind: "session", userId: p.oauth.userId, superAdmin: false };
+  }
   if (p?.kind === "session") {
     const user = db
       .prepare("select id, role from users where email = ?")
