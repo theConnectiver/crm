@@ -104,3 +104,10 @@ Owner verdict on the flat zinc look: "nothing is high-end". Parcel UP-1 replaces
 **Accueil.** Greeting ("Bonjour, <prénom>") and today's date, then four KPI tiles (icon chip, label, 32 px figure, amount line), then two tiles side by side from 1024 px (tasks, activity); content up to 1280 px. An empty account shows a welcome tile: one invitation and three icon actions (new contact, company, deal), each with its tooltip. Empty states everywhere use a 48 px tinted icon chip, a 14-16 px medium title, and the next action when one exists.
 
 **Unchanged rules.** French "vous", name "COSMO CRM", 44 px targets under 768 px, no confirmation dialogs, no keyboard shortcuts, contrast >= 4.5:1, routes and the four sidebar groups.
+
+## Design screenshots (premium)
+
+Fictional identity only (Camille Martin, camille.martin@exemple.fr) and fictional data. Regenerate with `npm run build` then `CHROMIUM_PATH=<chromium> node scripts/designShots.ts` (deviceScaleFactor 2).
+
+- Deal edit window, widths 360, 390, 430 and 1440, light and dark: `docs/design/premium/deals/after-edit-<width>-<light|dark>.png`.
+- AI access, API keys and approvals, widths 390 and 1440, light and dark: `docs/design/premium/ai-access/after-{ai-access,keys,approvals}-<width>-<light|dark>.png`. The `before-ai-access-*` files come from the previous build and already use only `example.test` identities.
