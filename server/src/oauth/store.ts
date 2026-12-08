@@ -2,6 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { writeAudit } from "../audit.ts";
 import type { Db } from "../db/open.ts";
 import { safeEqual } from "../auth/secrets.ts";
+import { narrows } from "./resource.ts";
 import { formatScopes, type OAuthScope } from "./scopes.ts";
 
 export const ACCESS_PREFIX = "oat_";
@@ -42,6 +43,8 @@ export type AccessPrincipal = {
   accountId: string;
   role: "super-admin" | "user";
   scopes: OAuthScope[];
+  /** Audience the token is bound to; null on grants that predate resource binding. */
+  resource: string | null;
 };
 
 export type TokenSet = {
@@ -52,7 +55,7 @@ export type TokenSet = {
 };
 
 export type OAuthFailure =
-  "invalid_grant" | "invalid_request" | "invalid_scope";
+  "invalid_grant" | "invalid_request" | "invalid_scope" | "invalid_target";
 
 export type OAuthStore = ReturnType<typeof createOAuthStore>;
 
@@ -97,13 +100,14 @@ export function createOAuthStore(db: Db, now: () => number) {
     grant: GrantRow,
     via: "code" | "refresh",
     scopes: string,
+    resource: string | null,
   ): TokenSet {
     const t = now();
     const accessToken = secret(ACCESS_PREFIX);
     const refreshToken = secret(REFRESH_PREFIX);
     const insert = db.prepare(
-      `insert into oauth_tokens (grant_id, kind, token_hash, created_at, expires_at, scopes)
-       values (?, ?, ?, ?, ?, ?)`,
+      `insert into oauth_tokens (grant_id, kind, token_hash, created_at, expires_at, scopes, resource)
+       values (?, ?, ?, ?, ?, ?, ?)`,
     );
     const actor = `oauth:${grant.client_id}:${emailOf(grant.user_id)}`;
     for (const [kind, value, ttl] of [
@@ -111,7 +115,7 @@ export function createOAuthStore(db: Db, now: () => number) {
       ["refresh", refreshToken, REFRESH_TTL_MS],
     ] as const) {
       const id = Number(
-        insert.run(grant.id, kind, digest(value), t, t + ttl, scopes)
+        insert.run(grant.id, kind, digest(value), t, t + ttl, scopes, resource)
           .lastInsertRowid,
       );
       audit("create", "oauth_tokens", id, actor, {
@@ -119,6 +123,7 @@ export function createOAuthStore(db: Db, now: () => number) {
         kind,
         via,
         scopes,
+        resource,
       });
     }
     return {
@@ -268,7 +273,7 @@ export function createOAuthStore(db: Db, now: () => number) {
         ) {
           return "invalid_grant";
         }
-        return issueTokens(row, "code", row.scopes);
+        return issueTokens(row, "code", row.scopes, row.resource);
       })();
     },
 
@@ -277,13 +282,16 @@ export function createOAuthStore(db: Db, now: () => number) {
       token: string;
       clientId: string;
       scopes?: readonly OAuthScope[];
+      /** Already normalized and known to be ours; may only narrow. */
+      resource?: string;
+      origin: string;
     }): TokenSet | OAuthFailure {
       if (!input.token.startsWith(REFRESH_PREFIX)) return "invalid_grant";
       if (input.token.length > MAX_SECRET_LENGTH) return "invalid_grant";
       return db.transaction((): TokenSet | OAuthFailure => {
         const row = db
           .prepare(
-            `select t.id as token_id, t.expires_at, t.used_at, t.scopes as token_scopes,
+            `select t.id as token_id, t.expires_at, t.used_at, t.scopes as token_scopes, t.resource as token_resource,
                     g.id, g.user_id, g.client_id, g.scopes, g.resource, g.revoked_at,
                     u.disabled_at
                from oauth_tokens t
@@ -297,6 +305,7 @@ export function createOAuthStore(db: Db, now: () => number) {
               expires_at: number;
               used_at: number | null;
               token_scopes: string | null;
+              token_resource: string | null;
               disabled_at: number | null;
             })
           | undefined;
@@ -318,6 +327,14 @@ export function createOAuthStore(db: Db, now: () => number) {
           }
           scopes = formatScopes(input.scopes);
         }
+        // The audience stays, or narrows when asked; it never widens.
+        let resource = row.token_resource ?? row.resource;
+        if (input.resource !== undefined) {
+          if (!narrows(input.resource, resource, input.origin)) {
+            return "invalid_target";
+          }
+          resource = input.resource;
+        }
         const spent = db
           .prepare(
             "update oauth_tokens set used_at = ? where id = ? and used_at is null",
@@ -328,8 +345,20 @@ export function createOAuthStore(db: Db, now: () => number) {
         db.prepare(
           "update oauth_tokens set expires_at = ? where grant_id = ? and kind = 'access' and expires_at > ?",
         ).run(now(), row.id, now());
-        return issueTokens(row, "refresh", scopes);
+        return issueTokens(row, "refresh", scopes, resource);
       })();
+    },
+
+    /** The resource an unspent code was issued for (null: none or unknown code). */
+    codeResource(code: string): string | null {
+      if (code.length > MAX_SECRET_LENGTH) return null;
+      const row = db
+        .prepare(
+          `select g.resource from oauth_codes c join oauth_grants g on g.id = c.grant_id
+            where c.code_hash = ?`,
+        )
+        .get(digest(code)) as { resource: string | null } | undefined;
+      return row?.resource ?? null;
     },
 
     /** The live access token behind a presented secret, or undefined. */
@@ -341,6 +370,7 @@ export function createOAuthStore(db: Db, now: () => number) {
         .prepare(
           `select k.id as token_id, k.last_used_at, g.id as grant_id, g.client_id,
                   coalesce(k.scopes, g.scopes) as scopes,
+                  coalesce(k.resource, g.resource) as resource,
                   u.id as user_id, u.email, u.stalwart_account_id, u.role
              from oauth_tokens k
              join oauth_grants g on g.id = k.grant_id
@@ -355,6 +385,7 @@ export function createOAuthStore(db: Db, now: () => number) {
             grant_id: number;
             client_id: string;
             scopes: string;
+            resource: string | null;
             user_id: number;
             email: string;
             stalwart_account_id: string;
@@ -380,6 +411,7 @@ export function createOAuthStore(db: Db, now: () => number) {
         accountId: row.stalwart_account_id,
         role: row.role,
         scopes: row.scopes.split(" ") as OAuthScope[],
+        resource: row.resource,
       };
     },
 

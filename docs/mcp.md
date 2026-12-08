@@ -5,7 +5,7 @@ The CRM is also an MCP server: an AI client plugged in over HTTP can do everythi
 ## Endpoint
 
 - `POST {origin}/mcp`: Streamable HTTP, stateless, JSON answers (no SSE stream, no session id). `GET` and `DELETE` answer 405.
-- Authentication: `Authorization: Bearer <token>`. `/mcp` accepts any Bearer and passes it to the real routes, which accept or refuse it per call (a `crm_` API key or an OAuth access token, see `adr/ADR-019-oauth-authorization-server.md`). An unknown, expired or revoked token, or no Bearer header, gets `401` with `WWW-Authenticate: Bearer resource_metadata="{origin}/.well-known/oauth-protected-resource"`.
+- Authentication: `Authorization: Bearer <token>`. `/mcp` accepts any Bearer and passes it to the real routes, which accept or refuse it per call (a `crm_` API key or an OAuth access token, see `adr/ADR-019-oauth-authorization-server.md`). An unknown, expired or revoked token, an OAuth token bound to another audience, or no Bearer header, gets `401` with `WWW-Authenticate: Bearer resource_metadata="{origin}/.well-known/oauth-protected-resource"`.
 - `{origin}` is `API_PUBLIC_URL` when set, otherwise the request's own origin.
 - The route sits behind the same security plugins as the rest of the API (security headers and CSP, rate limit, egress rules for outgoing calls).
 
@@ -13,6 +13,7 @@ The CRM is also an MCP server: an AI client plugged in over HTTP can do everythi
 
 One tool per OpenAPI operation, generated from `GET /openapi.json`'s source (`app.swagger()`), run by `fastify.inject()` on the real route with the caller's `Authorization` header. UI and MCP share one code path and the same rules.
 
+- Resource indicator (RFC 8707): `/oauth/authorize` and `/oauth/token` accept `resource` (absolute URI, no fragment; trailing slash ignored). It must be this server's origin, `{origin}/mcp` or `{origin}/api`, else `invalid_target`. A client that sends none is bound to `{origin}/mcp` (the `resource` of `/.well-known/oauth-protected-resource`). The audience is stored on the grant and each token; a refresh keeps it or narrows it (origin to `/mcp` or `/api`), never widens it. `/mcp` and the API refuse an OAuth token bound elsewhere with `401` and `resource_metadata`. `crm_` API keys are unaffected.
 - Names are stable snake_case: `<resource path words>_<verb>`, verb = `list` (collection), `get` (item or singleton), `create`, `update`, `replace` (PUT on an item), `delete`; action routes keep their action word (`mail_send`, `admin_queue_retry`, `calendar_appointments_cancel`). `/api/{entity}` is expanded per entity: `contacts_list`, `contacts_get`, `contacts_create`, `contacts_update`, `contacts_delete`, and the same for companies, deals, tasks, tags, notes... Read-only views (`*_summary`, `users`) only get list and get.
 - Input: path params and query params are top-level properties; a JSON body goes in `body`. Record list tools also take `filters`, a map `{"field@operator": "value"}` (operators eq, neq, gt, gte, lt, lte, like, ilike, in, is, cs; `order`, `limit`, `offset`, `q` are separate properties).
 - Output: `structuredContent` is `{status, data, contentRange?}`; the text content repeats it as a short line plus JSON. An HTTP error returns `isError: true` with `{status, error: true, message}`.
@@ -34,6 +35,5 @@ Held requests are stored with secret fields (password, secret, token, key values
 
 Backlog, not fixed:
 
-- The OAuth resource indicator (RFC 8707) is not enforced: a token is not bound to the audience it was requested for.
 - A super-admin token with `mail:read` plus an admin scope reads any mailbox.
 - A request interrupted while running under an `Idempotency-Key` stays at 409 ("still running") for 24 hours, until the key expires.

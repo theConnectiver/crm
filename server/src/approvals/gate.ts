@@ -190,6 +190,7 @@ export function registerApprovalGate(
       accountId: grant.account_id,
       role: grant.role,
       scopes: principal.scopes as OAuthScope[],
+      resource: null,
     };
   };
 
