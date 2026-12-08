@@ -76,6 +76,8 @@ const server: ChildProcess = spawn("node", ["src/index.ts"], {
     NODE_ENV: "test",
     HOST: "127.0.0.1",
     PORT: String(SERVER_PORT),
+    // The address the Accès IA screen shows (the image sets it in compose.yml).
+    API_PUBLIC_URL: `http://127.0.0.1:${SERVER_PORT}`,
     DATABASE_PATH: join(dataDir, "crm.db"),
     ATTACHMENTS_DIR: join(dataDir, "attachments"),
     STATIC_DIR: join(process.cwd(), "dist"),

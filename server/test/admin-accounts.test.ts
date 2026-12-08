@@ -739,6 +739,8 @@ describe("administration: accounts", () => {
         !r.table.startsWith("push_") &&
         !r.table.startsWith("intake_") &&
         !r.table.startsWith("mail_") &&
+        // OAuth grants (and their codes and tokens) cascade with their user.
+        !r.table.startsWith("oauth_") &&
         !r.table.startsWith("event_"),
     );
     expect(referencing.map((r) => r.table).sort()).toEqual([
@@ -758,6 +760,7 @@ describe("administration: accounts", () => {
       "mail_index",
       "mail_index_state",
       "mail_links",
+      "oauth_grants",
       "push_cursors",
       "push_prefs",
       "push_sent",

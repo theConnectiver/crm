@@ -69,7 +69,7 @@ export async function mailboxRoutes(
     "/api/mail/accounts",
     {
       // No :accountId in the URL: the answer is limited to the accounts the user may open.
-      config: { policy: "session" },
+      config: { policy: "session-or-oauth" },
       schema: {
         tags,
         summary:

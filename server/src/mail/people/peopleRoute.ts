@@ -72,7 +72,7 @@ export async function peopleRoutes(
   app: FastifyInstance,
   { db }: { db: Db },
 ): Promise<void> {
-  applyPolicy(app, "session");
+  applyPolicy(app, "session-or-oauth");
   app.withTypeProvider<ZodTypeProvider>().get(
     "/api/people",
     {

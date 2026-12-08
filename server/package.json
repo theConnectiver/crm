@@ -21,6 +21,7 @@
   "dependencies": {
     "@fastify/static": "10.1.11",
     "@fastify/swagger": "9.9.4",
+    "@modelcontextprotocol/sdk": "1.32.2",
     "better-sqlite3": "13.1.1",
     "chrono-node": "2.10.3",
     "fastify": "5.12.8",

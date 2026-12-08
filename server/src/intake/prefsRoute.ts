@@ -41,7 +41,7 @@ export async function intakePrefsRoutes(
   app: FastifyInstance,
   { db }: { db: Db },
 ): Promise<void> {
-  applyPolicy(app, "session");
+  applyPolicy(app, "session-or-oauth");
   const r = app.withTypeProvider<ZodTypeProvider>();
 
   const userIdOf = (request: {

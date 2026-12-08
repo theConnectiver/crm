@@ -62,8 +62,9 @@ export function registerOpenApi(app: FastifyInstance): void {
   app.get(
     "/openapi.json",
     {
-      config: { policy: "session-or-token" },
+      // Public (auth/allowlist.ts): any client may read the API description.
       schema: {
+        security: [],
         summary: "OpenAPI 3.1 description of this API",
         response: { 200: z.record(z.string(), z.unknown()) },
       },

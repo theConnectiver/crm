@@ -1,14 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
-import { I18nContextProvider } from "ra-core";
+import { CoreAdminContext } from "ra-core";
+import { Toaster } from "@/components/ui/sonner";
 
 import { i18nProvider } from "../providers/commons/i18nProvider";
 import { AiAccessScreen } from "./AiAccessPage";
-import type { AiAccessApi, ApiKey, LogEntry } from "./aiAccessApi";
+import type { AiAccessApi, ApiKey, LogEntry, OAuthGrant } from "./aiAccessApi";
 
 // An in-memory stand-in for the server: the screen is tested through what it shows.
-const memoryApi = (apiUrl: string | null = "https://crm.example.test/api") => {
+const memoryApi = (apiUrl: string | null = "https://crm.example.test") => {
+  let grants: OAuthGrant[] = [];
+  const revoked: number[] = [];
   let keys: ApiKey[] = [];
   let log: LogEntry[] = [];
   let n = 0;
@@ -16,9 +19,16 @@ const memoryApi = (apiUrl: string | null = "https://crm.example.test/api") => {
   const api: AiAccessApi = {
     info: async () => ({
       apiUrl,
+      mcpUrl: apiUrl && `${apiUrl}/mcp`,
+      oauthMetadataUrl: null,
       domains: ["contacts", "companies", "search", "activity", "attachments"],
     }),
     keys: async () => keys,
+    grants: async () => grants,
+    revokeGrant: async (id) => {
+      revoked.push(id);
+      grants = grants.filter((g) => g.id !== id);
+    },
     create: async (json) => {
       n += 1;
       created.push(json);
@@ -38,6 +48,7 @@ const memoryApi = (apiUrl: string | null = "https://crm.example.test/api") => {
           at: "2026-11-30T10:00:00Z",
           actor: "admin",
           keyId: n,
+          client: null,
           action: "create",
           entity: "api_tokens",
           recordId: n,
@@ -54,17 +65,31 @@ const memoryApi = (apiUrl: string | null = "https://crm.example.test/api") => {
     log: async (keyId) =>
       keyId === undefined ? log : log.filter((l) => l.keyId === keyId),
   };
-  return { api, created, seed: (list: ApiKey[]) => (keys = list) };
+  return {
+    api,
+    created,
+    revoked,
+    seed: (list: ApiKey[]) => (keys = list),
+    seedGrants: (list: OAuthGrant[]) => (grants = list),
+  };
 };
 
 const serverError = () => Object.assign(new Error("boom"), { status: 500 });
 
-const renderScreen = (api: AiAccessApi) =>
+const renderBare = (api: AiAccessApi) =>
   render(
-    <I18nContextProvider value={i18nProvider}>
+    <CoreAdminContext i18nProvider={i18nProvider}>
       <AiAccessScreen api={api} />
-    </I18nContextProvider>,
+      <Toaster />
+    </CoreAdminContext>,
   );
+
+// Most tests are about the legacy keys: open that tab.
+const renderScreen = async (api: AiAccessApi) => {
+  const screen = await renderBare(api);
+  await page.getByRole("tab", { name: "Clés API (ancien mode)" }).click();
+  return screen;
+};
 
 const createKey = async (name: string) => {
   await page.getByRole("button", { name: "Nouvelle clé" }).click();
@@ -81,22 +106,108 @@ describe("AI access screen", () => {
     vi.restoreAllMocks();
   });
 
-  it("shows the API address and an empty state when no key exists", async () => {
+  it("shows an empty state when no key exists", async () => {
     const screen = await renderScreen(memoryApi().api);
 
-    await expect
-      .element(screen.getByText("https://crm.example.test/api"))
-      .toBeVisible();
     await expect.element(screen.getByText("Aucune clé.")).toBeVisible();
     expect(document.body.textContent).not.toContain("undefined");
   });
 
+  it("shows the MCP and API addresses of the configured public URL, each with a copy button", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    vi.spyOn(navigator.clipboard, "writeText").mockImplementation(writeText);
+    const screen = await renderBare(memoryApi().api);
+
+    await expect
+      .element(screen.getByText("https://crm.example.test/mcp"))
+      .toBeVisible();
+    await expect
+      .element(screen.getByText("https://crm.example.test/api"))
+      .toBeVisible();
+    await expect
+      .element(screen.getByText("https://crm.example.test/openapi.json"))
+      .toBeVisible();
+    await expect
+      .element(screen.getByText(/se connecte avec OAuth/))
+      .toBeVisible();
+
+    await page.getByRole("button", { name: "Copier : Adresse MCP" }).click();
+
+    await expect
+      .element(page.getByRole("button", { name: "Copié : Adresse MCP" }))
+      .toBeVisible();
+    expect(writeText).toHaveBeenCalledWith("https://crm.example.test/mcp");
+  });
+
   it("says the address is not configured instead of showing a broken one", async () => {
-    const screen = await renderScreen(memoryApi(null).api);
+    const screen = await renderBare(memoryApi(null).api);
 
     await expect
       .element(screen.getByText("L'adresse de l'API n'est pas configurée."))
       .toBeVisible();
+    expect(document.body.textContent).not.toContain("null/mcp");
+  });
+
+  it("lists the connected applications with French rights and revokes one with an undo window", async () => {
+    const { api, seedGrants, revoked } = memoryApi();
+    seedGrants([
+      {
+        id: 7,
+        clientId: "c1",
+        clientName: "Assistant IA",
+        userEmail: "camille.martin@exemple.fr",
+        scopes: ["contacts:read", "delete"],
+        createdAt: "2026-11-30T10:00:00Z",
+        lastUsedAt: null,
+      },
+    ]);
+    const screen = await renderBare(api);
+
+    await expect.element(screen.getByText("Assistant IA")).toBeVisible();
+    await expect
+      .element(screen.getByText("camille.martin@exemple.fr"))
+      .toBeVisible();
+    await expect
+      .element(
+        screen.getByText(
+          "Consulter les contacts · Supprimer ou fusionner des éléments",
+        ),
+      )
+      .toBeVisible();
+
+    await page.getByRole("button", { name: "Révoquer Assistant IA" }).click();
+
+    await expect
+      .element(screen.getByText("Accès de Assistant IA révoqué"))
+      .toBeVisible();
+    await expect
+      .element(screen.getByText("Aucune application connectée."))
+      .toBeVisible();
+    expect(revoked).toEqual([]);
+  });
+
+  it("does not revoke when the user presses Annuler", async () => {
+    const { api, seedGrants, revoked } = memoryApi();
+    seedGrants([
+      {
+        id: 8,
+        clientId: "c1",
+        clientName: "Assistant IA",
+        userEmail: "camille.martin@exemple.fr",
+        scopes: ["contacts:read"],
+        createdAt: "2026-11-30T10:00:00Z",
+        lastUsedAt: "2026-12-01T10:00:00Z",
+      },
+    ]);
+    await renderBare(api);
+
+    await page.getByRole("button", { name: "Révoquer Assistant IA" }).click();
+    await page.getByRole("button", { name: "Annuler" }).click();
+
+    await expect
+      .element(page.getByText("Assistant IA", { exact: true }))
+      .toBeVisible();
+    expect(revoked).toEqual([]);
   });
 
   it("creates a key in a sheet and shows the secret once, until the sheet closes", async () => {

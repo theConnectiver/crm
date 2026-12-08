@@ -32,7 +32,7 @@ const section = z.enum(["mails", "events"]);
 export async function messagingSearchRoutes(
   app: FastifyInstance,
 ): Promise<void> {
-  applyPolicy(app, "session");
+  applyPolicy(app, "session-or-oauth");
   const r = app.withTypeProvider<ZodTypeProvider>();
 
   r.get(

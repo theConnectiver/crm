@@ -12,6 +12,11 @@ export type Policy = {
   session: boolean;
   /** A Sluice API token is accepted (a read token may only GET). */
   token: boolean;
+  /**
+   * An OAuth access token is accepted: it acts as its user, limited by the
+   * scopes of the grant (oauth/scopes.ts maps each route to a scope).
+   */
+  oauth?: boolean;
   /** Role the session user must hold. */
   role?: ActorRole;
   /**
@@ -32,14 +37,38 @@ export const POLICIES = {
   /** UI session only: login state, logout, token management. */
   session: { session: true, token: false },
   /** The CRM API: a session or a Sluice token (A2). */
-  "session-or-token": { session: true, token: true },
+  "session-or-token": { session: true, token: true, oauth: true },
+  /**
+   * Routes of the caller's own data with no `:accountId` (mail, calendar, hub):
+   * a session, or an OAuth token whose scope covers the route. No API key: it has no user.
+   */
+  "session-or-oauth": { session: true, token: false, oauth: true },
   /** Administration: a session of the super-admin. */
-  "super-admin": { session: true, token: false, role: "super-admin" },
+  "super-admin": {
+    session: true,
+    token: false,
+    oauth: true,
+    role: "super-admin",
+  },
+  /**
+   * Administration of API keys (/auth/tokens): the super-admin's browser
+   * session only. An OAuth token, even with admin scopes, cannot mint keys.
+   */
+  "super-admin-session": {
+    session: true,
+    token: false,
+    role: "super-admin",
+  },
   /**
    * Per-account data (calendar, mail): a session, and `:accountId` must be the
    * user's own account unless the user is the super-admin.
    */
-  "own-account": { session: true, token: false, accountParam: "accountId" },
+  "own-account": {
+    session: true,
+    token: false,
+    oauth: true,
+    accountParam: "accountId",
+  },
   /**
    * The public, read-only ICS feed (CA6): the secret token in the URL is the
    * only credential. Not on the allowlist: the guard checks the token itself.

@@ -233,7 +233,9 @@ describe("API token on /api", () => {
         headers: { authorization },
       });
       expect(res.statusCode, authorization).toBe(401);
-      expect(res.headers["www-authenticate"]).toBe("Bearer");
+      expect(res.headers["www-authenticate"]).toMatch(
+        /^Bearer resource_metadata="[^"]+\/\.well-known\/oauth-protected-resource"$/,
+      );
     }
   });
 });
@@ -334,11 +336,11 @@ describe("route protection", () => {
     }
   });
 
-  it("keeps only /healthz and the login routes public: /openapi.json needs credentials", async () => {
+  it("keeps only /healthz, the login routes and /openapi.json public", async () => {
     await boot();
     for (const [url, status] of [
       ["/healthz", 200],
-      ["/openapi.json", 401],
+      ["/openapi.json", 200],
     ] as const) {
       const res = await app.inject({ method: "GET", url });
       expect(res.statusCode, url).toBe(status);

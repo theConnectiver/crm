@@ -136,6 +136,7 @@ Names are read by `server/src/config.ts`. Secrets are set only in Dokploy.
 | `STALWART_AUTH_FAILURE_CAP` | no | no | Failed sign-ins the CRM may send to Stalwart per sliding 24 h (40; Stalwart bans at 100) |
 | `STALWART_NETWORK` | no | no | Name of the external Docker network that joins the CRM to Stalwart (default `compose-program-online-driver-noyjjt_stal-net`) |
 | `STALWART_URL`, `EGRESS_ALLOWED_HOSTS` | no | no | Stalwart base URL and the only hosts the server may call |
+| `API_PUBLIC_URL` | no | no | Public origin of the CRM API, shown as the API address on the AI access page, without a trailing slash (`https://crm.cosmohpi.com` by default in `compose.yml`). Unset: the page reports that the address is not configured |
 | (none: fixed in code, `server/src/net/dnsEgress.ts`) | no | no | The only non-HTTP egress: the administration DNS check queries the system resolver for MX and TXT records of names inside a managed domain, 3 s timeout, one try. Open UDP and TCP 53 to the resolver for it; without it the check reports `error` and nothing else fails |
 | `SESSION_IDLE_MINUTES`, `SESSION_MAX_HOURS` | no | no | Session limits (30 and 12) |
 | `BACKUP_INTERVAL_HOURS`, `BACKUP_KEEP`, `BACKUP_DIR` | no | no | Backup schedule in hours (24; `0` disables), backups kept (7), folder (`backups` next to the database, `/data/backups`) |

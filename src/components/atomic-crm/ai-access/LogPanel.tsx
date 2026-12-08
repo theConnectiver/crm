@@ -40,8 +40,10 @@ export const LogPanel = ({ api, keys, version }: Props) => {
     };
   }, [api, keyId, version, attempt]);
 
-  const nameOf = (id: number) =>
-    keys?.find((k) => k.id === id)?.name ?? `#${id}`;
+  const nameOf = (row: LogEntry) =>
+    row.keyId === null
+      ? (row.client ?? "")
+      : (keys?.find((k) => k.id === row.keyId)?.name ?? `#${row.keyId}`);
   const when = (iso: string) =>
     new Date(iso).toLocaleString(locale, {
       dateStyle: "short",
@@ -96,7 +98,7 @@ export const LogPanel = ({ api, keys, version }: Props) => {
                 aria-hidden
                 className="hidden md:grid grid-cols-[11rem_12rem_9rem_1fr] gap-x-3 px-1 py-2 text-xs font-semibold text-muted-foreground"
               >
-                {["log_time", "log_key", "log_action", "log_target"].map(
+                {["log_time", "log_source", "log_action", "log_target"].map(
                   (head) => (
                     <span key={head}>{t(head)}</span>
                   ),
@@ -112,7 +114,7 @@ export const LogPanel = ({ api, keys, version }: Props) => {
                       {when(row.at)}
                     </span>
                     <span className="font-medium md:font-normal">
-                      {nameOf(row.keyId)}
+                      {nameOf(row)}
                     </span>
                     <span>{action(row.action)}</span>
                     <span className="font-mono text-[12.5px] break-all">

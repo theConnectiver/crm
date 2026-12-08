@@ -40,7 +40,9 @@ const config = { policy: "super-admin" } as const;
 // The key an audit row is about: the key itself for its lifecycle rows, the
 // acting key (`token:<id>`) for a write made with one.
 const KEY_OF_ROW = `case when entity = '${KEY_ENTITY}' then record_id
-  else cast(substr(actor, 7) as integer) end`;
+  when actor glob 'token:[0-9]*' then cast(substr(actor, 7) as integer)
+  else null end`;
+const OAUTH_ACTOR = /^oauth:([^:]+):/;
 
 /**
  * AI access (SV-AIAccess): API keys on the token store, with rights per
@@ -69,13 +71,22 @@ export async function aiAccessRoutes(
         response: {
           200: z.object({
             apiUrl: z.string().nullable(),
+            mcpUrl: z.string().nullable(),
+            oauthMetadataUrl: z.string().nullable(),
             domains: z.array(z.string()),
           }),
           ...errors,
         },
       },
     },
-    async () => ({ apiUrl: apiPublicUrl, domains: [...AI_ACCESS_DOMAINS] }),
+    async () => ({
+      apiUrl: apiPublicUrl,
+      mcpUrl: apiPublicUrl ? `${apiPublicUrl}/mcp` : null,
+      oauthMetadataUrl: apiPublicUrl
+        ? `${apiPublicUrl}/.well-known/oauth-authorization-server`
+        : null,
+      domains: [...AI_ACCESS_DOMAINS],
+    }),
   );
 
   r.get(
@@ -94,7 +105,8 @@ export async function aiAccessRoutes(
   r.post(
     `${base}/keys`,
     {
-      config,
+      // Minting a secret: the super-admin's browser session only, never an OAuth token.
+      config: { policy: "super-admin-session" },
       schema: {
         tags,
         summary: "Create an API key",
@@ -177,7 +189,8 @@ export async function aiAccessRoutes(
               id: z.number().int(),
               at: z.string(),
               actor: z.string().nullable(),
-              keyId: z.number().int(),
+              keyId: z.number().int().nullable(),
+              client: z.string().nullable(),
               action: z.string(),
               entity: z.string(),
               recordId: z.number().int(),
@@ -189,16 +202,30 @@ export async function aiAccessRoutes(
     },
     async (request) => {
       const { key: keyId, limit } = request.query;
-      return db
+      const rows = db
         .prepare(
           `select id, at, actor, action, entity, record_id as recordId,
                   ${KEY_OF_ROW} as keyId
              from audit_log
-            where (actor glob 'token:[0-9]*' or entity = ?)
+            where (actor glob 'token:[0-9]*' or actor glob 'oauth:*'
+                   or entity in (?, 'oauth_grants'))
               and (? is null or (${KEY_OF_ROW}) = ?)
             order by id desc limit ?`,
         )
-        .all(KEY_ENTITY, keyId ?? null, keyId ?? null, limit) as never;
+        .all(KEY_ENTITY, keyId ?? null, keyId ?? null, limit) as {
+        actor: string | null;
+      }[];
+      const names = new Map(
+        (
+          db
+            .prepare("select client_id, client_name from oauth_clients")
+            .all() as { client_id: string; client_name: string }[]
+        ).map((c) => [c.client_id, c.client_name]),
+      );
+      return rows.map((row) => {
+        const id = OAUTH_ACTOR.exec(row.actor ?? "")?.[1];
+        return { ...row, client: id ? (names.get(id) ?? id) : null };
+      }) as never;
     },
   );
 }
