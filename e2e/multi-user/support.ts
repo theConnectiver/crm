@@ -179,6 +179,9 @@ export async function markStalwartLog() {
       (await since()).filter(
         (r) => r.accounts.length === 0 && r.backend !== "admin",
       ).length,
+    /** Requests since the mark that name the service account. */
+    serviceCalls: async () =>
+      (await since()).filter((r) => r.accounts.includes("acc-service")).length,
     adminCalls: async () =>
       (await since()).filter((r) => r.backend === "admin").length,
   };

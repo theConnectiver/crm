@@ -104,7 +104,8 @@ test("a user gets 403 on every administration route, and Stalwart is not asked",
 test("a user gets 403 on every route of another user's account, and Stalwart is not asked", async () => {
   const scoped = operations.filter(isAccountScoped);
   expect(scoped.length).toBeGreaterThanOrEqual(25);
-  const { callsAbout, unattributedCalls } = await markStalwartLog();
+  const { callsAbout, unattributedCalls, adminCalls, serviceCalls } =
+    await markStalwartLog();
   for (const [who, other] of [
     [people.a, B],
     [people.b, A],
@@ -120,6 +121,8 @@ test("a user gets 403 on every route of another user's account, and Stalwart is 
   expect(await callsAbout(A)).toBe(0);
   expect(await callsAbout(B)).toBe(0);
   expect(await unattributedCalls()).toBe(0);
+  expect(await adminCalls()).toBe(0);
+  expect(await serviceCalls()).toBe(0);
 });
 
 test("the same routes on a user's own account are let through by the guard", async () => {
