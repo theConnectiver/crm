@@ -1,10 +1,11 @@
 import type { Db } from "../db/open.ts";
+import { ROWID_STRIDE } from "../search/ftsDocs.ts";
 import type { SqlValue } from "./query.ts";
 
 /**
  * Global search, ported from supabase/schemas/08_search.sql (global_search).
- * Differences from upstream: LIKE instead of full-text search (FTS5 is
- * deferred), so a word matches anywhere in a field, and accents are not folded.
+ * Backed by the SQLite FTS5 table `search_fts` (migration 0041): accents are
+ * folded and each word matches as a prefix of a token, not anywhere in it.
  * Kept from upstream: every word must match, each resource returns at most
  * `maxResults` rows (cap 200, per resource and not overall), companies,
  * contacts and deals rank a name match first, ties and the rest go newest first.
@@ -50,7 +51,7 @@ type Spec = {
 
 const NULL = "null";
 const attachmentTitles = (column: string): string =>
-  `(select group_concat(json_extract(a.value, '$.title'), ' ') from json_each(${column}) a)`;
+  `(select group_concat(case when a.type = 'object' then json_extract(a.value, '$.title') end, ' ') from json_each(${column}) a)`;
 const fullName = (alias: string): string =>
   `concat_ws(' ', ${alias}.first_name, ${alias}.last_name)`;
 const contactName = (alias: string): string =>
@@ -72,8 +73,8 @@ const SPECS: Record<SearchResource, Spec> = {
     from: "contact_refs co",
     name: fullName("co"),
     content: `concat_ws(' · ', co.title, co.background,
-      (select group_concat(json_extract(e.value, '$.email'), ' ') from json_each(co.email_jsonb) e),
-      (select group_concat(json_extract(p.value, '$.number'), ' ') from json_each(co.phone_jsonb) p))`,
+      (select group_concat(case when e.type = 'object' then json_extract(e.value, '$.email') end, ' ') from json_each(co.email_jsonb) e),
+      (select group_concat(case when p.type = 'object' then json_extract(p.value, '$.number') end, ' ') from json_each(co.phone_jsonb) p))`,
     title: fullName("co"),
     subtitle: "(select cc.name from companies cc where cc.id = co.company_id)",
     contactId: "co.id",
@@ -140,7 +141,18 @@ export function searchWords(query: string): string[] {
   );
 }
 
-const like = (word: string): string => `%${word}%`;
+const SLOT: Record<SearchResource, number> = {
+  companies: 0,
+  contacts: 1,
+  deals: 2,
+  tasks: 3,
+  contact_notes: 4,
+  deal_notes: 5,
+};
+
+/** FTS5 query: every word is a prefix term, implicitly ANDed. Words hold letters and digits only, so quoting is enough. */
+const ftsTerms = (words: string[]): string =>
+  words.map((w) => `"${w}"*`).join(" ");
 
 function branch(
   resource: SearchResource,
@@ -148,22 +160,19 @@ function branch(
   limit: number,
 ): { sql: string; params: SqlValue[] } {
   const spec = SPECS[resource];
-  const haystack = `lower(concat_ws(' ', ${spec.name ?? NULL}, ${spec.content}))`;
-  const nameHay = spec.name ? `lower(${spec.name})` : null;
-  const matchAll = words.map(() => `${haystack} like ?`).join(" and ");
-  const rank = nameHay
-    ? `case when ${words.map(() => `${nameHay} like ?`).join(" and ")} then 1 else 0 end`
-    : "0";
-  const where = [spec.where, matchAll].filter(Boolean).join(" and ");
+  const docId = `${RECORD_ID[resource]} * ${ROWID_STRIDE} + ${SLOT[resource]}`;
+  const hit = `${docId} in (select rowid from search_fts where search_fts match ?)`;
+  const rank = spec.name ? `case when ${hit} then 1 else 0 end` : "0";
+  const where = [spec.where, hit].filter(Boolean).join(" and ");
   const sql = `select * from (select '${resource}' as resource, ${RECORD_ID[resource]} as record_id,
       ${spec.title} as title, ${spec.subtitle} as subtitle, ${spec.contactId} as contact_id,
       ${spec.dealId} as deal_id, ${spec.date} as date, ${spec.content} as content, ${rank} as rank
     from ${spec.from} where ${where}
     order by rank desc, date desc, record_id desc limit ?)`;
-  const wordParams = words.map(like);
+  const terms = ftsTerms(words);
   return {
     sql,
-    params: [...(nameHay ? wordParams : []), ...wordParams, limit],
+    params: [...(spec.name ? [`name : (${terms})`] : []), terms, limit],
   };
 }
 

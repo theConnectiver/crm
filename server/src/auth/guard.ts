@@ -295,12 +295,20 @@ export function registerGuard(
           );
         }
         // An OAuth token acts as ITS user. It is the super-admin only when the
-        // user is the super-admin AND the grant carries an admin scope.
+        // user is the super-admin, the grant carries an admin scope AND the
+        // route is an administration route (policy role). On every other route
+        // it is a plain user, so a token never reads another user's mailbox:
+        // the browser session alone has the super-admin's cross-mailbox view.
         const hasAdmin =
           access.scopes.includes("admin:read") ||
           access.scopes.includes("admin:write");
         const role =
-          access.role === "super-admin" && hasAdmin ? "super-admin" : "user";
+          access.role === "super-admin" &&
+          hasAdmin &&
+          "role" in policy &&
+          policy.role === "super-admin"
+            ? "super-admin"
+            : "user";
         if ("role" in policy && policy.role !== role) {
           throw new HttpError(
             403,

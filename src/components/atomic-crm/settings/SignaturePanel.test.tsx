@@ -98,4 +98,25 @@ describe("signature panel", () => {
       );
     },
   );
+  it("keeps the signature box disabled until the addresses are loaded", async () => {
+    // Arrange: identities that never resolve
+    const api = {
+      identities: () => new Promise(() => {}),
+    } as unknown as SettingsApi;
+    const screen = await render(
+      <CoreAdminContext i18nProvider={testI18nProvider} store={memoryStore()}>
+        <SignaturePanel
+          api={api}
+          accounts={[{ accountId: "acc-a", email: "alice@example.test" }]}
+          accountId="acc-a"
+          onAccount={() => {}}
+        />
+      </CoreAdminContext>,
+    );
+
+    // Assert: typing cannot be lost to the late load
+    await expect
+      .element(screen.getByRole("textbox", { name: "Signature" }))
+      .toBeDisabled();
+  });
 });

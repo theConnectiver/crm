@@ -179,6 +179,19 @@ jobs:
           keys:
             - npm-server-v1-{{ checksum "server/package-lock.json" }}
             - npm-server-v1-
+      # The server tests lint with the root ESLint (server/test imports eslint from the root devDependencies),
+      # so the root dependencies are installed too, cached like the root job.
+      - restore_cache:
+          keys:
+            - npm-root-v1-{{ checksum "package-lock.json" }}-{{ checksum "server/package-lock.json" }}
+            - npm-root-v1-
+      - run:
+          name: Install root dependencies
+          command: npm ci
+      - save_cache:
+          key: npm-root-v1-{{ checksum "package-lock.json" }}-{{ checksum "server/package-lock.json" }}
+          paths:
+            - ~/.npm
       - run:
           name: Install server dependencies
           command: npm ci
