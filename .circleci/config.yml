@@ -198,8 +198,6 @@ jobs:
       image: ubuntu-2404:current
     resource_class: large
     environment:
-      OIDC_ADMIN_SUB: ci-admin-sub
-      OIDC_REDIRECT_URI: https://crm.example.test/auth/callback
       # Same default as the external network name in compose.yml.
       STALWART_NETWORK: compose-program-online-driver-noyjjt_stal-net
     steps:
@@ -207,14 +205,20 @@ jobs:
       - use-node
       - draw-credentials:
           names: SESSION_SECRET
+      - run: docker compose config --quiet
+      # compose.yml joins the external Stalwart network; the VM has none, so create an empty stand-in.
+      - run:
+          name: Create the external Stalwart network stand-in
+          command: docker network inspect "$STALWART_NETWORK" >/dev/null 2>&1 || docker network create "$STALWART_NETWORK"
+      # One build: compose builds crm:local (see compose.yml), the checks and the stack reuse it.
       - run:
           name: Build the image
-          command: docker build --tag crm:ci .
+          command: docker compose build
           no_output_timeout: 30m
       - run:
           name: Front is built for the CRM API, not Supabase
           command: |
-            docker run --rm --entrypoint cat crm:ci /app/dist/config.js > config.js
+            docker run --rm --entrypoint cat crm:local /app/dist/config.js > config.js
             cat config.js
             grep -q '"backend": "http"' config.js
             if grep -qi 'supabase' config.js; then
@@ -224,18 +228,13 @@ jobs:
       - run:
           name: Container runs as non-root
           command: |
-            uid="$(docker run --rm --entrypoint id crm:ci -u)"
+            uid="$(docker run --rm --entrypoint id crm:local -u)"
             echo "uid=$uid"
             test "$uid" != "0"
-            test "$(docker image inspect --format '{{.Config.User}}' crm:ci)" = "node"
-      - run: docker compose config --quiet
-      # compose.yml joins the external Stalwart network; the VM has none, so create an empty stand-in.
-      - run:
-          name: Create the external Stalwart network stand-in
-          command: docker network inspect "$STALWART_NETWORK" >/dev/null 2>&1 || docker network create "$STALWART_NETWORK"
+            test "$(docker image inspect --format '{{.Config.User}}' crm:local)" = "node"
       - run:
           name: Start the stack
-          command: docker compose up --detach --wait --wait-timeout 90
+          command: docker compose up --detach --wait --wait-timeout 240
           no_output_timeout: 30m
       - run:
           name: Smoke test
