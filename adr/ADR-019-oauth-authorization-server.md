@@ -114,3 +114,7 @@ MCP clients can register and exchange codes.
   narrowing of scopes, and MCP clients expect OAuth discovery and dynamic registration.
 - Delegate to an external identity provider: rejected, it adds a service to run and the CRM
   already owns users and sessions.
+
+## Amendment: resource indicators (RFC 8707)
+
+Tokens are bound to an audience. `resource` is normalized (trailing slash dropped, no fragment) and must be the server origin, `/mcp` or `/api`, else `invalid_target`. When omitted, the grant is bound to `{origin}/mcp`, the canonical resource advertised in the protected-resource metadata, so standard MCP clients need no change. The audience lives on the grant and on each token (`oauth_tokens.resource`, null means the grant's). A refresh may keep or narrow it (origin to `/mcp` or `/api`), never widen it. The guard and `/mcp` refuse an OAuth token whose audience is not one of this server's resources. Grants created before this change have a null audience and stay accepted. `crm_` API keys are unaffected.

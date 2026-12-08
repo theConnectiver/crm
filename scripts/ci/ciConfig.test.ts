@@ -360,9 +360,13 @@ describe("CircleCI heavy lane", () => {
   it.each([
     ["heavy-docker", "docker"],
     ["heavy-e2e", "e2e"],
-  ])("gates workflow %s on run_heavy and its zone", (name, zone) => {
+  ])("gates workflow %s on dev or run_heavy, and its zone", (name, zone) => {
     const body = workflow(name);
     expect(body).toContain("<< pipeline.parameters.run_heavy >>");
+    // Runs on dev without parameters; any other branch needs run_heavy.
+    expect(body).toMatch(
+      /or:\s*\n\s*- equal: \[dev, << pipeline\.git\.branch >>\]\s*\n\s*- << pipeline\.parameters\.run_heavy >>/,
+    );
     expect(body).toContain(
       `equal: [${zone}, << pipeline.parameters.heavy_zone >>]`,
     );
