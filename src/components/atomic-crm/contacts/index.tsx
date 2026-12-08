@@ -1,16 +1,16 @@
+import { lazyScreen } from "../root/lazyPreload";
 import type { Contact } from "../types";
-import { lazy } from "react";
 
-const ContactCreate = lazy(() =>
+const ContactCreate = lazyScreen(() =>
   import("./ContactCreate").then((m) => ({ default: m.ContactCreate })),
 );
-const ContactEdit = lazy(() =>
+const ContactEdit = lazyScreen(() =>
   import("./ContactEdit").then((m) => ({ default: m.ContactEdit })),
 );
-const ContactList = lazy(() =>
+const ContactList = lazyScreen(() =>
   import("./ContactList").then((m) => ({ default: m.ContactList })),
 );
-const HubPage = lazy(() =>
+const HubPage = lazyScreen(() =>
   import("../hub/HubPage").then((m) => ({ default: m.HubPage })),
 );
 
