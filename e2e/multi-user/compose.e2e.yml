@@ -53,6 +53,9 @@ services:
     environment:
       FIXTURE_HOST: 0.0.0.0
       FIXTURE_PORT: "8080"
+      # authserv-id written in the invitation's Authentication-Results: it must
+      # equal the host of the CRM's STALWART_URL (see authservId in app.ts).
+      E2E_CRM_STALWART_HOST: ${E2E_STALWART_HOST:-stalwart-fixture}
       E2E_ADMIN_KEY: ${E2E_ADMIN_KEY:?set E2E_ADMIN_KEY (16 characters or more)}
       E2E_PASSWORD: ${E2E_PASSWORD:-}
       E2E_SERVICE_TOKEN: ${E2E_SERVICE_TOKEN:-e2e-throwaway-service-token-0123456789}
