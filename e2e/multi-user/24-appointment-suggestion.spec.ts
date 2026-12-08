@@ -179,9 +179,20 @@ test("dismissing the suggestion hides it for that message, also after a reload",
   expect(await appointmentsNamed(title)).toHaveLength(0);
 
   // The reload keeps the open message (the URL names it), so the reader comes
-  // back by itself. A dismissed message may not query its suggestions again,
-  // so do not wait on that response: wait for the reader, then assert absence.
+  // back by itself and its suggestion card fetches the suggestions again, then
+  // renders nothing until that response lands. Register the waiter BEFORE the
+  // reload so the response cannot be missed, and assert absence only after it.
+  const suggestionsReloaded = page.waitForResponse(
+    (r) =>
+      r.request().method() === "GET" &&
+      r.url().includes(`/messages/${MESSAGE}/appointments`),
+  );
   await page.reload();
+  const response = await suggestionsReloaded;
+  expect(response.status()).toBe(200);
+  expect(((await response.json()) as { outcome: string | null }).outcome).toBe(
+    "dismissed",
+  );
   await expect(page.getByRole("article")).toBeVisible();
   await expect(
     page.getByRole("region", { name: "Rendez-vous détecté" }),
