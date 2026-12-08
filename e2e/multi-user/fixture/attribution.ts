@@ -8,6 +8,11 @@ const decoded = (value: string): string => {
   }
 };
 
+const escapeRe = (v: string) => v.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+// An id or address counts only when not part of a longer token.
+const standalone = (value: string) =>
+  new RegExp(`(?<![\\w.@-])${escapeRe(value)}(?![\\w.@-])`);
+
 /**
  * The suite's accounts a request concerns, by id, address or Stalwart name,
  * found in its path (raw and percent-decoded: CalDAV homes are
@@ -30,8 +35,8 @@ export const accountsNamed = (
   const text = [path, ...paths.slice(1), rawBody, decoded(rawBody)].join("\n");
   return ACCOUNTS.filter(
     (a) =>
-      text.includes(a.id) ||
-      text.includes(a.email) ||
+      standalone(a.id).test(text) ||
+      standalone(a.email).test(text) ||
       user === a.name ||
       user === a.email ||
       paths.some((p) => new RegExp(`/${a.name}(/|$)`).test(p)),

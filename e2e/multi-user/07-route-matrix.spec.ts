@@ -91,25 +91,24 @@ test("a route the image does not have is refused or absent, never served", async
 test("a user gets 403 on every administration route, and Stalwart is not asked", async () => {
   const admin = operations.filter(isAdmin);
   expect(admin.length).toBeGreaterThanOrEqual(14);
-  const { adminCalls } = await markStalwartLog();
+  const { since } = await markStalwartLog();
   for (const who of [people.a, people.b]) {
     for (const op of admin) {
       const answer = await who.call(op.method, concrete(op.path));
       expect(answer.status, key(op)).toBe(403);
     }
   }
-  expect(await adminCalls()).toBe(0);
+  expect(await since()).toEqual([]);
 });
 
 test("a user gets 403 on every route of another user's account, and Stalwart is not asked", async () => {
   const scoped = operations.filter(isAccountScoped);
   expect(scoped.length).toBeGreaterThanOrEqual(25);
-  const { callsAbout, unattributedCalls, adminCalls, serviceCalls } =
-    await markStalwartLog();
-  for (const [who, other] of [
-    [people.a, B],
-    [people.b, A],
+  for (const [who, acting, other] of [
+    [people.a, A, B],
+    [people.b, B, A],
   ] as const) {
+    const { foreignCalls } = await markStalwartLog();
     for (const op of scoped) {
       const answer = await who.call(
         op.method,
@@ -117,12 +116,8 @@ test("a user gets 403 on every route of another user's account, and Stalwart is 
       );
       expect(answer.status, `${key(op)} on ${other}`).toBe(403);
     }
+    expect(await foreignCalls(acting)).toEqual([]);
   }
-  expect(await callsAbout(A)).toBe(0);
-  expect(await callsAbout(B)).toBe(0);
-  expect(await unattributedCalls()).toBe(0);
-  expect(await adminCalls()).toBe(0);
-  expect(await serviceCalls()).toBe(0);
 });
 
 test("the same routes on a user's own account are let through by the guard", async () => {

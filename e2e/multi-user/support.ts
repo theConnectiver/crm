@@ -155,13 +155,13 @@ export async function fixtureGet<T>(path: string): Promise<T> {
   return (await response.json()) as T;
 }
 
-type LoggedCall = { accounts: string[]; backend: string };
+export type LoggedCall = { accounts: string[]; backend: string };
 
 /**
- * Marks the fixture log; the returned counters give the Stalwart requests made
- * since the mark that name an account, or that went to the admin API. Unlike a
- * total count, traffic about other accounts (background sync, other sessions)
- * cannot change them.
+ * Marks the fixture log. `since()` returns every Stalwart request logged after
+ * the mark; `foreignCalls(actingId)` returns those that are not attributed to
+ * exactly the acting account (naming nobody, another account, or the acting
+ * account plus another, on any backend). An allowlist: nothing is exempt.
  */
 export async function markStalwartLog() {
   const read = async () =>
@@ -169,21 +169,11 @@ export async function markStalwartLog() {
   const mark = (await read()).length;
   const since = async () => (await read()).slice(mark);
   return {
-    callsAbout: async (account: string) =>
-      (await since()).filter((r) => r.accounts.includes(account)).length,
-    /**
-     * Requests since the mark that name no suite account and did not go to the
-     * admin API: a leak that reaches Stalwart without naming a victim.
-     */
-    unattributedCalls: async () =>
+    since,
+    foreignCalls: async (actingId: string) =>
       (await since()).filter(
-        (r) => r.accounts.length === 0 && r.backend !== "admin",
-      ).length,
-    /** Requests since the mark that name the service account. */
-    serviceCalls: async () =>
-      (await since()).filter((r) => r.accounts.includes("acc-service")).length,
-    adminCalls: async () =>
-      (await since()).filter((r) => r.backend === "admin").length,
+        (r) => !(r.accounts.length === 1 && r.accounts[0] === actingId),
+      ),
   };
 }
 

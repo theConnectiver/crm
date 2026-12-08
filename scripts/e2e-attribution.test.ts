@@ -49,4 +49,22 @@ describe("accountsNamed", () => {
       accountsNamed("/dav/cal/%E0%A4%A/", Buffer.alloc(0), undefined),
     ).toEqual([]);
   });
+
+  it("does not attribute acc-contact to acc-c", () => {
+    expect(
+      accountsNamed("/jmap", body({ accountId: "acc-contact" }), undefined),
+    ).toEqual([]);
+    expect(
+      accountsNamed("/jmap", body({ accountId: "acc-c" }), undefined),
+    ).toEqual(["acc-c"]);
+  });
+
+  it("matches addresses on a boundary: bb@example.test is not b@example.test", () => {
+    expect(
+      accountsNamed("/x", Buffer.from("to=bb@example.test"), undefined),
+    ).toEqual([]);
+    expect(
+      accountsNamed("/x", Buffer.from("to=b@example.test"), undefined),
+    ).toEqual(["acc-b"]);
+  });
 });

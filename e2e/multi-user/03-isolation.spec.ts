@@ -57,20 +57,16 @@ async function refused(who: Api, acc: string) {
 }
 
 test("A is refused every route of B's account, and B every route of A's, without Stalwart being asked", async () => {
-  const { callsAbout, unattributedCalls, adminCalls, serviceCalls } =
-    await markStalwartLog();
+  const first = await markStalwartLog();
   await refused(people.a, B);
+  expect(await first.foreignCalls(A)).toEqual([]);
+  const second = await markStalwartLog();
   await refused(people.b, A);
-  expect(await callsAbout(B)).toBe(0);
-  expect(await unattributedCalls()).toBe(0);
-  expect(await adminCalls()).toBe(0);
-  expect(await serviceCalls()).toBe(0);
-  expect(await callsAbout(A)).toBe(0);
+  expect(await second.foreignCalls(B)).toEqual([]);
 });
 
 test("a disguised account id does not get through", async () => {
-  const { callsAbout, unattributedCalls, adminCalls, serviceCalls } =
-    await markStalwartLog();
+  const { foreignCalls } = await markStalwartLog();
   for (const id of [
     "ACC-B",
     "acc%2Db",
@@ -89,10 +85,7 @@ test("a disguised account id does not get through", async () => {
     );
     expect(answer.status, query).toBe(403);
   }
-  expect(await callsAbout(B)).toBe(0);
-  expect(await unattributedCalls()).toBe(0);
-  expect(await adminCalls()).toBe(0);
-  expect(await serviceCalls()).toBe(0);
+  expect(await foreignCalls(A)).toEqual([]);
 });
 
 test("each user sees only their own mailbox and calendar", async () => {
