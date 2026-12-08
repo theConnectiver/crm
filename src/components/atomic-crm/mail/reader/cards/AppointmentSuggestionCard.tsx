@@ -64,6 +64,10 @@ export const AppointmentSuggestionCard = ({
     // Fetched once per message: a refetch after the tap would hide the card
     // together with its "Ajouté" line.
     staleTime: Infinity,
+    // Never restored from the persisted cache: the outcome (dismissed, added)
+    // is decided on the server, and a restored entry with an infinite stale
+    // time would skip the fetch after a reload and show a handled suggestion.
+    meta: { persist: false },
   });
   // The same query as the reader and the task icon: the message is fetched once.
   const content = useQuery({
