@@ -33,6 +33,13 @@ services:
       SUPER_ADMIN_EMAIL: root@example.test
       SUPER_ADMIN_ACCOUNT_ID: acc-root
       BACKUP_INTERVAL_HOURS: "0"
+      # Same as local-stack.ts: the final HTTPS hop to the vendor push service is
+      # stubbed (the test subscription is fake and the runner has no business
+      # reaching FCM), everything else of the sender stays real. Loaded from the
+      # working directory of the server (/app/server) so it finds web-push.
+      NODE_OPTIONS: --require=/e2e/push-transport-stub.cjs
+    volumes:
+      - ./e2e/multi-user/fixture/push-transport-stub.cjs:/e2e/push-transport-stub.cjs:ro
     depends_on:
       stalwart-fixture:
         condition: service_healthy
@@ -46,6 +53,9 @@ services:
     environment:
       FIXTURE_HOST: 0.0.0.0
       FIXTURE_PORT: "8080"
+      # authserv-id written in the invitation's Authentication-Results: it must
+      # equal the host of the CRM's STALWART_URL (see authservId in app.ts).
+      E2E_CRM_STALWART_HOST: ${E2E_STALWART_HOST:-stalwart-fixture}
       E2E_ADMIN_KEY: ${E2E_ADMIN_KEY:?set E2E_ADMIN_KEY (16 characters or more)}
       E2E_PASSWORD: ${E2E_PASSWORD:-}
       E2E_SERVICE_TOKEN: ${E2E_SERVICE_TOKEN:-e2e-throwaway-service-token-0123456789}
