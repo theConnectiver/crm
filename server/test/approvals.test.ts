@@ -1,4 +1,6 @@
+import { createHash } from "node:crypto";
 import { afterEach, describe, expect, it } from "vitest";
+import { IDEMPOTENCY_RUNNING_TIMEOUT_MS } from "../src/approvals/gate.ts";
 import { findSensitive } from "../src/approvals/sensitive.ts";
 import { makeContactsApp } from "./contacts-helpers.ts";
 
@@ -322,6 +324,61 @@ describe("idempotency", () => {
     expect(
       ctx.db.prepare("select count(*) as n from pending_actions").get(),
     ).toEqual({ n: 1 });
+  });
+
+  describe("a key stuck in running", () => {
+    const post = (ctx: Ctx, key: string) =>
+      ctx.app.inject({
+        method: "POST",
+        url: "/api/companies",
+        headers: { ...ctx.tokenHeaders, "idempotency-key": key },
+        payload: { name: "Stuck" },
+      });
+    const hashOf = (_ctx: Ctx, _key: string) =>
+      createHash("sha256")
+        .update(`POST\n/api/companies\n${JSON.stringify({ name: "Stuck" })}`)
+        .digest("hex");
+    const seedRunning = async (ctx: Ctx, key: string, ageMs: number) => {
+      // A probe request reveals the stored requester name of the test token.
+      await ctx.app.inject({
+        method: "POST",
+        url: "/api/companies",
+        headers: { ...ctx.tokenHeaders, "idempotency-key": "probe" },
+        payload: { name: "Probe" },
+      });
+      const { requester } = ctx.db
+        .prepare(
+          "select requester from idempotency_keys where idem_key = 'probe'",
+        )
+        .get() as { requester: string };
+      ctx.db.prepare("delete from companies").run();
+      ctx.db
+        .prepare(
+          "insert into idempotency_keys (requester, idem_key, request_hash, created_at) values (?, ?, ?, ?)",
+        )
+        .run(requester, key, hashOf(ctx, key), Date.now() - ageMs);
+    };
+
+    it("answers 409 while the first request is still within the timeout", async () => {
+      const ctx = await setup();
+      await seedRunning(ctx, "live", IDEMPOTENCY_RUNNING_TIMEOUT_MS - 10_000);
+      expect((await post(ctx, "live")).statusCode).toBe(409);
+      expect(
+        ctx.db.prepare("select count(*) as n from companies").get(),
+      ).toEqual({ n: 0 });
+    });
+
+    it("runs the request once when the key has been running longer than the timeout", async () => {
+      const ctx = await setup();
+      await seedRunning(ctx, "stale", IDEMPOTENCY_RUNNING_TIMEOUT_MS + 1_000);
+      const first = await post(ctx, "stale");
+      const second = await post(ctx, "stale");
+      expect(first.statusCode).toBe(201);
+      expect(second.headers["idempotent-replayed"]).toBe("true");
+      expect(
+        ctx.db.prepare("select count(*) as n from companies").get(),
+      ).toEqual({ n: 1 });
+    });
   });
 });
 

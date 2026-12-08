@@ -1,6 +1,6 @@
 # CircleCI light lane (decisions E8, E10, E13 in docs/PRD.md).
 # Lint, typecheck, unit tests, build, server typecheck and test.
-# The heavy lane (Docker, e2e) is on demand: pipeline parameter run_heavy (see the bottom of this file).
+# The heavy lane (Docker, e2e) runs on pushes to dev and on demand through pipeline parameter run_heavy (see the bottom of this file).
 # .github/workflows/heavy.yml is kept as an alternative.
 #
 # Rules kept by scripts/ci/ciConfig.test.ts:
@@ -333,12 +333,14 @@ workflows:
     jobs:
       - root
       - server
-  # Heavy lane, on demand only: start a pipeline with run_heavy=true (and heavy_zone)
-  # through the CircleCI API. A plain push never runs it.
+  # Heavy lane: runs on every push to dev (heavy_zone defaults to all), and on any branch
+  # when a pipeline is started with run_heavy=true (and heavy_zone) through the CircleCI API.
   heavy-docker:
     when:
       and:
-        - << pipeline.parameters.run_heavy >>
+        - or:
+            - equal: [dev, << pipeline.git.branch >>]
+            - << pipeline.parameters.run_heavy >>
         - or:
             - equal: [docker, << pipeline.parameters.heavy_zone >>]
             - equal: [all, << pipeline.parameters.heavy_zone >>]
@@ -347,7 +349,9 @@ workflows:
   heavy-e2e:
     when:
       and:
-        - << pipeline.parameters.run_heavy >>
+        - or:
+            - equal: [dev, << pipeline.git.branch >>]
+            - << pipeline.parameters.run_heavy >>
         - or:
             - equal: [e2e, << pipeline.parameters.heavy_zone >>]
             - equal: [all, << pipeline.parameters.heavy_zone >>]

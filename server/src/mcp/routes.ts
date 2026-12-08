@@ -2,6 +2,7 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { z } from "zod";
+import { audienceIsOurs } from "../oauth/resource.ts";
 import { ACCESS_PREFIX } from "../oauth/store.ts";
 import { createMcpServer } from "./server.ts";
 
@@ -71,8 +72,12 @@ export async function mcpRoutes(
       // Fail early on a token that is unknown, expired or revoked: tools/list
       // would otherwise answer without ever reaching a guarded route.
       const secret = /^Bearer\s+(\S+)$/i.exec(authorization)![1]!;
+      const access = secret.startsWith(ACCESS_PREFIX)
+        ? app.oauth.verifyAccess(secret)
+        : undefined;
       const live = secret.startsWith(ACCESS_PREFIX)
-        ? app.oauth.verifyAccess(secret) !== undefined
+        ? access !== undefined &&
+          audienceIsOurs(access.resource, originOf(request, publicUrl))
         : app.tokens.verify(secret) !== undefined;
       if (!live) {
         return reply
