@@ -16,7 +16,7 @@ One standalone FTS5 table `search_fts(name, content)` (tokenizer `unicode61 remo
 
 - Accent-insensitive; a word now matches as a token prefix, not anywhere inside a token.
 - Every write to a searched table pays a small index write.
-- Trigger SQL (migration 0040) and `ftsDocs.ts` hold the same expressions; a test compares both.
+- Trigger SQL (migration 0041) and `ftsDocs.ts` hold the same expressions; a test compares both.
 - Adding a searchable column means a new migration replacing that table's triggers.
 
 ## Alternatives considered

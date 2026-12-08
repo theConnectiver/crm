@@ -96,16 +96,16 @@ describe("FTS5 global search", () => {
   });
 });
 
-describe("migration 0040 on an existing database", () => {
+describe("migration 0041 on an existing database", () => {
   it("indexes rows that existed before it ran", () => {
     const dir = mkdtempSync(join(tmpdir(), "mig-"));
     for (const f of readdirSync(defaultMigrationsDir))
-      if (f < "0040") copyFileSync(join(defaultMigrationsDir, f), join(dir, f));
+      if (f < "0041") copyFileSync(join(defaultMigrationsDir, f), join(dir, f));
     const old = openDatabase(join(dir, "db.sqlite"));
     migrate(old, dir);
     old.prepare("insert into companies (name) values ('Élodie SA')").run();
 
-    expect(migrate(old)).toEqual(["0040_search_fts.sql"]);
+    expect(migrate(old)).toEqual(["0041_search_fts.sql"]);
     expect(globalSearch(old, "elodie").map((r) => r.title)).toEqual([
       "Élodie SA",
     ]);

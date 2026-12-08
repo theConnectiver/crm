@@ -3,7 +3,7 @@ import type { Db } from "../db/open.ts";
 /**
  * What each searchable table contributes to the `search_fts` index: one row per
  * source row, rowid = id * ROWID_STRIDE + slot, a `name` column (ranked first)
- * and a `content` column. Migration 0040 holds the same expressions as triggers
+ * and a `content` column. Migration 0041 holds the same expressions as triggers
  * and as the initial backfill; a test compares both so they cannot drift.
  * See adr/ADR-l61fnd1-FND-1-fts5-search-index.md
  */
@@ -81,7 +81,7 @@ export function rebuildSearchIndex(db: Db): void {
   })();
 }
 
-/** SQL of migration 0040 (trigger + backfill part), generated from FTS_DOCS. */
+/** SQL of migration 0041 (trigger + backfill part), generated from FTS_DOCS. */
 export function ftsMigrationSql(): string {
   const parts: string[] = [];
   for (const d of FTS_DOCS) {

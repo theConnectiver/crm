@@ -4,7 +4,7 @@ import type { SqlValue } from "./query.ts";
 
 /**
  * Global search, ported from supabase/schemas/08_search.sql (global_search).
- * Backed by the SQLite FTS5 table `search_fts` (migration 0040): accents are
+ * Backed by the SQLite FTS5 table `search_fts` (migration 0041): accents are
  * folded and each word matches as a prefix of a token, not anywhere in it.
  * Kept from upstream: every word must match, each resource returns at most
  * `maxResults` rows (cap 200, per resource and not overall), companies,
