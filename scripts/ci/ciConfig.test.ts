@@ -392,8 +392,40 @@ describe("CircleCI heavy lane", () => {
     (name) => {
       const body = job(name);
       expect(body).toMatch(
-        /when: always\s*\n\s*command: docker compose down --volumes/,
+        /when: always\s*\n\s*command: (?:\w+="\$\{\w+:-[^}]+\}" )*docker compose down --volumes/,
       );
+    },
+  );
+
+  it("cleanup defaults every variable the compose files require", () => {
+    const body = job("heavy-e2e");
+    for (const name of ["E2E_ADMIN_KEY", "E2E_PASSWORD", "SESSION_SECRET"]) {
+      expect(body).toContain(`${name}="\${${name}:-`);
+    }
+  });
+
+  it("does not depend on nvm, which the machine image lacks", () => {
+    expect(readFileSync(".circleci/config.yml", "utf8")).not.toContain(
+      "nvm.sh",
+    );
+  });
+
+  it("installs the .nvmrc Node from the verified official tarball", () => {
+    const config = readFileSync(".circleci/config.yml", "utf8");
+    expect(config).toContain("https://nodejs.org/dist/");
+    expect(config).toContain("SHASUMS256.txt");
+    expect(config).toContain("sha256sum -c");
+    expect(config).toContain('$HOME/node/bin:$PATH"\' >> "$BASH_ENV"');
+  });
+
+  it.each(["heavy-docker", "heavy-e2e"])(
+    "draws credentials before the first docker compose step in %s",
+    (name) => {
+      const body = job(name);
+      const draw = body.indexOf("- draw-credentials:");
+      const compose = body.indexOf("docker compose");
+      expect(draw).toBeGreaterThan(-1);
+      expect(draw).toBeLessThan(compose);
     },
   );
 

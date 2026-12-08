@@ -61,10 +61,21 @@ commands:
       - run:
           name: Use the Node version of .nvmrc
           command: |
-            . "$HOME/.nvm/nvm.sh"
-            nvm install "$(cat .nvmrc)"
-            echo '. "$HOME/.nvm/nvm.sh"' >> "$BASH_ENV"
-            echo 'nvm use "$(cat .nvmrc)" >/dev/null' >> "$BASH_ENV"
+            set -euo pipefail
+            ver="$(cat .nvmrc)"
+            ver="v${ver#v}"
+            base="https://nodejs.org/dist/${ver}"
+            tarball="node-${ver}-linux-x64.tar.xz"
+            tmp="$(mktemp -d)"
+            curl -fsSL -o "$tmp/$tarball" "$base/$tarball"
+            curl -fsSL -o "$tmp/SHASUMS256.txt" "$base/SHASUMS256.txt"
+            (cd "$tmp" && grep -F " $tarball" SHASUMS256.txt | sha256sum -c -)
+            mkdir -p "$HOME/node"
+            tar -xJf "$tmp/$tarball" -C "$HOME/node" --strip-components=1
+            echo 'export PATH="$HOME/node/bin:$PATH"' >> "$BASH_ENV"
+            PATH="$HOME/node/bin:$PATH"
+            test "$(node -v)" = "$ver"
+            node -v
   # Throwaway values drawn for this run only; no real secret exists here.
   draw-credentials:
     parameters:
@@ -248,7 +259,7 @@ jobs:
       - run:
           name: Stop the stack
           when: always
-          command: docker compose down --volumes
+          command: SESSION_SECRET="${SESSION_SECRET:-unused-cleanup-secret-0000}" docker compose down --volumes
       - store_artifacts:
           path: artifacts
 
@@ -307,7 +318,7 @@ jobs:
       - run:
           name: Stop the stack
           when: always
-          command: docker compose down --volumes
+          command: E2E_ADMIN_KEY="${E2E_ADMIN_KEY:-unused-cleanup-key-0000}" E2E_PASSWORD="${E2E_PASSWORD:-unused-cleanup-pass-0000}" SESSION_SECRET="${SESSION_SECRET:-unused-cleanup-secret-0000}" docker compose down --volumes
       - store_artifacts:
           path: artifacts
       - store_artifacts:
