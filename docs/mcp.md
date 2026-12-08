@@ -35,5 +35,5 @@ Held requests are stored with secret fields (password, secret, token, key values
 Backlog, not fixed:
 
 - The OAuth resource indicator (RFC 8707) is not enforced: a token is not bound to the audience it was requested for.
-- A super-admin token with `mail:read` plus an admin scope reads any mailbox.
+- A super-admin token (OAuth) is limited to its own mailbox even with an admin scope: the admin scope opens `/api/admin/*` only; the browser session of the super-admin keeps the cross-mailbox view (SAFE-1).
 - A request interrupted while running under an `Idempotency-Key` stays at 409 ("still running") for 24 hours, until the key expires.
