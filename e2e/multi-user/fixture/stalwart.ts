@@ -13,6 +13,7 @@ import {
 import { startFakeCalendarServer } from "../../../server/test/fixtures/jmap-calendar-server.ts";
 import { startFakeJmapServer } from "../../../server/test/fixtures/jmap-server.ts";
 import { ACCOUNTS } from "./accounts.ts";
+import { accountsNamed } from "./attribution.ts";
 
 // One Stalwart for the multi-user suite, built from the fakes the server tests
 // already use (admin and sign-in, mail, calendar and CalDAV). They listen on
@@ -36,32 +37,6 @@ export type LoggedRequest = {
   status: number;
   /** Ids of the suite's accounts the request names (path, body or sign-in name). */
   accounts: string[];
-};
-
-/**
- * The suite's accounts a request concerns, by id or by Stalwart name, found in
- * its path, its body and the user of a Basic sign-in. Only the matched ids are
- * kept: never a header value, a body or a password.
- */
-const accountsNamed = (
-  path: string,
-  body: Buffer,
-  authorization: string | undefined,
-): string[] => {
-  let user = "";
-  if (authorization?.startsWith("Basic "))
-    user = Buffer.from(authorization.slice(6), "base64")
-      .toString("utf8")
-      .split(":")[0];
-  const text = `${path}\n${body.toString("utf8")}`;
-  return ACCOUNTS.filter(
-    (a) =>
-      text.includes(a.id) ||
-      text.includes(a.email) ||
-      user === a.name ||
-      user === a.email ||
-      new RegExp(`/${a.name}(/|$)`).test(path),
-  ).map((a) => a.id);
 };
 
 export type FixtureOptions = {
@@ -553,6 +528,13 @@ export async function startStalwartFixture(options: FixtureOptions) {
         status: 404,
         accounts: accountsNamed(url.pathname, body, req.headers.authorization),
       };
+      // Contacts traffic is the service account's: attributed, never anonymous.
+      if (
+        backend === "contactsSession" ||
+        backend === "wellKnown" ||
+        backend === "contacts"
+      )
+        entry.accounts.push(SERVICE_ACCOUNT_ID);
       log.push(entry);
       if (!backend) {
         res.writeHead(404).end();

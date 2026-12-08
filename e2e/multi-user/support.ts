@@ -171,6 +171,14 @@ export async function markStalwartLog() {
   return {
     callsAbout: async (account: string) =>
       (await since()).filter((r) => r.accounts.includes(account)).length,
+    /**
+     * Requests since the mark that name no suite account and did not go to the
+     * admin API: a leak that reaches Stalwart without naming a victim.
+     */
+    unattributedCalls: async () =>
+      (await since()).filter(
+        (r) => r.accounts.length === 0 && r.backend !== "admin",
+      ).length,
     adminCalls: async () =>
       (await since()).filter((r) => r.backend === "admin").length,
   };

@@ -1,0 +1,39 @@
+import { ACCOUNTS } from "./accounts.ts";
+
+const decoded = (value: string): string => {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+};
+
+/**
+ * The suite's accounts a request concerns, by id, address or Stalwart name,
+ * found in its path (raw and percent-decoded: CalDAV homes are
+ * `/dav/cal/b%40example.test/`), its body (raw and decoded) and the user of a
+ * Basic sign-in. Only the matched ids are kept: never a header value, a body
+ * or a password.
+ */
+export const accountsNamed = (
+  path: string,
+  body: Buffer,
+  authorization: string | undefined,
+): string[] => {
+  let user = "";
+  if (authorization?.startsWith("Basic "))
+    user = Buffer.from(authorization.slice(6), "base64")
+      .toString("utf8")
+      .split(":")[0];
+  const rawBody = body.toString("utf8");
+  const paths = [path, decoded(path)];
+  const text = [path, ...paths.slice(1), rawBody, decoded(rawBody)].join("\n");
+  return ACCOUNTS.filter(
+    (a) =>
+      text.includes(a.id) ||
+      text.includes(a.email) ||
+      user === a.name ||
+      user === a.email ||
+      paths.some((p) => new RegExp(`/${a.name}(/|$)`).test(p)),
+  ).map((a) => a.id);
+};
