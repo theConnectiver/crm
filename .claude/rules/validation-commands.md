@@ -73,7 +73,8 @@ mode). Validation reflects that:
   pushes to `dev` only.
 - The heavy lane runs on CircleCI: pipeline parameter `run_heavy` (boolean, default
   false) with `heavy_zone` (`docker`, `e2e`, `all`, default `all`), started through the
-  CircleCI API, never by a push. The light workflow does not run when `run_heavy` is
+  CircleCI API on any branch, and started automatically by every push to `dev`
+  (`pipeline.git.branch` equals `dev`, zone `all`). The light workflow does not run when `run_heavy` is
   true. The jobs `heavy-docker` and `heavy-e2e` run on a Docker machine executor, with
   `--trace off`, 30 minute caps, and the Playwright report and logs stored as artifacts.
   `.github/workflows/heavy.yml` is kept as an alternative (GitHub Actions may be
