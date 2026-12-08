@@ -34,6 +34,34 @@ export type LoggedRequest = {
   host: string;
   backend: string;
   status: number;
+  /** Ids of the suite's accounts the request names (path, body or sign-in name). */
+  accounts: string[];
+};
+
+/**
+ * The suite's accounts a request concerns, by id or by Stalwart name, found in
+ * its path, its body and the user of a Basic sign-in. Only the matched ids are
+ * kept: never a header value, a body or a password.
+ */
+const accountsNamed = (
+  path: string,
+  body: Buffer,
+  authorization: string | undefined,
+): string[] => {
+  let user = "";
+  if (authorization?.startsWith("Basic "))
+    user = Buffer.from(authorization.slice(6), "base64")
+      .toString("utf8")
+      .split(":")[0];
+  const text = `${path}\n${body.toString("utf8")}`;
+  return ACCOUNTS.filter(
+    (a) =>
+      text.includes(a.id) ||
+      text.includes(a.email) ||
+      user === a.name ||
+      user === a.email ||
+      new RegExp(`/${a.name}(/|$)`).test(path),
+  ).map((a) => a.id);
 };
 
 export type FixtureOptions = {
@@ -523,6 +551,7 @@ export async function startStalwartFixture(options: FixtureOptions) {
         host: req.headers.host ?? "",
         backend: backend ?? "none",
         status: 404,
+        accounts: accountsNamed(url.pathname, body, req.headers.authorization),
       };
       log.push(entry);
       if (!backend) {

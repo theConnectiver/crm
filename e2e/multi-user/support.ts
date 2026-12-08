@@ -155,6 +155,27 @@ export async function fixtureGet<T>(path: string): Promise<T> {
   return (await response.json()) as T;
 }
 
+type LoggedCall = { accounts: string[]; backend: string };
+
+/**
+ * Marks the fixture log; the returned counters give the Stalwart requests made
+ * since the mark that name an account, or that went to the admin API. Unlike a
+ * total count, traffic about other accounts (background sync, other sessions)
+ * cannot change them.
+ */
+export async function markStalwartLog() {
+  const read = async () =>
+    (await fixtureGet<{ requests: LoggedCall[] }>("/__fixture/log")).requests;
+  const mark = (await read()).length;
+  const since = async () => (await read()).slice(mark);
+  return {
+    callsAbout: async (account: string) =>
+      (await since()).filter((r) => r.accounts.includes(account)).length,
+    adminCalls: async () =>
+      (await since()).filter((r) => r.backend === "admin").length,
+  };
+}
+
 export type FixtureState = {
   davInvitations: { to: string; uid: string; kind: "invite" | "cancel" }[];
   externalAttendees: { uid: string; email: string }[];
