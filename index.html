@@ -70,16 +70,6 @@
         background-color: #f6f6fa;
       }
 
-      @media (prefers-color-scheme: dark) {
-        .loader-container {
-          background-color: #0b0b10;
-        }
-        .loader:before,
-        .loader:after {
-          background: #0b0b10;
-        }
-      }
-
       /* CSS Spinner from https://projects.lukehaas.me/css-loaders/ */
 
       .loader,
@@ -132,6 +122,16 @@
         transform-origin: 0px 5.1em;
         -webkit-animation: load2 2s infinite ease;
         animation: load2 2s infinite ease;
+      }
+
+      @media (prefers-color-scheme: dark) {
+        .loader-container {
+          background-color: #0b0b10;
+        }
+        .loader:before,
+        .loader:after {
+          background: #0b0b10;
+        }
       }
 
       @-webkit-keyframes load2 {
