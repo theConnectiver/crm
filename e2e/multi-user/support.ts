@@ -155,6 +155,28 @@ export async function fixtureGet<T>(path: string): Promise<T> {
   return (await response.json()) as T;
 }
 
+export type LoggedCall = { accounts: string[]; backend: string };
+
+/**
+ * Marks the fixture log. `since()` returns every Stalwart request logged after
+ * the mark; `foreignCalls(actingId)` returns those that are not attributed to
+ * exactly the acting account (naming nobody, another account, or the acting
+ * account plus another, on any backend). An allowlist: nothing is exempt.
+ */
+export async function markStalwartLog() {
+  const read = async () =>
+    (await fixtureGet<{ requests: LoggedCall[] }>("/__fixture/log")).requests;
+  const mark = (await read()).length;
+  const since = async () => (await read()).slice(mark);
+  return {
+    since,
+    foreignCalls: async (actingId: string) =>
+      (await since()).filter(
+        (r) => !(r.accounts.length === 1 && r.accounts[0] === actingId),
+      ),
+  };
+}
+
 export type FixtureState = {
   davInvitations: { to: string; uid: string; kind: "invite" | "cancel" }[];
   externalAttendees: { uid: string; email: string }[];

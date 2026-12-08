@@ -13,6 +13,7 @@ import {
 import { startFakeCalendarServer } from "../../../server/test/fixtures/jmap-calendar-server.ts";
 import { startFakeJmapServer } from "../../../server/test/fixtures/jmap-server.ts";
 import { ACCOUNTS } from "./accounts.ts";
+import { accountsNamed } from "./attribution.ts";
 
 // One Stalwart for the multi-user suite, built from the fakes the server tests
 // already use (admin and sign-in, mail, calendar and CalDAV). They listen on
@@ -34,6 +35,8 @@ export type LoggedRequest = {
   host: string;
   backend: string;
   status: number;
+  /** Ids of the suite's accounts the request names (path, body or sign-in name). */
+  accounts: string[];
 };
 
 export type FixtureOptions = {
@@ -523,7 +526,15 @@ export async function startStalwartFixture(options: FixtureOptions) {
         host: req.headers.host ?? "",
         backend: backend ?? "none",
         status: 404,
+        accounts: accountsNamed(url.pathname, body, req.headers.authorization),
       };
+      // Contacts traffic is the service account's: attributed, never anonymous.
+      if (
+        backend === "contactsSession" ||
+        backend === "wellKnown" ||
+        backend === "contacts"
+      )
+        entry.accounts.push(SERVICE_ACCOUNT_ID);
       log.push(entry);
       if (!backend) {
         res.writeHead(404).end();

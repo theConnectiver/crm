@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { account, actors, anonymous, fixtureGet } from "./support.ts";
+import { account, actors, anonymous, markStalwartLog } from "./support.ts";
 
 // The authorization matrix of A3, run through the HTTP surface of the running
 // image. The route list is the one the image publishes in /openapi.json, so a
@@ -54,9 +54,6 @@ const sessionOnly = (o: Operation) =>
 const concrete = (path: string, values: Record<string, string> = {}) =>
   path.replace(/\{(\w+)\}/g, (_m, name: string) => values[name] ?? "1");
 
-const stalwartCalls = async () =>
-  (await fixtureGet<{ requests: unknown[] }>("/__fixture/log")).requests.length;
-
 test("the image publishes every route it serves, with exactly four public ones", async () => {
   expect(operations.length).toBeGreaterThan(90);
   const open = operations.filter(
@@ -94,24 +91,24 @@ test("a route the image does not have is refused or absent, never served", async
 test("a user gets 403 on every administration route, and Stalwart is not asked", async () => {
   const admin = operations.filter(isAdmin);
   expect(admin.length).toBeGreaterThanOrEqual(14);
-  const before = await stalwartCalls();
+  const { since } = await markStalwartLog();
   for (const who of [people.a, people.b]) {
     for (const op of admin) {
       const answer = await who.call(op.method, concrete(op.path));
       expect(answer.status, key(op)).toBe(403);
     }
   }
-  expect(await stalwartCalls()).toBe(before);
+  expect(await since()).toEqual([]);
 });
 
 test("a user gets 403 on every route of another user's account, and Stalwart is not asked", async () => {
   const scoped = operations.filter(isAccountScoped);
   expect(scoped.length).toBeGreaterThanOrEqual(25);
-  const before = await stalwartCalls();
-  for (const [who, other] of [
-    [people.a, B],
-    [people.b, A],
+  for (const [who, acting, other] of [
+    [people.a, A, B],
+    [people.b, B, A],
   ] as const) {
+    const { foreignCalls } = await markStalwartLog();
     for (const op of scoped) {
       const answer = await who.call(
         op.method,
@@ -119,8 +116,8 @@ test("a user gets 403 on every route of another user's account, and Stalwart is 
       );
       expect(answer.status, `${key(op)} on ${other}`).toBe(403);
     }
+    expect(await foreignCalls(acting)).toEqual([]);
   }
-  expect(await stalwartCalls()).toBe(before);
 });
 
 test("the same routes on a user's own account are let through by the guard", async () => {

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { account, actors, fixtureGet, type Api } from "./support.ts";
+import { account, actors, markStalwartLog, type Api } from "./support.ts";
 
 // A user reaches their own mailbox, calendar and devices and nobody else's: the
 // guard answers 403 before Stalwart is asked. The super-admin reaches all.
@@ -9,10 +9,6 @@ import { account, actors, fixtureGet, type Api } from "./support.ts";
 const people = actors();
 const A = account("a").id;
 const B = account("b").id;
-
-/** Number of requests the image has sent to Stalwart so far. */
-const stalwartCalls = async () =>
-  (await fixtureGet<{ requests: unknown[] }>("/__fixture/log")).requests.length;
 
 type Probe = { method: string; path: string; json?: unknown };
 const probes = (acc: string): Probe[] => [
@@ -61,14 +57,16 @@ async function refused(who: Api, acc: string) {
 }
 
 test("A is refused every route of B's account, and B every route of A's, without Stalwart being asked", async () => {
-  const before = await stalwartCalls();
+  const first = await markStalwartLog();
   await refused(people.a, B);
+  expect(await first.foreignCalls(A)).toEqual([]);
+  const second = await markStalwartLog();
   await refused(people.b, A);
-  expect(await stalwartCalls()).toBe(before);
+  expect(await second.foreignCalls(B)).toEqual([]);
 });
 
 test("a disguised account id does not get through", async () => {
-  const before = await stalwartCalls();
+  const { foreignCalls } = await markStalwartLog();
   for (const id of [
     "ACC-B",
     "acc%2Db",
@@ -87,7 +85,7 @@ test("a disguised account id does not get through", async () => {
     );
     expect(answer.status, query).toBe(403);
   }
-  expect(await stalwartCalls()).toBe(before);
+  expect(await foreignCalls(A)).toEqual([]);
 });
 
 test("each user sees only their own mailbox and calendar", async () => {
