@@ -26,6 +26,11 @@ export const REPLAY_PREFIX = "crm_replay_";
 // Starts with the OAuth access prefix so the guard routes it to the OAuth branch.
 export const OAUTH_REPLAY_PREFIX = "oat_replay_";
 export const IDEMPOTENCY_TTL_MS = 24 * 60 * 60 * 1000;
+// A request still `running` after this long is taken as crashed (the process died
+// before it could store a response), so its key can be reused. Two minutes is well
+// above a normal API call (the slowest, a mail send, is bounded by a 30 s JMAP
+// timeout) and far below the 24 h TTL that used to block a retry with 409.
+export const IDEMPOTENCY_RUNNING_TIMEOUT_MS = 2 * 60 * 1000;
 const MUTATING = new Set(["POST", "PATCH", "PUT", "DELETE"]);
 const KEY_PATTERN = /^[\x21-\x7e]{1,200}$/;
 
@@ -250,6 +255,9 @@ export function registerApprovalGate(
       db.prepare("delete from idempotency_keys where created_at < ?").run(
         now() - IDEMPOTENCY_TTL_MS,
       );
+      db.prepare(
+        "delete from idempotency_keys where response_status is null and created_at < ?",
+      ).run(now() - IDEMPOTENCY_RUNNING_TIMEOUT_MS);
       const seen = db
         .prepare(
           "select request_hash, response_status, response_type, response_body from idempotency_keys where requester = ? and idem_key = ?",
