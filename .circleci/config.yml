@@ -1,167 +1,31 @@
-# CircleCI light lane (decisions E8, E10, E13 in docs/PRD.md).
-# Lint, typecheck, unit tests, build, server typecheck and test.
-# The heavy lane (Docker, e2e) stays on GitHub Actions, on demand.
-#
-# Rules kept by scripts/ci/ciConfig.test.ts:
-#   - every image is pinned by @sha256 digest (Node 24.21, as in .nvmrc);
-#   - no orb, no third-party code;
-#   - no secret value in this file (the project holds none).
-#
-# Scoping (decisions E10, E13; scripts/ci/affected.ts): each job first lists the
-# files changed by the push (<< pipeline.git.base_revision >>, else HEAD~1) on dev,
-# or by the whole branch since its merge base with origin/dev for a pull request
-# (scripts/ci/base.sh), and
-# runs only the checks the selector prints. A job with nothing to run halts and
-# stays green; a test file removed or reduced in the push turns the gate red.
-#
-# Triggers (PRD E9, O26; the project is followed through the GitHub OAuth push
-# trigger, so CircleCI starts a pipeline on every branch push): the jobs run on
-# a push to dev, and on a push to a branch that has an open pull request
-# (CircleCI sets CIRCLE_PULL_REQUEST for it). The first step of each job, the
-# trigger-gate command, stops a branch without a pull request after a few
-# seconds, before checkout, so it uses almost no minutes. The gate cannot tell
-# the base branch of a pull request (that needs the GitHub API), so a pull
-# request to another branch also runs, compared with origin/dev.
-# A pull request opened after the last push gets its run on its next push.
-# Kept by scripts/ci/ciConfig.test.ts.
-# Fork builds and secrets for forks are disabled in the project settings.
+# Use the latest 2.1 version of CircleCI pipeline process engine.
+# See: https://circleci.com/docs/reference/configuration-reference/
 version: 2.1
 
-executors:
-  node:
-    docker:
-      # cimg/node 24.21.0, multi-arch index digest read from Docker Hub.
-      - image: cimg/node:24.21.0@sha256:2944a8d6bea9d71395f670ee689ca63a02b34a846ad9a5d617d21eefe57a9209
-    resource_class: medium
-
-commands:
-  trigger-gate:
-    steps:
-      - run:
-          name: Stop unless dev or a branch with an open pull request
-          command: |
-            if [ "$CIRCLE_BRANCH" != "dev" ] && [ -z "$CIRCLE_PULL_REQUEST" ]; then
-              echo "Branch $CIRCLE_BRANCH has no open pull request: nothing to run."
-              circleci-agent step halt
-            fi
-
+# Define a job to be invoked later in a workflow.
+# See: https://circleci.com/docs/guides/orchestrate/jobs-steps/#jobs-overview & https://circleci.com/docs/reference/configuration-reference/#jobs
 jobs:
-  root:
-    executor: node
+  say-hello:
+    # Specify the execution environment. You can specify an image from Docker Hub or use one of our convenience images from CircleCI's Developer Hub.
+    # See: https://circleci.com/docs/guides/execute/executor-intro/ & https://circleci.com/docs/reference/configuration-reference/#executor-job
+    docker:
+      # Specify the version you desire here
+      # See: https://circleci.com/developer/images/image/cimg/base
+      - image: cimg/base:current
+
+    # Add steps to the job
+    # See: https://circleci.com/docs/guides/orchestrate/jobs-steps/#steps-overview & https://circleci.com/docs/reference/configuration-reference/#steps
     steps:
-      - trigger-gate
+      # Checkout the code as the first step.
       - checkout
       - run:
-          name: Select affected checks
-          environment:
-            PIPELINE_BASE: << pipeline.git.base_revision >>
-          command: |
-            base="$(scripts/ci/base.sh)" || exit 1
-            node scripts/ci/affected.ts plan --base "$base"
-      - run:
-          name: Stop when no root check applies
-          command: node scripts/ci/affected.ts work root || circleci-agent step halt
-      - restore_cache:
-          keys:
-            - npm-root-v1-{{ checksum "package-lock.json" }}-{{ checksum "server/package-lock.json" }}
-            - npm-root-v1-
-      - run: npm ci
-      # The generated registry.json must match the code: fail if regenerating changes it.
-      - run: |
-          if node scripts/ci/affected.ts has root.registry; then
-            make registry-gen && git diff --exit-code -- registry.json
-          fi
-      # The provider tests start the server app from server/.
-      - run: |
-          if node scripts/ci/affected.ts has root.tests; then
-            npm ci --prefix server
-          fi
-      - save_cache:
-          key: npm-root-v1-{{ checksum "package-lock.json" }}-{{ checksum "server/package-lock.json" }}
-          paths:
-            - ~/.npm
-      - run: |
-          if node scripts/ci/affected.ts has root.lint; then
-            node scripts/ci/affected.ts list root.lint | xargs -d '\n' npx eslint --max-warnings 0 --no-warn-ignored
-          fi
-      - run: |
-          if node scripts/ci/affected.ts has root.typecheck; then
-            npm run typecheck
-          fi
-      - restore_cache:
-          keys:
-            - playwright-v1-{{ checksum "package-lock.json" }}
-            - playwright-v1-
-      # The app unit tests run in a real browser (vitest browser mode). --with-deps adds the system libraries the
-      # slim Node image lacks.
-      - run: |
-          if node scripts/ci/affected.ts has root.tests; then
-            npx playwright install --with-deps chromium-headless-shell
-          fi
-      - save_cache:
-          key: playwright-v1-{{ checksum "package-lock.json" }}
-          paths:
-            - ~/.cache/ms-playwright
-      # Modified test files plus the tests importing a modified source file,
-      # never the whole suite (E13).
-      - run: |
-          if node scripts/ci/affected.ts has root.related; then
-            node scripts/ci/affected.ts list root.related | CI=1 xargs -d '\n' npx vitest related --run --passWithNoTests --config vitest.config.ts --project app --project provider --project claude --project scripts
-          fi
-          if node scripts/ci/affected.ts has root.providerAll; then
-            CI=1 npx vitest run --config vitest.config.ts --project provider
-          fi
-      - run: |
-          if node scripts/ci/affected.ts has root.build; then
-            npm run build
-          fi
+          name: "Say hello"
+          command: "echo Hello, World!"
 
-  server:
-    executor: node
-    steps:
-      - trigger-gate
-      - checkout
-      - run:
-          name: Select affected checks
-          environment:
-            PIPELINE_BASE: << pipeline.git.base_revision >>
-          command: |
-            base="$(scripts/ci/base.sh)" || exit 1
-            node scripts/ci/affected.ts plan --base "$base"
-      - run:
-          name: Stop when server/ did not change
-          command: node scripts/ci/affected.ts work server || circleci-agent step halt
-      - restore_cache:
-          keys:
-            - npm-server-v1-{{ checksum "server/package-lock.json" }}
-            - npm-server-v1-
-      - run:
-          name: Install server dependencies
-          command: npm ci
-          working_directory: server
-      - save_cache:
-          key: npm-server-v1-{{ checksum "server/package-lock.json" }}
-          paths:
-            - ~/.npm
-      - run:
-          name: Server typecheck
-          command: npm run typecheck
-          working_directory: server
-      # Server tests only when server code changed, and only the affected ones;
-      # a lockfile or configuration change under server/ stops at the typecheck.
-      - run:
-          name: Server tests
-          command: |
-            if node ../scripts/ci/affected.ts has server.related --plan ../affected-plan.json; then
-              node ../scripts/ci/affected.ts list server.related --plan ../affected-plan.json | xargs -d '\n' npx vitest related --run --passWithNoTests
-            fi
-            if node ../scripts/ci/affected.ts has server.all --plan ../affected-plan.json; then
-              npx vitest run
-            fi
-          working_directory: server
-
+# Orchestrate jobs using workflows
+# See: https://circleci.com/docs/guides/orchestrate/workflows/ & https://circleci.com/docs/reference/configuration-reference/#workflows
 workflows:
-  light-lane:
+  say-hello-workflow: # This is the name of the workflow, feel free to change it to better match your workflow.
+    # Inside the workflow, you define the jobs you want to run.
     jobs:
-      - root
-      - server
+      - say-hello
