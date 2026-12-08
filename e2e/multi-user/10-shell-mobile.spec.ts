@@ -120,7 +120,12 @@ for (const [width, height] of [
       const row = sheet.getByRole("link", { name: label, exact: true });
       await expect(row).toBeVisible();
       const box = await row.boundingBox();
-      expect(box?.height ?? 0, label).toBeGreaterThanOrEqual(44);
+      // Layout is subpixel: a 44 px row can measure 43.99998 px. Round to the
+      // hundredth of a pixel before comparing; the 44 px target is unchanged.
+      expect(
+        Math.round((box?.height ?? 0) * 100) / 100,
+        label,
+      ).toBeGreaterThanOrEqual(44);
       expect(
         await row.evaluate((el) => el.scrollWidth <= el.clientWidth),
         `${label}: text not clipped`,

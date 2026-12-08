@@ -148,6 +148,8 @@ for (const viewport of viewports) {
 
     await page.getByRole("button", { name: "Private to root" }).click();
     await expect(page).toHaveURL(/#\/mail\?message=/);
+    // The sender routes wait for their real fetch before the context goes.
+    await page.unrouteAll({ behavior: "wait" });
     await ctx.close();
   });
 
@@ -173,6 +175,8 @@ for (const viewport of viewports) {
     await icon.click();
 
     await expect(page).toHaveURL(hubUrl("%2Fmail%3Fmessage%3D[^&]+"));
+    // The sender routes wait for their real fetch before the context goes.
+    await page.unrouteAll({ behavior: "wait" });
     await ctx.close();
   });
 
