@@ -67,11 +67,27 @@ describe("/mcp endpoint", () => {
     );
   });
 
-  it("refuses GET and DELETE: the endpoint is stateless", async () => {
+  it("answers 401 with WWW-Authenticate to an anonymous GET or DELETE", async () => {
     const { app } = await setup();
     for (const method of ["GET", "DELETE"] as const) {
       const res = await app.inject({ method, url: "/mcp" });
+      expect(res.statusCode).toBe(401);
+      expect(res.headers["www-authenticate"]).toMatch(
+        /^Bearer resource_metadata="https?:\/\/[^"]+\/\.well-known\/oauth-protected-resource"$/,
+      );
+    }
+  });
+
+  it("refuses an authenticated GET and DELETE: the endpoint is stateless", async () => {
+    const { app, token } = await setup();
+    for (const method of ["GET", "DELETE"] as const) {
+      const res = await app.inject({
+        method,
+        url: "/mcp",
+        headers: { authorization: `Bearer ${token}` },
+      });
       expect(res.statusCode).toBe(405);
+      expect(res.headers.allow).toBe("POST");
     }
   });
 });

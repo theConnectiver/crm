@@ -1,4 +1,4 @@
-// Smoke test against a running server: /healthz answers, and a protected route (/openapi.json) refuses an anonymous request.
+// Smoke test against a running server: /healthz answers, and a protected route (/api/contacts) refuses an anonymous request.
 //
 //   node scripts/smoke.ts [base-url]      (default: SMOKE_URL or http://127.0.0.1:3000)
 //
@@ -27,13 +27,13 @@ const checks: Array<[string, () => Promise<void>]> = [
     },
   ],
   [
-    "/openapi.json refuses a request without credentials (guard is live)",
+    "/api/contacts refuses a request without credentials (guard is live)",
     async () => {
-      const response = await fetch(`${base}/openapi.json`, {
+      const response = await fetch(`${base}/api/contacts`, {
         signal: AbortSignal.timeout(10_000),
       });
       if (response.status !== 401) {
-        throw new Error(`GET /openapi.json answered ${response.status}`);
+        throw new Error(`GET /api/contacts answered ${response.status}`);
       }
     },
   ],
