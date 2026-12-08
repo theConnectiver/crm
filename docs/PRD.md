@@ -741,3 +741,80 @@ Objectives HJ1 to HJ9, HP1 to HP6, HD1 to HD8 and HS1 to HS2 verified on the dep
 | HS1, HS2 | HUB-2, HUB-6 to HUB-8, HUB-13, HUB-14 |
 
 Reconciliation of existing plans (annotated in place in `docs/MISSION.md`, nothing deleted): INT-5 dropped (replaced by the hub header and an "open hub" entry in the mail view); INT-12 superseded by the timeline API (HUB-6) and the hub UI; INT-3 and INT-6 keep their parcels and consume the shared feed (INT-3, not yet started, ships a temporary own trigger that HUB-11 removes; INT-6 is in progress, its detector stays and only its trigger moves, HUB-12); INT-4 stays done and HUB-9 adapts it to `contact_addresses`; INT-13 no longer edits the contact page (its contact appointments block moves into the hub timeline); UI-29 merged into the hub; UI-44 rescoped to conversation per contact and moved behind HUB-7; UI-19 folded into unknown senders; the deferred pool of 17.5 (12 parcels; UI-09, UI-11, UI-26, UI-28, UI-48 and UI-49 restored to their batches by the owner rules); UI-55 moved behind the pool. Domain 28 totals after the amendment: 52 parcels, 64 agent-days (UI-29, UI-19 and UI-44 not counted there, UI-55 counted once); Domain 29: 27 parcels, 35.5 agent-days.
+
+## 18. Amendment 2026-12-07: assistant and MCP (AI)
+
+Owner decision of 2026-12-07: the assistant is a language model connected by API; the owner handles the model. The CRM provides the safe surface (OAuth, MCP, approvals) and the assistant behaves as one more MCP client with no special privilege. Roadmap: `docs/ROADMAP.md`. Plan: `docs/MISSION.md`, Domains 30 to 36 (batches L61 onward). Where this section and sections 1 to 17 disagree on AI access, this section wins, except D-I1 and D-H6, which stay in force (see 18.7).
+
+### 18.1 Context
+
+- Delivered, pending merge into `dev` (PR 278 and PR 279, branch `claude/mcp-ui`): OAuth 2.1 authorization server (ADR-019), MCP server on `/mcp` generated from the OpenAPI source (ADR-020, `docs/mcp.md`), approval queue with `Idempotency-Key` and undo (ADR-021), connected apps and approvals screens, secret redaction, scope filtering of search and activity.
+- `crm_` API keys still exist and are legacy: they stay accepted but are no longer the recommended path.
+- Known limits recorded in `docs/mcp.md`: no RFC 8707 audience binding; a super-admin token holding `mail:read` plus an admin scope reads any mailbox; an interrupted request under an `Idempotency-Key` stays at 409 for 24 hours.
+- No assistant loop, no evaluation bench and no model configuration exist yet.
+
+### 18.2 Goals
+
+- G1: any MCP client authorized by the owner can do what the UI does, within the scopes granted, and nothing else.
+- G2: no send, delete, merge, invitation reply or admin change by a Bearer credential happens without a human tap, and each one can be undone from the audit log.
+- G3: an assistant (external model plugged over API) handles routine CRM work in French, measured on a bench before it is trusted.
+- G4: the base is safe to operate: searchable, backed up off site, covered by an automatic end-to-end lane.
+
+### 18.3 Decisions
+
+| ID | Question | Decision |
+|---|---|---|
+| D-A1 | Who issues tokens | The CRM is its own OAuth 2.1 authorization server: PKCE required, dynamic client registration (DCR), RFC 8414 and RFC 9728 metadata, RFC 7009 revocation, access tokens bound to a user and refresh tokens rotated on use. `crm_` API keys stay as a legacy path, session-only to create, scoped, revocable |
+| D-A2 | Scopes | Fine scopes per resource and verb (for example `contacts:read`, `contacts:write`, `mail:read`, `mail:send`, `admin:*`). A refreshed token can only narrow its scopes. Read scopes also filter search and activity |
+| D-A3 | MCP surface | Built-in MCP server on `/mcp`, one tool per OpenAPI operation, run by `fastify.inject()` on the real route with the caller's header. A parity matrix test fails when a registered route is neither a tool nor listed in `EXCLUDED` with a reason |
+| D-A4 | Sensitive actions | Server-side approval queue for send, delete, merge, invitation reply and admin actions made with a Bearer credential. The action is stored with its grant, user and scopes, replays as that user after a human approves, honours `Idempotency-Key`, and can be reverted from `audit_log` (undo is itself held). Approve and reject are session-only and are never tools |
+| D-A5 | The assistant | An external model connected by API, acting as an MCP OAuth client with no special privilege: same scopes, same approval queue, same audit. The owner chooses and operates the model; the CRM never embeds one (owner decision 2026-12-07) |
+| D-A6 | Evaluation before autonomy | The assistant gets write scopes only after a French evaluation bench passes on read, draft and held-write tasks; the bench lives in the repository and runs without the CRM's mail data |
+
+### 18.4 Acceptance criteria
+
+| ID | Criterion | Verified by |
+|---|---|---|
+| A1 | The metadata documents (RFC 8414, RFC 9728) are served, a client registers by DCR, completes PKCE, refreshes (old refresh token then refused), and revokes (RFC 7009) | server tests, `server/test/oauth*` |
+| A2 | Every MCP tool call fails with 403 when the token lacks the route's scope; search and activity omit what the read scopes do not cover | server tests |
+| A3 | `server/test/mcp-parity.test.ts` fails on a route that is neither a tool nor excluded, and on a tool whose route disappeared | parity matrix test |
+| A4 | A Bearer delete, merge, mail send, invitation reply or admin write answers PENDING with a `pendingActionId`, does nothing until approved by a session, then runs once; a replay with the same `Idempotency-Key` returns the first answer | server and e2e tests |
+| A5 | Undo of an audited change restores the record; an undo by Bearer is held; undo of a create needs the delete scope | server tests |
+| A6 | Secret fields never appear in approval details or the idempotency cache replay | server tests |
+| A7 | The assistant loop connects through OAuth as an ordinary client and its tool list equals the list of any other client for the same scopes | integration test (AI-3) |
+| A8 | The French bench reports a success rate per task class and fails the lane below the threshold set in AI-2 | bench run |
+| A9 | Search uses FTS5 with the same results order contract as the `LIKE` version on the existing fixtures; a restore from an off-site backup yields a database passing the integrity check | tests and operator drill |
+| A10 | The end-to-end suite runs automatically on a lane without a person starting it | CI evidence |
+
+### 18.5 Scope
+
+In: items of Domains 30 to 36 of `docs/MISSION.md`. Out: hosting, fine-tuning or choosing a model; sending mail content to any model without the owner's decision (18.7); a second user population; native mobile apps.
+
+### 18.6 Constraints and dependencies
+
+- English in committed files; French only in runtime strings and `docs/ROADMAP.md`.
+- Dependencies: PR 279 merged into `dev` before any Domain 30 follow-up; CircleCI heavy lane PR 280 needs a checkout key that is still missing (operator action); Stalwart stays the identity and mail source.
+- Every parcel tagged `[SEC]` in the plan needs a security review before merge.
+- Every action taken through MCP is undoable from `audit_log` where its target is stored in the CRM database; contacts stored in Stalwart are the documented exception (O12, Q2).
+- The section 16 UI rules (French text, one action = one registry icon with a tooltip, no confirmation dialog, undo toast, no keyboard shortcuts) apply to every new screen introduced by this amendment.
+
+### 18.7 Open question to the owner (tension, not decided)
+
+D-I1 and D-H6 say mail content never leaves the server and no LLM is used on it. An external model connected by API reads whatever its scopes allow, so granting `mail:read` to the assistant sends mail content to that model's operator. This amendment keeps D-I1 and D-H6 as written. Until the owner changes them in writing: the assistant gets no `mail:read` scope, and tasks on mail (summaries, drafts, detection) are out of the assistant's bench and tools. Options for the owner: (a) keep as is, the assistant works on contacts, companies, deals, tasks, notes and agenda only [recommended]; (b) allow `mail:read` for a model the owner operates on the owner's own infrastructure; (c) allow it for any model, with the data-protection consequences accepted.
+
+### 18.8 Risks
+
+| ID | Risk | Likelihood, impact | Mitigation |
+|---|---|---|---|
+| R-A1 | A prompt injection in CRM data makes the assistant request a destructive action | High, High | Approval queue (D-A4), narrow scopes, no `mail:read` by default (18.7), audit and undo |
+| R-A2 | Stolen refresh token | Low, High | Rotation, revocation, user-bound tokens, per-grant list in the UI |
+| R-A3 | Token used for another resource (no RFC 8707 audience binding) | Medium, Medium | MCP-8 enforces the resource indicator |
+| R-A4 | Super-admin token reads every mailbox | Low, High | SAFE-1 splits admin and mail scopes |
+| R-A5 | The bench passes but real tasks fail | Medium, Medium | Held-out cases, write scopes granted per task class, weekly review of held actions |
+| R-A6 | Approval fatigue turns the queue into a rubber stamp | Medium, High | Batch summaries in French, risk label per action, SAFE-3 limits |
+| R-A7 | Interrupted request blocks a key for 24 hours | Medium, Low | SAFE-4 releases stale running keys |
+| R-A8 | Off-site backup missing when the VPS fails | Low, High | FND-3 and a restore drill |
+
+### 18.9 Definition of done
+
+A1 to A10 verified; every parcel merged on `dev` after an independent review and a fresh Haiku test (VERT); `[SEC]` reviews signed; `docs/mcp.md`, `docs/OPERATIONS.md` and `MEMORY.md` updated; ADRs for the decisions that depart from convention (RFC 8707 binding, assistant loop placement); the owner has answered 18.7 in writing.
