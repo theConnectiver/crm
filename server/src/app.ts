@@ -19,6 +19,8 @@ import {
 import { registerErrorHandler } from "./errors.ts";
 import { setupAuth } from "./auth/routes.ts";
 import { tokenRoutes } from "./auth/token-routes.ts";
+import { oauthRoutes } from "./oauth/routes.ts";
+import { oauthGrantRoutes } from "./oauth/grants.ts";
 import {
   actorOf,
   registerSecurity,
@@ -76,6 +78,9 @@ import {
 } from "./stalwart/sync.ts";
 import { hubSendRoutes } from "./hub/sendRoute.ts";
 import { eventsRoutes } from "./hub/eventsRoute.ts";
+import { mcpRoutes } from "./mcp/routes.ts";
+import { registerApprovalGate } from "./approvals/gate.ts";
+import { approvalRoutes } from "./approvals/routes.ts";
 
 /** Largest accepted request body; bigger ones get 413. */
 export const BODY_LIMIT_BYTES = 1024 * 1024;
@@ -164,7 +169,12 @@ export async function buildApp({
   await app.register(swagger, {
     openapi: {
       openapi: "3.1.0",
-      info: { title: "CRM API", version: "0.1.0" },
+      info: {
+        title: "CRM API",
+        version: "0.1.0",
+        description:
+          "Also exposed as an MCP server at POST /mcp (Streamable HTTP, stateless, Bearer pass-through): one tool per operation, generated from this document. See docs/mcp.md.",
+      },
       components: {
         securitySchemes: {
           bearerAuth: {
@@ -193,6 +203,29 @@ export async function buildApp({
   );
 
   registerSecurity(app, { config, db, now, rateLimits });
+  const pushSender = createPushSender({
+    db,
+    config,
+    now,
+    log: { info: (m) => app.log.info(m), warn: (m) => app.log.warn(m) },
+    transport: pushTransport,
+  });
+  // Held actions of Bearer callers: after the guard (needs the principal), before any route.
+  const approvals = registerApprovalGate(app, {
+    db,
+    now,
+    notify: (userId, summary, id) =>
+      void pushSender
+        .sendToUser(userId, {
+          title: "Validation requise",
+          body: summary.slice(0, 140),
+          url: "/approvals",
+          tag: `approval-${id}`,
+        })
+        .catch((error: unknown) =>
+          app.log.warn({ err: error }, "approval push failed"),
+        ),
+  });
   await setupAuth(app, {
     config,
     db,
@@ -201,6 +234,8 @@ export async function buildApp({
     loginCanary,
     loginTimeoutMs,
   });
+  await app.register(oauthRoutes, { db, config, now });
+  await app.register(oauthGrantRoutes, { db, now });
   await app.register(tokenRoutes, {
     db,
     actorOf,
@@ -270,6 +305,7 @@ export async function buildApp({
     initBook,
   });
   await app.register(contactMergeRoutes, { db, actorOf, initBook });
+  await app.register(approvalRoutes, { db, gate: approvals });
   await app.register(viewsRoutes, { db });
   await app.register(metaRoutes, { db, actorOf });
   await app.register(syncRoutes, { mirror });
@@ -295,13 +331,6 @@ export async function buildApp({
     dnsResolver,
   });
   await app.register(settingsRoutes, { db, actorOf });
-  const pushSender = createPushSender({
-    db,
-    config,
-    now,
-    log: { info: (m) => app.log.info(m), warn: (m) => app.log.warn(m) },
-    transport: pushTransport,
-  });
   await app.register(pushRoutes, { db, config, now, sender: pushSender });
   // The server entry starts it (tests drive it by hand).
   const pushScheduler = buildPushScheduler({
@@ -368,6 +397,8 @@ export async function buildApp({
     subscribers: mailFeed.subscribers,
     heartbeatMs: eventsHeartbeatMs,
   });
+  // MCP-3: the whole API as MCP tools, over the routes above (adr/ADR-020-mcp-server-from-openapi.md).
+  await app.register(mcpRoutes, { publicUrl: config.apiPublicUrl, now });
   registerOpenApi(app);
   if (config.staticDir)
     await app.register(staticRoutes, { root: config.staticDir });

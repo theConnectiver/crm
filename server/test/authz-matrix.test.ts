@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import type { FastifyInstance } from "fastify";
 import { ALLOWLIST } from "../src/auth/allowlist.ts";
+import { createHash } from "node:crypto";
 import { SESSION_COOKIE } from "../src/auth/session.ts";
 import type { Db } from "../src/db/open.ts";
 import { makeCalendarApp } from "./calendar-helpers.ts";
@@ -58,6 +59,7 @@ describe("authorization matrix", () => {
       // The ICS feed (CA6) has its own policy: the token in the URL is the
       // credential and a wrong one is a 404 (test/ics-feed.test.ts).
       if (config?.policy === "ics-feed-token") continue;
+      // The OpenAPI description is public (allowlisted by name above).
       const res = await app.inject({
         method: method as "GET",
         url: url.replace(/:\w+/g, "1"),
@@ -65,7 +67,6 @@ describe("authorization matrix", () => {
       expect(res.statusCode, `${method} ${url}`).toBe(401);
       checked.push(`${method} ${url}`);
     }
-    expect(checked).toContain("GET /openapi.json");
     expect(checked).toContain("POST /auth/logout");
     expect(checked).toContain("GET /auth/session");
     expect(checked).toContain("GET /auth/tokens");
@@ -1297,6 +1298,86 @@ describe("authorization matrix: appointments (CA4)", () => {
         headers: { authorization: `Bearer ${token}` },
       });
       expect(withToken.statusCode, `token ${method} ${url}`).toBe(401);
+    }
+  });
+});
+
+describe("authorization matrix: session-or-oauth and OAuth tokens", () => {
+  /** An OAuth access token for `userEmail`, minted through the store like the token endpoint does. */
+  function mint(app: FastifyInstance, userEmail: string, scopes: string[]) {
+    const user = current!.db
+      .prepare("select id from users where email = ?")
+      .get(userEmail) as { id: number };
+    const clientId = app.oauth.registerClient({
+      clientName: "matrix",
+      redirectUris: ["https://client.example/cb"],
+    })!.clientId;
+    const verifier = "v".repeat(50);
+    const code = app.oauth.createGrantWithCode({
+      userId: user.id,
+      clientId,
+      scopes: scopes as never,
+      resource: null,
+      codeChallenge: createHash("sha256").update(verifier).digest("base64url"),
+      redirectUri: "https://client.example/cb",
+      actor: "test",
+    });
+    const set = app.oauth.exchangeCode({
+      code,
+      clientId,
+      redirectUri: "https://client.example/cb",
+      codeVerifier: verifier,
+    });
+    if (typeof set === "string") throw new Error(set);
+    return { authorization: `Bearer ${set.accessToken}` };
+  }
+
+  it("refuses an API key on a session-or-oauth route and a scope-less OAuth token everywhere", async () => {
+    const { app } = await setup();
+    const key = app.tokens.create("k", "write").token;
+    const noScope = mint(app, "a@example.test", ["tags:read"]);
+    const routes = app.routeTable.filter(
+      ({ method, config }) =>
+        method !== "HEAD" && config?.policy === "session-or-oauth",
+    );
+    expect(routes.length).toBeGreaterThan(10);
+    for (const { method, url } of routes) {
+      const concrete = url.replace(/:accountId/, "acc-a").replace(/:\w+/g, "1");
+      const asKey = await app.inject({
+        method: method as "GET",
+        url: concrete,
+        headers: { authorization: `Bearer ${key}` },
+      });
+      expect(asKey.statusCode, `key ${method} ${url}`).toBe(401);
+      const asOAuth = await app.inject({
+        method: method as "GET",
+        url: concrete,
+        headers: noScope,
+      });
+      expect(asOAuth.statusCode, `oauth ${method} ${url}`).toBe(403);
+    }
+  });
+
+  it("keeps an OAuth token on its user's account and out of the super-admin routes", async () => {
+    const { app } = await setup();
+    const all = mint(app, "a@example.test", [
+      "mail:read",
+      "mail:send",
+      "calendar:read",
+      "settings:read",
+      "admin:read",
+    ]);
+    // admin:read is not in A's rights: the grant carries it only if the consent allowed it,
+    // so the store alone cannot make A an administrator: the user's role still decides.
+    for (const url of [
+      "/api/mail/accounts/acc-b/mailboxes",
+      "/api/calendar/accounts/acc-b/events",
+      "/api/settings/accounts/acc-b/filters",
+      "/api/admin/domains",
+    ]) {
+      expect((await app.inject({ url, headers: all })).statusCode, url).toBe(
+        403,
+      );
     }
   });
 });

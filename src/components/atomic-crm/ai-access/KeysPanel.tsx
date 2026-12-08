@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Segmented, SegmentedItem } from "@/components/ui/segmented";
 import { cn } from "@/lib/utils";
 
+import { copyText } from "./copyText";
 import { useLongDate } from "../phones/useLongDate";
 import {
   LIMITABLE_EXCLUDED,
@@ -32,15 +33,6 @@ type Props = {
   /** Set when the first load of the address or the keys failed. */
   loadFailure?: { error: unknown };
   onRetry: () => void;
-};
-
-const copyText = async (text: string) => {
-  try {
-    await navigator.clipboard.writeText(text);
-    return true;
-  } catch {
-    return false;
-  }
 };
 
 const SHEET_HEADER =
@@ -70,7 +62,7 @@ export const KeysPanel = ({
   const [limited, setLimited] = useState(false);
   const [chosen, setChosen] = useState<string[]>([]);
   const [fresh, setFresh] = useState<NewKey>();
-  const [copied, setCopied] = useState<"url" | "secret" | "failed">();
+  const [copied, setCopied] = useState<"secret" | "failed">();
   const [creating, setCreating] = useState(false);
   const [createFailed, setCreateFailed] = useState(false);
 
@@ -133,32 +125,6 @@ export const KeysPanel = ({
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center gap-3">
-        <span className="text-xs font-semibold">{t("api_address")}</span>
-        {info?.apiUrl ? (
-          <>
-            <span className="font-mono text-[12.5px] break-all">
-              {info.apiUrl}
-            </span>
-            <IconAction
-              action={copied === "url" ? "copied" : "copy"}
-              variant="outline"
-              label={copied === "url" ? t("copied") : t("copy")}
-              type="button"
-              onClick={async () =>
-                setCopied((await copyText(info.apiUrl!)) ? "url" : "failed")
-              }
-            />
-          </>
-        ) : (
-          info && (
-            <span className="text-sm text-muted-foreground">
-              {t("api_address_missing")}
-            </span>
-          )
-        )}
-      </div>
-
       <section aria-labelledby="active-keys" className="border-t pt-5">
         <div className="flex items-center justify-between gap-3">
           <h2

@@ -73,7 +73,7 @@ export async function hubSendRoutes(
   app: FastifyInstance,
   { db, limits, now }: { db: Db; limits: ComposeLimits; now: () => number },
 ): Promise<void> {
-  applyPolicy(app, "session");
+  applyPolicy(app, "session-or-oauth");
   const sender = createHubSender({ db, limits, now });
   const r = app.withTypeProvider<ZodTypeProvider>();
   const userOf = (subject: string) => {

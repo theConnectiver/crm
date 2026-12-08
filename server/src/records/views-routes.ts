@@ -1,16 +1,51 @@
-import type { FastifyInstance } from "fastify";
+import type { FastifyInstance, FastifyRequest } from "fastify";
 import { applyPolicy } from "../auth/policy.ts";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
 import type { Db } from "../db/open.ts";
 import { errorBodySchema } from "../errors.ts";
+import { satisfies, type OAuthScope } from "../oauth/scopes.ts";
 import { listActivity } from "./activity.ts";
 import {
   DEFAULT_MAX_RESULTS,
   MAX_RESULTS_CAP,
   SEARCH_RESOURCES,
   globalSearch,
+  type SearchResource,
 } from "./search.ts";
+
+// The route needs only contacts:read, but it returns every kind of record: an
+// OAuth token sees the kinds its read scopes cover (a session sees all).
+const SEARCH_SCOPE: Record<SearchResource, OAuthScope> = {
+  companies: "companies:read",
+  contacts: "contacts:read",
+  deals: "deals:read",
+  tasks: "tasks:read",
+  contact_notes: "notes:read",
+  deal_notes: "deals:read",
+};
+const ACTIVITY_SCOPE: Record<string, OAuthScope> = {
+  "company.created": "companies:read",
+  "contact.created": "contacts:read",
+  "contactNote.created": "notes:read",
+  "deal.created": "deals:read",
+  "dealNote.created": "deals:read",
+};
+const EMBED_SCOPE = {
+  company: "companies:read",
+  contact: "contacts:read",
+  deal: "deals:read",
+  contact_note: "notes:read",
+  deal_note: "deals:read",
+} as const;
+
+/** The granted scopes of an OAuth caller, or undefined for any other caller. */
+const oauthScopes = (
+  request: FastifyRequest,
+): readonly string[] | undefined => {
+  const p = request.principal;
+  return p?.kind === "session" ? p.oauth?.scopes : undefined;
+};
 
 const errors = {
   400: errorBodySchema,
@@ -67,7 +102,20 @@ export async function viewsRoutes(
         response: { 200: z.array(activityItem), ...errors },
       },
     },
-    async (request) => listActivity(db, request.query),
+    async (request) => {
+      const scopes = oauthScopes(request);
+      if (!scopes) return listActivity(db, request.query);
+      const types = Object.entries(ACTIVITY_SCOPE)
+        .filter(([, scope]) => satisfies(scopes, scope))
+        .map(([type]) => type);
+      return listActivity(db, { ...request.query, types }).map((row) => {
+        const out: Record<string, unknown> = { ...row };
+        for (const [column, scope] of Object.entries(EMBED_SCOPE)) {
+          if (!satisfies(scopes, scope)) out[column] = null;
+        }
+        return out as typeof row;
+      });
+    },
   );
 
   r.get(
@@ -98,7 +146,14 @@ export async function viewsRoutes(
     },
     async (request) => {
       const { q, resources, max_results } = request.query;
-      return globalSearch(db, q, resources, max_results);
+      const scopes = oauthScopes(request);
+      const allowed = scopes
+        ? SEARCH_RESOURCES.filter((r) => satisfies(scopes, SEARCH_SCOPE[r]))
+        : SEARCH_RESOURCES;
+      const wanted = (resources ?? SEARCH_RESOURCES).filter((r) =>
+        allowed.includes(r),
+      );
+      return globalSearch(db, q, wanted, max_results);
     },
   );
 }

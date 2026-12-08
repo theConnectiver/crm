@@ -19,13 +19,34 @@ export type ApiKey = {
 /** The create answer: the only place the secret ever appears. */
 export type NewKey = ApiKey & { token: string };
 
-export type AccessInfo = { apiUrl: string | null; domains: string[] };
+export type AccessInfo = {
+  /** Public origin of the server (API_PUBLIC_URL); null when it is not configured. */
+  apiUrl: string | null;
+  mcpUrl: string | null;
+  oauthMetadataUrl: string | null;
+  domains: string[];
+};
+
+/** An AI application a user connected through OAuth. */
+export type OAuthGrant = {
+  id: number;
+  clientId: string;
+  clientName: string;
+  userEmail: string;
+  /** OAuth scope identifiers, e.g. `contacts:read`. */
+  scopes: string[];
+  createdAt: string;
+  lastUsedAt: string | null;
+};
 
 export type LogEntry = {
   id: number;
   at: string;
   actor: string | null;
-  keyId: number;
+  /** Null for an OAuth client action. */
+  keyId: number | null;
+  /** Name of the OAuth client behind the action, when there is one. */
+  client: string | null;
   action: string;
   entity: string;
   recordId: number;
@@ -52,6 +73,12 @@ export const createAiAccessApi = (client: HttpClient = createHttpClient()) => {
     },
     async revoke(id: number): Promise<void> {
       await client.request(`${base}/keys/${id}`, { method: "DELETE" });
+    },
+    async grants(): Promise<OAuthGrant[]> {
+      return (await client.request<OAuthGrant[]>("/api/oauth/grants")).data;
+    },
+    async revokeGrant(id: number): Promise<void> {
+      await client.request(`/api/oauth/grants/${id}`, { method: "DELETE" });
     },
     async log(keyId?: number): Promise<LogEntry[]> {
       const query = keyId === undefined ? "" : `?key=${keyId}`;

@@ -14,6 +14,7 @@ import { Admin } from "@/components/admin/admin";
 
 import { AdministrationPage } from "../admin";
 import { SystemPage } from "../system";
+import { ApprovalsPage } from "../approvals/ApprovalsPage";
 import { AiAccessPage } from "../ai-access/AiAccessPage";
 import { AccessDenied } from "../misc/AccessDenied";
 import companies from "../companies";
@@ -268,6 +269,7 @@ const ResponsiveAdmin = (
         />
         <Route path={SystemPage.path} element={<SystemPage />} />
         <Route path={AiAccessPage.path} element={<AiAccessPage />} />
+        <Route path={ApprovalsPage.path} element={<ApprovalsPage />} />
       </CustomRoutes>
       <Resource name="deals" {...deals} />
       <Resource name="contacts" {...contacts} list={ContactsListScreen}>

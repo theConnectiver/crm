@@ -13,6 +13,8 @@ import {
   type AiAccessApi,
   type ApiKey,
 } from "./aiAccessApi";
+import { ConnectBlock } from "./ConnectBlock";
+import { GrantsPanel } from "./GrantsPanel";
 import { KeysPanel } from "./KeysPanel";
 import { LogPanel } from "./LogPanel";
 
@@ -72,11 +74,17 @@ const AiAccessScreen = ({ api = defaultApi }: { api?: AiAccessApi }) => {
           {t("error")}
         </p>
       )}
-      <Tabs defaultValue="keys">
+      <Tile>
+        <ConnectBlock info={info} />
+      </Tile>
+      <Tabs defaultValue="apps">
         <TabsList
           aria-label={t("sections")}
           className="w-full justify-start overflow-x-auto"
         >
+          <TabsTrigger value="apps" className="flex-none">
+            {t("tabs.apps")}
+          </TabsTrigger>
           <TabsTrigger value="keys" className="flex-none">
             {t("tabs.keys")}
           </TabsTrigger>
@@ -84,6 +92,11 @@ const AiAccessScreen = ({ api = defaultApi }: { api?: AiAccessApi }) => {
             {t("tabs.log")}
           </TabsTrigger>
         </TabsList>
+        <TabsContent value="apps" className="pt-4">
+          <Tile>
+            <GrantsPanel api={api} showUser />
+          </Tile>
+        </TabsContent>
         <TabsContent value="keys" className="pt-4">
           <Tile>
             <KeysPanel

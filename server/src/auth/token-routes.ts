@@ -41,7 +41,7 @@ export async function tokenRoutes(
   // AI access (SV-AIAccess): super-admin routes on the same store; they set
   // their own policy, so they are mounted before the "super-admin" default.
   await app.register(aiAccessRoutes, deps);
-  applyPolicy(app, "super-admin");
+  applyPolicy(app, "super-admin-session");
   const r = app.withTypeProvider<ZodTypeProvider>();
 
   r.post(

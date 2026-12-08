@@ -61,7 +61,7 @@ export async function conversationsRoutes(
   { db, secret }: { db: Db; secret: string },
 ): Promise<void> {
   const keys = makeTimelineKeys(secret);
-  applyPolicy(app, "session");
+  applyPolicy(app, "session-or-oauth");
   const r = app.withTypeProvider<ZodTypeProvider>();
 
   const userIdOf = (request: {

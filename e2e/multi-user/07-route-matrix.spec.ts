@@ -36,6 +36,7 @@ test.beforeAll(async () => {
 const PUBLIC = [
   "GET /api/feeds/ics/{token}/calendar.ics",
   "GET /healthz",
+  "GET /openapi.json",
   "POST /api/auth/login",
 ];
 // The front's own page: served to anyone so the login page can load. It is a
@@ -56,7 +57,7 @@ const concrete = (path: string, values: Record<string, string> = {}) =>
 const stalwartCalls = async () =>
   (await fixtureGet<{ requests: unknown[] }>("/__fixture/log")).requests.length;
 
-test("the image publishes every route it serves, with exactly three public ones", async () => {
+test("the image publishes every route it serves, with exactly four public ones", async () => {
   expect(operations.length).toBeGreaterThan(90);
   const open = operations.filter(
     (o) => Array.isArray(o.security) && o.security.length === 0,

@@ -1,0 +1,124 @@
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { render } from "vitest-browser-react";
+import { page } from "vitest/browser";
+import { CoreAdminContext } from "ra-core";
+
+import { Toaster } from "@/components/ui/sonner";
+
+import { i18nProvider } from "../providers/commons/i18nProvider";
+import { ApprovalsPage } from "./ApprovalsPage";
+import type { ApprovalsApi, PendingAction } from "./approvalsApi";
+
+const action = (over: Partial<PendingAction>): PendingAction => ({
+  id: 1,
+  createdAt: "2026-12-01T09:30:00Z",
+  requester: "oauth:3",
+  method: "DELETE",
+  url: "/api/contacts/12",
+  body: null,
+  summary: "Supprimer le contact Camille Martin",
+  preview: { records: [{ record: { first_name: "Camille" } }] },
+  status: "pending",
+  decidedBy: null,
+  decidedAt: null,
+  resultStatus: null,
+  expiresAt: "2026-12-08T09:30:00Z",
+  ...over,
+});
+
+// An in-memory stand-in for the server: approving runs the action, rejecting does not.
+const memoryApi = (seed: PendingAction[]) => {
+  let items = seed;
+  const calls: string[] = [];
+  const decide = (id: number, status: PendingAction["status"]) => {
+    items = items.map((a) =>
+      a.id === id
+        ? { ...a, status, resultStatus: status === "executed" ? 204 : null }
+        : a,
+    );
+    return items.find((a) => a.id === id)!;
+  };
+  const api: ApprovalsApi = {
+    list: async () => items,
+    approve: async (id) => (
+      calls.push(`approve ${id}`),
+      decide(id, "executed")
+    ),
+    reject: async (id) => (calls.push(`reject ${id}`), decide(id, "rejected")),
+  };
+  return { api, calls };
+};
+
+const renderPage = (api: ApprovalsApi) =>
+  render(
+    <CoreAdminContext i18nProvider={i18nProvider}>
+      <ApprovalsPage api={api} />
+      <Toaster />
+    </CoreAdminContext>,
+  );
+
+describe("À valider screen", () => {
+  beforeEach(async () => {
+    await i18nProvider.changeLocale("fr");
+  });
+  afterEach(async () => {
+    await i18nProvider.changeLocale("en");
+  });
+
+  it("lists pending actions with their summary and requester, and hides the detail until asked", async () => {
+    const screen = await renderPage(memoryApi([action({})]).api);
+
+    await expect
+      .element(screen.getByText("Supprimer le contact Camille Martin"))
+      .toBeVisible();
+    await expect
+      .element(screen.getByText(/Demandé par une application IA \(n° 3\)/))
+      .toBeVisible();
+    expect(document.body.textContent).not.toContain("DELETE /api/contacts/12");
+
+    await page.getByRole("button", { name: "Voir le détail" }).click();
+
+    await expect
+      .element(screen.getByTestId("approval-preview"))
+      .toHaveTextContent(
+        'DELETE /api/contacts/12 { "records": [ { "record": { "first_name": "Camille" } } ] }',
+      );
+  });
+
+  it("approves an action and moves it to the validated history", async () => {
+    const { api, calls } = memoryApi([action({})]);
+    const screen = await renderPage(api);
+
+    await page.getByRole("button", { name: "Valider" }).click();
+
+    await expect.element(screen.getByText("Action exécutée.")).toBeVisible();
+    await expect.element(screen.getByText("Rien à valider.")).toBeVisible();
+    expect(calls).toEqual(["approve 1"]);
+
+    await page.getByRole("radio", { name: "Validées" }).click();
+    await expect
+      .element(screen.getByText("Supprimer le contact Camille Martin"))
+      .toBeVisible();
+  });
+
+  it("rejects an action without running it", async () => {
+    const { api, calls } = memoryApi([action({})]);
+    const screen = await renderPage(api);
+
+    await page.getByRole("button", { name: "Refuser" }).click();
+
+    await expect.element(screen.getByText("Action refusée.")).toBeVisible();
+    expect(calls).toEqual(["reject 1"]);
+
+    await page.getByRole("radio", { name: "Refusées" }).click();
+    await expect
+      .element(screen.getByText("Supprimer le contact Camille Martin"))
+      .toBeVisible();
+  });
+
+  it("shows an empty state when nothing is waiting", async () => {
+    const screen = await renderPage(memoryApi([]).api);
+
+    await expect.element(screen.getByText("Rien à valider.")).toBeVisible();
+  });
+});

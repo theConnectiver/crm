@@ -211,7 +211,7 @@ describe("contact merge", () => {
     expect(byRoot.statusCode).toBe(200);
   });
 
-  it("answers 401 without a session and 403 to a token, which has no actor on Stalwart, and changes nothing", async () => {
+  it("answers 401 without a session and holds a token's merge for approval, and changes nothing", async () => {
     const c = await setup();
     const { winner, loser } = seedPair(c);
     const payload = { loser_id: loser.id, winner_id: winner.id };
@@ -224,7 +224,8 @@ describe("contact merge", () => {
     const token = await merge(c, c.tokenHeaders, payload);
 
     expect(anonymous.statusCode).toBe(401);
-    expect(token.statusCode).toBe(403);
+    // A key's merge waits for an approval (approvals.test.ts): nothing runs now.
+    expect(token.statusCode).toBe(202);
     expect(count(c, "select count(*) as n from contact_refs")).toBe(2);
     expect(
       count(

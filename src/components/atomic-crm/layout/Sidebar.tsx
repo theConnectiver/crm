@@ -18,6 +18,7 @@ import {
 import { cn } from "@/lib/utils";
 
 import { useIsSuperAdmin } from "../admin";
+import { usePendingCount } from "../approvals/usePendingCount";
 import { ImportPage } from "../misc/ImportPage";
 import { ProfilePage } from "../settings/ProfilePage";
 import { accountIdentity } from "./accountIdentity";
@@ -105,6 +106,24 @@ export const Sidebar = () => {
   );
 };
 
+/** Count of actions waiting for a decision, next to the "À valider" entry. */
+export const PendingBadge = () => {
+  const translate = useTranslate();
+  const count = usePendingCount();
+  if (count === 0) return null;
+  return (
+    <span
+      data-testid="pending-badge"
+      aria-label={translate("crm.approvals.pending_count", {
+        smart_count: count,
+      })}
+      className="ml-auto inline-flex min-w-5 items-center justify-center rounded-full bg-brand px-1.5 text-xs font-medium text-brand-foreground"
+    >
+      {count}
+    </span>
+  );
+};
+
 const SidebarLink = ({
   entry,
   isActive,
@@ -127,6 +146,7 @@ const SidebarLink = ({
     >
       <Icon aria-hidden="true" className="size-[18px] shrink-0" />
       {translate(entry.labelKey)}
+      {entry.id === "approvals" && <PendingBadge />}
     </Link>
   );
 };

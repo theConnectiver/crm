@@ -80,6 +80,10 @@ describe("OpenAPI document", () => {
       "/api/admin/spam/learning",
       "/api/admin/spam/settings",
       "/api/admin/todo",
+      "/api/approvals",
+      "/api/approvals/{id}",
+      "/api/approvals/{id}/approve",
+      "/api/approvals/{id}/reject",
       "/api/attachments",
       "/api/attachments/{id}",
       "/api/auth/login",
@@ -136,6 +140,8 @@ describe("OpenAPI document", () => {
       "/api/meta/stages/{id}",
       "/api/meta/views",
       "/api/meta/views/{id}",
+      "/api/oauth/grants",
+      "/api/oauth/grants/{id}",
       "/api/people",
       "/api/phones/account",
       "/api/phones/app-passwords/{accountId}",
@@ -155,6 +161,7 @@ describe("OpenAPI document", () => {
       "/api/sync/reconcile",
       "/api/sync/repair",
       "/api/sync/status",
+      "/api/undo/{auditId}",
       "/api/{entity}",
       "/api/{entity}/{id}",
       "/auth/logout",
@@ -162,6 +169,7 @@ describe("OpenAPI document", () => {
       "/auth/tokens",
       "/auth/tokens/{id}",
       "/healthz",
+      "/mcp",
       "/openapi.json",
     ]);
     expect(Object.keys(doc.paths["/api/{entity}"]).sort()).toEqual([
@@ -183,6 +191,7 @@ describe("declared security", () => {
     "/api/auth/login",
     "/api/feeds/ics/{token}/calendar.ics",
     "/healthz",
+    "/openapi.json",
   ];
 
   async function operations() {
