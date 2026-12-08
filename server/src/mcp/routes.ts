@@ -35,6 +35,19 @@ export async function mcpRoutes(
   // `public`: the guard lets /mcp through; every tool call is guarded by its own route.
   const config = { public: true } as const;
 
+  const unauthenticated = (request: FastifyRequest, reply: FastifyReply) =>
+    reply
+      .code(401)
+      .header(
+        "www-authenticate",
+        `Bearer resource_metadata="${originOf(request, publicUrl)}/.well-known/oauth-protected-resource"`,
+      )
+      .send({
+        statusCode: 401,
+        error: "Unauthorized",
+        message: "Authentication required: send Authorization: Bearer <token>.",
+      });
+
   app.post(
     "/mcp",
     {
@@ -53,18 +66,7 @@ export async function mcpRoutes(
     async (request, reply) => {
       const authorization = request.headers.authorization;
       if (!authorization || !BEARER.test(authorization)) {
-        return reply
-          .code(401)
-          .header(
-            "www-authenticate",
-            `Bearer resource_metadata="${originOf(request, publicUrl)}/.well-known/oauth-protected-resource"`,
-          )
-          .send({
-            statusCode: 401,
-            error: "Unauthorized",
-            message:
-              "Authentication required: send Authorization: Bearer <token>.",
-          });
+        return unauthenticated(request, reply);
       }
       // Fail early on a token that is unknown, expired or revoked: tools/list
       // would otherwise answer without ever reaching a guarded route.
@@ -116,16 +118,23 @@ export async function mcpRoutes(
   );
 
   // Stateless server: no stream to open and no session to end.
-  const notAllowed = async (_request: FastifyRequest, reply: FastifyReply) =>
-    reply.code(405).header("allow", "POST").send({
+  // The auth check runs before the method check, so an anonymous client still
+  // gets the 401 + WWW-Authenticate it needs to discover the authorization server.
+  const notAllowed = async (request: FastifyRequest, reply: FastifyReply) => {
+    const authorization = request.headers.authorization;
+    if (!authorization || !BEARER.test(authorization)) {
+      return unauthenticated(request, reply);
+    }
+    return reply.code(405).header("allow", "POST").send({
       statusCode: 405,
       error: "Method Not Allowed",
       message: "This MCP endpoint is stateless: use POST.",
     });
+  };
   const methodSchema = {
     tags: ["mcp"],
     summary: "Not supported (stateless MCP endpoint)",
-    response: { 405: errorBody },
+    response: { 401: errorBody, 405: errorBody },
   };
   app.get("/mcp", { config, schema: methodSchema }, notAllowed);
   app.delete("/mcp", { config, schema: methodSchema }, notAllowed);
