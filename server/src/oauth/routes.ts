@@ -17,6 +17,7 @@ import {
   parseScopes,
   type OAuthScope,
 } from "./scopes.ts";
+import { defaultResource, ownResource } from "./resource.ts";
 import { consentPage, errorPage, hopPage } from "./pages.ts";
 
 export const OAUTH_PATHS = {
@@ -335,11 +336,12 @@ export async function oauthRoutes(
     if (unknown.length > 0) {
       return fail("invalid_scope", `unknown scope: ${unknown.join(" ")}`);
     }
-    const resource = str("resource");
-    if (
-      resource !== undefined &&
-      ![origin, `${origin}/mcp`, `${origin}/api`].includes(resource)
-    ) {
+    const rawResource = str("resource");
+    const resource =
+      rawResource === undefined
+        ? defaultResource(origin)
+        : ownResource(rawResource, origin);
+    if (resource === undefined) {
       return fail("invalid_target", "unknown resource");
     }
     return {
@@ -351,7 +353,7 @@ export async function oauthRoutes(
         state,
         codeChallenge: challenge,
         scopes: scopes.length > 0 ? scopes : READ_SCOPES,
-        resource: resource ?? null,
+        resource,
       },
     };
   }
@@ -638,10 +640,9 @@ export async function oauthRoutes(
         return oauthError(reply, "invalid_client", "Unknown client.");
       }
       const origin = publicOrigin(config, request);
-      if (
-        b.resource !== undefined &&
-        ![origin, `${origin}/mcp`, `${origin}/api`].includes(b.resource)
-      ) {
+      const resource =
+        b.resource === undefined ? undefined : ownResource(b.resource, origin);
+      if (b.resource !== undefined && resource === undefined) {
         return oauthError(reply, "invalid_target", "Unknown resource.");
       }
       let result;
@@ -652,6 +653,11 @@ export async function oauthRoutes(
             "invalid_request",
             "code, redirect_uri and code_verifier are required.",
           );
+        }
+        // A code is bound to the resource of its authorization request.
+        const bound = store.codeResource(b.code);
+        if (resource !== undefined && bound !== null && resource !== bound) {
+          return oauthError(reply, "invalid_target", "Resource mismatch.");
         }
         result = store.exchangeCode({
           code: b.code,
@@ -675,6 +681,8 @@ export async function oauthRoutes(
           token: b.refresh_token,
           clientId: b.client_id,
           scopes,
+          resource,
+          origin,
         });
       } else {
         return oauthError(
@@ -689,7 +697,9 @@ export async function oauthRoutes(
           result,
           result === "invalid_grant"
             ? "The code or refresh token is invalid, expired or already used."
-            : "The requested scope was not granted.",
+            : result === "invalid_target"
+              ? "The requested resource is wider than the token's."
+              : "The requested scope was not granted.",
         );
       }
       return noStore(reply).send({
