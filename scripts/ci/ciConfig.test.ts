@@ -14,7 +14,7 @@ const active = config
 
 const imageLines = active
   .split("\n")
-  .filter((line) => /^\s*-?\s*image:/.test(line));
+  .filter((line) => /^\s*-\s*image:/.test(line));
 
 const indentOf = (line: string) => line.length - line.trimStart().length;
 
@@ -317,5 +317,123 @@ describe("CircleCI light lane configuration", () => {
       "affected.ts has server.all --plan ../affected-plan.json; then\n              npx vitest run",
     );
     expect(active).not.toMatch(/^\s*(- run: )?npm test\s*$/m);
+  });
+});
+
+// Heavy lane: text reads of the active lines, like the checks above (no YAML parser in the repo).
+describe("CircleCI heavy lane", () => {
+  const activeLines = active.split("\n");
+
+  // Lines nested under the key or item that starts the block.
+  const block = (name: string, indent: number, after = 0): string => {
+    const at = activeLines.findIndex(
+      (line, index) =>
+        index >= after &&
+        indentOf(line) === indent &&
+        line.trim() === `${name}:`,
+    );
+    expect(at, `${name} not found`).toBeGreaterThanOrEqual(0);
+    const out: string[] = [];
+    for (const line of activeLines.slice(at + 1)) {
+      if (line.trim() !== "" && indentOf(line) <= indent) break;
+      out.push(line);
+    }
+    return out.join("\n");
+  };
+  const parameter = (name: string) => block(name, 2);
+  const workflowsAt = activeLines.findIndex((line) => /^workflows:/.test(line));
+  const workflow = (name: string) => block(name, 2, workflowsAt);
+  const job = (name: string) => block(name, 2);
+
+  it("declares run_heavy as a boolean that defaults to false", () => {
+    const body = parameter("run_heavy");
+    expect(body).toMatch(/type:\s*boolean/);
+    expect(body).toMatch(/default:\s*false/);
+  });
+
+  it("declares heavy_zone as an enum of docker, e2e and all", () => {
+    const body = parameter("heavy_zone");
+    expect(body).toMatch(/type:\s*enum/);
+    expect(body).toMatch(/enum:\s*\[docker, e2e, all\]/);
+  });
+
+  it.each([
+    ["heavy-docker", "docker"],
+    ["heavy-e2e", "e2e"],
+  ])("gates workflow %s on run_heavy and its zone", (name, zone) => {
+    const body = workflow(name);
+    expect(body).toContain("<< pipeline.parameters.run_heavy >>");
+    expect(body).toContain(
+      `equal: [${zone}, << pipeline.parameters.heavy_zone >>]`,
+    );
+    expect(body).toContain(
+      "equal: [all, << pipeline.parameters.heavy_zone >>]",
+    );
+    expect(body).toMatch(new RegExp(`jobs:\\s*\\n\\s*- ${name}\\s*$`));
+  });
+
+  it("keeps the light lane off when run_heavy is true", () => {
+    const body = workflow("light-lane");
+    expect(body).toMatch(/not:\s*<< pipeline\.parameters\.run_heavy >>/);
+    expect(body).toMatch(/- root\b/);
+    expect(body).toMatch(/- server\b/);
+  });
+
+  it("runs the smoke test, multi-user suite and log checks in heavy-e2e", () => {
+    const body = job("heavy-e2e");
+    expect(body).toContain("node scripts/smoke.ts http://127.0.0.1:3000");
+    expect(body).toContain("playwright.multiuser.config.ts");
+    expect(body).toMatch(/EgressBlockedError/);
+    expect(body).toMatch(/grep -F -e "\$E2E_ADMIN_KEY" -e "\$E2E_PASSWORD"/);
+  });
+
+  it.each(["heavy-docker", "heavy-e2e"])(
+    "always tears down the stack with its volumes in %s",
+    (name) => {
+      const body = job(name);
+      expect(body).toMatch(
+        /when: always\s*\n\s*command: (?:\w+="\$\{\w+:-[^}]+\}" )*docker compose down --volumes/,
+      );
+    },
+  );
+
+  it("cleanup defaults every variable the compose files require", () => {
+    const body = job("heavy-e2e");
+    for (const name of ["E2E_ADMIN_KEY", "E2E_PASSWORD", "SESSION_SECRET"]) {
+      expect(body).toContain(`${name}="\${${name}:-`);
+    }
+  });
+
+  it("does not depend on nvm, which the machine image lacks", () => {
+    expect(readFileSync(".circleci/config.yml", "utf8")).not.toContain(
+      "nvm.sh",
+    );
+  });
+
+  it("installs the .nvmrc Node from the verified official tarball", () => {
+    const config = readFileSync(".circleci/config.yml", "utf8");
+    expect(config).toContain("https://nodejs.org/dist/");
+    expect(config).toContain("SHASUMS256.txt");
+    expect(config).toContain("sha256sum -c");
+    expect(config).toContain('$HOME/node/bin:$PATH"\' >> "$BASH_ENV"');
+  });
+
+  it.each(["heavy-docker", "heavy-e2e"])(
+    "draws credentials before the first docker compose step in %s",
+    (name) => {
+      const body = job(name);
+      const draw = body.indexOf("- draw-credentials:");
+      const compose = body.indexOf("docker compose");
+      expect(draw).toBeGreaterThan(-1);
+      expect(draw).toBeLessThan(compose);
+    },
+  );
+
+  it("builds the image once and checks the image compose built", () => {
+    const body = job("heavy-docker");
+    expect(body).not.toMatch(/docker build\b/);
+    expect(body).toContain("docker compose build");
+    expect(body).toContain("--wait-timeout 240");
+    expect(body).not.toContain("crm:ci");
   });
 });

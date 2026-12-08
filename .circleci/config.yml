@@ -1,6 +1,7 @@
 # CircleCI light lane (decisions E8, E10, E13 in docs/PRD.md).
 # Lint, typecheck, unit tests, build, server typecheck and test.
-# The heavy lane (Docker, e2e) stays on GitHub Actions, on demand.
+# The heavy lane (Docker, e2e) is on demand: pipeline parameter run_heavy (see the bottom of this file).
+# .github/workflows/heavy.yml is kept as an alternative.
 #
 # Rules kept by scripts/ci/ciConfig.test.ts:
 #   - every image is pinned by @sha256 digest (Node 24.21, as in .nvmrc);
@@ -27,6 +28,15 @@
 # Fork builds and secrets for forks are disabled in the project settings.
 version: 2.1
 
+parameters:
+  run_heavy:
+    type: boolean
+    default: false
+  heavy_zone:
+    type: enum
+    enum: [docker, e2e, all]
+    default: all
+
 executors:
   node:
     docker:
@@ -44,6 +54,40 @@ commands:
               echo "Branch $CIRCLE_BRANCH has no open pull request: nothing to run."
               circleci-agent step halt
             fi
+
+  # Heavy lane: Node from .nvmrc on the VM, for the scripts and Playwright.
+  use-node:
+    steps:
+      - run:
+          name: Use the Node version of .nvmrc
+          command: |
+            set -euo pipefail
+            ver="$(cat .nvmrc)"
+            ver="v${ver#v}"
+            base="https://nodejs.org/dist/${ver}"
+            tarball="node-${ver}-linux-x64.tar.xz"
+            tmp="$(mktemp -d)"
+            curl -fsSL -o "$tmp/$tarball" "$base/$tarball"
+            curl -fsSL -o "$tmp/SHASUMS256.txt" "$base/SHASUMS256.txt"
+            (cd "$tmp" && grep -F " $tarball" SHASUMS256.txt | sha256sum -c -)
+            mkdir -p "$HOME/node"
+            tar -xJf "$tmp/$tarball" -C "$HOME/node" --strip-components=1
+            echo 'export PATH="$HOME/node/bin:$PATH"' >> "$BASH_ENV"
+            PATH="$HOME/node/bin:$PATH"
+            test "$(node -v)" = "$ver"
+            node -v
+  # Throwaway values drawn for this run only; no real secret exists here.
+  draw-credentials:
+    parameters:
+      names:
+        type: string
+    steps:
+      - run:
+          name: Draw throwaway credentials
+          command: |
+            for name in << parameters.names >>; do
+              echo "export $name=$(openssl rand -hex 32)" >> "$BASH_ENV"
+            done
 
 jobs:
   root:
@@ -160,8 +204,152 @@ jobs:
             fi
           working_directory: server
 
+  heavy-docker:
+    machine:
+      image: ubuntu-2404:current
+    resource_class: large
+    environment:
+      # Same default as the external network name in compose.yml.
+      STALWART_NETWORK: compose-program-online-driver-noyjjt_stal-net
+    steps:
+      - checkout
+      - use-node
+      - draw-credentials:
+          names: SESSION_SECRET
+      - run: docker compose config --quiet
+      # compose.yml joins the external Stalwart network; the VM has none, so create an empty stand-in.
+      - run:
+          name: Create the external Stalwart network stand-in
+          command: docker network inspect "$STALWART_NETWORK" >/dev/null 2>&1 || docker network create "$STALWART_NETWORK"
+      # One build: compose builds crm:local (see compose.yml), the checks and the stack reuse it.
+      - run:
+          name: Build the image
+          command: docker compose build
+          no_output_timeout: 30m
+      - run:
+          name: Front is built for the CRM API, not Supabase
+          command: |
+            docker run --rm --entrypoint cat crm:local /app/dist/config.js > config.js
+            cat config.js
+            grep -q '"backend": "http"' config.js
+            if grep -qi 'supabase' config.js; then
+              echo "config.js must not mention Supabase"
+              exit 1
+            fi
+      - run:
+          name: Container runs as non-root
+          command: |
+            uid="$(docker run --rm --entrypoint id crm:local -u)"
+            echo "uid=$uid"
+            test "$uid" != "0"
+            test "$(docker image inspect --format '{{.Config.User}}' crm:local)" = "node"
+      - run:
+          name: Start the stack
+          command: docker compose up --detach --wait --wait-timeout 240
+          no_output_timeout: 30m
+      - run:
+          name: Smoke test
+          command: node scripts/smoke.ts http://127.0.0.1:3000
+      - run:
+          name: Container logs
+          when: always
+          command: |
+            mkdir -p artifacts
+            docker compose logs --no-color > artifacts/compose.log || true
+      - run:
+          name: Stop the stack
+          when: always
+          command: SESSION_SECRET="${SESSION_SECRET:-unused-cleanup-secret-0000}" docker compose down --volumes
+      - store_artifacts:
+          path: artifacts
+
+  heavy-e2e:
+    machine:
+      image: ubuntu-2404:current
+    resource_class: large
+    environment:
+      # The image builds from the repository; the fixture joins it on the
+      # Stalwart network, as the real Stalwart does in production.
+      STALWART_NETWORK: compose-program-online-driver-noyjjt_stal-net
+      COMPOSE_FILE: compose.yml:e2e/multi-user/compose.e2e.yml
+    steps:
+      - checkout
+      - use-node
+      - draw-credentials:
+          names: SESSION_SECRET E2E_ADMIN_KEY E2E_PASSWORD
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium-headless-shell
+      - run: docker compose config --quiet
+      - run:
+          name: Create the external Stalwart network stand-in
+          command: docker network inspect "$STALWART_NETWORK" >/dev/null 2>&1 || docker network create "$STALWART_NETWORK"
+      - run:
+          name: Start the image and the Stalwart fixture
+          command: docker compose up --detach --build --wait --wait-timeout 240
+          no_output_timeout: 30m
+      - run:
+          name: Smoke test
+          command: node scripts/smoke.ts http://127.0.0.1:3000
+      - run:
+          name: Multi-user suite
+          command: CI=1 npx playwright test --config playwright.multiuser.config.ts --trace off
+          no_output_timeout: 30m
+      # Nothing in the image's log may show a refused outbound call, the
+      # administration key or an account password.
+      - run:
+          name: Image log is clean
+          command: |
+            mkdir -p artifacts
+            docker compose logs --no-color crm > artifacts/crm.log
+            if grep -Ei 'EgressBlockedError|Outbound request to .* blocked' artifacts/crm.log; then
+              echo "the image tried to reach a host outside its allow-list"
+              exit 1
+            fi
+            if grep -F -e "$E2E_ADMIN_KEY" -e "$E2E_PASSWORD" artifacts/crm.log; then
+              echo "a secret reached the image log"
+              exit 1
+            fi
+      - run:
+          name: Container logs
+          when: always
+          command: |
+            mkdir -p artifacts
+            docker compose logs --no-color > artifacts/compose.log || true
+      - run:
+          name: Stop the stack
+          when: always
+          command: E2E_ADMIN_KEY="${E2E_ADMIN_KEY:-unused-cleanup-key-0000}" E2E_PASSWORD="${E2E_PASSWORD:-unused-cleanup-pass-0000}" SESSION_SECRET="${SESSION_SECRET:-unused-cleanup-secret-0000}" docker compose down --volumes
+      - store_artifacts:
+          path: artifacts
+      - store_artifacts:
+          path: playwright-report
+      - store_artifacts:
+          path: test-results
+
 workflows:
   light-lane:
+    when:
+      not: << pipeline.parameters.run_heavy >>
     jobs:
       - root
       - server
+  # Heavy lane, on demand only: start a pipeline with run_heavy=true (and heavy_zone)
+  # through the CircleCI API. A plain push never runs it.
+  heavy-docker:
+    when:
+      and:
+        - << pipeline.parameters.run_heavy >>
+        - or:
+            - equal: [docker, << pipeline.parameters.heavy_zone >>]
+            - equal: [all, << pipeline.parameters.heavy_zone >>]
+    jobs:
+      - heavy-docker
+  heavy-e2e:
+    when:
+      and:
+        - << pipeline.parameters.run_heavy >>
+        - or:
+            - equal: [e2e, << pipeline.parameters.heavy_zone >>]
+            - equal: [all, << pipeline.parameters.heavy_zone >>]
+    jobs:
+      - heavy-e2e
