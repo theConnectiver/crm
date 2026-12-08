@@ -5,7 +5,7 @@ import type {
   LayoutComponent,
 } from "ra-core";
 import { CustomRoutes, localStorageStore, Resource } from "ra-core";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Route } from "react-router";
 import { QueryClient } from "@tanstack/react-query";
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
@@ -238,9 +238,10 @@ const ResponsiveAdmin = (
   },
 ) => {
   const isMobile = useIsMobile();
-  const persisted = useMemo(
-    () => (isMobile ? createPersistedQueryClient() : undefined),
-    [isMobile],
+  // Decided once at mount: recreating the client (or swapping providers) when
+  // the viewport crosses 768 px would remount the routes and drop local state.
+  const [persisted] = useState(() =>
+    isMobile ? createPersistedQueryClient() : undefined,
   );
 
   const admin = (

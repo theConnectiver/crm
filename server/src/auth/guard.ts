@@ -19,6 +19,7 @@ import { findUserByAccountId, findUserByEmail } from "./users.ts";
 import type { FeedTokenStore } from "./feed-tokens.ts";
 import { ACCESS_PREFIX } from "../oauth/store.ts";
 import { satisfies, scopeFor, type OAuthScope } from "../oauth/scopes.ts";
+import { audienceIsOurs } from "../oauth/resource.ts";
 import { resourceMetadataUrl, publicOrigin } from "../oauth/routes.ts";
 
 export type Principal =
@@ -241,7 +242,13 @@ export function registerGuard(
       }
       if (secret?.startsWith(ACCESS_PREFIX)) {
         const access = app.oauth.verifyAccess(secret);
-        if (!access) return fail(request, reply, 'error="invalid_token"');
+        // A token bound to another audience is not for this server (RFC 8707).
+        if (
+          !access ||
+          !audienceIsOurs(access.resource, publicOrigin(config, request))
+        ) {
+          return fail(request, reply, 'error="invalid_token"');
+        }
         if (!policy) return noPolicy();
         if (!(policy as Policy).oauth) {
           void reply.header(

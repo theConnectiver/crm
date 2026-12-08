@@ -50,6 +50,9 @@ Push to `dev`:
 
 Heavy run:
 
+0. The CircleCI heavy lane (`heavy-docker`, `heavy-e2e`) starts by itself on every push to `dev`. On
+   any other branch, start a pipeline through the CircleCI API with `run_heavy=true` (and
+   `heavy_zone`). A nightly schedule is not configured in the repository: it needs the CircleCI UI.
 1. A person or the orchestrator dispatches `heavy.yml` with `zone` set (`docker`, `e2e` or `all`), on
    `dev`. Before a promotion, the full end-to-end suite runs on demand, because scoping to modified
    files can miss a regression in an untouched module (risk R16).
