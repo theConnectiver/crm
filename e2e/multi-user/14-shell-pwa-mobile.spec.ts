@@ -153,8 +153,10 @@ test("M17 and M19: the page asks for the full screen and every declared icon exi
     await page.locator("meta[name=viewport]").getAttribute("content"),
   ).toContain("viewport-fit=cover");
   expect(
-    await page.locator("meta[name=theme-color]").getAttribute("content"),
-  ).toBe("#fafafa");
+    await page
+      .locator('meta[name=theme-color][media="(prefers-color-scheme: light)"]')
+      .getAttribute("content"),
+  ).toBe("#f6f6fa");
   const icons = await page
     .locator("link[rel=apple-touch-icon]")
     .evaluateAll((links) =>
