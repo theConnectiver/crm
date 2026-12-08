@@ -9,9 +9,13 @@ const decoded = (value: string): string => {
 };
 
 const escapeRe = (v: string) => v.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-// An id or address counts only when not part of a longer token.
+// An id or address counts only when not part of a longer token. The trailing
+// lookahead allows `-` so derived ids (`acc-b-cal`, `acc-b-work`) still name
+// their account; the lookbehind keeps `-` so `acc-contact` never names `acc-c`.
+// No ACCOUNTS id is a hyphen-prefix of another (acc-root, acc-a, acc-b, acc-c),
+// so a derived id cannot be ambiguous; keep it that way when adding accounts.
 const standalone = (value: string) =>
-  new RegExp(`(?<![\\w.@-])${escapeRe(value)}(?![\\w.@-])`);
+  new RegExp(`(?<![\\w.@-])${escapeRe(value)}(?![\\w.@])`);
 
 /**
  * The suite's accounts a request concerns, by id, address or Stalwart name,

@@ -67,4 +67,23 @@ describe("accountsNamed", () => {
       accountsNamed("/x", Buffer.from("to=b@example.test"), undefined),
     ).toEqual(["acc-b"]);
   });
+
+  it("attributes ids derived from an account id to that account", () => {
+    expect(
+      accountsNamed(
+        "/jmap",
+        body({ accountId: "acc-a", calendarId: "acc-b-cal" }),
+        undefined,
+      ),
+    ).toEqual(["acc-a", "acc-b"]);
+    expect(
+      accountsNamed("/jmap", body({ calendarId: "acc-b-work" }), undefined),
+    ).toEqual(["acc-b"]);
+  });
+
+  it("does not attribute acc-contact to acc-c", () => {
+    expect(
+      accountsNamed("/jmap", body({ accountId: "acc-contact" }), undefined),
+    ).toEqual([]);
+  });
 });
