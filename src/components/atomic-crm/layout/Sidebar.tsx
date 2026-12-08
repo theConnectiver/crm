@@ -17,10 +17,9 @@ import {
 } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 
-import { useIsSuperAdmin } from "../admin";
+import { useIsSuperAdmin } from "../admin/useIsSuperAdmin";
 import { usePendingCount } from "../approvals/usePendingCount";
-import { ImportPage } from "../misc/ImportPage";
-import { ProfilePage } from "../settings/ProfilePage";
+import { IMPORT_PATH, PROFILE_PATH } from "../root/paths";
 import { accountIdentity } from "./accountIdentity";
 import {
   NAV_GROUPS,
@@ -203,14 +202,14 @@ export const AccountMenu = ({
       >
         <DropdownMenuItem
           className={ITEM_CLASS}
-          render={<Link to={ProfilePage.path} className="flex gap-2" />}
+          render={<Link to={PROFILE_PATH} className="flex gap-2" />}
         >
           <User />
           {translate("crm.shell.profile")}
         </DropdownMenuItem>
         <DropdownMenuItem
           className={ITEM_CLASS}
-          render={<Link to={ImportPage.path} className="flex gap-2" />}
+          render={<Link to={IMPORT_PATH} className="flex gap-2" />}
         >
           <Import />
           {translate("crm.shell.import")}

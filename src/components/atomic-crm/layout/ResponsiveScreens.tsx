@@ -1,7 +1,10 @@
 import { useIsMobile } from "@/hooks/use-mobile";
 
-import { ContactList, ContactListMobile } from "../contacts/ContactList";
-import { ReglagesPage } from "../settings/ReglagesPage";
+import {
+  ContactList,
+  ContactListMobile,
+  ReglagesPage,
+} from "../root/lazyScreens";
 
 // Same route, two presentations: the address does not depend on the screen
 // width, so a link or a bookmark works on desktop and on phone.

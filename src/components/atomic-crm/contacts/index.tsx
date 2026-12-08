@@ -1,8 +1,18 @@
 import type { Contact } from "../types";
-import { ContactCreate } from "./ContactCreate";
-import { ContactEdit } from "./ContactEdit";
-import { ContactList } from "./ContactList";
-import { HubPage } from "../hub/HubPage";
+import { lazy } from "react";
+
+const ContactCreate = lazy(() =>
+  import("./ContactCreate").then((m) => ({ default: m.ContactCreate })),
+);
+const ContactEdit = lazy(() =>
+  import("./ContactEdit").then((m) => ({ default: m.ContactEdit })),
+);
+const ContactList = lazy(() =>
+  import("./ContactList").then((m) => ({ default: m.ContactList })),
+);
+const HubPage = lazy(() =>
+  import("../hub/HubPage").then((m) => ({ default: m.HubPage })),
+);
 
 export default {
   list: ContactList,
