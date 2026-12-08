@@ -56,7 +56,7 @@ import {
   messagingResults,
   type MessagingSearchProvider,
 } from "./messagingSearch";
-import { useIsSuperAdmin } from "../admin";
+import { useIsSuperAdmin } from "../admin/useIsSuperAdmin";
 import { paletteDestinations } from "../layout/paletteDestinations";
 
 /**

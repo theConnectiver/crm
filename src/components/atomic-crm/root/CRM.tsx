@@ -12,34 +12,51 @@ import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client
 import { createAsyncStoragePersister } from "@tanstack/query-async-storage-persister";
 import { Admin } from "@/components/admin/admin";
 
-import { AdministrationPage } from "../admin";
-import { SystemPage } from "../system";
-import { ApprovalsPage } from "../approvals/ApprovalsPage";
-import { AiAccessPage } from "../ai-access/AiAccessPage";
 import { AccessDenied } from "../misc/AccessDenied";
 import companies from "../companies";
 import contacts from "../contacts";
-import { Dashboard } from "../dashboard/Dashboard";
-import { MobileDashboard } from "../dashboard/MobileDashboard";
 import deals from "../deals";
 import { Layout } from "../layout/Layout";
 import {
   ContactsListScreen,
   SettingsScreen,
 } from "../layout/ResponsiveScreens";
-import { TagsPage } from "../tags/TagsPage";
-import { TasksPage } from "../tasks/TasksPage";
-import { CalendarPage } from "../calendar/views/CalendarPage";
-import { ContactsModulePage } from "../contactsModule/ContactsModulePage";
-import { MailModulePage } from "../mail/MailModulePage";
-import { ImportPage } from "../misc/ImportPage";
+import { CONTACTS_MODULE_PATH } from "../contactsModule/route";
+import { MAIL_MODULE_PATH } from "../mail/route";
+import { CALENDAR_PATH } from "../calendar/views/route";
+import {
+  AdministrationPage,
+  AiAccessPage,
+  ApprovalsPage,
+  CalendarPage,
+  ContactsModulePage,
+  Dashboard,
+  DevicesPage,
+  IcsFeedPage,
+  ImportPage,
+  MailModulePage,
+  MobileDashboard,
+  NoteShowPage,
+  ProfilePage,
+  SystemPage,
+  TagsPage,
+  TasksPage,
+} from "./lazyScreens";
+import {
+  ADMINISTRATION_PATH,
+  AI_ACCESS_PATH,
+  APPROVALS_PATH,
+  DEVICES_PATH,
+  ICS_FEED_PATH,
+  IMPORT_PATH,
+  PROFILE_PATH,
+  SETTINGS_PATH,
+  SYSTEM_PATH,
+} from "./paths";
 import {
   getAuthProvider as defaultAuthProviderBuilder,
   getDataProvider as defaultDataProviderBuilder,
 } from "../providers/default";
-import { IcsFeedPage } from "../calendar/ics/IcsFeedPage";
-import { DevicesPage } from "../phones/DevicesPage";
-import { ProfilePage } from "../settings/ProfilePage";
 import {
   CONFIGURATION_STORE_KEY,
   type ConfigurationContextValue,
@@ -60,7 +77,6 @@ import {
 import { i18nProvider as defaulti18nProvider } from "../providers/commons/i18nProvider";
 import { StartPage } from "../login/StartPage.tsx";
 import { useIsMobile } from "@/hooks/use-mobile.ts";
-import { NoteShowPage } from "../notes/NoteShowPage.tsx";
 
 const defaultStore = localStorageStore(undefined, "CRM");
 
@@ -253,24 +269,18 @@ const ResponsiveAdmin = (
       {...props}
     >
       <CustomRoutes>
-        <Route path={ProfilePage.path} element={<ProfilePage />} />
-        <Route path={DevicesPage.path} element={<DevicesPage />} />
-        <Route path={IcsFeedPage.path} element={<IcsFeedPage />} />
-        <Route path="/settings" element={<SettingsScreen />} />
-        <Route path={ImportPage.path} element={<ImportPage />} />
-        <Route
-          path={ContactsModulePage.path}
-          element={<ContactsModulePage />}
-        />
-        <Route path={MailModulePage.path} element={<MailModulePage />} />
-        <Route path={CalendarPage.path} element={<CalendarPage />} />
-        <Route
-          path={AdministrationPage.path}
-          element={<AdministrationPage />}
-        />
-        <Route path={SystemPage.path} element={<SystemPage />} />
-        <Route path={AiAccessPage.path} element={<AiAccessPage />} />
-        <Route path={ApprovalsPage.path} element={<ApprovalsPage />} />
+        <Route path={PROFILE_PATH} element={<ProfilePage />} />
+        <Route path={DEVICES_PATH} element={<DevicesPage />} />
+        <Route path={ICS_FEED_PATH} element={<IcsFeedPage />} />
+        <Route path={SETTINGS_PATH} element={<SettingsScreen />} />
+        <Route path={IMPORT_PATH} element={<ImportPage />} />
+        <Route path={CONTACTS_MODULE_PATH} element={<ContactsModulePage />} />
+        <Route path={MAIL_MODULE_PATH} element={<MailModulePage />} />
+        <Route path={CALENDAR_PATH} element={<CalendarPage />} />
+        <Route path={ADMINISTRATION_PATH} element={<AdministrationPage />} />
+        <Route path={SYSTEM_PATH} element={<SystemPage />} />
+        <Route path={AI_ACCESS_PATH} element={<AiAccessPage />} />
+        <Route path={APPROVALS_PATH} element={<ApprovalsPage />} />
       </CustomRoutes>
       <Resource name="deals" {...deals} />
       <Resource name="contacts" {...contacts} list={ContactsListScreen}>

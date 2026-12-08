@@ -1,6 +1,6 @@
 import { useTranslate } from "ra-core";
 import { IconActionLink } from "../misc/IconAction";
-import { ImportPage } from "../misc/ImportPage";
+import { IMPORT_PATH } from "../root/paths";
 
 import { useDataImportContext } from "./DataImportProvider";
 import type { ImportableResourceName } from "./useImportableResources";
@@ -30,9 +30,7 @@ export const DataImportButton = ({
       label={translate(
         resource ? "crm.data_import.button" : "crm.data_import.title",
       )}
-      to={
-        resource ? `${ImportPage.path}?resource=${resource}` : ImportPage.path
-      }
+      to={resource ? `${IMPORT_PATH}?resource=${resource}` : IMPORT_PATH}
     />
   );
 };
