@@ -83,6 +83,13 @@ for (const width of [360, 390, 430]) {
   test(`the import page previews a dropped CSV at ${width} px`, async () => {
     await page.setViewportSize({ width, height: 844 });
     await page.goto("/#/import");
+    // Crossing the 768 px breakpoint swaps the shell (the sidebar goes, the
+    // query client is recreated) and remounts the page, which would drop a
+    // file set before it. Upload once the mobile shell is in place.
+    await expect(page.locator("aside")).toHaveCount(0);
+    await expect(
+      page.getByRole("heading", { name: "Importer des données", level: 1 }),
+    ).toBeVisible();
     const csv = ["first_name,last_name"]
       .concat(Array.from({ length: 8 }, (_, i) => `Ada${i + 1},Lovelace`))
       .join("\n");
