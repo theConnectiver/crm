@@ -33,6 +33,13 @@ services:
       SUPER_ADMIN_EMAIL: root@example.test
       SUPER_ADMIN_ACCOUNT_ID: acc-root
       BACKUP_INTERVAL_HOURS: "0"
+      # Same as local-stack.ts: the final HTTPS hop to the vendor push service is
+      # stubbed (the test subscription is fake and the runner has no business
+      # reaching FCM), everything else of the sender stays real. Loaded from the
+      # working directory of the server (/app/server) so it finds web-push.
+      NODE_OPTIONS: --require=/e2e/push-transport-stub.cjs
+    volumes:
+      - ./e2e/multi-user/fixture/push-transport-stub.cjs:/e2e/push-transport-stub.cjs:ro
     depends_on:
       stalwart-fixture:
         condition: service_healthy
