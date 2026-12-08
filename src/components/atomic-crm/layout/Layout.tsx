@@ -1,4 +1,4 @@
-import { Suspense, useEffect, type ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import { ErrorBoundary } from "react-error-boundary";
 import { useTranslate } from "ra-core";
 import { Notification } from "@/components/admin/notification";
@@ -7,7 +7,6 @@ import { useIsMobile } from "@/hooks/use-mobile";
 
 import { DataImportProvider } from "../dataImport/DataImportProvider";
 import { useConfigurationLoader } from "../root/useConfigurationLoader";
-import { preloadScreens } from "../root/lazyPreload";
 import { PageSkeleton } from "../misc/PageSkeleton";
 import { PullToRefresh } from "./PullToRefresh";
 import { MobileTabBar } from "./MobileTabBar";
@@ -22,12 +21,6 @@ import { useDocumentTitle } from "./useDocumentTitle";
 export const Layout = ({ children }: { children: ReactNode }) => {
   useConfigurationLoader();
   useDocumentTitle();
-  useEffect(() => {
-    const idle =
-      window.requestIdleCallback ??
-      ((cb: () => void) => window.setTimeout(cb, 200));
-    idle(preloadScreens);
-  }, []);
   const translate = useTranslate();
   const isMobile = useIsMobile();
   return (

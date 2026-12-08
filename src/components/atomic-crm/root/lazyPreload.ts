@@ -2,18 +2,11 @@ import { lazy, type ComponentType } from "react";
 
 type Loader<T extends ComponentType<any>> = () => Promise<{ default: T }>;
 
-const loaders: Array<() => Promise<unknown>> = [];
-
-/** `React.lazy` that also records its loader so the chunk can be preloaded. */
-export function lazyScreen<T extends ComponentType<any>>(loader: Loader<T>) {
-  loaders.push(loader);
-  return lazy(loader);
-}
-
 /**
- * Fetch every screen chunk once the shell is idle, so opening a screen, or a
- * dialog inside it, never waits on the network the way the eager build did.
+ * `React.lazy` for a screen chunk. Chunks are fetched when their route opens
+ * and never in a burst: the server rate-limits requests, and a burst of
+ * preloads got answered 429, which failed the chunks of the screen in use.
  */
-export function preloadScreens(): void {
-  for (const load of loaders) load().catch(() => undefined);
+export function lazyScreen<T extends ComponentType<any>>(loader: Loader<T>) {
+  return lazy(loader);
 }
