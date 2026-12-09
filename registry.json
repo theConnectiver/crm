@@ -271,6 +271,10 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/settings/assistantApi.ts",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/settings/Tile.tsx",
           "type": "registry:component"
         },
@@ -308,6 +312,10 @@
         },
         {
           "path": "src/components/atomic-crm/settings/AutoReplyPanel.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/settings/AssistantPanel.tsx",
           "type": "registry:component"
         },
         {
