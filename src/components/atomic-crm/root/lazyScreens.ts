@@ -16,6 +16,11 @@ export const ApprovalsPage = lazyScreen(() =>
     default: m.ApprovalsPage,
   })),
 );
+export const ActivityPage = lazyScreen(() =>
+  import("../activity/ActivityPage").then((m) => ({
+    default: m.ActivityPage,
+  })),
+);
 export const AiAccessPage = lazyScreen(() =>
   import("../ai-access/AiAccessPage").then((m) => ({
     default: m.AiAccessPage,

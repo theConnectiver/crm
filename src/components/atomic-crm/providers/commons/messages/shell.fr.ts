@@ -24,6 +24,7 @@ export default {
         system: "Antispam et système",
         ai_access: "Accès IA",
         approvals: "À valider",
+        activity: "Activité",
         settings: "Réglages",
       },
       search_placeholder: "Rechercher dans Cosmo",

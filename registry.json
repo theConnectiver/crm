@@ -271,6 +271,10 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/settings/assistantErrors.ts",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/settings/assistantApi.ts",
           "type": "registry:component"
         },
@@ -748,6 +752,14 @@
         },
         {
           "path": "src/components/atomic-crm/providers/commons/messages/addressbook.en.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/providers/commons/messages/activity-log.fr.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/providers/commons/messages/activity-log.en.ts",
           "type": "registry:component"
         },
         {
@@ -2292,6 +2304,14 @@
         },
         {
           "path": "src/components/atomic-crm/admin/AccountCreateSheet.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/activity/auditApi.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/activity/ActivityPage.tsx",
           "type": "registry:component"
         },
         {

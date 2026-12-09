@@ -18,12 +18,20 @@ export interface McpResult {
 
 export interface McpClient {
   listTools(): Promise<McpTool[]>;
-  callTool(name: string, args: Record<string, unknown>): Promise<McpResult>;
+  callTool(
+    name: string,
+    args: Record<string, unknown>,
+    opts?: { signal?: AbortSignal },
+  ): Promise<McpResult>;
 }
 
 export function mcpClient(http: Http, token: () => string): McpClient {
   let id = 0;
-  const rpc = async (method: string, params: unknown): Promise<unknown> => {
+  const rpc = async (
+    method: string,
+    params: unknown,
+    signal?: AbortSignal,
+  ): Promise<unknown> => {
     const res = await http({
       method: "POST",
       path: "/mcp",
@@ -33,6 +41,7 @@ export function mcpClient(http: Http, token: () => string): McpClient {
         authorization: `Bearer ${token()}`,
       },
       body: JSON.stringify({ jsonrpc: "2.0", id: ++id, method, params }),
+      signal,
     });
     if (res.status !== 200)
       throw new Error(`mcp ${method} answered ${res.status}`);
@@ -48,8 +57,12 @@ export function mcpClient(http: Http, token: () => string): McpClient {
       const r = (await rpc("tools/list", {})) as { tools: McpTool[] };
       return r.tools;
     },
-    async callTool(name, args) {
-      const r = (await rpc("tools/call", { name, arguments: args })) as {
+    async callTool(name, args, opts) {
+      const r = (await rpc(
+        "tools/call",
+        { name, arguments: args },
+        opts?.signal,
+      )) as {
         isError?: boolean;
         content?: { type: string; text?: string }[];
         structuredContent?: { pendingActionId?: unknown };
