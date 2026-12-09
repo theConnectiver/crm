@@ -166,40 +166,47 @@ async function checkScreen(
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - window.innerWidth,
   );
-  expect(overflow, `${label}: sideways scroll`).toBeLessThanOrEqual(0);
+  expect.soft(overflow, `${label}: sideways scroll`).toBeLessThanOrEqual(0);
 
   // Touch targets on a phone.
   if (width <= PHONE_MAX_WIDTH) {
-    expect(await smallTargets(page), `${label}: targets under 44 px`).toEqual(
-      [],
+    const small = (await smallTargets(page)).map(
+      (t) => `${t.label} ${t.width}x${t.height}`,
     );
+    expect.soft(small, `${label}: targets under 44 px`).toEqual([]);
   }
 
   // Brand: product name in the tab title, never the upstream name.
-  await expect(page).toHaveTitle(/COSMO CRM/);
+  await expect.soft(page).toHaveTitle(/COSMO CRM/);
   const lines =
     label === "Messagerie"
       ? (await visibleText(page)).filter((t) => !/Private to root/.test(t))
       : await visibleText(page);
   const body = lines.join("\n");
-  expect(body, `${label}: upstream brand`).not.toMatch(/Atomic CRM/i);
+  expect.soft(body, `${label}: upstream brand`).not.toMatch(/Atomic CRM/i);
 
   // French with "vous", no shortcut hint.
-  expect(
-    lines.filter((t) => ENGLISH.test(t)),
-    `${label}: English text`,
-  ).toEqual([]);
-  expect(
-    lines.filter((t) => TUTOIEMENT.test(t)),
-    `${label}: tutoiement`,
-  ).toEqual([]);
-  expect(
-    lines.filter((t) => SHORTCUT.test(t)),
-    `${label}: shortcut hint`,
-  ).toEqual([]);
-  await expect(page.locator("kbd")).toHaveCount(0);
+  expect
+    .soft(
+      lines.filter((t) => ENGLISH.test(t)),
+      `${label}: English text`,
+    )
+    .toEqual([]);
+  expect
+    .soft(
+      lines.filter((t) => TUTOIEMENT.test(t)),
+      `${label}: tutoiement`,
+    )
+    .toEqual([]);
+  expect
+    .soft(
+      lines.filter((t) => SHORTCUT.test(t)),
+      `${label}: shortcut hint`,
+    )
+    .toEqual([]);
+  await expect.soft(page.locator("kbd")).toHaveCount(0);
 
-  expect(problems, `${label}: console and page errors`).toEqual([]);
+  expect.soft(problems, `${label}: console and page errors`).toEqual([]);
 }
 
 for (const size of UI_WIDTHS) {
