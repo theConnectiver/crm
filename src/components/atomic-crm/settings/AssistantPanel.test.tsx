@@ -77,7 +77,11 @@ test("shows the result of the connection test", async () => {
   await expect.element(button).toBeEnabled();
   await button.click();
   await expect
-    .element(page.getByText("The connection failed: No endpoint is set."))
+    .element(
+      page.getByText(
+        "The connection failed: No model address is saved. Enter it, then save your changes.",
+      ),
+    )
     .toBeVisible();
   ok = true;
   await button.click();

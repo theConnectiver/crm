@@ -161,6 +161,16 @@ export default {
           "The test uses the last saved settings: save your changes first.",
         test_ok: "The connection to the model works.",
         test_error: "The connection failed: %{reason}",
+        error: {
+          no_endpoint:
+            "No model address is saved. Enter it, then save your changes.",
+          no_key: "The saved key cannot be read. Enter it again.",
+          http: "The model answered with HTTP status %{status}. Check the address and the key.",
+          timeout:
+            "The model did not answer in time. Check that it is running.",
+          unreachable:
+            "The model cannot be reached. Check the address and your network.",
+        },
         no_mail: "Emails cannot be granted.",
         scope: {
           "contacts:read": "Contacts (read)",

@@ -11,6 +11,7 @@ import {
   type AssistantTestResult,
 } from "./assistantApi";
 import { SaveStatus, TextField } from "./common";
+import { assistantErrorText } from "./assistantErrors";
 import { useT } from "./text";
 
 const ROW =
@@ -176,7 +177,10 @@ export const AssistantPanel = ({ api }: { api: AssistantApi }) => {
           {check !== "failed" && check.ok
             ? t("assistant.test_ok")
             : t("assistant.test_error", {
-                reason: check === "failed" ? t("failed") : (check.error ?? ""),
+                reason:
+                  check === "failed"
+                    ? t("failed")
+                    : assistantErrorText(check.error, t),
               })}
         </p>
       )}
