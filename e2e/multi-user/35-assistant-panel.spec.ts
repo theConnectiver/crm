@@ -2,8 +2,8 @@ import { expect, test, type Page } from "@playwright/test";
 import { actors, baseUrl, freshAddress, sessionCookies } from "./support.ts";
 
 // AI-5: the assistant panel. Disabled: it says so and offers no ask. Enabled:
-// a question is queued and its failure (no model address set, so no network
-// call at all) is shown in French. No horizontal scroll from 360 to 1440 px.
+// a question is queued and its failure (the model address is a closed local
+// port) is shown in French. No horizontal scroll from 360 to 1440 px.
 
 test.describe.configure({ mode: "serial" });
 
@@ -11,14 +11,23 @@ const root = actors().root;
 const WIDTHS = [360, 390, 430, 1440];
 let page: Page;
 
+// A closed local port: enabling needs an endpoint and a key, and no request
+// can leave the machine.
 const setEnabled = (enabled: boolean) =>
   root.call("PUT", "/api/admin/assistant-config", {
-    json: {
-      endpointUrl: null,
-      clearKey: true,
-      allowedScopes: ["contacts:read"],
-      enabled,
-    },
+    json: enabled
+      ? {
+          endpointUrl: "http://127.0.0.1:9/v1",
+          apiKey: "dummy-key",
+          allowedScopes: ["contacts:read"],
+          enabled: true,
+        }
+      : {
+          endpointUrl: null,
+          clearKey: true,
+          allowedScopes: ["contacts:read"],
+          enabled: false,
+        },
   });
 
 test.beforeAll(async ({ browser }) => {
@@ -61,9 +70,7 @@ test("an enabled assistant queues a question and maps its failure to French", as
   await page.getByLabel("Votre demande").fill("Qui dois-je relancer ?");
   await page.getByRole("button", { name: "Envoyer la demande" }).click();
   await expect(
-    page.getByText(
-      "Aucune adresse de modèle n'est définie. Un administrateur doit la renseigner.",
-    ),
+    page.getByText("La demande a échoué. Réessayez dans un instant.").first(),
   ).toBeVisible();
 });
 

@@ -58,7 +58,7 @@ describe("Assistant panel", () => {
   it("shows the steps of a question and a link to the held action", async () => {
     await renderPage(fakeApi({}, [task()]));
     await expect
-      .element(page.getByText("Outil utilisé : list_contacts"))
+      .element(page.getByText("Outil utilisé : consultation d'une liste"))
       .toBeVisible();
     await expect
       .element(page.getByText("Action n° 7 en attente de votre accord"))

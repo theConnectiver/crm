@@ -17,6 +17,21 @@ const defaultApi = createAssistantTasksApi();
 const POLL_MS = 2000;
 const MAX_CHARS = 4000;
 
+const KNOWN_TOOLS = new Set([
+  "search_everything",
+  "contact_overview",
+  "daily_brief",
+  "schedule_follow_up",
+]);
+const VERBS = new Set(["list", "get", "create", "update", "delete"]);
+
+/** Key of the French label of a tool; raw tool names are never shown. */
+const toolLabelKey = (name: string): string => {
+  if (KNOWN_TOOLS.has(name)) return `tool.${name}`;
+  const verb = name.split("_")[0];
+  return VERBS.has(verb) ? `tool.${verb}` : "tool.other";
+};
+
 const TaskCard = ({
   task,
   t,
@@ -33,15 +48,18 @@ const TaskCard = ({
       </p>
       {steps.length > 0 && (
         <ol aria-label={t("steps")} className="flex flex-col gap-1 text-sm">
-          {steps.map((s, i) => (
-            <li key={i} data-testid="assistant-step" className="break-words">
-              {s.kind === "refused"
-                ? t("step_refused", { name: s.name })
-                : s.isError
-                  ? t("step_error", { name: s.name })
-                  : t("step_tool", { name: s.name })}
-            </li>
-          ))}
+          {steps.map((s, i) => {
+            const name = t(toolLabelKey(s.name));
+            return (
+              <li key={i} data-testid="assistant-step" className="break-words">
+                {s.kind === "refused"
+                  ? t("step_refused", { name })
+                  : s.isError
+                    ? t("step_error", { name })
+                    : t("step_tool", { name })}
+              </li>
+            );
+          })}
         </ol>
       )}
       {task.answer && <p className="break-words">{task.answer}</p>}

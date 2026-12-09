@@ -42,7 +42,11 @@ export const createAssistantTasksApi = (
       })
     ).data;
   },
-  /** True when the assistant is switched on; null when this session cannot tell. */
+  /**
+   * True when the assistant is switched on, false when it is off; null when
+   * this session cannot tell (the gate is admin-only: a 403 is "unknown" and
+   * the 409 of the task creation then reports the disabled state).
+   */
   async isEnabled(): Promise<boolean | null> {
     try {
       await client.request("/api/admin/assistant-config/start", {
