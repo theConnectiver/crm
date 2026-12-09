@@ -136,3 +136,31 @@ describe("ContactImportReview renamed columns", () => {
       .toBeVisible();
   });
 });
+
+describe("ContactImportReview existing contacts request", () => {
+  it("asks for no more rows than the server accepts per page", async () => {
+    // Arrange
+    const perPages: number[] = [];
+    const getList = async (
+      _: string,
+      params: { pagination: { perPage: number } },
+    ) => {
+      perPages.push(params.pagination.perPage);
+      return { data: [], total: 0 };
+    };
+
+    // Act
+    await render(
+      <StoryWrapper dataProvider={{ getList } as unknown as DataProvider}>
+        <ContactImportReview
+          file={new File([csv], "contacts.csv", { type: "text/csv" })}
+          onChange={() => {}}
+        />
+      </StoryWrapper>,
+    );
+
+    // Assert
+    await expect.poll(() => perPages.length).toBeGreaterThan(0);
+    expect(Math.max(...perPages)).toBeLessThanOrEqual(1000);
+  });
+});

@@ -22,7 +22,8 @@ import {
 } from "../contacts/importMapping";
 
 const NONE = "__none__";
-const EXISTING_PAGE_SIZE = 10000;
+// The server rejects pages above 1000 rows, so a larger request loads nothing.
+const EXISTING_PAGE_SIZE = 1000;
 
 /**
  * Mapping step then duplicate review of a contact CSV. Hands the import page
