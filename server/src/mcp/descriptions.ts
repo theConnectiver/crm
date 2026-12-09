@@ -9,6 +9,10 @@
 /** Operations that are deliberately not tools. Every entry needs a reason. */
 export const EXCLUDED: ReadonlyMap<string, string> = new Map([
   [
+    "GET /api/quotes/{id}/pdf",
+    "Binary PDF download; use quotes_get for the lines and totals.",
+  ],
+  [
     "POST /api/auth/login",
     "Browser login by cookie; MCP callers bring a Bearer token.",
   ],
