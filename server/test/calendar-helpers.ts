@@ -27,6 +27,8 @@ export async function makeCalendarApp(
     directory?: { id: string; email: string }[];
     /** DAV path segment of the Work collection, see the fake server. */
     workSegment?: (id: string) => string;
+    /** Model of the assistant tasks (no network in tests). */
+    assistantModel?: Parameters<typeof buildApp>[0]["assistantModel"];
   } = {},
 ) {
   const server: FakeCalendarServer = await startFakeCalendarServer({
@@ -45,6 +47,7 @@ export async function makeCalendarApp(
     config,
     db,
     logSink: (line) => logs.push(line),
+    assistantModel: options.assistantModel,
     rateLimits: {
       requestsPerMinute: 10_000,
       authFailuresPerMinute: 10_000,

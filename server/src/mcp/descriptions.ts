@@ -77,6 +77,18 @@ export const EXCLUDED: ReadonlyMap<string, string> = new Map([
     "POST /api/approvals/{id}/reject",
     "Human decision: rejecting is session-only and left to the user in the CRM.",
   ],
+  [
+    "POST /api/assistant/tasks",
+    "Session-only: the assistant must not queue tasks for itself; the owner queues them in the CRM.",
+  ],
+  [
+    "GET /api/assistant/tasks",
+    "Session-only: the owner's task list in the CRM.",
+  ],
+  [
+    "GET /api/assistant/tasks/{id}",
+    "Session-only: the owner's task trace in the CRM.",
+  ],
   ["GET /mcp", "The MCP endpoint itself."],
   ["POST /mcp", "The MCP endpoint itself."],
   ["DELETE /mcp", "The MCP endpoint itself."],

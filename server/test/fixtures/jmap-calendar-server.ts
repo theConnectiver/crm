@@ -661,6 +661,12 @@ export async function startFakeCalendarServer(
     get authFailures() {
       return authFailures;
     },
+    /** Add a calendar straight into an account's store. */
+    addCalendar(accountId: string, calendar: Record<string, unknown>) {
+      accounts
+        .get(accountId)!
+        .calendars.set(String(calendar.id), calendar as Obj);
+    },
     /** Add an event straight into an account's store. */
     seed(accountId: string, event: Record<string, unknown>): string {
       const id = `ev${nextId++}`;

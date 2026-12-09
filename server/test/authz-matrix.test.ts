@@ -526,6 +526,10 @@ describe("authorization matrix: calendar (CA1)", () => {
     },
     { method: "DELETE", url: `/api/calendar/accounts/${acc}/events/ev1` },
     // CA6: the read-only ICS feed token of the account.
+    {
+      method: "GET",
+      url: `/api/calendar/accounts/${acc}/free-busy?from=2026-12-07T00:00:00Z&to=2026-12-08T00:00:00Z`,
+    },
     { method: "GET", url: `/api/calendar/accounts/${acc}/ics-feed` },
     { method: "POST", url: `/api/calendar/accounts/${acc}/ics-feed` },
     { method: "DELETE", url: `/api/calendar/accounts/${acc}/ics-feed` },
@@ -545,7 +549,10 @@ describe("authorization matrix: calendar (CA1)", () => {
       .map(({ method, url }) => `${method} ${url}`)
       .sort();
     const tested = routes(":accountId")
-      .map(({ method, url }) => `${method} ${url.replace("ev1", ":eventId")}`)
+      .map(
+        ({ method, url }) =>
+          `${method} ${url.replace("ev1", ":eventId").replace(/\?.*/, "")}`,
+      )
       .sort();
     expect(tested).toEqual(registered);
   });

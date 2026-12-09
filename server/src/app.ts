@@ -31,6 +31,8 @@ import { createEgressFetch } from "./net/egress.ts";
 import { registerOpenApi, trackRoutes, type RouteRecord } from "./openapi.ts";
 import { adminRoutes } from "./admin/index.ts";
 import type { DnsResolver } from "./net/dnsEgress.ts";
+import type { ChatModel } from "./assistant/model.ts";
+import { assistantTaskRoutes } from "./assistant/tasks.ts";
 import { assistantConfigRoutes } from "./settings/assistant.ts";
 import { settingsRoutes } from "./settings/index.ts";
 import { systemAdminRoutes } from "./admin/system.ts";
@@ -40,6 +42,7 @@ import { recordsRoutes } from "./records/routes.ts";
 import { createBookInit } from "./contacts/ensureBook.ts";
 import { contactMergeRoutes } from "./contacts/mergeRoutes.ts";
 import { calendarRoutes } from "./calendar/routes.ts";
+import { freeBusyRoutes } from "./calendar/freebusy-routes.ts";
 import { icsFeedRoutes } from "./calendar/icsFeed.ts";
 import { appointmentRoutes } from "./calendar/appointments-routes.ts";
 import { intakeDetectRoutes } from "./intake/detectRoute.ts";
@@ -111,6 +114,8 @@ export type AppDeps = {
   pushTransport?: Transport;
   /** SSE heartbeat period in ms (default 25 s); tests lower it. */
   eventsHeartbeatMs?: number;
+  /** Model of the assistant tasks; tests replace it so no request leaves the process. */
+  assistantModel?: ChatModel;
   mirror?: Partial<
     Pick<MirrorOptions, "intervalMs" | "reconcileEveryMs" | "schedule">
   > & { autoStart?: boolean };
@@ -119,6 +124,7 @@ export type AppDeps = {
 export async function buildApp({
   config,
   db,
+  assistantModel,
   logSink,
   now = Date.now,
   rateLimits,
@@ -342,6 +348,12 @@ export async function buildApp({
     actorOf,
     secret: config.sessionSecret,
   });
+  await app.register(assistantTaskRoutes, {
+    db,
+    config,
+    now,
+    model: assistantModel,
+  });
   await app.register(pushRoutes, { db, config, now, sender: pushSender });
   // The server entry starts it (tests drive it by hand).
   const pushScheduler = buildPushScheduler({
@@ -391,6 +403,7 @@ export async function buildApp({
   app.addHook("onClose", async () => intakeScheduler.stop());
   await app.register(systemAdminRoutes, { db, actorOf });
   await app.register(calendarRoutes, { db });
+  await app.register(freeBusyRoutes);
   await app.register(icsFeedRoutes, { db });
   await app.register(appointmentRoutes, { db });
   await app.register(messagingSearchRoutes);
