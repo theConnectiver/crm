@@ -40,6 +40,7 @@ import { recordsRoutes } from "./records/routes.ts";
 import { createBookInit } from "./contacts/ensureBook.ts";
 import { contactMergeRoutes } from "./contacts/mergeRoutes.ts";
 import { calendarRoutes } from "./calendar/routes.ts";
+import { freeBusyRoutes } from "./calendar/freebusy-routes.ts";
 import { icsFeedRoutes } from "./calendar/icsFeed.ts";
 import { appointmentRoutes } from "./calendar/appointments-routes.ts";
 import { intakeDetectRoutes } from "./intake/detectRoute.ts";
@@ -391,6 +392,7 @@ export async function buildApp({
   app.addHook("onClose", async () => intakeScheduler.stop());
   await app.register(systemAdminRoutes, { db, actorOf });
   await app.register(calendarRoutes, { db });
+  await app.register(freeBusyRoutes);
   await app.register(icsFeedRoutes, { db });
   await app.register(appointmentRoutes, { db });
   await app.register(messagingSearchRoutes);
