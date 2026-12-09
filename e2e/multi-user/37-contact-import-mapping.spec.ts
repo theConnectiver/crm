@@ -57,11 +57,11 @@ async function choose(trigger: Locator, option: string, exact = false) {
     .click();
 }
 
+// The renamed headers are recognised on their own: check the mapping step shows them.
 async function mapRenamedColumns() {
-  await page.locator("#map-first_name").waitFor();
-  await choose(page.locator("#map-first_name"), "Prénom");
-  await choose(page.locator("#map-last_name"), "Nom", true);
-  await choose(page.locator("#map-email_work"), "Courriel");
+  await expect(page.locator("#map-first_name")).toContainText("Prénom");
+  await expect(page.locator("#map-last_name")).toContainText("Nom");
+  await expect(page.locator("#map-email_work")).toContainText("Courriel");
 }
 
 async function startImport(tag: string, email: string) {

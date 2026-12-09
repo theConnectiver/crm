@@ -107,10 +107,14 @@ export const ContactImportReview = ({
             <Select
               value={mapping[field] || NONE}
               onValueChange={(value) =>
-                setMapping({
-                  ...mapping,
-                  [field]: value === NONE ? "" : (value ?? ""),
-                })
+                setMapping((current) =>
+                  current
+                    ? {
+                        ...current,
+                        [field]: value === NONE ? "" : (value ?? ""),
+                      }
+                    : current,
+                )
               }
               items={columnOptions}
             >

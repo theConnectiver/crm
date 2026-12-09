@@ -15,6 +15,19 @@ const csv = [
 ].join("\n");
 
 describe("contact import mapping", () => {
+  it("pre-selects French and English spellings of the obvious headers", () => {
+    expect(autoMap(["Prénom", "Nom", "Courriel"])).toMatchObject({
+      first_name: "Prénom",
+      last_name: "Nom",
+      email_work: "Courriel",
+    });
+    expect(autoMap(["First Name", "Last-Name", "E-mail"])).toMatchObject({
+      first_name: "First Name",
+      last_name: "Last-Name",
+      email_work: "E-mail",
+    });
+  });
+
   it("maps renamed columns by the owner's choice", () => {
     const { headers, rows } = parseCsvRows(csv);
     const mapping = {

@@ -39,11 +39,32 @@ export type ExistingContact = {
 const normalize = (value: string | null | undefined) =>
   (value ?? "").trim().toLowerCase();
 
-/** Pre-selects the column whose header is the field name; the owner can change it. */
+/** Header spellings (lowercased, accents and separators removed) recognised per field. */
+const HEADER_ALIASES: Partial<Record<ContactImportField, string[]>> = {
+  first_name: ["firstname", "prenom", "givenname"],
+  last_name: ["lastname", "nom", "surname", "familyname", "nomdefamille"],
+  email_work: ["email", "courriel", "mail", "emailwork", "emailprofessionnel"],
+};
+
+const headerKey = (value: string) =>
+  normalize(value)
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]/g, "");
+
+/** Pre-selects the column whose header is the field name or a common French/English spelling of it; the owner can change it. */
 export const autoMap = (headers: string[]): ColumnMapping => {
-  const byName = new Map(headers.map((header) => [normalize(header), header]));
+  const byKey = new Map<string, string>();
+  for (const header of headers) {
+    if (!byKey.has(headerKey(header))) byKey.set(headerKey(header), header);
+  }
   return Object.fromEntries(
-    CONTACT_IMPORT_FIELDS.map((field) => [field, byName.get(field) ?? ""]),
+    CONTACT_IMPORT_FIELDS.map((field) => [
+      field,
+      [field, ...(HEADER_ALIASES[field] ?? [])]
+        .map((name) => byKey.get(headerKey(name)))
+        .find(Boolean) ?? "",
+    ]),
   ) as ColumnMapping;
 };
 
