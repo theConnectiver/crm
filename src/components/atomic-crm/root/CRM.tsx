@@ -34,6 +34,7 @@ import {
   ActivityPage,
   ReportsPage,
   ApprovalsPage,
+  NotificationsPage,
   CalendarPage,
   ContactsModulePage,
   Dashboard,
@@ -54,6 +55,7 @@ import {
   ACTIVITY_PATH,
   REPORTS_PATH,
   APPROVALS_PATH,
+  NOTIFICATIONS_PATH,
   DEVICES_PATH,
   ICS_FEED_PATH,
   IMPORT_PATH,
@@ -290,6 +292,7 @@ const ResponsiveAdmin = (
         <Route path={SYSTEM_PATH} element={<SystemPage />} />
         <Route path={AI_ACCESS_PATH} element={<AiAccessPage />} />
         <Route path={APPROVALS_PATH} element={<ApprovalsPage />} />
+        <Route path={NOTIFICATIONS_PATH} element={<NotificationsPage />} />
         <Route path={ACTIVITY_PATH} element={<ActivityPage />} />
         <Route path={REPORTS_PATH} element={<ReportsPage />} />
       </CustomRoutes>

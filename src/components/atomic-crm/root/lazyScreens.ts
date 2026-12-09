@@ -88,3 +88,8 @@ export const ContactListMobile = lazyScreen(() =>
     default: m.ContactListMobile,
   })),
 );
+export const NotificationsPage = lazyScreen(() =>
+  import("../notifications/NotificationsPage").then((m) => ({
+    default: m.NotificationsPage,
+  })),
+);
