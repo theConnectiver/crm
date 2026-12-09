@@ -49,6 +49,24 @@ export const frenchCrmMessages = {
       followed_by: "Responsable : %{name}",
       followed_by_you: "Responsable : vous",
       no_contacts: "Aucun contact",
+      hub: {
+        title: "Courriers et chronologie",
+        mail_count:
+          "%{smart_count} courrier échangé |||| %{smart_count} courriers échangés",
+        mail_count_zero: "Aucun courrier échangé",
+        empty: "Rien à afficher pour le moment.",
+        error: "La chronologie est indisponible.",
+        kind: {
+          mail: "Courrier",
+          event: "Rendez-vous",
+          invitation: "Invitation",
+          detected: "Rendez-vous détecté",
+          note: "Note",
+          task: "Tâche",
+          deal: "Affaire",
+          link: "Courrier lié",
+        },
+      },
       nb_contacts: "%{smart_count} contact |||| %{smart_count} contacts",
       nb_deals: "%{smart_count} affaire |||| %{smart_count} affaires",
       sizes: {

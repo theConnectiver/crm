@@ -10,3 +10,4 @@ export const SYSTEM_PATH = "/system";
 export const AI_ACCESS_PATH = "/ai-access";
 export const APPROVALS_PATH = "/approvals";
 export const ACTIVITY_PATH = "/activity-log";
+export const REPORTS_PATH = "/reports";
