@@ -1,5 +1,6 @@
 import {
   Archive,
+  PlugZap,
   ThumbsUp,
   Ban,
   ArrowLeft,
@@ -295,6 +296,7 @@ export const ACTION_ICONS = {
   changeImage: ImagePlus,
   viewAllTasks: MoveRight,
   testNotification: BellRing,
+  testConnection: PlugZap,
   // Design system (UI-01)
   reveal: ScanEye,
   hide: EyeClosed,

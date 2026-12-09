@@ -56,12 +56,13 @@ export function createTokenStore(db: Db, now: () => number) {
       name: string,
       scope: TokenScope,
       domains: readonly string[] | null = null,
+      userId: number | null = null,
     ): TokenInfo & { token: string } {
       const token = TOKEN_PREFIX + randomBytes(32).toString("base64url");
       const row = db
         .prepare(
-          `insert into api_tokens (name, scope, token_hash, created_at, domains)
-           values (?, ?, ?, ?, ?)
+          `insert into api_tokens (name, scope, token_hash, created_at, domains, user_id)
+           values (?, ?, ?, ?, ?, ?)
            returning id, name, scope, domains, created_at, last_used_at, revoked_at`,
         )
         .get(
@@ -70,6 +71,7 @@ export function createTokenStore(db: Db, now: () => number) {
           digest(token),
           now(),
           domains === null ? null : JSON.stringify(domains),
+          userId,
         ) as Row;
       return { ...toInfo(row), token };
     },

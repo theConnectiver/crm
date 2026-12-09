@@ -124,7 +124,12 @@ export async function aiAccessRoutes(
       const { name, scope, domains } = request.body;
       const unique = domains ? [...new Set(domains)] : null;
       const created = db.transaction(() => {
-        const made = app.tokens.create(name, scope, unique);
+        const owner = db
+          .prepare("select id from users where email = ?")
+          .get(
+            (request.principal as { email?: string } | undefined)?.email ?? "",
+          ) as { id: number } | undefined;
+        const made = app.tokens.create(name, scope, unique, owner?.id ?? null);
         const { token: _secret, ...info } = made;
         writeAudit(db, {
           actor: actorOf(request),
