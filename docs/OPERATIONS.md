@@ -505,3 +505,22 @@ The review shows the `url` and `summary` of every account's pending actions to t
 - `bench`: compares the last two runs in `assistant_bench_runs` (migration 0051). `flagged` is true when a class rate fell against the previous run, or the run failed after a passing one. `drops` lists each class that fell.
 
 Bench runs are recorded by `runBench` when it is given `record: { db, now }`, which calls `recordBenchRun(db, report, now)`. No run means `bench.current` is null: run the bench with `record` before reading the review. Only scores are stored, never case text or mail.
+
+## iMIP invitations to outside guests (CAL-3, decision D-I6)
+
+- A CRM-created or updated appointment that names an outside guest (an address
+  with no CRM user) holds ONE send in the approval queue (`/approvals`, risk
+  high, French summary naming the guests). The owner approves or refuses.
+  Approval submits one `METHOD:REQUEST` mail per guest from the organizer's own
+  identity through JMAP `EmailSubmission/set`; refusal or expiry sends nothing.
+- Exactly once: each guest is claimed in `imip_sends` (unique on event uid,
+  `SEQUENCE` and address) before the mail is submitted, so a second approval or
+  a retry sends nothing more. Each send is audited (`imip_sends`).
+- No route sends mail: only the approval of a held action does, so no anonymous
+  path can trigger it. The cancellation of an event sends no iMIP CANCEL yet.
+- The gap (D-I6, pending an external test mailbox, recipe OP8): it is not
+  proven whether Stalwart also mails outside attendees after the CalDAV `PUT`
+  (a possible double invitation), nor whether outside clients offer the RSVP
+  buttons: the REQUEST body carries `METHOD:REQUEST`, but JMAP cannot set the
+  `method=REQUEST` parameter of the part's Content-Type. OP8 checks both with a
+  real external mailbox; if Stalwart already mails guests, drop the hold.

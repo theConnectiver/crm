@@ -26,6 +26,7 @@ async function main(): Promise<void> {
 
   app.pushScheduler.start();
   app.intakeScheduler.start();
+  app.automationScheduler.start();
   app.eventIndexScheduler.start();
   app.mailFeed.start();
 
@@ -38,6 +39,7 @@ async function main(): Promise<void> {
     await backups.stop();
     await app.pushScheduler.stop();
     await app.intakeScheduler.stop();
+    await app.automationScheduler.stop();
     await app.eventIndexScheduler.stop();
     await app.mailFeed.stop();
     await app.close();

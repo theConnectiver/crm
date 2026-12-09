@@ -111,6 +111,7 @@ export async function startFakeCalendarServer(
   const refusals: { method: string; status: number }[] = [];
   const requests: CalendarRequest[] = [];
   const sentInvitations: unknown[] = [];
+  const submissions: { accountId: string; rcptTo: string[] }[] = [];
   const sentReplies: {
     accountId: string;
     uid: string;
@@ -219,6 +220,38 @@ export async function startFakeCalendarServer(
     args: Record<string, unknown>,
     using: string[],
   ): [string, Record<string, unknown>] {
+    // Minimal mail side, enough for the iMIP send: one identity per account.
+    if (method === "Mailbox/get") {
+      return [
+        method,
+        {
+          list: [
+            { id: "mb-drafts", role: "drafts" },
+            { id: "mb-sent", role: "sent" },
+          ],
+        },
+      ];
+    }
+    if (method === "Identity/get") {
+      const owner = emailOf(String(args.accountId));
+      return [
+        method,
+        { list: [{ id: `id-${args.accountId}`, name: "", email: owner }] },
+      ];
+    }
+    if (method === "Email/set") {
+      return [method, { created: { m: { id: `em${nextId++}` } } }];
+    }
+    if (method === "EmailSubmission/set") {
+      const s = (args.create as Record<string, Record<string, unknown>>).s!;
+      submissions.push({
+        accountId: String(args.accountId),
+        rcptTo: (s.envelope as { rcptTo: { email: string }[] }).rcptTo.map(
+          (r) => r.email,
+        ),
+      });
+      return [method, { created: { s: { id: `sub${nextId++}` } } }];
+    }
     if (method === "x:Account/query" || method === "x:Account/get") {
       const all = [
         ...[...accounts.keys()]
@@ -534,7 +567,9 @@ export async function startFakeCalendarServer(
       const text = Buffer.concat(chunks).toString("utf8");
       const isDav = (req.url ?? "").startsWith("/dav/");
       const body =
-        text && !isDav ? (JSON.parse(text) as Record<string, unknown>) : null;
+        text && !isDav && !(req.url ?? "").startsWith("/jmap/upload/")
+          ? (JSON.parse(text) as Record<string, unknown>)
+          : null;
       const given = req.headers.authorization;
       requests.push({
         method: req.method ?? "",
@@ -573,6 +608,17 @@ export async function startFakeCalendarServer(
           state: "st1",
         });
       }
+      if (
+        req.method === "POST" &&
+        /^\/jmap\/upload\/[^/]+\/$/.test(req.url ?? "")
+      ) {
+        return send(201, {
+          accountId: "x",
+          blobId: `up${nextId++}`,
+          type: "text/calendar",
+          size: 1,
+        });
+      }
       if (req.method === "POST" && req.url === "/jmap" && body) {
         const [method, args, id] = (
           body.methodCalls as [string, Record<string, unknown>, string][]
@@ -597,6 +643,8 @@ export async function startFakeCalendarServer(
     requests,
     /** Invitations sent after a JMAP write: always empty, as JMAP sends none. */
     sentInvitations,
+    /** Mails submitted through EmailSubmission/set (the CRM's own iMIP REQUESTs). */
+    submissions,
     /** iMIP REPLYs sent to organizers through `sendSchedulingMessages`. */
     sentReplies,
     /** Invitations and cancellations Stalwart sends to local attendees after a CalDAV PUT. */

@@ -1,0 +1,41 @@
+// Texts of the quotes section of a deal (CRM-5).
+export default {
+  crm: {
+    quotes: {
+      title: "Devis",
+      empty: "Aucun devis pour cette affaire.",
+      new: "Nouveau devis",
+      edit: "Modifier le devis",
+      delete: "Supprimer le devis",
+      pdf: "Télécharger le PDF",
+      save: "Enregistrer le devis",
+      cancel: "Annuler",
+      status: {
+        draft: "Brouillon",
+        sent: "Envoyé",
+        accepted: "Accepté",
+        refused: "Refusé",
+      },
+      fields: {
+        status: "Statut",
+        issued_on: "Date",
+        valid_until: "Valable jusqu'au",
+        notes: "Notes",
+        label: "Désignation",
+        quantity: "Quantité",
+        unit_price: "Prix unitaire HT (€)",
+        vat_rate: "TVA (%)",
+        discount: "Remise (%)",
+        product: "Produit du catalogue",
+      },
+      add_line: "Ajouter une ligne",
+      remove_line: "Retirer la ligne",
+      add_product: "Ajouter une ligne depuis le catalogue",
+      save_product: "Ajouter la ligne au catalogue",
+      total_ht: "Total HT",
+      total_vat: "TVA %{rate} %",
+      total_ttc: "Total TTC",
+      load_error: "Les devis n'ont pas pu être chargés.",
+    },
+  },
+};

@@ -45,6 +45,7 @@ import { contactMergeRoutes } from "./contacts/mergeRoutes.ts";
 import { calendarRoutes } from "./calendar/routes.ts";
 import { freeBusyRoutes } from "./calendar/freebusy-routes.ts";
 import { icsFeedRoutes } from "./calendar/icsFeed.ts";
+import { bookingRoutes } from "./calendar/booking-routes.ts";
 import { appointmentRoutes } from "./calendar/appointments-routes.ts";
 import { intakeDetectRoutes } from "./intake/detectRoute.ts";
 import { intakeOutcomeRoutes } from "./intake/outcomeRoute.ts";
@@ -69,10 +70,14 @@ import { invitationRoutes } from "./mail/render/invitationRoute.ts";
 import { peopleRoutes } from "./mail/people/peopleRoute.ts";
 import { appPasswordRoutes } from "./phones/appPasswords.ts";
 import { pushRoutes } from "./push/routes.ts";
+import { automationRoutes } from "./automations/routes.ts";
+import { buildAutomationScheduler } from "./automations/wiring.ts";
+import type { Resolver as PinnedResolver } from "./push/pinnedAgent.ts";
 import { createPushSender, type Transport } from "./push/sender.ts";
 import { staticRoutes } from "./static.ts";
 import { viewsRoutes } from "./records/views-routes.ts";
 import { reportsRoutes } from "./reports/routes.ts";
+import { quoteRoutes } from "./quotes/routes.ts";
 import { messagingSearchRoutes } from "./mail/search/routes.ts";
 import { initStalwartAdmin } from "./stalwart/admin/index.ts";
 import type { PushScheduler } from "./push/scheduler.ts";
@@ -119,6 +124,9 @@ export type AppDeps = {
   eventsHeartbeatMs?: number;
   /** Model of the assistant tasks; tests replace it so no request leaves the process. */
   assistantModel?: ChatModel;
+  /** Automation webhook transport and DNS answers; tests replace them so no request leaves the process. */
+  automationTransport?: typeof fetch;
+  automationResolver?: PinnedResolver;
   mirror?: Partial<
     Pick<MirrorOptions, "intervalMs" | "reconcileEveryMs" | "schedule">
   > & { autoStart?: boolean };
@@ -128,6 +136,8 @@ export async function buildApp({
   config,
   db,
   assistantModel,
+  automationTransport,
+  automationResolver,
   logSink,
   now = Date.now,
   rateLimits,
@@ -323,6 +333,7 @@ export async function buildApp({
   await app.register(auditFeedRoutes, { db });
   await app.register(viewsRoutes, { db });
   await app.register(reportsRoutes, { db });
+  await app.register(quoteRoutes, { db, actorOf, now });
   await app.register(metaRoutes, { db, actorOf });
   await app.register(syncRoutes, { mirror });
   await app.register(mailboxRoutes, { db });
@@ -360,6 +371,23 @@ export async function buildApp({
   });
   await app.register(assistantReviewRoutes, { db, now });
   await app.register(pushRoutes, { db, config, now, sender: pushSender });
+  await app.register(automationRoutes, {
+    db,
+    secret: config.sessionSecret,
+    allowedHosts: config.automationWebhookHosts,
+    now,
+  });
+  // The server entry starts it (tests drive it by hand).
+  const automationScheduler = buildAutomationScheduler({
+    db,
+    config,
+    now,
+    log: { warn: (m) => app.log.warn(m) },
+    transport: automationTransport,
+    resolver: automationResolver,
+  });
+  app.decorate("automationScheduler", automationScheduler);
+  app.addHook("onClose", async () => automationScheduler.stop());
   // The server entry starts it (tests drive it by hand).
   const pushScheduler = buildPushScheduler({
     db,
@@ -411,6 +439,7 @@ export async function buildApp({
   await app.register(freeBusyRoutes);
   await app.register(icsFeedRoutes, { db });
   await app.register(appointmentRoutes, { db });
+  await app.register(bookingRoutes, { db, now });
   await app.register(messagingSearchRoutes);
   await app.register(intakeDetectRoutes, { now, db });
   await app.register(intakeOutcomeRoutes, { db });
@@ -445,6 +474,8 @@ declare module "fastify" {
     pushScheduler: PushScheduler;
     /** The intake scheduler (INT-3); started by the server entry. */
     intakeScheduler: PushScheduler;
+    /** Automation rules and signed webhooks (CRM-2); started by the server entry. */
+    automationScheduler: PushScheduler;
     eventIndexScheduler: PushScheduler;
     /** The mail feed worker (HUB-3); started by the server entry. */
     mailFeed: PushScheduler;
