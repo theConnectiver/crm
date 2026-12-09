@@ -611,6 +611,14 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/providers/commons/messages/objects.fr.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/providers/commons/messages/objects.en.ts",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/providers/commons/messages/misc.fr.ts",
           "type": "registry:component"
         },
@@ -848,6 +856,22 @@
         },
         {
           "path": "src/components/atomic-crm/ownership/OwnerInput.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/objects/objectsApi.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/objects/RecordForm.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/objects/ObjectsPage.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/objects/ObjectDefinitionForm.tsx",
           "type": "registry:component"
         },
         {
