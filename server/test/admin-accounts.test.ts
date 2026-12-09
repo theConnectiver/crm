@@ -736,6 +736,8 @@ describe("administration: accounts", () => {
     const reassigned = referencing.filter(
       (r) =>
         r.table !== "appointments" &&
+        // API keys cascade with their owner: a deleted account's keys must die, not pass to the super-admin.
+        r.table !== "api_tokens" &&
         !r.table.startsWith("push_") &&
         !r.table.startsWith("intake_") &&
         !r.table.startsWith("mail_") &&
@@ -744,6 +746,7 @@ describe("administration: accounts", () => {
         !r.table.startsWith("event_"),
     );
     expect(referencing.map((r) => r.table).sort()).toEqual([
+      "api_tokens",
       "appointments",
       "companies",
       "contact_notes",

@@ -137,6 +137,17 @@ export default {
           "Ajouter automatiquement à l'agenda, comme provisoires, les invitations vérifiées",
         auto_appointments: "Ajouter automatiquement les rendez-vous détectés",
       },
+      kill_switch: {
+        title: "Tout révoquer",
+        hint: "Coupe en une fois toutes les applications connectées et toutes les clés API liées à votre compte.",
+        action: "Révoquer tous mes accès",
+        confirm_title: "Révoquer tous vos accès ?",
+        confirm:
+          "Toutes vos applications connectées et vos clés API seront coupées immédiatement. Vous pourrez autoriser de nouveau une application ensuite.",
+        cancel: "Annuler",
+        done: "Accès révoqués : %{grants} application(s), %{keys} clé(s) API.",
+        failed: "La révocation a échoué. Réessayez.",
+      },
       assistant: {
         note: "L'assistant local se connecte à un modèle que vous hébergez. Il n'a jamais accès au contenu de vos e-mails.",
         enabled: "Activer l'assistant",

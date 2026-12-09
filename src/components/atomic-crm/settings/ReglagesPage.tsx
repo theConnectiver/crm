@@ -22,6 +22,7 @@ import { PageShell } from "../layout/PageShell";
 import { ActionGlyph, IconAction } from "../misc/IconAction";
 import { ImportPage } from "../misc/ImportPage";
 import { createAiAccessApi } from "../ai-access/aiAccessApi";
+import { KillSwitchPanel } from "./KillSwitchPanel";
 import { GrantsPanel } from "../ai-access/GrantsPanel";
 import { AppearancePanel } from "./AppearancePanel";
 import { AssistantPanel } from "./AssistantPanel";
@@ -179,7 +180,12 @@ const Screen = ({ api = defaultApi, tab, importTo, onTab }: Props) => {
       case "sessions":
         return <SessionsPanel api={api} />;
       case "connected_apps":
-        return <GrantsPanel api={aiApi} />;
+        return (
+          <>
+            <GrantsPanel api={aiApi} />
+            <KillSwitchPanel api={api} />
+          </>
+        );
       case "assistant":
         return tabs.includes("assistant") ? (
           <AssistantPanel api={assistantApi} />

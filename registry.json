@@ -307,6 +307,10 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/settings/KillSwitchPanel.tsx",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/settings/IntakeSwitches.tsx",
           "type": "registry:component"
         },
