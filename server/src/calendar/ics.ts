@@ -177,11 +177,16 @@ const person = (
   `${property}${[...extra, ...(name ? [`CN=${quoteParam(name)}`] : [])].map((p) => `;${p}`).join("")}:mailto:${email}`;
 
 /** Write the appointment. The organizer is also an attendee who accepted, as in spike V1. */
-export function buildIcs(event: IcsEvent, now = new Date()): string {
+export function buildIcs(
+  event: IcsEvent,
+  now = new Date(),
+  method?: "REQUEST",
+): string {
   const lines = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
     "PRODID:-//CRM//Appointments//EN",
+    ...(method ? [`METHOD:${method}`] : []),
     "BEGIN:VEVENT",
     `UID:${event.uid}`,
     `DTSTAMP:${toIcsTime(now.toISOString())}`,
