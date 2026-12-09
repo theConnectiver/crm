@@ -54,3 +54,85 @@ describe("ContactImportReview", () => {
       .toContain("Camille");
   });
 });
+
+describe("ContactImportReview existing contacts limit", () => {
+  it("warns that duplicates cannot be detected when saved contacts exceed the loaded page", async () => {
+    // Arrange
+    const getList = async () => ({
+      data: [{ id: 1, first_name: "Zoé", last_name: "Roux", email_jsonb: [] }],
+      total: 25000,
+    });
+
+    // Act
+    const screen = await render(
+      <StoryWrapper dataProvider={{ getList } as unknown as DataProvider}>
+        <ContactImportReview
+          file={new File([csv], "contacts.csv", { type: "text/csv" })}
+          onChange={() => {}}
+        />
+      </StoryWrapper>,
+    );
+
+    // Assert
+    await expect
+      .element(screen.getByRole("alert").getByText(/cannot be detected/))
+      .toBeVisible();
+  });
+});
+
+describe("ContactImportReview renamed columns", () => {
+  it("maps renamed columns by hand and flags the row matching a saved contact", async () => {
+    // Arrange
+    const getList = async () => ({
+      data: [
+        {
+          id: 1,
+          first_name: "Camille",
+          last_name: "Martin",
+          email_jsonb: [{ email: "camille@exemple.fr" }],
+        },
+      ],
+      total: 1,
+    });
+    const screen = await render(
+      <StoryWrapper dataProvider={{ getList } as unknown as DataProvider}>
+        <ContactImportReview
+          file={
+            new File(
+              ["Prénom,Nom,Courriel\nCamille,Martin,camille@exemple.fr\n"],
+              "contacts.csv",
+              { type: "text/csv" },
+            )
+          }
+          onChange={() => {}}
+        />
+      </StoryWrapper>,
+    );
+
+    // Act
+    await screen.getByLabelText("First name").click();
+    await page
+      .getByRole("listbox")
+      .last()
+      .getByRole("option", { name: "Prénom" })
+      .click();
+    await screen.getByLabelText("Last name").click();
+    await page
+      .getByRole("listbox")
+      .last()
+      .getByRole("option", { name: "Nom", exact: true })
+      .click();
+    await screen.getByLabelText("Work email").click();
+    await page
+      .getByRole("listbox")
+      .last()
+      .getByRole("option", { name: "Courriel" })
+      .click();
+
+    // Assert
+    await expect.element(screen.getByText("Possible duplicates")).toBeVisible();
+    await expect
+      .element(screen.getByText("Same email address as an existing contact."))
+      .toBeVisible();
+  });
+});

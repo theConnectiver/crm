@@ -22,6 +22,7 @@ import {
 } from "../contacts/importMapping";
 
 const NONE = "__none__";
+const EXISTING_PAGE_SIZE = 10000;
 
 /**
  * Mapping step then duplicate review of a contact CSV. Hands the import page
@@ -41,8 +42,8 @@ export const ContactImportReview = ({
   } | null>(null);
   const [mapping, setMapping] = useState<ColumnMapping | null>(null);
   const [decisions, setDecisions] = useState<Record<number, RowDecision>>({});
-  const { data: existing } = useGetList("contacts", {
-    pagination: { page: 1, perPage: 10000 },
+  const { data: existing, total } = useGetList("contacts", {
+    pagination: { page: 1, perPage: EXISTING_PAGE_SIZE },
   });
 
   useEffect(() => {
@@ -130,6 +131,14 @@ export const ContactImportReview = ({
           </div>
         ))}
       </section>
+      {existing && total != null && total > existing.length && (
+        <p role="alert" className="text-sm text-destructive">
+          {translate("crm.import.duplicates.truncated", {
+            loaded: existing.length,
+            total,
+          })}
+        </p>
+      )}
       {duplicates.length > 0 && (
         <section
           className="flex flex-col gap-2"

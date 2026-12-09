@@ -91,6 +91,8 @@ export default {
         skip: "Ignorer cette ligne",
         create: "Créer quand même",
         choice: "Choix pour %{name}",
+        truncated:
+          "Seuls %{loaded} de vos %{total} contacts existants ont été vérifiés : les doublons parmi les autres ne peuvent pas être détectés.",
       },
       sample_csv_link: "Télécharger un modèle CSV",
     },
