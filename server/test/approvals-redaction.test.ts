@@ -21,6 +21,7 @@ const hold = (ctx: Ctx, userId: number | null, body: unknown) =>
     body,
     summary: "Modifier l'administration",
     preview: undefined,
+    risk: "high",
   });
 const rowOf = (ctx: Ctx, id: number) =>
   ctx.db.prepare("select * from pending_actions where id = ?").get(id) as {

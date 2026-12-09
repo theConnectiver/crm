@@ -99,6 +99,21 @@ Traefik labels: Traefik runs on the host network and routes by file.
 The file lives on the same volume as the database, so it is backed up with it. Keep
 that backup private: anyone with the secret can forge a session.
 
+## Assistant connection (AI-1, AI-6)
+
+Settings, super-admin only: model address, access key, granted scopes, on/off switch.
+
+- The model address may be a private host (localhost, LAN, VPN). This is deliberate:
+  the owner runs the model on their own network, so the server does not block
+  private addresses for this one outbound call.
+- The key is sealed with a key derived from the session secret. **Rotating
+  `SESSION_SECRET` (or deleting the `session-secret` file) makes the stored key
+  unreadable**: the owner must enter it again in Settings. The connection test then
+  reports that no readable key is stored.
+- "Tester la connexion" sends one `GET <address>/models` with the stored key and a
+  5 second timeout. It answers ok or a fixed error message; the key is never echoed.
+- While the assistant is disabled the server refuses to start assistant work (HTTP 409).
+
 ## Web Push keys
 
 `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` are optional. When both are unset or empty, the

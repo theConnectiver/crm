@@ -24,6 +24,8 @@ export type PendingAction = {
   decidedAt: string | null;
   resultStatus: number | null;
   expiresAt: string;
+  /** Risk label of the action type; the list groups by it. */
+  risk: "high" | "medium";
 };
 
 const LIST_LIMIT = 200;

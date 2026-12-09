@@ -40,6 +40,8 @@ export type AssistantConfigInput = {
   enabled: boolean;
 };
 
+export type AssistantTestResult = { ok: boolean; error: string | null };
+
 /** Client of `/api/admin/assistant-config` (super-admin session only). */
 export const createAssistantApi = (client: HttpClient = createHttpClient()) => {
   const url = "/api/admin/assistant-config";
@@ -50,6 +52,13 @@ export const createAssistantApi = (client: HttpClient = createHttpClient()) => {
     async save(json: AssistantConfigInput): Promise<AssistantConfig> {
       return (
         await client.request<AssistantConfig>(url, { method: "PUT", json })
+      ).data;
+    },
+    async test(): Promise<AssistantTestResult> {
+      return (
+        await client.request<AssistantTestResult>(`${url}/test`, {
+          method: "POST",
+        })
       ).data;
     },
   };

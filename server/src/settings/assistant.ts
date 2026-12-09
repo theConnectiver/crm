@@ -143,6 +143,59 @@ export function readAssistantKey(db: Db, secret: string): string | null {
   return row.key_sealed === null ? null : openSecret(secret, row.key_sealed);
 }
 
+/** Gate for any assistant work: refuses while the owner has disabled it. */
+export function assertAssistantEnabled(db: Db): void {
+  const row = db
+    .prepare("select enabled from assistant_config where id = 1")
+    .get() as { enabled: number };
+  if (row.enabled !== 1) {
+    throw new HttpError(409, "The assistant is disabled.");
+  }
+}
+
+const TEST_TIMEOUT_MS = 5000;
+
+const testOut = z.object({
+  ok: z.boolean(),
+  /** Fixed message, never built from the key or the remote body. */
+  error: z.string().nullable(),
+});
+
+/**
+ * Minimal request to the configured endpoint (GET <endpoint>/models with the
+ * stored key). Private hosts are allowed on purpose (AI-1): the owner runs the
+ * model on their own network. The key is never part of the answer.
+ */
+async function checkConnection(
+  endpoint: string | null,
+  key: string | null,
+  fetcher: typeof fetch,
+): Promise<z.infer<typeof testOut>> {
+  if (endpoint === null) return { ok: false, error: "No endpoint is set." };
+  if (key === null) {
+    return { ok: false, error: "No readable key is stored. Enter it again." };
+  }
+  try {
+    const res = await fetcher(`${endpoint.replace(/\/+$/, "")}/models`, {
+      headers: { authorization: `Bearer ${key}` },
+      signal: AbortSignal.timeout(TEST_TIMEOUT_MS),
+      redirect: "manual",
+    });
+    await res.body?.cancel();
+    return res.ok
+      ? { ok: true, error: null }
+      : { ok: false, error: `The model answered HTTP ${res.status}.` };
+  } catch (e) {
+    const timeout = e instanceof Error && e.name === "TimeoutError";
+    return {
+      ok: false,
+      error: timeout
+        ? "The model did not answer in time."
+        : "The model could not be reached.",
+    };
+  }
+}
+
 export async function assistantConfigRoutes(
   app: FastifyInstance,
   deps: {
@@ -150,9 +203,10 @@ export async function assistantConfigRoutes(
     actorOf: (request: FastifyRequest) => string | null;
     secret: string;
     now?: () => number;
+    fetcher?: typeof fetch;
   },
 ): Promise<void> {
-  const { db, actorOf, secret, now = Date.now } = deps;
+  const { db, actorOf, secret, now = Date.now, fetcher = fetch } = deps;
   applyPolicy(app, "super-admin");
   const r = app.withTypeProvider<ZodTypeProvider>();
   const url = "/api/admin/assistant-config";
@@ -226,6 +280,46 @@ export async function assistantConfigRoutes(
         });
       })();
       return read(db);
+    },
+  );
+
+  r.post(
+    `${url}/test`,
+    {
+      schema: {
+        tags,
+        summary: "Check the saved connection with one minimal request",
+        body: z.object({}).strict().nullish(),
+        response: { 200: testOut, ...errors },
+      },
+    },
+    async () => {
+      const cfg = read(db);
+      return checkConnection(
+        cfg.endpointUrl,
+        readAssistantKey(db, secret),
+        fetcher,
+      );
+    },
+  );
+
+  r.post(
+    `${url}/start`,
+    {
+      schema: {
+        tags,
+        summary: "Gate for starting assistant work (refused while disabled)",
+        body: z.object({}).strict().nullish(),
+        response: {
+          200: z.object({ ok: z.literal(true) }),
+          409: errorBodySchema,
+          ...errors,
+        },
+      },
+    },
+    async () => {
+      assertAssistantEnabled(db);
+      return { ok: true as const };
     },
   );
 }

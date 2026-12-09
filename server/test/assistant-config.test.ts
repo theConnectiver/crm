@@ -177,3 +177,46 @@ describe("assistant config", () => {
     expect(row).toEqual({ enabled: 0, key_sealed: null });
   });
 });
+
+describe("assistant connection test and disable gate", () => {
+  it("refuses to start work while disabled and allows it once enabled", async () => {
+    const e = await boot();
+    const start = () =>
+      e.app.inject({ method: "POST", url: `${URL_}/start`, headers: e.root });
+    expect((await start()).statusCode).toBe(409);
+    await e.app.inject({
+      method: "PUT",
+      url: URL_,
+      headers: e.root,
+      payload: valid,
+    });
+    expect((await start()).statusCode).toBe(200);
+    await e.app.inject({
+      method: "PUT",
+      url: URL_,
+      headers: e.root,
+      payload: { ...valid, apiKey: undefined, enabled: false },
+    });
+    expect((await start()).statusCode).toBe(409);
+  });
+
+  it("reports ok or the error of the test without echoing the key; super-admin only", async () => {
+    const e = await boot();
+    const test = (headers = e.root) =>
+      e.app.inject({ method: "POST", url: `${URL_}/test`, headers });
+    expect((await test()).json()).toMatchObject({ ok: false });
+    expect((await test(e.plain)).statusCode).toBe(403);
+    await e.app.inject({
+      method: "PUT",
+      url: URL_,
+      headers: e.root,
+      payload: { ...valid, endpointUrl: "http://127.0.0.1:1/v1" },
+    });
+    const res = await test();
+    expect(res.json()).toMatchObject({
+      ok: false,
+      error: "The model could not be reached.",
+    });
+    expect(res.body).not.toContain(KEY);
+  });
+});
