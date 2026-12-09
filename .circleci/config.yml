@@ -39,10 +39,14 @@ parameters:
 
 executors:
   node:
+    parameters:
+      size:
+        type: string
+        default: medium
     docker:
       # cimg/node 24.21.0, multi-arch index digest read from Docker Hub.
       - image: cimg/node:24.21.0@sha256:2944a8d6bea9d71395f670ee689ca63a02b34a846ad9a5d617d21eefe57a9209
-    resource_class: medium
+    resource_class: << parameters.size >>
 
 commands:
   trigger-gate:
@@ -91,7 +95,10 @@ commands:
 
 jobs:
   root:
-    executor: node
+    # large (4 vCPU, 8 GiB): the browser tests peaked at 4.20 of 4.29 GB on medium and were OOM-killed.
+    executor:
+      name: node
+      size: large
     steps:
       - trigger-gate
       - checkout
@@ -154,11 +161,11 @@ jobs:
           paths:
             - ~/.cache/ms-playwright
       # Modified test files plus the tests importing a modified source file,
-      # never the whole suite (E13). Run in sequential chunks of 25 files with at most 2 workers: one
+      # never the whole suite (E13). Run in sequential chunks of 10 files with at most 2 workers: one
       # vitest run over every related file kept all browser tabs alive and OOM-killed the medium executor.
       - run: |
           if node scripts/ci/affected.ts has root.related; then
-            node scripts/ci/affected.ts list root.related | CI=1 xargs -d '\n' -n 25 npx vitest related --run --maxWorkers=2 --passWithNoTests --config vitest.config.ts --project app --project provider --project claude --project scripts
+            node scripts/ci/affected.ts list root.related | CI=1 xargs -d '\n' -n 10 npx vitest related --run --maxWorkers=2 --passWithNoTests --config vitest.config.ts --project app --project provider --project claude --project scripts
           fi
           if node scripts/ci/affected.ts has root.providerAll; then
             CI=1 npx vitest run --config vitest.config.ts --project provider
