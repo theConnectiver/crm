@@ -54,7 +54,7 @@ export function isBearerRequest(request: FastifyRequest): boolean {
   const principal = request.principal;
   if (request.headers.authorization === undefined || !principal) return false;
   if (principal.kind === "session") return principal.oauth !== undefined;
-  return principal.kind !== "feed";
+  return principal.kind !== "feed" && principal.kind !== "booking";
 }
 
 /** Stable name of the caller: `token:<id>` for a key, `oauth:<grantId>` for an OAuth grant. */

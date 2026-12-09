@@ -5,7 +5,7 @@ import type {
   LayoutComponent,
 } from "ra-core";
 import { CustomRoutes, localStorageStore, Resource } from "ra-core";
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import { Route } from "react-router";
 import { QueryClient } from "@tanstack/react-query";
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
@@ -33,6 +33,7 @@ import {
   ContactsModulePage,
   Dashboard,
   DevicesPage,
+  BookingPage,
   IcsFeedPage,
   ImportPage,
   MailModulePage,
@@ -49,6 +50,7 @@ import {
   ACTIVITY_PATH,
   APPROVALS_PATH,
   DEVICES_PATH,
+  BOOKING_PATH_PREFIX,
   ICS_FEED_PATH,
   IMPORT_PATH,
   PROFILE_PATH,
@@ -215,6 +217,18 @@ export const CRM = ({
     }),
     [authProvider, dataProvider, store],
   );
+
+  // The visitor's booking page is public: it never loads the signed-in app.
+  if (window.location.pathname.startsWith(BOOKING_PATH_PREFIX)) {
+    const token = window.location.pathname
+      .slice(BOOKING_PATH_PREFIX.length)
+      .split("/")[0];
+    return (
+      <Suspense fallback={null}>
+        <BookingPage token={token} />
+      </Suspense>
+    );
+  }
 
   return (
     <ResponsiveAdmin
