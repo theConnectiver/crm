@@ -142,6 +142,32 @@ describe("OAuth resource indicator (RFC 8707)", () => {
     }
   });
 
+  it("keeps a /mcp-bound grant on /mcp, tells the client how to reach /api, and a re-consent with resource=/api works", async () => {
+    const { login, origin, mcp, api } = await setup();
+    const old = (await login(`${origin}/mcp`, `${origin}/mcp`)).json()
+      .access_token as string;
+    expect((await mcp(old)).statusCode).toBe(200);
+    const denied = await api(old);
+    expect(denied.statusCode).toBe(401);
+    expect(denied.headers["www-authenticate"]).toContain(
+      `resource=${origin}/api`,
+    );
+    const fresh = (await login(`${origin}/api`, `${origin}/api`)).json()
+      .access_token as string;
+    expect((await api(fresh)).statusCode).toBe(200);
+    expect((await mcp(fresh)).statusCode).toBe(401);
+  });
+
+  it("keeps a legacy grant with no stored resource serving both surfaces", async () => {
+    const { login, mcp, api, ctx: c } = await setup();
+    const access = (await login()).json().access_token as string;
+    for (const table of ["oauth_grants", "oauth_tokens"]) {
+      c.db.prepare(`update ${table} set resource = null`).run();
+    }
+    expect((await mcp(access)).statusCode).toBe(200);
+    expect((await api(access)).statusCode).toBe(200);
+  });
+
   it("refuses on /mcp and on the API a token bound to another audience", async () => {
     const { login, mcp, api, ctx: c } = await setup();
     const access = (await login()).json().access_token as string;
