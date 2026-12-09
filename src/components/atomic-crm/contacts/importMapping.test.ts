@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   applyMapping,
+  CONTACT_IMPORT_FIELDS,
   autoMap,
   buildImportFile,
   findDuplicates,
@@ -87,6 +88,32 @@ describe("contact import mapping", () => {
       { first_name: "C", last_name: "D" },
     ];
     const file = buildImportFile(mapped, { 1: "skip" }, "x.csv");
-    expect(await file.text()).toBe("first_name,last_name\r\nA,B");
+    const { headers, rows } = parseCsvRows(await file.text());
+    expect(headers).toEqual([...CONTACT_IMPORT_FIELDS]);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      first_name: "A",
+      last_name: "B",
+      company: "",
+    });
+  });
+});
+
+describe("findDuplicates email equality", () => {
+  it("flags only the row whose email equals an existing contact's email", () => {
+    const matches = findDuplicates(
+      [
+        { first_name: "Camille", last_name: "x", email_work: " X@exemple.fr " },
+        {
+          first_name: "Louis",
+          last_name: "x",
+          email_work: "autre-x@exemple.fr",
+        },
+      ],
+      [{ email_jsonb: [{ email: "x@exemple.fr" }] }],
+    );
+    expect(matches).toEqual([
+      { index: 0, reason: "email", against: "existing" },
+    ]);
   });
 });

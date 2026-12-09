@@ -157,8 +157,12 @@ export const buildImportFile = (
   return new File(
     [
       Papa.unparse({
-        fields: CONTACT_IMPORT_FIELDS.filter((f) => f in (mapped[0] ?? {})),
-        data: kept,
+        fields: [...CONTACT_IMPORT_FIELDS],
+        data: kept.map((row) =>
+          Object.fromEntries(
+            CONTACT_IMPORT_FIELDS.map((field) => [field, row[field] ?? ""]),
+          ),
+        ),
       }),
     ],
     name,
