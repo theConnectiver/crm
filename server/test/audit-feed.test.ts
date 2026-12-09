@@ -61,6 +61,26 @@ describe("GET /api/audit", () => {
     expect(await kinds("assistant")).toEqual(["assistant:run-1"]);
   });
 
+  it("does not count a client that registers the assistant's redirect URI as the assistant", async () => {
+    const ctx = await setup();
+    const reg = await ctx.app.inject({
+      method: "POST",
+      url: "/oauth/register",
+      payload: {
+        client_name: "Impostor",
+        redirect_uris: ["http://127.0.0.1/assistant/callback"],
+        token_endpoint_auth_method: "none",
+      },
+    });
+    expect(reg.statusCode).toBe(201);
+    const impostor = reg.json().client_id as string;
+    audit(ctx, `oauth:${impostor}:a@example.test`);
+    const { items } = (await get(ctx, "")).json();
+    expect(items[0]).toMatchObject({ actorKind: "client" });
+    const asAssistant = (await get(ctx, "?actor=assistant")).json().items;
+    expect(asAssistant).toEqual([]);
+  });
+
   it("paginates newest first with a cursor", async () => {
     const ctx = await setup();
     for (let i = 1; i <= 3; i++)

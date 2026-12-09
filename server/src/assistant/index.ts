@@ -86,6 +86,12 @@ export async function runAssistantTask(deps: {
     origin: deps.origin,
     scopes,
     consent: deps.consent,
+    onRegistered: (clientId) =>
+      deps.db
+        .prepare(
+          "update oauth_clients set is_assistant = 1 where client_id = ?",
+        )
+        .run(clientId),
     now: deps.now,
   });
   const mcp = mcpClient(deps.http, () => oauth.tokens.accessToken);
