@@ -8,7 +8,11 @@ import {
   type ConsentProvider,
 } from "../src/assistant/index.ts";
 import { mcpClient } from "../src/assistant/mcp-client.ts";
-import type { ChatModel, ToolCallRequest } from "../src/assistant/model.ts";
+import {
+  openAiChat,
+  type ChatModel,
+  type ToolCallRequest,
+} from "../src/assistant/model.ts";
 import { connectOAuth } from "../src/assistant/oauth-client.ts";
 import { makeCalendarApp } from "./calendar-helpers.ts";
 
@@ -131,8 +135,65 @@ describe("assistant loop as an OAuth client", () => {
       )
       .all() as { actor: string; after_json: string }[];
     expect(audit.length).toBeGreaterThanOrEqual(1);
-    expect(audit[0]!.actor).toBe("assistant");
+    expect(audit[0]!.actor).toMatch(/^assistant:[0-9a-f-]{36}$/);
     expect(JSON.parse(audit[0]!.after_json).held).toEqual([id]);
+  });
+
+  it("classifies the loop's own audit rows as assistant and other OAuth clients as client", async () => {
+    ctx = await makeCalendarApp();
+    const c = ctx;
+    enable(c);
+    const http = injectHttp(c.app);
+    // Another OAuth client acts for the same owner and writes a record.
+    const other = await connectOAuth({
+      http,
+      origin: ORIGIN,
+      scopes: SCOPES,
+      consent: ownerConsent(c, c.a.headers),
+      clientName: "Assistant",
+    });
+    // A real third-party client registers its own redirect URI, never the assistant's.
+    c.db
+      .prepare("update oauth_clients set redirect_uris = ? where client_id = ?")
+      .run(JSON.stringify(["https://app.example.test/cb"]), other.clientId);
+    await mcpClient(http, () => other.tokens.accessToken).listTools();
+    await runAssistantTask({
+      db: c.db,
+      secret: "s",
+      http,
+      origin: ORIGIN,
+      consent: ownerConsent(c, c.a.headers),
+      task: "crée un contact",
+      model: scripted([
+        {
+          toolCalls: [call("contacts_create", { body: { first_name: "Via" } })],
+        },
+        { content: "fait" },
+      ]),
+    });
+
+    const feed = async (actor: string) =>
+      (
+        await c.app.inject({
+          method: "GET",
+          url: `/api/audit?actor=${actor}`,
+          headers: c.root.headers,
+        })
+      ).json().items as { actor: string; entity: string; actorKind: string }[];
+    const assistant = await feed("assistant");
+    const clients = await feed("client");
+    // Rows written by the loop's code path: its run trace and its OAuth client's own writes.
+    expect(assistant.some((i) => i.entity === "assistant_run")).toBe(true);
+    expect(assistant.some((i) => i.actor.startsWith("oauth:"))).toBe(true);
+    expect(assistant.every((i) => i.actorKind === "assistant")).toBe(true);
+    // The other OAuth client stays "client", and never shows under Assistant.
+    expect(clients.length).toBeGreaterThan(0);
+    expect(clients.every((i) => i.actorKind === "client")).toBe(true);
+    const ids = (rows: { actor: string }[]) =>
+      new Set(rows.flatMap((i) => /^oauth:([^:]+)/.exec(i.actor)?.[1] ?? []));
+    const [assistantId] = ids(assistant);
+    expect(ids(clients).has(assistantId!)).toBe(false);
+    expect(ids(assistant).size).toBe(1);
   });
 
   it("refuses mail and out-of-list scopes before any request", async () => {
@@ -250,6 +311,46 @@ describe("loop bounds", () => {
     expect(trace.answer).toBe("fin");
   });
 
+  it("aborts an in-flight tool call when the time budget runs out", async () => {
+    let aborted = false;
+    const trace = await runLoop({
+      model: scripted([{ toolCalls: [call("t", {})] }, { content: "x" }]),
+      mcp: {
+        ...mcp,
+        callTool: (_n, _a, o) =>
+          new Promise((_, reject) =>
+            o?.signal?.addEventListener("abort", () => {
+              aborted = true;
+              reject(new Error("aborted"));
+            }),
+          ),
+      },
+      task: "bloqué",
+      maxMs: 50,
+      journal: () => undefined,
+    });
+    expect(aborted).toBe(true);
+    expect(trace.status).toBe("error");
+  });
+
+  it("redacts secrets in the stored result excerpt", async () => {
+    const trace = await runLoop({
+      model: scripted([{ toolCalls: [call("t", {})] }, { content: "fin" }]),
+      mcp: {
+        ...mcp,
+        callTool: async () => ({
+          isError: false,
+          text: JSON.stringify({ name: "x", api_key: "sk-secret-value" }),
+        }),
+      },
+      task: "x",
+      journal: () => undefined,
+    });
+    const step = trace.steps[0] as { excerpt: string };
+    expect(step.excerpt).not.toContain("sk-secret-value");
+    expect(step.excerpt).toContain("[redacted]");
+  });
+
   it("journals an error when the model fails", async () => {
     ctx = await makeCalendarApp();
     const c = ctx;
@@ -270,5 +371,23 @@ describe("loop bounds", () => {
       )
       .get() as { after_json: string };
     expect(JSON.parse(row.after_json).error).toMatch(/500/);
+  });
+});
+
+describe("model call", () => {
+  it("does not follow redirects", async () => {
+    let init: RequestInit | undefined;
+    const model = openAiChat({
+      url: "http://model.test/v1/chat",
+      model: "m",
+      fetch: async (_u, i) => (
+        (init = i),
+        new Response(
+          JSON.stringify({ choices: [{ message: { content: "ok" } }] }),
+        )
+      ),
+    });
+    await model.chat({ messages: [], tools: [] });
+    expect(init?.redirect).toBe("manual");
   });
 });

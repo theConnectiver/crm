@@ -3,6 +3,7 @@ import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
 import type { Db } from "../db/open.ts";
 import { errorBodySchema } from "../errors.ts";
+import { ASSISTANT_REDIRECT } from "../assistant/oauth-client.ts";
 import { ENTITIES } from "../records/entities.ts";
 
 export const ACTOR_KINDS = ["user", "client", "assistant"] as const;
@@ -11,17 +12,29 @@ type ActorKind = (typeof ACTOR_KINDS)[number];
 // `session:<email>` is a person, `oauth:<clientId>:<email>` an AI application
 // acting for a person, `assistant:...` the built-in assistant, `token:<id>` an
 // API key (listed with the clients: it is an outside program).
+// The assistant registers itself as an OAuth client with one fixed redirect
+// URI (ASSISTANT_REDIRECT); its tool calls are audited as `oauth:<clientId>:...`
+// and counted as assistant, other OAuth clients stay "client". Client ids are
+// 32 hex characters, so the id sits at a fixed offset after `oauth:`.
+const ASSISTANT_REDIRECTS = JSON.stringify([ASSISTANT_REDIRECT]);
+const ASSISTANT_CLIENT_SQL = `(actor glob 'oauth:*' and substr(actor, 7, 32) in
+  (select client_id from oauth_clients where redirect_uris = '${ASSISTANT_REDIRECTS}'))`;
 const KIND_SQL: Record<ActorKind, string> = {
   user: "actor glob 'session:*'",
-  client: "(actor glob 'oauth:*' or actor glob 'token:*')",
-  assistant: "actor glob 'assistant:*'",
+  client: `((actor glob 'oauth:*' or actor glob 'token:*') and not ${ASSISTANT_CLIENT_SQL})`,
+  assistant: `(actor glob 'assistant:*' or ${ASSISTANT_CLIENT_SQL})`,
 };
 
-const OAUTH_ACTOR = /^oauth:([^:]+):/;
+const OAUTH_ACTOR = /^oauth:([^:]+)(?::|$)/;
 const PAGE_MAX = 100;
 
-const kindOf = (actor: string | null): ActorKind | "system" => {
+const kindOf = (
+  actor: string | null,
+  assistantClients: ReadonlySet<string>,
+): ActorKind | "system" => {
   if (!actor) return "system";
+  const clientId = OAUTH_ACTOR.exec(actor)?.[1];
+  if (clientId && assistantClients.has(clientId)) return "assistant";
   if (actor.startsWith("session:")) return "user";
   if (actor.startsWith("assistant:")) return "assistant";
   if (actor.startsWith("oauth:") || actor.startsWith("token:")) return "client";
@@ -98,12 +111,20 @@ export async function auditFeedRoutes(
         cause: string | null;
       }[];
       const page = rows.slice(0, limit);
-      const names = new Map(
-        (
-          db
-            .prepare("select client_id, client_name from oauth_clients")
-            .all() as { client_id: string; client_name: string }[]
-        ).map((c) => [c.client_id, c.client_name]),
+      const clients = db
+        .prepare(
+          "select client_id, client_name, redirect_uris from oauth_clients",
+        )
+        .all() as {
+        client_id: string;
+        client_name: string;
+        redirect_uris: string;
+      }[];
+      const names = new Map(clients.map((c) => [c.client_id, c.client_name]));
+      const assistantClients = new Set(
+        clients
+          .filter((c) => c.redirect_uris === ASSISTANT_REDIRECTS)
+          .map((c) => c.client_id),
       );
       return {
         items: page.map((row) => {
@@ -113,7 +134,7 @@ export async function auditFeedRoutes(
             : (row.actor?.split(":").slice(1).join(":") ?? null);
           return {
             ...row,
-            actorKind: kindOf(row.actor),
+            actorKind: kindOf(row.actor, assistantClients),
             actorLabel,
             undoable: isUndoable(row.entity),
           };

@@ -4,7 +4,7 @@
 // session-only route that is not a tool. Only tool names, arguments and short
 // result excerpts are journaled; no mail scope exists, so no mail content
 // reaches the model.
-import { redact } from "../approvals/redact.ts";
+import { redact, redactText } from "../approvals/redact.ts";
 import type { McpClient } from "./mcp-client.ts";
 import type { ChatMessage, ChatModel } from "./model.ts";
 
@@ -116,13 +116,15 @@ export async function runLoop(opts: {
           trace.steps.push({ kind: "refused", name: call.name, reason });
           content = `Refused: ${reason}.`;
         } else {
-          const r = await mcp.callTool(call.name, args);
+          const r = await mcp.callTool(call.name, args, {
+            signal: AbortSignal.timeout(Math.max(1, deadline - now())),
+          });
           trace.steps.push({
             kind: "tool",
             name: call.name,
             args: redact(args),
             isError: r.isError,
-            excerpt: r.text.slice(0, RESULT_IN_TRACE),
+            excerpt: redactText(r.text).text.slice(0, RESULT_IN_TRACE),
             ...(r.pendingActionId === undefined
               ? {}
               : { pendingActionId: r.pendingActionId }),

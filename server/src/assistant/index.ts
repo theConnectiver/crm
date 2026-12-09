@@ -1,6 +1,7 @@
 // Entry point of the assistant (AI-3): reads the AI-1 settings, obtains a
 // token through the OAuth flow with the owner's consent, runs the bounded loop
 // and writes the trace to the audit log. See adr/ADR-022-assistant-loop-as-oauth-client.md
+import { randomUUID } from "node:crypto";
 import { writeAudit } from "../audit.ts";
 import type { Db } from "../db/open.ts";
 import { ASSISTANT_SCOPES, readAssistantKey } from "../settings/assistant.ts";
@@ -21,10 +22,14 @@ export { runLoop, type RunTrace } from "./loop.ts";
 export const AUDIT_ENTITY = "assistant_run";
 
 /** Trace -> audit_log, one row per run. The actor is the assistant, never the owner. */
-export function auditJournal(db: Db, now: () => number = Date.now) {
+export function auditJournal(
+  db: Db,
+  now: () => number = Date.now,
+  runId: string = randomUUID(),
+) {
   return (trace: RunTrace): void => {
     writeAudit(db, {
-      actor: "assistant",
+      actor: `assistant:${runId}`,
       action: "create",
       entity: AUDIT_ENTITY,
       recordId: now(),
