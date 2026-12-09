@@ -743,17 +743,23 @@ describe("administration: accounts", () => {
         !r.table.startsWith("mail_") &&
         // OAuth grants (and their codes and tokens) cascade with their user.
         !r.table.startsWith("oauth_") &&
+        !r.table.startsWith("event_") &&
         // Assistant tasks are private to their owner and cascade with the user.
         r.table !== "assistant_tasks" &&
-        !r.table.startsWith("event_"),
+        // Automations send data outward on their owner's behalf: they die with the user.
+        r.table !== "automations" &&
+        // Snooze and pin of a user's conversations are private and cascade with the user.
+        r.table !== "conversation_prefs",
     );
     expect(referencing.map((r) => r.table).sort()).toEqual([
       "api_tokens",
       "appointments",
       "assistant_tasks",
+      "automations",
       "companies",
       "contact_notes",
       "contact_refs",
+      "conversation_prefs",
       "deal_notes",
       "deals",
       "event_index",

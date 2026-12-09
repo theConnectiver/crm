@@ -5,7 +5,7 @@ import type {
   LayoutComponent,
 } from "ra-core";
 import { CustomRoutes, localStorageStore, Resource } from "ra-core";
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import { Route } from "react-router";
 import { QueryClient } from "@tanstack/react-query";
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
@@ -23,16 +23,22 @@ import {
 } from "../layout/ResponsiveScreens";
 import { CONTACTS_MODULE_PATH } from "../contactsModule/route";
 import { MAIL_MODULE_PATH } from "../mail/route";
+import {
+  CONVERSATIONS_PATH,
+  ConversationsPage,
+} from "../hub/conversations/ConversationsPage";
 import { CALENDAR_PATH } from "../calendar/views/route";
 import {
   AdministrationPage,
   AiAccessPage,
   ActivityPage,
+  ReportsPage,
   ApprovalsPage,
   CalendarPage,
   ContactsModulePage,
   Dashboard,
   DevicesPage,
+  BookingPage,
   IcsFeedPage,
   ImportPage,
   MailModulePage,
@@ -47,8 +53,10 @@ import {
   ADMINISTRATION_PATH,
   AI_ACCESS_PATH,
   ACTIVITY_PATH,
+  REPORTS_PATH,
   APPROVALS_PATH,
   DEVICES_PATH,
+  BOOKING_PATH_PREFIX,
   ICS_FEED_PATH,
   IMPORT_PATH,
   PROFILE_PATH,
@@ -216,6 +224,18 @@ export const CRM = ({
     [authProvider, dataProvider, store],
   );
 
+  // The visitor's booking page is public: it never loads the signed-in app.
+  if (window.location.pathname.startsWith(BOOKING_PATH_PREFIX)) {
+    const token = window.location.pathname
+      .slice(BOOKING_PATH_PREFIX.length)
+      .split("/")[0];
+    return (
+      <Suspense fallback={null}>
+        <BookingPage token={token} />
+      </Suspense>
+    );
+  }
+
   return (
     <ResponsiveAdmin
       dataProvider={dataProvider}
@@ -278,12 +298,14 @@ const ResponsiveAdmin = (
         <Route path={IMPORT_PATH} element={<ImportPage />} />
         <Route path={CONTACTS_MODULE_PATH} element={<ContactsModulePage />} />
         <Route path={MAIL_MODULE_PATH} element={<MailModulePage />} />
+        <Route path={CONVERSATIONS_PATH} element={<ConversationsPage />} />
         <Route path={CALENDAR_PATH} element={<CalendarPage />} />
         <Route path={ADMINISTRATION_PATH} element={<AdministrationPage />} />
         <Route path={SYSTEM_PATH} element={<SystemPage />} />
         <Route path={AI_ACCESS_PATH} element={<AiAccessPage />} />
         <Route path={APPROVALS_PATH} element={<ApprovalsPage />} />
         <Route path={ACTIVITY_PATH} element={<ActivityPage />} />
+        <Route path={REPORTS_PATH} element={<ReportsPage />} />
       </CustomRoutes>
       <Resource name="deals" {...deals} />
       <Resource name="contacts" {...contacts} list={ContactsListScreen}>

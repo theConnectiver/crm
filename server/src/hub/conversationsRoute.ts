@@ -7,6 +7,13 @@ import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { applyPolicy } from "../auth/policy.ts";
 import type { Db } from "../db/open.ts";
+import {
+  pin,
+  SNOOZE_PRESETS,
+  snooze,
+  unpin,
+  unsnooze,
+} from "./conversationPrefs.ts";
 import { errorBodySchema, HttpError } from "../errors.ts";
 import {
   conversationThread,
@@ -42,7 +49,32 @@ const conversationSchema = z.object({
   lastDirection: direction,
   unreadCount: z.number(),
   ambiguous: z.boolean(),
+  pinned: z.boolean(),
+  snoozedUntil: z.number().nullable(),
 });
+
+const prefsSchema = z.object({
+  pinned: z.boolean(),
+  pinnedAt: z.number().nullable(),
+  snoozedUntil: z.number().nullable(),
+});
+const toPrefs = (p: {
+  pinnedAt: number | null;
+  snoozedUntil: number | null;
+}) => ({
+  pinned: p.pinnedAt !== null,
+  pinnedAt: p.pinnedAt,
+  snoozedUntil:
+    p.snoozedUntil !== null && p.snoozedUntil > Date.now()
+      ? p.snoozedUntil
+      : null,
+});
+const snoozeBody = z.union([
+  z
+    .object({ preset: z.enum(SNOOZE_PRESETS as [string, ...string[]]) })
+    .strict(),
+  z.object({ until: z.number().int().positive() }).strict(),
+]);
 
 const messageSchema = z.object({
   id: z.string(),
@@ -90,6 +122,10 @@ export async function conversationsRoutes(
             .enum(["true", "false"])
             .transform((v) => v === "true")
             .optional(),
+          snoozed: z
+            .enum(["true", "false"])
+            .transform((v) => v === "true")
+            .optional(),
           cursor: cursorQuery,
           limit: limitQuery,
         }),
@@ -104,11 +140,12 @@ export async function conversationsRoutes(
     },
     async (request) => {
       const userId = userIdOf(request);
-      const { q, unread, cursor, limit } = request.query;
+      const { q, unread, snoozed, cursor, limit } = request.query;
       try {
         return listConversations(db, keys, userId, {
           q: q ?? "",
           unread: unread ?? false,
+          snoozed: snoozed ?? false,
           cursor: cursor ?? null,
           limit: limit ?? DEFAULT_LIMIT,
         });
@@ -156,5 +193,82 @@ export async function conversationsRoutes(
         throw e;
       }
     },
+  );
+  const keyOf = (raw: string): string => {
+    if (parseKey(raw) === null) throw new HttpError(404, "Not found.");
+    return raw;
+  };
+  const keyParams = z.object({ key: z.string().min(1).max(500) });
+  const prefErrors = { ...errors, 200: prefsSchema };
+
+  r.put(
+    "/api/mail/conversations/:key/snooze",
+    {
+      schema: {
+        tags: ["mail"],
+        summary:
+          "Snooze one of the caller's conversations: it leaves the list and returns at the time. Body: a preset (later_today, tomorrow, weekend, next_week, in Europe/Paris time) or until (epoch milliseconds, at most one year ahead)",
+        params: keyParams,
+        body: snoozeBody,
+        response: prefErrors,
+      },
+    },
+    async (request) => {
+      const userId = userIdOf(request);
+      const key = keyOf(request.params.key);
+      try {
+        return toPrefs(snooze(db, userId, key, request.body as never));
+      } catch (e) {
+        if (e instanceof RangeError)
+          throw new HttpError(
+            400,
+            "The snooze time must be in the future, within a year.",
+          );
+        throw e;
+      }
+    },
+  );
+
+  r.delete(
+    "/api/mail/conversations/:key/snooze",
+    {
+      schema: {
+        tags: ["mail"],
+        summary: "Wake one of the caller's snoozed conversations now",
+        params: keyParams,
+        response: prefErrors,
+      },
+    },
+    async (request) =>
+      toPrefs(unsnooze(db, userIdOf(request), keyOf(request.params.key))),
+  );
+
+  r.put(
+    "/api/mail/conversations/:key/pin",
+    {
+      schema: {
+        tags: ["mail"],
+        summary: "Pin one of the caller's conversations on top of the list",
+        params: keyParams,
+        body: z.object({}).strict().nullish(),
+        response: prefErrors,
+      },
+    },
+    async (request) =>
+      toPrefs(pin(db, userIdOf(request), keyOf(request.params.key))),
+  );
+
+  r.delete(
+    "/api/mail/conversations/:key/pin",
+    {
+      schema: {
+        tags: ["mail"],
+        summary: "Unpin one of the caller's conversations",
+        params: keyParams,
+        response: prefErrors,
+      },
+    },
+    async (request) =>
+      toPrefs(unpin(db, userIdOf(request), keyOf(request.params.key))),
   );
 }

@@ -6,9 +6,9 @@
 // The CRM keeps only a link (event uid, contact, deal, organizer account) in
 // `appointments`; the event itself stays in Stalwart and is read back from it.
 //
-// Participants outside the server: the CRM sends NO iMIP mail (ADR-013 leaves
-// the duplicate-invitation question open; OP8 settles it with a real external
-// mailbox). Whether Stalwart mails them after the `PUT` is not observed yet.
+// Participants outside the server: the CRM sends iMIP only through `imip.ts`,
+// after the owner approves a held send (CAL-3). Whether Stalwart also mails
+// them after the `PUT` is the open gap documented in docs/OPERATIONS.md.
 
 import { randomUUID } from "node:crypto";
 import type { Db } from "../db/open.ts";
@@ -388,6 +388,14 @@ export function createAppointments(
       const created = view(link, event, userEmails());
       sink?.record(accountId, created);
       return created;
+    },
+
+    /** The stored event itself (sequence included), for the iMIP send. */
+    async event(accountId: string, uid: string): Promise<IcsEvent> {
+      const found = await read(linkOf(accountId, uid));
+      if (!found)
+        throw new HttpError(404, "The event is no longer in the calendar.");
+      return found.event;
     },
 
     async get(accountId: string, uid: string): Promise<AppointmentView> {

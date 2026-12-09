@@ -6,6 +6,7 @@ import {
   type ConversationAddress,
   type Direction,
 } from "../mail/index/mailScope.ts";
+import { prefsByKey } from "./conversationPrefs.ts";
 import type { Bound } from "./keyset.ts";
 import type { TimelineKeys } from "./timelineKeys.ts";
 
@@ -29,6 +30,10 @@ export type Conversation = {
   unreadCount: number;
   /** An address of this contact is also held by another contact. */
   ambiguous: boolean;
+  /** Pinned by the caller: the row stays on top of the list. */
+  pinned: boolean;
+  /** Epoch ms the caller snoozed it until; only set on the snoozed view. */
+  snoozedUntil: number | null;
 };
 
 export type ConversationMessageItem = {
@@ -63,7 +68,11 @@ export function parseKey(key: string): Key | null {
 }
 
 const listCursor = z
-  .object({ t: z.number().int().nonnegative(), k: z.string().min(1).max(420) })
+  .object({
+    t: z.number().int().nonnegative(),
+    k: z.string().min(1).max(420),
+    p: z.union([z.literal(0), z.literal(1)]).default(0),
+  })
   .strict();
 const messageCursor = z
   .object({ t: z.number().int().nonnegative(), i: z.string().min(1).max(200) })
@@ -150,18 +159,30 @@ const isNewer = (a: ConversationAddress, b: ConversationAddress): boolean =>
   (a.lastAt === b.lastAt && a.lastEmailId > b.lastEmailId);
 
 const byRecency = (a: Conversation, b: Conversation): number =>
-  b.lastAt - a.lastAt || (a.key < b.key ? 1 : a.key > b.key ? -1 : 0);
+  Number(b.pinned) - Number(a.pinned) ||
+  b.lastAt - a.lastAt ||
+  (a.key < b.key ? 1 : a.key > b.key ? -1 : 0);
 
 /** One page of the caller's conversations, newest first. RangeError on a bad cursor. */
 export function listConversations(
   db: Db,
   keys: TimelineKeys,
   userId: number,
-  opts: { q: string; unread: boolean; cursor: string | null; limit: number },
+  opts: {
+    q: string;
+    unread: boolean;
+    /** List the caller's snoozed conversations instead of the awake ones. */
+    snoozed?: boolean;
+    cursor: string | null;
+    limit: number;
+    now?: number;
+  },
 ): { items: Conversation[]; nextCursor: string | null } {
   const cursor =
     opts.cursor === null ? null : openCursor(keys, opts.cursor, listCursor);
   const limit = clampLimit(opts.limit);
+  const now = opts.now ?? Date.now();
+  const prefs = prefsByKey(db, userId);
   const rows = mailScope(db).conversationAddresses(userId);
   const holders = holdersOf(
     db,
@@ -217,6 +238,13 @@ export function listConversations(
     const displayName = name !== "" ? name : g.last.address;
     if (opts.unread && g.unread === 0) continue;
     if (!matches(g, displayName)) continue;
+    const pref = prefs.get(g.key);
+    const asleep =
+      pref?.snoozedUntil !== null &&
+      pref?.snoozedUntil !== undefined &&
+      pref.snoozedUntil > now;
+    // A snooze that has passed no longer hides the row: it returns by itself.
+    if (asleep !== (opts.snoozed === true)) continue;
     all.push({
       key: g.key,
       contactId: g.contactId,
@@ -227,6 +255,8 @@ export function listConversations(
       lastDirection: g.last.lastDirection,
       unreadCount: g.unread,
       ambiguous: g.ambiguous,
+      pinned: pref?.pinnedAt != null,
+      snoozedUntil: asleep ? (pref?.snoozedUntil ?? null) : null,
     });
   }
   all.sort(byRecency);
@@ -234,17 +264,28 @@ export function listConversations(
   const rest =
     cursor === null
       ? all
-      : all.filter(
-          (c) =>
-            c.lastAt < cursor.t || (c.lastAt === cursor.t && c.key < cursor.k),
-        );
+      : all.filter((c) => {
+          const p = Number(c.pinned);
+          return (
+            p < cursor.p ||
+            (p === cursor.p &&
+              (c.lastAt < cursor.t ||
+                (c.lastAt === cursor.t && c.key < cursor.k)))
+          );
+        });
   const items = rest.slice(0, limit);
   const last = items[items.length - 1];
   return {
     items,
     nextCursor:
       rest.length > limit && last !== undefined
-        ? keys.seal(JSON.stringify({ t: last.lastAt, k: last.key }))
+        ? keys.seal(
+            JSON.stringify({
+              t: last.lastAt,
+              k: last.key,
+              p: Number(last.pinned),
+            }),
+          )
         : null,
   };
 }

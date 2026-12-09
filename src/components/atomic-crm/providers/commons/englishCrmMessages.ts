@@ -47,6 +47,24 @@ export const englishCrmMessages = {
       followed_by: "Followed by %{name}",
       followed_by_you: "Followed by you",
       no_contacts: "No contact",
+      hub: {
+        title: "Mail and timeline",
+        mail_count:
+          "%{smart_count} mail exchanged |||| %{smart_count} mails exchanged",
+        mail_count_zero: "No mail exchanged",
+        empty: "Nothing to show yet.",
+        error: "The timeline is unavailable.",
+        kind: {
+          mail: "Mail",
+          event: "Appointment",
+          invitation: "Invitation",
+          detected: "Detected appointment",
+          note: "Note",
+          task: "Task",
+          deal: "Deal",
+          link: "Linked mail",
+        },
+      },
       nb_contacts: "%{smart_count} contact |||| %{smart_count} contacts",
       nb_deals: "%{smart_count} deal |||| %{smart_count} deals",
       sizes: {
@@ -820,6 +838,26 @@ export const englishCrmMessages = {
       title: "Profile",
       updated: "Your profile has been updated",
       update_error: "An error occurred. Please try again",
+    },
+    booking_link: {
+      title: "Booking link",
+      intro:
+        "Let anyone book a free slot of your calendar with a public link. Visitors see only your free times, never your events. Revoke the link when you no longer need it.",
+      name_label: "Name shown to visitors",
+      default_title: "Appointment",
+      duration_label: "Duration",
+      minutes: "%{minutes} min",
+      create: "Create the booking link",
+      replace: "Create a new link",
+      revoke: "Revoke the booking link",
+      link_title: "Your booking link",
+      copy: "Copy",
+      copied: "Copied",
+      link_notice:
+        "Copy it now: it will not be shown again. A new link cancels this one.",
+      error: "The request failed. Try again.",
+      active_since: "A link is active, created on %{date}.",
+      inactive: "No active link.",
     },
     ics_feed: {
       title: "Calendar subscription",

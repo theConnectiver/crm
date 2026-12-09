@@ -49,6 +49,24 @@ export const frenchCrmMessages = {
       followed_by: "Responsable : %{name}",
       followed_by_you: "Responsable : vous",
       no_contacts: "Aucun contact",
+      hub: {
+        title: "Courriers et chronologie",
+        mail_count:
+          "%{smart_count} courrier échangé |||| %{smart_count} courriers échangés",
+        mail_count_zero: "Aucun courrier échangé",
+        empty: "Rien à afficher pour le moment.",
+        error: "La chronologie est indisponible.",
+        kind: {
+          mail: "Courrier",
+          event: "Rendez-vous",
+          invitation: "Invitation",
+          detected: "Rendez-vous détecté",
+          note: "Note",
+          task: "Tâche",
+          deal: "Affaire",
+          link: "Courrier lié",
+        },
+      },
       nb_contacts: "%{smart_count} contact |||| %{smart_count} contacts",
       nb_deals: "%{smart_count} affaire |||| %{smart_count} affaires",
       sizes: {
@@ -832,6 +850,26 @@ export const frenchCrmMessages = {
       title: "Profil",
       updated: "Profil mis à jour",
       update_error: "Une erreur s'est produite. Veuillez réessayer",
+    },
+    booking_link: {
+      title: "Lien de réservation",
+      intro:
+        "Permettez à n'importe qui de réserver un créneau libre de votre agenda grâce à un lien public. Les visiteurs ne voient que vos créneaux libres, jamais vos événements. Révoquez le lien quand vous n'en avez plus besoin.",
+      name_label: "Nom affiché aux visiteurs",
+      default_title: "Rendez-vous",
+      duration_label: "Durée",
+      minutes: "%{minutes} min",
+      create: "Créer le lien de réservation",
+      replace: "Créer un nouveau lien",
+      revoke: "Révoquer le lien de réservation",
+      link_title: "Votre lien de réservation",
+      copy: "Copier",
+      copied: "Copié",
+      link_notice:
+        "Copiez-le maintenant : il ne sera plus affiché. Un nouveau lien annule celui-ci.",
+      error: "La requête a échoué. Réessayez.",
+      active_since: "Un lien est actif, créé le %{date}.",
+      inactive: "Aucun lien actif.",
     },
     ics_feed: {
       title: "Abonnement à l'agenda",

@@ -1,4 +1,8 @@
 import {
+  AlarmClock,
+  AlarmClockOff,
+  Pin,
+  PinOff,
   Archive,
   PlugZap,
   ThumbsUp,
@@ -11,7 +15,11 @@ import {
   CalendarClock,
   CalendarPlus2,
   CalendarPlus,
+  CalendarX,
   CalendarX2,
+  CalendarHeart,
+  CalendarSync,
+  CalendarCheck2,
   CalendarMinus,
   CalendarOff,
   CircleChevronLeft,
@@ -230,6 +238,10 @@ export const ACTION_ICONS = {
   createFeedLink: Link2,
   replaceFeedLink: RefreshCw,
   revokeFeedLink: Unlink,
+  createBookingLink: CalendarHeart,
+  replaceBookingLink: CalendarSync,
+  revokeBookingLink: CalendarX,
+  bookSlot: CalendarCheck2,
   copy: Copy,
   copied: Check,
   invitations: BellDot,
@@ -323,6 +335,11 @@ export const ACTION_ICONS = {
   // Contact hub composer (HUB-19)
   signature: Signature,
   sending: Hourglass,
+  // Conversation list (CAL-4)
+  pin: Pin,
+  unpin: PinOff,
+  snooze: AlarmClock,
+  wake: AlarmClockOff,
 } as const satisfies Record<string, LucideIcon>;
 
 export type ActionKey = keyof typeof ACTION_ICONS;

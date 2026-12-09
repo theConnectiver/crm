@@ -158,6 +158,8 @@ describe("conversation list", () => {
         lastSubject: "subject m3",
         lastDirection: "out",
         unreadCount: 0,
+        pinned: false,
+        snoozedUntil: null,
         ambiguous: false,
       },
       {
@@ -169,6 +171,8 @@ describe("conversation list", () => {
         lastSubject: "subject m4",
         lastDirection: "in",
         unreadCount: 0,
+        pinned: false,
+        snoozedUntil: null,
         ambiguous: false,
       },
     ]);
