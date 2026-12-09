@@ -177,7 +177,8 @@ export async function queueRoutes(
     now?: () => Date;
   },
 ): Promise<void> {
-  applyPolicy(app, "super-admin");
+  // Every account's outgoing mail: the super-admin's browser session only.
+  applyPolicy(app, "super-admin-session");
   const r = app.withTypeProvider<ZodTypeProvider>();
   const tags = ["admin"];
 
