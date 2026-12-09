@@ -150,9 +150,16 @@ export function listRecords(
   db: Db,
   entityName: string,
   query: Readonly<Record<string, string>>,
+  /** Role scope (CRM-7): only rows owned by these users. Null or omitted: every row. */
+  ownerIds: readonly number[] | null = null,
 ): { rows: RecordData[]; total: number; offset: number } {
   const entity = entityOf(entityName);
   const q = buildListQuery(entity, query);
+  if (ownerIds !== null && "owner_id" in entity.columns) {
+    const clause = `"owner_id" in (${ownerIds.map(() => "?").join(", ") || "null"})`;
+    q.where = q.where ? `${q.where} and ${clause}` : `where ${clause}`;
+    q.params.push(...ownerIds);
+  }
   const table = quote(entity.table);
   const rows = db
     .prepare(
@@ -169,10 +176,31 @@ export function listRecords(
   };
 }
 
-export function getRecord(db: Db, entityName: string, id: number): RecordData {
+/**
+ * One record. With a role scope (CRM-7), a row owned by someone outside the
+ * scope answers 404, like a missing one: its existence is not revealed.
+ */
+export function getRecord(
+  db: Db,
+  entityName: string,
+  id: number,
+  ownerIds: readonly number[] | null = null,
+): RecordData {
   const record = fetchRow(db, entityOf(entityName), id);
-  if (!record) throw new HttpError(404, "Record not found");
+  if (!record || !ownerInScope(record, ownerIds)) {
+    throw new HttpError(404, "Record not found");
+  }
   return record;
+}
+
+/** Whether a record's owner is inside the role scope (always, when no scope applies). */
+export function ownerInScope(
+  record: RecordData,
+  ownerIds: readonly number[] | null,
+): boolean {
+  if (ownerIds === null || !("owner_id" in record)) return true;
+  const owner = record["owner_id"];
+  return typeof owner === "number" && ownerIds.includes(owner);
 }
 
 export function createRecord(

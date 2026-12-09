@@ -775,6 +775,14 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/providers/commons/messages/assistant.fr.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/providers/commons/messages/assistant.en.ts",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/providers/commons/messages/approvals.fr.ts",
           "type": "registry:component"
         },
@@ -2251,6 +2259,18 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/assistant/assistantTasksApi.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/assistant/assistantTaskErrors.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/assistant/AssistantPage.tsx",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/approvals/usePendingCount.ts",
           "type": "registry:component"
         },
@@ -2311,6 +2331,10 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/admin/rolesApi.ts",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/admin/overviewTarget.ts",
           "type": "registry:component"
         },
@@ -2332,6 +2356,10 @@
         },
         {
           "path": "src/components/atomic-crm/admin/accountsApi.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/admin/RolesPanel.tsx",
           "type": "registry:component"
         },
         {

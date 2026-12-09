@@ -144,11 +144,15 @@ export function readAssistantKey(db: Db, secret: string): string | null {
 }
 
 /** Gate for any assistant work: refuses while the owner has disabled it. */
-export function assertAssistantEnabled(db: Db): void {
+export function isAssistantEnabled(db: Db): boolean {
   const row = db
     .prepare("select enabled from assistant_config where id = 1")
     .get() as { enabled: number };
-  if (row.enabled !== 1) {
+  return row.enabled === 1;
+}
+
+export function assertAssistantEnabled(db: Db): void {
+  if (!isAssistantEnabled(db)) {
     throw new HttpError(409, "The assistant is disabled.");
   }
 }
