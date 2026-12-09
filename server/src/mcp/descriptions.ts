@@ -9,6 +9,10 @@
 /** Operations that are deliberately not tools. Every entry needs a reason. */
 export const EXCLUDED: ReadonlyMap<string, string> = new Map([
   [
+    "GET /api/quotes/{id}/pdf",
+    "Binary PDF download; use quotes_get for the lines and totals.",
+  ],
+  [
     "POST /api/auth/login",
     "Browser login by cookie; MCP callers bring a Bearer token.",
   ],
@@ -38,6 +42,14 @@ export const EXCLUDED: ReadonlyMap<string, string> = new Map([
   [
     "GET /api/feeds/ics/{token}/calendar.ics",
     "Public calendar download whose secret is the URL; text/calendar, not JSON.",
+  ],
+  [
+    "GET /api/booking/{token}",
+    "Public booking page of a visitor; the secret is the URL and no account may use it.",
+  ],
+  [
+    "POST /api/booking/{token}/book",
+    "Public booking by a visitor; the secret is the URL and no account may use it.",
   ],
   [
     "POST /api/attachments",
@@ -169,6 +181,10 @@ export const NAME_OVERRIDES: ReadonlyMap<string, string> = new Map([
   ["GET /api/push/prefs", "push_prefs_get"],
   ["GET /api/intake/prefs", "intake_prefs_get"],
   ["GET /api/calendar/accounts/{accountId}/ics-feed", "calendar_ics_feed_get"],
+  [
+    "GET /api/calendar/accounts/{accountId}/booking-link",
+    "calendar_booking_link_get",
+  ],
   ["GET /api/phones/account", "phones_account_get"],
   ["GET /api/admin/ai-access", "admin_ai_access_get"],
   ["GET /api/admin/domains/{id}/dns", "admin_domains_dns_get"],

@@ -3,6 +3,10 @@ import {
   createFeedTokenStore,
   type FeedTokenStore,
 } from "../auth/feed-tokens.ts";
+import {
+  createBookingTokenStore,
+  type BookingTokenStore,
+} from "../auth/booking-tokens.ts";
 import { createOAuthStore, type OAuthStore } from "../oauth/store.ts";
 import { createTokenStore, type TokenStore } from "../auth/tokens.ts";
 import type { Config } from "../config.ts";
@@ -44,6 +48,8 @@ declare module "fastify" {
     oauth: OAuthStore;
     /** Secret tokens of the read-only ICS feed (CA6). */
     feedTokens: FeedTokenStore;
+    /** Secret tokens of the public booking link (CAL-2). */
+    bookingTokens: BookingTokenStore;
   }
 }
 
@@ -72,6 +78,8 @@ export function registerSecurity(
   app.decorate("oauth", createOAuthStore(deps.db, deps.now));
   const feedTokens = createFeedTokenStore(deps.db, deps.now);
   app.decorate("feedTokens", feedTokens);
+  const bookingTokens = createBookingTokenStore(deps.db, deps.now);
+  app.decorate("bookingTokens", bookingTokens);
 
   registerSecurityHeaders(app);
 
@@ -101,6 +109,7 @@ export function registerSecurity(
     db: deps.db,
     failures,
     feedTokens,
+    bookingTokens,
     oauthLimiter,
   });
 }

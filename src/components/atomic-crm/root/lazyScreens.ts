@@ -61,6 +61,11 @@ export const MailModulePage = lazyScreen(() =>
 export const ImportPage = lazyScreen(() =>
   import("../misc/ImportPage").then((m) => ({ default: m.ImportPage })),
 );
+export const BookingPage = lazyScreen(() =>
+  import("../calendar/booking/BookingPage").then((m) => ({
+    default: m.BookingPage,
+  })),
+);
 export const IcsFeedPage = lazyScreen(() =>
   import("../calendar/ics/IcsFeedPage").then((m) => ({
     default: m.IcsFeedPage,
@@ -92,4 +97,7 @@ export const NotificationsPage = lazyScreen(() =>
   import("../notifications/NotificationsPage").then((m) => ({
     default: m.NotificationsPage,
   })),
+);
+export const DealQuotes = lazyScreen(() =>
+  import("../quotes/DealQuotes").then((m) => ({ default: m.DealQuotes })),
 );
