@@ -735,16 +735,17 @@ Source: `docs/PRD.md` section 18 (decisions D-A1 to D-A6; open question 18.7 on 
 | MCP-5 `[SEC]` | Approval queue with `Idempotency-Key` and undo from `audit_log` | `approvals/`, `migrations/0037`, `adr/ADR-021` | A Bearer delete is held, runs once after session approval, replay returns the first answer, undo restores the record | MCP-2 | delivered, PR 278/279 pending merge | L |
 | MCP-6 | Connected apps, MCP address and approvals screens | `src/components/atomic-crm/settings/`, `e2e/` | Owner lists and revokes a grant, approves and rejects a held action in the UI | MCP-5 | delivered, PR 278/279 pending merge | M |
 | MCP-7 `[SEC]` | Secret redaction in held requests and idempotency cache; scope filtering of search and activity; key re-check at approval | `approvals/`, `records/`, `search/` | No secret value in approval details or replay; search omits resources outside read scopes; a revoked key fails its approval | MCP-5 | delivered, PR 278/279 pending merge | M |
-| MCP-8 `[SEC]` | Enforce the RFC 8707 resource indicator so a token is bound to its audience | `oauth/`, `mcp/`, `docs/mcp.md` | A token requested for another resource is refused on `/mcp`; the known limit is removed from `docs/mcp.md` | MCP-7 merged | L61 | M |
+| MCP-8 `[SEC]` | Enforce the RFC 8707 resource indicator so a token is bound to its audience | `oauth/`, `mcp/`, `docs/mcp.md` | A token requested for another resource is refused on `/mcp`; the known limit is removed from `docs/mcp.md` | MCP-7 merged | delivered, PR 292 | M |
 
 ### Domain 31. Safety (SAFE)
 
 | ID | Goal | Files | Acceptance test | Deps | Batch | Size |
 |---|---|---|---|---|---|---|
-| SAFE-1 `[SEC]` | Split admin and mail scopes so no single token reads any mailbox | `auth/`, `oauth/`, `mail/` | A super-admin token with `mail:read` plus an admin scope reads only its own mailbox; test fails on the old behaviour | MCP-7 merged | L61 | M |
+| SAFE-1 `[SEC]` | Split admin and mail scopes so no single token reads any mailbox | `auth/`, `oauth/`, `mail/` | A super-admin token with `mail:read` plus an admin scope reads only its own mailbox; test fails on the old behaviour | MCP-7 merged | delivered, PR 294 | M |
 | SAFE-2 | Kill switch: revoke every grant and key of a user in one action, with an audit row | `oauth/`, `auth/`, `src/components/atomic-crm/settings/` | After the switch every token answers 401 and the audit log has one row; a fresh grant works | MCP-6 merged | L62 | S |
 | SAFE-3 `[SEC]` | Limits on the queue: expiry of held actions, cap per grant, French batch summary with a risk label | `approvals/`, `src/components/atomic-crm/settings/` | A held action expires after the configured delay and cannot run; the 21st pending action of one grant is refused; the list groups by risk | MCP-7 merged | L62 | M |
-| SAFE-4 | Release stale `running` idempotency keys instead of 24 hours of 409 | `approvals/idempotency.ts` | A key marked running past its timeout can be reused; a live one still returns 409 | MCP-7 merged | L61 | S |
+| SAFE-4 | Release stale `running` idempotency keys instead of 24 hours of 409 | `approvals/idempotency.ts` | A key marked running past its timeout can be reused; a live one still returns 409 | MCP-7 merged | delivered, PR 291 | S |
+| SAFE-5 `[SEC]` | Admin-token gaps on the mail queue and password reset (SAFE-1 review); per-route audience check on `/mcp` (MCP-8 review) | `auth/`, `mail/`, `oauth/`, `mcp/` | A token without the admin scope is refused on the mail queue and password reset routes; a token for another audience is refused on `/mcp` | SAFE-1 merged, MCP-8 merged | L62 | M |
 
 ### Domain 32. Assistant over API (AI)
 
@@ -753,7 +754,7 @@ Owner decision of 2026-12-07: the model is connected by API and the owner handle
 | ID | Goal | Files | Acceptance test | Deps | Batch | Size |
 |---|---|---|---|---|---|---|
 | AI-1 | Connection config: model endpoint, key reference and allowed scopes, stored server-side, secret never returned | `settings/assistant.ts`, `migrations/next free number`, `src/components/atomic-crm/settings/` | Saving a config never echoes the key; the owner can disable the assistant; scopes are limited to a list without `mail:read` | MCP-6 merged | L62 | M |
-| AI-2 | French evaluation bench: task classes (find, summarise record, draft note, create task, held write), fixtures, pass threshold, no mail data | `test/ai-bench/`, `docs/` | Bench runs offline against a stub model and reports a rate per class; below threshold the run fails | none | L61 | M |
+| AI-2 | French evaluation bench: task classes (find, summarise record, draft note, create task, held write), fixtures, pass threshold, no mail data | `test/ai-bench/`, `docs/` | Bench runs offline against a stub model and reports a rate per class; below threshold the run fails | none | delivered, PR 293 | M |
 | AI-3 `[SEC]` | Assistant loop as an MCP OAuth client with no special privilege | `assistant/` | The loop obtains its token through the OAuth flow; its tool list equals another client's for the same scopes; a held action stays held | AI-1, MCP-8 | L63 | L |
 | AI-4 | Assistant tasks: owner queues a task, the assistant runs it, result and held actions are attached | `assistant/tasks.ts`, `migrations/next free number` | A queued task ends `done` or `failed` with its trace; held actions link back to it | AI-3 | L64 | M |
 | AI-5 | Assistant panel in the UI: ask, see steps, open held actions | `src/components/atomic-crm/assistant/` | At 360, 390, 430 and 1440 px, French only, targets >= 44 px under 768 px: a question shows its steps and a link to the approval | AI-3 | L64 | M |
@@ -764,10 +765,14 @@ Owner decision of 2026-12-07: the model is connected by API and the owner handle
 
 | ID | Goal | Files | Acceptance test | Deps | Batch | Size |
 |---|---|---|---|---|---|---|
-| FND-1 | FTS5 search replacing `LIKE`, rebuildable | `search/`, `migrations/next free number` | Existing search fixtures keep their rank order; index rebuilds from tables; 10 000 rows answer inside the budget set in the test | none | L61 | M |
-| FND-2 | Front bundle split by route | `vite.config.ts`, `src/` | Build reports the main chunk under the limit written in the test; routes lazy-load | none | L61 | S |
+| FND-1 | FTS5 search replacing `LIKE`, rebuildable | `search/`, `migrations/next free number` | Existing search fixtures keep their rank order; index rebuilds from tables; 10 000 rows answer inside the budget set in the test | none | delivered, PR 298 (replaces PR 295) | M |
+| FND-2 | Front bundle split by route | `vite.config.ts`, `src/` | Build reports the main chunk under the limit written in the test; routes lazy-load | none | delivered, PR 299 (replaces PR 296) | S |
 | FND-3 `[OP]` | Off-site backups of the SQLite file with a restore drill | `scripts/`, `docs/OPERATIONS.md` | A backup lands off the VPS; a restore yields a database passing the integrity check; drill logged | none | L62 | M |
-| FND-4 `[OP]` | Automatic end-to-end lane: merge CircleCI heavy lane (PR 280) and add the CircleCI checkout key, which is missing | `.circleci/config.yml`, `docs/OPERATIONS.md` | The heavy lane starts without a person and goes green on `dev`; until the key exists the lane is red and recorded | PR 280 | L61 | S |
+| FND-4 `[OP]` | Automatic end-to-end lane: merge CircleCI heavy lane (PR 280) and add the CircleCI checkout key, which is missing | `.circleci/config.yml`, `docs/OPERATIONS.md` | The heavy lane starts without a person and goes green on `dev`; until the key exists the lane is red and recorded | PR 280 | delivered, PR 287 | S |
+| CI-1 | CircleCI server job installs root dependencies | `.circleci/config.yml` | Server job starts with root dependencies installed and goes green | none | delivered, PR 300 | S |
+| REG-1 | Regenerate `registry.json` | `registry.json` | `make registry-gen` leaves no diff | none | delivered, PR 301 | S |
+| FLAKE-30 | Agenda specs compute today in Europe/Paris | `e2e/` (agenda specs) | Agenda specs pass when the runner zone is not Europe/Paris | none | delivered, PR 302 | S |
+| FLAKE-31 | Agenda specs 29-agenda-week-grid:28 and 08-agenda-mobile-layout:72 build today in the browser zone (Europe/Paris), not the runner zone | `e2e/29-agenda-week-grid`, `e2e/08-agenda-mobile-layout` | Both specs pass when the runner zone is not Europe/Paris | FLAKE-30 merged | L62 | S |
 | FND-5 | Rewrite `MEMORY.md` for the current stack | `MEMORY.md` | Mentions Fastify/SQLite, Stalwart, Dokploy, OAuth/MCP and no Supabase as current | none | delivered by this docs PR | S |
 | FND-6 | Activity view over `audit_log` for the owner, filterable by actor (user, client, assistant) | `activity/`, `src/components/atomic-crm/activity/` | Each audited change shows its actor and an undo entry; filter by actor works | MCP-5 | L63 | M |
 
@@ -798,19 +803,21 @@ Owner decision of 2026-12-07: the model is connected by API and the owner handle
 
 | ID | Goal | Files | Acceptance test | Deps | Batch | Size |
 |---|---|---|---|---|---|---|
-| UIR-1 | Fix the dark-mode strip at 390 px found in PR 266 | `src/` | Screenshot at 390 px dark shows no strip; a Playwright check on the page edge | none | L61 | S |
-| UIR-2 | Attach the screenshots missing from PR 265 | `docs/design/` | Files for 360, 390, 430 and 1440 px in both themes exist and are linked | none | L61 | S |
+| UIR-1 | Fix the dark-mode strip at 390 px found in PR 266 | `src/` | Screenshot at 390 px dark shows no strip; a Playwright check on the page edge | none | L62 (open PR 289: dark 'after' screenshot to recapture) | S |
+| UIR-2 | Attach the screenshots missing from PR 265 | `docs/design/` | Files for 360, 390, 430 and 1440 px in both themes exist and are linked | none | delivered, PR 288 | S |
 | UIR-3 | Re-run the design gate on the whole app | `docs/design/`, `e2e/` | Report lists each screen as pass or a fixed finding | UIR-1 | L62 | M |
-| UIR-4 | Fix the signature race in the composer | `src/components/atomic-crm/mail/` | A test inserts the signature after a slow load and never twice | none | L61 | S |
+| UIR-4 | Fix the signature race in the composer | `src/components/atomic-crm/mail/` | A test inserts the signature after a slow load and never twice | none | closed: no race found in code; signature flake handled by FLAKE-09-15 | S |
 | UIR-5 | UI-55 acceptance sweep, moved from L60 | `e2e/` | The sweep of UI-55 runs green at the four widths | UIR-3 | L63 | M |
-| UIR-6 | AI access screenshots using the fictional identity Camille Martin | `docs/design/` | Screens show only the fictional name and address; a grep of the images' source data finds no real contact | MCP-6 | L61 | S |
+| UIR-6 | AI access screenshots using the fictional identity Camille Martin | `docs/design/` | Screens show only the fictional name and address; a grep of the images' source data finds no real contact | MCP-6 | delivered, PR 288 | S |
+| FLAKE-09-15 | Stabilise specs 09 to 15, including the composer signature race | `e2e/` (specs 09 to 15) | Specs 09 to 15 pass on repeated runs on `dev` | none | delivered, PR 297 | S |
+| UIR-7 | Delivered in PR 290 (scope not recorded in this file) | see PR 290 | see PR 290 | none | delivered, PR 290 | S |
 
 ### Batches (Domains 30 to 36)
 
 | Batch | Parcels | Why together |
 |---|---|---|
-| L61 | MCP-8, SAFE-1, SAFE-4, AI-2, FND-1, FND-2, FND-4, UIR-1, UIR-2, UIR-4, UIR-6 | after PR 279 merge; disjoint files |
-| L62 | SAFE-2, SAFE-3, AI-1, FND-3, UIR-3 | depend on the approvals and settings screens |
+| L61 (delivered on dev: FND-4 PR 287, UIR-2 and UIR-6 PR 288, UIR-7 PR 290, SAFE-4 PR 291, MCP-8 PR 292, AI-2 PR 293, SAFE-1 PR 294, FLAKE-09-15 PR 297, FND-1 PR 298, FND-2 PR 299, CI-1 PR 300, REG-1 PR 301, FLAKE-30 PR 302; UIR-4 closed; UIR-1 moved to L62) | release: dev up to cb62c2b deployed to prod 2026-12-08 21:28 UTC |
+| L62 | SAFE-2, SAFE-3, SAFE-5, AI-1, FND-3, UIR-1, UIR-3, FLAKE-31 | depend on the approvals and settings screens; UIR-1 open (PR 289) |
 | L63 | AI-3, AI-6, FND-6, UIR-5 | assistant loop needs AI-1 and MCP-8 |
 | L64 | AI-4, AI-5, CAL-1, CAL-4 | tasks and panel on the loop |
 | L65 | AI-7, CRM-1, CRM-3, CRM-4, CAL-2 | reports, company hub, import, booking |
