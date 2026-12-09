@@ -23,11 +23,16 @@ import {
 } from "../layout/ResponsiveScreens";
 import { CONTACTS_MODULE_PATH } from "../contactsModule/route";
 import { MAIL_MODULE_PATH } from "../mail/route";
+import {
+  CONVERSATIONS_PATH,
+  ConversationsPage,
+} from "../hub/conversations/ConversationsPage";
 import { CALENDAR_PATH } from "../calendar/views/route";
 import {
   AdministrationPage,
   AiAccessPage,
   ActivityPage,
+  ReportsPage,
   ApprovalsPage,
   AssistantPage,
   CalendarPage,
@@ -48,6 +53,7 @@ import {
   ADMINISTRATION_PATH,
   AI_ACCESS_PATH,
   ACTIVITY_PATH,
+  REPORTS_PATH,
   APPROVALS_PATH,
   ASSISTANT_PATH,
   DEVICES_PATH,
@@ -280,6 +286,7 @@ const ResponsiveAdmin = (
         <Route path={IMPORT_PATH} element={<ImportPage />} />
         <Route path={CONTACTS_MODULE_PATH} element={<ContactsModulePage />} />
         <Route path={MAIL_MODULE_PATH} element={<MailModulePage />} />
+        <Route path={CONVERSATIONS_PATH} element={<ConversationsPage />} />
         <Route path={CALENDAR_PATH} element={<CalendarPage />} />
         <Route path={ADMINISTRATION_PATH} element={<AdministrationPage />} />
         <Route path={SYSTEM_PATH} element={<SystemPage />} />
@@ -287,6 +294,7 @@ const ResponsiveAdmin = (
         <Route path={APPROVALS_PATH} element={<ApprovalsPage />} />
         <Route path={ASSISTANT_PATH} element={<AssistantPage />} />
         <Route path={ACTIVITY_PATH} element={<ActivityPage />} />
+        <Route path={REPORTS_PATH} element={<ReportsPage />} />
       </CustomRoutes>
       <Resource name="deals" {...deals} />
       <Resource name="contacts" {...contacts} list={ContactsListScreen}>

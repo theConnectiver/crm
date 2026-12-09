@@ -11,3 +11,4 @@ export const AI_ACCESS_PATH = "/ai-access";
 export const APPROVALS_PATH = "/approvals";
 export const ASSISTANT_PATH = "/assistant";
 export const ACTIVITY_PATH = "/activity-log";
+export const REPORTS_PATH = "/reports";

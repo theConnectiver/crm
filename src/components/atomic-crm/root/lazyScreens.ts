@@ -39,6 +39,9 @@ export const MobileDashboard = lazyScreen(() =>
     default: m.MobileDashboard,
   })),
 );
+export const ReportsPage = lazyScreen(() =>
+  import("../reports/ReportsPage").then((m) => ({ default: m.ReportsPage })),
+);
 export const TagsPage = lazyScreen(() =>
   import("../tags/TagsPage").then((m) => ({ default: m.TagsPage })),
 );

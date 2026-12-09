@@ -59,6 +59,7 @@ import { mailboxRoutes } from "./mail/routes/mailboxes.ts";
 import { messageRoutes } from "./mail/routes/messages.ts";
 import { submitRoutes, uploadRoutes } from "./mail/submit/routes.ts";
 import { mailLinksRoutes } from "./mail/links/linksRoute.ts";
+import { companyHubRoutes } from "./hub/companyHubRoute.ts";
 import { timelineRoutes } from "./hub/timelineRoute.ts";
 import { conversationsRoutes } from "./hub/conversationsRoute.ts";
 import { readerRoutes } from "./mail/render/routes.ts";
@@ -70,6 +71,7 @@ import { pushRoutes } from "./push/routes.ts";
 import { createPushSender, type Transport } from "./push/sender.ts";
 import { staticRoutes } from "./static.ts";
 import { viewsRoutes } from "./records/views-routes.ts";
+import { reportsRoutes } from "./reports/routes.ts";
 import { messagingSearchRoutes } from "./mail/search/routes.ts";
 import { initStalwartAdmin } from "./stalwart/admin/index.ts";
 import type { PushScheduler } from "./push/scheduler.ts";
@@ -319,6 +321,7 @@ export async function buildApp({
   await app.register(approvalRoutes, { db, gate: approvals });
   await app.register(auditFeedRoutes, { db });
   await app.register(viewsRoutes, { db });
+  await app.register(reportsRoutes, { db });
   await app.register(metaRoutes, { db, actorOf });
   await app.register(syncRoutes, { mirror });
   await app.register(mailboxRoutes, { db });
@@ -413,6 +416,7 @@ export async function buildApp({
   await app.register(intakeUndoRoutes, { db });
   await app.register(mailLinksRoutes, { db });
   await app.register(timelineRoutes, { db, secret: config.sessionSecret });
+  await app.register(companyHubRoutes, { db, secret: config.sessionSecret });
   await app.register(conversationsRoutes, { db, secret: config.sessionSecret });
   await app.register(hubSendRoutes, { db, limits: config.mail, now });
   // HUB-13: per-user SSE channel, fed by the mail feed (ids only).

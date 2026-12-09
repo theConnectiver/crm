@@ -17,7 +17,7 @@ import {
 } from "./timeline.ts";
 import { makeTimelineKeys } from "./timelineKeys.ts";
 
-const errors = {
+export const errors = {
   400: errorBodySchema,
   401: errorBodySchema,
   403: errorBodySchema,
@@ -32,7 +32,7 @@ const kindsQuery = z
 
 const base = { id: z.string(), ts: z.number() };
 const nullableText = z.string().nullable();
-const itemSchema = z.discriminatedUnion("kind", [
+export const itemSchema = z.discriminatedUnion("kind", [
   z.object({
     ...base,
     kind: z.literal("mail"),
