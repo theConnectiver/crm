@@ -19,6 +19,7 @@ export default {
         companies: "Entreprises",
         deals: "Affaires",
         tasks: "Tâches",
+        reports: "Prévisions",
         tags: "Étiquettes",
         administration: "Domaines et comptes",
         system: "Antispam et système",

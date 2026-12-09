@@ -1,4 +1,5 @@
 import {
+  BarChart3,
   Bot,
   Building2,
   CalendarDays,
@@ -54,6 +55,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   item("devices", "/devices", Smartphone, "messaging"),
   item("companies", "/companies", Building2, "crm"),
   item("deals", "/deals", DollarSign, "crm"),
+  item("reports", "/reports", BarChart3, "crm"),
   item("tasks", "/tasks", ListTodo, "crm"),
   item("tags", "/tags", Tag, "crm"),
   item("administration", "/administration", Server, "server", true),
