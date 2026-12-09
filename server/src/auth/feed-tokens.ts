@@ -4,7 +4,7 @@ import type { Db } from "../db/open.ts";
 /** Greppable prefix: the log masker hides anything that looks like a feed token. */
 export const FEED_TOKEN_PREFIX = "ics_";
 /** Matches a feed token wherever it appears in a log line. */
-export const FEED_TOKEN_PATTERN = /ics_[A-Za-z0-9_-]{20,}/g;
+export const FEED_TOKEN_PATTERN = /(?:ics|bk)_[A-Za-z0-9_-]{20,}/g;
 
 /** Longest string worth hashing; real tokens are 47 characters. */
 const MAX_TOKEN_LENGTH = 256;

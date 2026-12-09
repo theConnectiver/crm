@@ -3,6 +3,8 @@
 export const IMPORT_PATH = "/import";
 export const PROFILE_PATH = "/profile";
 export const DEVICES_PATH = "/devices";
+/** Public booking pages (CAL-2): outside the signed-in app, the token follows. */
+export const BOOKING_PATH_PREFIX = "/book/";
 export const ICS_FEED_PATH = "/calendar-feed";
 export const SETTINGS_PATH = "/settings";
 export const ADMINISTRATION_PATH = "/administration";

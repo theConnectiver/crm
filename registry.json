@@ -391,6 +391,14 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/quotes/quotesApi.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/quotes/DealQuotes.tsx",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/providers/types.ts",
           "type": "registry:component"
         },
@@ -595,6 +603,14 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/providers/commons/messages/quotes.fr.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/providers/commons/messages/quotes.en.ts",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/providers/commons/messages/misc.fr.ts",
           "type": "registry:component"
         },
@@ -748,14 +764,6 @@
         },
         {
           "path": "src/components/atomic-crm/providers/commons/messages/calendar.en.ts",
-          "type": "registry:component"
-        },
-        {
-          "path": "src/components/atomic-crm/providers/commons/messages/assistant.fr.ts",
-          "type": "registry:component"
-        },
-        {
-          "path": "src/components/atomic-crm/providers/commons/messages/assistant.en.ts",
           "type": "registry:component"
         },
         {
@@ -2207,15 +2215,15 @@
           "type": "registry:component"
         },
         {
-          "path": "src/components/atomic-crm/assistant/assistantTasksApi.ts",
+          "path": "src/components/atomic-crm/calendar/booking/bookingApi.ts",
           "type": "registry:component"
         },
         {
-          "path": "src/components/atomic-crm/assistant/assistantTaskErrors.ts",
+          "path": "src/components/atomic-crm/calendar/booking/BookingPage.tsx",
           "type": "registry:component"
         },
         {
-          "path": "src/components/atomic-crm/assistant/AssistantPage.tsx",
+          "path": "src/components/atomic-crm/calendar/booking/BookingLinkPanel.tsx",
           "type": "registry:component"
         },
         {
