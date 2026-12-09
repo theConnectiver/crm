@@ -290,6 +290,108 @@ a backup under concurrent writes, a restore into a new file, equal row counts,
 a real restore into a scratch path after each deployment change that touches
 the database.
 
+## Off-site backups
+
+Off-site copies run on the host `cosmo-vps`, outside the CRM and Stalwart
+containers, from `/root/.offsite`. They are separate from the on-volume backups
+described above and protect against losing the volume or the host.
+
+### Files
+
+| File | Role |
+|---|---|
+| `offsite-backup.sh` | Copies the CRM database (`/data/crm.db`) |
+| `offsite-stalwart.sh` | Archives Stalwart data and configuration |
+| `restore-drill.sh` | Restore drill, monthly |
+| `lib.sh` | Shared functions (encryption, upload, signing) |
+| `offsite.log` | Log of every run and drill |
+
+### Schedule (UTC)
+
+| When | Job |
+|---|---|
+| 03:17 every day | `offsite-backup.sh` |
+| 03:27 every day | `offsite-stalwart.sh` |
+| 04:07 on the 1st of each month | `restore-drill.sh` |
+
+### What is copied
+
+- **CRM database.** `offsite-backup.sh` runs inside the CRM container. It takes
+  a copy with the better-sqlite3 backup API (the database stays online), checks
+  it with `integrity_check`, and gzips it.
+- **Stalwart.** `offsite-stalwart.sh` archives `/opt/stalwart/data` and
+  `/opt/stalwart/etc`. The Stalwart container is paused during `tar` so the
+  archive is crash-consistent, then resumed.
+- **Restore drill.** On the 1st of the month, `restore-drill.sh` fetches the
+  latest object, decrypts it, runs `integrity_check` on the database, and
+  compares row counts with the live database. The result goes to `offsite.log`.
+
+### Encryption
+
+- AES-256-CBC with PBKDF2 (200000 iterations), through `openssl`.
+- The key file stays on the host.
+- The key is escrowed write-once in the Cloudflare Workers KV namespace
+  `cosmo-crm-backup-escrow`, under the key `enc-key`. Without this escrow a
+  lost host means lost backups.
+
+### Storage
+
+- Cloudflare R2 bucket `cosmo-crm-backups` (region WEUR). Objects expire after
+  120 days.
+- Uploads go through the Worker `cosmo-crm-backup-sink` (workers.dev). Every
+  request is signed with Ed25519. The signing key never leaves the host; the
+  Worker holds only the public key. Unsigned requests get `401`.
+- Uploads never overwrite an existing object.
+
+### Limits
+
+- The Worker accepts bodies up to about 100 MB.
+- The scripts refuse archives over 95 MB. When the Stalwart archive grows past
+  that, it must be split first (follow-up FOL-STW).
+
+### Checking the off-site copies
+
+```sh
+tail -n 50 /root/.offsite/offsite.log
+```
+
+A line per run shows success or failure. A failed run also leaves no object in
+R2. Read the last drill line before relying on the copies.
+
+### Disaster restore (host lost)
+
+Work from the Cloudflare account. You need the object key of the wanted backup
+(the R2 dashboard lists them by date), the account's R2 access, and the
+escrowed key.
+
+1. Download the object from R2 (dashboard, or `wrangler r2 object get
+   cosmo-crm-backups/<object-key> --remote --file <object-file>`).
+2. Download the escrowed key from KV into a file that is not in any repository:
+   `wrangler kv key get --namespace-id=<kv-namespace-id> enc-key > <key-file>`
+   (or the KV dashboard). Keep the file out of git.
+3. Restore the CRM database:
+
+   ```sh
+   openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass file:<key-file> \
+     -in <object-file> | gunzip > <restored-crm.db>
+   sqlite3 <restored-crm.db> 'PRAGMA integrity_check;'   # must print ok
+   ```
+
+4. Restore the Stalwart archive:
+
+   ```sh
+   openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass file:<key-file> \
+     -in <object-file> | tar xz -C <restore-dir>
+   ```
+
+5. Put the restored files back on the new host with the CRM and Stalwart
+   containers stopped, then start them and check `GET /healthz`. Delete the
+   plain key and decrypted files once the restore is confirmed.
+
+Placeholders: `<object-file>` and `<key-file>` are local paths you choose,
+`<object-key>` is the R2 key, `<kv-namespace-id>` is the ID of the escrow
+namespace, `<restored-crm.db>` and `<restore-dir>` are new, empty locations.
+
 ## Stalwart internal access
 
 The CRM reaches Stalwart over Docker's internal network only, never through the

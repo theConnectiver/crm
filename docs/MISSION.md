@@ -821,3 +821,20 @@ Owner decision of 2026-12-07: the model is connected by API and the owner handle
 ### Totals (Domains 30 to 36)
 
 Delivered or pending merge: MCP-1 to MCP-7 and FND-5. Open: 36 parcels (10 S, 20 M, 6 L): 10 x 0.5 + 20 x 1.5 + 6 x 3.5 = 56 agent-days. Operator parcels: FND-3, FND-4 (CircleCI checkout key). Parcel to decision map: D-A1, D-A2 to MCP-1, MCP-2, MCP-8, SAFE-1; D-A3 to MCP-3, MCP-4; D-A4 to MCP-5, MCP-7, SAFE-2 to SAFE-4; D-A5, D-A6 to AI-1 to AI-7. Open question 18.7 blocks any mail-reading assistant task.
+
+## Status 2026-12-09: L62 and L63 delivered
+
+| Parcel | Status |
+|---|---|
+| FND-3 `[OP]` off-site backups | done 2026-12-09 (see `docs/OPERATIONS.md`, "Off-site backups") |
+| L62 | merged: PR 304, 306, 307, 308, 309; PR 305 pending at writing time |
+| L63 | merged: PR 310, 312 |
+
+Follow-up parcels:
+
+| Parcel | Goal | Dependency |
+|---|---|---|
+| FOL-307 | OAuth grants issued before PR 307 with the default `/mcp` audience get 401 on `/api`: migrate them or require re-consent | PR 307 |
+| FOL-312 | Assistant settings show English server errors in the French UI: map them to French | PR 312 |
+| FOL-AI4 | Wire the 409 disabled guard to task start when AI-4 lands | AI-4 |
+| FOL-STW | Split the Stalwart off-site archive above the 95 MB limit | FND-3 |
