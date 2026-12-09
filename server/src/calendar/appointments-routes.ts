@@ -6,7 +6,8 @@ import type { Db } from "../db/open.ts";
 import { errorBodySchema } from "../errors.ts";
 import { stalwartAs } from "../stalwart/admin/index.ts";
 import { buildAppointmentSink } from "./eventIndexWiring.ts";
-import { createAppointments } from "./appointments.ts";
+import { createAppointments, type AppointmentView } from "./appointments.ts";
+import { holdImip, imipHandler, IMIP_KEY } from "./imip.ts";
 import { isDateOnly, isIanaZone, isUtcInstant } from "./ics.ts";
 import { fail } from "./routes.ts";
 
@@ -162,6 +163,16 @@ const appointment = z.object({
   description: z.string().nullable(),
   status: z.enum(["confirmed", "tentative", "cancelled"]),
   organizer: z.string(),
+  invitationHeld: z
+    .object({
+      pendingActionId: z.number().int(),
+      recipients: z.array(z.string()),
+    })
+    .nullable()
+    .optional()
+    .describe(
+      "Set when outside guests were named: their iMIP invitation waits for the owner's approval",
+    ),
   participants: z.array(
     z.object({
       email: z.string(),
@@ -182,6 +193,15 @@ export async function appointmentRoutes(
   { db }: { db: Db },
 ): Promise<void> {
   applyPolicy(app, "own-account");
+  app.approvals.internal.set(
+    IMIP_KEY,
+    imipHandler(db, () => Date.now()),
+  );
+  // Outside guests: hold their iMIP send for the owner (CAL-3).
+  const held = (view: AppointmentView) => ({
+    ...view,
+    invitationHeld: holdImip(db, app.approvals, view),
+  });
   const r = app.withTypeProvider<ZodTypeProvider>();
   const tags = ["calendar"];
   // The guard set `request.actor` before any handler runs.
@@ -209,7 +229,7 @@ export async function appointmentRoutes(
           input,
           { contactId, dealId },
         );
-        return reply.status(201).send(created);
+        return reply.status(201).send(held(created));
       } catch (error) {
         return fail(request, error);
       }
@@ -275,10 +295,12 @@ export async function appointmentRoutes(
     },
     async (request) => {
       try {
-        return await appointments(request).update(
-          request.params.accountId,
-          request.params.uid,
-          request.body,
+        return held(
+          await appointments(request).update(
+            request.params.accountId,
+            request.params.uid,
+            request.body,
+          ),
         );
       } catch (error) {
         return fail(request, error);

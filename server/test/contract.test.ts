@@ -93,8 +93,12 @@ describe("OpenAPI document", () => {
       "/api/attachments/{id}",
       "/api/audit",
       "/api/auth/login",
+      "/api/automations",
+      "/api/automations/{id}",
+      "/api/automations/{id}/deliveries",
       "/api/booking/{token}",
       "/api/booking/{token}/book",
+
       "/api/calendar/accounts",
       "/api/calendar/accounts/{accountId}/appointments",
       "/api/calendar/accounts/{accountId}/appointments/{uid}",

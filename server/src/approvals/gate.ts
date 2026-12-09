@@ -4,6 +4,7 @@ import type {
   FastifyRequest,
   LightMyRequestResponse,
 } from "fastify";
+import type { StalwartAdminClient } from "../stalwart/admin/index.ts";
 import { HttpError } from "../errors.ts";
 import type { Db } from "../db/open.ts";
 import { getRecord } from "../records/service.ts";
@@ -34,8 +35,30 @@ export const IDEMPOTENCY_RUNNING_TIMEOUT_MS = 2 * 60 * 1000;
 const MUTATING = new Set(["POST", "PATCH", "PUT", "DELETE"]);
 const KEY_PATTERN = /^[\x21-\x7e]{1,200}$/;
 
+/** Runs an approved internal action (see `Gate.hold`); its status and body are the outcome. */
+export type InternalHandler = (ctx: {
+  actionId: number;
+  body: unknown;
+  admin: StalwartAdminClient;
+  approvedBy: string;
+}) => Promise<{ status: number; body: string }>;
+
 export type Gate = {
   store: ApprovalStore;
+  /** Handlers of internal actions, keyed by the `url` they are held under. */
+  internal: Map<string, InternalHandler>;
+  /**
+   * Hold an action the server itself wants to run for a session user (a session
+   * request is never held by the HTTP gate). It runs only after that user
+   * approves, through the handler registered under `key`.
+   */
+  hold: (action: {
+    userId: number;
+    key: string;
+    body: unknown;
+    summary: string;
+    risk: "high" | "medium";
+  }) => { id: number } | null;
   /** Run a stored action once as its original requester; the result is the HTTP answer. */
   replay: (
     principal: StoredPrincipal,
@@ -206,7 +229,28 @@ export function registerApprovalGate(
 
   const gate: Gate = {
     store,
+    internal: new Map(),
+    hold(action) {
+      const requester = `user:${action.userId}`;
+      if (store.atCap(requester)) return null;
+      const held = store.create({
+        requester,
+        principal: { kind: "internal", userId: action.userId },
+        userId: action.userId,
+        method: "POST",
+        url: action.key,
+        body: action.body,
+        summary: action.summary,
+        preview: undefined,
+        risk: action.risk,
+      });
+      deps.notify?.(action.userId, action.summary, held.id);
+      return { id: held.id };
+    },
     async replay(principal, request) {
+      if (principal.kind === "internal") {
+        throw new HttpError(500, "An internal action has no HTTP replay.");
+      }
       const secret =
         (principal.kind === "oauth" ? OAUTH_REPLAY_PREFIX : REPLAY_PREFIX) +
         randomBytes(24).toString("base64url");
