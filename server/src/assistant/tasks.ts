@@ -11,7 +11,10 @@ import type { Config } from "../config.ts";
 import type { Db } from "../db/open.ts";
 import { errorBodySchema, HttpError } from "../errors.ts";
 import { publicOrigin } from "../oauth/routes.ts";
-import { assertAssistantEnabled } from "../settings/assistant.ts";
+import {
+  assertAssistantEnabled,
+  isAssistantEnabled,
+} from "../settings/assistant.ts";
 import { injectHttp } from "./http.ts";
 import { runAssistantTask } from "./index.ts";
 import type { ChatModel } from "./model.ts";
@@ -262,8 +265,17 @@ export async function assistantTaskRoutes(
     {
       schema: {
         tags,
-        summary: "List your assistant tasks, newest first",
-        response: { 200: z.array(taskOut), ...errors },
+        summary:
+          "Whether the assistant is switched on, and your assistant tasks, newest first",
+        response: {
+          200: z.object({
+            enabled: z
+              .boolean()
+              .describe("False while an administrator has the assistant off"),
+            tasks: z.array(taskOut),
+          }),
+          ...errors,
+        },
       },
     },
     async (request) => {
@@ -272,7 +284,10 @@ export async function assistantTaskRoutes(
           "select * from assistant_tasks where user_id = ? order by id desc limit 50",
         )
         .all(userOf(request)) as Row[];
-      return rows.map((x) => toOut(db, x));
+      return {
+        enabled: isAssistantEnabled(db),
+        tasks: rows.map((x) => toOut(db, x)),
+      };
     },
   );
 

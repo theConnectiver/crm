@@ -46,6 +46,10 @@ export default {
           "Le modèle est injoignable. Vérifiez sa connexion, puis réessayez.",
         timeout:
           "Le modèle n'a pas répondu à temps. Réessayez dans un instant.",
+        max_steps:
+          "La demande est trop longue à traiter. Reformulez-la plus simplement.",
+        consent:
+          "Votre accord n'a pas pu être obtenu pour cette demande. Reconnectez-vous, puis réessayez.",
         no_endpoint:
           "Aucune adresse de modèle n'est définie. Un administrateur doit la renseigner.",
         http: "Le modèle a refusé la demande. Réessayez plus tard.",

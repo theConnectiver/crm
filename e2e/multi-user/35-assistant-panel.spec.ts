@@ -64,13 +64,17 @@ test("a disabled assistant says so in French and offers no ask", async () => {
   ).toHaveCount(0);
 });
 
-test("an enabled assistant queues a question and maps its failure to French", async () => {
+test("an enabled assistant queues a question and shows the unreachable model in French", async () => {
   expect((await setEnabled(true)).status).toBe(200);
   await page.goto("/#/assistant");
   await page.getByLabel("Votre demande").fill("Qui dois-je relancer ?");
   await page.getByRole("button", { name: "Envoyer la demande" }).click();
   await expect(
-    page.getByText("La demande a échoué. Réessayez dans un instant.").first(),
+    page
+      .getByText(
+        "Le modèle est injoignable. Vérifiez sa connexion, puis réessayez.",
+      )
+      .first(),
   ).toBeVisible();
 });
 

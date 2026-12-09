@@ -123,7 +123,21 @@ describe("assistant tasks", () => {
       url: "/api/assistant/tasks",
       headers: c.b.headers,
     });
-    expect(list.json()).toEqual([]);
+    expect(list.json()).toEqual({ enabled: true, tasks: [] });
+  });
+
+  it("tells any session whether the assistant is switched on", async () => {
+    ctx = await makeCalendarApp();
+    const c = ctx;
+    const list = () =>
+      c.app.inject({
+        method: "GET",
+        url: "/api/assistant/tasks",
+        headers: c.b.headers,
+      });
+    expect((await list()).json().enabled).toBe(false);
+    enable(c);
+    expect((await list()).json().enabled).toBe(true);
   });
 
   it("rejects requests without a session", async () => {

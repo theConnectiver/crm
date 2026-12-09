@@ -98,14 +98,16 @@ export const AssistantPage = ({
     [translate],
   );
   const [tasks, setTasks] = useState<AssistantTask[]>();
-  const [enabled, setEnabled] = useState<boolean | null>(null);
+  const [enabled, setEnabled] = useState(true);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string>();
 
   const load = useCallback(async () => {
     try {
-      setTasks(await api.list());
+      const overview = await api.list();
+      setTasks(overview.tasks);
+      setEnabled(overview.enabled);
     } catch {
       setProblem("error.generic");
     }
@@ -113,8 +115,7 @@ export const AssistantPage = ({
 
   useEffect(() => {
     void load();
-    void api.isEnabled().then(setEnabled);
-  }, [api, load]);
+  }, [load]);
 
   const open = tasks?.some(
     (x) => x.status === "queued" || x.status === "running",
@@ -147,7 +148,7 @@ export const AssistantPage = ({
   return (
     <PageShell>
       <ScreenHeader title={t("title")} subtitle={t("subtitle")} />
-      {enabled === false ? (
+      {!enabled ? (
         <EmptyState
           icon={BrainCircuit}
           title={t("disabled_title")}
@@ -182,7 +183,7 @@ export const AssistantPage = ({
       {tasks === undefined && (
         <RowsSkeleton label={translate("crm.errors.loading")} />
       )}
-      {tasks?.length === 0 && enabled !== false && (
+      {tasks?.length === 0 && enabled && (
         <EmptyState icon={BrainCircuit} title={t("empty")} />
       )}
       <div className="flex flex-col gap-3">

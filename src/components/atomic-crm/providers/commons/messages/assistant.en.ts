@@ -40,6 +40,8 @@ export default {
         restart: "The request was interrupted by a server restart. Ask again.",
         unreachable: "The model cannot be reached.",
         timeout: "The model did not answer in time.",
+        max_steps: "The request is too long to process. Ask it more simply.",
+        consent: "Your consent could not be obtained. Sign in again and retry.",
         no_endpoint: "No model address is set.",
         http: "The model refused the request.",
         generic: "The request failed. Try again shortly.",

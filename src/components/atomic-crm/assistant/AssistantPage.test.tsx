@@ -34,9 +34,8 @@ const fakeApi = (
   over: Partial<AssistantTasksApi> = {},
   seed: AssistantTask[] = [],
 ): AssistantTasksApi => ({
-  list: async () => seed,
+  list: async () => ({ enabled: true, tasks: seed }),
   ask: async (text) => task({ task: text, heldActions: [], trace: null }),
-  isEnabled: async () => true,
   ...over,
 });
 
@@ -87,13 +86,30 @@ describe("Assistant panel", () => {
   });
 
   it("says the assistant is disabled and offers no ask", async () => {
-    await renderPage(fakeApi({ isEnabled: async () => false }));
+    await renderPage(
+      fakeApi({ list: async () => ({ enabled: false, tasks: [] }) }),
+    );
     await expect
       .element(page.getByText("L'assistant est désactivé"))
       .toBeVisible();
     expect(
       page.getByRole("button", { name: "Envoyer la demande" }).elements(),
     ).toHaveLength(0);
+  });
+
+  it("shows the precise French message of a failed task", async () => {
+    await renderPage(
+      fakeApi({}, [
+        task({ status: "failed", error: "fetch failed", answer: null }),
+      ]),
+    );
+    await expect
+      .element(
+        page.getByText(
+          "Le modèle est injoignable. Vérifiez sa connexion, puis réessayez.",
+        ),
+      )
+      .toBeVisible();
   });
 
   it("shows a French message for a server error, never the English text", async () => {

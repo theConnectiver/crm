@@ -27,12 +27,16 @@ export type AssistantTask = {
   heldActions: number[];
 };
 
+/** `enabled` is false while an administrator has the assistant switched off. */
+export type AssistantOverview = { enabled: boolean; tasks: AssistantTask[] };
+
 /** Client of `/api/assistant/tasks` (session). */
 export const createAssistantTasksApi = (
   client: HttpClient = createHttpClient(),
 ) => ({
-  async list(): Promise<AssistantTask[]> {
-    return (await client.request<AssistantTask[]>("/api/assistant/tasks")).data;
+  async list(): Promise<AssistantOverview> {
+    return (await client.request<AssistantOverview>("/api/assistant/tasks"))
+      .data;
   },
   async ask(task: string): Promise<AssistantTask> {
     return (
@@ -41,23 +45,6 @@ export const createAssistantTasksApi = (
         json: { task },
       })
     ).data;
-  },
-  /**
-   * True when the assistant is switched on, false when it is off; null when
-   * this session cannot tell (the gate is admin-only: a 403 is "unknown" and
-   * the 409 of the task creation then reports the disabled state).
-   */
-  async isEnabled(): Promise<boolean | null> {
-    try {
-      await client.request("/api/admin/assistant-config/start", {
-        method: "POST",
-        json: {},
-      });
-      return true;
-    } catch (e) {
-      const status = (e as { status?: number }).status;
-      return status === 409 ? false : null;
-    }
   },
 });
 export type AssistantTasksApi = ReturnType<typeof createAssistantTasksApi>;
