@@ -135,6 +135,17 @@ export default {
           "Automatically add verified invitations to the calendar as tentative",
         auto_appointments: "Automatically add detected appointments",
       },
+      kill_switch: {
+        title: "Revoke everything",
+        hint: "Cuts every connected application and every API key tied to your account at once.",
+        action: "Revoke all my access",
+        confirm_title: "Revoke all your access?",
+        confirm:
+          "All your connected applications and API keys will be cut immediately. You can authorize an application again afterwards.",
+        cancel: "Cancel",
+        done: "Access revoked: %{grants} application(s), %{keys} API key(s).",
+        failed: "Revocation failed. Try again.",
+      },
       sessions: {
         none: "No session.",
         unknown_device: "Unknown device",
