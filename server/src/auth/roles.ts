@@ -116,8 +116,9 @@ const everything = (op: Operation): Requirement[] => [
 /**
  * The ONE table that maps a non-generic route open to users to the rights it
  * needs (an empty list: the caller's own data, no CRM entity). The guard is
- * the only reader; test/roles-routes.test.ts pins that every route with the
- * "session-or-token" or "session-or-oauth" policy is here or is /api/:entity.
+ * the only reader; test/roles.test.ts walks the route registry and pins that every route with
+ * a role-checked policy is here or is /api/:entity, and that every other
+ * user-facing policy is listed in UNCHECKED_POLICIES with its reason.
  */
 export const ROUTE_REQUIREMENTS: Record<string, Requirement[]> = {
   "GET /api/activity": read("contacts", "companies", "deals"),
@@ -141,7 +142,9 @@ export const ROUTE_REQUIREMENTS: Record<string, Requirement[]> = {
   "GET /api/companies/:id/hub": read("companies"),
   "GET /api/contacts/:id/compose-context": read("contacts"),
   "GET /api/contacts/:id/timeline": read("contacts"),
-  "POST /api/contacts/:id/messages": read("contacts"),
+  "POST /api/contacts/:id/messages": write("contacts"),
+  "POST /api/approvals/:id/approve": everything("write"),
+  "POST /api/approvals/:id/reject": everything("write"),
   "POST /api/contacts/merge": [
     ...write("contacts"),
     { entity: "contacts", op: "delete" },
@@ -151,6 +154,16 @@ export const ROUTE_REQUIREMENTS: Record<string, Requirement[]> = {
   "PUT /api/intake/prefs": [],
   "GET /api/people": read("contacts"),
   "GET /api/reports/forecast": read("deals"),
+  "GET /api/products": read("deals"),
+  "POST /api/products": write("deals"),
+  "PUT /api/products/:id": write("deals"),
+  "DELETE /api/products/:id": [{ entity: "deals", op: "delete" }],
+  "GET /api/quotes": read("deals"),
+  "GET /api/quotes/:id": read("deals"),
+  "GET /api/quotes/:id/pdf": read("deals"),
+  "POST /api/quotes": write("deals"),
+  "PATCH /api/quotes/:id": write("deals"),
+  "DELETE /api/quotes/:id": [{ entity: "deals", op: "delete" }],
   "GET /api/search": read("contacts", "companies", "deals"),
   "GET /api/search/messaging": read("contacts"),
   "GET /api/sync/status": read("contacts"),
@@ -178,6 +191,26 @@ for (const kind of ["entities", "fields", "pipelines", "stages", "views"]) {
 /** Policies whose routes need an entry above (or are the generic /api/:entity routes). */
 export const ROLE_CHECKED_POLICIES = ["session-or-token", "session-or-oauth"];
 
+/**
+ * Policies whose routes skip the role check unless they are listed above, and
+ * why. "own-account" and "session" routes act on the caller's own mailbox,
+ * calendar, devices and login state, never on CRM records, so even a role with
+ * no right at all may use them (the guard already confines :accountId to the
+ * caller). Routes of these policies that reach CRM data or run other people's
+ * requests (approvals) are in ROUTE_REQUIREMENTS and checked like the rest.
+ * test/roles.test.ts fails on any policy that is in neither list.
+ */
+export const UNCHECKED_POLICIES = ["session", "own-account"];
+
+/** True when a role check applies: a role-checked policy, or a route listed in the table. */
+export const isRoleChecked = (
+  method: string,
+  url: string,
+  policy: string | undefined,
+): boolean =>
+  (policy !== undefined && ROLE_CHECKED_POLICIES.includes(policy)) ||
+  `${method} ${url}` in ROUTE_REQUIREMENTS;
+
 /** True for the generic records routes, whose requirement comes from the entity in the URL. */
 export const isEntityRoute = (url: string): boolean => ENTITY_ROUTE.test(url);
 
@@ -202,17 +235,24 @@ export function requirementsFor(
     : [];
 }
 
-/** Whether the access satisfies one requirement (with "*": every entity, over all rows). */
+/**
+ * Whether the access satisfies one requirement. With "*" the role must reach
+ * every entity over all rows. `allRows` (every route except the generic
+ * /api/:entity ones, which filter rows by owner themselves) also demands the
+ * scope "all": search, people, reports, hub, sync, merge, send and the like do
+ * not filter by owner, so a role limited to own or team rows never reaches them.
+ */
 export function satisfiesRequirement(
   access: Access,
   need: Requirement,
+  allRows = false,
 ): boolean {
   const names = need.entity === EVERYTHING ? ENTITY_NAMES : [need.entity];
   return names.every((name) => {
     const grant = access.grant(name, need.op);
     return (
       grant !== undefined &&
-      (need.entity !== EVERYTHING || grant.ownerIds === null)
+      ((need.entity !== EVERYTHING && !allRows) || grant.ownerIds === null)
     );
   });
 }

@@ -17,7 +17,8 @@ import {
 } from "./policy.ts";
 import { findUserByAccountId, findUserByEmail } from "./users.ts";
 import {
-  ROLE_CHECKED_POLICIES,
+  isEntityRoute,
+  isRoleChecked,
   accessOf,
   requirementsFor,
   satisfiesRequirement,
@@ -193,15 +194,12 @@ export function registerGuard(
     if (!access) return;
     request.access = access;
     if (access.superAdmin || request.is404) return;
-    if (!policyName || !ROLE_CHECKED_POLICIES.includes(policyName)) return;
+    const url = request.routeOptions.url ?? "";
+    if (!isRoleChecked(request.method, url, policyName)) return;
     const entity = (request.params as { entity?: unknown } | undefined)?.entity;
-    const needs = requirementsFor(
-      request.method,
-      request.routeOptions.url ?? "",
-      entity,
-      policyName,
-    );
-    if (!needs.every((need) => satisfiesRequirement(access, need))) {
+    const needs = requirementsFor(request.method, url, entity, policyName);
+    const allRows = !isEntityRoute(url);
+    if (!needs.every((need) => satisfiesRequirement(access, need, allRows))) {
       throw new HttpError(403, "Your role does not allow this.");
     }
   }
