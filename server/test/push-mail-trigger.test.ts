@@ -26,7 +26,8 @@ const START = Date.parse("2026-12-02T10:00:00Z");
 type Sent = { endpoint: string; payload: Record<string, string> };
 
 let current:
-  { app: FastifyInstance; db: Db; server: FakeMailServer } | undefined;
+  | { app: FastifyInstance; db: Db; server: FakeMailServer }
+  | undefined;
 afterEach(async () => {
   await current?.app.close();
   current?.db.close();

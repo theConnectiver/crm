@@ -11,7 +11,8 @@ const fresh = async () => (ctx = await makeContactsApp({ bookReady: false }));
 
 const bookRow = (c: NonNullable<typeof ctx>) =>
   c.db.prepare("select address_book_id, migrated_at from shared_book").get() as
-    { address_book_id: string; migrated_at: string | null } | undefined;
+    | { address_book_id: string; migrated_at: string | null }
+    | undefined;
 
 const bookCreations = (c: NonNullable<typeof ctx>) =>
   c.server.apiCalls("AddressBook/set").length;
