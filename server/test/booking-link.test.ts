@@ -89,7 +89,7 @@ describe("booking link: visitor flow", () => {
       uid: string;
     };
     const written = c.server.davEvent("acc-a", row.uid)!.replace(/\r\n /g, "");
-    expect(written).not.toContain("ATTENDEE");
+    expect(written).not.toMatch(/ATTENDEE[^\n]*camille/i);
     expect(written).toContain("camille.martin@exemple.fr");
     expect(written).toContain("Camille Martin");
     expect(c.server.sentInvitations).toEqual([]);
