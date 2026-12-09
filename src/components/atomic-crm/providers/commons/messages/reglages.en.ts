@@ -145,6 +145,11 @@ export default {
         key_set_no: "Key stored: no",
         clear_key: "Remove the stored key",
         scopes: "Granted rights",
+        test: "Test the connection",
+        test_hint:
+          "The test uses the last saved settings: save your changes first.",
+        test_ok: "The connection to the model works.",
+        test_error: "The connection failed: %{reason}",
         no_mail: "Emails cannot be granted.",
         scope: {
           "contacts:read": "Contacts (read)",

@@ -146,6 +146,11 @@ export default {
         key_set_no: "Clé enregistrée : non",
         clear_key: "Supprimer la clé enregistrée",
         scopes: "Droits accordés",
+        test: "Tester la connexion",
+        test_hint:
+          "Le test utilise la dernière configuration enregistrée : enregistrez d'abord vos modifications.",
+        test_ok: "La connexion au modèle fonctionne.",
+        test_error: "La connexion a échoué : %{reason}",
         no_mail: "Les e-mails ne peuvent pas être accordés.",
         scope: {
           "contacts:read": "Contacts (lecture)",

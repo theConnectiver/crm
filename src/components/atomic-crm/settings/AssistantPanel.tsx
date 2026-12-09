@@ -8,6 +8,7 @@ import {
   type AssistantApi,
   type AssistantConfig,
   type AssistantScope,
+  type AssistantTestResult,
 } from "./assistantApi";
 import { SaveStatus, TextField } from "./common";
 import { useT } from "./text";
@@ -25,6 +26,7 @@ export const AssistantPanel = ({ api }: { api: AssistantApi }) => {
   const [scopes, setScopes] = useState<AssistantScope[]>([]);
   const [enabled, setEnabled] = useState(false);
   const [state, setState] = useState("idle");
+  const [check, setCheck] = useState<AssistantTestResult | "busy" | "failed">();
 
   const load = (c: AssistantConfig) => {
     setConfig(c);
@@ -60,6 +62,15 @@ export const AssistantPanel = ({ api }: { api: AssistantApi }) => {
       setState("saved");
     } catch {
       setState("failed");
+    }
+  };
+
+  const runTest = async () => {
+    setCheck("busy");
+    try {
+      setCheck(await api.test());
+    } catch {
+      setCheck("failed");
     }
   };
 
@@ -147,8 +158,28 @@ export const AssistantPanel = ({ api }: { api: AssistantApi }) => {
           onClick={() => void save()}
           disabled={!config}
         />
+        <IconAction
+          action="testConnection"
+          variant="outline"
+          label={t("assistant.test")}
+          type="button"
+          disabled={!config || check === "busy"}
+          onClick={() => void runTest()}
+        />
         <SaveStatus state={state} />
       </div>
+      <p className="text-[13px] text-muted-foreground">
+        {t("assistant.test_hint")}
+      </p>
+      {check && check !== "busy" && (
+        <p role="status" aria-live="polite" className="text-sm">
+          {check !== "failed" && check.ok
+            ? t("assistant.test_ok")
+            : t("assistant.test_error", {
+                reason: check === "failed" ? t("failed") : (check.error ?? ""),
+              })}
+        </p>
+      )}
     </div>
   );
 };
