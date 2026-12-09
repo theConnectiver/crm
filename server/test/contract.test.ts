@@ -132,6 +132,8 @@ describe("OpenAPI document", () => {
       "/api/mail/accounts/{accountId}/threads/{threadId}",
       "/api/mail/conversations",
       "/api/mail/conversations/{key}/messages",
+      "/api/mail/conversations/{key}/pin",
+      "/api/mail/conversations/{key}/snooze",
       "/api/meta/entities",
       "/api/meta/entities/{id}",
       "/api/meta/fields",

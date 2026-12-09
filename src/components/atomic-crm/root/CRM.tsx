@@ -23,6 +23,10 @@ import {
 } from "../layout/ResponsiveScreens";
 import { CONTACTS_MODULE_PATH } from "../contactsModule/route";
 import { MAIL_MODULE_PATH } from "../mail/route";
+import {
+  CONVERSATIONS_PATH,
+  ConversationsPage,
+} from "../hub/conversations/ConversationsPage";
 import { CALENDAR_PATH } from "../calendar/views/route";
 import {
   AdministrationPage,
@@ -276,6 +280,7 @@ const ResponsiveAdmin = (
         <Route path={IMPORT_PATH} element={<ImportPage />} />
         <Route path={CONTACTS_MODULE_PATH} element={<ContactsModulePage />} />
         <Route path={MAIL_MODULE_PATH} element={<MailModulePage />} />
+        <Route path={CONVERSATIONS_PATH} element={<ConversationsPage />} />
         <Route path={CALENDAR_PATH} element={<CalendarPage />} />
         <Route path={ADMINISTRATION_PATH} element={<AdministrationPage />} />
         <Route path={SYSTEM_PATH} element={<SystemPage />} />

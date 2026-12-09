@@ -1,4 +1,8 @@
 import {
+  AlarmClock,
+  AlarmClockOff,
+  Pin,
+  PinOff,
   Archive,
   PlugZap,
   ThumbsUp,
@@ -323,6 +327,11 @@ export const ACTION_ICONS = {
   // Contact hub composer (HUB-19)
   signature: Signature,
   sending: Hourglass,
+  // Conversation list (CAL-4)
+  pin: Pin,
+  unpin: PinOff,
+  snooze: AlarmClock,
+  wake: AlarmClockOff,
 } as const satisfies Record<string, LucideIcon>;
 
 export type ActionKey = keyof typeof ACTION_ICONS;

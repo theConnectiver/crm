@@ -743,7 +743,9 @@ describe("administration: accounts", () => {
         !r.table.startsWith("mail_") &&
         // OAuth grants (and their codes and tokens) cascade with their user.
         !r.table.startsWith("oauth_") &&
-        !r.table.startsWith("event_"),
+        !r.table.startsWith("event_") &&
+        // Snooze and pin of a user's conversations are private and cascade with the user.
+        r.table !== "conversation_prefs",
     );
     expect(referencing.map((r) => r.table).sort()).toEqual([
       "api_tokens",
@@ -751,6 +753,7 @@ describe("administration: accounts", () => {
       "companies",
       "contact_notes",
       "contact_refs",
+      "conversation_prefs",
       "deal_notes",
       "deals",
       "event_index",

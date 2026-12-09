@@ -30,6 +30,11 @@ const OWN_ACCOUNT_EXCEPTIONS = new Map([
   // No :accountId in the URL: the answer is limited to the caller's own rows (HUB-7).
   ["GET /api/mail/conversations", "session-or-oauth"],
   ["GET /api/mail/conversations/:key/messages", "session-or-oauth"],
+  // Snooze and pin (CAL-4): the caller's own preference rows.
+  ["PUT /api/mail/conversations/:key/snooze", "session-or-oauth"],
+  ["DELETE /api/mail/conversations/:key/snooze", "session-or-oauth"],
+  ["PUT /api/mail/conversations/:key/pin", "session-or-oauth"],
+  ["DELETE /api/mail/conversations/:key/pin", "session-or-oauth"],
 ]);
 
 describe("shared policy: own-account", () => {
