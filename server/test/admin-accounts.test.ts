@@ -743,11 +743,14 @@ describe("administration: accounts", () => {
         !r.table.startsWith("mail_") &&
         // OAuth grants (and their codes and tokens) cascade with their user.
         !r.table.startsWith("oauth_") &&
+        // Assistant tasks are private to their owner and cascade with the user.
+        r.table !== "assistant_tasks" &&
         !r.table.startsWith("event_"),
     );
     expect(referencing.map((r) => r.table).sort()).toEqual([
       "api_tokens",
       "appointments",
+      "assistant_tasks",
       "companies",
       "contact_notes",
       "contact_refs",
