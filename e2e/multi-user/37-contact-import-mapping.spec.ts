@@ -91,7 +91,7 @@ async function seedCamille() {
 }
 
 async function countByLastName(tag: string, firstName: string) {
-  const answer = await people.root.get("/api/contacts");
+  const answer = await people.root.get("/api/contacts?limit=1000");
   expect(answer.status).toBe(200);
   const pattern = new RegExp(
     `"first_name":"${firstName}","last_name":"${tag}"`,
