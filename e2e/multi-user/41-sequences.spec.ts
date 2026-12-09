@@ -6,7 +6,7 @@ import {
   freshAddress,
   unique,
 } from "./support.ts";
-import { signInThroughPage } from "./ui.ts";
+import { mainNav, signInThroughPage } from "./ui.ts";
 
 // CRM-6: a sequence is owner-scoped, enrolling needs a target, and unenrolling
 // stops it. Task creation at the offsets is covered by the server tests.
@@ -80,7 +80,11 @@ test.describe("the sequence screens", () => {
     const contactId = created.json<{ id: number }>().id;
 
     await signInThroughPage(page, account("a"));
-    await page.goto("/#/sequences");
+    // Sign-in ends on the start page: open the screen through the menu so the
+    // post-login redirect cannot overwrite the address.
+    await mainNav(page)
+      .getByRole("link", { name: "Séquences", exact: true })
+      .click();
     await page.getByRole("button", { name: "Nouvelle séquence" }).click();
     await page.getByLabel("Nom de la séquence").fill(sequenceName);
     await page.getByLabel("Texte de la tâche").fill("Appeler Camille Martin");

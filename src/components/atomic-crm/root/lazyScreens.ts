@@ -26,6 +26,11 @@ export const SequenceEnrollments = lazyScreen(() =>
     default: m.SequenceEnrollments,
   })),
 );
+export const AssistantPage = lazyScreen(() =>
+  import("../assistant/AssistantPage").then((m) => ({
+    default: m.AssistantPage,
+  })),
+);
 export const ActivityPage = lazyScreen(() =>
   import("../activity/ActivityPage").then((m) => ({
     default: m.ActivityPage,
