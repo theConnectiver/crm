@@ -1,3 +1,5 @@
+import { randomBytes } from "node:crypto";
+
 /**
  * OAuth resource indicators (RFC 8707). The server's own resources are its
  * origin, `/mcp` and `/api`; a token is bound to exactly one of them.
@@ -19,8 +21,8 @@ export function normalizeResource(value: string): string | undefined {
   return `${url.origin}${url.pathname.replace(/\/+$/, "")}`;
 }
 
-/** The resource a client gets when it sends none. */
-export const defaultResource = (origin: string) => `${origin}/mcp`;
+/** The resource a client gets when it sends none: the whole server (API and /mcp). */
+export const defaultResource = (origin: string) => origin;
 
 /** This server's resources. */
 export const ownResources = (origin: string): string[] => [
@@ -55,3 +57,27 @@ export const narrows = (
     ? ownResources(base).includes(wanted)
     : wanted === current || current === base;
 };
+
+/** The surface a Bearer request reaches: the REST API directly, or /mcp (and the routes it calls). */
+export type Surface = "api" | "mcp";
+
+/**
+ * Does a token bound to `audience` serve this surface? The origin and a legacy
+ * grant (null) serve both; `/api` serves only direct API calls, `/mcp` only the
+ * MCP endpoint and the routes it calls on the caller's behalf.
+ */
+export function audienceServes(
+  audience: string | null,
+  origin: string,
+  surface: Surface,
+): boolean {
+  if (audience === null) return true;
+  const own = ownResource(audience, origin);
+  if (own === undefined) return false;
+  const base = normalizeResource(origin) ?? origin;
+  return own === base || own === `${base}/${surface}`;
+}
+
+/** Secret of this process that marks an in-process call made by the MCP bridge. */
+export const MCP_BRIDGE_HEADER = "x-sluice-mcp-bridge";
+export const MCP_BRIDGE_SECRET = randomBytes(24).toString("hex");

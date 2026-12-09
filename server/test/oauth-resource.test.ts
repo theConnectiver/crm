@@ -120,14 +120,25 @@ describe("OAuth resource indicator (RFC 8707)", () => {
     expect(res.json().error).toBe("invalid_target");
   });
 
-  it("works with the /mcp URL, with a trailing slash, and with no resource", async () => {
+  it("serves /mcp and the API with no resource (the whole server)", async () => {
     const { login, origin, mcp, api } = await setup();
-    for (const resource of [`${origin}/mcp`, `${origin}/mcp/`, undefined]) {
+    for (const resource of [origin, undefined]) {
       const res = await login(resource, resource);
       expect(res.statusCode, String(resource)).toBe(200);
       const access = res.json().access_token as string;
       expect((await mcp(access)).statusCode).toBe(200);
       expect((await api(access)).statusCode).toBe(200);
+    }
+  });
+
+  it("binds a token to /mcp (with or without a trailing slash): /mcp only, not the direct API", async () => {
+    const { login, origin, mcp, api } = await setup();
+    for (const resource of [`${origin}/mcp`, `${origin}/mcp/`]) {
+      const res = await login(resource, resource);
+      expect(res.statusCode, resource).toBe(200);
+      const access = res.json().access_token as string;
+      expect((await mcp(access)).statusCode).toBe(200);
+      expect((await api(access)).statusCode).toBe(401);
     }
   });
 

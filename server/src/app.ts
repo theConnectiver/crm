@@ -30,6 +30,7 @@ import { createEgressFetch } from "./net/egress.ts";
 import { registerOpenApi, trackRoutes, type RouteRecord } from "./openapi.ts";
 import { adminRoutes } from "./admin/index.ts";
 import type { DnsResolver } from "./net/dnsEgress.ts";
+import { assistantConfigRoutes } from "./settings/assistant.ts";
 import { settingsRoutes } from "./settings/index.ts";
 import { systemAdminRoutes } from "./admin/system.ts";
 import { attachmentsRoutes } from "./attachments/routes.ts";
@@ -332,6 +333,11 @@ export async function buildApp({
     dnsResolver,
   });
   await app.register(settingsRoutes, { db, actorOf });
+  await app.register(assistantConfigRoutes, {
+    db,
+    actorOf,
+    secret: config.sessionSecret,
+  });
   await app.register(pushRoutes, { db, config, now, sender: pushSender });
   // The server entry starts it (tests drive it by hand).
   const pushScheduler = buildPushScheduler({

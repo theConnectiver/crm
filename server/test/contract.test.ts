@@ -52,6 +52,7 @@ describe("OpenAPI document", () => {
       "/api/admin/ai-access/keys",
       "/api/admin/ai-access/keys/{id}",
       "/api/admin/ai-access/log",
+      "/api/admin/assistant-config",
       "/api/admin/certificates",
       "/api/admin/domains",
       "/api/admin/domains/{id}",

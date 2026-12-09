@@ -372,6 +372,8 @@ export async function accountRoutes(
   r.post(
     "/api/admin/accounts/:id/password",
     {
+      // A password reset is session-only: no token, whatever its scopes.
+      config: { policy: "super-admin-session" },
       schema: {
         tags,
         summary:
