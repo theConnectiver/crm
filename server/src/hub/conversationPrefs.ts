@@ -78,7 +78,7 @@ export function presetTime(preset: SnoozePreset, now: number): number {
     case "tomorrow":
       return at(1, 9);
     case "weekend":
-      // The next Saturday at 09:00 (a Saturday today counts only before 09:00).
+      // The next Saturday at 09:00; on a Saturday, the one a week later (never today).
       return at((6 - w.dow + 7) % 7 || 7, 9);
     case "next_week":
       return at((1 - w.dow + 7) % 7 || 7, 9);
