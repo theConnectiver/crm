@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { account, actors, freshAddress } from "./support.ts";
-import { signInThroughPage } from "./ui.ts";
+import { mainNav, signInThroughPage } from "./ui.ts";
 
 // Teams and roles (CRM-7): the super-admin sets what a member may do; the
 // server enforces it on every route, for the session and for tokens alike.
@@ -50,7 +50,13 @@ test("the super-admin opens the Rôles tab of Administration", async ({
 }) => {
   await context.setExtraHTTPHeaders({ "x-forwarded-for": freshAddress() });
   await signInThroughPage(page, account("root"));
-  await page.goto("/#/administration?tab=roles");
+  // Sign-in ends on the start page: open Administration through the menu so
+  // the post-login redirect cannot overwrite the address.
+  await mainNav(page)
+    .getByRole("link", { name: "Domaines et comptes", exact: true })
+    .click();
+  await page.getByRole("tab", { name: "Rôles", exact: true }).click();
+  await expect(page).toHaveURL(/#\/administration\?tab=roles$/);
   await expect(
     page.getByRole("heading", { name: "Équipes", exact: true }),
   ).toBeVisible();
