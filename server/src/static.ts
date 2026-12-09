@@ -18,8 +18,9 @@ export const staticRoutes: FastifyPluginAsync<{ root: string }> = async (
   const dir = resolve(root);
   const shell = readFileSync(join(dir, "index.html"), "utf8");
   // The build uses relative asset URLs ("./assets/..."). Under /book/<token>
-  // they would resolve to /book/assets/..., so that shell pins the base to "/".
-  const bookShell = shell.replace("<head>", '<head><base href="/">');
+  // they would resolve to /book/assets/..., so that shell uses absolute URLs
+  // (a <base> tag is ignored: the shell CSP sets base-uri 'none').
+  const bookShell = shell.replaceAll('="./', '="/');
   const sendShell = (request: FastifyRequest, reply: FastifyReply) =>
     reply
       .code(200)

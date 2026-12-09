@@ -37,11 +37,11 @@ test.beforeAll(async () => {
 // the credential (CAL-2). Any other token answers 404, never data.
 const PUBLIC = [
   "GET /api/booking/{token}",
-  "POST /api/booking/{token}/book",
   "GET /api/feeds/ics/{token}/calendar.ics",
   "GET /healthz",
   "GET /openapi.json",
   "POST /api/auth/login",
+  "POST /api/booking/{token}/book",
 ];
 // The front's own page: served to anyone so the login page can load. It is a
 // static file, never data (static.ts marks it public). The published OpenAPI
