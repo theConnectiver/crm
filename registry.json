@@ -595,6 +595,14 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/providers/commons/messages/notifications.fr.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/providers/commons/messages/notifications.en.ts",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/providers/commons/messages/misc.fr.ts",
           "type": "registry:component"
         },
@@ -832,6 +840,22 @@
         },
         {
           "path": "src/components/atomic-crm/ownership/OwnerInput.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/notifications/useNotifications.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/notifications/notificationsApi.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/notifications/NotificationsPage.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/notifications/NotificationBell.tsx",
           "type": "registry:component"
         },
         {
