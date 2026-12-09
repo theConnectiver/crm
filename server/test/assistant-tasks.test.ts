@@ -43,9 +43,9 @@ const queue = (c: Ctx, task = "Fais le point") =>
 const get = (c: Ctx, id: number, headers = c.a.headers) =>
   c.app.inject({ method: "GET", url: `/api/assistant/tasks/${id}`, headers });
 /** The app waits for running tasks when it closes; poll the row instead of sleeping. */
-const settled = async (c: Ctx, id: number) => {
+const settled = async (c: Ctx, id: number, headers = c.a.headers) => {
   for (let i = 0; i < 200; i++) {
-    const r = (await get(c, id)).json();
+    const r = (await get(c, id, headers)).json();
     if (r.status === "done" || r.status === "failed") return r;
     await new Promise((res) => setImmediate(res));
   }
@@ -123,7 +123,21 @@ describe("assistant tasks", () => {
       url: "/api/assistant/tasks",
       headers: c.b.headers,
     });
-    expect(list.json()).toEqual([]);
+    expect(list.json()).toEqual({ enabled: true, tasks: [] });
+  });
+
+  it("tells any session whether the assistant is switched on", async () => {
+    ctx = await makeCalendarApp();
+    const c = ctx;
+    const list = () =>
+      c.app.inject({
+        method: "GET",
+        url: "/api/assistant/tasks",
+        headers: c.b.headers,
+      });
+    expect((await list()).json().enabled).toBe(false);
+    enable(c);
+    expect((await list()).json().enabled).toBe(true);
   });
 
   it("rejects requests without a session", async () => {
@@ -175,5 +189,34 @@ describe("assistant tasks", () => {
     const ids = [(await queue(c)).json().id, (await queue(c)).json().id];
     for (const id of ids) expect((await settled(c, id)).status).toBe("done");
     expect(peak).toBe(1);
+  });
+
+  it("stores the unreachable-model message when the configured endpoint refuses connections", async () => {
+    ctx = await makeCalendarApp({
+      env: { API_PUBLIC_URL: "https://crm.cosmohpi.com", TRUST_PROXY: "1" },
+    });
+    const c = ctx;
+    const put = await c.app.inject({
+      method: "PUT",
+      url: "/api/admin/assistant-config",
+      headers: c.root.headers,
+      payload: {
+        endpointUrl: "http://127.0.0.1:9/v1",
+        apiKey: "dummy-key",
+        allowedScopes: ["contacts:read"],
+        enabled: true,
+      },
+    });
+    expect(put.statusCode).toBe(200);
+    const res = await c.app.inject({
+      method: "POST",
+      url: "/api/assistant/tasks",
+      headers: c.root.headers,
+      payload: { task: "Qui dois-je relancer ?" },
+    });
+    expect(res.statusCode).toBe(201);
+    const task = await settled(c, res.json().id, c.root.headers);
+    expect(task.status).toBe("failed");
+    expect(task.error).toBe("The model could not be reached.");
   });
 });

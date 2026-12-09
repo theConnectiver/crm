@@ -33,6 +33,7 @@ import { adminRoutes } from "./admin/index.ts";
 import type { DnsResolver } from "./net/dnsEgress.ts";
 import type { ChatModel } from "./assistant/model.ts";
 import { assistantTaskRoutes } from "./assistant/tasks.ts";
+import { assistantReviewRoutes } from "./assistant/review.ts";
 import { assistantConfigRoutes } from "./settings/assistant.ts";
 import { settingsRoutes } from "./settings/index.ts";
 import { systemAdminRoutes } from "./admin/system.ts";
@@ -368,6 +369,7 @@ export async function buildApp({
     now,
     model: assistantModel,
   });
+  await app.register(assistantReviewRoutes, { db, now });
   await app.register(pushRoutes, { db, config, now, sender: pushSender });
   await app.register(automationRoutes, {
     db,
