@@ -2,7 +2,11 @@
 // A match is stored as a pending action and runs only when a person approves.
 // See adr/ADR-021-approval-queue-idempotency-undo.md
 
+export type Risk = "high" | "medium";
+
 export type SensitiveRule = {
+  /** Risk label of the action type, shown to the approver. */
+  risk: Risk;
   method: "POST" | "PATCH" | "PUT" | "DELETE";
   /** Route pattern as registered (`routeOptions.url`), anchored. */
   pattern: RegExp;
@@ -68,6 +72,7 @@ const ADMIN = /^\/api\/admin\//;
 
 export const SENSITIVE: readonly SensitiveRule[] = [
   {
+    risk: "high",
     method: "POST",
     pattern: /^\/api\/mail\/accounts\/:accountId\/send$/,
     summary: ({ body }) => {
@@ -77,6 +82,7 @@ export const SENSITIVE: readonly SensitiveRule[] = [
     },
   },
   {
+    risk: "high",
     method: "POST",
     pattern: /^\/api\/contacts\/:id\/messages$/,
     summary: ({ params, body }) => {
@@ -85,12 +91,14 @@ export const SENSITIVE: readonly SensitiveRule[] = [
     },
   },
   {
+    risk: "high",
     method: "POST",
     pattern: /^\/api\/contacts\/merge$/,
     summary: ({ body }) =>
       `Fusionner le contact n° ${String(body["loser_id"])} dans le contact n° ${String(body["winner_id"])}`,
   },
   {
+    risk: "high",
     method: "POST",
     pattern:
       /^\/api\/mail\/accounts\/:accountId\/messages\/:messageId\/invitation\/answer$/,
@@ -98,12 +106,14 @@ export const SENSITIVE: readonly SensitiveRule[] = [
       `Répondre à une invitation de calendrier : ${replyWord(body)}`,
   },
   {
+    risk: "high",
     method: "POST",
     pattern: /^\/api\/calendar\/accounts\/:accountId\/events\/:eventId\/reply$/,
     summary: ({ body }) =>
       `Répondre à une invitation de calendrier : ${replyWord(body)}`,
   },
   {
+    risk: "high",
     method: "POST",
     pattern: /^\/api\/mail\/accounts\/:accountId\/messages\/actions$/,
     when: (body) => isRecord(body) && body["action"] === "destroy",
@@ -113,6 +123,7 @@ export const SENSITIVE: readonly SensitiveRule[] = [
   {
     // An undo can delete (undoing a create) or overwrite a record: held like the
     // writes it reverses, whatever the entry is.
+    risk: "medium",
     method: "POST",
     pattern: /^\/api\/undo\/:auditId$/,
     summary: ({ params }) =>
@@ -122,6 +133,7 @@ export const SENSITIVE: readonly SensitiveRule[] = [
   ...(["POST", "PATCH", "PUT", "DELETE"] as const).flatMap(
     (method): SensitiveRule[] => [
       {
+        risk: "high",
         method,
         pattern: /^\/api\/phones\/app-passwords\//,
         summary: () =>
@@ -130,12 +142,14 @@ export const SENSITIVE: readonly SensitiveRule[] = [
             : "Créer un mot de passe d'application (accès IMAP/SMTP à la messagerie)",
       },
       {
+        risk: "high",
         method,
         pattern: /^\/api\/settings\/accounts\/:accountId\/filters/,
         summary: () =>
           "Modifier les filtres de la messagerie (redirections possibles)",
       },
       {
+        risk: "high",
         method,
         pattern: /^\/api\/settings\/accounts\/:accountId\/auto-reply$/,
         summary: () => "Modifier la réponse automatique de la messagerie",
@@ -144,6 +158,7 @@ export const SENSITIVE: readonly SensitiveRule[] = [
   ),
   ...(["POST", "PATCH", "PUT", "DELETE"] as const).map(
     (method): SensitiveRule => ({
+      risk: "high",
       method,
       pattern: ADMIN,
       summary: ({ params }) =>
@@ -151,6 +166,7 @@ export const SENSITIVE: readonly SensitiveRule[] = [
     }),
   ),
   {
+    risk: "high",
     method: "DELETE",
     pattern: /^\/api\//,
     summary: ({ params }) =>

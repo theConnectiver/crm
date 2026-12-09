@@ -30,6 +30,8 @@ const FILTER_STATUSES: Record<Filter, ApprovalStatus[]> = {
   expired: ["expired"],
 };
 
+const RISKS = ["high", "medium"] as const;
+
 const BADGE: Record<ApprovalStatus, "default" | "ok" | "warning" | "error"> = {
   pending: "warning",
   approved: "ok",
@@ -212,16 +214,34 @@ export const ApprovalsPage = ({ api = defaultApi }: { api?: ApprovalsApi }) => {
                 hint={filter === "pending" ? t("empty_hint") : undefined}
               />
             )}
-            <ul>
-              {rows?.map((action) => (
-                <ApprovalRow
-                  key={action.id}
-                  action={action}
-                  busy={busy}
-                  onDecide={(a, to) => void decide(a, to)}
-                />
-              ))}
-            </ul>
+            {RISKS.map((risk) => {
+              const group = rows?.filter((a) => a.risk === risk) ?? [];
+              if (group.length === 0) return null;
+              return (
+                <section
+                  key={risk}
+                  data-testid={`approval-group-${risk}`}
+                  aria-labelledby={`approval-group-${risk}-title`}
+                >
+                  <h3
+                    id={`approval-group-${risk}-title`}
+                    className="text-sm font-medium"
+                  >
+                    {t(`risk.${risk}`, { smart_count: group.length })}
+                  </h3>
+                  <ul>
+                    {group.map((action) => (
+                      <ApprovalRow
+                        key={action.id}
+                        action={action}
+                        busy={busy}
+                        onDecide={(a, to) => void decide(a, to)}
+                      />
+                    ))}
+                  </ul>
+                </section>
+              );
+            })}
           </>
         )}
       </Tile>

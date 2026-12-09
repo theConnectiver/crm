@@ -155,6 +155,10 @@ const envSchema = z
     // client address is then read that many entries from the right of
     // X-Forwarded-For. Never a boolean: "true" would trust a forged header.
     // Default: 1 in production (one reverse proxy), 0 otherwise.
+    // Hours a held action waits for a person before it expires (default 7 days).
+    APPROVAL_TTL_HOURS: z.coerce.number().int().min(1).max(720).default(168),
+    // Most pending actions one grant or key may hold at once.
+    APPROVAL_MAX_PENDING: z.coerce.number().int().min(1).max(1000).default(20),
     TRUST_PROXY: z
       .string()
       .regex(/^\d{1,2}$/, "must be a number of trusted proxy hops (0, 1, 2...)")
@@ -243,6 +247,8 @@ export type Config = {
   pushKeysSource: VapidKeysSource;
   /** Path of the generated key file; unset when both keys are given. */
   pushKeysPath: string | undefined;
+  /** Approval queue limits: expiry delay of a held action and cap of pending ones per grant. */
+  approvals: { ttlMs: number; maxPending: number };
   /** Trusted reverse-proxy hops; 0 ignores X-Forwarded-For. */
   trustProxy: number;
   /** Every secret value currently configured, for log masking. */
@@ -332,6 +338,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     pushKeysPath: vapid.path,
     sessionIdleMs: e.SESSION_IDLE_MINUTES * 60_000,
     sessionMaxMs: e.SESSION_MAX_HOURS * 3_600_000,
+    approvals: {
+      ttlMs: e.APPROVAL_TTL_HOURS * 3_600_000,
+      maxPending: e.APPROVAL_MAX_PENDING,
+    },
     trustProxy: Number(e.TRUST_PROXY ?? (e.NODE_ENV === "production" ? 1 : 0)),
     secretValues: SECRET_ENV_KEYS.map((key) => secretByKey[key]).filter(
       (value): value is string => typeof value === "string",

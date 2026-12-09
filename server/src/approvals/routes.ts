@@ -38,6 +38,7 @@ const actionSchema = z.object({
   resultStatus: z.number().int().nullable(),
   resultBody: z.unknown(),
   expiresAt: z.string(),
+  risk: z.enum(["high", "medium"]).describe("Risk label of the action type"),
 });
 
 type Viewer =
@@ -137,7 +138,14 @@ export async function approvalRoutes(
       const action = load(request, request.params.id);
       const by = actorOf(request) ?? "unknown";
       if (!store.decide(action.id, to, by)) {
-        throw new HttpError(409, `This action is already ${action.status}.`);
+        // The store expires due rows first, so a late approval reads as expired.
+        const now = store.find(action.id)!;
+        throw new HttpError(
+          409,
+          now.status === "expired"
+            ? "Cette action a expiré : elle ne peut plus être exécutée. Demandez à l'IA de la renvoyer."
+            : `This action is already ${now.status}.`,
+        );
       }
       writeAudit(db, {
         actor: by,
