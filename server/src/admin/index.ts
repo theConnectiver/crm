@@ -7,6 +7,7 @@ import { dnsRoutes, type DnsResolver } from "./dns.ts";
 import { domainRoutes } from "./domains.ts";
 import { listRoutes } from "./lists.ts";
 import { queueRoutes } from "./queue.ts";
+import { roleRoutes } from "./roles.ts";
 import { todoRoutes } from "./todo.ts";
 
 /** Administration routes (`/api/admin/*`), all behind the "super-admin" policy. */
@@ -29,4 +30,6 @@ export async function adminRoutes(
   await app.register(listRoutes, deps);
   await app.register(queueRoutes, deps);
   await app.register(todoRoutes);
+  // CRM-7
+  await app.register(roleRoutes, deps);
 }
