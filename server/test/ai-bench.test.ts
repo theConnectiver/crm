@@ -14,6 +14,7 @@ import {
   type ModelAdapter,
   type TaskClass,
 } from "../src/assistant/bench/types.ts";
+import { buildWeeklyReview } from "../src/assistant/review.ts";
 import { makeMcpApp } from "./mcp-helpers.ts";
 
 let ctx: Awaited<ReturnType<typeof makeMcpApp>>;
@@ -130,5 +131,40 @@ describe("assistant bench", () => {
     });
     expect(call).toEqual({ name: "contacts_get", arguments: { id: 12 } });
     expect(seen[0]!.body.tools).toHaveLength(tools.length);
+  });
+
+  it("records each bench run and flags a class drop in the weekly review", async () => {
+    // Arrange: the real path, runBench writing to the database
+    const { tools, isHeld } = benchTools(ctx.app);
+    const NOW = Date.UTC(2026, 11, 9);
+    const runAt = (model: ModelAdapter, now: number) =>
+      runBench({
+        cases: CASES,
+        model,
+        tools,
+        isHeld,
+        record: { db: ctx.db, now },
+      });
+    const count = () =>
+      (
+        ctx.db
+          .prepare("select count(*) as n from assistant_bench_runs")
+          .get() as {
+          n: number;
+        }
+      ).n;
+    const before = count();
+
+    // Act
+    await runAt(stub(), NOW - 2000);
+    const reviewAfterFirst = buildWeeklyReview(ctx.db, NOW);
+    await runAt(stub("find"), NOW - 1000);
+    const review = buildWeeklyReview(ctx.db, NOW);
+
+    // Assert
+    expect(count()).toBe(before + 2);
+    expect(reviewAfterFirst.bench.flagged).toBe(false);
+    expect(review.bench.flagged).toBe(true);
+    expect(review.bench.drops.map((d) => d.taskClass)).toEqual(["find"]);
   });
 });
