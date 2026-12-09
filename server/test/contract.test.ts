@@ -159,6 +159,7 @@ describe("OpenAPI document", () => {
       "/api/push/public-key",
       "/api/push/subscriptions",
       "/api/push/test",
+      "/api/reports/forecast",
       "/api/search",
       "/api/search/messaging",
       "/api/settings/accounts/{accountId}/auto-reply",

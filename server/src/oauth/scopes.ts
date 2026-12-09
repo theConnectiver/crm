@@ -144,6 +144,11 @@ const ROUTES: readonly { method: string; pattern: RegExp; need: Need }[] = [
   { method: "GET", pattern: /^\/api\/activity$/, need: { area: "contacts" } },
   { method: "GET", pattern: /^\/api\/search$/, need: { area: "contacts" } },
   {
+    method: "GET",
+    pattern: /^\/api\/reports\//,
+    need: { area: "deals" },
+  },
+  {
     method: "*",
     pattern: /^\/api\/attachments(\/:id)?$/,
     need: { area: "notes" },
