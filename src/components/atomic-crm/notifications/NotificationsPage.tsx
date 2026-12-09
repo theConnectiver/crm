@@ -15,7 +15,7 @@ import {
   type AppNotification,
   type NotificationsApi,
 } from "./notificationsApi";
-import { notificationsApi, useNotifications } from "./useNotifications";
+import { notificationsApi, useLiveNotifications } from "./useNotifications";
 
 const Row = ({
   item,
@@ -79,7 +79,7 @@ export const NotificationsPage = ({
   const translate = useTranslate();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const { data, error, refetch } = useNotifications(api);
+  const { data, error, refetch } = useLiveNotifications(api);
 
   const apply = async (run: () => Promise<unknown>) => {
     try {

@@ -7,7 +7,7 @@ import { useNotifications } from "./useNotifications";
 /** The bell of the top bar: opens the notification list, with the unread count. */
 export const NotificationBell = () => {
   const translate = useTranslate();
-  const { data } = useNotifications();
+  const { data } = useNotifications(undefined, { live: false });
   const unread = data?.unread ?? 0;
   const label = translate("crm.notifications.bell", { smart_count: unread });
   return (

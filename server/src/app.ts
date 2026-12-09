@@ -246,10 +246,10 @@ export async function buildApp({
     db,
     now,
     limits: config.approvals,
-    notify: (userId, summary, id) =>
+    notify: (userId, summary, id, internal) =>
       void pushSender
         .sendToUser(userId, {
-          title: "Validation requise",
+          title: internal ? "Invitation à valider" : "Validation requise",
           body: summary.slice(0, 140),
           url: "/approvals",
           tag: `approval-${id}`,
