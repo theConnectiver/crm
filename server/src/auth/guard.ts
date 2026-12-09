@@ -24,6 +24,7 @@ import {
   type Access,
 } from "./roles.ts";
 import type { FeedTokenStore } from "./feed-tokens.ts";
+import type { BookingTokenStore } from "./booking-tokens.ts";
 import { ACCESS_PREFIX } from "../oauth/store.ts";
 import { satisfies, scopeFor, type OAuthScope } from "../oauth/scopes.ts";
 import {
@@ -52,7 +53,8 @@ export type Principal =
       scope: TokenScope;
       domains: string[] | null;
     }
-  | { kind: "feed"; accountId: string };
+  | { kind: "feed"; accountId: string }
+  | { kind: "booking"; accountId: string };
 
 declare module "fastify" {
   interface FastifyContextConfig {
@@ -132,6 +134,7 @@ export function actorOf(request: FastifyRequest): string | null {
   const p = request.principal;
   if (!p) return null;
   if (p.kind === "feed") return `feed:${p.accountId}`;
+  if (p.kind === "booking") return `booking:${p.accountId}`;
   if (p.kind === "session") {
     return p.oauth
       ? `oauth:${p.oauth.clientId}:${p.email}`
@@ -171,11 +174,13 @@ export function registerGuard(
     db: Db;
     failures: RateLimiter;
     feedTokens: FeedTokenStore;
+    bookingTokens: BookingTokenStore;
     /** Requests per minute for one OAuth client acting as one user. */
     oauthLimiter: RateLimiter;
   },
 ): void {
-  const { config, db, failures, feedTokens, oauthLimiter } = deps;
+  const { config, db, failures, feedTokens, bookingTokens, oauthLimiter } =
+    deps;
 
   // Role rights (CRM-7): a session and an OAuth token both act as their user,
   // so both go through the user's role on every route; a token never gets more.
@@ -266,6 +271,24 @@ export function registerGuard(
       }
       request.principal = { kind: "feed", accountId };
       request.actor = issueActor({ subject: accountId, role: "user" });
+      return;
+    }
+
+    // "booking-token": same idea for the public booking link; the owner's
+    // account comes from the link, never from the request.
+    if (policy && "bookingToken" in policy && !request.is404) {
+      const params = request.params as Record<string, unknown> | undefined;
+      const secret = params?.token;
+      const link =
+        typeof secret === "string" ? bookingTokens.verify(secret) : undefined;
+      const user = link && findUserByAccountId(db, link.accountId);
+      if (!link || !user || user.disabled) {
+        const { allowed, retryAfterSeconds } = failures.hit(request.ip);
+        if (!allowed) tooMany(reply, retryAfterSeconds);
+        throw new HttpError(404, "Not found.");
+      }
+      request.principal = { kind: "booking", accountId: link.accountId };
+      request.actor = issueActor({ subject: link.accountId, role: "user" });
       return;
     }
 

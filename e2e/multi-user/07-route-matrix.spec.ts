@@ -33,11 +33,15 @@ test.beforeAll(async () => {
   );
 });
 
+// The two booking routes are public by design: the secret token in the URL is
+// the credential (CAL-2). Any other token answers 404, never data.
 const PUBLIC = [
+  "GET /api/booking/{token}",
   "GET /api/feeds/ics/{token}/calendar.ics",
   "GET /healthz",
   "GET /openapi.json",
   "POST /api/auth/login",
+  "POST /api/booking/{token}/book",
 ];
 // The front's own page: served to anyone so the login page can load. It is a
 // static file, never data (static.ts marks it public). The published OpenAPI
@@ -54,7 +58,7 @@ const sessionOnly = (o: Operation) =>
 const concrete = (path: string, values: Record<string, string> = {}) =>
   path.replace(/\{(\w+)\}/g, (_m, name: string) => values[name] ?? "1");
 
-test("the image publishes every route it serves, with exactly four public ones", async () => {
+test("the image publishes every route it serves, with exactly six public ones", async () => {
   expect(operations.length).toBeGreaterThan(90);
   const open = operations.filter(
     (o) => Array.isArray(o.security) && o.security.length === 0,
@@ -81,6 +85,13 @@ test("every route that is not public answers 401 without a session", async () =>
 test("the ICS feed has no session: a wrong token is a 404", async () => {
   const answer = await anonymous.get("/api/feeds/ics/not-a-token/calendar.ics");
   expect(answer.status).toBe(404);
+});
+
+test("the booking routes answer 404 for an unknown token, never data", async () => {
+  const slots = await anonymous.get("/api/booking/bk_unknown");
+  expect(slots.status).toBe(404);
+  const book = await anonymous.call("POST", "/api/booking/bk_unknown/book");
+  expect(book.status).toBe(404);
 });
 
 test("a route the image does not have is refused or absent, never served", async () => {
