@@ -8,7 +8,7 @@ import { createCrmDb, createTestAuthProvider } from "@/test/StoryWrapper";
 import { CRM } from "../root/CRM";
 import { createDataProvider } from "../providers/fakerest";
 import type { Db } from "../providers/fakerest/dataGenerator/types";
-import { NAV_ITEMS } from "./navModel";
+import { NAV_ITEMS, visibleNavItems } from "./navModel";
 import { primaryActionFor } from "./primaryAction";
 import { paletteDestinations } from "./paletteDestinations";
 import englishShell from "../providers/commons/messages/shell.en";
@@ -106,6 +106,11 @@ describe("shell navigation model", () => {
     ]);
     expect(NAV_ITEMS.map((entry) => entry.to)).toContain("/tags");
     expect(NAV_ITEMS.map((entry) => entry.to)).not.toContain("/sales");
+  });
+
+  it("has no two entries pointing at the same route", () => {
+    const destinations = NAV_ITEMS.map((entry) => entry.to);
+    expect(new Set(destinations).size).toBe(destinations.length);
   });
 
   it("offers the primary button only on list screens that can create", () => {
@@ -392,8 +397,11 @@ describe("mobile shell", () => {
       .poll(() => dialog.hasAttribute("data-starting-style"))
       .toBe(false);
     const rows = [...dialog.querySelectorAll("a")];
-    // One row per super-admin destination in NAV_ITEMS (16 entries, no duplicates).
-    expect(rows).toHaveLength(NAV_ITEMS.length);
+    // Exact order and content: the rows' hrefs must equal, in order, the
+    // destinations the shell shows this role. A dropped or duplicated entry fails here.
+    expect(rows.map((row) => row.getAttribute("href"))).toEqual(
+      visibleNavItems(true).map((entry) => entry.to),
+    );
     for (const row of rows) {
       expect(row.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
     }
