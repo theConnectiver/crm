@@ -164,3 +164,47 @@ describe("ContactImportReview existing contacts request", () => {
     expect(Math.max(...perPages)).toBeLessThanOrEqual(1000);
   });
 });
+
+describe("ContactImportReview renamed columns", () => {
+  it("flags only the row whose address a saved contact holds, even when the list returns that contact for every lookup", async () => {
+    // Arrange: FR headers, two rows sharing a last name, only Camille's address is saved
+    const tag = "imp123";
+    const fr = [
+      "Prénom,Nom,Courriel",
+      `Camille,${tag},${tag}@exemple.fr`,
+      `Louis,${tag},autre-${tag}@exemple.fr`,
+    ].join("\n");
+    let imported: File | null = null;
+    const getList = async () => ({
+      data: [
+        {
+          id: 1,
+          first_name: "Camille",
+          last_name: tag,
+          email_jsonb: [{ email: `${tag}@exemple.fr`, type: "Work" }],
+        },
+      ],
+      total: 1,
+    });
+
+    // Act
+    const screen = await render(
+      <StoryWrapper dataProvider={{ getList } as unknown as DataProvider}>
+        <ContactImportReview
+          file={new File([fr], "contacts.csv", { type: "text/csv" })}
+          onChange={(file) => {
+            imported = file;
+          }}
+        />
+      </StoryWrapper>,
+    );
+
+    // Assert
+    await expect.element(screen.getByText("Possible duplicates")).toBeVisible();
+    await expect.element(screen.getByText(/1 row/)).toBeVisible();
+    await expect
+      .poll(async () => (await imported?.text()) ?? "")
+      .toContain("Louis");
+    expect(await imported!.text()).not.toContain("Camille");
+  });
+});
