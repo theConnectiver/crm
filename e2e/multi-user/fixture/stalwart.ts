@@ -115,7 +115,7 @@ const inviteMessage = () => ({
 // a short code, and one very long unbroken URL (reader layout spec 45).
 const READER_HTML = `<table width="600" style="width:600px"><tr>
 <td width="100" style="width:100px"></td>
-<td id="text">Camille Martin, confirm your address with this code: <b id="code">048213</b></td>
+<td id="text">Saisissez ce code de confirmation : <b id="code">048213</b></td>
 <td width="100" style="width:100px"></td>
 </tr></table>
 <p id="long">https://exemple.fr/${"a".repeat(300)}</p>`;
@@ -126,13 +126,13 @@ const readerMessage = () => ({
   keywords: {},
   subject: "Newsletter en tableau",
   receivedAt: "2026-11-25T10:00:00Z",
-  preview: "Confirm your address",
-  from: [{ name: "Camille Martin", email: "camille.martin@exemple.fr" }],
+  preview: "Saisissez ce code de confirmation",
+  from: [{ name: "Lecteur Test", email: "lecteur45@exemple.fr" }],
   htmlBody: [{ partId: "html", type: "text/html" }],
   textBody: [{ partId: "text", type: "text/plain" }],
   bodyValues: {
     html: { value: READER_HTML },
-    text: { value: "Confirm your address with this code: 048213" },
+    text: { value: "Saisissez ce code de confirmation : 048213" },
   },
 });
 
