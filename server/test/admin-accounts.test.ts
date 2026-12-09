@@ -746,6 +746,8 @@ describe("administration: accounts", () => {
         !r.table.startsWith("event_") &&
         // Assistant tasks are private to their owner and cascade with the user.
         r.table !== "assistant_tasks" &&
+        // Automations send data outward on their owner's behalf: they die with the user.
+        r.table !== "automations" &&
         // Snooze and pin of a user's conversations are private and cascade with the user.
         r.table !== "conversation_prefs",
     );
@@ -753,6 +755,7 @@ describe("administration: accounts", () => {
       "api_tokens",
       "appointments",
       "assistant_tasks",
+      "automations",
       "companies",
       "contact_notes",
       "contact_refs",

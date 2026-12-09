@@ -129,6 +129,22 @@ export const SENSITIVE: readonly SensitiveRule[] = [
     summary: ({ params }) =>
       `Annuler la modification enregistrée n° ${params["auditId"] ?? "?"}`,
   },
+  {
+    // A rule sends CRM data to an outside host: held for a person.
+    risk: "high",
+    method: "POST",
+    pattern: /^\/api\/automations$/,
+    summary: ({ body }) =>
+      `Créer une automatisation « ${str(body["name"])} » (${body["action"] === "webhook" ? "appel signé vers un site externe" : "création de tâche"})`,
+  },
+  {
+    risk: "medium",
+    method: "PATCH",
+    pattern: /^\/api\/automations\/:id$/,
+    when: (body) => isRecord(body) && body["enabled"] === true,
+    summary: ({ params }) =>
+      `Activer l'automatisation n° ${params["id"] ?? "?"}`,
+  },
   // Mailbox access in disguise: app passwords, forwarding filters, auto-reply.
   ...(["POST", "PATCH", "PUT", "DELETE"] as const).flatMap(
     (method): SensitiveRule[] => [
