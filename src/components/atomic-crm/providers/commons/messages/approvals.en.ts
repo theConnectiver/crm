@@ -38,6 +38,10 @@ export default {
       rejected_toast: "Action rejected.",
       failed_toast: "The action failed (code %{code}).",
       error: "The request failed. Try again.",
+      risk: {
+        high: "High risk (%{smart_count}): send, delete, merge, invite, admin",
+        medium: "Moderate risk (%{smart_count})",
+      },
       pending_count:
         "%{smart_count} pending action |||| %{smart_count} pending actions",
     },

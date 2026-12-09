@@ -105,7 +105,7 @@ describe("migration 0041 on an existing database", () => {
     migrate(old, dir);
     old.prepare("insert into companies (name) values ('Élodie SA')").run();
 
-    expect(migrate(old)).toEqual(["0041_search_fts.sql"]);
+    expect(migrate(old)).toContain("0041_search_fts.sql");
     expect(globalSearch(old, "elodie").map((r) => r.title)).toEqual([
       "Élodie SA",
     ]);

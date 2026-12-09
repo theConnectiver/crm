@@ -214,6 +214,7 @@ export async function buildApp({
   const approvals = registerApprovalGate(app, {
     db,
     now,
+    limits: config.approvals,
     notify: (userId, summary, id) =>
       void pushSender
         .sendToUser(userId, {
