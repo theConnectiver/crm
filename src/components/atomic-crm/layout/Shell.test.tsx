@@ -85,6 +85,7 @@ const SPEC_ROUTES = [
   "/administration",
   "/system",
   "/approvals",
+  "/activity-log",
   "/ai-access",
   "/settings",
   "/companies",
@@ -296,6 +297,7 @@ describe("mobile shell", () => {
     ["Domains and accounts", "/administration"],
     ["Antispam and system", "/system"],
     ["To approve", "/approvals"],
+    ["Activity", "/activity-log"],
     ["AI access", "/ai-access"],
     ["Settings", "/settings"],
   ] as const;

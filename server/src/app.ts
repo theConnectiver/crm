@@ -81,6 +81,7 @@ import { hubSendRoutes } from "./hub/sendRoute.ts";
 import { eventsRoutes } from "./hub/eventsRoute.ts";
 import { mcpRoutes } from "./mcp/routes.ts";
 import { registerApprovalGate } from "./approvals/gate.ts";
+import { auditFeedRoutes } from "./approvals/auditFeed.ts";
 import { approvalRoutes } from "./approvals/routes.ts";
 
 /** Largest accepted request body; bigger ones get 413. */
@@ -307,6 +308,7 @@ export async function buildApp({
   });
   await app.register(contactMergeRoutes, { db, actorOf, initBook });
   await app.register(approvalRoutes, { db, gate: approvals });
+  await app.register(auditFeedRoutes, { db });
   await app.register(viewsRoutes, { db });
   await app.register(metaRoutes, { db, actorOf });
   await app.register(syncRoutes, { mirror });
