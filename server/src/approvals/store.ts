@@ -19,6 +19,11 @@ export type ApprovalStatus = (typeof STATUSES)[number];
 /** Who is calling when it is not a session: what is stored to replay the call. */
 export type StoredPrincipal =
   | {
+      /** Held by the server itself for a session user: runs a registered handler, no HTTP replay. */
+      kind: "internal";
+      userId: number;
+    }
+  | {
       kind: "token";
       id: number;
       scope: string;
