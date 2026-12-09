@@ -151,6 +151,17 @@ export default {
           "Le test utilise la dernière configuration enregistrée : enregistrez d'abord vos modifications.",
         test_ok: "La connexion au modèle fonctionne.",
         test_error: "La connexion a échoué : %{reason}",
+        error: {
+          no_endpoint:
+            "Aucune adresse de modèle n'est enregistrée. Renseignez-la, puis enregistrez vos modifications.",
+          no_key:
+            "La clé enregistrée ne peut pas être lue. Saisissez-la à nouveau.",
+          http: "Le modèle a répondu avec le code HTTP %{status}. Vérifiez l'adresse et la clé.",
+          timeout:
+            "Le modèle n'a pas répondu à temps. Vérifiez qu'il fonctionne.",
+          unreachable:
+            "Le modèle est injoignable. Vérifiez l'adresse et votre réseau.",
+        },
         no_mail: "Les e-mails ne peuvent pas être accordés.",
         scope: {
           "contacts:read": "Contacts (lecture)",
