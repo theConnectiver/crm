@@ -88,3 +88,6 @@ export const ContactListMobile = lazyScreen(() =>
     default: m.ContactListMobile,
   })),
 );
+export const DealQuotes = lazyScreen(() =>
+  import("../quotes/DealQuotes").then((m) => ({ default: m.DealQuotes })),
+);
