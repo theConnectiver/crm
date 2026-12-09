@@ -627,6 +627,14 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/providers/commons/messages/hub-conversations.fr.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/providers/commons/messages/hub-conversations.en.ts",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/providers/commons/messages/hub-composer.fr.ts",
           "type": "registry:component"
         },
@@ -1412,6 +1420,18 @@
         },
         {
           "path": "src/components/atomic-crm/hub/events/useHubEvents.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/hub/conversations/conversationsApi.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/hub/conversations/ConversationsPage.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/hub/conversations/ConversationList.tsx",
           "type": "registry:component"
         },
         {

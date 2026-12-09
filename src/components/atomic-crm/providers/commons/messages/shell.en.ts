@@ -13,6 +13,7 @@ export default {
       },
       items: {
         mail: "Mail",
+        conversations: "Conversations",
         calendar: "Calendar",
         address_book: "Contacts",
         devices: "Devices",

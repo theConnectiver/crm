@@ -9,6 +9,7 @@ import {
   Ellipsis,
   Inbox,
   ListTodo,
+  MessageSquare,
   Server,
   Settings,
   ShieldCheck,
@@ -49,6 +50,7 @@ const item = (
 /** The sidebar entries, in display order. The route set is the same on every screen width. */
 export const NAV_ITEMS: readonly NavItem[] = [
   item("mail", "/mail", Inbox, "messaging"),
+  item("conversations", "/conversations", MessageSquare, "messaging"),
   item("calendar", "/calendar", CalendarDays, "messaging"),
   item("address_book", "/address-book", Contact, "messaging"),
   item("devices", "/devices", Smartphone, "messaging"),
