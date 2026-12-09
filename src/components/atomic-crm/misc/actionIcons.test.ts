@@ -22,6 +22,7 @@ const screens = import.meta.glob(
     "../system/**/*.tsx",
     "../ai-access/**/*.tsx",
     "../phones/**/*.tsx",
+    "../assistant/**/*.tsx",
     "../dataImport/**/*.tsx",
     "../misc/**/*.tsx",
     "../../admin/**/*.tsx",

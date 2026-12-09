@@ -95,7 +95,7 @@ export const EXCLUDED: ReadonlyMap<string, string> = new Map([
   ],
   [
     "GET /api/assistant/tasks",
-    "Session-only: the owner's task list in the CRM.",
+    "Session-only: the owner's task list and the assistant on/off state, shown in the CRM.",
   ],
   [
     "GET /api/assistant/tasks/{id}",
