@@ -66,7 +66,11 @@ test("a disabled assistant says so in French and offers no ask", async () => {
 
 test("an enabled assistant queues a question and shows the unreachable model in French", async () => {
   expect((await setEnabled(true)).status).toBe(200);
+  // Same hash as the previous test: goto alone does not reload the page, so
+  // the panel would keep the "disabled" state it fetched earlier.
   await page.goto("/#/assistant");
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Assistant" })).toBeVisible();
   await page.getByLabel("Votre demande").fill("Qui dois-je relancer ?");
   await page.getByRole("button", { name: "Envoyer la demande" }).click();
   await expect(

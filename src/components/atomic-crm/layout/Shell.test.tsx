@@ -392,7 +392,7 @@ describe("mobile shell", () => {
       .poll(() => dialog.hasAttribute("data-starting-style"))
       .toBe(false);
     const rows = [...dialog.querySelectorAll("a")];
-    expect(rows).toHaveLength(15);
+    expect(rows).toHaveLength(NAV_ITEMS.length);
     for (const row of rows) {
       expect(row.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
     }
