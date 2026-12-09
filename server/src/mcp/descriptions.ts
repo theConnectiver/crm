@@ -150,6 +150,7 @@ export const NAME_OVERRIDES: ReadonlyMap<string, string> = new Map([
   ["GET /api/search/messaging", "search_messaging"],
   ["GET /api/people", "people_resolve"],
   ["GET /api/contacts/{id}/timeline", "contacts_timeline_get"],
+  ["GET /api/companies/{id}/hub", "companies_hub_get"],
   ["GET /api/contacts/{id}/compose-context", "contacts_compose_context_get"],
   [
     "GET /api/mail/accounts/{accountId}/messages/{messageId}/invitation",

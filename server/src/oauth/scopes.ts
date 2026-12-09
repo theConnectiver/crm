@@ -133,7 +133,8 @@ const ROUTES: readonly { method: string; pattern: RegExp; need: Need }[] = [
   },
   {
     method: "GET",
-    pattern: /^\/api\/contacts\/:id\/(timeline|compose-context)$/,
+    pattern:
+      /^\/api\/(contacts\/:id\/(timeline|compose-context)|companies\/:id\/hub)$/,
     need: { area: "mail" },
   },
   {

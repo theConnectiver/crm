@@ -59,6 +59,7 @@ import { mailboxRoutes } from "./mail/routes/mailboxes.ts";
 import { messageRoutes } from "./mail/routes/messages.ts";
 import { submitRoutes, uploadRoutes } from "./mail/submit/routes.ts";
 import { mailLinksRoutes } from "./mail/links/linksRoute.ts";
+import { companyHubRoutes } from "./hub/companyHubRoute.ts";
 import { timelineRoutes } from "./hub/timelineRoute.ts";
 import { conversationsRoutes } from "./hub/conversationsRoute.ts";
 import { readerRoutes } from "./mail/render/routes.ts";
@@ -413,6 +414,7 @@ export async function buildApp({
   await app.register(intakeUndoRoutes, { db });
   await app.register(mailLinksRoutes, { db });
   await app.register(timelineRoutes, { db, secret: config.sessionSecret });
+  await app.register(companyHubRoutes, { db, secret: config.sessionSecret });
   await app.register(conversationsRoutes, { db, secret: config.sessionSecret });
   await app.register(hubSendRoutes, { db, limits: config.mail, now });
   // HUB-13: per-user SSE channel, fed by the mail feed (ids only).
