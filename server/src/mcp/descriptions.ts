@@ -147,9 +147,11 @@ export const NAME_OVERRIDES: ReadonlyMap<string, string> = new Map([
     "mail_messages_read",
   ],
   ["GET /api/search", "search_records"],
+  ["GET /api/reports/forecast", "reports_forecast_get"],
   ["GET /api/search/messaging", "search_messaging"],
   ["GET /api/people", "people_resolve"],
   ["GET /api/contacts/{id}/timeline", "contacts_timeline_get"],
+  ["GET /api/companies/{id}/hub", "companies_hub_get"],
   ["GET /api/contacts/{id}/compose-context", "contacts_compose_context_get"],
   [
     "GET /api/mail/accounts/{accountId}/messages/{messageId}/invitation",
@@ -238,6 +240,8 @@ export const DESCRIPTIONS: Readonly<Record<string, string>> = {
     "What the composer fills to reply, reply to all or forward a message: recipients, subject, quoted text. Read-only; send with mail_send.",
   search_records:
     "Global search across companies, contacts, deals, tasks and notes: every word of q must appear. Start here when the user names a person, company or deal without an id. Optional resources (comma list) and max_results narrow it.",
+  reports_forecast_get:
+    "Sales forecast: open deals weighted by stage probability, grouped by stage and by month or quarter of the expected closing date. Read-only; use group=quarter for a coarser view.",
   search_messaging:
     "Search the caller's own mails and calendar events by words. Use for questions about what was written or scheduled.",
   people_resolve:

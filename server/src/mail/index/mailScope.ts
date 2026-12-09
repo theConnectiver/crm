@@ -321,6 +321,26 @@ export function mailScope(db: Db) {
     },
 
     /**
+     * How many of the caller's messages involve any of the addresses (company
+     * hub). A message with several of the addresses counts once. Only the
+     * caller's own index is read (D-H3).
+     */
+    countByAddresses(userId: number, addresses: string[]): number {
+      requireUser(userId);
+      if (addresses.length === 0) return 0;
+      const row = db
+        .prepare(
+          `select count(*) as n from mail_index m
+            where m.user_id = ?
+              and exists (select 1 from mail_party p
+                           where p.user_id = m.user_id and p.email_id = m.email_id
+                             and p.address_norm in (select value from json_each(?)))`,
+        )
+        .get(userId, JSON.stringify(addresses)) as { n: number };
+      return row.n;
+    },
+
+    /**
      * The caller's messages with any of the addresses that carried an
      * invitation the intake handled (HUB-17): `inserted` and `updated` are
      * shown with their automatic outcome, `skipped` stays answerable by hand.
