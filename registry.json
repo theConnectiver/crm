@@ -739,6 +739,14 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/providers/commons/messages/activity-log.fr.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/providers/commons/messages/activity-log.en.ts",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/phones/useLongDate.ts",
           "type": "registry:component"
         },
@@ -2268,6 +2276,14 @@
         },
         {
           "path": "src/components/atomic-crm/admin/AccountCreateSheet.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/activity/auditApi.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/activity/ActivityPage.tsx",
           "type": "registry:component"
         },
         {
