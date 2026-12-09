@@ -38,6 +38,10 @@ export default {
       rejected_toast: "Action refusée.",
       failed_toast: "L'action a échoué (code %{code}).",
       error: "La requête a échoué. Réessayez.",
+      risk: {
+        high: "Risque élevé (%{smart_count}) : envoi, suppression, fusion, invitation, administration",
+        medium: "Risque modéré (%{smart_count})",
+      },
       pending_count:
         "%{smart_count} action en attente |||| %{smart_count} actions en attente",
     },

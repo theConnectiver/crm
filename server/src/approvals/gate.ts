@@ -154,10 +154,15 @@ function previewOf(
 
 export function registerApprovalGate(
   app: FastifyInstance,
-  deps: { db: Db; now: () => number; notify?: Notify },
+  deps: {
+    db: Db;
+    now: () => number;
+    notify?: Notify;
+    limits?: { ttlMs: number; maxPending: number };
+  },
 ): Gate {
   const { db, now } = deps;
-  const store = createApprovalStore(db, now);
+  const store = createApprovalStore(db, now, deps.limits);
   const replays = new Map<string, StoredPrincipal>();
 
   // A replayed request authenticates with a one-shot credential that only this
@@ -305,6 +310,12 @@ export function registerApprovalGate(
 
     const rule = findSensitive(request.method, route, request.body);
     if (!rule) return;
+    if (store.atCap(requester)) {
+      throw new HttpError(
+        429,
+        `Trop d'actions en attente de validation (${store.maxPending} au maximum pour cette connexion). Validez ou refusez les demandes en cours avant d'en envoyer d'autres.`,
+      );
+    }
     const params = (request.params ?? {}) as Record<string, string>;
     const body = (request.body ?? {}) as Record<string, unknown>;
     const summary = rule.summary({ params, body });
@@ -317,6 +328,7 @@ export function registerApprovalGate(
       url: request.url,
       body: request.body,
       summary,
+      risk: rule.risk,
       preview: previewOf(db, request.method, params, request.body),
     });
     if (userId !== null) deps.notify?.(userId, summary, action.id);

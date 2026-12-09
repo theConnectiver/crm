@@ -2,6 +2,9 @@ import type { Db } from "../db/open.ts";
 import { redact, redactText } from "./redact.ts";
 
 export const APPROVAL_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+export const APPROVAL_MAX_PENDING = 20;
+
+export type Risk = "high" | "medium";
 
 export const STATUSES = [
   "pending",
@@ -48,6 +51,7 @@ type Row = {
   result_status: number | null;
   result_body: string | null;
   expires_at: number;
+  risk: Risk;
 };
 
 export type PendingAction = {
@@ -66,6 +70,7 @@ export type PendingAction = {
   resultStatus: number | null;
   resultBody: unknown;
   expiresAt: string;
+  risk: Risk;
 };
 
 const iso = (ms: number | null) =>
@@ -96,6 +101,7 @@ export function toAction(row: Row): PendingAction {
     resultStatus: row.result_status,
     resultBody: parse(row.result_body),
     expiresAt: iso(row.expires_at)!,
+    risk: row.risk,
   };
 }
 
@@ -108,9 +114,17 @@ export type NewAction = {
   body: unknown;
   summary: string;
   preview: unknown;
+  risk: Risk;
 };
 
-export function createApprovalStore(db: Db, now: () => number) {
+export function createApprovalStore(
+  db: Db,
+  now: () => number,
+  limits: { ttlMs: number; maxPending: number } = {
+    ttlMs: APPROVAL_TTL_MS,
+    maxPending: APPROVAL_MAX_PENDING,
+  },
+) {
   const get = (id: number): Row | undefined =>
     db.prepare("select * from pending_actions where id = ?").get(id) as
       Row | undefined;
@@ -128,8 +142,8 @@ export function createApprovalStore(db: Db, now: () => number) {
       const row = db
         .prepare(
           `insert into pending_actions
-             (created_at, requester, principal_json, user_id, method, url, body_json, replay_json, summary, preview_json, expires_at)
-           values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) returning *`,
+             (created_at, requester, principal_json, user_id, method, url, body_json, replay_json, summary, preview_json, expires_at, risk)
+           values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) returning *`,
         )
         .get(
           now(),
@@ -144,10 +158,24 @@ export function createApprovalStore(db: Db, now: () => number) {
           action.body === undefined ? null : JSON.stringify(action.body),
           action.summary,
           action.preview === undefined ? null : JSON.stringify(action.preview),
-          now() + APPROVAL_TTL_MS,
+          now() + limits.ttlMs,
+          action.risk,
         ) as Row;
       return toAction(row);
     },
+
+    /** True when this requester already holds the maximum of pending actions. */
+    atCap(requester: string): boolean {
+      expireDue();
+      const row = db
+        .prepare(
+          "select count(*) as n from pending_actions where requester = ? and status = 'pending'",
+        )
+        .get(requester) as { n: number };
+      return row.n >= limits.maxPending;
+    },
+
+    maxPending: limits.maxPending,
 
     find(id: number): PendingAction | undefined {
       expireDue();
@@ -197,9 +225,9 @@ export function createApprovalStore(db: Db, now: () => number) {
       return (
         db
           .prepare(
-            "update pending_actions set status = ?, decided_by = ?, decided_at = ?, replay_json = case when ? = 'rejected' then null else replay_json end where id = ? and status = 'pending'",
+            "update pending_actions set status = ?, decided_by = ?, decided_at = ?, replay_json = case when ? = 'rejected' then null else replay_json end where id = ? and status = 'pending' and expires_at > ?",
           )
-          .run(to, by, now(), to, id).changes === 1
+          .run(to, by, now(), to, id, now()).changes === 1
       );
     },
 

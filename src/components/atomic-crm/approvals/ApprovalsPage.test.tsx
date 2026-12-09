@@ -23,6 +23,7 @@ const action = (over: Partial<PendingAction>): PendingAction => ({
   decidedAt: null,
   resultStatus: null,
   expiresAt: "2026-12-08T09:30:00Z",
+  risk: "high",
   ...over,
 });
 
@@ -120,5 +121,29 @@ describe("À valider screen", () => {
     const screen = await renderPage(memoryApi([]).api);
 
     await expect.element(screen.getByText("Rien à valider.")).toBeVisible();
+  });
+
+  it("groups pending actions by risk, high first", async () => {
+    const { api } = memoryApi([
+      action({
+        id: 1,
+        risk: "medium",
+        summary: "Annuler la modification n° 4",
+      }),
+      action({ id: 2, risk: "high" }),
+    ]);
+    const screen = await renderPage(api);
+    const high = screen.getByTestId("approval-group-high");
+    const medium = screen.getByTestId("approval-group-medium");
+    await expect
+      .element(high.getByText("Supprimer le contact Camille Martin"))
+      .toBeVisible();
+    await expect
+      .element(medium.getByText("Annuler la modification n° 4"))
+      .toBeVisible();
+    expect(
+      high.element().compareDocumentPosition(medium.element()) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 });
