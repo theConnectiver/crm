@@ -106,7 +106,7 @@ const ObjectsIndex = ({ api }: { api: ObjectsApi }) => {
                   </span>
                   <IconAction
                     action="trash"
-                    tone="danger"
+                    tone="destructive"
                     label={translate("crm.objects.confirm")}
                     onClick={async () => {
                       await api.remove(o.key);
@@ -250,7 +250,7 @@ const ObjectShow = ({ api }: { api: ObjectsApi }) => {
           {translate("crm.objects.confirm_delete_record")}
           <IconAction
             action="trash"
-            tone="danger"
+            tone="destructive"
             label={translate("crm.objects.confirm")}
             onClick={async () => {
               await api.removeRecord(key, Number(id));

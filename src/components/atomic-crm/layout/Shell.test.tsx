@@ -93,6 +93,7 @@ const SPEC_ROUTES = [
   "/reports",
   "/tasks",
   "/tags",
+  "/objects",
   "/contacts",
 ];
 
@@ -105,6 +106,7 @@ describe("shell navigation model", () => {
       "tools",
     ]);
     expect(NAV_ITEMS.map((entry) => entry.to)).toContain("/tags");
+    expect(NAV_ITEMS.map((entry) => entry.to)).toContain("/objects");
     expect(NAV_ITEMS.map((entry) => entry.to)).not.toContain("/sales");
   });
 
