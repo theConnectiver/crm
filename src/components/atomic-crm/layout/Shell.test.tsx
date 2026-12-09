@@ -85,6 +85,7 @@ const SPEC_ROUTES = [
   "/administration",
   "/system",
   "/approvals",
+  "/activity-log",
   "/ai-access",
   "/settings",
   "/companies",
@@ -296,6 +297,7 @@ describe("mobile shell", () => {
     ["Domains and accounts", "/administration"],
     ["Antispam and system", "/system"],
     ["To approve", "/approvals"],
+    ["Activity", "/activity-log"],
     ["AI access", "/ai-access"],
     ["Settings", "/settings"],
   ] as const;
@@ -388,7 +390,7 @@ describe("mobile shell", () => {
       .poll(() => dialog.hasAttribute("data-starting-style"))
       .toBe(false);
     const rows = [...dialog.querySelectorAll("a")];
-    expect(rows).toHaveLength(13);
+    expect(rows).toHaveLength(14);
     for (const row of rows) {
       expect(row.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
     }

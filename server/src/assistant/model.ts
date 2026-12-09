@@ -36,6 +36,7 @@ export function openAiChat(opts: {
       const res = await doFetch(opts.url, {
         method: "POST",
         signal,
+        redirect: "manual",
         headers: {
           "content-type": "application/json",
           ...(opts.apiKey ? { authorization: `Bearer ${opts.apiKey}` } : {}),
