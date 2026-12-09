@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import { SequenceEnrollments } from "../root/lazyScreens";
 import {
   Form,
   useGetOne,
@@ -144,6 +146,9 @@ export const ContactCard = ({ id }: { id: Identifier }) => {
           />
         </div>
       </Form>
+      <Suspense fallback={null}>
+        <SequenceEnrollments target={{ contactId: Number(id) }} />
+      </Suspense>
     </div>
   );
 };

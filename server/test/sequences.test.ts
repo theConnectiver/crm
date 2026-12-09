@@ -51,7 +51,7 @@ async function setup() {
       )
       .all(ids.contact) as { text: string; due_date: string }[];
   const tick = () => c.app.automationScheduler.tick();
-  return { ...c, sequenceId, enroll, tasks, tick };
+  return { ...c, contactId: ids.contact, sequenceId, enroll, tasks, tick };
 }
 
 describe("sequences", () => {
@@ -102,5 +102,62 @@ describe("sequences", () => {
     expect((stop.json() as { status: string }).status).toBe("stopped");
     await s.tick();
     expect(s.tasks()).toEqual([]);
+  });
+
+  it("lists the enrollments of a contact with the next step date and stops them on unenroll", async () => {
+    const s = await setup();
+    const e = (await s.enroll()).json() as { id: number; startedAt: number };
+    const list = async () =>
+      (
+        await s.app.inject({
+          method: "GET",
+          url: `/api/sequences/enrollments?contactId=${s.contactId}`,
+          headers: s.a.headers,
+        })
+      ).json() as {
+        id: number;
+        status: string;
+        nextStepAt: number | null;
+        sequenceName: string;
+      }[];
+    const [active] = await list();
+    expect(active).toMatchObject({
+      id: e.id,
+      status: "active",
+      sequenceName: "Relance",
+      nextStepAt: e.startedAt,
+    });
+    await s.app.inject({
+      method: "DELETE",
+      url: `/api/sequences/enrollments/${e.id}`,
+      headers: s.a.headers,
+    });
+    runSequences(s.db, e.startedAt + 10 * DAY);
+    expect(s.tasks()).toEqual([]);
+    expect((await list())[0]).toMatchObject({
+      status: "stopped",
+      nextStepAt: null,
+    });
+  });
+
+  it("edits a sequence in place without recreating a task already made", async () => {
+    const s = await setup();
+    const e = (await s.enroll()).json() as { startedAt: number };
+    runSequences(s.db, e.startedAt + 1000);
+    const edit = await s.app.inject({
+      method: "PATCH",
+      url: `/api/sequences/${s.sequenceId}`,
+      headers: s.a.headers,
+      payload: {
+        name: "Relance 2",
+        steps: [{ dayOffset: 0, text: "Appeler" }],
+      },
+    });
+    expect(edit.statusCode).toBe(200);
+    expect(
+      (edit.json() as { name: string; steps: unknown[] }).steps,
+    ).toHaveLength(1);
+    runSequences(s.db, e.startedAt + 5 * DAY);
+    expect(s.tasks().map((t) => t.text)).toEqual(["Appeler"]);
   });
 });

@@ -26,6 +26,7 @@ export default {
         system: "Antispam et système",
         ai_access: "Accès IA",
         approvals: "À valider",
+        sequences: "Séquences",
         activity: "Activité",
         settings: "Réglages",
       },

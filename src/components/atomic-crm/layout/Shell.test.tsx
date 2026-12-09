@@ -92,6 +92,7 @@ const SPEC_ROUTES = [
   "/deals",
   "/reports",
   "/tasks",
+  "/sequences",
   "/tags",
   "/contacts",
 ];
@@ -300,6 +301,7 @@ describe("mobile shell", () => {
     ["Deals", "/deals"],
     ["Forecast", "/reports"],
     ["Tasks", "/tasks"],
+    ["Sequences", "/sequences"],
     ["Tags", "/tags"],
     ["Domains and accounts", "/administration"],
     ["Antispam and system", "/system"],

@@ -47,6 +47,13 @@ const enrollmentOut = z.object({
   dealId: z.number().int().nullable(),
   status: z.enum(["active", "stopped", "completed"]),
   startedAt: z.number().int(),
+  sequenceName: z.string(),
+  /** When the next step is due (epoch ms); null once nothing is left to do. */
+  nextStepAt: z.number().int().nullable(),
+});
+const enrollmentQuery = z.object({
+  contactId: z.coerce.number().int().positive().optional(),
+  dealId: z.coerce.number().int().positive().optional(),
 });
 
 type SeqRow = {
@@ -110,14 +117,28 @@ export async function sequenceRoutes(
       draft: s["draft"] as string | null,
     })),
   });
-  const toEnrollment = (e: EnrRow): z.infer<typeof enrollmentOut> => ({
-    id: e.id,
-    sequenceId: e.sequence_id,
-    contactId: e.contact_id,
-    dealId: e.deal_id,
-    status: e.status,
-    startedAt: e.started_at,
-  });
+  const toEnrollment = (e: EnrRow): z.infer<typeof enrollmentOut> => {
+    const next = db
+      .prepare(
+        `select min(? + s.day_offset * 86400000) as at from sequence_steps s
+         where s.sequence_id = ? and not exists
+           (select 1 from sequence_runs r where r.enrollment_id = ? and r.step_id = s.id)`,
+      )
+      .get(e.started_at, e.sequence_id, e.id) as { at: number | null };
+    const name = db
+      .prepare("select name from sequences where id = ?")
+      .get(e.sequence_id) as { name: string } | undefined;
+    return {
+      id: e.id,
+      sequenceId: e.sequence_id,
+      contactId: e.contact_id,
+      dealId: e.deal_id,
+      status: e.status,
+      startedAt: e.started_at,
+      sequenceName: name?.name ?? "",
+      nextStepAt: e.status === "active" ? next.at : null,
+    };
+  };
   const findSequence = (id: number, me: Me): SeqRow => {
     const row = db.prepare("select * from sequences where id = ?").get(id) as
       SeqRow | undefined;
@@ -199,6 +220,65 @@ export async function sequenceRoutes(
     },
   );
 
+  r.patch(
+    "/api/sequences/:id",
+    {
+      schema: {
+        tags,
+        summary:
+          "Edit a sequence. Steps are updated in place by order, so a step already turned into a task is not created again",
+        params: idParam,
+        body: createBody,
+        response: { 200: sequenceOut, ...errors },
+      },
+    },
+    async (request) => {
+      const me = who(request);
+      const row = findSequence(request.params.id, me);
+      const { name, steps } = request.body;
+      return db.transaction(() => {
+        const before = toSequence(row);
+        db.prepare("update sequences set name = ? where id = ?").run(
+          name,
+          row.id,
+        );
+        const ids = (
+          db
+            .prepare(
+              "select id from sequence_steps where sequence_id = ? order by position",
+            )
+            .all(row.id) as { id: number }[]
+        ).map((x) => x.id);
+        const sorted = [...steps].sort((a, b) => a.dayOffset - b.dayOffset);
+        sorted.forEach((s, i) => {
+          const id = ids[i];
+          if (id === undefined)
+            db.prepare(
+              `insert into sequence_steps (sequence_id, position, day_offset, kind, text, draft)
+               values (?, ?, ?, ?, ?, ?)`,
+            ).run(row.id, i, s.dayOffset, s.kind, s.text, s.draft ?? null);
+          else
+            db.prepare(
+              `update sequence_steps set position = ?, day_offset = ?, kind = ?, text = ?, draft = ?
+               where id = ?`,
+            ).run(i, s.dayOffset, s.kind, s.text, s.draft ?? null, id);
+        });
+        for (const id of ids.slice(sorted.length))
+          db.prepare("delete from sequence_steps where id = ?").run(id);
+        const after = toSequence({ ...row, name });
+        writeAudit(db, {
+          actor: me.actor,
+          action: "update",
+          entity: "sequences",
+          recordId: row.id,
+          before,
+          after,
+        });
+        return after;
+      })();
+    },
+  );
+
   r.delete(
     "/api/sequences/:id",
     {
@@ -232,23 +312,29 @@ export async function sequenceRoutes(
     {
       schema: {
         tags,
-        summary: "List enrollments (own; all for the super-admin)",
+        summary:
+          "List enrollments (own; all for the super-admin), optionally of one contact or deal",
+        querystring: enrollmentQuery,
         response: { 200: z.array(enrollmentOut), ...errors },
       },
     },
     async (request) => {
       const me = who(request);
-      const rows = (
-        me.admin
-          ? db
-              .prepare("select * from sequence_enrollments order by id desc")
-              .all()
-          : db
-              .prepare(
-                "select * from sequence_enrollments where owner_id = ? order by id desc",
-              )
-              .all(me.id)
-      ) as EnrRow[];
+      const { contactId, dealId } = request.query;
+      const rows = db
+        .prepare(
+          `select * from sequence_enrollments
+             where (? or owner_id = ?) and (? is null or contact_id = ?)
+               and (? is null or deal_id = ?) order by id desc`,
+        )
+        .all(
+          me.admin ? 1 : 0,
+          me.id,
+          contactId ?? null,
+          contactId ?? null,
+          dealId ?? null,
+          dealId ?? null,
+        ) as EnrRow[];
       return rows.map(toEnrollment);
     },
   );
