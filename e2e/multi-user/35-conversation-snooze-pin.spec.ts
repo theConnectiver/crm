@@ -130,7 +130,7 @@ for (const width of [390, 1440]) {
       .click();
     await page.getByRole("button", { name: "Demain matin" }).click();
     await expect(names(page)).toHaveText(["Chloé", "Bruno"]);
-    await page.getByRole("button", { name: "En attente" }).click();
+    await page.getByRole("button", { name: "En attente", exact: true }).click();
     await expect(names(page)).toHaveText(["Alice"]);
     expect(calls).toContain('PUT snooze {"preset":"tomorrow"}');
 
