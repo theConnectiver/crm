@@ -126,7 +126,10 @@ export function createBooking(deps: {
             title: `${link.title} - ${visitor.name}`,
             start: offered.start,
             end: offered.end,
-            participants: [{ email: visitor.email, name: visitor.name }],
+            // The visitor's email is unverified: never an attendee, or the
+            // mail server could send invitations to arbitrary addresses.
+            description: `Booked through the public link by ${visitor.name} <${visitor.email}>`,
+            participants: [],
           },
           {},
         );
