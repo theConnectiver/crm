@@ -155,6 +155,13 @@ const ROUTES: readonly { method: string; pattern: RegExp; need: Need }[] = [
     need: { area: "notes" },
   },
   { method: "*", pattern: /^\/api\/meta\//, need: { area: "settings" } },
+  // Custom objects: definitions are settings, their records are CRM data.
+  {
+    method: "*",
+    pattern: /^\/api\/objects\/:key\/records(\/:id)?$/,
+    need: { area: "contacts" },
+  },
+  { method: "*", pattern: /^\/api\/objects/, need: { area: "settings" } },
   {
     method: "*",
     pattern: /^\/api\/(quotes|products)/,
