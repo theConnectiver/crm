@@ -2287,6 +2287,10 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/admin/rolesApi.ts",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/admin/overviewTarget.ts",
           "type": "registry:component"
         },
@@ -2308,6 +2312,10 @@
         },
         {
           "path": "src/components/atomic-crm/admin/accountsApi.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/admin/RolesPanel.tsx",
           "type": "registry:component"
         },
         {

@@ -13,6 +13,7 @@ import { GroupsSection } from "./GroupsSection";
 import { ListsSection } from "./ListsSection";
 import { OverviewTab } from "./OverviewTab";
 import { QueueTab } from "./QueueTab";
+import { RolesPanel } from "./RolesPanel";
 import { PageHeader, WRAPPING_TABS } from "./serverUi";
 import { useAdminAccess } from "./useIsSuperAdmin";
 
@@ -22,6 +23,7 @@ export const SERVER_TABS = [
   "accounts",
   "aliases",
   "queue",
+  "roles",
 ] as const;
 export type ServerTab = (typeof SERVER_TABS)[number];
 const asTab = (value: string | null): ServerTab =>
@@ -99,6 +101,9 @@ export const AdministrationPage = () => {
         </TabsContent>
         <TabsContent value="queue" className="pt-5">
           <QueueTab />
+        </TabsContent>
+        <TabsContent value="roles" className="pt-5">
+          <RolesPanel />
         </TabsContent>
       </Tabs>
     </div>

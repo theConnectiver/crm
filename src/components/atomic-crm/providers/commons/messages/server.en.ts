@@ -1,6 +1,36 @@
 // English texts of the Serveur screen (tests and the English catalogue).
 export default {
   crm: {
+    roles: {
+      teams: "Teams",
+      roles: "Roles",
+      assignments: "Assignments",
+      help: "A role sets, for each record type, what can be read, changed and deleted, and how far: own records, the team's or all. The default role keeps today's behaviour.",
+      default: "default",
+      default_role: "Default role",
+      no_team: "No team",
+      members: "%{smart_count} member |||| %{smart_count} members",
+      team_name: "Team name",
+      role_name: "Role name",
+      add_team: "Add the team",
+      add_role: "Add the role",
+      save_named: "Save role %{name}",
+      delete_named: "Delete %{name}",
+      role_of: "Role of %{name}",
+      team_of: "Team of %{name}",
+      error: "Could not save. Try again.",
+      scope: { none: "No access", own: "Own", team: "Team", all: "All" },
+      op: { read: "Read", write: "Write", delete: "Delete" },
+      entity: {
+        contacts: "Contacts",
+        companies: "Companies",
+        deals: "Deals",
+        tasks: "Tasks",
+        contact_notes: "Contact notes",
+        deal_notes: "Deal notes",
+        tags: "Tags",
+      },
+    },
     server: {
       title: "Server",
       subtitle:
@@ -12,6 +42,7 @@ export default {
         accounts: "Accounts",
         aliases: "Aliases and lists",
         queue: "Queue",
+        roles: "Roles",
       },
       overview: {
         domains: "Domains",

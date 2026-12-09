@@ -16,6 +16,14 @@ import {
   type PolicyName,
 } from "./policy.ts";
 import { findUserByAccountId, findUserByEmail } from "./users.ts";
+import {
+  isEntityRoute,
+  isRoleChecked,
+  accessOf,
+  requirementsFor,
+  satisfiesRequirement,
+  type Access,
+} from "./roles.ts";
 import type { FeedTokenStore } from "./feed-tokens.ts";
 import type { BookingTokenStore } from "./booking-tokens.ts";
 import { ACCESS_PREFIX } from "../oauth/store.ts";
@@ -59,6 +67,8 @@ declare module "fastify" {
     principal?: Principal;
     /** Produced by the guard for a session; unset for a token. */
     actor?: Actor;
+    /** Rights of the user's role (CRM-7). Unset for a token or an allowlisted route. */
+    access?: Access;
   }
 }
 
@@ -172,6 +182,27 @@ export function registerGuard(
 ): void {
   const { config, db, failures, feedTokens, bookingTokens, oauthLimiter } =
     deps;
+
+  // Role rights (CRM-7): a session and an OAuth token both act as their user,
+  // so both go through the user's role on every route; a token never gets more.
+  function enforceRole(
+    request: FastifyRequest,
+    email: string,
+    policyName: PolicyName | undefined,
+  ): void {
+    const access = accessOf(db, email);
+    if (!access) return;
+    request.access = access;
+    if (access.superAdmin || request.is404) return;
+    const url = request.routeOptions.url ?? "";
+    if (!isRoleChecked(request.method, url, policyName)) return;
+    const entity = (request.params as { entity?: unknown } | undefined)?.entity;
+    const needs = requirementsFor(request.method, url, entity, policyName);
+    const allRows = !isEntityRoute(url);
+    if (!needs.every((need) => satisfiesRequirement(access, need, allRows))) {
+      throw new HttpError(403, "Your role does not allow this.");
+    }
+  }
 
   // MCP clients find the authorization server from this challenge (RFC 9728).
   const challenge = (request: FastifyRequest, extra = "") =>
@@ -374,6 +405,7 @@ export function registerGuard(
           },
         };
         request.actor = issueActor({ subject: access.accountId, role });
+        enforceRole(request, access.email, policyName);
         return;
       }
       const token = secret ? app.tokens.verify(secret) : undefined;
@@ -421,5 +453,6 @@ export function registerGuard(
       }
     }
     request.actor = issueActor({ subject: session.subject, role });
+    enforceRole(request, session.email, policyName);
   });
 }
