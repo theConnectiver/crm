@@ -392,7 +392,8 @@ describe("mobile shell", () => {
       .poll(() => dialog.hasAttribute("data-starting-style"))
       .toBe(false);
     const rows = [...dialog.querySelectorAll("a")];
-    expect(rows).toHaveLength(15);
+    // One row per super-admin destination in NAV_ITEMS (16 entries, no duplicates).
+    expect(rows).toHaveLength(NAV_ITEMS.length);
     for (const row of rows) {
       expect(row.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
     }
