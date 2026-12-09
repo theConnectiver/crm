@@ -9,7 +9,10 @@ import { HttpError, errorBodySchema } from "../errors.ts";
 /**
  * Kill switch (SAFE-2): one action ends every OAuth grant, OAuth token and
  * crm_ key of one user, with one audit row. Browser session only. A user may
- * trigger it for themself, the super-admin for anyone. Anyone else gets 404, so
+ * trigger it for themself, the super-admin for anyone.
+ * Ownerless keys (made before keys recorded their creator and not attributable
+ * from the audit log) cannot be tied to a user: only a super-admin's switch
+ * revokes them, so an ordinary user's switch never touches them. Anyone else gets 404, so
  * ids cannot be probed. Afterwards a fresh authorization works as usual.
  */
 export async function killSwitchRoutes(
@@ -27,6 +30,7 @@ export async function killSwitchRoutes(
         summary: "Revoke every connected application and API key of a user",
         description:
           "Kill switch. Ends all OAuth grants and tokens and all crm_ keys of the user at once. One audit row. Yourself (`me`), or any user for the super-admin.",
+        body: z.strictObject({}).nullish(),
         params: z.object({
           id: z.union([z.literal("me"), z.coerce.number().int().min(1)]),
         }),
@@ -70,9 +74,10 @@ export async function killSwitchRoutes(
         ).run(t, id);
         const keys = db
           .prepare(
-            "update api_tokens set revoked_at = ? where user_id = ? and revoked_at is null",
+            `update api_tokens set revoked_at = ?
+              where revoked_at is null and (user_id = ? or (? = 1 and user_id is null))`,
           )
-          .run(t, id).changes;
+          .run(t, id, me.role === "super-admin" ? 1 : 0).changes;
         writeAudit(db, {
           actor: actorOf(request),
           action: "update",

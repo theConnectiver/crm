@@ -199,4 +199,38 @@ describe("kill switch", () => {
     expect(e.app.tokens.verify(key)).toBeDefined();
     expect(e.killAudits()).toHaveLength(0);
   });
+
+  it("revokes keys made through POST /auth/tokens and legacy ownerless keys (super-admin only)", async () => {
+    const e = await setup();
+    const created = await e.app.inject({
+      method: "POST",
+      url: "/auth/tokens",
+      headers: e.root.headers,
+      payload: { name: "mine", scope: "read" },
+    });
+    expect(created.statusCode).toBe(201);
+    const viaRoute = created.json().token as string;
+    expect(
+      e.db.prepare("select user_id from api_tokens where name = 'mine'").get(),
+    ).toEqual({ user_id: e.root.id });
+    const legacy = e.key(null);
+    const owned = e.key(e.root.id);
+    const get = (bearer: string) =>
+      e.app.inject({
+        method: "GET",
+        url: "/api/contacts",
+        headers: { authorization: `Bearer ${bearer}` },
+      });
+    expect((await get(viaRoute)).statusCode).not.toBe(401);
+
+    // A plain user's switch never touches another user's or an ownerless key.
+    await e.kill(e.a.id, e.a.headers);
+    expect((await get(viaRoute)).statusCode).not.toBe(401);
+    expect((await get(legacy)).statusCode).not.toBe(401);
+
+    await e.kill(e.root.id, e.root.headers);
+    expect((await get(viaRoute)).statusCode).toBe(401);
+    expect((await get(owned)).statusCode).toBe(401);
+    expect((await get(legacy)).statusCode).toBe(401);
+  });
 });

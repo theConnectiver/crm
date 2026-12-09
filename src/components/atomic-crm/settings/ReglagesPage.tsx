@@ -1,6 +1,8 @@
+import { useGetIdentity, useGetOne } from "ra-core";
 import { useEffect, useState } from "react";
 import {
   Bell,
+  Bot,
   Clock,
   FileInput,
   Monitor,
@@ -23,6 +25,8 @@ import { createAiAccessApi } from "../ai-access/aiAccessApi";
 import { KillSwitchPanel } from "./KillSwitchPanel";
 import { GrantsPanel } from "../ai-access/GrantsPanel";
 import { AppearancePanel } from "./AppearancePanel";
+import { AssistantPanel } from "./AssistantPanel";
+import { createAssistantApi } from "./assistantApi";
 import { AutoReplyPanel } from "./AutoReplyPanel";
 import { SaveStatus } from "./common";
 import { IntakeSwitches } from "./IntakeSwitches";
@@ -41,6 +45,7 @@ import { IconChip, ScreenHeader, Tile } from "./Tile";
 
 const defaultApi = createSettingsApi();
 const aiApi = createAiAccessApi();
+const assistantApi = createAssistantApi();
 
 export const SETTINGS_TABS = [
   "profile",
@@ -51,6 +56,7 @@ export const SETTINGS_TABS = [
   "notifications",
   "sessions",
   "connected_apps",
+  "assistant",
 ] as const;
 export type SettingsTab = (typeof SETTINGS_TABS)[number];
 
@@ -63,6 +69,7 @@ const TAB_ICONS: Record<SettingsTab, LucideIcon> = {
   notifications: Bell,
   sessions: Monitor,
   connected_apps: Plug,
+  assistant: Bot,
 };
 
 const asTab = (value: string | null): SettingsTab | undefined =>
@@ -110,6 +117,16 @@ const Screen = ({ api = defaultApi, tab, importTo, onTab }: Props) => {
   const [accounts, setAccounts] = useState<SettingsAccount[]>();
   const [accountId, setAccountId] = useState("");
   const [failed, setFailed] = useState(false);
+  const { data: identity } = useGetIdentity();
+  const { data: user } = useGetOne(
+    "sales",
+    { id: identity?.id },
+    { enabled: identity?.id !== undefined },
+  );
+  // The assistant settings are for the super-admin only (the server enforces it too).
+  const tabs = SETTINGS_TABS.filter(
+    (value) => value !== "assistant" || user?.role === "super-admin",
+  );
 
   useEffect(() => {
     let live = true;
@@ -169,6 +186,10 @@ const Screen = ({ api = defaultApi, tab, importTo, onTab }: Props) => {
             <KillSwitchPanel api={api} />
           </>
         );
+      case "assistant":
+        return tabs.includes("assistant") ? (
+          <AssistantPanel api={assistantApi} />
+        ) : null;
     }
   };
 
@@ -204,7 +225,7 @@ const Screen = ({ api = defaultApi, tab, importTo, onTab }: Props) => {
           >
             <nav aria-label={t("sections")}>
               <ul className="flex flex-col gap-0.5">
-                {SETTINGS_TABS.map((value) => (
+                {tabs.map((value) => (
                   <li key={value}>
                     <button
                       type="button"

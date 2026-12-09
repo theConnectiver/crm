@@ -1,6 +1,7 @@
 // See adr/ADR-020-mcp-server-from-openapi.md
 import type { FastifyInstance } from "fastify";
 import type { ApiTool } from "./tools.ts";
+import { MCP_BRIDGE_HEADER, MCP_BRIDGE_SECRET } from "../oauth/resource.ts";
 
 /** Who is calling: the Bearer header is forwarded verbatim, the route decides access. */
 export type Caller = { authorization: string; ip: string };
@@ -37,6 +38,7 @@ export async function callRoute(
     headers: {
       authorization: caller.authorization,
       accept: "application/json",
+      [MCP_BRIDGE_HEADER]: MCP_BRIDGE_SECRET,
       ...(hasBody ? { "content-type": "application/json" } : {}),
     },
     ...(hasBody ? { payload: JSON.stringify(call.body) } : {}),

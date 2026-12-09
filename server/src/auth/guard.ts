@@ -19,7 +19,11 @@ import { findUserByAccountId, findUserByEmail } from "./users.ts";
 import type { FeedTokenStore } from "./feed-tokens.ts";
 import { ACCESS_PREFIX } from "../oauth/store.ts";
 import { satisfies, scopeFor, type OAuthScope } from "../oauth/scopes.ts";
-import { audienceIsOurs } from "../oauth/resource.ts";
+import {
+  MCP_BRIDGE_HEADER,
+  MCP_BRIDGE_SECRET,
+  audienceServes,
+} from "../oauth/resource.ts";
 import { resourceMetadataUrl, publicOrigin } from "../oauth/routes.ts";
 
 export type Principal =
@@ -242,10 +246,20 @@ export function registerGuard(
       }
       if (secret?.startsWith(ACCESS_PREFIX)) {
         const access = app.oauth.verifyAccess(secret);
-        // A token bound to another audience is not for this server (RFC 8707).
+        // A token bound to another audience is not for this surface (RFC 8707):
+        // /api direct, or /mcp and the routes its tools call in process.
+        const bridge = request.headers[MCP_BRIDGE_HEADER];
+        const surface =
+          typeof bridge === "string" && safeEqual(bridge, MCP_BRIDGE_SECRET)
+            ? "mcp"
+            : "api";
         if (
           !access ||
-          !audienceIsOurs(access.resource, publicOrigin(config, request))
+          !audienceServes(
+            access.resource,
+            publicOrigin(config, request),
+            surface,
+          )
         ) {
           return fail(request, reply, 'error="invalid_token"');
         }
