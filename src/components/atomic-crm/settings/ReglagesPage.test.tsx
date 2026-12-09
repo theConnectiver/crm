@@ -94,6 +94,7 @@ const memoryApi = (
     savePushPrefs: async (prefs) => prefs,
     testPush: async () => ({ sent: 1, failed: 0 }),
     sessions: async () => sessions,
+    revokeAllAccess: async () => ({ grants: 0, keys: 0 }),
     closeSession: async (id) => {
       sessions = sessions.filter((s) => s.id !== id);
     },

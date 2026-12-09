@@ -253,15 +253,16 @@ export function registerGuard(
           typeof bridge === "string" && safeEqual(bridge, MCP_BRIDGE_SECRET)
             ? "mcp"
             : "api";
-        if (
-          !access ||
-          !audienceServes(
-            access.resource,
-            publicOrigin(config, request),
-            surface,
-          )
-        ) {
-          return fail(request, reply, 'error="invalid_token"');
+        const origin = publicOrigin(config, request);
+        if (!access) return fail(request, reply, 'error="invalid_token"');
+        if (!audienceServes(access.resource, origin, surface)) {
+          // Valid token, wrong surface: say which resource to re-consent with.
+          const base = origin.replace(/\/+$/, "");
+          return fail(
+            request,
+            reply,
+            `error="invalid_token", error_description="token audience does not cover ${surface}; authorize again with resource=${base}/${surface}"`,
+          );
         }
         if (!policy) return noPolicy();
         if (!(policy as Policy).oauth) {

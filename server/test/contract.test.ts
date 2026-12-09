@@ -166,6 +166,7 @@ describe("OpenAPI document", () => {
       "/api/sync/repair",
       "/api/sync/status",
       "/api/undo/{auditId}",
+      "/api/users/{id}/revoke-access",
       "/api/{entity}",
       "/api/{entity}/{id}",
       "/auth/logout",
