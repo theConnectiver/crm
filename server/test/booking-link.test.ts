@@ -78,6 +78,23 @@ describe("booking link: visitor flow", () => {
     expect(stored).toEqual([{ a: "acc-a" }]);
   });
 
+  it("never makes the unverified visitor an attendee: name and email go in the description", async () => {
+    const c = await setup();
+    const { token } = await createLink(c);
+    const [first] = await slotsOf(c, token);
+
+    await book(c, token, { start: first!.start, ...visitor });
+
+    const row = c.db.prepare("select uid from appointments").get() as {
+      uid: string;
+    };
+    const written = c.server.davEvent("acc-a", row.uid)!.replace(/\r\n /g, "");
+    expect(written).not.toMatch(/ATTENDEE[^\n]*camille/i);
+    expect(written).toContain("camille.martin@exemple.fr");
+    expect(written).toContain("Camille Martin");
+    expect(c.server.sentInvitations).toEqual([]);
+  });
+
   it("refuses a slot the owner has taken, and does not list it", async () => {
     const c = await setup();
     const { token } = await createLink(c);

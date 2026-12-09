@@ -12,7 +12,7 @@ afterEach(() => db?.close());
 async function appWithFront(rateLimits?: { requestsPerMinute?: number }) {
   const dist = tempDir();
   mkdirSync(join(dist, "assets"));
-  writeFileSync(join(dist, "index.html"), "<html>shell</html>");
+  writeFileSync(join(dist, "index.html"), "<html><head></head>shell</html>");
   writeFileSync(join(dist, "assets", "app.js"), "console.log(1)");
   const config = testConfig({ STATIC_DIR: dist });
   db = openDatabase(config.databasePath);
@@ -32,7 +32,23 @@ describe("static front", () => {
 
     expect(asset.body).toBe("console.log(1)");
     expect(route.statusCode).toBe(200);
-    expect(route.body).toBe("<html>shell</html>");
+    expect(route.body).toBe("<html><head></head>shell</html>");
+    await app.close();
+  });
+
+  it("serves the /book/ shell with a root base so relative assets resolve", async () => {
+    const app = await appWithFront();
+    const res = await app.inject({
+      url: "/book/bk_abc",
+      headers: { accept: "text/html" },
+    });
+    const other = await app.inject({
+      url: "/contacts/42",
+      headers: { accept: "text/html" },
+    });
+    expect(res.statusCode).toBe(200);
+    expect(res.body).toContain('<base href="/">');
+    expect(other.body).not.toContain("<base");
     await app.close();
   });
 
