@@ -7,15 +7,13 @@ import {
 } from "./notificationsApi";
 
 export const notificationsApi = createNotificationsApi();
-const REFRESH_MS = 60_000;
 
-/** The caller's notifications; live through the shared event stream. */
+/** The caller's notifications; live through the shared event stream (its polling fallback refreshes the key too). */
 export const useNotifications = (api: NotificationsApi = notificationsApi) => {
   useHubEvents();
   return useQuery({
     queryKey: NOTIFICATIONS_KEY,
     queryFn: () => api.list(),
-    refetchInterval: REFRESH_MS,
     retry: false,
   });
 };
