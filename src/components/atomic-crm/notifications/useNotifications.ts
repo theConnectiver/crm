@@ -23,6 +23,11 @@ export const useNotifications = (
     queryKey: NOTIFICATIONS_KEY,
     queryFn: () => api.list(),
     retry: false,
+    // One shared fetch per window: route changes, remounts and tab focus reuse
+    // the cache. A failed fetch (e.g. a 429) keeps the last data; the next
+    // interval or event retries it.
+    staleTime: BELL_REFRESH_MS,
+    refetchOnWindowFocus: false,
     refetchInterval: live ? false : BELL_REFRESH_MS,
   });
   return query;
