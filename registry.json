@@ -1947,6 +1947,10 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/companies/companyHubApi.ts",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/companies/CompanyTable.tsx",
           "type": "registry:component"
         },
@@ -1968,6 +1972,10 @@
         },
         {
           "path": "src/components/atomic-crm/companies/CompanyInputs.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/companies/CompanyHubPanel.tsx",
           "type": "registry:component"
         },
         {

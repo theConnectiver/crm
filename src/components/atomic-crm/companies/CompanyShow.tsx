@@ -45,6 +45,7 @@ import {
 } from "./CompanyAside";
 import { CompanyActions } from "./CompanyActions";
 import { CompanyAvatar } from "./CompanyAvatar";
+import { CompanyHubPanel } from "./CompanyHubPanel";
 import { CompanyContactsMobile } from "./CompanyContactsMobile";
 
 export const CompanyShow = (props: ShowBaseProps = {}) => {
@@ -116,6 +117,7 @@ const CompanyShowContentMobile = () => {
         </div>
         <div className="flex flex-col gap-4 pb-2">
           <CompanyInfo record={record} />
+          <CompanyHubPanel companyId={record.id as number} />
           <CompanyContactsMobile record={record} />
           <AddressInfo record={record} />
           <ContextInfo record={record} />
@@ -174,6 +176,7 @@ const CompanyShowContent = () => {
               ) : null}
             </TabsList>
             <TabsContent value="activity" className="pt-2">
+              <CompanyHubPanel companyId={record.id as number} />
               <ActivityLog companyId={record.id} context="company" />
             </TabsContent>
             <TabsContent value="contacts">
