@@ -29,6 +29,8 @@ export type Policy = {
    * credential. The guard looks it up and answers 404 for a wrong or revoked one.
    */
   feedToken?: boolean;
+  /** Same, for the public booking link (CAL-2): the `:token` names a live link. */
+  bookingToken?: boolean;
   /** No HTTP route may use it: it is for command-line tools. */
   noRoute?: boolean;
 };
@@ -74,6 +76,8 @@ export const POLICIES = {
    * only credential. Not on the allowlist: the guard checks the token itself.
    */
   "ics-feed-token": { session: false, token: false, feedToken: true },
+  /** The public booking link (CAL-2): the secret token in the URL is the only credential. */
+  "booking-token": { session: false, token: false, bookingToken: true },
   /** Operator commands (book-cli): an Actor with no request, no HTTP route. */
   operator: {
     session: false,

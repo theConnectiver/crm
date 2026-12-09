@@ -851,6 +851,26 @@ export const frenchCrmMessages = {
       updated: "Profil mis à jour",
       update_error: "Une erreur s'est produite. Veuillez réessayer",
     },
+    booking_link: {
+      title: "Lien de réservation",
+      intro:
+        "Permettez à n'importe qui de réserver un créneau libre de votre agenda grâce à un lien public. Les visiteurs ne voient que vos créneaux libres, jamais vos événements. Révoquez le lien quand vous n'en avez plus besoin.",
+      name_label: "Nom affiché aux visiteurs",
+      default_title: "Rendez-vous",
+      duration_label: "Durée",
+      minutes: "%{minutes} min",
+      create: "Créer le lien de réservation",
+      replace: "Créer un nouveau lien",
+      revoke: "Révoquer le lien de réservation",
+      link_title: "Votre lien de réservation",
+      copy: "Copier",
+      copied: "Copié",
+      link_notice:
+        "Copiez-le maintenant : il ne sera plus affiché. Un nouveau lien annule celui-ci.",
+      error: "La requête a échoué. Réessayez.",
+      active_since: "Un lien est actif, créé le %{date}.",
+      inactive: "Aucun lien actif.",
+    },
     ics_feed: {
       title: "Abonnement à l'agenda",
       intro:

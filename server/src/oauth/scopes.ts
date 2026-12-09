@@ -155,6 +155,11 @@ const ROUTES: readonly { method: string; pattern: RegExp; need: Need }[] = [
     need: { area: "notes" },
   },
   { method: "*", pattern: /^\/api\/meta\//, need: { area: "settings" } },
+  {
+    method: "*",
+    pattern: /^\/api\/(quotes|products)/,
+    need: { area: "deals" },
+  },
   { method: "*", pattern: /^\/api\/automations/, need: { area: "settings" } },
   { method: "*", pattern: /^\/api\/sequences/, need: { area: "tasks" } },
   { method: "*", pattern: /^\/api\/sync\//, need: { area: "settings" } },
