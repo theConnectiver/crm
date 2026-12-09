@@ -453,6 +453,7 @@ describe("calendar client: OpenAPI (O20)", () => {
     );
     expect(paths.sort()).toEqual([
       "/api/calendar/accounts",
+      "/api/calendar/accounts/{accountId}/booking-link",
       "/api/calendar/accounts/{accountId}/calendars",
       "/api/calendar/accounts/{accountId}/events",
       "/api/calendar/accounts/{accountId}/events/{eventId}",

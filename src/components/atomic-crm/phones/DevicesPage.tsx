@@ -4,6 +4,8 @@ import { useInRouterContext, useSearchParams } from "react-router";
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
+import { BookingLinkPanel } from "../calendar/booking/BookingLinkPanel";
+import type { BookingLinkApi } from "../calendar/booking/bookingApi";
 import { IcsFeedPanel } from "../calendar/ics/IcsFeedPanel";
 import type { IcsFeedApi } from "../calendar/ics/icsFeedApi";
 import { PageShell } from "../layout/PageShell";
@@ -29,6 +31,7 @@ const asTab = (value: string | null): DeviceTab =>
 type Props = {
   api?: PhonesApi;
   icsApi?: IcsFeedApi;
+  bookingApi?: BookingLinkApi;
   origin?: string;
   tab: DeviceTab;
   onTab: (tab: DeviceTab) => void;
@@ -37,6 +40,7 @@ type Props = {
 const DevicesTabs = ({
   api = defaultApi,
   icsApi,
+  bookingApi,
   origin,
   tab,
   onTab,
@@ -140,6 +144,9 @@ const DevicesTabs = ({
         <TabsContent value="ics" className="pt-4">
           <Tile>
             <IcsFeedPanel api={icsApi} origin={origin} />
+          </Tile>
+          <Tile>
+            <BookingLinkPanel api={bookingApi} origin={origin} />
           </Tile>
         </TabsContent>
       </Tabs>

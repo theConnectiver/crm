@@ -59,6 +59,8 @@ describe("authorization matrix", () => {
       // The ICS feed (CA6) has its own policy: the token in the URL is the
       // credential and a wrong one is a 404 (test/ics-feed.test.ts).
       if (config?.policy === "ics-feed-token") continue;
+      // Same for the public booking link (CAL-2): see test/booking-link.test.ts.
+      if (config?.policy === "booking-token") continue;
       // The OpenAPI description is public (allowlisted by name above).
       const res = await app.inject({
         method: method as "GET",
@@ -533,6 +535,10 @@ describe("authorization matrix: calendar (CA1)", () => {
     { method: "GET", url: `/api/calendar/accounts/${acc}/ics-feed` },
     { method: "POST", url: `/api/calendar/accounts/${acc}/ics-feed` },
     { method: "DELETE", url: `/api/calendar/accounts/${acc}/ics-feed` },
+    // CAL-2: the public booking link of the account.
+    { method: "GET", url: `/api/calendar/accounts/${acc}/booking-link` },
+    { method: "POST", url: `/api/calendar/accounts/${acc}/booking-link` },
+    { method: "DELETE", url: `/api/calendar/accounts/${acc}/booking-link` },
   ];
 
   it("lists every calendar route in the test, so a new one cannot slip by", async () => {

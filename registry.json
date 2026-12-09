@@ -2199,6 +2199,18 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/calendar/booking/bookingApi.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/calendar/booking/BookingPage.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/calendar/booking/BookingLinkPanel.tsx",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/approvals/usePendingCount.ts",
           "type": "registry:component"
         },

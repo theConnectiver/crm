@@ -44,6 +44,7 @@ import { contactMergeRoutes } from "./contacts/mergeRoutes.ts";
 import { calendarRoutes } from "./calendar/routes.ts";
 import { freeBusyRoutes } from "./calendar/freebusy-routes.ts";
 import { icsFeedRoutes } from "./calendar/icsFeed.ts";
+import { bookingRoutes } from "./calendar/booking-routes.ts";
 import { appointmentRoutes } from "./calendar/appointments-routes.ts";
 import { intakeDetectRoutes } from "./intake/detectRoute.ts";
 import { intakeOutcomeRoutes } from "./intake/outcomeRoute.ts";
@@ -434,6 +435,7 @@ export async function buildApp({
   await app.register(freeBusyRoutes);
   await app.register(icsFeedRoutes, { db });
   await app.register(appointmentRoutes, { db });
+  await app.register(bookingRoutes, { db, now });
   await app.register(messagingSearchRoutes);
   await app.register(intakeDetectRoutes, { now, db });
   await app.register(intakeOutcomeRoutes, { db });

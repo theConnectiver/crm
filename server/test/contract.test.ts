@@ -96,10 +96,14 @@ describe("OpenAPI document", () => {
       "/api/automations",
       "/api/automations/{id}",
       "/api/automations/{id}/deliveries",
+      "/api/booking/{token}",
+      "/api/booking/{token}/book",
+
       "/api/calendar/accounts",
       "/api/calendar/accounts/{accountId}/appointments",
       "/api/calendar/accounts/{accountId}/appointments/{uid}",
       "/api/calendar/accounts/{accountId}/appointments/{uid}/cancel",
+      "/api/calendar/accounts/{accountId}/booking-link",
       "/api/calendar/accounts/{accountId}/calendars",
       "/api/calendar/accounts/{accountId}/events",
       "/api/calendar/accounts/{accountId}/events/{eventId}",
@@ -202,8 +206,11 @@ describe("OpenAPI document", () => {
 describe("declared security", () => {
   type Operation = { security?: Record<string, unknown>[] };
   // The ICS feed (CA6) is public: its secret token in the path is the credential.
+  // The booking link (CAL-2) is public the same way, rate-limited and free/busy only.
   const PUBLIC = [
     "/api/auth/login",
+    "/api/booking/{token}",
+    "/api/booking/{token}/book",
     "/api/feeds/ics/{token}/calendar.ics",
     "/healthz",
     "/openapi.json",
