@@ -88,6 +88,8 @@ export default {
         skip: "Skip this row",
         create: "Create anyway",
         choice: "Choice for %{name}",
+        truncated:
+          "Only %{loaded} of your %{total} existing contacts were checked: duplicates among the others cannot be detected.",
       },
       sample_csv_link: "Download a CSV template",
     },
