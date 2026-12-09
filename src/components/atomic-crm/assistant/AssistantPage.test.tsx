@@ -112,6 +112,25 @@ describe("Assistant panel", () => {
       .toBeVisible();
   });
 
+  it("shows the unreachable-model message for a refused connection", async () => {
+    await renderPage(
+      fakeApi({}, [
+        task({
+          status: "failed",
+          error: "The model could not be reached.",
+          answer: null,
+        }),
+      ]),
+    );
+    await expect
+      .element(
+        page.getByText(
+          "Le modèle est injoignable. Vérifiez sa connexion, puis réessayez.",
+        ),
+      )
+      .toBeVisible();
+  });
+
   it("shows a French message for a server error, never the English text", async () => {
     await renderPage(
       fakeApi({

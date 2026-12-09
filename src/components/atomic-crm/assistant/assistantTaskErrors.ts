@@ -9,6 +9,7 @@ const FIXED = new Map<string, string>([
   ["Too many assistant tasks are waiting.", "too_many"],
   ["Interrupted by a server restart.", "restart"],
   ["fetch failed", "unreachable"],
+  ["The model could not be reached.", "unreachable"],
   ["Stopped: timeout.", "timeout"],
   ["Stopped: max_steps.", "max_steps"],
   ["the assistant has no endpoint or key", "no_endpoint"],

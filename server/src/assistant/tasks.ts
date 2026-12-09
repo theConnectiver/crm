@@ -178,6 +178,8 @@ export async function assistantTaskRoutes(
     } catch (e) {
       error = e instanceof Error ? e.message : String(e);
     }
+    if (status === "failed")
+      app.log.warn({ task: row.id, error }, "assistant task failed");
     db.transaction(() => {
       db.prepare(
         `update assistant_tasks set status = ?, finished_at = ?, answer = ?, error = ?, trace_json = ?
