@@ -748,6 +748,8 @@ describe("administration: accounts", () => {
         r.table !== "assistant_tasks" &&
         // Automations send data outward on their owner's behalf: they die with the user.
         r.table !== "automations" &&
+        // Sequences and their enrollments are private to the owner and die with the user.
+        !r.table.startsWith("sequence") &&
         // Snooze and pin of a user's conversations are private and cascade with the user.
         r.table !== "conversation_prefs",
     );
@@ -777,6 +779,8 @@ describe("administration: accounts", () => {
       "push_prefs",
       "push_sent",
       "push_subscriptions",
+      "sequence_enrollments",
+      "sequences",
       "tasks",
     ]);
     const appointmentFk = (
