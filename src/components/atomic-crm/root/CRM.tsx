@@ -27,6 +27,7 @@ import { CALENDAR_PATH } from "../calendar/views/route";
 import {
   AdministrationPage,
   AiAccessPage,
+  ActivityPage,
   ApprovalsPage,
   CalendarPage,
   ContactsModulePage,
@@ -45,6 +46,7 @@ import {
 import {
   ADMINISTRATION_PATH,
   AI_ACCESS_PATH,
+  ACTIVITY_PATH,
   APPROVALS_PATH,
   DEVICES_PATH,
   ICS_FEED_PATH,
@@ -281,6 +283,7 @@ const ResponsiveAdmin = (
         <Route path={SYSTEM_PATH} element={<SystemPage />} />
         <Route path={AI_ACCESS_PATH} element={<AiAccessPage />} />
         <Route path={APPROVALS_PATH} element={<ApprovalsPage />} />
+        <Route path={ACTIVITY_PATH} element={<ActivityPage />} />
       </CustomRoutes>
       <Resource name="deals" {...deals} />
       <Resource name="contacts" {...contacts} list={ContactsListScreen}>

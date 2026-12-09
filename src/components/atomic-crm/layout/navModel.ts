@@ -3,6 +3,7 @@ import {
   Building2,
   CalendarDays,
   ClipboardCheck,
+  History,
   Contact,
   DollarSign,
   Ellipsis,
@@ -58,6 +59,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   item("administration", "/administration", Server, "server", true),
   item("system", "/system", ShieldCheck, "server", true),
   item("approvals", "/approvals", ClipboardCheck, "tools"),
+  item("activity", "/activity-log", History, "tools", true),
   item("ai_access", "/ai-access", Bot, "tools", true),
   item("settings", "/settings", Settings, "tools"),
 ];

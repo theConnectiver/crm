@@ -75,6 +75,8 @@ export async function connectOAuth(opts: {
   scopes: readonly string[];
   consent: ConsentProvider;
   clientName?: string;
+  /** Called with the client id right after registration, before consent. */
+  onRegistered?: (clientId: string) => void;
   now?: () => number;
 }): Promise<OAuthClient> {
   const { http, origin, consent, now = Date.now } = opts;
@@ -95,6 +97,8 @@ export async function connectOAuth(opts: {
     throw new Error(`client registration failed (${reg.status})`);
   }
   const clientId = (JSON.parse(reg.body) as { client_id: string }).client_id;
+
+  opts.onRegistered?.(clientId);
 
   const verifier = randomBytes(32).toString("base64url");
   const state = randomBytes(16).toString("base64url");
