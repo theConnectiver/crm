@@ -2,7 +2,7 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { z } from "zod";
-import { audienceIsOurs } from "../oauth/resource.ts";
+import { audienceServes } from "../oauth/resource.ts";
 import { ACCESS_PREFIX } from "../oauth/store.ts";
 import { createMcpServer } from "./server.ts";
 
@@ -77,7 +77,7 @@ export async function mcpRoutes(
         : undefined;
       const live = secret.startsWith(ACCESS_PREFIX)
         ? access !== undefined &&
-          audienceIsOurs(access.resource, originOf(request, publicUrl))
+          audienceServes(access.resource, originOf(request, publicUrl), "mcp")
         : app.tokens.verify(secret) !== undefined;
       if (!live) {
         return reply
