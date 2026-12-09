@@ -21,12 +21,21 @@ import {
 const ROOT = account("root");
 const pad = (n: number) => String(n).padStart(2, "0");
 
-/** `YYYY-MM-DD` of today plus `offset` days, in the browser's (machine) zone. */
-const dayKey = (offset: number) => {
-  const d = new Date();
-  d.setDate(d.getDate() + offset);
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-};
+/**
+ * `YYYY-MM-DD` of the given instant in Europe/Paris, the zone this spec's
+ * browser runs in. The runner's own zone would put "today" on another day
+ * between 22:00 and 24:00 UTC.
+ */
+const parisDay = (time: number) =>
+  new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Europe/Paris",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date(time));
+
+/** `YYYY-MM-DD` of today plus `offset` days, in Europe/Paris. */
+const dayKey = (offset: number) => parisDay(Date.now() + offset * 86_400_000);
 
 async function seed(event: Record<string, unknown>) {
   const response = await fetch(`${fixtureUrl}/__fixture/seed-event`, {
@@ -89,7 +98,9 @@ test("at 1440 px the week shows seven equal days and four overlapping events wit
   );
   // Sunday of the current week (Monday-first): the phone test reads the first columns
   // of the week and expects them without overlapping events.
-  const overlapDay = dayKey((7 - new Date().getDay()) % 7);
+  // Weekday of today in Europe/Paris (noon UTC keeps the same calendar day in every zone).
+  const parisWeekday = new Date(`${dayKey(0)}T12:00:00Z`).getUTCDay();
+  const overlapDay = dayKey((7 - parisWeekday) % 7);
   for (const title of titles) await seed(timed(title, overlapDay, 15));
   const { context, page } = await open(browser, 1440, 900);
   await openWeek(page);
