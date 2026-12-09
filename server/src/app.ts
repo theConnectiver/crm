@@ -69,6 +69,7 @@ import { peopleRoutes } from "./mail/people/peopleRoute.ts";
 import { appPasswordRoutes } from "./phones/appPasswords.ts";
 import { pushRoutes } from "./push/routes.ts";
 import { automationRoutes } from "./automations/routes.ts";
+import { sequenceRoutes } from "./sequences/routes.ts";
 import { buildAutomationScheduler } from "./automations/wiring.ts";
 import type { Resolver as PinnedResolver } from "./push/pinnedAgent.ts";
 import { createPushSender, type Transport } from "./push/sender.ts";
@@ -372,6 +373,7 @@ export async function buildApp({
     allowedHosts: config.automationWebhookHosts,
     now,
   });
+  await app.register(sequenceRoutes, { db, now });
   // The server entry starts it (tests drive it by hand).
   const automationScheduler = buildAutomationScheduler({
     db,

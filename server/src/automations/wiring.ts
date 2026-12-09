@@ -3,6 +3,7 @@ import type { Db } from "../db/open.ts";
 import { createEgressFetch } from "../net/egress.ts";
 import type { Resolver } from "../push/pinnedAgent.ts";
 import { createPushScheduler, type PushScheduler } from "../push/scheduler.ts";
+import { runSequences } from "../sequences/engine.ts";
 import { tick } from "./engine.ts";
 import { createPinnedFetch } from "./pinnedFetch.ts";
 
@@ -37,6 +38,11 @@ export function buildAutomationScheduler(
         name: "automations",
         intervalMs: 15_000,
         run: () => tick({ db, secret: config.sessionSecret, fetchImpl, now }),
+      },
+      {
+        name: "sequences",
+        intervalMs: 60_000,
+        run: async () => runSequences(db, now()),
       },
     ],
   });
