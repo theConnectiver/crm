@@ -20,6 +20,15 @@ const ROOT = account("root");
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
+/** `YYYY-MM-DD` of the given instant in Europe/Paris (the browser zone of this spec). */
+const parisDay = (time: number) =>
+  new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Europe/Paris",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date(time));
+
 async function seed(title: string, day: string, hour: number) {
   const response = await fetch(`${fixtureUrl}/__fixture/seed-event`, {
     method: "POST",
@@ -68,8 +77,9 @@ for (const [width, height] of [
   test(`the month with appointments and the week fit ${width} px`, async ({
     browser,
   }) => {
-    const now = new Date();
-    const month = `${now.getFullYear()}-${pad(now.getMonth() + 1)}`;
+    // Today in Europe/Paris, the zone this spec's browser runs in.
+    const today = parisDay(Date.now());
+    const month = today.slice(0, 7);
     const names = [
       unique("Rendez-vous un"),
       unique("Rendez-vous deux"),
@@ -80,7 +90,7 @@ for (const [width, height] of [
     const offset = width === 390 ? 0 : 1;
     await seed(names[0], `${month}-03`, 6 + offset);
     await seed(names[1], `${month}-03`, 14 + offset * 2);
-    await seed(names[2], `${month}-${pad(now.getDate())}`, 9 + offset * 3);
+    await seed(names[2], today, 9 + offset * 3);
     const { context, page } = await open(browser, width, height);
     const shot = async (name: string) => {
       if (!SHOTS) return;
