@@ -192,7 +192,9 @@ describe("assistant tasks", () => {
   });
 
   it("stores the unreachable-model message when the configured endpoint refuses connections", async () => {
-    ctx = await makeCalendarApp({ env: { API_PUBLIC_URL: "https://crm.cosmohpi.com", TRUST_PROXY: "1" } });
+    ctx = await makeCalendarApp({
+      env: { API_PUBLIC_URL: "https://crm.cosmohpi.com", TRUST_PROXY: "1" },
+    });
     const c = ctx;
     const put = await c.app.inject({
       method: "PUT",
@@ -214,7 +216,6 @@ describe("assistant tasks", () => {
     });
     expect(res.statusCode).toBe(201);
     const task = await settled(c, res.json().id, c.root.headers);
-    (await import("node:fs")).writeFileSync("/tmp/claude-0/s/058066188042/scratchpad/repro.json", JSON.stringify(task));
     expect(task.status).toBe("failed");
     expect(task.error).toBe("The model could not be reached.");
   });
