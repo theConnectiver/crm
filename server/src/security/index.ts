@@ -78,6 +78,14 @@ export function registerSecurity(
   app.addHook("onRequest", async (request, reply) => {
     const route = request.routeOptions.url ?? "";
     if (route === "/healthz") return;
+    // Built front files (public, immutable) are not API calls: the front is
+    // split into many chunks and the service worker pre-caches them all, which
+    // would otherwise spend the per-address budget before the API is called.
+    if (
+      (request.method === "GET" || request.method === "HEAD") &&
+      request.url.startsWith("/assets/")
+    )
+      return;
     const counts = [requests.hit(request.ip)];
     if (LOGIN_ROUTES.has(route)) counts.push(logins.hit(request.ip));
     const over = counts.find((c) => !c.allowed);

@@ -1,6 +1,6 @@
-import React from "react";
+import { lazyScreen } from "../root/lazyPreload";
 
-const DealList = React.lazy(() => import("./DealList"));
+const DealList = lazyScreen(() => import("./DealList"));
 
 export default {
   list: DealList,

@@ -10,7 +10,7 @@ import {
 } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 
-import { useIsSuperAdmin } from "../admin";
+import { useIsSuperAdmin } from "../admin/useIsSuperAdmin";
 import {
   MORE_TAB_ICON,
   NAV_GROUPS,

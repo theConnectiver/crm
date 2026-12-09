@@ -101,8 +101,67 @@ describe("static front", () => {
       statusCode: 429,
       error: "Too Many Requests",
     });
-    expect(script.statusCode).toBe(429);
-    expect(script.headers["content-type"]).toMatch(/application\/json/);
+    expect(script.statusCode).toBe(200);
     await app.close();
+  });
+
+  describe("per-address request limit", () => {
+    it("never serves API data through an encoded slash under /assets", async () => {
+      const app = await appWithFront({ requestsPerMinute: 5 });
+
+      const res = await app.inject({ url: "/assets/..%2fapi/contacts" });
+
+      expect(res.statusCode).toBe(404);
+      await app.close();
+    });
+
+    const LIMIT = 5;
+    const hits = async (
+      app: Awaited<ReturnType<typeof appWithFront>>,
+      url: string,
+      n: number,
+    ) => {
+      const codes: number[] = [];
+      for (let i = 0; i < n; i++)
+        codes.push(
+          (await app.inject({ url, remoteAddress: "10.0.0.9" })).statusCode,
+        );
+      return codes;
+    };
+
+    it("never limits GET /assets files from one address", async () => {
+      const app = await appWithFront({ requestsPerMinute: LIMIT });
+
+      const codes = await hits(app, "/assets/app.js", LIMIT * 70);
+
+      expect(codes.every((c) => c === 200)).toBe(true);
+      await app.close();
+    });
+
+    it("still limits /api from the same address after asset traffic", async () => {
+      const app = await appWithFront({ requestsPerMinute: LIMIT });
+      await hits(app, "/assets/app.js", LIMIT * 10);
+
+      const codes = await hits(app, "/api/contacts", LIMIT + 3);
+
+      expect(codes.slice(0, LIMIT)).not.toContain(429);
+      expect(codes.slice(LIMIT)).toEqual([429, 429, 429]);
+      await app.close();
+    });
+
+    it.each([
+      "/assets/../api/contacts",
+      "/assets/%2e%2e/api/contacts",
+      "/assets/%2E%2E/api/contacts",
+      "//api/contacts",
+      "/api/contacts?x=/assets/app.js",
+    ])("does not let %s escape the API limit", async (url) => {
+      const app = await appWithFront({ requestsPerMinute: LIMIT });
+
+      const codes = await hits(app, url, LIMIT + 3);
+
+      expect(codes).toContain(429);
+      await app.close();
+    });
   });
 });

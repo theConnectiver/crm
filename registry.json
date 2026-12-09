@@ -335,6 +335,18 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/root/paths.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/root/lazyScreens.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/root/lazyPreload.ts",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/root/defaultConfiguration.ts",
           "type": "registry:component"
         },

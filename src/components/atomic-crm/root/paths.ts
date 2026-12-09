@@ -1,0 +1,11 @@
+// Route addresses that the shell links to. They live apart from the pages so
+// that linking to a page does not pull the page into the main bundle.
+export const IMPORT_PATH = "/import";
+export const PROFILE_PATH = "/profile";
+export const DEVICES_PATH = "/devices";
+export const ICS_FEED_PATH = "/calendar-feed";
+export const SETTINGS_PATH = "/settings";
+export const ADMINISTRATION_PATH = "/administration";
+export const SYSTEM_PATH = "/system";
+export const AI_ACCESS_PATH = "/ai-access";
+export const APPROVALS_PATH = "/approvals";
