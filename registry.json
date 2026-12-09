@@ -379,6 +379,18 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/reports/reportsApi.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/reports/forecastCsv.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/reports/ReportsPage.tsx",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/providers/types.ts",
           "type": "registry:component"
         },
@@ -567,6 +579,14 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/providers/commons/messages/reports.fr.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/providers/commons/messages/reports.en.ts",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/providers/commons/messages/reglages.fr.ts",
           "type": "registry:component"
         },
@@ -624,6 +644,14 @@
         },
         {
           "path": "src/components/atomic-crm/providers/commons/messages/hub-detected.en.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/providers/commons/messages/hub-conversations.fr.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/providers/commons/messages/hub-conversations.en.ts",
           "type": "registry:component"
         },
         {
@@ -1415,6 +1443,18 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/hub/conversations/conversationsApi.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/hub/conversations/ConversationsPage.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/hub/conversations/ConversationList.tsx",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/hub/composer/useKeyboardInset.ts",
           "type": "registry:component"
         },
@@ -1907,6 +1947,10 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/companies/companyHubApi.ts",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/companies/CompanyTable.tsx",
           "type": "registry:component"
         },
@@ -1928,6 +1972,10 @@
         },
         {
           "path": "src/components/atomic-crm/companies/CompanyInputs.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/companies/CompanyHubPanel.tsx",
           "type": "registry:component"
         },
         {

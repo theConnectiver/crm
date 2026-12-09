@@ -47,6 +47,24 @@ export const englishCrmMessages = {
       followed_by: "Followed by %{name}",
       followed_by_you: "Followed by you",
       no_contacts: "No contact",
+      hub: {
+        title: "Mail and timeline",
+        mail_count:
+          "%{smart_count} mail exchanged |||| %{smart_count} mails exchanged",
+        mail_count_zero: "No mail exchanged",
+        empty: "Nothing to show yet.",
+        error: "The timeline is unavailable.",
+        kind: {
+          mail: "Mail",
+          event: "Appointment",
+          invitation: "Invitation",
+          detected: "Detected appointment",
+          note: "Note",
+          task: "Task",
+          deal: "Deal",
+          link: "Linked mail",
+        },
+      },
       nb_contacts: "%{smart_count} contact |||| %{smart_count} contacts",
       nb_deals: "%{smart_count} deal |||| %{smart_count} deals",
       sizes: {
