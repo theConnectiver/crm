@@ -68,6 +68,9 @@ import { invitationRoutes } from "./mail/render/invitationRoute.ts";
 import { peopleRoutes } from "./mail/people/peopleRoute.ts";
 import { appPasswordRoutes } from "./phones/appPasswords.ts";
 import { pushRoutes } from "./push/routes.ts";
+import { createEventBus } from "./hub/eventBus.ts";
+import { createNotificationStore } from "./push/notifications.ts";
+import { notificationRoutes } from "./push/notificationRoutes.ts";
 import { createPushSender, type Transport } from "./push/sender.ts";
 import { staticRoutes } from "./static.ts";
 import { viewsRoutes } from "./records/views-routes.ts";
@@ -214,10 +217,17 @@ export async function buildApp({
   );
 
   registerSecurity(app, { config, db, now, rateLimits });
+  // CAL-5: one bus for the SSE channel and the notification center.
+  const eventBus = createEventBus();
+  const notifications = createNotificationStore(db, now);
   const pushSender = createPushSender({
     db,
     config,
     now,
+    onNotify: (userId, payload) => {
+      notifications.record(userId, payload);
+      eventBus.publish(userId, "event: notification.new\ndata: {}\n\n");
+    },
     log: { info: (m) => app.log.info(m), warn: (m) => app.log.warn(m) },
     transport: pushTransport,
   });
@@ -358,6 +368,7 @@ export async function buildApp({
     model: assistantModel,
   });
   await app.register(pushRoutes, { db, config, now, sender: pushSender });
+  await app.register(notificationRoutes, { db, store: notifications });
   // The server entry starts it (tests drive it by hand).
   const pushScheduler = buildPushScheduler({
     db,
@@ -424,6 +435,7 @@ export async function buildApp({
     db,
     subscribers: mailFeed.subscribers,
     heartbeatMs: eventsHeartbeatMs,
+    bus: eventBus,
   });
   // MCP-3: the whole API as MCP tools, over the routes above (adr/ADR-020-mcp-server-from-openapi.md).
   await app.register(mcpRoutes, { publicUrl: config.apiPublicUrl, now });
