@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 
 import { useHubEvents, NOTIFICATIONS_KEY } from "../hub/events/useHubEvents";
@@ -9,6 +10,11 @@ import {
 export const notificationsApi = createNotificationsApi();
 /** The bell refreshes this often; the notification screen is live instead. */
 export const BELL_REFRESH_MS = 60_000;
+/**
+ * The bell waits this long before its first fetch, so a screen that is left
+ * at once (or a burst of page loads) adds no request: the shell loads first.
+ */
+export const BELL_FIRST_FETCH_MS = 4_000;
 
 /**
  * The caller's notifications. With `live`, the shared event stream keeps them
@@ -19,7 +25,14 @@ export const useNotifications = (
   api: NotificationsApi = notificationsApi,
   { live = true }: { live?: boolean } = {},
 ) => {
+  const [ready, setReady] = useState(live);
+  useEffect(() => {
+    if (live) return;
+    const timer = setTimeout(() => setReady(true), BELL_FIRST_FETCH_MS);
+    return () => clearTimeout(timer);
+  }, [live]);
   const query = useQuery({
+    enabled: ready,
     queryKey: NOTIFICATIONS_KEY,
     queryFn: () => api.list(),
     retry: false,
