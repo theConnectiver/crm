@@ -24,9 +24,9 @@ test.describe.configure({ mode: "serial" });
 
 const people = actors();
 const lastName = unique("Cartes");
-const dealName = unique("Affaire");
-const taskText = unique("Relancer");
-const noteText = unique("Rencontre");
+const dealName = unique("Affaire hub-record-cards");
+const taskText = unique("Relancer hub-record-cards");
+const noteText = unique("Rencontre hub-record-cards");
 const ACCOUNT = "acc-root";
 const MESSAGE = "root-m1";
 const TIMELINE = /\/api\/contacts\/\d+\/timeline/;

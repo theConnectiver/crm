@@ -73,7 +73,7 @@ test.describe("the sequence screens", () => {
     const created = await a.call("POST", "/api/contacts", {
       json: {
         first_name: "Camille",
-        last_name: unique("Martin"),
+        last_name: unique("Martin sequences"),
         email_jsonb: [{ email: "camille.martin@exemple.fr", type: "Work" }],
       },
     });

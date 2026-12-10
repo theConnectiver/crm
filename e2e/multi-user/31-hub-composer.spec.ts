@@ -21,8 +21,8 @@ import {
 
 const people = actors();
 const lastName = unique("Turing");
-const first = `${unique("zoe").replace(" ", "-")}@example.test`;
-const second = `${unique("zoe").replace(" ", "-")}@example.test`;
+const first = `${unique("zoe hub-composer").replace(/\s+/g, "-")}@example.test`;
+const second = `${unique("zoe hub-composer").replace(/\s+/g, "-")}@example.test`;
 let contactId = 0;
 
 async function sessionContext(

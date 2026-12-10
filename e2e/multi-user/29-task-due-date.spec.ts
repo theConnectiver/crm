@@ -20,7 +20,7 @@ import {
 test.describe.configure({ mode: "serial" });
 
 const people = actors();
-const contactLast = unique("Lovelace");
+const contactLast = unique("Lovelace task-due-date");
 
 type Task = { id: number; text: string; due_date: string | null };
 
@@ -69,7 +69,7 @@ for (const [width, height] of [
   }) => {
     const ctx = await signedIn(browser, { width, height });
     const page = await ctx.newPage();
-    const text = unique("Relancer");
+    const text = unique("Relancer task-due-date");
     await page.goto("/#/tasks");
     await page.getByRole("button", { name: "Nouvelle tâche" }).click();
 

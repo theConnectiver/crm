@@ -80,7 +80,7 @@ async function withRichMessage(page: Page, email: string) {
 }
 
 const newEmail = () =>
-  `${unique("zoe").replace(/\s+/g, "-")}@example.test`.toLowerCase();
+  `${unique("zoe thread-reader").replace(/\s+/g, "-")}@example.test`.toLowerCase();
 
 for (const width of phones) {
   test(`the reader keeps the chips, the notice and one fixed line of icons at ${width} px`, async ({

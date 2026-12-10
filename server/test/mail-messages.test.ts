@@ -575,6 +575,52 @@ describe("unified inbox", () => {
     expect(body.items).toHaveLength(50);
   });
 
+  it("reads each account only down to the end of the page, in chunks of at most 200", async () => {
+    const { a, app, server } = await setup(0, (seed) => {
+      for (let i = 0; i < 250; i++) {
+        seed["acc-a"]!.emails.push({
+          id: `a-deep-${i}`,
+          mailboxIds: { "a-inbox": true },
+          keywords: {},
+          subject: `Deep ${i}`,
+          receivedAt: new Date(Date.UTC(2025, 0, 1, 0, 0, i)).toISOString(),
+          preview: "p",
+          blobId: "a-blob1",
+        });
+      }
+    });
+    const queryLimits = (): number[] =>
+      server.requests.flatMap((r) =>
+        (
+          ((r.body as { methodCalls?: [string, { limit?: number }][] })
+            ?.methodCalls ?? []) as [string, { limit?: number }][]
+        )
+          .filter(([name]) => name === "Email/query")
+          .map(([, args]) => args.limit ?? Infinity),
+      );
+    const get = async (query: string) =>
+      (
+        await app.inject({
+          url: `/api/mail/inboxes/messages${query}`,
+          headers: a.headers,
+        })
+      ).json() as { items: { id: string }[] };
+
+    const first = await get("?position=0&limit=50");
+    expect(first.items).toHaveLength(50);
+    expect(queryLimits()).toEqual([50]);
+
+    server.requests.length = 0;
+    const deep = await get("?position=200&limit=50");
+    expect(deep.items).toHaveLength(50);
+    const limits = queryLimits();
+    expect(Math.max(...limits)).toBeLessThanOrEqual(200);
+    expect(limits.reduce((n, l) => n + l, 0)).toBe(250);
+    expect(deep.items.map((m) => m.id)).not.toEqual(
+      first.items.map((m) => m.id),
+    );
+  });
+
   it("accepts the last position the pager can reach and refuses the next one", async () => {
     const { root, app } = await setup();
     const at = (position: number) =>

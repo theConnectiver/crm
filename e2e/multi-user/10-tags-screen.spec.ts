@@ -130,7 +130,7 @@ test("a tag is created, renamed, recoloured, then deleted", async ({
 }) => {
   const ctx = await rootContext(browser, { width: 1440, height: 900 });
   const page = await ctx.newPage();
-  const name = unique("Étiquette");
+  const name = unique("Étiquette tags-screen");
   await page.goto("/#/tags");
 
   await page.getByRole("button", { name: "Nouvelle étiquette" }).click();
@@ -180,7 +180,7 @@ test("a tag row shows its chip, the contact count of the API and a link to the f
 }) => {
   const ctx = await rootContext(browser, { width: 1440, height: 900 });
   const page = await ctx.newPage();
-  const name = unique("Étiquette");
+  const name = unique("Étiquette tags-screen");
   const made = await people.root.post("/api/tags", {
     name,
     color: "#bcd4e6",
@@ -237,7 +237,7 @@ for (const size of UI_WIDTHS) {
     const phone = size.width <= PHONE_MAX_WIDTH;
     const ctx = await rootContext(browser, size, phone);
     const page = await ctx.newPage();
-    const name = `${unique("Étiquette")} au nom très long pour vérifier la troncature`;
+    const name = `${unique("Étiquette tags-screen")} au nom très long pour vérifier la troncature`;
     const made = await people.root.post("/api/tags", {
       name,
       color: "#99c1de",

@@ -104,7 +104,7 @@ test("at 1440 px a month event opens a bounded side sheet with its time, edit an
 test("delete hides the event at once and Annuler brings it back", async ({
   browser,
 }) => {
-  const title = unique("Suppression");
+  const title = unique("Suppression agenda-event-detail");
   await seed({
     title,
     start: `${today()}T11:00:00`,
