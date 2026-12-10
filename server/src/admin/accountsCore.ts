@@ -142,6 +142,7 @@ export function removeUserRow(db: Db, accountId: string): void {
       "tasks",
       "contact_notes",
       "deal_notes",
+      "custom_records",
     ]) {
       db.prepare(`update ${table} set owner_id = ? where owner_id = ?`).run(
         owner?.id ?? null,

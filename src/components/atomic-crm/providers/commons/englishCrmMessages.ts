@@ -724,6 +724,7 @@ export const englishCrmMessages = {
         tasks: "Tasks",
         contact_notes: "Contact notes",
         deal_notes: "Deal notes",
+        custom_records: "Objects",
         mails: "Mails",
         events: "Events",
       },

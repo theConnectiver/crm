@@ -1,0 +1,46 @@
+// Texts of the custom objects screens (CRM-8).
+export default {
+  crm: {
+    objects: {
+      title: "Objects",
+      empty: "No object is defined yet.",
+      count: "%{smart_count} record |||| %{smart_count} records",
+      new_object: "Define an object",
+      edit_object: "Edit the object",
+      delete_object: "Delete the object",
+      confirm_delete:
+        "This object and its record will be deleted. |||| This object and its %{smart_count} records will be deleted.",
+      confirm: "Confirm the deletion",
+      new_record: "New record",
+      edit_record: "Edit the record",
+      delete_record: "Delete the record",
+      confirm_delete_record: "Delete this record?",
+      no_records: "No records.",
+      search: "Search a record",
+      back: "Back to the list",
+      save: "Save",
+      cancel: "Cancel",
+      load_error: "The data could not be loaded. Please try again.",
+      types: {
+        text: "Text",
+        number: "Number",
+        date: "Date",
+        choice: "Choice",
+        link: "Link",
+      },
+      targets: { contact: "Contact", company: "Company", deal: "Deal" },
+      def: {
+        label: "Object name (singular)",
+        label_plural: "Plural name",
+        fields: "Fields",
+        field_label: "Field label",
+        field_type: "Field type",
+        target: "Linked to",
+        options: "Choices, comma separated",
+        required: "Required",
+        add_field: "Add a field",
+        remove_field: "Remove the field",
+      },
+    },
+  },
+};

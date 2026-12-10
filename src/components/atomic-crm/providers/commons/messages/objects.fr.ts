@@ -1,0 +1,46 @@
+// Texts of the custom objects screens (CRM-8).
+export default {
+  crm: {
+    objects: {
+      title: "Objets",
+      empty: "Aucun objet n'est défini pour le moment.",
+      count: "%{smart_count} fiche |||| %{smart_count} fiches",
+      new_object: "Définir un objet",
+      edit_object: "Modifier l'objet",
+      delete_object: "Supprimer l'objet",
+      confirm_delete:
+        "Cet objet et sa fiche seront supprimés. |||| Cet objet et ses %{smart_count} fiches seront supprimés.",
+      confirm: "Confirmer la suppression",
+      new_record: "Nouvelle fiche",
+      edit_record: "Modifier la fiche",
+      delete_record: "Supprimer la fiche",
+      confirm_delete_record: "Supprimer cette fiche ?",
+      no_records: "Aucune fiche.",
+      search: "Rechercher une fiche",
+      back: "Retour à la liste",
+      save: "Enregistrer",
+      cancel: "Annuler",
+      load_error: "Impossible de charger les données. Veuillez réessayer.",
+      types: {
+        text: "Texte",
+        number: "Nombre",
+        date: "Date",
+        choice: "Choix",
+        link: "Lien",
+      },
+      targets: { contact: "Contact", company: "Entreprise", deal: "Affaire" },
+      def: {
+        label: "Nom de l'objet (singulier)",
+        label_plural: "Nom au pluriel",
+        fields: "Champs",
+        field_label: "Libellé du champ",
+        field_type: "Type du champ",
+        target: "Lié à",
+        options: "Choix, séparés par des virgules",
+        required: "Obligatoire",
+        add_field: "Ajouter un champ",
+        remove_field: "Retirer le champ",
+      },
+    },
+  },
+};

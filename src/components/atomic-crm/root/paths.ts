@@ -15,3 +15,4 @@ export const NOTIFICATIONS_PATH = "/notifications";
 export const ASSISTANT_PATH = "/assistant";
 export const ACTIVITY_PATH = "/activity-log";
 export const REPORTS_PATH = "/reports";
+export const OBJECTS_PATH = "/objects";

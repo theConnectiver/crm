@@ -161,11 +161,22 @@ export async function registerLogin(
     },
     async (request, reply) => {
       const email = request.body.email.toLowerCase();
-      const counts = [perAddress.hit(request.ip), perAccount.hit(email)];
-      const over = counts.find((c) => !c.allowed);
-      if (over) tooMany(reply, over.retryAfterSeconds);
+      const over = perAddress.blocked(request.ip) ?? perAccount.blocked(email);
+      if (over) return tooMany(reply, over.retryAfterSeconds);
+      // Reserve before the awaited call so concurrent guesses cannot all pass
+      // the check; only a failure keeps its reservation. Successes never reset
+      // a counter: failures expire with the window.
+      perAddress.hit(request.ip);
+      perAccount.hit(email);
+      const refund = () => {
+        perAddress.release(request.ip);
+        perAccount.release(email);
+      };
 
-      if (!client || canaryRejected) return unavailable(reply);
+      if (!client || canaryRejected) {
+        refund();
+        return unavailable(reply);
+      }
 
       let answer = await ask(
         { email, password: request.body.password },
@@ -173,6 +184,7 @@ export async function registerLogin(
       );
       if (answer === "mfaRequired") {
         if (!request.body.totp) {
+          refund();
           return refuse(
             reply,
             401,
@@ -190,6 +202,7 @@ export async function registerLogin(
         );
       }
       if (answer === "budget") {
+        refund();
         return refuse(
           reply,
           503,
@@ -197,7 +210,10 @@ export async function registerLogin(
           "Sign-in is paused to protect the mail server. Try again later.",
         );
       }
-      if (answer === "unavailable") return unavailable(reply);
+      if (answer === "unavailable") {
+        refund();
+        return unavailable(reply);
+      }
 
       // Idempotent; here rather than at startup so it needs no table until a login.
       if (answer === "success") {
@@ -213,6 +229,7 @@ export async function registerLogin(
       const user =
         answer === "success" ? findUserByEmail(db, email) : undefined;
       if (!user || user.disabled) {
+        // The reservation stays: a failure, or a valid account with no CRM user.
         if (answer === "success") {
           request.log.info(
             "login refused: no active CRM user for this account",
@@ -225,6 +242,7 @@ export async function registerLogin(
           "Email, password or code is wrong.",
         );
       }
+      refund();
       const token = sessions.create(
         { subject: user.stalwartAccountId, email: user.email },
         {

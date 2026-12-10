@@ -27,6 +27,7 @@ export default {
         tasks: "Tâches",
         reports: "Prévisions",
         tags: "Étiquettes",
+        objects: "Objets",
         administration: "Domaines et comptes",
         system: "Antispam et système",
         ai_access: "Accès IA",
