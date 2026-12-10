@@ -10,6 +10,8 @@ import { TagsListEdit } from "./TagsListEdit";
 import { ContactStatusSelector } from "./ContactInputs";
 import { ContactPersonalInfo } from "./ContactPersonalInfo";
 import { ContactBackgroundInfo } from "./ContactBackgroundInfo";
+import { Suspense } from "react";
+import { SequenceEnrollments } from "../root/lazyScreens";
 import { AsideSection } from "../misc/AsideSection";
 import type { Contact } from "../types";
 import { ContactMergeButton } from "./ContactMergeButton";
@@ -66,6 +68,10 @@ export const ContactAside = ({ link = "edit" }: { link?: "edit" | "show" }) => {
         </ReferenceManyField>
         <AddTask />
       </AsideSection>
+
+      <Suspense fallback={null}>
+        <SequenceEnrollments target={{ contactId: Number(record.id) }} />
+      </Suspense>
 
       {link !== "edit" && (
         <>

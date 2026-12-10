@@ -331,6 +331,18 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/sequences/sequencesApi.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/sequences/SequencesPage.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/sequences/SequenceEnrollments.tsx",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/search/searchModel.ts",
           "type": "registry:component"
         },
@@ -596,6 +608,14 @@
         },
         {
           "path": "src/components/atomic-crm/providers/commons/messages/server.en.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/providers/commons/messages/sequences.fr.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/providers/commons/messages/sequences.en.ts",
           "type": "registry:component"
         },
         {

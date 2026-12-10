@@ -103,7 +103,7 @@ describe("the side panel of the hub", () => {
         screen.container.querySelectorAll(
           'aside[data-slot="side-panel"] section',
         ),
-      );
+      ).filter((section) => section.querySelector("h2"));
     await expect.poll(() => sectionsOf().length).toBe(5);
     const sections = sectionsOf();
     expect(

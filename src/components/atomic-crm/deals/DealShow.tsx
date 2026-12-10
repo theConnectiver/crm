@@ -41,7 +41,7 @@ import {
 import { dealDialogClass, useNeutralDialogFocus } from "./dealDialog";
 import { Suspense } from "react";
 import { DealAppointments } from "./DealAppointments";
-import { DealQuotes } from "../root/lazyScreens";
+import { DealQuotes, SequenceEnrollments } from "../root/lazyScreens";
 
 export const DealShow = ({ open, id }: { open: boolean; id?: string }) => {
   const redirect = useRedirect();
@@ -206,6 +206,10 @@ const DealShowContent = () => {
 
       <Suspense fallback={null}>
         <DealQuotes dealId={Number(record.id)} />
+      </Suspense>
+
+      <Suspense fallback={null}>
+        <SequenceEnrollments target={{ dealId: Number(record.id) }} />
       </Suspense>
 
       <section className="border-t border-border pt-5 max-md:[&_button]:min-h-[44px] max-md:[&_a:has([data-slot=avatar])]:inline-flex max-md:[&_a:has([data-slot=avatar])]:min-h-[44px] max-md:[&_a:has([data-slot=avatar])]:min-w-[44px] max-md:[&_a:has([data-slot=avatar])]:items-center max-md:[&_a:has([data-slot=avatar])]:justify-center">
