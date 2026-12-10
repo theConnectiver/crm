@@ -39,6 +39,7 @@ describe("ContactImportReview", () => {
 
     // Assert: the row is flagged, skipped by default, never merged silently
     await expect.element(screen.getByText("Possible duplicates")).toBeVisible();
+    await expect.poll(() => imported).not.toBeNull();
     await expect
       .poll(async () => (await imported?.text()) ?? "")
       .not.toContain("Camille");
