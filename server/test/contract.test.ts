@@ -55,6 +55,7 @@ describe("OpenAPI document", () => {
       "/api/admin/assistant-config",
       "/api/admin/assistant-config/start",
       "/api/admin/assistant-config/test",
+      "/api/admin/assistant/weekly-review",
       "/api/admin/certificates",
       "/api/admin/domains",
       "/api/admin/domains/{id}",

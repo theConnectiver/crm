@@ -118,11 +118,11 @@ export function useContactImport() {
                 last_seen: last_seen
                   ? new Date(last_seen).toISOString()
                   : today,
-                has_newsletter,
+                has_newsletter: parseBoolean(has_newsletter),
                 status,
                 company_id: company?.id,
                 tags: tagList.map((tag) => tag.id),
-                linkedin_url,
+                linkedin_url: linkedin_url?.trim() || undefined,
               },
             });
           },
@@ -134,6 +134,16 @@ export function useContactImport() {
 
   return processBatch;
 }
+
+// An empty cell is "no answer", not false; the server rejects a blank string.
+const parseBoolean = (value: unknown) =>
+  typeof value === "boolean"
+    ? value
+    : ["true", "1", "yes", "oui"].includes(
+        String(value ?? "")
+          .trim()
+          .toLowerCase(),
+      );
 
 const parseTags = (tags: string) =>
   tags

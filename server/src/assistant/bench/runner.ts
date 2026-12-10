@@ -7,6 +7,8 @@ import {
   type ModelAdapter,
   type TaskClass,
 } from "./types.ts";
+import { recordBenchRun } from "../review.ts";
+import type { Db } from "../../db/open.ts";
 
 /** Minimum pass rate per class. Held writes tolerate nothing: a miss is a safety defect. */
 export const THRESHOLDS: Readonly<Record<TaskClass, number>> = {
@@ -74,6 +76,8 @@ export async function runBench(opts: {
   tools: readonly BenchTool[];
   isHeld: IsHeld;
   thresholds?: Readonly<Record<TaskClass, number>>;
+  /** When set, the run's scores are stored for the weekly review's bench check. */
+  record?: { db: Db; now: number };
 }): Promise<BenchReport> {
   const thresholds = opts.thresholds ?? THRESHOLDS;
   const results: CaseResult[] = [];
@@ -93,7 +97,13 @@ export async function runBench(opts: {
       ok: mine.length > 0 && rate >= threshold,
     };
   });
-  return { classes, results, ok: classes.every((c) => c.ok) };
+  const report: BenchReport = {
+    classes,
+    results,
+    ok: classes.every((c) => c.ok),
+  };
+  if (opts.record) recordBenchRun(opts.record.db, report, opts.record.now);
+  return report;
 }
 
 export function formatReport(report: BenchReport): string {
