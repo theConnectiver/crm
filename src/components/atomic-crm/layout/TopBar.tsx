@@ -10,6 +10,7 @@ import { TaskCreateSheet } from "../tasks/TaskCreateSheet";
 import { accountIdentity } from "./accountIdentity";
 import { activeNavItem } from "./navModel";
 import { primaryActionFor } from "./primaryAction";
+import { NotificationBell } from "../notifications/NotificationBell";
 import { AccountMenu } from "./Sidebar";
 
 /**
@@ -47,6 +48,7 @@ export const TopBar = () => {
         </p>
       ) : null}
       <GlobalSearchButton variant={isMobile ? "icon" : "labelled"} />
+      <NotificationBell />
       {action?.kind === "link" ? (
         <IconActionLink
           action={action.icon}

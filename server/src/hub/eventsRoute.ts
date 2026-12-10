@@ -13,7 +13,11 @@ import type { Db } from "../db/open.ts";
 import { errorBodySchema, HttpError } from "../errors.ts";
 import type { FeedSubscribers } from "../mail/feed/feedSubscribers.ts";
 import { dataContentSecurityPolicy } from "../security/headers.ts";
-import { createEventBus, MAX_CONNECTIONS_PER_USER } from "./eventBus.ts";
+import {
+  createEventBus,
+  MAX_CONNECTIONS_PER_USER,
+  type EventBus,
+} from "./eventBus.ts";
 import { subscribeMailEvents } from "./events.ts";
 
 /** A comment line every 25 s keeps proxies open and drives the liveness check. */
@@ -33,16 +37,19 @@ export async function eventsRoutes(
     subscribers,
     heartbeatMs = HEARTBEAT_MS,
     maxPerUser = MAX_CONNECTIONS_PER_USER,
+    bus: sharedBus,
   }: {
     db: Db;
     subscribers: FeedSubscribers;
     heartbeatMs?: number;
     maxPerUser?: number;
+    /** A bus shared with other publishers (the notification center, CAL-5). */
+    bus?: EventBus;
   },
 ): Promise<void> {
   applyPolicy(app, "session");
   const r = app.withTypeProvider<ZodTypeProvider>();
-  const bus = createEventBus(maxPerUser);
+  const bus = sharedBus ?? createEventBus(maxPerUser);
   const unsubscribe = subscribeMailEvents(subscribers, db, bus);
   // Open streams would keep the server from closing: end them in `preClose`,
   // which runs before the server stops accepting and waits for connections.
