@@ -9,7 +9,7 @@ import {
 import {
   actors,
   baseUrl,
-  fixtureGet,
+  adminCalls,
   freshAddress,
   sessionCookies,
   unique,
@@ -23,8 +23,7 @@ import { mainNav } from "./ui.ts";
 // sessions stored by the global setup (the image limits logins per account).
 
 const people = actors();
-const stalwartCalls = async () =>
-  (await fixtureGet<{ requests: unknown[] }>("/__fixture/log")).requests.length;
+const stalwartCalls = adminCalls;
 
 const newRoutes: { method: string; path: string; json?: unknown }[] = [
   { method: "GET", path: "/api/admin/domains/b/dns" },
