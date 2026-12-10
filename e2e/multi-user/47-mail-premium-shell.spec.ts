@@ -2,8 +2,10 @@ import { expect, test, type Page } from "@playwright/test";
 import { baseUrl, freshAddress, sessionCookies } from "./support.ts";
 
 // The mail sidebar lists every mailbox the signed-in user may open, each with
-// its folders, above a unified inbox. Archiving a message makes it appear in
-// the Archives folder of its mailbox, which is created by the first archive.
+// its folders, above a unified inbox. Every mailbox already lists an (empty)
+// Archives folder, and archiving a message makes it appear there. A mailbox
+// whose folders cannot be listed shows "Boîte indisponible" with a retry,
+// while the others stay usable.
 
 async function openMail(page: Page, width: number, height: number) {
   const [name, ...value] = sessionCookies().root.split("=");
@@ -39,9 +41,11 @@ test("two mailboxes show their folders, the unified inbox opens a message, and a
 
   const sections = nav.getByRole("button", { name: /^Replier la boîte / });
   await expect(sections.nth(1)).toBeVisible();
-  // Every mailbox shows its Réception folder except the one without any.
+  // Every mailbox shows its Réception folder except the empty-account one
+  // (no folders at all) and the unavailable one (its folders cannot be listed).
+  await expect(nav.getByText("Boîte indisponible")).toHaveCount(1);
   await expect(nav.getByRole("button", { name: /^Réception/ })).toHaveCount(
-    (await sections.count()) - 1,
+    (await sections.count()) - 2,
   );
 
   // Actualiser refetches the list (new fixture mail appears after a click).
@@ -65,26 +69,48 @@ test("two mailboxes show their folders, the unified inbox opens a message, and a
   await subject.click();
   const reader = mail.getByRole("region", { name: "Détail du message" });
   await expect(reader).toBeVisible();
-  // Read the owning account while the message is open (closing it clears the URL).
-  const owner = new URLSearchParams(mail.url().split("?")[1] ?? "").get(
+  // The address names the account only when it is not the signed-in one
+  // (root); read it while the message is open, since closing it clears the URL.
+  await expect(mail).toHaveURL(/[?&]message=/);
+  const named = new URLSearchParams(mail.url().split("?")[1] ?? "").get(
     "account",
   );
-  expect(owner).not.toBeNull();
-
-  await reader.getByRole("button", { name: "Archiver" }).first().click();
-  await expect(reader).toBeHidden();
 
   // The message came from the unified inbox: its address names the owning
   // account, whose section is the one whose Archives folder must hold it.
   const email = await mail.evaluate(async (id) => {
     const res = await fetch("/api/mail/accounts");
     const all = (await res.json()) as { accountId: string; email: string }[];
-    return all.find((a) => a.accountId === id)?.email ?? "";
-  }, owner);
+    const found = id
+      ? all.find((a) => a.accountId === id)
+      : all.find((a) => a.email === "root@example.test");
+    return found?.email ?? "";
+  }, named);
   expect(email).not.toBe("");
   const section = nav.locator("section").filter({
     has: mail.getByRole("button", { name: `Replier la boîte ${email}` }),
   });
+
+  // Archives is listed, and empty, before the first archive.
+  await section.getByRole("button", { name: /^Archives/ }).click();
+  await expect(mail.getByRole("heading", { name: /Archives/ })).toBeVisible();
+  await expect(
+    mail.getByRole("list", { name: "Messages" }).getByRole("button"),
+  ).toHaveCount(0);
+
+  // Back to the unified inbox, open the same message and archive it.
+  await nav
+    .getByRole("button", { name: /Toutes les boîtes de réception/ })
+    .click();
+  await mail
+    .getByRole("list", { name: "Messages" })
+    .getByRole("button", { name: title })
+    .first()
+    .click();
+  await expect(reader).toBeVisible();
+  await reader.getByRole("button", { name: "Archiver" }).first().click();
+  await expect(reader).toBeHidden();
+
   await section.getByRole("button", { name: /^Archives/ }).click();
   await expect(mail.getByRole("button", { name: title }).first()).toBeVisible();
 
@@ -93,6 +119,49 @@ test("two mailboxes show their folders, the unified inbox opens a message, and a
   await expect(
     nav.getByRole("button", { name: /\d+ non lus? sur \d+/ }).first(),
   ).toBeVisible();
+  await ctx.close();
+});
+
+test("a mailbox whose folders cannot be listed shows Boîte indisponible, the others stay usable, and one retry click sends one request", async ({
+  page,
+}) => {
+  const { ctx, mail } = await openMail(page, 1440, 900);
+  const nav = mail.getByRole("navigation", { name: "Boîtes et dossiers" });
+  const folderRequests: string[] = [];
+  mail.on("request", (req) => {
+    if (/\/api\/mail\/accounts\/[^/]+\/mailboxes$/.test(req.url()))
+      folderRequests.push(req.url());
+  });
+
+  await expect(nav.getByText("Boîte indisponible")).toHaveCount(1);
+  const broken = nav.locator("section").filter({
+    has: mail.getByRole("button", { name: /alice@cosmohpi\.com$/ }),
+  });
+  await expect(broken.getByText("Boîte indisponible")).toBeVisible();
+  // The other mailboxes still show their folders and open.
+  await expect(
+    nav.getByRole("button", { name: /^Réception/ }).first(),
+  ).toBeVisible();
+  await nav
+    .getByRole("button", { name: /Toutes les boîtes de réception/ })
+    .click();
+  await expect(
+    mail.getByRole("list", { name: "Messages" }).getByRole("button").first(),
+  ).toBeVisible();
+
+  // No request storm: once the page has settled, nothing is retried by itself.
+  await expect
+    .poll(() => folderRequests.length, { timeout: 3_000 })
+    .toBe(folderRequests.length);
+  const before = folderRequests.length;
+  const retry = broken.getByRole("button", { name: "Réessayer" });
+  const retried = mail.waitForRequest((req) =>
+    /\/api\/mail\/accounts\/[^/]+\/mailboxes$/.test(req.url()),
+  );
+  await retry.click();
+  await retried;
+  await expect(broken.getByText("Boîte indisponible")).toBeVisible();
+  await expect.poll(() => folderRequests.length).toBe(before + 1);
   await ctx.close();
 });
 

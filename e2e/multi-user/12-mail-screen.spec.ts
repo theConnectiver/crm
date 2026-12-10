@@ -44,6 +44,13 @@ async function sessionContext(
   return ctx;
 }
 
+/**
+ * The fixture breaks one mailbox on purpose (alice@cosmohpi.com, account "d"):
+ * the app shows it as unavailable, so its one failing folder request is
+ * expected and is not a load problem. Every other failure still counts.
+ */
+const BROKEN_FOLDERS = /\/api\/mail\/accounts\/d\/mailboxes$/;
+
 /** Listens for the four kinds of load problem (UA 4). */
 function watchLoad(target: Page) {
   const problems = {
@@ -62,11 +69,12 @@ function watchLoad(target: Page) {
       )
     )
       return;
+    if (BROKEN_FOLDERS.test(message.location().url)) return;
     if (message.type() === "error") problems.consoleErrors.push(message.text());
   });
   target.on("pageerror", (error) => problems.pageErrors.push(error.message));
   target.on("response", (response: Response) => {
-    if (response.status() >= 400)
+    if (response.status() >= 400 && !BROKEN_FOLDERS.test(response.url()))
       problems.badResponses.push(`${response.status()} ${response.url()}`);
   });
   void target.exposeFunction("__reportCsp", (blocked: string) =>

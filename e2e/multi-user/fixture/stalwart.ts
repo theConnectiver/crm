@@ -420,11 +420,14 @@ export async function startStalwartFixture(options: FixtureOptions) {
     isSubscribed: true,
   });
   mailAccounts["acc-contact"] = contactMailbox();
-  // The super-admin lists every Stalwart account, so each one needs a mailbox
-  // to open: the access-denied account and the unadopted alice@cosmohpi.com ("d").
+  // The access-denied account owns a real, empty mailbox. The unadopted
+  // alice@cosmohpi.com ("d") has a mailbox whose JMAP calls are made to fail
+  // below, so the app must show "Boîte indisponible" for it while every other
+  // mailbox stays usable.
   mailAccounts["acc-c"] = emptyMailbox("c", "c@example.test");
   mailAccounts["d"] = emptyMailbox("d", "alice@cosmohpi.com");
   const mail = await startFakeMailServer({ key, accounts: mailAccounts });
+  mail.breakAccount("d");
   const calendar = await startFakeCalendarServer({
     key,
     accounts: ACCOUNTS.map((a) => a.id),
