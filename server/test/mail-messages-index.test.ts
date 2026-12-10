@@ -99,6 +99,25 @@ describe("message actions keep the index read state in step", () => {
     expect(unread(a.id, "a-m1")).toBe(true);
   });
 
+  it("clears every unread message of a conversation opened in one call", async () => {
+    // Arrange
+    const { a, scope, act, unread } = await setup();
+    scope.upsertMessages(a.id, [
+      row("a-m1", "in", true),
+      row("a-m2", "in", true),
+    ]);
+
+    // Act
+    await act(a.headers, "acc-a", {
+      ids: ["a-m1", "a-m2"],
+      action: "markRead",
+    });
+
+    // Assert
+    expect(unread(a.id, "a-m1")).toBe(false);
+    expect(unread(a.id, "a-m2")).toBe(false);
+  });
+
   it("never makes an outgoing message unread", async () => {
     const { a, scope, act, unread } = await setup();
     scope.upsertMessages(a.id, [row("a-m2", "out", false)]);
