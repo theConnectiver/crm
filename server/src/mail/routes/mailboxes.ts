@@ -115,17 +115,27 @@ export async function mailboxRoutes(
           throw error;
         }
         // Archives are listed for every account, even before the first archive.
-        // No Archive possible (409 conflict) or a read-only mailbox (403)
-        // leaves the plain list; any other failure is logged and surfaced.
-        return ensureArchive(admin, accountId, boxes).catch((error) => {
-          if (
-            error instanceof HttpError &&
-            (error.statusCode === 409 || error.statusCode === 403)
-          )
+        // Archive is optional here: whatever stops its provisioning leaves the
+        // plain list, so an Archive-only problem never hides the whole mailbox.
+        // A real failure (not a conflict or a read-only mailbox) is logged.
+        return ensureArchive(admin, accountId, boxes).catch(
+          (error: unknown) => {
+            const status = error instanceof HttpError ? error.statusCode : null;
+            if (status !== 409 && status !== 403)
+              request.log.error(
+                {
+                  accountId,
+                  errorClass:
+                    error instanceof Error
+                      ? error.constructor.name
+                      : typeof error,
+                  status,
+                },
+                "Archive provisioning failed; returning the plain folder list",
+              );
             return boxes;
-          request.log.error({ err: error }, "ensureArchive failed");
-          throw error;
-        });
+          },
+        );
       }),
   );
 }

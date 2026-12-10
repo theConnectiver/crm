@@ -11,6 +11,8 @@ import {
   queryEmails,
   updateEmails,
 } from "../src/mail/jmap/email.ts";
+import { ensureArchive } from "../src/mail/jmap/archive.ts";
+import { listMailboxes } from "../src/mail/jmap/mailbox.ts";
 import { makeBareApp } from "./helpers.ts";
 import {
   defaultMailAccounts,
@@ -83,6 +85,49 @@ describe("mailboxes route", () => {
       expect.objectContaining({ name: "Archive", role: "archive" }),
     ]);
   });
+
+  it.each(["alreadyExists", "forbidden"])(
+    "returns the plain list when Stalwart refuses the Archive create (%s)",
+    async (type) => {
+      const { app, server, b } = await setup();
+      server.failMailboxCreate(type);
+
+      const res = await app.inject({ url: boxes("acc-b"), headers: b.headers });
+
+      expect(res.statusCode).toBe(200);
+      expect(res.json().map((m: { id: string }) => m.id)).toEqual([
+        "b-inbox",
+        "b-clients",
+      ]);
+    },
+  );
+
+  it.each(["serverFail", "method"])(
+    "returns the plain list and logs an error when Archive provisioning fails (%s)",
+    async (type) => {
+      const { app, server, b } = await setup();
+      const logged: unknown[] = [];
+      const log = app.log as unknown as {
+        error: (...a: unknown[]) => void;
+      };
+      const original = log.error.bind(log);
+      app.log.error = ((...a: unknown[]) => {
+        logged.push(a);
+        return original(...a);
+      }) as typeof app.log.error;
+      server.failMailboxCreate(type);
+
+      const res = await app.inject({ url: boxes("acc-b"), headers: b.headers });
+
+      expect(res.statusCode).toBe(200);
+      expect(res.json().map((m: { id: string }) => m.id)).toEqual([
+        "b-inbox",
+        "b-clients",
+      ]);
+      expect(JSON.stringify(logged)).toContain("Archive provisioning failed");
+      expect(JSON.stringify(logged)).toContain("acc-b");
+    },
+  );
 
   it("lets the super-admin list B's folders (200)", async () => {
     const { app, root } = await setup();
@@ -220,5 +265,36 @@ describe("JMAP Mail client through stalwartAs", () => {
     await expect(admin.downloadBlob("acc-a", "a-blob1", 3)).rejects.toThrow(
       /larger/,
     );
+  });
+});
+
+describe("ensureArchive", () => {
+  it.each(["alreadyExists", "invalidProperties"])(
+    "re-reads and returns the existing Archive when the create loses a race (%s)",
+    async (type) => {
+      const { server } = await setup();
+      const admin = stalwartAs(makeTestActor());
+      const real = await listMailboxes(admin, "acc-a");
+      await ensureArchive(admin, "acc-a", real);
+      const stale = real.filter((m) => m.role !== "archive");
+      server.failMailboxCreate(type);
+
+      const result = await ensureArchive(admin, "acc-a", stale);
+
+      expect(result.filter((m) => m.role === "archive")).toHaveLength(1);
+    },
+  );
+
+  it("throws when the create fails for another reason", async () => {
+    const { server } = await setup();
+    const admin = stalwartAs(makeTestActor());
+    const stale = (await listMailboxes(admin, "acc-a")).filter(
+      (m) => m.role !== "archive",
+    );
+    server.failMailboxCreate("forbidden");
+
+    await expect(ensureArchive(admin, "acc-a", stale)).rejects.toMatchObject({
+      statusCode: 403,
+    });
   });
 });
