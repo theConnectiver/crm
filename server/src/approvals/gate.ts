@@ -70,7 +70,13 @@ export type Gate = {
   }>;
 };
 
-type Notify = (userId: number, summary: string, actionId: number) => void;
+type Notify = (
+  userId: number,
+  summary: string,
+  actionId: number,
+  /** True for an action the CRM itself holds (an invitation), false for a Bearer caller's. */
+  internal?: boolean,
+) => void;
 
 /** True when the request is authenticated by a Bearer credential, not a session or a feed URL. */
 export function isBearerRequest(request: FastifyRequest): boolean {
@@ -244,7 +250,7 @@ export function registerApprovalGate(
         preview: undefined,
         risk: action.risk,
       });
-      deps.notify?.(action.userId, action.summary, held.id);
+      deps.notify?.(action.userId, action.summary, held.id, true);
       return { id: held.id };
     },
     async replay(principal, request) {

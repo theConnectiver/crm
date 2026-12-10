@@ -151,7 +151,10 @@ async function checkScreen(
   });
 
   await page.goto(path);
-  await expect(page.locator("main, form").first()).toBeVisible();
+  await expect(
+    page.locator("main, form").first(),
+    `${label}: main visible`,
+  ).toBeVisible();
   await page.waitForLoadState("networkidle");
   await expect(page.locator("html")).toHaveClass(
     scheme === "dark" ? /dark/ : /light/,
