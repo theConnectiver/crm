@@ -611,11 +611,11 @@
           "type": "registry:component"
         },
         {
-          "path": "src/components/atomic-crm/providers/commons/messages/objects.fr.ts",
+          "path": "src/components/atomic-crm/providers/commons/messages/notifications.fr.ts",
           "type": "registry:component"
         },
         {
-          "path": "src/components/atomic-crm/providers/commons/messages/objects.en.ts",
+          "path": "src/components/atomic-crm/providers/commons/messages/notifications.en.ts",
           "type": "registry:component"
         },
         {
@@ -867,19 +867,19 @@
           "type": "registry:component"
         },
         {
-          "path": "src/components/atomic-crm/objects/objectsApi.ts",
+          "path": "src/components/atomic-crm/notifications/useNotifications.ts",
           "type": "registry:component"
         },
         {
-          "path": "src/components/atomic-crm/objects/RecordForm.tsx",
+          "path": "src/components/atomic-crm/notifications/notificationsApi.ts",
           "type": "registry:component"
         },
         {
-          "path": "src/components/atomic-crm/objects/ObjectsPage.tsx",
+          "path": "src/components/atomic-crm/notifications/NotificationsPage.tsx",
           "type": "registry:component"
         },
         {
-          "path": "src/components/atomic-crm/objects/ObjectDefinitionForm.tsx",
+          "path": "src/components/atomic-crm/notifications/NotificationBell.tsx",
           "type": "registry:component"
         },
         {
