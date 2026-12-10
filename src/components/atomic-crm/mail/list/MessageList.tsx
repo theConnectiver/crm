@@ -57,6 +57,8 @@ export const MessageList = ({
   onOpen,
   boxName,
   accountId,
+  accountOf,
+  onRowAction,
 }: {
   messages: MailMessage[];
   selected: ReadonlySet<string>;
@@ -72,6 +74,13 @@ export const MessageList = ({
   boxName?: (message: MailMessage) => string | null;
   /** The mail account: when given, a row can be dragged (agenda, deals) with this account in the payload. */
   accountId?: string;
+  /** The account of a row, for a list that mixes accounts (the unified inbox). Wins over `accountId`. */
+  accountOf?: (id: string) => string;
+  /** Hover actions of a row: archive, delete, read or unread. Hidden on a phone, where the selection bar acts. */
+  onRowAction?: (
+    id: string,
+    action: "archive" | "trash" | "markRead" | "markUnread",
+  ) => void;
 }) => {
   const translate = useTranslate();
   const locale = useLocale();
@@ -106,11 +115,11 @@ export const MessageList = ({
               data-selected={selected.has(m.id)}
               data-open={m.id === openId}
               data-selecting={selecting}
-              draggable={accountId ? true : undefined}
+              draggable={accountOf || accountId ? true : undefined}
               onDragStart={
-                accountId
+                accountOf || accountId
                   ? (event) =>
-                      startMailDrag(event, accountId, {
+                      startMailDrag(event, accountOf?.(m.id) ?? accountId!, {
                         id: m.id,
                         threadId: m.threadId,
                         subject: m.subject,
@@ -208,6 +217,35 @@ export const MessageList = ({
                   </div>
                 ) : null}
               </div>
+              {onRowAction ? (
+                <div className="relative z-10 mt-1.5 flex opacity-0 transition-opacity duration-[var(--dur-fast)] group-focus-within/row:opacity-100 group-hover/row:opacity-100 max-md:hidden">
+                  <IconAction
+                    action="archive"
+                    label={translate("crm.mail.panes.row_archive", { subject })}
+                    className={paneControlFocus}
+                    onClick={() => onRowAction(m.id, "archive")}
+                  />
+                  <IconAction
+                    action={unread ? "markRead" : "markUnread"}
+                    label={translate(
+                      unread
+                        ? "crm.mail.panes.row_read"
+                        : "crm.mail.panes.row_unread",
+                      { subject },
+                    )}
+                    className={paneControlFocus}
+                    onClick={() =>
+                      onRowAction(m.id, unread ? "markRead" : "markUnread")
+                    }
+                  />
+                  <IconAction
+                    action="trash"
+                    label={translate("crm.mail.panes.row_trash", { subject })}
+                    className={paneControlFocus}
+                    onClick={() => onRowAction(m.id, "trash")}
+                  />
+                </div>
+              ) : null}
               {onFlag ? (
                 <IconAction
                   action="flag"

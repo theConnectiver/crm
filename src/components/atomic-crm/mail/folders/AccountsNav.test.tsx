@@ -1,0 +1,93 @@
+import { useState } from "react";
+import { I18nContextProvider } from "ra-core";
+import { render } from "vitest-browser-react";
+import { page } from "vitest/browser";
+
+import { testI18nProvider } from "../../providers/commons/i18nProvider";
+import type { Mailbox } from "../mailbox-switch/mailApi";
+import { AccountsNav } from "./AccountsNav";
+
+const box = (
+  id: string,
+  name: string,
+  role: string | null,
+  extra: Partial<Mailbox> = {},
+): Mailbox => ({
+  id,
+  name,
+  role,
+  parentId: null,
+  sortOrder: 1,
+  totalEmails: 3,
+  unreadEmails: 0,
+  isSubscribed: true,
+  ...extra,
+});
+
+const accounts = [
+  { accountId: "a", email: "admin@example.test" },
+  { accountId: "b", email: "contact@example.test" },
+];
+const folders = {
+  a: [
+    box("a-in", "Inbox", "inbox", { unreadEmails: 2 }),
+    box("a-ar", "Archive", "archive"),
+    box("a-c", "Clients", null),
+  ],
+  b: [box("b-in", "Inbox", "inbox", { unreadEmails: 4 })],
+};
+
+const Harness = () => {
+  const [picked, setPicked] = useState("none");
+  return (
+    <I18nContextProvider value={testI18nProvider}>
+      <AccountsNav
+        accounts={accounts}
+        folders={folders}
+        activeAccountId="a"
+        activeFolderId="a-in"
+        unifiedActive={false}
+        unifiedUnread={6}
+        error={null}
+        onUnified={() => setPicked("unified")}
+        onSelect={(acc, id) => setPicked(`${acc}/${id}`)}
+      />
+      <p>Picked: {picked}</p>
+    </I18nContextProvider>
+  );
+};
+
+describe("accounts navigation", () => {
+  beforeEach(() => window.localStorage.clear());
+
+  it("lists every account with its folders, Archives included", async () => {
+    await render(<Harness />);
+    await expect.element(page.getByText("admin@example.test")).toBeVisible();
+    await expect.element(page.getByText("contact@example.test")).toBeVisible();
+    await expect.element(page.getByText("Archive")).toBeVisible();
+    await expect.element(page.getByText("Clients")).toBeVisible();
+  });
+
+  it("opens the unified inbox from the entry at the top", async () => {
+    const screen = await render(<Harness />);
+    await page.getByRole("button", { name: /All inboxes/ }).click();
+    await expect.element(screen.getByText("Picked: unified")).toBeVisible();
+  });
+
+  it("opens a folder of the second account", async () => {
+    const screen = await render(<Harness />);
+    await page.getByRole("button", { name: /Inbox/ }).nth(1).click();
+    await expect.element(screen.getByText("Picked: b/b-in")).toBeVisible();
+  });
+
+  it("folds an account and remembers it", async () => {
+    await render(<Harness />);
+    await page
+      .getByRole("button", { name: /Collapse mailbox admin@example.test/ })
+      .click();
+    await expect.element(page.getByText("Clients")).not.toBeInTheDocument();
+    expect(window.localStorage.getItem("crm.mail.collapsedAccounts")).toBe(
+      '["a"]',
+    );
+  });
+});

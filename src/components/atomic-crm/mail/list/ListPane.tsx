@@ -56,6 +56,8 @@ export const ListPane = ({
   toolbarRef,
   summary,
   boxName,
+  accountOf,
+  onRowAction,
   foldersLabel,
   foldersExpanded,
   onFolders,
@@ -91,6 +93,11 @@ export const ListPane = ({
   toolbarRef: Ref<HTMLDivElement>;
   summary: string;
   boxName: (message: MailMessage) => string | null;
+  accountOf?: (id: string) => string;
+  onRowAction?: (
+    id: string,
+    action: "archive" | "trash" | "markRead" | "markUnread",
+  ) => void;
   /** Name of the folders button: it shows the open folder. */
   foldersLabel: string;
   /** True while the folders are shown (inline pane or drawer). */
@@ -221,6 +228,8 @@ export const ListPane = ({
       ) : page ? (
         <MessageList
           accountId={accountKey || undefined}
+          accountOf={accountOf}
+          onRowAction={onRowAction}
           messages={shown}
           selected={selected}
           openId={openId}

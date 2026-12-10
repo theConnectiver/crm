@@ -105,6 +105,10 @@ function fakeApi(initial: MailMessage[]) {
         items: found.slice(position, position + (q.limit ?? 50)),
       };
     },
+    listUnified: async () => {
+      const items = inBox("inbox").map((m) => ({ ...m, accountId: "acc" }));
+      return { total: items.length, position: 0, items };
+    },
     act: async (_acc, { ids, action, mailboxId }) => {
       messages = messages.flatMap((m) => {
         if (!ids.includes(m.id)) return [m];
@@ -910,8 +914,10 @@ describe("Mail module", () => {
         .element(screen.getByLabelText("address"))
         .toHaveTextContent("?message=m1");
 
-      await page.getByRole("combobox", { name: "Mailbox" }).click();
-      await page.getByRole("option", { name: "other@example.test" }).click();
+      await page
+        .getByRole("button", { name: /^Inbox/ })
+        .nth(1)
+        .click();
 
       await expect
         .element(screen.getByLabelText("address"))
@@ -1091,9 +1097,9 @@ describe("Mail module, signed-in mailbox and phone widths", () => {
     const base = fakeApi([message("m1", "Quote", "inbox")]);
     const api = accountsOf({
       ...base,
-      listMailboxes: async (accountId) => {
+      listMessages: async (accountId, query) => {
         opened.push(accountId);
-        return base.listMailboxes(accountId);
+        return base.listMessages(accountId, query);
       },
     });
 
@@ -1111,9 +1117,6 @@ describe("Mail module, signed-in mailbox and phone widths", () => {
     );
 
     // Assert
-    await expect
-      .element(screen.getByRole("combobox", { name: "Mailbox" }))
-      .toHaveTextContent("root@example.test");
     await expect.element(screen.getByText("Preview of Quote")).toBeVisible();
     expect(opened).toEqual(["acc-root"]);
   });
@@ -1161,19 +1164,17 @@ describe("Mail module, signed-in mailbox and phone widths", () => {
         }}
       />,
     );
-    await expect
-      .element(screen.getByRole("combobox", { name: "Mailbox" }))
-      .toHaveTextContent("root@example.test");
+    // Every mailbox shows in the sidebar, each with its own folders.
+    await expect.element(screen.getByText("root@example.test")).toBeVisible();
 
     // Act
-    await page.getByRole("combobox", { name: "Mailbox" }).click();
-    const options = await page
-      .getByRole("option", { name: /@example\.test$/ })
+    const boxes = await page
+      .getByRole("button", { name: /^Collapse mailbox / })
       .elements();
-    await page.getByRole("option", { name: "b@example.test" }).click();
-    await expect
-      .element(screen.getByRole("combobox", { name: "Mailbox" }))
-      .toHaveTextContent("b@example.test");
+    await page
+      .getByRole("button", { name: /^Inbox/ })
+      .nth(1)
+      .click();
     await page.getByRole("button", { name: "New message" }).click();
     await page.getByRole("combobox", { name: "To" }).fill("friend@example.org");
     await userEvent.keyboard("{Enter}");
@@ -1181,12 +1182,13 @@ describe("Mail module, signed-in mailbox and phone widths", () => {
     await page.getByRole("button", { name: "Send" }).click();
 
     // Assert
-    expect(options.map((o) => o.textContent)).toEqual([
-      "a@example.test",
-      "b@example.test",
-      "root@example.test",
+    expect(boxes.map((o) => o.getAttribute("aria-label"))).toEqual([
+      "Collapse mailbox a@example.test",
+      "Collapse mailbox b@example.test",
+      "Collapse mailbox root@example.test",
     ]);
-    expect([...new Set(opened)]).toEqual(["acc-root", "acc-b"]);
+    expect(opened).toContain("acc-root");
+    expect(opened).toContain("acc-b");
     await expect.element(screen.getByText("Message sent.")).toBeVisible();
     expect(sentFrom).toEqual([{ accountId: "acc-b", identityId: "acc-b-id" }]);
   });

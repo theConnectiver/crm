@@ -2,6 +2,7 @@ import { MOVING_ACTIONS, originsOf, useMailUndo } from "./actions/useMailUndo";
 import {
   keepPreviousData,
   useMutation,
+  useQueries,
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
@@ -15,8 +16,7 @@ import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { useNarrowContainer } from "../contacts/useNarrowContainer";
 import { FolderMenu, NewFolderButton } from "./folder-admin/FolderAdmin";
 import { useFolderJob } from "./folder-admin/useFolderJob";
-import { FolderPane } from "./folders/FolderPane";
-import { FolderTree } from "./folders/FolderTree";
+import { AccountsNav } from "./folders/AccountsNav";
 import { folderLabel } from "./folders/folderLabel";
 import { defaultFolder, flattenFolders } from "./folders/folderTree";
 import { ComposeHost } from "./compose/ComposeHost";
@@ -64,6 +64,8 @@ const SORTS: Record<SortKey, Pick<MessageQuery, "sort" | "order">> = {
 
 /** Address parameter naming the message open in the reader (a reload keeps it). */
 const MESSAGE_PARAM = "message";
+/** Account of the open message, written when it was opened from the unified inbox. */
+const ACCOUNT_PARAM = "account";
 
 const defaultApi = createMailApi();
 
@@ -147,9 +149,14 @@ export const MailModule = ({
   const openMessage = (id: string) => {
     focusPane.current = true;
     returnKey.current = `message:${id}`;
+    const owner = unifiedShown
+      ? messages.data?.items.find((m) => m.id === id)?.accountId
+      : undefined;
     setParams((previous) => {
       const next = new URLSearchParams(previous);
       next.set(MESSAGE_PARAM, id);
+      if (owner) next.set(ACCOUNT_PARAM, owner);
+      else next.delete(ACCOUNT_PARAM);
       next.delete("compose");
       return next;
     });
@@ -159,6 +166,7 @@ export const MailModule = ({
       (previous) => {
         const next = new URLSearchParams(previous);
         next.delete(MESSAGE_PARAM);
+        next.delete(ACCOUNT_PARAM);
         next.delete("compose");
         return next;
       },
@@ -173,12 +181,22 @@ export const MailModule = ({
   // The mailbox shown is the signed-in user's own until another is picked;
   // nothing opens before the identity is known, so no other mailbox flashes.
   const { data: identity, isPending: identityPending } = useGetIdentity();
-  const accountId =
+  const baseAccountId =
     chosenAccount ??
     (identityPending ? null : ownAccountId(accounts.data, identity?.id));
+  const [unified, setUnified] = useState(false);
+  const [q, setQ] = useState("");
+  // The merged inbox lists every account; a search stays on one mailbox.
+  const unifiedShown = unified && q === "";
+  const openAccount = params.get(ACCOUNT_PARAM);
+  const accountId =
+    unified &&
+    openAccount &&
+    accounts.data?.some((a) => a.accountId === openAccount)
+      ? openAccount
+      : baseAccountId;
 
   const [chosenFolder, setChosenFolder] = useState<string | null>(null);
-  const [q, setQ] = useState("");
   const [sortKey, setSortKey] = useState<SortKey>("newest");
   const [position, setPosition] = useState(0);
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
@@ -198,6 +216,24 @@ export const MailModule = ({
     queryFn: () => api.listMailboxes(accountId!),
     enabled: accountId !== null,
   });
+  // One folder list per account, fetched once and cached: the sidebar shows them all.
+  const allFolders = useQueries({
+    queries: (accounts.data ?? []).map((a) => ({
+      queryKey: ["mail", a.accountId, "folders"],
+      queryFn: () => api.listMailboxes(a.accountId),
+      staleTime: 60_000,
+    })),
+  });
+  const foldersByAccount = Object.fromEntries(
+    (accounts.data ?? []).map((a, i) => [a.accountId, allFolders[i]?.data]),
+  );
+  const unifiedUnread = (accounts.data ?? []).reduce(
+    (n, a) =>
+      n +
+      (foldersByAccount[a.accountId]?.find((b) => b.role === "inbox")
+        ?.unreadEmails ?? 0),
+    0,
+  );
   const folders = useMemo(
     () => flattenFolders(foldersQuery.data ?? []),
     [foldersQuery.data],
@@ -209,28 +245,50 @@ export const MailModule = ({
   const junk = folders.find((f) => f.role === "junk");
 
   const messages = useQuery({
-    queryKey: [
-      "mail",
-      accountId,
-      "messages",
-      { folderId, q, sortKey, position, filters },
-    ],
+    queryKey: unifiedShown
+      ? [
+          "mail",
+          "unified",
+          "messages",
+          { position, unread: filters.unreadOnly },
+        ]
+      : [
+          "mail",
+          accountId,
+          "messages",
+          { folderId, q, sortKey, position, filters },
+        ],
     queryFn: () =>
-      api.listMessages(accountId!, {
-        // A search covers the whole mailbox; without one, the open folder.
-        mailboxId: q ? undefined : folderId,
-        q: q || undefined,
-        position,
-        limit: PAGE_SIZE,
-        ...SORTS[sortKey],
-        ...filtersToQuery(filters),
-      }),
-    enabled: accountId !== null && (q !== "" || folderId !== undefined),
+      unifiedShown
+        ? api.listUnified({
+            position,
+            limit: PAGE_SIZE,
+            unread: filters.unreadOnly || undefined,
+          })
+        : api.listMessages(accountId!, {
+            // A search covers the whole mailbox; without one, the open folder.
+            mailboxId: q ? undefined : folderId,
+            q: q || undefined,
+            position,
+            limit: PAGE_SIZE,
+            ...SORTS[sortKey],
+            ...filtersToQuery(filters),
+          }),
+    enabled:
+      unifiedShown ||
+      (accountId !== null && (q !== "" || folderId !== undefined)),
     placeholderData: keepPreviousData,
   });
 
   const refresh = () =>
-    client.invalidateQueries({ queryKey: ["mail", accountId] });
+    client.invalidateQueries({
+      queryKey: unified ? ["mail"] : ["mail", accountId],
+    });
+  // The account a message of the open list belongs to (the unified list mixes accounts).
+  const accountOf = (id: string): string =>
+    (unifiedShown
+      ? messages.data?.items.find((m) => m.id === id)?.accountId
+      : undefined) ?? accountId!;
   const resetView = () => {
     setPosition(0);
     setSelected(new Set());
@@ -241,11 +299,24 @@ export const MailModule = ({
 
   const toolbar = useRef<HTMLDivElement>(null);
   const act = useMutation({
-    mutationFn: (input: {
+    mutationFn: async (input: {
       ids: string[];
       action: MessageAction;
       mailboxId?: string;
-    }) => api.act(accountId!, input),
+    }): Promise<ActionResult> => {
+      const groups = new Map<string, string[]>();
+      for (const id of input.ids) {
+        const owner = accountOf(id);
+        groups.set(owner, [...(groups.get(owner) ?? []), id]);
+      }
+      const results = await Promise.all(
+        [...groups].map(([owner, ids]) => api.act(owner, { ...input, ids })),
+      );
+      return {
+        updated: results.flatMap((r) => r.updated),
+        failed: results.flatMap((r) => r.failed),
+      };
+    },
     onSuccess: (result: ActionResult) => {
       setNotice(
         result.failed.length > 0
@@ -261,7 +332,7 @@ export const MailModule = ({
   });
   const undo = useMailUndo({
     moveBack: async (ids, to) => {
-      const result = await api.act(accountId!, {
+      const result = await api.act(accountOf(ids[0]!), {
         ids,
         action: "move",
         mailboxId: to,
@@ -333,9 +404,11 @@ export const MailModule = ({
   );
   const title = q
     ? translate("crm.mail.list.results", { q })
-    : folder
-      ? folderLabel(folder, translate, folders)
-      : "";
+    : unifiedShown
+      ? translate("crm.mail.panes.unified")
+      : folder
+        ? folderLabel(folder, translate, folders)
+        : "";
   const summary = q
     ? page
       ? translate("crm.mail.list.range", {
@@ -344,75 +417,79 @@ export const MailModule = ({
           total: page.total,
         })
       : ""
-    : folder
-      ? translate("crm.mail.list.summary", {
-          messages: translate("crm.mail.list.messages_count", {
-            smart_count: folder.totalEmails,
-          }),
-          unread: translate("crm.mail.list.unread_count", {
-            smart_count: folder.unreadEmails,
-          }),
-        })
-      : "";
+    : unifiedShown
+      ? translate("crm.mail.list.unread_count", { smart_count: unifiedUnread })
+      : folder
+        ? translate("crm.mail.list.summary", {
+            messages: translate("crm.mail.list.messages_count", {
+              smart_count: folder.totalEmails,
+            }),
+            unread: translate("crm.mail.list.unread_count", {
+              smart_count: folder.unreadEmails,
+            }),
+          })
+        : "";
 
   const folderName = folder ? folderLabel(folder, translate, folders) : "";
   const folderPane = (
-    <FolderPane
+    <AccountsNav
       accounts={accounts.data ?? []}
-      accountId={accountId ?? ""}
-      onAccount={(next) => {
-        setChosenAccount(next);
+      folders={foldersByAccount}
+      activeAccountId={accountId}
+      activeFolderId={q ? undefined : folderId}
+      unifiedActive={unified && !q}
+      unifiedUnread={unifiedUnread}
+      onUnified={() => {
+        setUnified(true);
         setChosenFolder(null);
         setQ("");
         setFilters(NO_FILTERS);
         resetView();
         setDrawerOpen(false);
-        // The open message and composer belong to the previous mailbox.
         returnKey.current = null;
         closeDetail();
+      }}
+      onSelect={(account, id) => {
+        const switching = account !== accountId || unified;
+        setUnified(false);
+        setChosenAccount(account);
+        setChosenFolder(id);
+        setQ("");
+        resetView();
+        setDrawerOpen(false);
+        if (switching) {
+          // The open message and composer belong to the previous mailbox.
+          returnKey.current = null;
+          closeDetail();
+        }
       }}
       error={
         foldersQuery.isError
           ? translate("crm.mail.list.error")
           : folderJob.error
       }
-      newFolder={
-        accountId ? (
-          <NewFolderButton
-            api={api}
-            accountId={accountId}
-            run={folderJob.run}
-            busy={folderJob.busy}
-          />
-        ) : null
-      }
-    >
-      <FolderTree
-        folders={folders}
-        selectedId={q ? undefined : folderId}
-        onSelect={(id) => {
-          setChosenFolder(id);
-          setQ("");
-          resetView();
-          setDrawerOpen(false);
-        }}
-        menu={(f) =>
-          accountId ? (
-            <FolderMenu
-              api={api}
-              accountId={accountId}
-              folder={f}
-              run={folderJob.run}
-              busy={folderJob.busy}
-              onDeleted={(id) => {
-                if (id === folderId) setChosenFolder(null);
-                resetView();
-              }}
-            />
-          ) : null
-        }
-      />
-    </FolderPane>
+      sectionActions={(id) => (
+        <NewFolderButton
+          api={api}
+          accountId={id}
+          run={folderJob.run}
+          busy={folderJob.busy}
+        />
+      )}
+      folderMenu={(id, f) => (
+        <FolderMenu
+          api={api}
+          accountId={id}
+          folder={f}
+          run={folderJob.run}
+          busy={folderJob.busy}
+          onDeleted={(deleted) => {
+            if (deleted === folderId) setChosenFolder(null);
+            resetView();
+          }}
+        />
+      )}
+    />
   );
   // The screen follows the width of its own container (the shell's sidebar
   // takes 232 px of the window): folders inline from 1004 px (224 + 340 + 440),
@@ -479,7 +556,9 @@ export const MailModule = ({
                 }
                 pageSize={PAGE_SIZE}
                 position={position}
-                accountKey={accountId ?? ""}
+                accountKey={unifiedShown ? "unified" : (accountId ?? "")}
+                accountOf={unifiedShown ? accountOf : undefined}
+                onRowAction={(id, action) => act.mutate({ ids: [id], action })}
                 q={q}
                 filters={filters}
                 sortKey={sortKey}
@@ -491,11 +570,14 @@ export const MailModule = ({
                 toolbarRef={toolbar}
                 summary={summary}
                 boxName={(m) =>
-                  q
-                    ? (Object.keys(m.mailboxIds)
-                        .map((id) => boxLabels.get(id))
-                        .find(Boolean) ?? null)
-                    : null
+                  unifiedShown
+                    ? (accounts.data?.find((a) => a.accountId === m.accountId)
+                        ?.email ?? null)
+                    : q
+                      ? (Object.keys(m.mailboxIds)
+                          .map((id) => boxLabels.get(id))
+                          .find(Boolean) ?? null)
+                      : null
                 }
                 onSearch={(next) => {
                   setQ(next);

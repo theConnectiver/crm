@@ -5,6 +5,14 @@ export default {
     mail: {
       page_title: "Messagerie",
       panes: {
+        unified: "Toutes les boîtes de réception",
+        collapse: "Replier la boîte %{email}",
+        expand: "Déplier la boîte %{email}",
+        account_tag: "Boîte : %{email}",
+        row_archive: "Archiver : %{subject}",
+        row_trash: "Supprimer : %{subject}",
+        row_read: "Marquer comme lu : %{subject}",
+        row_unread: "Marquer comme non lu : %{subject}",
         navigation: "Boîtes et dossiers",
         boxes: "Boîtes",
         folders: "Dossiers",
