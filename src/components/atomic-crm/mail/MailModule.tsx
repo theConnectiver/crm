@@ -6,7 +6,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { useGetIdentity, useTranslate } from "ra-core";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
 import { ActionGlyph } from "../misc/IconAction";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -33,7 +33,9 @@ import {
   createMailApi,
   type ActionResult,
   type MailApi,
+  type Mailbox,
   type MessageAction,
+  type MessagePage,
   type MessageQuery,
 } from "./mailbox-switch/mailApi";
 import { ownAccountId } from "./mailbox-switch/useMailAccounts";
@@ -259,6 +261,54 @@ export const MailModule = ({
     },
     onError: (error) => setNotice(messageOf(error)),
   });
+  // Opening a message reads it: the list, the folder counts and the home tile
+  // follow at once, and an error puts everything back.
+  const listKey = ["mail", accountId, "messages"];
+  const foldersKey = ["mail", accountId, "folders"];
+  const openRead = useMutation({
+    mutationFn: (ids: string[]) =>
+      api.act(accountId!, { ids, action: "markRead" }),
+    onMutate: async (ids: string[]) => {
+      await client.cancelQueries({ queryKey: listKey });
+      const lists = client.getQueriesData<MessagePage>({ queryKey: listKey });
+      const folderSnapshot = client.getQueryData<Mailbox[]>(foldersKey);
+      const dropped: Record<string, number> = {};
+      for (const [, page] of lists)
+        for (const m of page?.items ?? [])
+          if (ids.includes(m.id) && !m.keywords.$seen)
+            for (const box of Object.keys(m.mailboxIds))
+              dropped[box] = (dropped[box] ?? 0) + 1;
+      for (const [key, page] of lists)
+        if (page)
+          client.setQueryData<MessagePage>(key, {
+            ...page,
+            items: page.items.map((m) =>
+              ids.includes(m.id)
+                ? { ...m, keywords: { ...m.keywords, $seen: true } }
+                : m,
+            ),
+          });
+      client.setQueryData<Mailbox[]>(foldersKey, (boxes) =>
+        boxes?.map((b) => ({
+          ...b,
+          unreadEmails: Math.max(0, b.unreadEmails - (dropped[b.id] ?? 0)),
+        })),
+      );
+      return { lists, folderSnapshot };
+    },
+    onError: (error, _ids, context) => {
+      for (const [key, data] of context?.lists ?? [])
+        client.setQueryData(key, data);
+      client.setQueryData(foldersKey, context?.folderSnapshot);
+      setNotice(messageOf(error));
+    },
+    onSettled: () => void refresh(),
+  });
+  const readOnOpen = useCallback(
+    (ids: string[]) => openRead.mutate(ids),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [accountId],
+  );
   const undo = useMailUndo({
     moveBack: async (ids, to) => {
       const result = await api.act(accountId!, {
@@ -564,6 +614,7 @@ export const MailModule = ({
                   <OpenMessage
                     accountId={accountId}
                     messageId={openId}
+                    onOpenRead={readOnOpen}
                     api={readerApi}
                     reply={
                       inlineReply && composeHost ? (

@@ -691,6 +691,49 @@ describe("Mail module", () => {
         .toHaveTextContent("?message=m1");
     });
 
+    it("reads an unread message once when it is opened, and the folder count goes down", async () => {
+      const api = inbox();
+      const act = vi.spyOn(api, "act");
+      const screen = await render(<Module api={api} />);
+      await expect
+        .element(page.getByRole("button", { name: "Inbox 1 unread of 1" }))
+        .toBeVisible();
+
+      await page.getByRole("button", { name: "Quote", exact: true }).click();
+
+      await expect
+        .element(screen.getByRole("heading", { name: "Quote" }))
+        .toBeVisible();
+      await vi.waitFor(() =>
+        expect(
+          act.mock.calls.filter(([, body]) => body.action === "markRead"),
+        ).toHaveLength(1),
+      );
+      await expect
+        .element(page.getByRole("button", { name: "Inbox 0 unread of 1" }))
+        .toBeVisible();
+    });
+
+    it("does not read the message again after the user marks it unread", async () => {
+      const api = inbox();
+      const act = vi.spyOn(api, "act");
+      const screen = await render(<Module api={api} />);
+      await page.getByRole("button", { name: "Quote", exact: true }).click();
+      await expect
+        .element(screen.getByRole("heading", { name: "Quote" }))
+        .toBeVisible();
+      await vi.waitFor(() => expect(act).toHaveBeenCalledTimes(1));
+
+      await page.getByRole("button", { name: "Unread", exact: true }).click();
+
+      await vi.waitFor(() => expect(act).toHaveBeenCalledTimes(2));
+      await new Promise((r) => setTimeout(r, 300));
+      expect(act.mock.calls.map(([, b]) => b.action)).toEqual([
+        "markRead",
+        "markUnread",
+      ]);
+    });
+
     it("reopens the message named by the address after a reload", async () => {
       const screen = await render(
         <Module api={inbox()} entries={["/?message=m1"]} />,
@@ -1069,7 +1112,7 @@ describe("Mail module", () => {
         .element(screen.getByRole("region", { name: "Message detail" }))
         .not.toBeInTheDocument();
       await expect
-        .element(screen.getByRole("button", { name: /Trash.*1 unread of 1/ }))
+        .element(screen.getByRole("button", { name: /Trash.*0 unread of 1/ }))
         .toBeVisible();
     });
   });
@@ -1490,10 +1533,15 @@ describe.each([360, 390, 430])("Mail undo at %i px, in French", (width) => {
     return screen;
   };
   const undoButton = () => page.getByRole("button", { name: "Annuler" });
-  const inboxHasQuote = async (screen: Awaited<ReturnType<typeof setup>>) => {
+  const inboxHasQuote = async (
+    screen: Awaited<ReturnType<typeof setup>>,
+    unread = 1,
+  ) => {
     await expect.element(screen.getByText("Preview of Quote")).toBeVisible();
     // The folder count is back to its value.
-    await expect.element(screen.getByText("1 message, 1 non lu")).toBeVisible();
+    await expect
+      .element(screen.getByText(`1 message, ${unread} non lu`))
+      .toBeVisible();
   };
   const expectBigUndo = async () => {
     await expect.element(undoButton()).toBeVisible();
@@ -1550,7 +1598,8 @@ describe.each([360, 390, 430])("Mail undo at %i px, in French", (width) => {
       await expect.element(screen.getByText(new RegExp(text))).toBeVisible();
       await expectBigUndo();
       await undoButton().click();
-      await inboxHasQuote(screen);
+      // Opening the message read it.
+      await inboxHasQuote(screen, 0);
     },
   );
 
