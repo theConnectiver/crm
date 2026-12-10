@@ -103,6 +103,8 @@ export async function getSearchResults(
   const liveDeals = deals.filter((deal) => !deal.archived_at);
 
   const candidates: Record<SearchResourceName, () => Candidate[]> = {
+    // Custom objects exist only on the real server: the demo has none.
+    custom_records: () => [],
     companies: () =>
       companies.map((company) => {
         const content = joinFields(

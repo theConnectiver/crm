@@ -1,5 +1,6 @@
 import {
   BarChart3,
+  Boxes,
   Bot,
   BrainCircuit,
   Building2,
@@ -63,6 +64,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   item("tasks", "/tasks", ListTodo, "crm"),
   item("sequences", "/sequences", Route, "crm"),
   item("tags", "/tags", Tag, "crm"),
+  item("objects", "/objects", Boxes, "crm"),
   item("administration", "/administration", Server, "server", true),
   item("system", "/system", ShieldCheck, "server", true),
   item("approvals", "/approvals", ClipboardCheck, "tools"),

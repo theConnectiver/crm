@@ -82,6 +82,7 @@ import { staticRoutes } from "./static.ts";
 import { viewsRoutes } from "./records/views-routes.ts";
 import { reportsRoutes } from "./reports/routes.ts";
 import { quoteRoutes } from "./quotes/routes.ts";
+import { objectRoutes } from "./meta/objectRoutes.ts";
 import { messagingSearchRoutes } from "./mail/search/routes.ts";
 import { initStalwartAdmin } from "./stalwart/admin/index.ts";
 import type { PushScheduler } from "./push/scheduler.ts";
@@ -346,6 +347,7 @@ export async function buildApp({
   await app.register(reportsRoutes, { db });
   await app.register(quoteRoutes, { db, actorOf, now });
   await app.register(metaRoutes, { db, actorOf });
+  await app.register(objectRoutes, { db, actorOf });
   await app.register(syncRoutes, { mirror });
   await app.register(mailboxRoutes, { db });
   await app.register(folderRoutes);

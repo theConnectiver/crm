@@ -17,6 +17,7 @@ export const SEARCH_RESOURCES = [
   "tasks",
   "contact_notes",
   "deal_notes",
+  "custom_records",
 ] as const;
 export type SearchResource = (typeof SEARCH_RESOURCES)[number];
 
@@ -33,6 +34,8 @@ export type SearchResult = {
   deal_id: number | null;
   date: string | null;
   content: string;
+  /** Key of the custom object, for a custom record. */
+  object_key: string | null;
 };
 
 type Spec = {
@@ -47,6 +50,7 @@ type Spec = {
   contactId: string;
   dealId: string;
   date: string;
+  objectKey?: string;
 };
 
 const NULL = "null";
@@ -122,6 +126,17 @@ const SPECS: Record<SearchResource, Spec> = {
     dealId: "dn.deal_id",
     date: "dn.date",
   },
+  custom_records: {
+    from: "custom_records cr join custom_objects co2 on co2.id = cr.object_id",
+    name: "cr.title",
+    content: `(select group_concat(v.value, ' · ') from json_each(cr.data) v where v.type in ('text', 'integer', 'real'))`,
+    title: "cr.title",
+    subtitle: "co2.label",
+    contactId: NULL,
+    dealId: NULL,
+    date: "cr.created_at",
+    objectKey: "co2.key",
+  },
 };
 
 const RECORD_ID: Record<SearchResource, string> = {
@@ -131,6 +146,7 @@ const RECORD_ID: Record<SearchResource, string> = {
   tasks: "t.id",
   contact_notes: "cn.id",
   deal_notes: "dn.id",
+  custom_records: "cr.id",
 };
 
 /** Lowercased words of the query. Letters and digits only, so no LIKE wildcard can get through. At most MAX_WORDS. */
@@ -148,6 +164,7 @@ const SLOT: Record<SearchResource, number> = {
   tasks: 3,
   contact_notes: 4,
   deal_notes: 5,
+  custom_records: 6,
 };
 
 /** FTS5 query: every word is a prefix term, implicitly ANDed. Words hold letters and digits only, so quoting is enough. */
@@ -166,7 +183,7 @@ function branch(
   const where = [spec.where, hit].filter(Boolean).join(" and ");
   const sql = `select * from (select '${resource}' as resource, ${RECORD_ID[resource]} as record_id,
       ${spec.title} as title, ${spec.subtitle} as subtitle, ${spec.contactId} as contact_id,
-      ${spec.dealId} as deal_id, ${spec.date} as date, ${spec.content} as content, ${rank} as rank
+      ${spec.dealId} as deal_id, ${spec.date} as date, ${spec.content} as content, ${spec.objectKey ?? NULL} as object_key, ${rank} as rank
     from ${spec.from} where ${where}
     order by rank desc, date desc, record_id desc limit ?)`;
   const terms = ftsTerms(words);
@@ -188,7 +205,7 @@ export function globalSearch(
   const wanted = SEARCH_RESOURCES.filter((r) => resources.includes(r));
   if (wanted.length === 0) return [];
   const parts = wanted.map((r) => branch(r, words, limit));
-  const sql = `select resource, record_id, title, subtitle, contact_id, deal_id, date, content
+  const sql = `select resource, record_id, title, subtitle, contact_id, deal_id, date, content, object_key
     from (${parts.map((p) => p.sql).join(" union all ")})
     order by rank desc, date desc`;
   return db
