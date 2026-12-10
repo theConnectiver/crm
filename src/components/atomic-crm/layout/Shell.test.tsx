@@ -402,9 +402,13 @@ describe("mobile shell", () => {
     expect(rows.map((row) => row.getAttribute("href"))).toEqual(
       visibleNavItems(true).map((entry) => entry.to),
     );
-    for (const row of rows) {
-      expect(row.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
-    }
+    // Poll: under CPU load the sheet can still be settling its layout; the
+    // 44 px floor must hold once it does.
+    await expect
+      .poll(() =>
+        Math.min(...rows.map((row) => row.getBoundingClientRect().height)),
+      )
+      .toBeGreaterThanOrEqual(44);
     for (const group of ["Messaging", "CRM", "Server", "Tools"]) {
       await expect
         .element(screen.getByRole("dialog").getByText(group, { exact: true }))
