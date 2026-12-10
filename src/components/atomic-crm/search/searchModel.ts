@@ -1,4 +1,5 @@
 import {
+  Boxes,
   Building2,
   CalendarDays,
   DollarSign,
@@ -192,6 +193,11 @@ export const SEARCH_RESOURCES: SearchResourceDescriptor[] = [
     labelKey: "crm.search.groups.deal_notes",
   },
   // The user's own mailbox and calendars: never sent to the records search.
+  {
+    name: "custom_records",
+    icon: Boxes,
+    labelKey: "crm.search.groups.custom_records",
+  },
   { name: "mails", icon: Mail, labelKey: "crm.search.groups.mails" },
   { name: "events", icon: CalendarDays, labelKey: "crm.search.groups.events" },
 ];
@@ -212,7 +218,7 @@ type LinkableResult = Pick<
   SearchResult,
   "resource" | "record_id" | "contact_id" | "deal_id"
 > &
-  Partial<Pick<SearchResult, "date">>;
+  Partial<Pick<SearchResult, "date" | "object_key">>;
 
 /**
  * Resolve the in-app URL for a global search result.
@@ -257,6 +263,10 @@ export const getSearchResultUrl = (
       return isMobile || result.deal_id == null
         ? null
         : `/deals/${result.deal_id}/show`;
+    case "custom_records":
+      return result.object_key
+        ? `/objects/${result.object_key}/${result.record_id}`
+        : null;
     case "mails":
       return `/mail?message=${encodeURIComponent(String(result.record_id))}`;
     case "events": {

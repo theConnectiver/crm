@@ -736,6 +736,7 @@ export const frenchCrmMessages = {
         tasks: "Tâches",
         contact_notes: "Notes de contact",
         deal_notes: "Notes d'affaire",
+        custom_records: "Objets",
         mails: "Messages",
         events: "Événements",
       },

@@ -47,6 +47,10 @@ export const staticRoutes: FastifyPluginAsync<{ root: string }> = async (
       setHeaders: (reply, path) => {
         if (path.startsWith(join(dir, "assets") + "/"))
           reply.header("cache-control", IMMUTABLE);
+        else if (path === join(dir, "manifest.json")) {
+          reply.header("content-type", "application/manifest+json");
+          reply.header("cache-control", "no-cache");
+        }
       },
     });
     files.get("/", { config: { public: true } }, (request, reply) =>

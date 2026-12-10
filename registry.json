@@ -399,6 +399,18 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/pwa/useInstallEntry.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/pwa/installPrompt.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/pwa/InstallApp.tsx",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/providers/types.ts",
           "type": "registry:component"
         },
@@ -608,6 +620,22 @@
         },
         {
           "path": "src/components/atomic-crm/providers/commons/messages/quotes.en.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/providers/commons/messages/objects.fr.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/providers/commons/messages/objects.en.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/providers/commons/messages/notifications.fr.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/providers/commons/messages/notifications.en.ts",
           "type": "registry:component"
         },
         {
@@ -856,6 +884,38 @@
         },
         {
           "path": "src/components/atomic-crm/ownership/OwnerInput.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/objects/objectsApi.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/objects/RecordForm.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/objects/ObjectsPage.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/objects/ObjectDefinitionForm.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/notifications/useNotifications.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/notifications/notificationsApi.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/notifications/NotificationsPage.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/notifications/NotificationBell.tsx",
           "type": "registry:component"
         },
         {

@@ -70,6 +70,9 @@ import { invitationRoutes } from "./mail/render/invitationRoute.ts";
 import { peopleRoutes } from "./mail/people/peopleRoute.ts";
 import { appPasswordRoutes } from "./phones/appPasswords.ts";
 import { pushRoutes } from "./push/routes.ts";
+import { createEventBus } from "./hub/eventBus.ts";
+import { createNotificationStore } from "./push/notifications.ts";
+import { notificationRoutes } from "./push/notificationRoutes.ts";
 import { automationRoutes } from "./automations/routes.ts";
 import { buildAutomationScheduler } from "./automations/wiring.ts";
 import type { Resolver as PinnedResolver } from "./push/pinnedAgent.ts";
@@ -78,6 +81,7 @@ import { staticRoutes } from "./static.ts";
 import { viewsRoutes } from "./records/views-routes.ts";
 import { reportsRoutes } from "./reports/routes.ts";
 import { quoteRoutes } from "./quotes/routes.ts";
+import { objectRoutes } from "./meta/objectRoutes.ts";
 import { messagingSearchRoutes } from "./mail/search/routes.ts";
 import { initStalwartAdmin } from "./stalwart/admin/index.ts";
 import type { PushScheduler } from "./push/scheduler.ts";
@@ -225,10 +229,17 @@ export async function buildApp({
   );
 
   registerSecurity(app, { config, db, now, rateLimits });
+  // CAL-5: one bus for the SSE channel and the notification center.
+  const eventBus = createEventBus();
+  const notifications = createNotificationStore(db, now);
   const pushSender = createPushSender({
     db,
     config,
     now,
+    onNotify: (userId, payload) => {
+      notifications.record(userId, payload);
+      eventBus.publish(userId, "event: notification.new\ndata: {}\n\n");
+    },
     log: { info: (m) => app.log.info(m), warn: (m) => app.log.warn(m) },
     transport: pushTransport,
   });
@@ -237,10 +248,10 @@ export async function buildApp({
     db,
     now,
     limits: config.approvals,
-    notify: (userId, summary, id) =>
+    notify: (userId, summary, id, internal) =>
       void pushSender
         .sendToUser(userId, {
-          title: "Validation requise",
+          title: internal ? "Invitation à valider" : "Validation requise",
           body: summary.slice(0, 140),
           url: "/approvals",
           tag: `approval-${id}`,
@@ -335,6 +346,7 @@ export async function buildApp({
   await app.register(reportsRoutes, { db });
   await app.register(quoteRoutes, { db, actorOf, now });
   await app.register(metaRoutes, { db, actorOf });
+  await app.register(objectRoutes, { db, actorOf });
   await app.register(syncRoutes, { mirror });
   await app.register(mailboxRoutes, { db });
   await app.register(folderRoutes);
@@ -371,6 +383,7 @@ export async function buildApp({
   });
   await app.register(assistantReviewRoutes, { db, now });
   await app.register(pushRoutes, { db, config, now, sender: pushSender });
+  await app.register(notificationRoutes, { db, store: notifications });
   await app.register(automationRoutes, {
     db,
     secret: config.sessionSecret,
@@ -455,6 +468,7 @@ export async function buildApp({
     db,
     subscribers: mailFeed.subscribers,
     heartbeatMs: eventsHeartbeatMs,
+    bus: eventBus,
   });
   // MCP-3: the whole API as MCP tools, over the routes above (adr/ADR-020-mcp-server-from-openapi.md).
   await app.register(mcpRoutes, { publicUrl: config.apiPublicUrl, now });

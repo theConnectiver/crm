@@ -749,7 +749,9 @@ describe("administration: accounts", () => {
         // Automations send data outward on their owner's behalf: they die with the user.
         r.table !== "automations" &&
         // Snooze and pin of a user's conversations are private and cascade with the user.
-        r.table !== "conversation_prefs",
+        r.table !== "conversation_prefs" &&
+        // Notification center items are private to their user and cascade with them.
+        r.table !== "notifications",
     );
     expect(referencing.map((r) => r.table).sort()).toEqual([
       "api_tokens",
@@ -760,6 +762,7 @@ describe("administration: accounts", () => {
       "contact_notes",
       "contact_refs",
       "conversation_prefs",
+      "custom_records",
       "deal_notes",
       "deals",
       "event_index",
@@ -772,6 +775,7 @@ describe("administration: accounts", () => {
       "mail_index",
       "mail_index_state",
       "mail_links",
+      "notifications",
       "oauth_grants",
       "push_cursors",
       "push_prefs",
@@ -816,6 +820,12 @@ describe("administration: accounts", () => {
     db.prepare("insert into deal_notes (deal_id, owner_id) values (1, ?)").run(
       ev.id,
     );
+    db.prepare(
+      "insert into custom_objects (key, label, label_plural) values ('contrat', 'Contrat', 'Contrats')",
+    ).run();
+    db.prepare(
+      "insert into custom_records (object_id, owner_id) values (1, ?)",
+    ).run(ev.id);
 
     const res = await app.inject({
       method: "DELETE",

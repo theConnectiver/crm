@@ -23,6 +23,7 @@ const SEARCH_SCOPE: Record<SearchResource, OAuthScope> = {
   tasks: "tasks:read",
   contact_notes: "notes:read",
   deal_notes: "deals:read",
+  custom_records: "contacts:read",
 };
 const ACTIVITY_SCOPE: Record<string, OAuthScope> = {
   "company.created": "companies:read",
@@ -78,6 +79,7 @@ const searchResult = z.object({
   deal_id: z.number().int().nullable(),
   date: z.string().nullable(),
   content: z.string(),
+  object_key: z.string().nullable(),
 });
 
 /** Read-only routes over the activity log and global search. Register inside the same scope as the records routes. */

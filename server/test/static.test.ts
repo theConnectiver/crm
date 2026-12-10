@@ -17,6 +17,7 @@ async function appWithFront(rateLimits?: { requestsPerMinute?: number }) {
     '<html><head><script src="./config.js"></script><script src="./assets/app.js"></script></head>shell</html>',
   );
   writeFileSync(join(dist, "assets", "app.js"), "console.log(1)");
+  writeFileSync(join(dist, "manifest.json"), '{"name":"x"}');
   const config = testConfig({ STATIC_DIR: dist });
   db = openDatabase(config.databasePath);
   migrate(db);
@@ -36,6 +37,14 @@ describe("static front", () => {
     expect(asset.body).toBe("console.log(1)");
     expect(route.statusCode).toBe(200);
     expect(route.body).toContain("shell");
+    await app.close();
+  });
+
+  it("serves the web app manifest as application/manifest+json", async () => {
+    const app = await appWithFront();
+    const res = await app.inject({ url: "/manifest.json" });
+    expect(res.statusCode).toBe(200);
+    expect(res.headers["content-type"]).toContain("application/manifest+json");
     await app.close();
   });
 

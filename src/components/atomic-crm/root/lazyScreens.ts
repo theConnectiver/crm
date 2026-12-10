@@ -39,6 +39,9 @@ export const MobileDashboard = lazyScreen(() =>
     default: m.MobileDashboard,
   })),
 );
+export const ObjectsPage = lazyScreen(() =>
+  import("../objects/ObjectsPage").then((m) => ({ default: m.ObjectsPage })),
+);
 export const ReportsPage = lazyScreen(() =>
   import("../reports/ReportsPage").then((m) => ({ default: m.ReportsPage })),
 );
@@ -96,6 +99,11 @@ export const ContactList = lazyScreen(() =>
 export const ContactListMobile = lazyScreen(() =>
   import("../contacts/ContactList").then((m) => ({
     default: m.ContactListMobile,
+  })),
+);
+export const NotificationsPage = lazyScreen(() =>
+  import("../notifications/NotificationsPage").then((m) => ({
+    default: m.NotificationsPage,
   })),
 );
 export const DealQuotes = lazyScreen(() =>

@@ -81,6 +81,20 @@ describe("TRUST_PROXY", () => {
   });
 });
 
+describe("per-address limiter and the event stream", () => {
+  it("does not count event stream connections against the per-address budget", async () => {
+    const app = await boot({ TRUST_PROXY: "0" }, { requestsPerMinute: 2 });
+    for (let i = 0; i < 5; i++)
+      expect((await get(app, "1.1.1.1", "/api/events")).statusCode).not.toBe(
+        429,
+      );
+    const codes = [];
+    for (let i = 0; i < 3; i++)
+      codes.push((await get(app, "1.1.1.1")).statusCode);
+    expect(codes).toEqual([401, 401, 429]);
+  });
+});
+
 describe("bad-credential limiter behind a proxy", () => {
   it("20 bad tokens from one address block neither another address nor a valid session", async () => {
     const app = await boot({ TRUST_PROXY: "1" }, { requestsPerMinute: 1000 });
