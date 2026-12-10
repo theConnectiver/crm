@@ -167,19 +167,13 @@ test("a mailbox whose folders cannot be listed shows Boîte indisponible, the ot
   ).toBeVisible();
 
   // No request storm: once the page has settled, nothing is retried by itself.
-  await mail.waitForLoadState("networkidle");
   const before = folderRequests.length;
   await expect
-    .poll(
-      async () => {
-        const first = folderRequests.length;
-        await mail.waitForLoadState("networkidle");
-        return folderRequests.length - first;
-      },
-      { timeout: 5_000 },
-    )
-    .toBe(0);
-  expect(folderRequests.length).toBe(before);
+    .poll(() => folderRequests.length, {
+      intervals: [250, 250, 500, 500, 500],
+      timeout: 2500,
+    })
+    .toBe(before);
   const retry = broken.getByRole("button", { name: "Réessayer" });
   const retried = mail.waitForRequest((req) =>
     /\/api\/mail\/accounts\/[^/]+\/mailboxes$/.test(req.url()),

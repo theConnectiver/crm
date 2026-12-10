@@ -215,6 +215,8 @@ export async function startFakeMailServer(
 
   /** Methods that fail (a JMAP method error) once a submission has gone through. */
   const failAfterSubmission = new Set<string>();
+  /** Mailbox/set create failures to answer, one per call: a set-error type, or "method" for a method error. */
+  const mailboxCreateFailures: string[] = [];
 
   /**
    * The account directory the administration API (`x:Account/query|get`) lists:
@@ -791,6 +793,14 @@ export async function startFakeMailServer(
       ];
     }
     if (method === "Mailbox/set") {
+      if (
+        args.create &&
+        mailboxCreateFailures.length > 0 &&
+        mailboxCreateFailures[0] === "method"
+      ) {
+        mailboxCreateFailures.shift();
+        return ["error", { type: "serverFail", description: "injected" }];
+      }
       const created: Record<string, Json> = {};
       const notCreated: Record<string, Json> = {};
       const updated: Record<string, null> = {};
@@ -807,7 +817,10 @@ export async function startFakeMailServer(
       for (const [key, raw] of Object.entries(
         (args.create ?? {}) as Record<string, Json>,
       )) {
-        if (typeof raw.name !== "string" || raw.name === "") {
+        const forcedCreate = mailboxCreateFailures.shift();
+        if (forcedCreate) {
+          notCreated[key] = { type: forcedCreate };
+        } else if (typeof raw.name !== "string" || raw.name === "") {
           notCreated[key] = { type: "invalidProperties", properties: ["name"] };
         } else if (taken(raw.name, raw.parentId)) {
           notCreated[key] = {
@@ -1010,6 +1023,10 @@ export async function startFakeMailServer(
     },
     healAccount(id: string) {
       brokenAccounts.delete(id);
+    },
+    /** Make the next Mailbox/set creations fail: set-error types, or "method" for a method error. */
+    failMailboxCreate(...types: string[]) {
+      mailboxCreateFailures.push(...types);
     },
     fail(...statuses: number[]) {
       faults.push(...statuses);
