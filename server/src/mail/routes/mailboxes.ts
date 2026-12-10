@@ -8,7 +8,6 @@ import { viaStalwart } from "../../admin/shared.ts";
 import { stalwartAs } from "../../stalwart/admin/index.ts";
 import { listMailAccounts, type Actor } from "../access.ts";
 import { ensureArchive } from "../jmap/archive.ts";
-import { JmapError } from "../../stalwart/errors.ts";
 import { listMailboxes } from "../jmap/mailbox.ts";
 
 export const errors = {
@@ -116,12 +115,16 @@ export async function mailboxRoutes(
           throw error;
         }
         // Archives are listed for every account, even before the first archive.
-        // A refusal (read-only mailbox) leaves the plain list; anything else is
-        // logged and leaves the plain list too.
+        // No Archive possible (409 conflict) or a read-only mailbox (403)
+        // leaves the plain list; any other failure is logged and surfaced.
         return ensureArchive(admin, accountId, boxes).catch((error) => {
-          if (!(error instanceof HttpError || error instanceof JmapError))
-            request.log.error({ err: error }, "ensureArchive failed");
-          return boxes;
+          if (
+            error instanceof HttpError &&
+            (error.statusCode === 409 || error.statusCode === 403)
+          )
+            return boxes;
+          request.log.error({ err: error }, "ensureArchive failed");
+          throw error;
         });
       }),
   );

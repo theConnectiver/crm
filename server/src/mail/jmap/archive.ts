@@ -31,8 +31,12 @@ export async function ensureArchive(
         role: "archive",
       });
   } catch (error) {
-    // Lost a race, or the role is taken: the re-read decides.
-    if (!(error instanceof HttpError)) throw error;
+    // Lost a race: the role is taken (400 invalidProperties) or the name
+    // exists (409). The re-read decides; anything else is surfaced.
+    const raced =
+      error instanceof HttpError &&
+      (error.statusCode === 400 || error.statusCode === 409);
+    if (!raced) throw error;
   }
   const fresh = await listMailboxes(admin, accountId);
   if (!hasArchive(fresh)) {
