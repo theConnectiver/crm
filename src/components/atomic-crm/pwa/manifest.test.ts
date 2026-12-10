@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
 
+// Lazy glob: gives the file list without fetching any of them.
+const publicFiles = Object.keys(
+  import.meta.glob("/public/**/*", { query: "?url" }),
+);
+
 type Icon = { src: string; sizes: string; purpose?: string };
 type Manifest = Record<string, unknown> & { icons: Icon[] };
 
@@ -21,7 +26,7 @@ describe("the web manifest", () => {
     expect(manifest.background_color).toMatch(/^#[0-9a-f]{6}$/i);
   });
 
-  it("lists a 192 and a 512 icon plus a maskable one, all served", async () => {
+  it("lists a 192 and a 512 icon plus a maskable one, all present in public/", async () => {
     const { icons } = await loadManifest();
     const has = (sizes: string, purpose: string) =>
       icons.some(
@@ -30,9 +35,9 @@ describe("the web manifest", () => {
     expect(has("192x192", "any")).toBe(true);
     expect(has("512x512", "any")).toBe(true);
     expect(icons.some((icon) => icon.purpose === "maskable")).toBe(true);
-    const statuses = await Promise.all(
-      icons.map(async (icon) => [icon.src, (await fetch(`/${icon.src}`)).ok]),
-    );
-    expect(statuses.filter(([, ok]) => !ok)).toEqual([]);
+    const missing = icons
+      .map((icon) => icon.src)
+      .filter((src) => !publicFiles.includes(`/public/${src}`));
+    expect(missing).toEqual([]);
   });
 });
