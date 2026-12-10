@@ -23,6 +23,7 @@ import {
 import { Label } from "@/components/ui/label";
 import { Spinner } from "@/components/ui/spinner";
 import { FileField, FileInput } from "@/components/admin";
+import { ContactImportReview } from "../dataImport/ContactImportReview";
 import { useDataImportContext } from "../dataImport/DataImportProvider";
 import {
   FileTooLargeError,
@@ -55,6 +56,7 @@ export const ImportPage = () => {
   const [jsonState, importJson, resetJson] = useImportFromJson();
   const [selection, setSelection] = useState<Selection | null>(null);
   const [readError, setReadError] = useState<string | null>(null);
+  const [mappedFile, setMappedFile] = useState<File | null>(null);
   const [picked, setPicked] = useState<ImportableResourceName | null>(null);
 
   const requested = searchParams.get("resource");
@@ -106,7 +108,12 @@ export const ImportPage = () => {
     if (selection.preview.kind === "json") {
       importJson(selection.file);
     } else if (resource) {
-      startImport(selection.file, resource.name);
+      startImport(
+        resource.name === "contacts" && mappedFile
+          ? mappedFile
+          : selection.file,
+        resource.name,
+      );
     }
   };
 
@@ -212,6 +219,13 @@ export const ImportPage = () => {
               </Select>
             </div>
           )}
+          {selection?.preview.kind === "csv" &&
+            resource?.name === "contacts" && (
+              <ContactImportReview
+                file={selection.file}
+                onChange={setMappedFile}
+              />
+            )}
           <div className="flex flex-wrap items-center justify-end gap-2">
             {selection?.preview.kind === "csv" && resource && (
               <IconActionLink
