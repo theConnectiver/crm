@@ -1,6 +1,7 @@
 // Sequences API (CRM-6). Policy "session-or-oauth"; a sequence and its
 // enrollments belong to the owner (the super-admin sees all). Nothing here
 // sends mail: a mail step only creates a task with a draft.
+import { runSequences } from "./engine.ts";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
@@ -396,7 +397,12 @@ export async function sequenceRoutes(
         });
         return created;
       })();
-      return reply.code(201).send(toEnrollment(row));
+      // Steps already due (day 0) become tasks now, not at the next tick.
+      runSequences(db, now());
+      const fresh = db
+        .prepare("select * from sequence_enrollments where id = ?")
+        .get(row.id) as EnrRow;
+      return reply.code(201).send(toEnrollment(fresh));
     },
   );
 

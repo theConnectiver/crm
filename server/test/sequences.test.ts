@@ -55,6 +55,12 @@ async function setup() {
 }
 
 describe("sequences", () => {
+  it("creates the day-0 task at enrollment, without waiting for a tick", async () => {
+    const s = await setup();
+    expect((await s.enroll()).statusCode).toBe(201);
+    expect(s.tasks().map((t) => t.text)).toEqual(["Appeler"]);
+  });
+
   it("creates each task when its day offset is reached and sends nothing", async () => {
     const s = await setup();
     const enrolled = await s.enroll();
@@ -101,7 +107,10 @@ describe("sequences", () => {
     });
     expect((stop.json() as { status: string }).status).toBe("stopped");
     await s.tick();
-    expect(s.tasks()).toEqual([]);
+    // Only the day-0 task made at enrollment: the day-3 step never runs.
+    expect(s.tasks().map((t) => t.text)).toEqual(["Appeler"]);
+    runSequences(s.db, Date.now() + 10 * DAY);
+    expect(s.tasks()).toHaveLength(1);
   });
 
   it("lists the enrollments of a contact with the next step date and stops them on unenroll", async () => {
@@ -125,7 +134,7 @@ describe("sequences", () => {
       id: e.id,
       status: "active",
       sequenceName: "Relance",
-      nextStepAt: e.startedAt,
+      nextStepAt: e.startedAt + 3 * DAY,
     });
     await s.app.inject({
       method: "DELETE",
@@ -133,7 +142,7 @@ describe("sequences", () => {
       headers: s.a.headers,
     });
     runSequences(s.db, e.startedAt + 10 * DAY);
-    expect(s.tasks()).toEqual([]);
+    expect(s.tasks().map((t) => t.text)).toEqual(["Appeler"]);
     expect((await list())[0]).toMatchObject({
       status: "stopped",
       nextStepAt: null,

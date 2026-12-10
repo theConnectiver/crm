@@ -67,6 +67,7 @@ test.describe("the sequence screens", () => {
   test("defines a 2-step sequence, enrolls Camille Martin, gets the first task and sends no mail", async ({
     page,
   }) => {
+    test.setTimeout(90_000);
     const submissionsBefore = (await fixtureState()).mailSubmissions;
     const sequenceName = unique("Relance");
     const created = await a.call("POST", "/api/contacts", {
@@ -110,7 +111,7 @@ test.describe("the sequence screens", () => {
             .json<{ contact_id: number; text: string }[]>()
             .filter((t) => t.contact_id === contactId)
             .map((t) => t.text),
-        { timeout: 120_000 },
+        { timeout: 20_000 },
       )
       .toEqual(["Appeler Camille Martin"]);
 
