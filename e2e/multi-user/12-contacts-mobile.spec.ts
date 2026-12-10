@@ -24,9 +24,9 @@ import {
 test.describe.configure({ mode: "serial" });
 
 const people = actors();
-const lastName = unique("Lovelace");
-const otherLastName = unique("Hopper");
-const companyName = unique("Acme");
+const lastName = unique("Lovelace contacts-mobile");
+const otherLastName = unique("Hopper contacts-mobile");
+const companyName = unique("Acme contacts-mobile");
 let contactId = 0;
 
 async function seed() {

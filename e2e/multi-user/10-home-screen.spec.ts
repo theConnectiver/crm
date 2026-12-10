@@ -100,12 +100,12 @@ test("the task and deal cards show the numbers the API answers", async () => {
   const task = await people.root.post("/api/tasks", {
     contact_id: contact.json<{ id: number }>().id,
     type: "none",
-    text: unique("Retard"),
+    text: unique("Retard home-screen"),
     due_date: new Date(Date.now() - 3 * 86_400_000).toISOString(),
   });
   expect(task.status).toBe(201);
   const deal = await people.root.post("/api/deals", {
-    name: unique("Affaire"),
+    name: unique("Affaire home-screen"),
     stage: "opportunity",
     amount: 1000,
     index: 0,

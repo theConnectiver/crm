@@ -20,9 +20,9 @@ import {
 test.describe.configure({ mode: "serial" });
 
 const root = actors().root;
-const lastName = unique("Martin");
+const lastName = unique("Martin person-link");
 const email =
-  `${unique("zoe").replace(/\s+/g, "-")}@example.test`.toLowerCase();
+  `${unique("zoe person-link").replace(/\s+/g, "-")}@example.test`.toLowerCase();
 let contactId = 0;
 
 const viewports = [

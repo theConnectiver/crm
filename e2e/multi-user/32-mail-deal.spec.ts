@@ -145,7 +145,7 @@ for (const viewport of viewports) {
     const host =
       `${unique("acme").replace(/\s+/g, "-")}.example.test`.toLowerCase();
     const company = await root.post("/api/companies", {
-      name: unique("Société"),
+      name: unique("Société mail-deal"),
       website: `https://www.${host}`,
     });
     expect(company.status).toBe(201);

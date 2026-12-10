@@ -56,7 +56,7 @@ test.beforeAll(async ({ browser }) => {
     },
   ]);
   page = await context.newPage();
-  companyName = unique("Société");
+  companyName = unique("Société deal-board");
   const company = await people.root.post("/api/companies", {
     name: companyName,
   });
@@ -68,7 +68,7 @@ test.beforeAll(async ({ browser }) => {
   });
   expect(other.status).toBe(201);
   otherCompanyId = other.json<{ id: number }>().id;
-  const lastName = unique("Auteur");
+  const lastName = unique("Auteur deal-board");
   contactName = `Ada ${lastName}`;
   const contact = await people.root.post("/api/contacts", {
     first_name: "Ada",

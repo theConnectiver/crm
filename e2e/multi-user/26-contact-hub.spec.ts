@@ -22,8 +22,8 @@ import {
 test.describe.configure({ mode: "serial" });
 
 const people = actors();
-const lastName = unique("Lovelace");
-const companyName = unique("Acme");
+const lastName = unique("Lovelace contact-hub");
+const companyName = unique("Acme contact-hub");
 let contactId = 0;
 
 async function sessionContext(

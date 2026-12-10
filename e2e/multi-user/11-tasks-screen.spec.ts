@@ -26,7 +26,7 @@ test.describe.configure({ mode: "serial" });
 const people = actors();
 const colleagueTask = unique("Tâche de B");
 let contactId = 0;
-const contactName = { first: "Ada", last: unique("Lovelace") };
+const contactName = { first: "Ada", last: unique("Lovelace tasks-screen") };
 
 type Task = {
   id: number;
@@ -204,7 +204,7 @@ test.describe("on a phone, 390 px", () => {
     const ctx = await sessionContext(browser, viewport);
     const page = await ctx.newPage();
     const problems = watchLoad(page);
-    const text = unique("Appeler");
+    const text = unique("Appeler tasks-screen");
     await page.goto("/#/tasks");
 
     await page.getByRole("button", { name: "Nouvelle tâche" }).click();
@@ -287,7 +287,7 @@ test.describe("on a phone, 390 px", () => {
     const problems = watchLoad(page);
     const day = 86_400_000;
     const tomorrow = unique("Demain");
-    const late = unique("Retard");
+    const late = unique("Retard tasks-screen");
     for (const [text, offset] of [
       [tomorrow, day],
       [late, -2 * day],

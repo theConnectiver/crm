@@ -17,7 +17,7 @@ import {
 test.describe.configure({ mode: "serial" });
 
 const people = actors();
-const tagName = unique("Étiquette");
+const tagName = unique("Étiquette mobile-forms-lists");
 const longLast = unique("Dubois-Lefèvre-Montgomery");
 let contactId = 0;
 
@@ -54,11 +54,11 @@ test.beforeAll(async () => {
   });
   expect(tag.status).toBe(201);
   const company = await people.root.post("/api/companies", {
-    name: unique("Acme"),
+    name: unique("Acme mobile-forms-lists"),
   });
   expect(company.status).toBe(201);
   const deal = await people.root.post("/api/deals", {
-    name: unique("Affaire"),
+    name: unique("Affaire mobile-forms-lists"),
     company_id: company.json<{ id: number }>().id,
     stage: "opportunity",
     amount: 1000,

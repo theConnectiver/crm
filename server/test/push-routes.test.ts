@@ -165,6 +165,17 @@ describe("push subscriptions", () => {
     ["an http endpoint", { ...sub(), endpoint: "http://web.push.apple.com/x" }],
     ["a bad p256dh", { ...sub(), keys: { ...sub().keys, p256dh: "AAAA" } }],
     ["a bad auth", { ...sub(), keys: { ...sub().keys, auth: "AAAA" } }],
+    [
+      "a padded p256dh (canonical base64url is unpadded)",
+      {
+        ...sub(),
+        keys: { ...sub().keys, p256dh: `${sub().keys.p256dh}=` },
+      },
+    ],
+    [
+      "a padded auth (canonical base64url is unpadded)",
+      { ...sub(), keys: { ...sub().keys, auth: `${sub().keys.auth}==` } },
+    ],
     ["an unknown field", { ...sub(), extra: 1 }],
   ])("refuses %s with 400", async (_name, body) => {
     const { a, send } = await setup();

@@ -50,7 +50,7 @@ test.beforeAll(async ({ browser }) => {
     },
   ]);
   page = await context.newPage();
-  companyName = unique("Société");
+  companyName = unique("Société deals-screen");
   const company = await people.root.post("/api/companies", {
     name: companyName,
   });

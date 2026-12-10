@@ -61,6 +61,13 @@ const open = async (
   return { context, page: await context.newPage() };
 };
 
+test("positive control: a super-admin admin call is counted by the fixture", async () => {
+  const before = await stalwartCalls();
+  const answer = await people.root.get("/api/admin/domains");
+  expect(answer.status).toBe(200);
+  expect(await stalwartCalls()).toBeGreaterThan(before);
+});
+
 test("a user gets 403 on the server routes, and no menu entry", async ({
   browser,
 }) => {

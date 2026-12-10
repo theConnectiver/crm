@@ -50,6 +50,13 @@ test("every administration route answers 403 to a user, and Stalwart is not aske
   expect(await stalwartCalls()).toBe(before);
 });
 
+test("positive control: a super-admin admin call is counted by the fixture", async () => {
+  const before = await stalwartCalls();
+  const answer = await people.root.get("/api/admin/domains");
+  expect(answer.status).toBe(200);
+  expect(await stalwartCalls()).toBeGreaterThan(before);
+});
+
 test("the super-admin lists the three accounts, adopted, with their roles", async () => {
   const accounts = (await people.root.get("/api/admin/accounts")).json<
     { email: string; adopted: boolean; role: string | null }[]
