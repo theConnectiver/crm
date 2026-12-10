@@ -31,7 +31,12 @@ const MESSAGES = {
 function loginErrorMessage(error: unknown): string {
   const status = (error as { status?: number } | null)?.status;
   if (status === 401) return MESSAGES.wrongCredentials;
-  if (status === 429) return MESSAGES.tooManyAttempts;
+  if (status === 429) {
+    const seconds = (error as { retryAfterSeconds?: number }).retryAfterSeconds;
+    if (!seconds) return MESSAGES.tooManyAttempts;
+    const minutes = Math.max(1, Math.ceil(seconds / 60));
+    return `Trop de tentatives. Réessayez dans ${minutes} minute${minutes > 1 ? "s" : ""}.`;
+  }
   if (status === 503) return MESSAGES.unavailable;
   return MESSAGES.other;
 }
@@ -58,6 +63,8 @@ export const LoginPage = (props: { redirectTo?: string }) => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string>();
   const totpRef = useRef<HTMLInputElement>(null);
+  // A ref, not state: a burst of submits lands before a re-render.
+  const inFlight = useRef(false);
 
   useEffect(() => {
     if (needsTotp) totpRef.current?.focus();
@@ -65,6 +72,8 @@ export const LoginPage = (props: { redirectTo?: string }) => {
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
+    if (inFlight.current) return;
+    inFlight.current = true;
     setLoading(true);
     setError(undefined);
     try {
@@ -85,6 +94,7 @@ export const LoginPage = (props: { redirectTo?: string }) => {
         if (needsTotp) setTotp("");
       }
       setLoading(false);
+      inFlight.current = false;
     }
   };
 

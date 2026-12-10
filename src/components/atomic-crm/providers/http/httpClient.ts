@@ -75,7 +75,13 @@ export const createHttpClient = ({
           { key },
         );
       }
-      throw new HttpError(messageOf(body, key), response.status, body);
+      const retryAfter = Number(response.headers.get("retry-after"));
+      throw Object.assign(
+        new HttpError(messageOf(body, key), response.status, body),
+        Number.isFinite(retryAfter) && retryAfter > 0
+          ? { retryAfterSeconds: retryAfter }
+          : {},
+      );
     }
     return { data: body as never, headers: response.headers };
   },
