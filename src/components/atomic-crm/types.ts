@@ -248,7 +248,13 @@ export interface ContactGender {
 }
 
 export type SearchResourceName =
-  "companies" | "contacts" | "deals" | "tasks" | "contact_notes" | "deal_notes";
+  | "companies"
+  | "contacts"
+  | "deals"
+  | "tasks"
+  | "contact_notes"
+  | "deal_notes"
+  | "custom_records";
 
 /** Result groups that come from the user's own mailbox and calendars. */
 export type MessagingSearchResourceName = "mails" | "events";
@@ -260,6 +266,8 @@ export type SearchResult = {
   subtitle: string | null;
   contact_id: Identifier | null;
   deal_id: Identifier | null;
+  /** Key of the custom object of a `custom_records` result. */
+  object_key?: string | null;
   date: string | null;
   /** The searched fields, to show and highlight where the query matched. */
   content: string | null;

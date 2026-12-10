@@ -45,6 +45,8 @@ export const ContactImportReview = ({
   const [decisions, setDecisions] = useState<Record<number, RowDecision>>({});
   const { data: existing, total } = useGetList("contacts", {
     pagination: { page: 1, perPage: EXISTING_PAGE_SIZE },
+    // Newest first: when more contacts exist than one page holds, the recent ones are still checked.
+    sort: { field: "id", order: "DESC" },
   });
 
   useEffect(() => {
