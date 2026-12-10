@@ -42,7 +42,11 @@ const parseContactIds = (raw: unknown): number[] | null => {
   return ids as number[];
 };
 
+/** Query key of the notification center (CAL-5), refreshed by `notification.new`. */
+export const NOTIFICATIONS_KEY = ["notifications"] as const;
+
 const refreshAll = (queryClient: QueryClient): void => {
+  void queryClient.invalidateQueries({ queryKey: NOTIFICATIONS_KEY });
   void queryClient.invalidateQueries({ queryKey: HUB_TIMELINE_ROOT });
   void queryClient.invalidateQueries({ queryKey: HUB_CONVERSATIONS_KEY });
 };
@@ -105,6 +109,10 @@ export const openHubEvents = (queryClient: QueryClient): (() => void) => {
     next.addEventListener("mail.changed", (event) => {
       if (source !== next) return;
       onMailChanged(queryClient, (event as MessageEvent).data);
+    });
+    next.addEventListener("notification.new", () => {
+      if (source !== next) return;
+      void queryClient.invalidateQueries({ queryKey: NOTIFICATIONS_KEY });
     });
     next.onerror = () => {
       if (source !== next) return;
