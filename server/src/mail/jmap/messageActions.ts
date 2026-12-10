@@ -7,7 +7,7 @@ import type { StalwartAdminClient } from "../../stalwart/admin/index.ts";
 import { parseSetFailures, type JsonObject } from "../../stalwart/client.ts";
 import { HttpError } from "../../errors.ts";
 import { getEmails } from "./email.ts";
-import { createMailbox } from "./folders.ts";
+import { ensureArchive } from "./archive.ts";
 import { listMailboxes } from "./mailbox.ts";
 
 export const MESSAGE_ACTIONS = [
@@ -107,15 +107,13 @@ async function targetMailbox(
     return mailboxId;
   }
   if (action === "archive") {
-    const archive = boxes.find((b) => b.role === "archive");
-    // The first archive creates the folder, so Archives always exists afterwards.
-    return (
-      archive?.id ??
-      (await createMailbox(admin, accountId, {
-        name: "Archive",
-        role: "archive",
-      }))
+    // Archives exists from the first listing; this also covers a first archive.
+    const archive = (await ensureArchive(admin, accountId, boxes)).find(
+      (b) => b.role === "archive",
     );
+    if (!archive)
+      throw new HttpError(409, "This mailbox has no Archive folder.");
+    return archive.id;
   }
   const found = boxes.find((b) => b.role === "trash");
   if (!found) throw new HttpError(409, "This mailbox has no Trash folder.");

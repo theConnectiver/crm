@@ -7,6 +7,7 @@ import { errorBodySchema, HttpError } from "../../errors.ts";
 import { viaStalwart } from "../../admin/shared.ts";
 import { stalwartAs } from "../../stalwart/admin/index.ts";
 import { listMailAccounts, type Actor } from "../access.ts";
+import { ensureArchive } from "../jmap/archive.ts";
 import { listMailboxes } from "../jmap/mailbox.ts";
 
 export const errors = {
@@ -96,8 +97,13 @@ export async function mailboxRoutes(
       },
     },
     async (request) =>
-      viaStalwart(() =>
-        listMailboxes(stalwartAs(actorOf(request)), request.params.accountId),
-      ),
+      viaStalwart(async () => {
+        const admin = stalwartAs(actorOf(request));
+        const { accountId } = request.params;
+        const boxes = await listMailboxes(admin, accountId);
+        // Archives are listed for every account, even before the first archive.
+        // A refusal (read-only mailbox) leaves the plain list.
+        return ensureArchive(admin, accountId, boxes).catch(() => boxes);
+      }),
   );
 }

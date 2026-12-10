@@ -705,6 +705,40 @@ describe("Mail module", () => {
         .toBeVisible();
     });
 
+    it("opens a pasted message link in the account named by the address, not the signed-in one", async () => {
+      // Arrange: a cold load (unified inbox is off) with another account in the link.
+      const reads: string[] = [];
+      const reader = fakeReader();
+      const api: MailApi = {
+        ...inbox(),
+        listAccounts: async () => [
+          { accountId: "acc", email: "me@example.test" },
+          { accountId: "acc2", email: "other@example.test" },
+        ],
+      };
+
+      // Act
+      const screen = await render(
+        <Module
+          api={api}
+          readerApi={{
+            ...reader,
+            getContent: async (acc, id) => {
+              reads.push(acc);
+              return reader.getContent(acc, id);
+            },
+          }}
+          entries={["/?message=m1&account=acc2"]}
+        />,
+      );
+
+      // Assert
+      await expect
+        .element(screen.getByRole("heading", { name: "Quote" }))
+        .toBeVisible();
+      expect(new Set(reads)).toEqual(new Set(["acc2"]));
+    });
+
     it("opens the composer for a reply with the recipient and the Re: subject", async () => {
       const screen = await render(
         <Module api={inbox()} composeApi={fakeCompose().api} />,

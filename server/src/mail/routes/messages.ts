@@ -107,7 +107,6 @@ const addresses = (v: unknown) =>
         }))
     : [];
 
-
 type Admin = ReturnType<typeof stalwartAs>;
 
 /** The list rows of the given messages, in the order of `ids`. */
@@ -277,27 +276,39 @@ export async function messageRoutes(
       const admin = stalwartAs(actor);
       return viaStalwart(async () => {
         const accounts = await listMailAccounts(db, actor, () => admin);
-        const want = Math.min(position + limit, MAX_PAGE * 5);
-        const perAccount = await Promise.all(
+        // Each account is read down to the end of the requested page, in
+        // JMAP-sized chunks, so any position up to the cap is reachable.
+        const want = position + limit;
+        const settled = await Promise.allSettled(
           accounts.map(async ({ accountId }) => {
             const inbox = (await listMailboxes(admin, accountId)).find(
               (b) => b.role === "inbox",
             );
             if (!inbox) return { total: 0, items: [] };
-            const page = await queryEmails(admin, accountId, {
-              mailboxId: inbox.id,
-              unread,
-              position: 0,
-              limit: Math.min(want, MAX_PAGE),
-              sortBy: "receivedAt",
-              ascending: false,
-            });
-            const items = await rowsOf(admin, accountId, page.ids);
+            const items: Awaited<ReturnType<typeof rowsOf>> = [];
+            let total = 0;
+            for (let at = 0; at < want; at += MAX_PAGE) {
+              const page = await queryEmails(admin, accountId, {
+                mailboxId: inbox.id,
+                unread,
+                position: at,
+                limit: Math.min(MAX_PAGE, want - at),
+                sortBy: "receivedAt",
+                ascending: false,
+              });
+              total = page.total;
+              items.push(...(await rowsOf(admin, accountId, page.ids)));
+              if (page.ids.length < Math.min(MAX_PAGE, want - at)) break;
+            }
             return {
-              total: page.total,
+              total,
               items: items.map((m) => ({ ...m, accountId })),
             };
           }),
+        );
+        // One failing account must not break the others.
+        const perAccount = settled.flatMap((r) =>
+          r.status === "fulfilled" ? [r.value] : [],
         );
         const merged = perAccount
           .flatMap((a) => a.items)

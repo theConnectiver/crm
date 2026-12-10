@@ -189,10 +189,10 @@ export const MailModule = ({
   // The merged inbox lists every account; a search stays on one mailbox.
   const unifiedShown = unified && q === "";
   const openAccount = params.get(ACCOUNT_PARAM);
+  // A message link names its account: it wins whenever it matches a known one,
+  // so a reload or a pasted link opens the right mailbox.
   const accountId =
-    unified &&
-    openAccount &&
-    accounts.data?.some((a) => a.accountId === openAccount)
+    openAccount && accounts.data?.some((a) => a.accountId === openAccount)
       ? openAccount
       : baseAccountId;
 
@@ -281,10 +281,19 @@ export const MailModule = ({
     placeholderData: keepPreviousData,
   });
 
+  // Outside the merged inbox only the open mailbox reloads, plus every
+  // account's folders so the unread counts of the others stay current.
   const refresh = () =>
-    client.invalidateQueries({
-      queryKey: unified ? ["mail"] : ["mail", accountId],
-    });
+    unified
+      ? client.invalidateQueries({ queryKey: ["mail"] })
+      : Promise.all([
+          client.invalidateQueries({ queryKey: ["mail", accountId] }),
+          ...(accounts.data ?? []).map((a) =>
+            client.invalidateQueries({
+              queryKey: ["mail", a.accountId, "folders"],
+            }),
+          ),
+        ]);
   // The account a message of the open list belongs to (the unified list mixes accounts).
   const accountOf = (id: string): string =>
     (unifiedShown
@@ -562,11 +571,7 @@ export const MailModule = ({
                 refreshing={refreshing}
                 onRefresh={() => {
                   setRefreshing(true);
-                  void client
-                    .invalidateQueries({
-                      queryKey: unified ? ["mail"] : ["mail", accountId],
-                    })
-                    .finally(() => setRefreshing(false));
+                  void refresh().finally(() => setRefreshing(false));
                 }}
                 onRowAction={(id, action) => act.mutate({ ids: [id], action })}
                 q={q}

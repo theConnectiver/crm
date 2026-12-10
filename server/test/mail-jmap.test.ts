@@ -80,6 +80,7 @@ describe("mailboxes route", () => {
         unreadEmails: 1,
       }),
       expect.objectContaining({ id: "a-sent", role: "sent" }),
+      expect.objectContaining({ name: "Archive", role: "archive" }),
     ]);
   });
 
@@ -95,6 +96,7 @@ describe("mailboxes route", () => {
     expect(res.json().map((m: { id: string }) => m.id)).toEqual([
       "b-inbox",
       "b-clients",
+      "acc-b-f1",
     ]);
   });
 

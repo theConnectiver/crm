@@ -68,11 +68,29 @@ test("two mailboxes show their folders, the unified inbox opens a message, and a
   await reader.getByRole("button", { name: "Archiver" }).first().click();
   await expect(reader).toBeHidden();
 
-  await nav
-    .getByRole("button", { name: /^Archives/ })
-    .first()
-    .click();
+  // The message came from the unified inbox: its address names the owning
+  // account, whose section is the one whose Archives folder must hold it.
+  const owner = new URLSearchParams(mail.url().split("?")[1] ?? "").get(
+    "account",
+  );
+  expect(owner).not.toBeNull();
+  const email = await mail.evaluate(async (id) => {
+    const res = await fetch("/api/mail/accounts");
+    const all = (await res.json()) as { accountId: string; email: string }[];
+    return all.find((a) => a.accountId === id)?.email ?? "";
+  }, owner);
+  expect(email).not.toBe("");
+  const section = nav.locator("section").filter({
+    has: mail.getByRole("button", { name: `Replier la boîte ${email}` }),
+  });
+  await section.getByRole("button", { name: /^Archives/ }).click();
   await expect(mail.getByRole("button", { name: title }).first()).toBeVisible();
+
+  // The sidebar also shows a custom folder and unread counters.
+  await expect(nav.getByRole("button", { name: /^Dossiers/ })).toBeVisible();
+  await expect(
+    nav.getByRole("button", { name: /\d+ non lus? sur \d+/ }).first(),
+  ).toBeVisible();
   await ctx.close();
 });
 

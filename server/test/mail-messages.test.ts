@@ -550,6 +550,82 @@ describe("unified inbox", () => {
     );
     expect([...accounts]).toEqual(["acc-a"]);
   });
+
+  it("pages beyond 200 messages of one account", async () => {
+    const { a, app } = await setup(0, (seed) => {
+      for (let i = 0; i < 250; i++) {
+        seed["acc-a"]!.emails.push({
+          id: `a-deep-${i}`,
+          mailboxIds: { "a-inbox": true },
+          keywords: {},
+          subject: `Deep ${i}`,
+          receivedAt: new Date(Date.UTC(2025, 0, 1, 0, 0, i)).toISOString(),
+          preview: "p",
+          blobId: "a-blob1",
+        });
+      }
+    });
+    const res = await app.inject({
+      url: "/api/mail/inboxes/messages?position=200&limit=50",
+      headers: a.headers,
+    });
+    expect(res.statusCode).toBe(200);
+    const body = res.json() as { total: number; items: unknown[] };
+    expect(body.total).toBeGreaterThan(250);
+    expect(body.items).toHaveLength(50);
+  });
+
+  it("keeps the other accounts when one account fails", async () => {
+    const { root, app } = await setup(0, (seed) => {
+      seed["acc-b"]!.mailboxes = [];
+    });
+    const res = await app.inject({
+      url: "/api/mail/inboxes/messages",
+      headers: root.headers,
+    });
+    expect(res.statusCode).toBe(200);
+    expect((res.json() as { items: unknown[] }).items.length).toBeGreaterThan(
+      0,
+    );
+  });
+});
+
+describe("archive folder in the folder list", () => {
+  const folders = (
+    app: FastifyInstance,
+    headers: { cookie: string },
+    account: string,
+  ) => app.inject({ url: `/api/mail/accounts/${account}/mailboxes`, headers });
+  type Box = { id: string; name: string; role: string | null };
+
+  it("creates one Archive for an account that has none, once, even under concurrent listings", async () => {
+    const { b, app } = await setup();
+    const results = await Promise.all(
+      Array.from({ length: 5 }, () => folders(app, b.headers, "acc-b")),
+    );
+    for (const r of results) {
+      expect(r.statusCode).toBe(200);
+      expect((r.json() as Box[]).some((x) => x.role === "archive")).toBe(true);
+    }
+    const again = (await folders(app, b.headers, "acc-b")).json() as Box[];
+    expect(again.filter((x) => x.role === "archive")).toHaveLength(1);
+  });
+
+  it("gives the role to a custom folder named Archives instead of duplicating it", async () => {
+    const { b, app } = await setup(0, (seed) => {
+      seed["acc-b"]!.mailboxes.push({
+        id: "b-custom",
+        name: "Archives",
+        parentId: null,
+        role: null,
+        sortOrder: 9,
+        isSubscribed: true,
+      });
+    });
+    const boxes = (await folders(app, b.headers, "acc-b")).json() as Box[];
+    expect(boxes.filter((x) => /archive/i.test(x.name))).toHaveLength(1);
+    expect(boxes.find((x) => x.id === "b-custom")?.role).toBe("archive");
+  });
 });
 
 describe("closed patch list", () => {
