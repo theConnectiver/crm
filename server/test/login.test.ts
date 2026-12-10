@@ -416,6 +416,35 @@ describe("rate limit", () => {
     expect(res.statusCode).toBe(429);
   });
 
+  it("still accepts the right password after 4 successes and 9 failures", async () => {
+    for (let i = 0; i < 4; i++) {
+      expect(
+        (await login({ email: USER, password: PASSWORD })).statusCode,
+      ).toBe(200);
+    }
+    for (let i = 0; i < 9; i++) {
+      await login({ email: USER, password: "nope" });
+    }
+    expect((await login({ email: USER, password: PASSWORD })).statusCode).toBe(
+      200,
+    );
+  });
+
+  it("a success resets the failure counters", async () => {
+    for (let i = 0; i < 9; i++) {
+      await login({ email: USER, password: "nope" });
+    }
+    await login({ email: USER, password: PASSWORD });
+    for (let i = 0; i < 9; i++) {
+      expect((await login({ email: USER, password: "nope" })).statusCode).toBe(
+        401,
+      );
+    }
+    expect((await login({ email: USER, password: PASSWORD })).statusCode).toBe(
+      200,
+    );
+  });
+
   it("does not call Stalwart for a blocked attempt", async () => {
     for (let i = 0; i < 10; i++) {
       await login({ email: USER, password: "nope" });

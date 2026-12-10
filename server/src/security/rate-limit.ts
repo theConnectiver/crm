@@ -39,6 +39,11 @@ export function createRateLimiter(opts: {
       };
     },
 
+    /** Forget `key`'s count (a success clears earlier failures). */
+    reset(key: string): void {
+      buckets.delete(key);
+    },
+
     /** True once `key` has used up its budget, without counting anything. */
     blocked(key: string): { retryAfterSeconds: number } | undefined {
       const t = now();

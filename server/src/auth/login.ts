@@ -161,9 +161,13 @@ export async function registerLogin(
     },
     async (request, reply) => {
       const email = request.body.email.toLowerCase();
-      const counts = [perAddress.hit(request.ip), perAccount.hit(email)];
-      const over = counts.find((c) => !c.allowed);
+      // Only failed attempts count; a block is checked without counting.
+      const over = perAddress.blocked(request.ip) ?? perAccount.blocked(email);
       if (over) tooMany(reply, over.retryAfterSeconds);
+      const fail = () => {
+        perAddress.hit(request.ip);
+        perAccount.hit(email);
+      };
 
       if (!client || canaryRejected) return unavailable(reply);
 
@@ -189,6 +193,7 @@ export async function registerLogin(
           request.log,
         );
       }
+      if (answer === "failure") fail();
       if (answer === "budget") {
         return refuse(
           reply,
@@ -214,6 +219,7 @@ export async function registerLogin(
         answer === "success" ? findUserByEmail(db, email) : undefined;
       if (!user || user.disabled) {
         if (answer === "success") {
+          fail();
           request.log.info(
             "login refused: no active CRM user for this account",
           );
@@ -225,6 +231,8 @@ export async function registerLogin(
           "Email, password or code is wrong.",
         );
       }
+      perAddress.reset(request.ip);
+      perAccount.reset(email);
       const token = sessions.create(
         { subject: user.stalwartAccountId, email: user.email },
         {
