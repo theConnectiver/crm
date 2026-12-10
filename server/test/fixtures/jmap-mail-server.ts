@@ -820,7 +820,7 @@ export async function startFakeMailServer(
             id,
             name: raw.name,
             parentId: (raw.parentId as string | null) ?? null,
-            role: null,
+            role: typeof raw.role === "string" ? raw.role : null,
             sortOrder: 10,
             isSubscribed: true,
           });

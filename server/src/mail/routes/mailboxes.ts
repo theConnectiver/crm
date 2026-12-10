@@ -7,6 +7,8 @@ import { errorBodySchema, HttpError, isAccountNotFound } from "../../errors.ts";
 import { viaStalwart } from "../../admin/shared.ts";
 import { stalwartAs } from "../../stalwart/admin/index.ts";
 import { listMailAccounts, type Actor } from "../access.ts";
+import { ensureArchive } from "../jmap/archive.ts";
+import { JmapError } from "../../stalwart/errors.ts";
 import { listMailboxes } from "../jmap/mailbox.ts";
 
 export const errors = {
@@ -98,19 +100,29 @@ export async function mailboxRoutes(
     async (request) =>
       viaStalwart(async () => {
         const actor = actorOf(request);
+        const admin = stalwartAs(actor);
         const { accountId } = request.params;
+        let boxes;
         try {
-          return await listMailboxes(stalwartAs(actor), accountId);
+          boxes = await listMailboxes(admin, accountId);
         } catch (error) {
           if (!isAccountNotFound(error)) throw error;
           // JMAP has no mail account behind an account that exists but holds no
           // mailbox yet: that is an empty folder list, not a missing account.
-          const known = await listMailAccounts(db, actor, () =>
-            stalwartAs(actor),
-          ).catch(() => []);
+          const known = await listMailAccounts(db, actor, () => admin).catch(
+            () => [],
+          );
           if (known.some((a) => a.accountId === accountId)) return [];
           throw error;
         }
+        // Archives are listed for every account, even before the first archive.
+        // A refusal (read-only mailbox) leaves the plain list; anything else is
+        // logged and leaves the plain list too.
+        return ensureArchive(admin, accountId, boxes).catch((error) => {
+          if (!(error instanceof HttpError || error instanceof JmapError))
+            request.log.error({ err: error }, "ensureArchive failed");
+          return boxes;
+        });
       }),
   );
 }

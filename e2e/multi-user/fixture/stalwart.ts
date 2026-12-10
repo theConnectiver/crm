@@ -283,6 +283,34 @@ const contactMailbox = () => ({
   blobs: { "contact-blob1": { type: "text/plain", body: "contact box" } },
 });
 
+/** A mailbox that exists with an empty Inbox, for accounts no spec reads mail from. */
+const emptyMailbox = (id: string, address: string) => ({
+  address,
+  identities: [
+    {
+      id: `${id}-id1`,
+      name: id,
+      email: address,
+      textSignature: "",
+      htmlSignature: "",
+    },
+  ],
+  mailboxes: [
+    {
+      id: `${id}-inbox`,
+      name: "Inbox",
+      parentId: null,
+      role: "inbox",
+      sortOrder: 1,
+      totalEmails: 0,
+      unreadEmails: 0,
+      isSubscribed: true,
+    },
+  ],
+  emails: [],
+  blobs: {},
+});
+
 function readBody(req: http.IncomingMessage): Promise<Buffer> {
   return new Promise((resolve) => {
     const chunks: Buffer[] = [];
@@ -392,6 +420,10 @@ export async function startStalwartFixture(options: FixtureOptions) {
     isSubscribed: true,
   });
   mailAccounts["acc-contact"] = contactMailbox();
+  // The super-admin lists every Stalwart account, so each one needs a mailbox
+  // to open: the access-denied account and the unadopted alice@cosmohpi.com ("d").
+  mailAccounts["acc-c"] = emptyMailbox("c", "c@example.test");
+  mailAccounts["d"] = emptyMailbox("d", "alice@cosmohpi.com");
   const mail = await startFakeMailServer({ key, accounts: mailAccounts });
   const calendar = await startFakeCalendarServer({
     key,

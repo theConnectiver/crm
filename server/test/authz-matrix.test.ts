@@ -813,6 +813,7 @@ describe("authorization matrix: mail routes (ML1)", () => {
     expect(res.json().map((m: { id: string }) => m.id)).toEqual([
       "a-inbox",
       "a-sent",
+      "acc-a-f1",
     ]);
     expect(server.accountsAsked).not.toContain("acc-b");
     await server.close();

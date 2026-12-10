@@ -40,10 +40,11 @@ export async function updateMailbox(
   admin: StalwartAdminClient,
   accountId: string,
   mailboxId: string,
-  patch: { name?: string; isSubscribed?: boolean },
+  patch: { name?: string; isSubscribed?: boolean; role?: "archive" },
 ): Promise<void> {
   const update: JsonObject = {};
   if (patch.name !== undefined) update.name = patch.name;
+  if (patch.role !== undefined) update.role = patch.role;
   if (patch.isSubscribed !== undefined)
     update.isSubscribed = patch.isSubscribed;
   const answer = await admin.mail("Mailbox/set", {

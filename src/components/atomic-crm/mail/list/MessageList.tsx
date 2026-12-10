@@ -221,7 +221,7 @@ export const MessageList = ({
                 <div className="relative z-10 mt-1.5 flex opacity-0 transition-opacity duration-[var(--dur-fast)] group-focus-within/row:opacity-100 group-hover/row:opacity-100 max-md:hidden">
                   <IconAction
                     action="archive"
-                    label={translate("crm.mail.panes.row_archive", { subject })}
+                    label={translate("crm.mail.panes.row_archive")}
                     className={paneControlFocus}
                     onClick={() => onRowAction(m.id, "archive")}
                   />
@@ -231,7 +231,6 @@ export const MessageList = ({
                       unread
                         ? "crm.mail.panes.row_read"
                         : "crm.mail.panes.row_unread",
-                      { subject },
                     )}
                     className={paneControlFocus}
                     onClick={() =>
@@ -240,7 +239,7 @@ export const MessageList = ({
                   />
                   <IconAction
                     action="trash"
-                    label={translate("crm.mail.panes.row_trash", { subject })}
+                    label={translate("crm.mail.panes.row_trash")}
                     className={paneControlFocus}
                     onClick={() => onRowAction(m.id, "trash")}
                   />
