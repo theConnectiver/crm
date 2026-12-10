@@ -20,6 +20,7 @@ export const OpenMessage = ({
   api = defaultApi,
   reply,
   onOpenRead,
+  isRead,
 }: {
   accountId: string;
   messageId: string;
@@ -27,6 +28,8 @@ export const OpenMessage = ({
   reply?: ReactNode;
   /** Called once with the unread messages that opening this one reads. */
   onOpenRead?: (ids: string[]) => void;
+  /** Whether a message is already known to be read (e.g. from the list). */
+  isRead?: (id: string) => boolean;
 }) => {
   const translate = useTranslate();
   const content = useQuery({
@@ -40,23 +43,27 @@ export const OpenMessage = ({
     queryFn: () => api.getThread(accountId, threadId!),
     enabled: threadId !== null,
   });
-  // Messages already read by opening: a later "mark as unread" while the same
-  // message stays open is not undone.
-  const autoRead = useRef(new Set<string>());
+  // Every message present when this one was first opened (read or not): only
+  // the unread ones among them are read by opening, and none is read again
+  // later, so a "mark as unread" while the same message stays open is kept.
+  const known = useRef(new Set<string>());
   useEffect(() => {
     if (!onOpenRead || !content.data) return;
-    let ids: string[];
-    if (threadId === null) ids = [messageId];
+    let all: { id: string; unread: boolean }[];
+    if (threadId === null)
+      all = [{ id: messageId, unread: !isRead?.(messageId) }];
     else if (thread.data)
-      ids = thread.data.items
-        .filter((m) => !m.keywords.$seen && !m.keywords.$draft)
-        .map((m) => m.id);
+      all = thread.data.items.map((m) => ({
+        id: m.id,
+        unread: !m.keywords.$seen && !m.keywords.$draft,
+      }));
     else return;
-    const fresh = ids.filter((id) => !autoRead.current.has(id));
+    const fresh = all.filter((m) => !known.current.has(m.id));
     if (fresh.length === 0) return;
-    fresh.forEach((id) => autoRead.current.add(id));
-    onOpenRead(fresh);
-  }, [content.data, thread.data, threadId, messageId, onOpenRead]);
+    fresh.forEach((m) => known.current.add(m.id));
+    const unread = fresh.filter((m) => m.unread).map((m) => m.id);
+    if (unread.length > 0) onOpenRead(unread);
+  }, [content.data, thread.data, threadId, messageId, onOpenRead, isRead]);
   if (content.isError) {
     return <p role="alert">{translate("crm.mail_reader.error")}</p>;
   }

@@ -615,6 +615,10 @@ export const MailModule = ({
                     accountId={accountId}
                     messageId={openId}
                     onOpenRead={readOnOpen}
+                    isRead={(id) =>
+                      !!messages.data?.items.find((m) => m.id === id)?.keywords
+                        .$seen
+                    }
                     api={readerApi}
                     reply={
                       inlineReply && composeHost ? (

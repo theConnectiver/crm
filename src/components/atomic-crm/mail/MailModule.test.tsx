@@ -727,11 +727,61 @@ describe("Mail module", () => {
       await page.getByRole("button", { name: "Unread", exact: true }).click();
 
       await vi.waitFor(() => expect(act).toHaveBeenCalledTimes(2));
-      await new Promise((r) => setTimeout(r, 300));
+      await expect
+        .element(page.getByRole("button", { name: "Inbox 1 unread of 1" }))
+        .toBeVisible();
       expect(act.mock.calls.map(([, b]) => b.action)).toEqual([
         "markRead",
         "markUnread",
       ]);
+    });
+
+    it("does not read a message that is already read when it is opened", async () => {
+      const api = fakeApi([
+        message("m1", "Quote", "inbox", { keywords: { $seen: true } }),
+      ]);
+      const act = vi.spyOn(api, "act");
+      const screen = await render(<Module api={api} />);
+
+      await page.getByRole("button", { name: "Quote", exact: true }).click();
+
+      await expect
+        .element(screen.getByRole("heading", { name: "Quote" }))
+        .toBeVisible();
+      expect(act).not.toHaveBeenCalled();
+    });
+
+    it("does not read a read threaded message again after the user marks it unread", async () => {
+      const api = fakeApi([
+        message("m1", "Quote", "inbox", { keywords: { $seen: true } }),
+      ]);
+      const act = vi.spyOn(api, "act");
+      const base = threadedReader();
+      const reader: ReaderApi = {
+        ...base,
+        getThread: async (...args) => {
+          const thread = await base.getThread(...args);
+          return {
+            ...thread,
+            items: thread.items.map((m) => ({
+              ...m,
+              keywords: { $seen: true },
+            })),
+          };
+        },
+      };
+      const screen = await render(<Module api={api} readerApi={reader} />);
+      await page.getByRole("button", { name: "Quote", exact: true }).click();
+      await expect
+        .element(screen.getByRole("heading", { name: "Quote" }).first())
+        .toBeVisible();
+
+      await page.getByRole("button", { name: "Unread", exact: true }).click();
+
+      await expect
+        .element(page.getByRole("button", { name: "Inbox 1 unread of 1" }))
+        .toBeVisible();
+      expect(act.mock.calls.map(([, b]) => b.action)).toEqual(["markUnread"]);
     });
 
     it("reopens the message named by the address after a reload", async () => {
