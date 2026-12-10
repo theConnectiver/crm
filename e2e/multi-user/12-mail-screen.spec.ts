@@ -338,6 +338,7 @@ for (const viewport of viewports) {
       "c@example.test",
       "contact@example.test",
       "root@example.test",
+      "vide@example.test",
     ]);
     await expect(
       page.getByRole("button", { name: /Quote request from a prospect/ }),
