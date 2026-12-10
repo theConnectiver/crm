@@ -21,8 +21,9 @@ export const isStandalone = (): boolean =>
 
 /** iPhone, iPad (also the desktop-class iPadOS UA): no install event, a manual gesture instead. */
 export const isIos = (): boolean =>
-  /iPad|iPhone|iPod/.test(navigator.userAgent) ||
-  (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  !/CriOS|FxiOS/.test(navigator.userAgent) &&
+  (/iPad|iPhone|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1));
 
 let started = false;
 /** Called once at app start: the event fires early and only once, so it must be caught before React mounts. */

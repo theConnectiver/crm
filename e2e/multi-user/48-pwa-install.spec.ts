@@ -7,13 +7,17 @@ import { baseUrl, freshAddress, sessionCookies } from "./support.ts";
 const IPHONE_UA =
   "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1";
 
-test("the manifest is linked, served as JSON and valid", async ({ page }) => {
+test("the manifest is linked, served as a web manifest and valid", async ({
+  page,
+}) => {
   await page.goto("/");
   const href = await page.locator('link[rel="manifest"]').getAttribute("href");
   expect(href).toBeTruthy();
   const response = await page.request.get(new URL(href!, page.url()).href);
   expect(response.ok()).toBe(true);
-  expect(response.headers()["content-type"]).toContain("json");
+  expect(response.headers()["content-type"]).toContain(
+    "application/manifest+json",
+  );
   const manifest = await response.json();
   expect(manifest).toMatchObject({
     name: "COSMO CRM",
