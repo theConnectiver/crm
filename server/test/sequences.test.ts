@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { runSequences } from "../src/sequences/engine.ts";
 import { makeCalendarApp } from "./calendar-helpers.ts";
 
@@ -168,5 +168,19 @@ describe("sequences", () => {
     ).toHaveLength(1);
     runSequences(s.db, e.startedAt + 5 * DAY);
     expect(s.tasks().map((t) => t.text)).toEqual(["Appeler"]);
+  });
+
+  it("makes no network call on a tick, whether or not a step is due", async () => {
+    const s = await setup();
+    const e = { startedAt: Date.now() };
+    await s.enroll();
+    const fetchSpy = vi.spyOn(globalThis, "fetch");
+    try {
+      runSequences(s.db, e.startedAt - DAY);
+      runSequences(s.db, e.startedAt + 10 * DAY);
+      expect(fetchSpy).not.toHaveBeenCalled();
+    } finally {
+      fetchSpy.mockRestore();
+    }
   });
 });
