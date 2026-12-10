@@ -16,6 +16,8 @@ import {
 } from "../jmap/email.ts";
 import { followReadState } from "../feed/readState.ts";
 import { MESSAGE_ACTIONS, applyMessageAction } from "../jmap/messageActions.ts";
+import { listMailAccounts } from "../access.ts";
+import { listMailboxes } from "../jmap/mailbox.ts";
 import { accountIdSchema, actorOf, errors, viaStalwart } from "./mailboxes.ts";
 
 const idSchema = z.string().regex(/^[A-Za-z0-9_-]{1,64}$/, "Invalid id");
@@ -104,6 +106,33 @@ const addresses = (v: unknown) =>
           email: str(a.email),
         }))
     : [];
+
+
+type Admin = ReturnType<typeof stalwartAs>;
+
+/** The list rows of the given messages, in the order of `ids`. */
+async function rowsOf(admin: Admin, accountId: string, ids: string[]) {
+  const rows = await getEmails(admin, accountId, ids);
+  const byId = new Map(rows.map((e) => [e.id as string, e]));
+  return ids.flatMap((id) => {
+    const e = byId.get(id);
+    if (!e) return [];
+    return [
+      {
+        id,
+        threadId: typeof e.threadId === "string" ? e.threadId : null,
+        mailboxIds: bag(e.mailboxIds),
+        keywords: bag(e.keywords),
+        from: addresses(e.from),
+        subject: str(e.subject),
+        preview: str(e.preview),
+        receivedAt: typeof e.receivedAt === "string" ? e.receivedAt : null,
+        size: typeof e.size === "number" ? e.size : 0,
+        hasAttachment: e.hasAttachment === true,
+      },
+    ];
+  });
+}
 
 /** Content types an attachment may keep; anything else is sent as opaque bytes. */
 const SAFE_TYPES =
@@ -207,28 +236,79 @@ export async function messageRoutes(
           sortBy: sort,
           ascending: order === "asc",
         });
-        const rows = await getEmails(admin, accountId, page.ids);
-        const byId = new Map(rows.map((e) => [e.id as string, e]));
-        const items = page.ids.flatMap((id) => {
-          const e = byId.get(id);
-          if (!e) return [];
-          return [
-            {
-              id,
-              threadId: typeof e.threadId === "string" ? e.threadId : null,
-              mailboxIds: bag(e.mailboxIds),
-              keywords: bag(e.keywords),
-              from: addresses(e.from),
-              subject: str(e.subject),
-              preview: str(e.preview),
-              receivedAt:
-                typeof e.receivedAt === "string" ? e.receivedAt : null,
-              size: typeof e.size === "number" ? e.size : 0,
-              hasAttachment: e.hasAttachment === true,
-            },
-          ];
-        });
+        const items = await rowsOf(admin, accountId, page.ids);
         return { total: page.total, position: page.position, items };
+      });
+    },
+  );
+
+  r.get(
+    "/api/mail/inboxes/messages",
+    {
+      // No :accountId in the URL: the answer covers the accounts the caller may open.
+      config: { policy: "session-or-oauth" },
+      schema: {
+        tags,
+        summary:
+          "Messages of the inboxes of every account the caller may open, merged and newest first; each row names its account",
+        querystring: z.object({
+          position: z.coerce.number().int().min(0).max(1000).default(0),
+          limit: z.coerce
+            .number()
+            .int()
+            .min(1)
+            .max(MAX_PAGE)
+            .default(DEFAULT_PAGE),
+          unread: flagParam.describe("Only unread messages"),
+        }),
+        response: {
+          200: z.object({
+            total: z.number(),
+            position: z.number(),
+            items: z.array(messageSchema.extend({ accountId: z.string() })),
+          }),
+          ...errors,
+        },
+      },
+    },
+    async (request) => {
+      const { position, limit, unread } = request.query;
+      const actor = actorOf(request);
+      const admin = stalwartAs(actor);
+      return viaStalwart(async () => {
+        const accounts = await listMailAccounts(db, actor, () => admin);
+        const want = Math.min(position + limit, MAX_PAGE * 5);
+        const perAccount = await Promise.all(
+          accounts.map(async ({ accountId }) => {
+            const inbox = (await listMailboxes(admin, accountId)).find(
+              (b) => b.role === "inbox",
+            );
+            if (!inbox) return { total: 0, items: [] };
+            const page = await queryEmails(admin, accountId, {
+              mailboxId: inbox.id,
+              unread,
+              position: 0,
+              limit: Math.min(want, MAX_PAGE),
+              sortBy: "receivedAt",
+              ascending: false,
+            });
+            const items = await rowsOf(admin, accountId, page.ids);
+            return {
+              total: page.total,
+              items: items.map((m) => ({ ...m, accountId })),
+            };
+          }),
+        );
+        const merged = perAccount
+          .flatMap((a) => a.items)
+          .sort((a, b) =>
+            (b.receivedAt ?? "").localeCompare(a.receivedAt ?? ""),
+          );
+        return {
+          total: perAccount.reduce((n, a) => n + a.total, 0),
+          position,
+          items: merged.slice(position, position + limit),
+        };
       });
     },
   );

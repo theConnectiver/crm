@@ -123,6 +123,7 @@ const everything = (op: Operation): Requirement[] => [
 export const ROUTE_REQUIREMENTS: Record<string, Requirement[]> = {
   "GET /api/activity": read("contacts", "companies", "deals"),
   "GET /api/mail/accounts": [],
+  "GET /api/mail/inboxes/messages": [],
   "GET /api/calendar/accounts": [],
   "GET /api/mail/conversations": [],
   "GET /api/mail/conversations/:key/messages": [],

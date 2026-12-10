@@ -14,12 +14,16 @@ const first = <T>(map: Record<string, T>): T | undefined =>
 export async function createMailbox(
   admin: StalwartAdminClient,
   accountId: string,
-  input: { name: string; parentId?: string | null },
+  input: { name: string; parentId?: string | null; role?: "archive" },
 ): Promise<string> {
   const answer = await admin.mail("Mailbox/set", {
     accountId,
     create: {
-      new: { name: input.name, parentId: input.parentId ?? null },
+      new: {
+        name: input.name,
+        parentId: input.parentId ?? null,
+        ...(input.role ? { role: input.role } : {}),
+      },
     },
   });
   const failure = first(parseSetFailures(answer.notCreated));

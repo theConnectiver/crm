@@ -7,6 +7,7 @@ import type { StalwartAdminClient } from "../../stalwart/admin/index.ts";
 import { parseSetFailures, type JsonObject } from "../../stalwart/client.ts";
 import { HttpError } from "../../errors.ts";
 import { getEmails } from "./email.ts";
+import { createMailbox } from "./folders.ts";
 import { listMailboxes } from "./mailbox.ts";
 
 export const MESSAGE_ACTIONS = [
@@ -105,16 +106,19 @@ async function targetMailbox(
     }
     return mailboxId;
   }
-  const role = action === "archive" ? "archive" : "trash";
-  const found = boxes.find((b) => b.role === role);
-  if (!found) {
-    throw new HttpError(
-      409,
-      role === "archive"
-        ? "This mailbox has no Archive folder."
-        : "This mailbox has no Trash folder.",
+  if (action === "archive") {
+    const archive = boxes.find((b) => b.role === "archive");
+    // The first archive creates the folder, so Archives always exists afterwards.
+    return (
+      archive?.id ??
+      (await createMailbox(admin, accountId, {
+        name: "Archive",
+        role: "archive",
+      }))
     );
   }
+  const found = boxes.find((b) => b.role === "trash");
+  if (!found) throw new HttpError(409, "This mailbox has no Trash folder.");
   return found.id;
 }
 

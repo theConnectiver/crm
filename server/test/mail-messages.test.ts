@@ -509,14 +509,46 @@ describe("message actions", () => {
     ]);
   });
 
-  it("answers an archive on a mailbox that has no Archive folder with a clear 409", async () => {
+  it("creates the Archive folder on the first archive of a mailbox that has none", async () => {
     const { b, act } = await setup();
     const res = await act(b.headers, "acc-b", {
       ids: ["b-m1"],
       action: "archive",
     });
-    expect(res.statusCode).toBe(409);
-    expect(res.json().message).toMatch(/Archive/);
+    expect(res.statusCode).toBe(200);
+    expect(res.json().updated).toEqual(["b-m1"]);
+  });
+});
+
+describe("unified inbox", () => {
+  it("merges the inboxes of every account the super-admin may open, newest first, each row tagged", async () => {
+    const { root, app } = await setup();
+    const res = await app.inject({
+      url: "/api/mail/inboxes/messages",
+      headers: root.headers,
+    });
+    expect(res.statusCode).toBe(200);
+    const { items } = res.json() as {
+      items: { accountId: string; receivedAt: string | null }[];
+    };
+    expect(new Set(items.map((m) => m.accountId)).size).toBeGreaterThan(1);
+    const dates = items.map((m) => m.receivedAt ?? "");
+    expect(dates).toEqual([...dates].sort().reverse());
+  });
+
+  it("only covers the caller's own account for a plain user", async () => {
+    const { a, app } = await setup();
+    const res = await app.inject({
+      url: "/api/mail/inboxes/messages",
+      headers: a.headers,
+    });
+    expect(res.statusCode).toBe(200);
+    const accounts = new Set(
+      (res.json() as { items: { accountId: string }[] }).items.map(
+        (m) => m.accountId,
+      ),
+    );
+    expect([...accounts]).toEqual(["acc-a"]);
   });
 });
 
