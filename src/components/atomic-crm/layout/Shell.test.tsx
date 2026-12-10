@@ -585,3 +585,21 @@ describe("skip link, document title and breakpoint", () => {
     },
   );
 });
+
+describe("notification bell at desktop width", () => {
+  beforeEach(async () => {
+    await page.viewport(1440, 900);
+  });
+
+  for (const path of ["/", "/contacts", "/notifications", "/no-such-page"]) {
+    it(`keeps the main area visible next to the bell at ${path}`, async () => {
+      const screen = await render(
+        <App email="root@example.test" path={path} />,
+      );
+      await expect.element(screen.getByRole("main")).toBeVisible();
+      await expect
+        .element(screen.getByRole("link", { name: /notification/i }))
+        .toBeVisible();
+    });
+  }
+});

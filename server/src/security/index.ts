@@ -94,6 +94,10 @@ export function registerSecurity(
       request.url.startsWith("/assets/")
     )
       return;
+    // The live event stream is one long-lived connection per tab (capped per
+    // user by the event bus), opened again on every page load: it is not a
+    // request burst, and counting it starves the API calls of a normal session.
+    if (request.method === "GET" && route === "/api/events") return;
     const counts = [requests.hit(request.ip)];
     if (LOGIN_ROUTES.has(route)) counts.push(logins.hit(request.ip));
     const over = counts.find((c) => !c.allowed);
