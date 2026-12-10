@@ -44,6 +44,8 @@ import { ReaderActions } from "./reader/ReaderActions";
 import type { ReaderApi } from "./reader/readerApi";
 
 const PAGE_SIZE = 50;
+/** The merged inbox endpoint refuses positions past this (server limit). */
+const UNIFIED_MAX_POSITION = 1000;
 
 // The page CSP lets a <style> run only with the nonce of the response.
 const cspNonce = () =>
@@ -214,11 +216,6 @@ export const MailModule = ({
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [foldersFolded, setFoldersFolded] = useState(false);
 
-  const foldersQuery = useQuery({
-    queryKey: ["mail", accountId, "folders"],
-    queryFn: () => api.listMailboxes(accountId!),
-    enabled: accountId !== null,
-  });
   // One folder list per account, fetched once and cached: the sidebar shows them all.
   const allFolders = useQueries({
     queries: (accounts.data ?? []).map((a) => ({
@@ -228,6 +225,10 @@ export const MailModule = ({
       retry: false,
     })),
   });
+  // The open account's folders come from the same single query as the sidebar.
+  const foldersQuery = allFolders[
+    (accounts.data ?? []).findIndex((a) => a.accountId === accountId)
+  ] ?? { data: undefined, isError: false, error: null };
   const folderStates = Object.fromEntries(
     (accounts.data ?? []).map((a, i) => [
       a.accountId,
@@ -291,6 +292,8 @@ export const MailModule = ({
       unifiedShown ||
       (accountId !== null && (q !== "" || folderId !== undefined)),
     placeholderData: keepPreviousData,
+    // An unavailable account is retried by the user, never in a storm.
+    retry: false,
   });
 
   // Outside the merged inbox only the open mailbox reloads, plus every
@@ -626,6 +629,7 @@ export const MailModule = ({
                       : null
                 }
                 pageSize={PAGE_SIZE}
+                maxPosition={unifiedShown ? UNIFIED_MAX_POSITION : undefined}
                 position={position}
                 accountKey={unifiedShown ? "unified" : (accountId ?? "")}
                 accountOf={unifiedShown ? accountOf : undefined}

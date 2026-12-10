@@ -73,6 +73,7 @@ export const ListPane = ({
   onCompose,
   onRefresh,
   refreshing,
+  maxPosition,
 }: {
   title: string;
   isSearch: boolean;
@@ -81,6 +82,8 @@ export const ListPane = ({
   page: MessagePage | undefined;
   error: unknown;
   pageSize: number;
+  /** Highest position the server accepts; Next stops before passing it. */
+  maxPosition?: number;
   position: number;
   /** Changes when the mailbox changes, so the search field starts empty. */
   accountKey: string;
@@ -279,7 +282,10 @@ export const ListPane = ({
           <IconAction
             action="nextPage"
             label={translate("crm.mail.list.next")}
-            disabled={last >= page.total}
+            disabled={
+              last >= page.total ||
+              (maxPosition !== undefined && position + pageSize > maxPosition)
+            }
             className={paneControlFocus}
             onClick={() => onPosition(position + pageSize)}
           />

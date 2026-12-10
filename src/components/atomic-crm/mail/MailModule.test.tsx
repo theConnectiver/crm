@@ -502,6 +502,42 @@ describe("Mail module", () => {
       .toBeDisabled();
   });
 
+  it("stops the merged inbox pager at the server's position limit", async () => {
+    const many = Array.from({ length: 1200 }, (_, i) =>
+      message(`m${i}`, `Bulk ${i}`, "inbox"),
+    );
+    const base = fakeApi([]);
+    const api: MailApi = {
+      ...base,
+      listAccounts: async () => [
+        { accountId: "acc", email: "me@example.test" },
+        { accountId: "acc2", email: "two@example.test" },
+      ],
+      listUnified: async (q) => {
+        const position = q?.position ?? 0;
+        if (position > 1000) throw new HttpError("Bad request", 400);
+        return {
+          total: many.length,
+          position,
+          items: many
+            .slice(position, position + 50)
+            .map((m) => ({ ...m, accountId: "acc" })),
+        };
+      },
+    };
+    const screen = await render(<Module api={api} />);
+    await page.getByRole("button", { name: /^All inboxes/ }).click();
+    await expect.element(screen.getByText("1 to 50 of 1200")).toBeVisible();
+    for (let i = 0; i < 20; i++)
+      await page.getByRole("button", { name: "Next" }).click();
+    await expect
+      .element(screen.getByText("1001 to 1050 of 1200"))
+      .toBeVisible();
+    await expect
+      .element(screen.getByRole("button", { name: "Next" }))
+      .toBeDisabled();
+  });
+
   it("shows no standing folder form: no New folder field, Rename or Delete folder control until a menu is opened", async () => {
     const screen = await render(
       <Module api={fakeApi([message("m1", "Quote", "inbox")])} />,
@@ -1318,6 +1354,34 @@ describe("Mail module, signed-in mailbox and phone widths", () => {
     expect(opened).toContain("acc-b");
     await expect.element(screen.getByText("Message sent.")).toBeVisible();
     expect(sentFrom).toEqual([{ accountId: "acc-b", identityId: "acc-b-id" }]);
+  });
+
+  it("shows Mailbox unavailable for the account whose folders fail, keeps the others usable, and retries only on a click", async () => {
+    // Arrange: acc-b cannot list its mailboxes.
+    const calls: string[] = [];
+    const base = fakeApi([message("m1", "Quote", "inbox")]);
+    const api = accountsOf({
+      ...base,
+      listMailboxes: async (accountId) => {
+        calls.push(accountId);
+        if (accountId === "acc-b") throw new HttpError("down", 500);
+        return base.listMailboxes(accountId);
+      },
+    });
+
+    // Act
+    const screen = await render(<Module api={api} />);
+    await expect.element(screen.getByText("Mailbox unavailable")).toBeVisible();
+    await expect
+      .element(screen.getByRole("button", { name: /^Inbox/ }).first())
+      .toBeVisible();
+
+    // Assert: no storm, then one click means one more request.
+    await expect.poll(() => calls.filter((c) => c === "acc-b").length).toBe(1);
+    expect(calls.filter((c) => c === "acc-a")).toHaveLength(1);
+    await page.getByRole("button", { name: "Retry" }).click();
+    await expect.poll(() => calls.filter((c) => c === "acc-b").length).toBe(2);
+    expect(calls.filter((c) => c === "acc-a")).toHaveLength(1);
   });
 
   it("keeps the phone layout inside the screen with touch targets of 44 px and one h1", async () => {

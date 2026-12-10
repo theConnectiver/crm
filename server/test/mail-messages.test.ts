@@ -575,6 +575,17 @@ describe("unified inbox", () => {
     expect(body.items).toHaveLength(50);
   });
 
+  it("accepts the last position the pager can reach and refuses the next one", async () => {
+    const { root, app } = await setup();
+    const at = (position: number) =>
+      app.inject({
+        url: `/api/mail/inboxes/messages?position=${position}&limit=50`,
+        headers: root.headers,
+      });
+    expect((await at(1000)).statusCode).toBe(200);
+    expect((await at(1001)).statusCode).toBe(400);
+  });
+
   it("keeps the other accounts when one account fails", async () => {
     const { root, app } = await setup(0, (seed) => {
       seed["acc-b"]!.mailboxes = [];
