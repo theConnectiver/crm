@@ -138,6 +138,8 @@ import {
   MoveRight,
   BellRing,
   BellDot,
+  BellElectric,
+  MailCheck,
   createLucideIcon,
   type LucideIcon,
   MoonStar,
@@ -245,6 +247,8 @@ export const ACTION_ICONS = {
   copy: Copy,
   copied: Check,
   invitations: BellDot,
+  notifications: BellElectric,
+  markAllRead: MailCheck,
   // Top bar: the primary button of each list screen
   newContact: UserPlus,
   newCompany: BuildingPlus,
