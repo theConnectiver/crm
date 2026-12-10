@@ -190,4 +190,4 @@ export const fixtureState = () => fixtureGet<FixtureState>("/__fixture/state");
 
 /** A name no earlier run can have used (the image keeps its database). Digits only, so the suffix never spells a word the sweep's French checks flag. */
 export const unique = (label: string): string =>
-  `${label} ${Date.now()}${Math.floor(Math.random() * 1e4)}`;
+  `${label} ${Date.now() % 1e9}${Math.floor(Math.random() * 1e4)}`;
