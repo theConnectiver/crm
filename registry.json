@@ -1195,7 +1195,7 @@
           "type": "registry:component"
         },
         {
-          "path": "src/components/atomic-crm/mail/folders/FolderPane.tsx",
+          "path": "src/components/atomic-crm/mail/folders/AccountsNav.tsx",
           "type": "registry:component"
         },
         {

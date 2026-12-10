@@ -201,6 +201,7 @@ export const MailModule = ({
   const [position, setPosition] = useState(0);
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const [filters, setFilters] = useState<ListFilters>(NO_FILTERS);
+  const [refreshing, setRefreshing] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
   // From three panes up the folders sit left of the list and one icon folds
@@ -558,6 +559,15 @@ export const MailModule = ({
                 position={position}
                 accountKey={unifiedShown ? "unified" : (accountId ?? "")}
                 accountOf={unifiedShown ? accountOf : undefined}
+                refreshing={refreshing}
+                onRefresh={() => {
+                  setRefreshing(true);
+                  void client
+                    .invalidateQueries({
+                      queryKey: unified ? ["mail"] : ["mail", accountId],
+                    })
+                    .finally(() => setRefreshing(false));
+                }}
                 onRowAction={(id, action) => act.mutate({ ids: [id], action })}
                 q={q}
                 filters={filters}

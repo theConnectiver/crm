@@ -5,6 +5,7 @@ export default {
     mail: {
       page_title: "Messagerie",
       panes: {
+        refresh: "Actualiser la boîte",
         unified: "Toutes les boîtes de réception",
         collapse: "Replier la boîte %{email}",
         expand: "Déplier la boîte %{email}",

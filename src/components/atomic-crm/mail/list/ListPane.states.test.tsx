@@ -89,6 +89,8 @@ const PaneView = ({
       onFlag={noop}
       onOpen={noop}
       onCompose={noop}
+      onRefresh={noop}
+      refreshing={false}
     />
   );
 };

@@ -43,6 +43,12 @@ test("two mailboxes show their folders, the unified inbox opens a message, and a
     await sections.count(),
   );
 
+  // Actualiser refetches the list (new fixture mail appears after a click).
+  await mail.getByRole("button", { name: "Actualiser la boîte" }).click();
+  await expect(
+    mail.getByRole("button", { name: "Actualiser la boîte" }),
+  ).toBeEnabled();
+
   await nav
     .getByRole("button", { name: /Toutes les boîtes de réception/ })
     .click();

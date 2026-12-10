@@ -71,6 +71,8 @@ export const ListPane = ({
   onFlag,
   onOpen,
   onCompose,
+  onRefresh,
+  refreshing,
 }: {
   title: string;
   isSearch: boolean;
@@ -114,6 +116,8 @@ export const ListPane = ({
   onFlag: (id: string, flagged: boolean) => void;
   onOpen: (id: string) => void;
   onCompose: () => void;
+  onRefresh: () => void;
+  refreshing: boolean;
 }) => {
   const translate = useTranslate();
   const client = useQueryClient();
@@ -143,6 +147,14 @@ export const ListPane = ({
               {summary}
             </span>
           </div>
+          <IconAction
+            action="refresh"
+            label={translate("crm.mail.panes.refresh")}
+            disabled={refreshing}
+            aria-busy={refreshing}
+            className={`${paneControlFocus} ${refreshing ? "[&_svg]:animate-spin" : ""}`}
+            onClick={onRefresh}
+          />
           <IconAction
             action="unreadOnly"
             filled={filters.unreadOnly}

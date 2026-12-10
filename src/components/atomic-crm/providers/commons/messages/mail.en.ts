@@ -4,6 +4,7 @@ export default {
     mail: {
       page_title: "Mail",
       panes: {
+        refresh: "Refresh the mailbox",
         unified: "All inboxes",
         collapse: "Collapse mailbox %{email}",
         expand: "Expand mailbox %{email}",

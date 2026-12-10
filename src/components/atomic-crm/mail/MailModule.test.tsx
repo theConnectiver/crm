@@ -1646,4 +1646,27 @@ describe.each([360, 390, 430])("Mail undo at %i px, in French", (width) => {
 
     await expect.element(screen.getByText("Preview of Quote")).toBeVisible();
   });
+
+  it("refreshes the open folder and shows mail that arrived since", async () => {
+    const base = fakeApi([message("m1", "Quote", "inbox")]);
+    let calls = 0;
+    const api: MailApi = {
+      ...base,
+      listMessages: async (acc, q) => {
+        calls += 1;
+        const page = await base.listMessages(acc, q);
+        return calls > 1
+          ? {
+              ...page,
+              total: 2,
+              items: [...page.items, message("m2", "Fresh news", "inbox")],
+            }
+          : page;
+      },
+    };
+    await render(<Module api={api} />);
+    await expect.element(page.getByText("Quote").first()).toBeVisible();
+    await page.getByRole("button", { name: "Refresh the mailbox" }).click();
+    await expect.element(page.getByText("Fresh news").first()).toBeVisible();
+  });
 });
