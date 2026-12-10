@@ -111,6 +111,31 @@ const inviteMessage = () => ({
   ],
 });
 
+// A table-based newsletter in its own folder: spacer cells beside a text cell,
+// a short code, and one very long unbroken URL (reader layout spec 45).
+const READER_HTML = `<table width="600" style="width:600px"><tr>
+<td width="100" style="width:100px"></td>
+<td id="text">Saisissez ce code de confirmation : <b id="code">048213</b></td>
+<td width="100" style="width:100px"></td>
+</tr></table>
+<p id="long">https://exemple.fr/${"a".repeat(300)}</p>`;
+
+const readerMessage = () => ({
+  id: "root-reader",
+  mailboxIds: { "root-reader": true },
+  keywords: {},
+  subject: "Newsletter en tableau",
+  receivedAt: "2026-11-25T10:00:00Z",
+  preview: "Saisissez ce code de confirmation",
+  from: [{ name: "Lecteur Test", email: "lecteur45@exemple.fr" }],
+  htmlBody: [{ partId: "html", type: "text/html" }],
+  textBody: [{ partId: "text", type: "text/plain" }],
+  bodyValues: {
+    html: { value: READER_HTML },
+    text: { value: "Saisissez ce code de confirmation : 048213" },
+  },
+});
+
 const rootMailbox = () => ({
   address: "root@example.test",
   identities: [
@@ -173,9 +198,20 @@ const rootMailbox = () => ({
       unreadEmails: 1,
       isSubscribed: true,
     },
+    {
+      id: "root-reader",
+      name: "Lecteur",
+      parentId: null,
+      role: null,
+      sortOrder: 7,
+      totalEmails: 1,
+      unreadEmails: 1,
+      isSubscribed: true,
+    },
   ],
   emails: [
     ...bulkMessages(),
+    readerMessage(),
     inviteMessage(),
     {
       id: "root-m1",
