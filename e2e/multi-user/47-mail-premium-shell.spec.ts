@@ -64,16 +64,17 @@ test("two mailboxes show their folders, the unified inbox opens a message, and a
   await subject.click();
   const reader = mail.getByRole("region", { name: "Détail du message" });
   await expect(reader).toBeVisible();
+  // Read the owning account while the message is open (closing it clears the URL).
+  const owner = new URLSearchParams(mail.url().split("?")[1] ?? "").get(
+    "account",
+  );
+  expect(owner).not.toBeNull();
 
   await reader.getByRole("button", { name: "Archiver" }).first().click();
   await expect(reader).toBeHidden();
 
   // The message came from the unified inbox: its address names the owning
   // account, whose section is the one whose Archives folder must hold it.
-  const owner = new URLSearchParams(mail.url().split("?")[1] ?? "").get(
-    "account",
-  );
-  expect(owner).not.toBeNull();
   const email = await mail.evaluate(async (id) => {
     const res = await fetch("/api/mail/accounts");
     const all = (await res.json()) as { accountId: string; email: string }[];
