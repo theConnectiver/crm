@@ -1,11 +1,26 @@
 import { expect, test, type Page } from "@playwright/test";
-import { baseUrl, freshAddress, sessionCookies } from "./support.ts";
+import {
+  baseUrl,
+  fixtureUrl,
+  freshAddress,
+  sessionCookies,
+} from "./support.ts";
 
 // The mail sidebar lists every mailbox the signed-in user may open, each with
 // its folders, above a unified inbox. Every mailbox already lists an (empty)
 // Archives folder, and archiving a message makes it appear there. A mailbox
 // whose folders cannot be listed shows "Boîte indisponible" with a retry,
 // while the others stay usable.
+
+// alice@cosmohpi.com ("d") is healthy in the fixture; the tests that cover the
+// unavailable state break it for their own duration only.
+const setBroken = (broken: boolean) =>
+  fetch(
+    `${fixtureUrl}/__fixture/${broken ? "break" : "heal"}-mail-account?account=d`,
+    { method: "POST" },
+  );
+
+test.afterEach(() => setBroken(false));
 
 async function openMail(page: Page, width: number, height: number) {
   const [name, ...value] = sessionCookies().root.split("=");
@@ -36,6 +51,7 @@ async function openMail(page: Page, width: number, height: number) {
 test("two mailboxes show their folders, the unified inbox opens a message, and an archived message lands in Archives", async ({
   page,
 }) => {
+  await setBroken(true);
   const { ctx, mail } = await openMail(page, 1440, 900);
   const nav = mail.getByRole("navigation", { name: "Boîtes et dossiers" });
 
@@ -125,6 +141,7 @@ test("two mailboxes show their folders, the unified inbox opens a message, and a
 test("a mailbox whose folders cannot be listed shows Boîte indisponible, the others stay usable, and one retry click sends one request", async ({
   page,
 }) => {
+  await setBroken(true);
   const { ctx, mail } = await openMail(page, 1440, 900);
   const nav = mail.getByRole("navigation", { name: "Boîtes et dossiers" });
   const folderRequests: string[] = [];
@@ -150,10 +167,19 @@ test("a mailbox whose folders cannot be listed shows Boîte indisponible, the ot
   ).toBeVisible();
 
   // No request storm: once the page has settled, nothing is retried by itself.
-  await expect
-    .poll(() => folderRequests.length, { timeout: 3_000 })
-    .toBe(folderRequests.length);
+  await mail.waitForLoadState("networkidle");
   const before = folderRequests.length;
+  await expect
+    .poll(
+      async () => {
+        const first = folderRequests.length;
+        await mail.waitForLoadState("networkidle");
+        return folderRequests.length - first;
+      },
+      { timeout: 5_000 },
+    )
+    .toBe(0);
+  expect(folderRequests.length).toBe(before);
   const retry = broken.getByRole("button", { name: "Réessayer" });
   const retried = mail.waitForRequest((req) =>
     /\/api\/mail\/accounts\/[^/]+\/mailboxes$/.test(req.url()),

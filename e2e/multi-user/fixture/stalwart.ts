@@ -420,14 +420,16 @@ export async function startStalwartFixture(options: FixtureOptions) {
     isSubscribed: true,
   });
   mailAccounts["acc-contact"] = contactMailbox();
-  // The access-denied account owns a real, empty mailbox. The unadopted
-  // alice@cosmohpi.com ("d") has a mailbox whose JMAP calls are made to fail
-  // below, so the app must show "Boîte indisponible" for it while every other
-  // mailbox stays usable.
+  // acc-c is the access-denied account. Its mailbox is synthetic: real but
+  // empty (no folders), so the mail screen shows its quiet "Aucun dossier"
+  // state instead of an error.
   mailAccounts["acc-c"] = emptyMailbox("c", "c@example.test");
+  // alice@cosmohpi.com ("d") is healthy by default. Only the mail shell spec
+  // breaks it, through /__fixture/break-mail-account, to prove the
+  // "Boîte indisponible" state; it restores it when done, so every other spec
+  // (the UI sweep included) sees a nominal mailbox.
   mailAccounts["d"] = emptyMailbox("d", "alice@cosmohpi.com");
   const mail = await startFakeMailServer({ key, accounts: mailAccounts });
-  mail.breakAccount("d");
   const calendar = await startFakeCalendarServer({
     key,
     accounts: ACCOUNTS.map((a) => a.id),
@@ -518,6 +520,17 @@ export async function startStalwartFixture(options: FixtureOptions) {
     const path = url.pathname;
     if (req.method === "POST" && path === "/__fixture/reset-log") {
       log.length = 0;
+      return json(res, { ok: true });
+    }
+    if (
+      req.method === "POST" &&
+      (path === "/__fixture/break-mail-account" ||
+        path === "/__fixture/heal-mail-account")
+    ) {
+      const id = url.searchParams.get("account") ?? "";
+      if (id !== "d") return json(res, { ok: false });
+      if (path.endsWith("break-mail-account")) mail.breakAccount(id);
+      else mail.healAccount(id);
       return json(res, { ok: true });
     }
     if (path === "/__fixture/log") return json(res, { requests: log });
