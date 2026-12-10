@@ -7,6 +7,7 @@ export default {
       sections: "Sections",
       back: "Retour",
       import: "Importer",
+      install: "Installer l'application",
       tabs: {
         profile: "Profil",
         signature: "Signature",

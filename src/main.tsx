@@ -2,6 +2,9 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "./index.css";
 import App from "./App.tsx";
+import { captureInstallPrompt } from "./components/atomic-crm/pwa/installPrompt";
+
+captureInstallPrompt();
 
 // Libraries that inject a <style> read this global for its nonce (the one the
 // server put on the shell's own <style>); without it the style CSP refuses them.

@@ -18,6 +18,8 @@ import { Link, useInRouterContext, useSearchParams } from "react-router";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
 
+import { IosInstallSheet } from "../pwa/InstallApp";
+import { useInstallEntry } from "../pwa/useInstallEntry";
 import { PageShell } from "../layout/PageShell";
 import { ActionGlyph, IconAction } from "../misc/IconAction";
 import { ImportPage } from "../misc/ImportPage";
@@ -114,6 +116,7 @@ const RowGlyph = ({
 const Screen = ({ api = defaultApi, tab, importTo, onTab }: Props) => {
   const t = useT();
   const isMobile = useIsMobile();
+  const install = useInstallEntry();
   const [accounts, setAccounts] = useState<SettingsAccount[]>();
   const [accountId, setAccountId] = useState("");
   const [failed, setFailed] = useState(false);
@@ -249,6 +252,25 @@ const Screen = ({ api = defaultApi, tab, importTo, onTab }: Props) => {
                     </button>
                   </li>
                 ))}
+                {install.available && (
+                  <li>
+                    <button
+                      type="button"
+                      className={cn(ROW, rowClass)}
+                      onClick={install.run}
+                    >
+                      <span className="flex min-w-0 items-center gap-3">
+                        <span
+                          aria-hidden="true"
+                          className="flex size-8 shrink-0 items-center justify-center"
+                        >
+                          <ActionGlyph action="download" className="size-4" />
+                        </span>
+                        {t("install")}
+                      </span>
+                    </button>
+                  </li>
+                )}
                 {importTo && (
                   <li className="mt-1 border-t border-border/60 pt-1">
                     <Link to={importTo} className={cn(ROW, rowClass)}>
@@ -279,6 +301,10 @@ const Screen = ({ api = defaultApi, tab, importTo, onTab }: Props) => {
           </Tile>
         )}
       </div>
+      <IosInstallSheet
+        open={install.sheetOpen}
+        onOpenChange={install.setSheetOpen}
+      />
     </PageShell>
   );
 };
