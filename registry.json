@@ -775,6 +775,14 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/providers/commons/messages/assistant.fr.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/providers/commons/messages/assistant.en.ts",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/providers/commons/messages/approvals.fr.ts",
           "type": "registry:component"
         },
@@ -1731,6 +1739,10 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/dataImport/ContactImportReview.tsx",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/dashboard/useHomeCounts.ts",
           "type": "registry:component"
         },
@@ -1824,6 +1836,10 @@
         },
         {
           "path": "src/components/atomic-crm/contacts/index.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/contacts/importMapping.ts",
           "type": "registry:component"
         },
         {
@@ -2248,6 +2264,18 @@
         },
         {
           "path": "src/components/atomic-crm/calendar/booking/BookingLinkPanel.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/assistant/assistantTasksApi.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/assistant/assistantTaskErrors.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/assistant/AssistantPage.tsx",
           "type": "registry:component"
         },
         {

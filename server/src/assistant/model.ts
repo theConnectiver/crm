@@ -22,6 +22,9 @@ export interface ChatModel {
   }): Promise<{ content: string | null; toolCalls: ToolCallRequest[] }>;
 }
 
+/** Stored on a task when the model address cannot be reached; the panel maps it to French. */
+export const UNREACHABLE = "The model could not be reached.";
+
 type Fetch = (url: string, init: RequestInit) => Promise<Response>;
 
 export function openAiChat(opts: {
@@ -33,7 +36,16 @@ export function openAiChat(opts: {
   const doFetch: Fetch = opts.fetch ?? ((u, i) => fetch(u, i));
   return {
     async chat({ messages, tools, signal }) {
-      const res = await doFetch(opts.url, {
+      /** A transport failure (refused, DNS, reset, timeout) gets one stable message. */
+      const send = async (init: RequestInit): Promise<Response> => {
+        try {
+          return await doFetch(opts.url, init);
+        } catch (e) {
+          if (signal?.aborted) throw e;
+          throw new Error(UNREACHABLE, { cause: e });
+        }
+      };
+      const res = await send({
         method: "POST",
         signal,
         redirect: "manual",

@@ -396,7 +396,7 @@ describe("DataImportButton", () => {
       screen,
       csvFile("contacts.csv", ["first_name,last_name", "Ada,Lovelace"]),
     );
-    await screen.getByRole("combobox").click();
+    await screen.getByLabelText("CSV file data").click();
 
     await expect
       .element(screen.getByRole("option", { name: "Contacts" }))

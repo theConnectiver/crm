@@ -324,6 +324,8 @@ export function buildApiTools(document: Record<string, unknown>): ApiTool[] {
     for (const method of METHODS) {
       const op = item[method];
       if (!op) continue;
+      // The static front ("/") is documented when STATIC_DIR is set: not an API.
+      if (path === "/") continue;
       if (exclusionReason(method.toUpperCase(), path)) continue;
       if (path === "/api/{entity}" || path === "/api/{entity}/{id}") continue;
       tools.push(build(doc, path, method, op, {}));

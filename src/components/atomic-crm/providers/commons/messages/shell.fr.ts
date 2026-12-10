@@ -26,6 +26,7 @@ export default {
         administration: "Domaines et comptes",
         system: "Antispam et système",
         ai_access: "Accès IA",
+        assistant: "Assistant",
         approvals: "À valider",
         activity: "Activité",
         settings: "Réglages",

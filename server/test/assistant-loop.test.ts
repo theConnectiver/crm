@@ -390,4 +390,21 @@ describe("model call", () => {
     await model.chat({ messages: [], tools: [] });
     expect(init?.redirect).toBe("manual");
   });
+
+  it("reports a refused connection as an unreachable model", async () => {
+    const model = openAiChat({
+      url: "http://127.0.0.1:9/v1",
+      model: "m",
+      fetch: async () => {
+        throw new TypeError("fetch failed", {
+          cause: Object.assign(new Error("connect ECONNREFUSED"), {
+            code: "ECONNREFUSED",
+          }),
+        });
+      },
+    });
+    await expect(model.chat({ messages: [], tools: [] })).rejects.toThrow(
+      "The model could not be reached.",
+    );
+  });
 });
