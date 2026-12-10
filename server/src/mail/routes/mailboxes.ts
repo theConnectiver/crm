@@ -3,7 +3,7 @@ import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { applyPolicy } from "../../auth/policy.ts";
 import type { Db } from "../../db/open.ts";
-import { errorBodySchema, HttpError } from "../../errors.ts";
+import { errorBodySchema, HttpError, isAccountNotFound } from "../../errors.ts";
 import { viaStalwart } from "../../admin/shared.ts";
 import { stalwartAs } from "../../stalwart/admin/index.ts";
 import { listMailAccounts, type Actor } from "../access.ts";
@@ -96,8 +96,21 @@ export async function mailboxRoutes(
       },
     },
     async (request) =>
-      viaStalwart(() =>
-        listMailboxes(stalwartAs(actorOf(request)), request.params.accountId),
-      ),
+      viaStalwart(async () => {
+        const actor = actorOf(request);
+        const { accountId } = request.params;
+        try {
+          return await listMailboxes(stalwartAs(actor), accountId);
+        } catch (error) {
+          if (!isAccountNotFound(error)) throw error;
+          // JMAP has no mail account behind an account that exists but holds no
+          // mailbox yet: that is an empty folder list, not a missing account.
+          const known = await listMailAccounts(db, actor, () =>
+            stalwartAs(actor),
+          ).catch(() => []);
+          if (known.some((a) => a.accountId === accountId)) return [];
+          throw error;
+        }
+      }),
   );
 }

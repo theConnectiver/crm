@@ -39,8 +39,9 @@ test("two mailboxes show their folders, the unified inbox opens a message, and a
 
   const sections = nav.getByRole("button", { name: /^Replier la boîte / });
   await expect(sections.nth(1)).toBeVisible();
+  // Every mailbox shows its Réception folder except the one without any.
   await expect(nav.getByRole("button", { name: /^Réception/ })).toHaveCount(
-    await sections.count(),
+    (await sections.count()) - 1,
   );
 
   // Actualiser refetches the list (new fixture mail appears after a click).
@@ -97,5 +98,23 @@ test("on a phone the mailboxes and folders open from the drawer, with no sideway
     () => document.documentElement.scrollWidth <= window.innerWidth,
   );
   expect(overflow).toBe(true);
+  await ctx.close();
+});
+
+test("a mailbox without any folder shows a quiet state while the others keep working", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  const { ctx, mail } = await openMail(page, 1440, 900);
+  mail.on("console", (m) => {
+    if (m.type() === "error" && !/status of (40[34])/.test(m.text()))
+      errors.push(m.text());
+  });
+  const nav = mail.getByRole("navigation", { name: "Boîtes et dossiers" });
+  await expect(nav.getByText("Aucun dossier")).toBeVisible();
+  await expect(
+    nav.getByRole("button", { name: /^Réception/ }).first(),
+  ).toBeVisible();
+  expect(errors).toEqual([]);
   await ctx.close();
 });

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { vi } from "vitest";
 import { I18nContextProvider } from "ra-core";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
@@ -89,5 +90,48 @@ describe("accounts navigation", () => {
     expect(window.localStorage.getItem("crm.mail.collapsedAccounts")).toBe(
       '["a"]',
     );
+  });
+
+  it("shows a quiet unavailable line with a retry when a mailbox fails to load", async () => {
+    const retry = vi.fn();
+    await render(
+      <I18nContextProvider value={testI18nProvider}>
+        <AccountsNav
+          accounts={accounts}
+          folders={{ b: folders.b }}
+          folderStates={{ a: { isError: true, retry } }}
+          activeAccountId="b"
+          activeFolderId="b-in"
+          unifiedActive={false}
+          unifiedUnread={4}
+          error={null}
+          onUnified={() => {}}
+          onSelect={() => {}}
+        />
+      </I18nContextProvider>,
+    );
+    await expect.element(page.getByText("Mailbox unavailable")).toBeVisible();
+    await expect.element(page.getByText("Inbox")).toBeVisible();
+    await page.getByRole("button", { name: "Retry" }).click();
+    expect(retry).toHaveBeenCalledOnce();
+  });
+
+  it("says there is no folder when a mailbox holds none", async () => {
+    await render(
+      <I18nContextProvider value={testI18nProvider}>
+        <AccountsNav
+          accounts={accounts}
+          folders={{ a: [], b: folders.b }}
+          activeAccountId="b"
+          activeFolderId="b-in"
+          unifiedActive={false}
+          unifiedUnread={4}
+          error={null}
+          onUnified={() => {}}
+          onSelect={() => {}}
+        />
+      </I18nContextProvider>,
+    );
+    await expect.element(page.getByText("No folders")).toBeVisible();
   });
 });

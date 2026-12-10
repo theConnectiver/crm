@@ -349,6 +349,15 @@ export async function startStalwartFixture(options: FixtureOptions) {
     description: "contact",
     emailAddress: "contact@example.test",
   });
+  // An account Stalwart knows but whose mail account holds no mailbox: its
+  // folder list is empty, which the mail screen shows as a quiet state.
+  admin.seed("x:Account", {
+    ...structuredClone(accountFixture),
+    id: "acc-empty",
+    name: "vide",
+    description: "vide",
+    emailAddress: "vide@example.test",
+  });
   // A group (an address whose members are accounts) and a mailing list.
   admin.seed("x:Account", {
     ...structuredClone(accountFixture),

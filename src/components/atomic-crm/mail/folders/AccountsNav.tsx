@@ -2,6 +2,7 @@ import { ChevronDown, Inbox } from "lucide-react";
 import { useTranslate } from "ra-core";
 import { useState, type ReactNode } from "react";
 import type { MailAccount, Mailbox } from "../mailbox-switch/mailApi";
+import { IconAction } from "../../misc/IconAction";
 import { paneControlFocus } from "../paneFocus";
 import { FolderTree } from "./FolderTree";
 import { flattenFolders } from "./folderTree";
@@ -36,6 +37,7 @@ const saveCollapsed = (ids: string[]) => {
 export const AccountsNav = ({
   accounts,
   folders,
+  folderStates,
   activeAccountId,
   activeFolderId,
   unifiedActive,
@@ -49,6 +51,8 @@ export const AccountsNav = ({
   accounts: MailAccount[];
   /** Folders per account id; absent while loading. */
   folders: Record<string, Mailbox[] | undefined>;
+  /** Per-account load failure and its retry; absent means no failure. */
+  folderStates?: Record<string, { isError: boolean; retry: () => void }>;
   activeAccountId: string | null;
   activeFolderId: string | undefined;
   unifiedActive: boolean;
@@ -130,7 +134,20 @@ export const AccountsNav = ({
               </button>
               {sectionActions?.(account.accountId)}
             </div>
-            {open && boxes ? (
+            {open && folderStates?.[account.accountId]?.isError ? (
+              <div className="flex items-center justify-between gap-2 px-2.5 text-sm text-muted-foreground">
+                <span>{translate("crm.mail.panes.unavailable")}</span>
+                <IconAction
+                  action="retry"
+                  label={translate("crm.mail.panes.retry")}
+                  onClick={folderStates[account.accountId].retry}
+                />
+              </div>
+            ) : open && boxes?.length === 0 ? (
+              <p className="px-2.5 text-sm text-muted-foreground">
+                {translate("crm.mail.panes.no_folders")}
+              </p>
+            ) : open && boxes ? (
               <FolderTree
                 folders={flattenFolders(boxes)}
                 selectedId={

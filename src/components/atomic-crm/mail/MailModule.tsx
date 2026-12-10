@@ -225,8 +225,18 @@ export const MailModule = ({
       queryKey: ["mail", a.accountId, "folders"],
       queryFn: () => api.listMailboxes(a.accountId),
       staleTime: 60_000,
+      retry: false,
     })),
   });
+  const folderStates = Object.fromEntries(
+    (accounts.data ?? []).map((a, i) => [
+      a.accountId,
+      {
+        isError: allFolders[i]?.isError ?? false,
+        retry: () => void allFolders[i]?.refetch(),
+      },
+    ]),
+  );
   const foldersByAccount = Object.fromEntries(
     (accounts.data ?? []).map((a, i) => [a.accountId, allFolders[i]?.data]),
   );
@@ -486,6 +496,7 @@ export const MailModule = ({
     <AccountsNav
       accounts={accounts.data ?? []}
       folders={foldersByAccount}
+      folderStates={folderStates}
       activeAccountId={accountId}
       activeFolderId={q ? undefined : folderId}
       unifiedActive={unified && !q}

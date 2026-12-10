@@ -4,6 +4,9 @@ export default {
     mail: {
       page_title: "Mail",
       panes: {
+        unavailable: "Mailbox unavailable",
+        retry: "Retry",
+        no_folders: "No folders",
         refresh: "Refresh the mailbox",
         unified: "All inboxes",
         collapse: "Collapse mailbox %{email}",

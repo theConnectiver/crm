@@ -5,6 +5,9 @@ export default {
     mail: {
       page_title: "Messagerie",
       panes: {
+        unavailable: "Boîte indisponible",
+        retry: "Réessayer",
+        no_folders: "Aucun dossier",
         refresh: "Actualiser la boîte",
         unified: "Toutes les boîtes de réception",
         collapse: "Replier la boîte %{email}",
