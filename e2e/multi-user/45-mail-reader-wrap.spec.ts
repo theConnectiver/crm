@@ -35,16 +35,19 @@ test("table newsletter text keeps a readable width and long URLs wrap, at 1440 p
 
   const reader = page.getByRole("region", { name: "Détail du message" });
   const frame = reader.frameLocator("iframe");
-  await expect(frame.locator("#code")).toBeVisible();
+  // The sanitizer strips id attributes, so locate by visible text.
+  const code = frame.getByText("048213", { exact: true });
+  const textCell = frame.getByText("Saisissez ce code de confirmation");
+  await expect(code).toBeVisible();
 
-  const cell = await frame.locator("#text").boundingBox();
+  const cell = await textCell.boundingBox();
   expect(cell!.width).toBeGreaterThan(200);
 
-  const code = await frame.locator("#code").boundingBox();
-  const lineHeight = await frame
-    .locator("#text")
-    .evaluate((el) => parseFloat(getComputedStyle(el).lineHeight) || 21);
-  expect(code!.height).toBeLessThan(2 * lineHeight);
+  const codeBox = await code.boundingBox();
+  const lineHeight = await textCell.evaluate(
+    (el) => parseFloat(getComputedStyle(el).lineHeight) || 21,
+  );
+  expect(codeBox!.height).toBeLessThan(2 * lineHeight);
 
   const overflow = await frame.locator("body").evaluate((body) => ({
     scrollWidth: body.scrollWidth,
