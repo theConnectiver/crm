@@ -113,10 +113,17 @@ for (const viewport of phones) {
     await foldersToggle(page).click();
     const drawer = page.getByRole("dialog", { name: "Boîtes et dossiers" });
     await expect(drawer).toBeVisible();
+    // The drawer holds the account tree: the unified entry and each mailbox.
     await expect(
-      drawer.getByRole("combobox", { name: "Boîte aux lettres" }),
+      drawer.getByRole("button", { name: /^Toutes les boîtes de réception/ }),
     ).toBeVisible();
-    await drawer.getByRole("button", { name: /^Réception/ }).click();
+    await expect(
+      drawer.getByRole("button", { name: /^Replier la boîte / }).first(),
+    ).toBeVisible();
+    await drawer
+      .getByRole("button", { name: /^Réception/ })
+      .first()
+      .click();
     await expect(drawer).toHaveCount(0);
     await expect(
       page.getByRole("heading", { name: "Réception", level: 2 }),
