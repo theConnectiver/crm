@@ -751,7 +751,9 @@ describe("administration: accounts", () => {
         // Sequences and their enrollments are private to the owner and die with the user.
         !r.table.startsWith("sequence") &&
         // Snooze and pin of a user's conversations are private and cascade with the user.
-        r.table !== "conversation_prefs",
+        r.table !== "conversation_prefs" &&
+        // Notification center items are private to their user and cascade with them.
+        r.table !== "notifications",
     );
     expect(referencing.map((r) => r.table).sort()).toEqual([
       "api_tokens",
@@ -774,6 +776,7 @@ describe("administration: accounts", () => {
       "mail_index",
       "mail_index_state",
       "mail_links",
+      "notifications",
       "oauth_grants",
       "push_cursors",
       "push_prefs",

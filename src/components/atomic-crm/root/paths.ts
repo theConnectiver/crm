@@ -12,6 +12,7 @@ export const SYSTEM_PATH = "/system";
 export const AI_ACCESS_PATH = "/ai-access";
 export const SEQUENCES_PATH = "/sequences";
 export const APPROVALS_PATH = "/approvals";
+export const NOTIFICATIONS_PATH = "/notifications";
 export const ASSISTANT_PATH = "/assistant";
 export const ACTIVITY_PATH = "/activity-log";
 export const REPORTS_PATH = "/reports";

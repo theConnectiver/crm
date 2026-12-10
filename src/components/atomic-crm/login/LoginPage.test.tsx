@@ -133,6 +133,49 @@ describe("HTTP backend login page", () => {
     expect(screen.getByLabelText(TOTP_LABEL).elements()).toHaveLength(0);
   });
 
+  it("sends one request when the form is submitted repeatedly while one is in flight", async () => {
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    const { authProvider, calls } = setup(() => json(200));
+    const slow: typeof authProvider = {
+      ...authProvider,
+      login: async (params) => {
+        await gate;
+        return authProvider.login(params);
+      },
+    };
+    const screen = await renderApp(slow);
+    await fill(screen, "Adresse e-mail", "ada@example.com");
+    await fill(screen, "Mot de passe", "correct horse");
+    const button = screen.getByRole("button", { name: "Se connecter" });
+    await button.click();
+    await userEvent.keyboard("{Enter}");
+    await userEvent.keyboard("{Enter}");
+    await expect.element(button).toBeDisabled();
+    release();
+
+    await expect.element(screen.getByText("Private page")).toBeVisible();
+    expect(calls.filter((c) => c.url === "/api/auth/login")).toHaveLength(1);
+  });
+
+  it("tells how long to wait when the server sends Retry-After", async () => {
+    const { authProvider, calls } = setup(
+      () =>
+        new Response(JSON.stringify({ message: "x" }), {
+          status: 429,
+          headers: { "retry-after": "420" },
+        }),
+    );
+    const screen = await renderApp(authProvider);
+
+    await submitCredentials(screen);
+
+    await expect
+      .element(screen.getByRole("alert"))
+      .toHaveTextContent("Trop de tentatives. Réessayez dans 7 minutes.");
+    expect(calls.filter((c) => c.url === "/api/auth/login")).toHaveLength(1);
+  });
+
   it("asks for the authenticator code only when the server requires it", async () => {
     const { authProvider, calls } = setup((body) =>
       body.totp
