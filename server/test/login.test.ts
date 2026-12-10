@@ -430,19 +430,31 @@ describe("rate limit", () => {
     );
   });
 
-  it("a success resets the failure counters", async () => {
+  it("does not count successes and does not reset failures on success", async () => {
     for (let i = 0; i < 9; i++) {
       await login({ email: USER, password: "nope" });
     }
-    await login({ email: USER, password: PASSWORD });
-    for (let i = 0; i < 9; i++) {
-      expect((await login({ email: USER, password: "nope" })).statusCode).toBe(
-        401,
-      );
-    }
+    // A success neither counts nor hands back guesses.
     expect((await login({ email: USER, password: PASSWORD })).statusCode).toBe(
       200,
     );
+    expect((await login({ email: USER, password: "nope" })).statusCode).toBe(
+      401,
+    );
+    // 10 failures: blocked, even for the right password.
+    expect((await login({ email: USER, password: PASSWORD })).statusCode).toBe(
+      429,
+    );
+  });
+
+  it("lets at most 10 concurrent wrong guesses reach Stalwart", async () => {
+    const results = await Promise.all(
+      Array.from({ length: 20 }, () =>
+        login({ email: USER, password: "nope" }),
+      ),
+    );
+    expect(stalwart.requests.length).toBeLessThanOrEqual(10);
+    expect(results.filter((r) => r.statusCode === 429).length).toBe(10);
   });
 
   it("does not call Stalwart for a blocked attempt", async () => {

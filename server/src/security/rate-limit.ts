@@ -39,7 +39,15 @@ export function createRateLimiter(opts: {
       };
     },
 
-    /** Forget `key`'s count (a success clears earlier failures). */
+    /** Give back one counted event (a reservation that turned out not to be a failure). */
+    release(key: string): void {
+      const bucket = buckets.get(key);
+      if (!bucket || bucket.resetAt <= now()) return;
+      bucket.count -= 1;
+      if (bucket.count <= 0) buckets.delete(key);
+    },
+
+    /** Forget `key`'s count. */
     reset(key: string): void {
       buckets.delete(key);
     },
