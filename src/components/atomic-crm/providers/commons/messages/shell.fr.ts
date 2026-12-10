@@ -33,6 +33,7 @@ export default {
         ai_access: "Accès IA",
         assistant: "Assistant",
         approvals: "À valider",
+        sequences: "Séquences",
         activity: "Activité",
         settings: "Réglages",
       },
