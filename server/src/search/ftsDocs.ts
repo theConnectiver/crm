@@ -67,6 +67,13 @@ export const FTS_DOCS: readonly FtsDoc[] = [
     content: (r) =>
       `concat_ws(' ', ${r}.text, ${attachmentTitles(`${r}.attachments`)})`,
   },
+  {
+    table: "custom_records",
+    slot: 6,
+    name: (r) => `${r}.title`,
+    content: (r) =>
+      `(select group_concat(v.value, ' ') from ${each(`${r}.data`).replace("'[]'", "'{}'")} v where v.type in ('text', 'integer', 'real'))`,
+  },
 ];
 
 const insertSelect = (d: FtsDoc): string =>

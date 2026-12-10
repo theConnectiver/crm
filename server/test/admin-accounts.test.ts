@@ -762,6 +762,7 @@ describe("administration: accounts", () => {
       "contact_notes",
       "contact_refs",
       "conversation_prefs",
+      "custom_records",
       "deal_notes",
       "deals",
       "event_index",
@@ -819,6 +820,12 @@ describe("administration: accounts", () => {
     db.prepare("insert into deal_notes (deal_id, owner_id) values (1, ?)").run(
       ev.id,
     );
+    db.prepare(
+      "insert into custom_objects (key, label, label_plural) values ('contrat', 'Contrat', 'Contrats')",
+    ).run();
+    db.prepare(
+      "insert into custom_records (object_id, owner_id) values (1, ?)",
+    ).run(ev.id);
 
     const res = await app.inject({
       method: "DELETE",
