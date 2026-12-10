@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronRight, Inbox } from "lucide-react";
+import { ChevronDown, Inbox } from "lucide-react";
 import { useTranslate } from "ra-core";
 import { useState, type ReactNode } from "react";
 import type { MailAccount, Mailbox } from "../mailbox-switch/mailApi";
@@ -95,7 +95,6 @@ export const AccountsNav = ({
         const open = !collapsed.includes(account.accountId);
         const unread =
           boxes?.find((b) => b.role === "inbox")?.unreadEmails ?? 0;
-        const Chevron = open ? ChevronDown : ChevronRight;
         return (
           <section key={account.accountId} className="flex flex-col gap-0.5">
             <div className="mt-2 flex items-center">
@@ -109,9 +108,9 @@ export const AccountsNav = ({
                 onClick={() => toggle(account.accountId)}
                 className={`flex min-h-10 min-w-0 grow items-center gap-2 rounded-[10px] px-2 text-left outline-none hover:bg-sub max-md:min-h-11 ${paneControlFocus}`}
               >
-                <Chevron
+                <ChevronDown
                   aria-hidden="true"
-                  className="size-3.5 shrink-0 text-muted-foreground"
+                  className={`size-3.5 shrink-0 text-muted-foreground transition-transform ${open ? "" : "-rotate-90"}`}
                 />
                 <span
                   aria-hidden="true"

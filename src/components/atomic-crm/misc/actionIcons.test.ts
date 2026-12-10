@@ -297,6 +297,11 @@ const TEXT_CONTROL_EXCEPTIONS: {
     contains: "onSelect(folder.id)",
     why: "list row: the folder name picks the folder",
   },
+  {
+    file: "mail/folders/AccountsNav.tsx",
+    contains: "onClick={onUnified}",
+    why: "navigation entry: the unified inbox is a place, not an action",
+  },
   // Filter value chips: a choice of value, not an action.
   {
     file: "admin/toggle-filter-button.tsx",
