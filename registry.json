@@ -399,6 +399,18 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/pwa/useInstallEntry.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/pwa/installPrompt.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/pwa/InstallApp.tsx",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/providers/types.ts",
           "type": "registry:component"
         },
