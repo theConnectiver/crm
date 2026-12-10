@@ -283,6 +283,34 @@ const contactMailbox = () => ({
   blobs: { "contact-blob1": { type: "text/plain", body: "contact box" } },
 });
 
+/** A mailbox that exists with an empty Inbox, for accounts no spec reads mail from. */
+const emptyMailbox = (id: string, address: string) => ({
+  address,
+  identities: [
+    {
+      id: `${id}-id1`,
+      name: id,
+      email: address,
+      textSignature: "",
+      htmlSignature: "",
+    },
+  ],
+  mailboxes: [
+    {
+      id: `${id}-inbox`,
+      name: "Inbox",
+      parentId: null,
+      role: "inbox",
+      sortOrder: 1,
+      totalEmails: 0,
+      unreadEmails: 0,
+      isSubscribed: true,
+    },
+  ],
+  emails: [],
+  blobs: {},
+});
+
 function readBody(req: http.IncomingMessage): Promise<Buffer> {
   return new Promise((resolve) => {
     const chunks: Buffer[] = [];
@@ -349,6 +377,15 @@ export async function startStalwartFixture(options: FixtureOptions) {
     description: "contact",
     emailAddress: "contact@example.test",
   });
+  // An account Stalwart knows but whose mail account holds no mailbox: its
+  // folder list is empty, which the mail screen shows as a quiet state.
+  admin.seed("x:Account", {
+    ...structuredClone(accountFixture),
+    id: "acc-empty",
+    name: "vide",
+    description: "vide",
+    emailAddress: "vide@example.test",
+  });
   // A group (an address whose members are accounts) and a mailing list.
   admin.seed("x:Account", {
     ...structuredClone(accountFixture),
@@ -383,6 +420,15 @@ export async function startStalwartFixture(options: FixtureOptions) {
     isSubscribed: true,
   });
   mailAccounts["acc-contact"] = contactMailbox();
+  // acc-c is the access-denied account. Its mailbox is synthetic: real but
+  // empty (no folders), so the mail screen shows its quiet "Aucun dossier"
+  // state instead of an error.
+  mailAccounts["acc-c"] = emptyMailbox("c", "c@example.test");
+  // alice@cosmohpi.com ("d") is healthy by default. Only the mail shell spec
+  // breaks it, through /__fixture/break-mail-account, to prove the
+  // "Boîte indisponible" state; it restores it when done, so every other spec
+  // (the UI sweep included) sees a nominal mailbox.
+  mailAccounts["d"] = emptyMailbox("d", "alice@cosmohpi.com");
   const mail = await startFakeMailServer({ key, accounts: mailAccounts });
   const calendar = await startFakeCalendarServer({
     key,
@@ -474,6 +520,17 @@ export async function startStalwartFixture(options: FixtureOptions) {
     const path = url.pathname;
     if (req.method === "POST" && path === "/__fixture/reset-log") {
       log.length = 0;
+      return json(res, { ok: true });
+    }
+    if (
+      req.method === "POST" &&
+      (path === "/__fixture/break-mail-account" ||
+        path === "/__fixture/heal-mail-account")
+    ) {
+      const id = url.searchParams.get("account") ?? "";
+      if (id !== "d") return json(res, { ok: false });
+      if (path.endsWith("break-mail-account")) mail.breakAccount(id);
+      else mail.healAccount(id);
       return json(res, { ok: true });
     }
     if (path === "/__fixture/log") return json(res, { requests: log });

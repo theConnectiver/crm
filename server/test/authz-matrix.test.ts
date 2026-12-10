@@ -738,7 +738,7 @@ describe("authorization matrix: mail routes (ML1)", () => {
       root: user("root", "super-admin"),
     };
     await app.ready();
-    return { app, server, ...who };
+    return { app, db, server, ...who };
   }
   const status = (
     app: FastifyInstance,
@@ -758,6 +758,21 @@ describe("authorization matrix: mail routes (ML1)", () => {
       ).toBe(401);
     }
     expect(server.requests).toEqual([]);
+    await server.close();
+  });
+
+  it("answers 200 with an empty list for a signed-in user whose account holds no mailbox", async () => {
+    const { app, db, server } = await mailSetup();
+    db.prepare(
+      "insert into users (stalwart_account_id, email, role, created_at) values (?, ?, ?, 0)",
+    ).run("acc-empty", "empty@example.test", "user");
+    const cookie = `${SESSION_COOKIE}=${app.sessions.create({ subject: "acc-empty", email: "empty@example.test" })}`;
+    const res = await app.inject({
+      url: boxes("acc-empty"),
+      headers: { cookie },
+    });
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toEqual([]);
     await server.close();
   });
 
@@ -798,6 +813,7 @@ describe("authorization matrix: mail routes (ML1)", () => {
     expect(res.json().map((m: { id: string }) => m.id)).toEqual([
       "a-inbox",
       "a-sent",
+      "acc-a-f1",
     ]);
     expect(server.accountsAsked).not.toContain("acc-b");
     await server.close();

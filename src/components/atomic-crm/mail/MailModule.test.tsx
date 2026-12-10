@@ -105,6 +105,10 @@ function fakeApi(initial: MailMessage[]) {
         items: found.slice(position, position + (q.limit ?? 50)),
       };
     },
+    listUnified: async () => {
+      const items = inBox("inbox").map((m) => ({ ...m, accountId: "acc" }));
+      return { total: items.length, position: 0, items };
+    },
     act: async (_acc, { ids, action, mailboxId }) => {
       messages = messages.flatMap((m) => {
         if (!ids.includes(m.id)) return [m];
@@ -498,6 +502,42 @@ describe("Mail module", () => {
       .toBeDisabled();
   });
 
+  it("stops the merged inbox pager at the server's position limit", async () => {
+    const many = Array.from({ length: 1200 }, (_, i) =>
+      message(`m${i}`, `Bulk ${i}`, "inbox"),
+    );
+    const base = fakeApi([]);
+    const api: MailApi = {
+      ...base,
+      listAccounts: async () => [
+        { accountId: "acc", email: "me@example.test" },
+        { accountId: "acc2", email: "two@example.test" },
+      ],
+      listUnified: async (q) => {
+        const position = q?.position ?? 0;
+        if (position > 1000) throw new HttpError("Bad request", 400);
+        return {
+          total: many.length,
+          position,
+          items: many
+            .slice(position, position + 50)
+            .map((m) => ({ ...m, accountId: "acc" })),
+        };
+      },
+    };
+    const screen = await render(<Module api={api} />);
+    await page.getByRole("button", { name: /^All inboxes/ }).click();
+    await expect.element(screen.getByText("1 to 50 of 1200")).toBeVisible();
+    for (let i = 0; i < 20; i++)
+      await page.getByRole("button", { name: "Next" }).click();
+    await expect
+      .element(screen.getByText("1001 to 1050 of 1200"))
+      .toBeVisible();
+    await expect
+      .element(screen.getByRole("button", { name: "Next" }))
+      .toBeDisabled();
+  });
+
   it("shows no standing folder form: no New folder field, Rename or Delete folder control until a menu is opened", async () => {
     const screen = await render(
       <Module api={fakeApi([message("m1", "Quote", "inbox")])} />,
@@ -794,6 +834,40 @@ describe("Mail module", () => {
         .toBeVisible();
     });
 
+    it("opens a pasted message link in the account named by the address, not the signed-in one", async () => {
+      // Arrange: a cold load (unified inbox is off) with another account in the link.
+      const reads: string[] = [];
+      const reader = fakeReader();
+      const api: MailApi = {
+        ...inbox(),
+        listAccounts: async () => [
+          { accountId: "acc", email: "me@example.test" },
+          { accountId: "acc2", email: "other@example.test" },
+        ],
+      };
+
+      // Act
+      const screen = await render(
+        <Module
+          api={api}
+          readerApi={{
+            ...reader,
+            getContent: async (acc, id) => {
+              reads.push(acc);
+              return reader.getContent(acc, id);
+            },
+          }}
+          entries={["/?message=m1&account=acc2"]}
+        />,
+      );
+
+      // Assert
+      await expect
+        .element(screen.getByRole("heading", { name: "Quote" }))
+        .toBeVisible();
+      expect(new Set(reads)).toEqual(new Set(["acc2"]));
+    });
+
     it("opens the composer for a reply with the recipient and the Re: subject", async () => {
       const screen = await render(
         <Module api={inbox()} composeApi={fakeCompose().api} />,
@@ -1003,8 +1077,10 @@ describe("Mail module", () => {
         .element(screen.getByLabelText("address"))
         .toHaveTextContent("?message=m1");
 
-      await page.getByRole("combobox", { name: "Mailbox" }).click();
-      await page.getByRole("option", { name: "other@example.test" }).click();
+      await page
+        .getByRole("button", { name: /^Inbox/ })
+        .nth(1)
+        .click();
 
       await expect
         .element(screen.getByLabelText("address"))
@@ -1184,9 +1260,9 @@ describe("Mail module, signed-in mailbox and phone widths", () => {
     const base = fakeApi([message("m1", "Quote", "inbox")]);
     const api = accountsOf({
       ...base,
-      listMailboxes: async (accountId) => {
+      listMessages: async (accountId, query) => {
         opened.push(accountId);
-        return base.listMailboxes(accountId);
+        return base.listMessages(accountId, query);
       },
     });
 
@@ -1204,9 +1280,6 @@ describe("Mail module, signed-in mailbox and phone widths", () => {
     );
 
     // Assert
-    await expect
-      .element(screen.getByRole("combobox", { name: "Mailbox" }))
-      .toHaveTextContent("root@example.test");
     await expect.element(screen.getByText("Preview of Quote")).toBeVisible();
     expect(opened).toEqual(["acc-root"]);
   });
@@ -1254,19 +1327,17 @@ describe("Mail module, signed-in mailbox and phone widths", () => {
         }}
       />,
     );
-    await expect
-      .element(screen.getByRole("combobox", { name: "Mailbox" }))
-      .toHaveTextContent("root@example.test");
+    // Every mailbox shows in the sidebar, each with its own folders.
+    await expect.element(screen.getByText("root@example.test")).toBeVisible();
 
     // Act
-    await page.getByRole("combobox", { name: "Mailbox" }).click();
-    const options = await page
-      .getByRole("option", { name: /@example\.test$/ })
+    const boxes = await page
+      .getByRole("button", { name: /^Collapse mailbox / })
       .elements();
-    await page.getByRole("option", { name: "b@example.test" }).click();
-    await expect
-      .element(screen.getByRole("combobox", { name: "Mailbox" }))
-      .toHaveTextContent("b@example.test");
+    await page
+      .getByRole("button", { name: /^Inbox/ })
+      .nth(1)
+      .click();
     await page.getByRole("button", { name: "New message" }).click();
     await page.getByRole("combobox", { name: "To" }).fill("friend@example.org");
     await userEvent.keyboard("{Enter}");
@@ -1274,14 +1345,43 @@ describe("Mail module, signed-in mailbox and phone widths", () => {
     await page.getByRole("button", { name: "Send" }).click();
 
     // Assert
-    expect(options.map((o) => o.textContent)).toEqual([
-      "a@example.test",
-      "b@example.test",
-      "root@example.test",
+    expect(boxes.map((o) => o.getAttribute("aria-label"))).toEqual([
+      "Collapse mailbox a@example.test",
+      "Collapse mailbox b@example.test",
+      "Collapse mailbox root@example.test",
     ]);
-    expect([...new Set(opened)]).toEqual(["acc-root", "acc-b"]);
+    expect(opened).toContain("acc-root");
+    expect(opened).toContain("acc-b");
     await expect.element(screen.getByText("Message sent.")).toBeVisible();
     expect(sentFrom).toEqual([{ accountId: "acc-b", identityId: "acc-b-id" }]);
+  });
+
+  it("shows Mailbox unavailable for the account whose folders fail, keeps the others usable, and retries only on a click", async () => {
+    // Arrange: acc-b cannot list its mailboxes.
+    const calls: string[] = [];
+    const base = fakeApi([message("m1", "Quote", "inbox")]);
+    const api = accountsOf({
+      ...base,
+      listMailboxes: async (accountId) => {
+        calls.push(accountId);
+        if (accountId === "acc-b") throw new HttpError("down", 500);
+        return base.listMailboxes(accountId);
+      },
+    });
+
+    // Act
+    const screen = await render(<Module api={api} />);
+    await expect.element(screen.getByText("Mailbox unavailable")).toBeVisible();
+    await expect
+      .element(screen.getByRole("button", { name: /^Inbox/ }).first())
+      .toBeVisible();
+
+    // Assert: no storm, then one click means one more request.
+    await expect.poll(() => calls.filter((c) => c === "acc-b").length).toBe(1);
+    expect(calls.filter((c) => c === "acc-a")).toHaveLength(1);
+    await page.getByRole("button", { name: "Retry" }).click();
+    await expect.poll(() => calls.filter((c) => c === "acc-b").length).toBe(2);
+    expect(calls.filter((c) => c === "acc-a")).toHaveLength(1);
   });
 
   it("keeps the phone layout inside the screen with touch targets of 44 px and one h1", async () => {
@@ -1742,5 +1842,28 @@ describe.each([360, 390, 430])("Mail undo at %i px, in French", (width) => {
     }
 
     await expect.element(screen.getByText("Preview of Quote")).toBeVisible();
+  });
+
+  it("refreshes the open folder and shows mail that arrived since", async () => {
+    const base = fakeApi([message("m1", "Quote", "inbox")]);
+    let calls = 0;
+    const api: MailApi = {
+      ...base,
+      listMessages: async (acc, q) => {
+        calls += 1;
+        const page = await base.listMessages(acc, q);
+        return calls > 1
+          ? {
+              ...page,
+              total: 2,
+              items: [...page.items, message("m2", "Fresh news", "inbox")],
+            }
+          : page;
+      },
+    };
+    await render(<Module api={api} />);
+    await expect.element(page.getByText("Quote").first()).toBeVisible();
+    await page.getByRole("button", { name: "Refresh the mailbox" }).click();
+    await expect.element(page.getByText("Fresh news").first()).toBeVisible();
   });
 });

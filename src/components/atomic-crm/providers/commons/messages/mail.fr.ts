@@ -5,6 +5,18 @@ export default {
     mail: {
       page_title: "Messagerie",
       panes: {
+        unavailable: "Boîte indisponible",
+        retry: "Réessayer",
+        no_folders: "Aucun dossier",
+        refresh: "Actualiser la boîte",
+        unified: "Toutes les boîtes de réception",
+        collapse: "Replier la boîte %{email}",
+        expand: "Déplier la boîte %{email}",
+        account_tag: "Boîte : %{email}",
+        row_archive: "Archiver le message",
+        row_trash: "Supprimer le message",
+        row_read: "Marquer le message comme lu",
+        row_unread: "Marquer le message comme non lu",
         navigation: "Boîtes et dossiers",
         boxes: "Boîtes",
         folders: "Dossiers",

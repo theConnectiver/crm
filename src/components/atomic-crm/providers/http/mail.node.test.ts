@@ -46,7 +46,11 @@ describe("mail API client against the real server", () => {
       { accountId: "acc-a", email: "a" },
     ]);
     const own = await api.listMailboxes("acc-a");
-    expect(own.map((m) => m.id)).toEqual(["a-inbox", "a-sent"]);
+    expect(own.filter((m) => m.role !== "archive").map((m) => m.id)).toEqual([
+      "a-inbox",
+      "a-sent",
+    ]);
+    expect(own.filter((m) => m.role === "archive")).toHaveLength(1);
     await expect(api.listMailboxes("acc-b")).rejects.toMatchObject({
       status: 403,
     });
@@ -63,6 +67,14 @@ describe("mail API client against the real server", () => {
       "acc-b",
       "acc-root",
     ]);
-    expect(folders.map((m) => m.id)).toEqual(["b-inbox", "b-clients"]);
+    expect(
+      folders.filter((m) => m.role !== "archive").map((m) => m.id),
+    ).toEqual(["b-inbox", "b-clients"]);
+    const archives = folders.filter((m) => m.role === "archive");
+    expect(archives).toHaveLength(1);
+    expect(archives[0].name).toMatch(/archive/i);
+    const again = await api.listMailboxes("acc-b");
+    expect(again.filter((m) => m.role === "archive")).toHaveLength(1);
+    expect(again).toHaveLength(folders.length);
   });
 });

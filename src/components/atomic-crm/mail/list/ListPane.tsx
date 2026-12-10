@@ -56,6 +56,8 @@ export const ListPane = ({
   toolbarRef,
   summary,
   boxName,
+  accountOf,
+  onRowAction,
   foldersLabel,
   foldersExpanded,
   onFolders,
@@ -69,6 +71,9 @@ export const ListPane = ({
   onFlag,
   onOpen,
   onCompose,
+  onRefresh,
+  refreshing,
+  maxPosition,
 }: {
   title: string;
   isSearch: boolean;
@@ -77,6 +82,8 @@ export const ListPane = ({
   page: MessagePage | undefined;
   error: unknown;
   pageSize: number;
+  /** Highest position the server accepts; Next stops before passing it. */
+  maxPosition?: number;
   position: number;
   /** Changes when the mailbox changes, so the search field starts empty. */
   accountKey: string;
@@ -91,6 +98,11 @@ export const ListPane = ({
   toolbarRef: Ref<HTMLDivElement>;
   summary: string;
   boxName: (message: MailMessage) => string | null;
+  accountOf?: (id: string) => string;
+  onRowAction?: (
+    id: string,
+    action: "archive" | "trash" | "markRead" | "markUnread",
+  ) => void;
   /** Name of the folders button: it shows the open folder. */
   foldersLabel: string;
   /** True while the folders are shown (inline pane or drawer). */
@@ -107,6 +119,8 @@ export const ListPane = ({
   onFlag: (id: string, flagged: boolean) => void;
   onOpen: (id: string) => void;
   onCompose: () => void;
+  onRefresh: () => void;
+  refreshing: boolean;
 }) => {
   const translate = useTranslate();
   const client = useQueryClient();
@@ -136,6 +150,14 @@ export const ListPane = ({
               {summary}
             </span>
           </div>
+          <IconAction
+            action="refresh"
+            label={translate("crm.mail.panes.refresh")}
+            disabled={refreshing}
+            aria-busy={refreshing}
+            className={`${paneControlFocus} ${refreshing ? "[&_svg]:animate-spin" : ""}`}
+            onClick={onRefresh}
+          />
           <IconAction
             action="unreadOnly"
             filled={filters.unreadOnly}
@@ -221,6 +243,8 @@ export const ListPane = ({
       ) : page ? (
         <MessageList
           accountId={accountKey || undefined}
+          accountOf={accountOf}
+          onRowAction={onRowAction}
           messages={shown}
           selected={selected}
           openId={openId}
@@ -258,7 +282,10 @@ export const ListPane = ({
           <IconAction
             action="nextPage"
             label={translate("crm.mail.list.next")}
-            disabled={last >= page.total}
+            disabled={
+              last >= page.total ||
+              (maxPosition !== undefined && position + pageSize > maxPosition)
+            }
             className={paneControlFocus}
             onClick={() => onPosition(position + pageSize)}
           />
