@@ -8,6 +8,7 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { DataImportProvider } from "../dataImport/DataImportProvider";
 import { useConfigurationLoader } from "../root/useConfigurationLoader";
 import { PageSkeleton } from "../misc/PageSkeleton";
+import { InstallBanner } from "../pwa/InstallApp";
 import { PullToRefresh } from "./PullToRefresh";
 import { MobileTabBar } from "./MobileTabBar";
 import { Sidebar } from "./Sidebar";
@@ -47,6 +48,7 @@ export const Layout = ({ children }: { children: ReactNode }) => {
             tabIndex={-1}
             className="flex-1 px-6 pt-4 pb-10 outline-none max-md:p-4 max-md:pt-2 max-md:pb-[calc(var(--tab-bar-height)+1rem)]"
           >
+            <InstallBanner />
             <ErrorBoundary FallbackComponent={Error}>
               <Suspense fallback={<PageSkeleton />}>{children}</Suspense>
             </ErrorBoundary>
