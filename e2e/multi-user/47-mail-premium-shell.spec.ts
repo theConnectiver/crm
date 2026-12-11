@@ -271,21 +271,24 @@ test("at 1440 px dragging a splitter widens the list, the width survives a reloa
 
   // Review screenshots, only when asked (E2E_SHOTS=<dir>).
   if (process.env.E2E_SHOTS) {
+    await mail
+      .getByRole("list", { name: "Messages" })
+      .getByRole("button")
+      .first()
+      .click();
+    await expect(
+      mail.getByRole("region", { name: "Détail du message" }),
+    ).toBeVisible();
     for (const scheme of ["light", "dark"] as const) {
-      await mail.emulateMedia({ colorScheme: scheme });
-      await mail
-        .getByRole("list", { name: "Messages" })
-        .getByRole("button")
-        .first()
-        .click();
-      await expect(
-        mail.getByRole("region", { name: "Détail du message" }),
-      ).toBeVisible();
+      await mail.evaluate((mode) => {
+        document.documentElement.classList.remove("light", "dark");
+        document.documentElement.classList.add(mode);
+      }, scheme);
       await mail.screenshot({
+        animations: "disabled",
         path: `${process.env.E2E_SHOTS}/mail-1440-${scheme}.png`,
       });
     }
-    await mail.emulateMedia({ colorScheme: "light" });
   }
 
   // The folder pane folds to an icon rail with its toggle and comes back.
