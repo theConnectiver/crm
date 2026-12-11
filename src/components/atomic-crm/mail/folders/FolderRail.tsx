@@ -31,7 +31,7 @@ export const FolderRail = ({
   const unified = translate("crm.mail.panes.unified");
   return (
     <nav
-      aria-label={translate("crm.mail.panes.navigation")}
+      aria-label={translate("crm.mail.panes.rail")}
       className="flex flex-col items-center gap-1 py-3"
     >
       <button

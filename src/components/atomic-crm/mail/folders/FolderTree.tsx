@@ -48,7 +48,7 @@ export const FolderTree = ({
                 className="size-4 shrink-0 text-muted-foreground"
               />
               <span
-                className={`relative line-clamp-2 min-w-0 break-words ${folder.isSubscribed ? "" : "text-muted-foreground"}`}
+                className={`relative min-w-0 truncate ${folder.isSubscribed ? "" : "text-muted-foreground"}`}
                 title={folderLabel(folder, translate, folders)}
               >
                 {folderLabel(folder, translate, folders)}
@@ -60,7 +60,7 @@ export const FolderTree = ({
               </span>
             </span>
             <span
-              className={`relative w-16 shrink-0 text-right text-xs whitespace-nowrap tabular-nums ${folder.totalEmails === 0 ? "text-muted-foreground/50" : "text-muted-foreground"}`}
+              className={`relative w-9 shrink-0 text-right text-xs whitespace-nowrap tabular-nums ${folder.totalEmails === 0 ? "text-muted-foreground/50" : "text-muted-foreground"}`}
               title={translate("crm.mail.folders.counters", {
                 smart_count: folder.unreadEmails,
                 total: folder.totalEmails,
@@ -77,9 +77,9 @@ export const FolderTree = ({
                   <strong className="text-foreground">
                     {folder.unreadEmails}
                   </strong>
-                ) : null}
-                {folder.unreadEmails > 0 ? " / " : ""}
-                {folder.totalEmails}
+                ) : (
+                  folder.totalEmails
+                )}
               </span>
             </span>
           </button>

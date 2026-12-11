@@ -1,5 +1,5 @@
 import { useTranslate } from "ra-core";
-import { useRef, type PointerEvent } from "react";
+import type { PointerEvent } from "react";
 
 /**
  * A vertical draggable divider between two panes. Pointer and touch only: a
@@ -19,17 +19,22 @@ export const PaneSplitter = ({
   onReset: () => void;
 }) => {
   const translate = useTranslate();
-  const drag = useRef<{ x: number; width: number } | null>(null);
-  const move = (event: PointerEvent<HTMLDivElement>) => {
-    if (drag.current) {
-      onResize(drag.current.width + event.clientX - drag.current.x);
-    }
-  };
-  const end = (event: PointerEvent<HTMLDivElement>) => {
-    drag.current = null;
-    if (event.currentTarget.hasPointerCapture?.(event.pointerId)) {
-      event.currentTarget.releasePointerCapture(event.pointerId);
-    }
+  // Moves and the release are followed on the document, so a fast drag that
+  // leaves the thin handle keeps going.
+  const start = (event: PointerEvent<HTMLDivElement>) => {
+    if (event.button !== 0) return;
+    event.preventDefault();
+    const origin = { x: event.clientX, width };
+    const move = (e: globalThis.PointerEvent) =>
+      onResize(origin.width + e.clientX - origin.x);
+    const end = () => {
+      document.removeEventListener("pointermove", move);
+      document.removeEventListener("pointerup", end);
+      document.removeEventListener("pointercancel", end);
+    };
+    document.addEventListener("pointermove", move);
+    document.addEventListener("pointerup", end);
+    document.addEventListener("pointercancel", end);
   };
   return (
     <div
@@ -38,14 +43,7 @@ export const PaneSplitter = ({
       aria-label={label}
       aria-valuenow={Math.round(width)}
       title={translate("crm.mail.panes.resize_hint")}
-      onPointerDown={(event) => {
-        if (event.button !== 0) return;
-        drag.current = { x: event.clientX, width };
-        event.currentTarget.setPointerCapture?.(event.pointerId);
-      }}
-      onPointerMove={move}
-      onPointerUp={end}
-      onPointerCancel={end}
+      onPointerDown={start}
       onDoubleClick={onReset}
       className="group relative -mx-1 w-2 shrink-0 cursor-col-resize touch-none select-none"
     >

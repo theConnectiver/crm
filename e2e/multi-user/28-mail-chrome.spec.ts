@@ -118,7 +118,9 @@ for (const viewport of phones) {
       drawer.getByRole("button", { name: /^Toutes les boîtes de réception/ }),
     ).toBeVisible();
     await expect(
-      drawer.getByRole("button", { name: /^Replier la boîte / }).first(),
+      drawer
+        .getByRole("button", { name: /^(Replier|Déplier) la boîte / })
+        .first(),
     ).toBeVisible();
     await drawer
       .getByRole("button", { name: /^Réception/ })
@@ -168,10 +170,12 @@ test("the mail panes keep 224, 340 and 440 px, the folders fold with one icon an
   expect(narrowList).toBeGreaterThanOrEqual(340);
   expect(await widthOf(reader)).toBeGreaterThanOrEqual(440);
 
-  // One icon folds the folders away and brings them back; the list grows.
+  // One icon folds the folders to an icon rail and brings them back; the list
+  // keeps its width and the reading pane takes the room.
+  const readerWidth = await widthOf(reader);
   await foldersToggle(page).click();
   await expect(foldersPane(page)).toHaveCount(0);
-  await expect.poll(() => widthOf(list)).toBeGreaterThan(narrowList);
+  await expect.poll(() => widthOf(reader)).toBeGreaterThan(readerWidth);
   await foldersToggle(page).click();
   await expect(foldersPane(page)).toBeVisible();
 

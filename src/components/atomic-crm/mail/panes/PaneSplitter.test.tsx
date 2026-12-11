@@ -1,6 +1,6 @@
 import { I18nContextProvider } from "ra-core";
 import { render } from "vitest-browser-react";
-import { page, userEvent } from "vitest/browser";
+import { page } from "vitest/browser";
 
 import { testI18nProvider } from "../../providers/commons/i18nProvider";
 import { PaneSplitter } from "./PaneSplitter";
@@ -39,17 +39,22 @@ describe("pane splitter", () => {
     });
     expect(await widthOf()).toBe(380);
 
-    await userEvent.dragAndDrop(handle, handle, {
-      sourcePosition: { x: 4, y: 20 },
-      targetPosition: { x: 104, y: 20 },
-    });
+    // A pointer drag of 100 px to the right.
+    const el = await handle.element();
+    const at = (type: string, x: number, target: EventTarget) =>
+      target.dispatchEvent(
+        new PointerEvent(type, { clientX: x, button: 0, bubbles: true }),
+      );
+    at("pointerdown", 400, el);
+    at("pointermove", 500, document);
+    at("pointerup", 500, document);
 
-    expect(await widthOf()).toBeGreaterThan(440);
+    await expect.poll(widthOf).toBeGreaterThan(440);
     expect(readWidths(storageKey("u1")).list).toBeGreaterThan(440);
 
     await handle.dblClick();
 
-    expect(await widthOf()).toBe(380);
+    await expect.poll(widthOf).toBe(380);
     expect(readWidths(storageKey("u1")).list).toBe(380);
   });
 });

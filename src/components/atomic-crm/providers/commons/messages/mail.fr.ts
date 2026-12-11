@@ -23,6 +23,7 @@ export default {
         reading: "Lecture",
         reading_empty: "Choisissez une conversation pour la lire.",
         reading_empty_hint: "Elle s’affiche ici, avec ses réponses.",
+        rail: "Raccourcis des dossiers",
         resize_folders: "Redimensionner le volet des dossiers",
         resize_list: "Redimensionner la liste des messages",
         resize_hint:
