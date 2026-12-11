@@ -111,6 +111,31 @@ const inviteMessage = () => ({
   ],
 });
 
+// A table-based newsletter in its own folder: spacer cells beside a text cell,
+// a short code, and one very long unbroken URL (reader layout spec 45).
+const READER_HTML = `<table width="600" style="width:600px"><tr>
+<td width="100" style="width:100px"></td>
+<td id="text">Saisissez ce code de confirmation : <b id="code">048213</b></td>
+<td width="100" style="width:100px"></td>
+</tr></table>
+<p id="long">https://exemple.fr/${"a".repeat(300)}</p>`;
+
+const readerMessage = () => ({
+  id: "root-reader",
+  mailboxIds: { "root-reader": true },
+  keywords: {},
+  subject: "Newsletter en tableau",
+  receivedAt: "2026-11-25T10:00:00Z",
+  preview: "Saisissez ce code de confirmation",
+  from: [{ name: "Lecteur Test", email: "lecteur45@exemple.fr" }],
+  htmlBody: [{ partId: "html", type: "text/html" }],
+  textBody: [{ partId: "text", type: "text/plain" }],
+  bodyValues: {
+    html: { value: READER_HTML },
+    text: { value: "Saisissez ce code de confirmation : 048213" },
+  },
+});
+
 const rootMailbox = () => ({
   address: "root@example.test",
   identities: [
@@ -173,9 +198,20 @@ const rootMailbox = () => ({
       unreadEmails: 1,
       isSubscribed: true,
     },
+    {
+      id: "root-reader",
+      name: "Lecteur",
+      parentId: null,
+      role: null,
+      sortOrder: 7,
+      totalEmails: 1,
+      unreadEmails: 1,
+      isSubscribed: true,
+    },
   ],
   emails: [
     ...bulkMessages(),
+    readerMessage(),
     inviteMessage(),
     {
       id: "root-m1",
@@ -247,6 +283,34 @@ const contactMailbox = () => ({
   blobs: { "contact-blob1": { type: "text/plain", body: "contact box" } },
 });
 
+/** A mailbox that exists with an empty Inbox, for accounts no spec reads mail from. */
+const emptyMailbox = (id: string, address: string) => ({
+  address,
+  identities: [
+    {
+      id: `${id}-id1`,
+      name: id,
+      email: address,
+      textSignature: "",
+      htmlSignature: "",
+    },
+  ],
+  mailboxes: [
+    {
+      id: `${id}-inbox`,
+      name: "Inbox",
+      parentId: null,
+      role: "inbox",
+      sortOrder: 1,
+      totalEmails: 0,
+      unreadEmails: 0,
+      isSubscribed: true,
+    },
+  ],
+  emails: [],
+  blobs: {},
+});
+
 function readBody(req: http.IncomingMessage): Promise<Buffer> {
   return new Promise((resolve) => {
     const chunks: Buffer[] = [];
@@ -313,6 +377,15 @@ export async function startStalwartFixture(options: FixtureOptions) {
     description: "contact",
     emailAddress: "contact@example.test",
   });
+  // An account Stalwart knows but whose mail account holds no mailbox: its
+  // folder list is empty, which the mail screen shows as a quiet state.
+  admin.seed("x:Account", {
+    ...structuredClone(accountFixture),
+    id: "acc-empty",
+    name: "vide",
+    description: "vide",
+    emailAddress: "vide@example.test",
+  });
   // A group (an address whose members are accounts) and a mailing list.
   admin.seed("x:Account", {
     ...structuredClone(accountFixture),
@@ -347,6 +420,15 @@ export async function startStalwartFixture(options: FixtureOptions) {
     isSubscribed: true,
   });
   mailAccounts["acc-contact"] = contactMailbox();
+  // acc-c is the access-denied account. Its mailbox is synthetic: real but
+  // empty (no folders), so the mail screen shows its quiet "Aucun dossier"
+  // state instead of an error.
+  mailAccounts["acc-c"] = emptyMailbox("c", "c@example.test");
+  // alice@cosmohpi.com ("d") is healthy by default. Only the mail shell spec
+  // breaks it, through /__fixture/break-mail-account, to prove the
+  // "Boîte indisponible" state; it restores it when done, so every other spec
+  // (the UI sweep included) sees a nominal mailbox.
+  mailAccounts["d"] = emptyMailbox("d", "alice@cosmohpi.com");
   const mail = await startFakeMailServer({ key, accounts: mailAccounts });
   const calendar = await startFakeCalendarServer({
     key,
@@ -438,6 +520,17 @@ export async function startStalwartFixture(options: FixtureOptions) {
     const path = url.pathname;
     if (req.method === "POST" && path === "/__fixture/reset-log") {
       log.length = 0;
+      return json(res, { ok: true });
+    }
+    if (
+      req.method === "POST" &&
+      (path === "/__fixture/break-mail-account" ||
+        path === "/__fixture/heal-mail-account")
+    ) {
+      const id = url.searchParams.get("account") ?? "";
+      if (id !== "d") return json(res, { ok: false });
+      if (path.endsWith("break-mail-account")) mail.breakAccount(id);
+      else mail.healAccount(id);
       return json(res, { ok: true });
     }
     if (path === "/__fixture/log") return json(res, { requests: log });

@@ -103,7 +103,7 @@ describe("the side panel of the hub", () => {
         screen.container.querySelectorAll(
           'aside[data-slot="side-panel"] section',
         ),
-      );
+      ).filter((section) => section.querySelector("h2"));
     await expect.poll(() => sectionsOf().length).toBe(5);
     const sections = sectionsOf();
     expect(
@@ -378,10 +378,12 @@ describe("the side panel of the hub", () => {
     const screen = await renderHub();
     const panel = screen.getByRole("complementary", { name: "Contact panel" });
     await expect.element(panel).toBeVisible();
-    const tiles = (panel.element() as HTMLElement).querySelectorAll(
-      '[data-slot="panel-section"]',
-    );
-    expect(tiles.length).toBeGreaterThanOrEqual(4);
+    const query = () =>
+      (panel.element() as HTMLElement).querySelectorAll(
+        '[data-slot="panel-section"]',
+      );
+    await vi.waitFor(() => expect(query().length).toBeGreaterThanOrEqual(4));
+    const tiles = query();
     for (const tile of tiles) {
       expect(getComputedStyle(tile).borderTopWidth).toBe("1px");
       expect(tile.querySelector('[data-slot="panel-section"]')).toBeNull();

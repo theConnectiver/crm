@@ -1,6 +1,11 @@
 // Texts of the application shell (sidebar, top bar, palette entries).
 export default {
   crm: {
+    install: {
+      title: "Installer l'application",
+      ios: "Touchez Partager puis « Sur l'écran d'accueil ».",
+      dismiss: "Fermer",
+    },
     shell: {
       brand: "COSMO CRM",
       navigation: "Navigation principale",
@@ -13,17 +18,23 @@ export default {
       },
       items: {
         mail: "Messagerie",
+        conversations: "Conversations",
         calendar: "Agenda",
         address_book: "Contacts",
         devices: "Appareils",
         companies: "Entreprises",
         deals: "Affaires",
         tasks: "Tâches",
+        reports: "Prévisions",
         tags: "Étiquettes",
+        objects: "Objets",
         administration: "Domaines et comptes",
         system: "Antispam et système",
         ai_access: "Accès IA",
+        assistant: "Assistant",
         approvals: "À valider",
+        sequences: "Séquences",
+        activity: "Activité",
         settings: "Réglages",
       },
       search_placeholder: "Rechercher dans Cosmo",

@@ -8,7 +8,7 @@ import { createCrmDb, createTestAuthProvider } from "@/test/StoryWrapper";
 import { CRM } from "../root/CRM";
 import { createDataProvider } from "../providers/fakerest";
 import type { Db } from "../providers/fakerest/dataGenerator/types";
-import { NAV_ITEMS } from "./navModel";
+import { NAV_ITEMS, visibleNavItems } from "./navModel";
 import { primaryActionFor } from "./primaryAction";
 import { paletteDestinations } from "./paletteDestinations";
 import englishShell from "../providers/commons/messages/shell.en";
@@ -85,12 +85,16 @@ const SPEC_ROUTES = [
   "/administration",
   "/system",
   "/approvals",
+  "/activity-log",
   "/ai-access",
   "/settings",
   "/companies",
   "/deals",
+  "/reports",
   "/tasks",
+  "/sequences",
   "/tags",
+  "/objects",
   "/contacts",
 ];
 
@@ -103,7 +107,13 @@ describe("shell navigation model", () => {
       "tools",
     ]);
     expect(NAV_ITEMS.map((entry) => entry.to)).toContain("/tags");
+    expect(NAV_ITEMS.map((entry) => entry.to)).toContain("/objects");
     expect(NAV_ITEMS.map((entry) => entry.to)).not.toContain("/sales");
+  });
+
+  it("has no two entries pointing at the same route", () => {
+    const destinations = NAV_ITEMS.map((entry) => entry.to);
+    expect(new Set(destinations).size).toBe(destinations.length);
   });
 
   it("offers the primary button only on list screens that can create", () => {
@@ -291,11 +301,14 @@ describe("mobile shell", () => {
     ["Devices", "/devices"],
     ["Companies", "/companies"],
     ["Deals", "/deals"],
+    ["Forecast", "/reports"],
     ["Tasks", "/tasks"],
+    ["Sequences", "/sequences"],
     ["Tags", "/tags"],
     ["Domains and accounts", "/administration"],
     ["Antispam and system", "/system"],
     ["To approve", "/approvals"],
+    ["Activity", "/activity-log"],
     ["AI access", "/ai-access"],
     ["Settings", "/settings"],
   ] as const;
@@ -388,10 +401,18 @@ describe("mobile shell", () => {
       .poll(() => dialog.hasAttribute("data-starting-style"))
       .toBe(false);
     const rows = [...dialog.querySelectorAll("a")];
-    expect(rows).toHaveLength(13);
-    for (const row of rows) {
-      expect(row.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
-    }
+    // Exact order and content: the rows' hrefs must equal, in order, the
+    // destinations the shell shows this role. A dropped or duplicated entry fails here.
+    expect(rows.map((row) => row.getAttribute("href"))).toEqual(
+      visibleNavItems(true).map((entry) => entry.to),
+    );
+    // Poll: under CPU load the sheet can still be settling its layout; the
+    // 44 px floor must hold once it does.
+    await expect
+      .poll(() =>
+        Math.min(...rows.map((row) => row.getBoundingClientRect().height)),
+      )
+      .toBeGreaterThanOrEqual(44);
     for (const group of ["Messaging", "CRM", "Server", "Tools"]) {
       await expect
         .element(screen.getByRole("dialog").getByText(group, { exact: true }))
@@ -571,4 +592,22 @@ describe("skip link, document title and breakpoint", () => {
       );
     },
   );
+});
+
+describe("notification bell at desktop width", () => {
+  beforeEach(async () => {
+    await page.viewport(1440, 900);
+  });
+
+  for (const path of ["/", "/contacts", "/notifications", "/no-such-page"]) {
+    it(`keeps the main area visible next to the bell at ${path}`, async () => {
+      const screen = await render(
+        <App email="root@example.test" path={path} />,
+      );
+      await expect.element(screen.getByRole("main")).toBeVisible();
+      await expect
+        .element(screen.getByRole("link", { name: /notification/i }))
+        .toBeVisible();
+    });
+  }
 });

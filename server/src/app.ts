@@ -21,6 +21,7 @@ import { setupAuth } from "./auth/routes.ts";
 import { tokenRoutes } from "./auth/token-routes.ts";
 import { oauthRoutes } from "./oauth/routes.ts";
 import { oauthGrantRoutes } from "./oauth/grants.ts";
+import { killSwitchRoutes } from "./oauth/killswitch.ts";
 import {
   actorOf,
   registerSecurity,
@@ -30,6 +31,10 @@ import { createEgressFetch } from "./net/egress.ts";
 import { registerOpenApi, trackRoutes, type RouteRecord } from "./openapi.ts";
 import { adminRoutes } from "./admin/index.ts";
 import type { DnsResolver } from "./net/dnsEgress.ts";
+import type { ChatModel } from "./assistant/model.ts";
+import { assistantTaskRoutes } from "./assistant/tasks.ts";
+import { assistantReviewRoutes } from "./assistant/review.ts";
+import { assistantConfigRoutes } from "./settings/assistant.ts";
 import { settingsRoutes } from "./settings/index.ts";
 import { systemAdminRoutes } from "./admin/system.ts";
 import { attachmentsRoutes } from "./attachments/routes.ts";
@@ -38,7 +43,9 @@ import { recordsRoutes } from "./records/routes.ts";
 import { createBookInit } from "./contacts/ensureBook.ts";
 import { contactMergeRoutes } from "./contacts/mergeRoutes.ts";
 import { calendarRoutes } from "./calendar/routes.ts";
+import { freeBusyRoutes } from "./calendar/freebusy-routes.ts";
 import { icsFeedRoutes } from "./calendar/icsFeed.ts";
+import { bookingRoutes } from "./calendar/booking-routes.ts";
 import { appointmentRoutes } from "./calendar/appointments-routes.ts";
 import { intakeDetectRoutes } from "./intake/detectRoute.ts";
 import { intakeOutcomeRoutes } from "./intake/outcomeRoute.ts";
@@ -54,6 +61,7 @@ import { mailboxRoutes } from "./mail/routes/mailboxes.ts";
 import { messageRoutes } from "./mail/routes/messages.ts";
 import { submitRoutes, uploadRoutes } from "./mail/submit/routes.ts";
 import { mailLinksRoutes } from "./mail/links/linksRoute.ts";
+import { companyHubRoutes } from "./hub/companyHubRoute.ts";
 import { timelineRoutes } from "./hub/timelineRoute.ts";
 import { conversationsRoutes } from "./hub/conversationsRoute.ts";
 import { readerRoutes } from "./mail/render/routes.ts";
@@ -62,9 +70,19 @@ import { invitationRoutes } from "./mail/render/invitationRoute.ts";
 import { peopleRoutes } from "./mail/people/peopleRoute.ts";
 import { appPasswordRoutes } from "./phones/appPasswords.ts";
 import { pushRoutes } from "./push/routes.ts";
+import { createEventBus } from "./hub/eventBus.ts";
+import { createNotificationStore } from "./push/notifications.ts";
+import { notificationRoutes } from "./push/notificationRoutes.ts";
+import { automationRoutes } from "./automations/routes.ts";
+import { sequenceRoutes } from "./sequences/routes.ts";
+import { buildAutomationScheduler } from "./automations/wiring.ts";
+import type { Resolver as PinnedResolver } from "./push/pinnedAgent.ts";
 import { createPushSender, type Transport } from "./push/sender.ts";
 import { staticRoutes } from "./static.ts";
 import { viewsRoutes } from "./records/views-routes.ts";
+import { reportsRoutes } from "./reports/routes.ts";
+import { quoteRoutes } from "./quotes/routes.ts";
+import { objectRoutes } from "./meta/objectRoutes.ts";
 import { messagingSearchRoutes } from "./mail/search/routes.ts";
 import { initStalwartAdmin } from "./stalwart/admin/index.ts";
 import type { PushScheduler } from "./push/scheduler.ts";
@@ -80,6 +98,7 @@ import { hubSendRoutes } from "./hub/sendRoute.ts";
 import { eventsRoutes } from "./hub/eventsRoute.ts";
 import { mcpRoutes } from "./mcp/routes.ts";
 import { registerApprovalGate } from "./approvals/gate.ts";
+import { auditFeedRoutes } from "./approvals/auditFeed.ts";
 import { approvalRoutes } from "./approvals/routes.ts";
 
 /** Largest accepted request body; bigger ones get 413. */
@@ -108,6 +127,11 @@ export type AppDeps = {
   pushTransport?: Transport;
   /** SSE heartbeat period in ms (default 25 s); tests lower it. */
   eventsHeartbeatMs?: number;
+  /** Model of the assistant tasks; tests replace it so no request leaves the process. */
+  assistantModel?: ChatModel;
+  /** Automation webhook transport and DNS answers; tests replace them so no request leaves the process. */
+  automationTransport?: typeof fetch;
+  automationResolver?: PinnedResolver;
   mirror?: Partial<
     Pick<MirrorOptions, "intervalMs" | "reconcileEveryMs" | "schedule">
   > & { autoStart?: boolean };
@@ -116,6 +140,9 @@ export type AppDeps = {
 export async function buildApp({
   config,
   db,
+  assistantModel,
+  automationTransport,
+  automationResolver,
   logSink,
   now = Date.now,
   rateLimits,
@@ -203,10 +230,17 @@ export async function buildApp({
   );
 
   registerSecurity(app, { config, db, now, rateLimits });
+  // CAL-5: one bus for the SSE channel and the notification center.
+  const eventBus = createEventBus();
+  const notifications = createNotificationStore(db, now);
   const pushSender = createPushSender({
     db,
     config,
     now,
+    onNotify: (userId, payload) => {
+      notifications.record(userId, payload);
+      eventBus.publish(userId, "event: notification.new\ndata: {}\n\n");
+    },
     log: { info: (m) => app.log.info(m), warn: (m) => app.log.warn(m) },
     transport: pushTransport,
   });
@@ -214,10 +248,11 @@ export async function buildApp({
   const approvals = registerApprovalGate(app, {
     db,
     now,
-    notify: (userId, summary, id) =>
+    limits: config.approvals,
+    notify: (userId, summary, id, internal) =>
       void pushSender
         .sendToUser(userId, {
-          title: "Validation requise",
+          title: internal ? "Invitation à valider" : "Validation requise",
           body: summary.slice(0, 140),
           url: "/approvals",
           tag: `approval-${id}`,
@@ -236,6 +271,7 @@ export async function buildApp({
   });
   await app.register(oauthRoutes, { db, config, now });
   await app.register(oauthGrantRoutes, { db, now });
+  await app.register(killSwitchRoutes, { db, now });
   await app.register(tokenRoutes, {
     db,
     actorOf,
@@ -306,8 +342,12 @@ export async function buildApp({
   });
   await app.register(contactMergeRoutes, { db, actorOf, initBook });
   await app.register(approvalRoutes, { db, gate: approvals });
+  await app.register(auditFeedRoutes, { db });
   await app.register(viewsRoutes, { db });
+  await app.register(reportsRoutes, { db });
+  await app.register(quoteRoutes, { db, actorOf, now });
   await app.register(metaRoutes, { db, actorOf });
+  await app.register(objectRoutes, { db, actorOf });
   await app.register(syncRoutes, { mirror });
   await app.register(mailboxRoutes, { db });
   await app.register(folderRoutes);
@@ -331,7 +371,38 @@ export async function buildApp({
     dnsResolver,
   });
   await app.register(settingsRoutes, { db, actorOf });
+  await app.register(assistantConfigRoutes, {
+    db,
+    actorOf,
+    secret: config.sessionSecret,
+  });
+  await app.register(assistantTaskRoutes, {
+    db,
+    config,
+    now,
+    model: assistantModel,
+  });
+  await app.register(assistantReviewRoutes, { db, now });
   await app.register(pushRoutes, { db, config, now, sender: pushSender });
+  await app.register(notificationRoutes, { db, store: notifications });
+  await app.register(automationRoutes, {
+    db,
+    secret: config.sessionSecret,
+    allowedHosts: config.automationWebhookHosts,
+    now,
+  });
+  await app.register(sequenceRoutes, { db, now });
+  // The server entry starts it (tests drive it by hand).
+  const automationScheduler = buildAutomationScheduler({
+    db,
+    config,
+    now,
+    log: { warn: (m) => app.log.warn(m) },
+    transport: automationTransport,
+    resolver: automationResolver,
+  });
+  app.decorate("automationScheduler", automationScheduler);
+  app.addHook("onClose", async () => automationScheduler.stop());
   // The server entry starts it (tests drive it by hand).
   const pushScheduler = buildPushScheduler({
     db,
@@ -380,8 +451,10 @@ export async function buildApp({
   app.addHook("onClose", async () => intakeScheduler.stop());
   await app.register(systemAdminRoutes, { db, actorOf });
   await app.register(calendarRoutes, { db });
+  await app.register(freeBusyRoutes);
   await app.register(icsFeedRoutes, { db });
   await app.register(appointmentRoutes, { db });
+  await app.register(bookingRoutes, { db, now });
   await app.register(messagingSearchRoutes);
   await app.register(intakeDetectRoutes, { now, db });
   await app.register(intakeOutcomeRoutes, { db });
@@ -389,6 +462,7 @@ export async function buildApp({
   await app.register(intakeUndoRoutes, { db });
   await app.register(mailLinksRoutes, { db });
   await app.register(timelineRoutes, { db, secret: config.sessionSecret });
+  await app.register(companyHubRoutes, { db, secret: config.sessionSecret });
   await app.register(conversationsRoutes, { db, secret: config.sessionSecret });
   await app.register(hubSendRoutes, { db, limits: config.mail, now });
   // HUB-13: per-user SSE channel, fed by the mail feed (ids only).
@@ -396,6 +470,7 @@ export async function buildApp({
     db,
     subscribers: mailFeed.subscribers,
     heartbeatMs: eventsHeartbeatMs,
+    bus: eventBus,
   });
   // MCP-3: the whole API as MCP tools, over the routes above (adr/ADR-020-mcp-server-from-openapi.md).
   await app.register(mcpRoutes, { publicUrl: config.apiPublicUrl, now });
@@ -415,6 +490,8 @@ declare module "fastify" {
     pushScheduler: PushScheduler;
     /** The intake scheduler (INT-3); started by the server entry. */
     intakeScheduler: PushScheduler;
+    /** Automation rules and signed webhooks (CRM-2); started by the server entry. */
+    automationScheduler: PushScheduler;
     eventIndexScheduler: PushScheduler;
     /** The mail feed worker (HUB-3); started by the server entry. */
     mailFeed: PushScheduler;

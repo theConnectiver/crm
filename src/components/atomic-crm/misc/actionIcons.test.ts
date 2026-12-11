@@ -22,6 +22,7 @@ const screens = import.meta.glob(
     "../system/**/*.tsx",
     "../ai-access/**/*.tsx",
     "../phones/**/*.tsx",
+    "../assistant/**/*.tsx",
     "../dataImport/**/*.tsx",
     "../misc/**/*.tsx",
     "../../admin/**/*.tsx",
@@ -296,6 +297,11 @@ const TEXT_CONTROL_EXCEPTIONS: {
     contains: "onSelect(folder.id)",
     why: "list row: the folder name picks the folder",
   },
+  {
+    file: "mail/folders/AccountsNav.tsx",
+    contains: "onClick={onUnified}",
+    why: "navigation entry: the unified inbox is a place, not an action",
+  },
   // Filter value chips: a choice of value, not an action.
   {
     file: "admin/toggle-filter-button.tsx",
@@ -364,6 +370,11 @@ const TEXT_CONTROL_EXCEPTIONS: {
     file: "settings/ReglagesPage.tsx",
     contains: "to={importTo}",
     why: "navigation row of the settings list: leads to the import sub-page",
+  },
+  {
+    file: "settings/ReglagesPage.tsx",
+    contains: "onClick={install.run}",
+    why: "install row of the settings list: a labelled entry beside the sections, hidden unless the app is installable",
   },
   // Tags: the count is a value, and the link opens the contacts filtered by the tag.
   {

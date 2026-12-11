@@ -30,7 +30,10 @@ const open = async (browser: Browser, width: number, height: number) => {
   page.on("console", (m) => {
     if (
       (m.type() === "error" || m.type() === "warning") &&
-      !m.text().includes("/render") // the reader frame is another screen
+      !m.text().includes("/render") && // the reader frame is another screen
+      // The fixture breaks one mailbox on purpose (account "d"): its failing
+      // folder request is expected, not a defect of the compose window.
+      !/\/api\/mail\/accounts\/d\/mailboxes$/.test(m.location().url)
     ) {
       problems.push(m.text());
     }

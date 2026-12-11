@@ -1,0 +1,41 @@
+// Texts of the quotes section of a deal (CRM-5).
+export default {
+  crm: {
+    quotes: {
+      title: "Quotes",
+      empty: "No quote for this deal.",
+      new: "New quote",
+      edit: "Edit the quote",
+      delete: "Delete the quote",
+      pdf: "Download the PDF",
+      save: "Save the quote",
+      cancel: "Cancel",
+      status: {
+        draft: "Draft",
+        sent: "Sent",
+        accepted: "Accepted",
+        refused: "Refused",
+      },
+      fields: {
+        status: "Status",
+        issued_on: "Date",
+        valid_until: "Valid until",
+        notes: "Notes",
+        label: "Description",
+        quantity: "Quantity",
+        unit_price: "Unit price excl. VAT (€)",
+        vat_rate: "VAT (%)",
+        discount: "Discount (%)",
+        product: "Catalogue product",
+      },
+      add_line: "Add a line",
+      remove_line: "Remove the line",
+      add_product: "Add a line from the catalogue",
+      save_product: "Add the line to the catalogue",
+      total_ht: "Total excl. VAT",
+      total_vat: "VAT %{rate} %",
+      total_ttc: "Total incl. VAT",
+      load_error: "The quotes could not be loaded.",
+    },
+  },
+};

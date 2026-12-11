@@ -59,6 +59,8 @@ describe("authorization matrix", () => {
       // The ICS feed (CA6) has its own policy: the token in the URL is the
       // credential and a wrong one is a 404 (test/ics-feed.test.ts).
       if (config?.policy === "ics-feed-token") continue;
+      // Same for the public booking link (CAL-2): see test/booking-link.test.ts.
+      if (config?.policy === "booking-token") continue;
       // The OpenAPI description is public (allowlisted by name above).
       const res = await app.inject({
         method: method as "GET",
@@ -526,9 +528,17 @@ describe("authorization matrix: calendar (CA1)", () => {
     },
     { method: "DELETE", url: `/api/calendar/accounts/${acc}/events/ev1` },
     // CA6: the read-only ICS feed token of the account.
+    {
+      method: "GET",
+      url: `/api/calendar/accounts/${acc}/free-busy?from=2026-12-07T00:00:00Z&to=2026-12-08T00:00:00Z`,
+    },
     { method: "GET", url: `/api/calendar/accounts/${acc}/ics-feed` },
     { method: "POST", url: `/api/calendar/accounts/${acc}/ics-feed` },
     { method: "DELETE", url: `/api/calendar/accounts/${acc}/ics-feed` },
+    // CAL-2: the public booking link of the account.
+    { method: "GET", url: `/api/calendar/accounts/${acc}/booking-link` },
+    { method: "POST", url: `/api/calendar/accounts/${acc}/booking-link` },
+    { method: "DELETE", url: `/api/calendar/accounts/${acc}/booking-link` },
   ];
 
   it("lists every calendar route in the test, so a new one cannot slip by", async () => {
@@ -545,7 +555,10 @@ describe("authorization matrix: calendar (CA1)", () => {
       .map(({ method, url }) => `${method} ${url}`)
       .sort();
     const tested = routes(":accountId")
-      .map(({ method, url }) => `${method} ${url.replace("ev1", ":eventId")}`)
+      .map(
+        ({ method, url }) =>
+          `${method} ${url.replace("ev1", ":eventId").replace(/\?.*/, "")}`,
+      )
       .sort();
     expect(tested).toEqual(registered);
   });
@@ -725,7 +738,7 @@ describe("authorization matrix: mail routes (ML1)", () => {
       root: user("root", "super-admin"),
     };
     await app.ready();
-    return { app, server, ...who };
+    return { app, db, server, ...who };
   }
   const status = (
     app: FastifyInstance,
@@ -745,6 +758,21 @@ describe("authorization matrix: mail routes (ML1)", () => {
       ).toBe(401);
     }
     expect(server.requests).toEqual([]);
+    await server.close();
+  });
+
+  it("answers 200 with an empty list for a signed-in user whose account holds no mailbox", async () => {
+    const { app, db, server } = await mailSetup();
+    db.prepare(
+      "insert into users (stalwart_account_id, email, role, created_at) values (?, ?, ?, 0)",
+    ).run("acc-empty", "empty@example.test", "user");
+    const cookie = `${SESSION_COOKIE}=${app.sessions.create({ subject: "acc-empty", email: "empty@example.test" })}`;
+    const res = await app.inject({
+      url: boxes("acc-empty"),
+      headers: { cookie },
+    });
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toEqual([]);
     await server.close();
   });
 
@@ -785,6 +813,7 @@ describe("authorization matrix: mail routes (ML1)", () => {
     expect(res.json().map((m: { id: string }) => m.id)).toEqual([
       "a-inbox",
       "a-sent",
+      "acc-a-f1",
     ]);
     expect(server.accountsAsked).not.toContain("acc-b");
     await server.close();

@@ -22,10 +22,10 @@ import {
 test.describe.configure({ mode: "serial" });
 
 const people = actors();
-const lastName = unique("Hopper");
-const dealName = unique("Affaire");
-const taskText = unique("Relancer");
-const noteText = unique("Rencontre");
+const lastName = unique("Hopper hub-side-panel");
+const dealName = unique("Affaire hub-side-panel");
+const taskText = unique("Relancer hub-side-panel");
+const noteText = unique("Rencontre hub-side-panel");
 let contactId = 0;
 
 async function sessionContext(

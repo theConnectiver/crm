@@ -20,10 +20,10 @@ test("an event created with a deal chosen shows on the deal sheet", async ({
   browser,
 }) => {
   const company = await people.a.post("/api/companies", {
-    name: unique("Société"),
+    name: unique("Société event-deal-link"),
   });
   expect(company.status).toBe(201);
-  const dealName = unique("Affaire");
+  const dealName = unique("Affaire event-deal-link");
   const deal = await people.a.post("/api/deals", {
     name: dealName,
     company_id: company.json<{ id: number }>().id,

@@ -1,13 +1,12 @@
 import { expect, test } from "@playwright/test";
-import { account, actors, fixtureGet, freshAddress } from "./support.ts";
+import { account, actors, adminCalls, freshAddress } from "./support.ts";
 import { mainNav, signInThroughPage } from "./ui.ts";
 
 // Administration is the super-admin's alone: the page is hidden from the users
 // and every /api/admin route answers 403 before Stalwart is asked.
 
 const people = actors();
-const stalwartCalls = async () =>
-  (await fixtureGet<{ requests: unknown[] }>("/__fixture/log")).requests.length;
+const stalwartCalls = adminCalls;
 
 const adminRoutes: { method: string; path: string; json?: unknown }[] = [
   { method: "GET", path: "/api/admin/domains" },
@@ -49,6 +48,13 @@ test("every administration route answers 403 to a user, and Stalwart is not aske
     }
   }
   expect(await stalwartCalls()).toBe(before);
+});
+
+test("positive control: a super-admin admin call is counted by the fixture", async () => {
+  const before = await stalwartCalls();
+  const answer = await people.root.get("/api/admin/domains");
+  expect(answer.status).toBe(200);
+  expect(await stalwartCalls()).toBeGreaterThan(before);
 });
 
 test("the super-admin lists the three accounts, adopted, with their roles", async () => {

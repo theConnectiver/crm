@@ -325,7 +325,7 @@ for (const width of [390, 360]) {
     });
     const personLast = person.json<Row>().last_name as string;
 
-    const deal = unique("Affaire");
+    const deal = unique("Affaire acceptance-mobile");
     await test.step("deal: create, edit, delete", async () => {
       await page.goto("/#/deals/create");
       await expect(page.getByRole("dialog")).toBeVisible();
@@ -363,7 +363,7 @@ for (const width of [390, 360]) {
       expect((await people.a.get(`/api/deals/${made.id}`)).status).toBe(404);
     });
 
-    const task = unique("Appeler");
+    const task = unique("Appeler acceptance-mobile");
     await test.step("task: create, edit, delete", async () => {
       await page.goto("/#/tasks");
       await page.getByRole("button", { name: "Nouvelle tâche" }).click();

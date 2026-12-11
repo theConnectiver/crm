@@ -6,6 +6,7 @@ export default {
       sections: "Sections",
       back: "Back",
       import: "Import",
+      install: "Install the app",
       tabs: {
         profile: "Profile",
         signature: "Signature",
@@ -15,6 +16,7 @@ export default {
         notifications: "Notifications",
         sessions: "Sessions",
         connected_apps: "Connected apps",
+        assistant: "Assistant",
       },
       mailbox: "Mailbox",
       no_mailbox: "No mailbox for this account.",
@@ -134,6 +136,59 @@ export default {
         auto_invitations:
           "Automatically add verified invitations to the calendar as tentative",
         auto_appointments: "Automatically add detected appointments",
+      },
+      kill_switch: {
+        title: "Revoke everything",
+        hint: "Cuts every connected application and every API key tied to your account at once.",
+        action: "Revoke all my access",
+        confirm_title: "Revoke all your access?",
+        confirm:
+          "All your connected applications and API keys will be cut immediately. You can authorize an application again afterwards.",
+        cancel: "Cancel",
+        done: "Access revoked: %{grants} application(s), %{keys} API key(s).",
+        failed: "Revocation failed. Try again.",
+      },
+      assistant: {
+        note: "The local assistant connects to a model you host. It never has access to the content of your emails.",
+        enabled: "Turn the assistant on",
+        endpoint: "Model address",
+        key: "Access key (never shown)",
+        key_set_yes: "Key stored: yes",
+        key_set_no: "Key stored: no",
+        clear_key: "Remove the stored key",
+        scopes: "Granted rights",
+        test: "Test the connection",
+        test_hint:
+          "The test uses the last saved settings: save your changes first.",
+        test_ok: "The connection to the model works.",
+        test_error: "The connection failed: %{reason}",
+        error: {
+          no_endpoint:
+            "No model address is saved. Enter it, then save your changes.",
+          no_key: "The saved key cannot be read. Enter it again.",
+          http: "The model answered with HTTP status %{status}. Check the address and the key.",
+          timeout:
+            "The model did not answer in time. Check that it is running.",
+          unreachable:
+            "The model cannot be reached. Check the address and your network.",
+        },
+        no_mail: "Emails cannot be granted.",
+        scope: {
+          "contacts:read": "Contacts (read)",
+          "contacts:write": "Contacts (write)",
+          "companies:read": "Companies (read)",
+          "companies:write": "Companies (write)",
+          "deals:read": "Deals (read)",
+          "deals:write": "Deals (write)",
+          "tasks:read": "Tasks (read)",
+          "tasks:write": "Tasks (write)",
+          "notes:read": "Notes (read)",
+          "notes:write": "Notes (write)",
+          "tags:read": "Tags (read)",
+          "tags:write": "Tags (write)",
+          "calendar:read": "Calendar (read)",
+          "calendar:write": "Calendar (write)",
+        },
       },
       sessions: {
         none: "No session.",

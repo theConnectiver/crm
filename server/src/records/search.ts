@@ -1,10 +1,11 @@
 import type { Db } from "../db/open.ts";
+import { ROWID_STRIDE } from "../search/ftsDocs.ts";
 import type { SqlValue } from "./query.ts";
 
 /**
  * Global search, ported from supabase/schemas/08_search.sql (global_search).
- * Differences from upstream: LIKE instead of full-text search (FTS5 is
- * deferred), so a word matches anywhere in a field, and accents are not folded.
+ * Backed by the SQLite FTS5 table `search_fts` (migration 0041): accents are
+ * folded and each word matches as a prefix of a token, not anywhere in it.
  * Kept from upstream: every word must match, each resource returns at most
  * `maxResults` rows (cap 200, per resource and not overall), companies,
  * contacts and deals rank a name match first, ties and the rest go newest first.
@@ -16,6 +17,7 @@ export const SEARCH_RESOURCES = [
   "tasks",
   "contact_notes",
   "deal_notes",
+  "custom_records",
 ] as const;
 export type SearchResource = (typeof SEARCH_RESOURCES)[number];
 
@@ -32,6 +34,8 @@ export type SearchResult = {
   deal_id: number | null;
   date: string | null;
   content: string;
+  /** Key of the custom object, for a custom record. */
+  object_key: string | null;
 };
 
 type Spec = {
@@ -46,11 +50,12 @@ type Spec = {
   contactId: string;
   dealId: string;
   date: string;
+  objectKey?: string;
 };
 
 const NULL = "null";
 const attachmentTitles = (column: string): string =>
-  `(select group_concat(json_extract(a.value, '$.title'), ' ') from json_each(${column}) a)`;
+  `(select group_concat(case when a.type = 'object' then json_extract(a.value, '$.title') end, ' ') from json_each(${column}) a)`;
 const fullName = (alias: string): string =>
   `concat_ws(' ', ${alias}.first_name, ${alias}.last_name)`;
 const contactName = (alias: string): string =>
@@ -72,8 +77,8 @@ const SPECS: Record<SearchResource, Spec> = {
     from: "contact_refs co",
     name: fullName("co"),
     content: `concat_ws(' · ', co.title, co.background,
-      (select group_concat(json_extract(e.value, '$.email'), ' ') from json_each(co.email_jsonb) e),
-      (select group_concat(json_extract(p.value, '$.number'), ' ') from json_each(co.phone_jsonb) p))`,
+      (select group_concat(case when e.type = 'object' then json_extract(e.value, '$.email') end, ' ') from json_each(co.email_jsonb) e),
+      (select group_concat(case when p.type = 'object' then json_extract(p.value, '$.number') end, ' ') from json_each(co.phone_jsonb) p))`,
     title: fullName("co"),
     subtitle: "(select cc.name from companies cc where cc.id = co.company_id)",
     contactId: "co.id",
@@ -121,6 +126,17 @@ const SPECS: Record<SearchResource, Spec> = {
     dealId: "dn.deal_id",
     date: "dn.date",
   },
+  custom_records: {
+    from: "custom_records cr join custom_objects co2 on co2.id = cr.object_id",
+    name: "cr.title",
+    content: `(select group_concat(v.value, ' · ') from json_each(cr.data) v where v.type in ('text', 'integer', 'real'))`,
+    title: "cr.title",
+    subtitle: "co2.label",
+    contactId: NULL,
+    dealId: NULL,
+    date: "cr.created_at",
+    objectKey: "co2.key",
+  },
 };
 
 const RECORD_ID: Record<SearchResource, string> = {
@@ -130,6 +146,7 @@ const RECORD_ID: Record<SearchResource, string> = {
   tasks: "t.id",
   contact_notes: "cn.id",
   deal_notes: "dn.id",
+  custom_records: "cr.id",
 };
 
 /** Lowercased words of the query. Letters and digits only, so no LIKE wildcard can get through. At most MAX_WORDS. */
@@ -140,7 +157,19 @@ export function searchWords(query: string): string[] {
   );
 }
 
-const like = (word: string): string => `%${word}%`;
+const SLOT: Record<SearchResource, number> = {
+  companies: 0,
+  contacts: 1,
+  deals: 2,
+  tasks: 3,
+  contact_notes: 4,
+  deal_notes: 5,
+  custom_records: 6,
+};
+
+/** FTS5 query: every word is a prefix term, implicitly ANDed. Words hold letters and digits only, so quoting is enough. */
+const ftsTerms = (words: string[]): string =>
+  words.map((w) => `"${w}"*`).join(" ");
 
 function branch(
   resource: SearchResource,
@@ -148,22 +177,19 @@ function branch(
   limit: number,
 ): { sql: string; params: SqlValue[] } {
   const spec = SPECS[resource];
-  const haystack = `lower(concat_ws(' ', ${spec.name ?? NULL}, ${spec.content}))`;
-  const nameHay = spec.name ? `lower(${spec.name})` : null;
-  const matchAll = words.map(() => `${haystack} like ?`).join(" and ");
-  const rank = nameHay
-    ? `case when ${words.map(() => `${nameHay} like ?`).join(" and ")} then 1 else 0 end`
-    : "0";
-  const where = [spec.where, matchAll].filter(Boolean).join(" and ");
+  const docId = `${RECORD_ID[resource]} * ${ROWID_STRIDE} + ${SLOT[resource]}`;
+  const hit = `${docId} in (select rowid from search_fts where search_fts match ?)`;
+  const rank = spec.name ? `case when ${hit} then 1 else 0 end` : "0";
+  const where = [spec.where, hit].filter(Boolean).join(" and ");
   const sql = `select * from (select '${resource}' as resource, ${RECORD_ID[resource]} as record_id,
       ${spec.title} as title, ${spec.subtitle} as subtitle, ${spec.contactId} as contact_id,
-      ${spec.dealId} as deal_id, ${spec.date} as date, ${spec.content} as content, ${rank} as rank
+      ${spec.dealId} as deal_id, ${spec.date} as date, ${spec.content} as content, ${spec.objectKey ?? NULL} as object_key, ${rank} as rank
     from ${spec.from} where ${where}
     order by rank desc, date desc, record_id desc limit ?)`;
-  const wordParams = words.map(like);
+  const terms = ftsTerms(words);
   return {
     sql,
-    params: [...(nameHay ? wordParams : []), ...wordParams, limit],
+    params: [...(spec.name ? [`name : (${terms})`] : []), terms, limit],
   };
 }
 
@@ -179,7 +205,7 @@ export function globalSearch(
   const wanted = SEARCH_RESOURCES.filter((r) => resources.includes(r));
   if (wanted.length === 0) return [];
   const parts = wanted.map((r) => branch(r, words, limit));
-  const sql = `select resource, record_id, title, subtitle, contact_id, deal_id, date, content
+  const sql = `select resource, record_id, title, subtitle, contact_id, deal_id, date, content, object_key
     from (${parts.map((p) => p.sql).join(" union all ")})
     order by rank desc, date desc`;
   return db

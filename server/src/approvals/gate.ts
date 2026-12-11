@@ -4,6 +4,7 @@ import type {
   FastifyRequest,
   LightMyRequestResponse,
 } from "fastify";
+import type { StalwartAdminClient } from "../stalwart/admin/index.ts";
 import { HttpError } from "../errors.ts";
 import type { Db } from "../db/open.ts";
 import { getRecord } from "../records/service.ts";
@@ -34,8 +35,30 @@ export const IDEMPOTENCY_RUNNING_TIMEOUT_MS = 2 * 60 * 1000;
 const MUTATING = new Set(["POST", "PATCH", "PUT", "DELETE"]);
 const KEY_PATTERN = /^[\x21-\x7e]{1,200}$/;
 
+/** Runs an approved internal action (see `Gate.hold`); its status and body are the outcome. */
+export type InternalHandler = (ctx: {
+  actionId: number;
+  body: unknown;
+  admin: StalwartAdminClient;
+  approvedBy: string;
+}) => Promise<{ status: number; body: string }>;
+
 export type Gate = {
   store: ApprovalStore;
+  /** Handlers of internal actions, keyed by the `url` they are held under. */
+  internal: Map<string, InternalHandler>;
+  /**
+   * Hold an action the server itself wants to run for a session user (a session
+   * request is never held by the HTTP gate). It runs only after that user
+   * approves, through the handler registered under `key`.
+   */
+  hold: (action: {
+    userId: number;
+    key: string;
+    body: unknown;
+    summary: string;
+    risk: "high" | "medium";
+  }) => { id: number } | null;
   /** Run a stored action once as its original requester; the result is the HTTP answer. */
   replay: (
     principal: StoredPrincipal,
@@ -47,14 +70,20 @@ export type Gate = {
   }>;
 };
 
-type Notify = (userId: number, summary: string, actionId: number) => void;
+type Notify = (
+  userId: number,
+  summary: string,
+  actionId: number,
+  /** True for an action the CRM itself holds (an invitation), false for a Bearer caller's. */
+  internal?: boolean,
+) => void;
 
 /** True when the request is authenticated by a Bearer credential, not a session or a feed URL. */
 export function isBearerRequest(request: FastifyRequest): boolean {
   const principal = request.principal;
   if (request.headers.authorization === undefined || !principal) return false;
   if (principal.kind === "session") return principal.oauth !== undefined;
-  return principal.kind !== "feed";
+  return principal.kind !== "feed" && principal.kind !== "booking";
 }
 
 /** Stable name of the caller: `token:<id>` for a key, `oauth:<grantId>` for an OAuth grant. */
@@ -154,10 +183,15 @@ function previewOf(
 
 export function registerApprovalGate(
   app: FastifyInstance,
-  deps: { db: Db; now: () => number; notify?: Notify },
+  deps: {
+    db: Db;
+    now: () => number;
+    notify?: Notify;
+    limits?: { ttlMs: number; maxPending: number };
+  },
 ): Gate {
   const { db, now } = deps;
-  const store = createApprovalStore(db, now);
+  const store = createApprovalStore(db, now, deps.limits);
   const replays = new Map<string, StoredPrincipal>();
 
   // A replayed request authenticates with a one-shot credential that only this
@@ -201,7 +235,28 @@ export function registerApprovalGate(
 
   const gate: Gate = {
     store,
+    internal: new Map(),
+    hold(action) {
+      const requester = `user:${action.userId}`;
+      if (store.atCap(requester)) return null;
+      const held = store.create({
+        requester,
+        principal: { kind: "internal", userId: action.userId },
+        userId: action.userId,
+        method: "POST",
+        url: action.key,
+        body: action.body,
+        summary: action.summary,
+        preview: undefined,
+        risk: action.risk,
+      });
+      deps.notify?.(action.userId, action.summary, held.id, true);
+      return { id: held.id };
+    },
     async replay(principal, request) {
+      if (principal.kind === "internal") {
+        throw new HttpError(500, "An internal action has no HTTP replay.");
+      }
       const secret =
         (principal.kind === "oauth" ? OAUTH_REPLAY_PREFIX : REPLAY_PREFIX) +
         randomBytes(24).toString("base64url");
@@ -305,6 +360,12 @@ export function registerApprovalGate(
 
     const rule = findSensitive(request.method, route, request.body);
     if (!rule) return;
+    if (store.atCap(requester)) {
+      throw new HttpError(
+        429,
+        `Trop d'actions en attente de validation (${store.maxPending} au maximum pour cette connexion). Validez ou refusez les demandes en cours avant d'en envoyer d'autres.`,
+      );
+    }
     const params = (request.params ?? {}) as Record<string, string>;
     const body = (request.body ?? {}) as Record<string, unknown>;
     const summary = rule.summary({ params, body });
@@ -317,6 +378,7 @@ export function registerApprovalGate(
       url: request.url,
       body: request.body,
       summary,
+      risk: rule.risk,
       preview: previewOf(db, request.method, params, request.body),
     });
     if (userId !== null) deps.notify?.(userId, summary, action.id);

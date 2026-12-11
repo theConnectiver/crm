@@ -27,9 +27,15 @@ const OWN_ACCOUNT_EXCEPTIONS = new Map([
   // No :accountId in the URL: the answer is limited to the accounts the user may open.
   ["GET /api/calendar/accounts", "session-or-oauth"],
   ["GET /api/mail/accounts", "session-or-oauth"],
+  ["GET /api/mail/inboxes/messages", "session-or-oauth"],
   // No :accountId in the URL: the answer is limited to the caller's own rows (HUB-7).
   ["GET /api/mail/conversations", "session-or-oauth"],
   ["GET /api/mail/conversations/:key/messages", "session-or-oauth"],
+  // Snooze and pin (CAL-4): the caller's own preference rows.
+  ["PUT /api/mail/conversations/:key/snooze", "session-or-oauth"],
+  ["DELETE /api/mail/conversations/:key/snooze", "session-or-oauth"],
+  ["PUT /api/mail/conversations/:key/pin", "session-or-oauth"],
+  ["DELETE /api/mail/conversations/:key/pin", "session-or-oauth"],
 ]);
 
 describe("shared policy: own-account", () => {
@@ -169,6 +175,7 @@ describe("route registry (deny by default)", () => {
 
   it("names the policies: session, Sluice token, own account, super-admin and operator", () => {
     expect(Object.keys(POLICIES).sort()).toEqual([
+      "booking-token",
       "calendar-indexer",
       "ics-feed-token",
       "intake-scanner",

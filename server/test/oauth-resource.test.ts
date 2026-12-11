@@ -120,15 +120,52 @@ describe("OAuth resource indicator (RFC 8707)", () => {
     expect(res.json().error).toBe("invalid_target");
   });
 
-  it("works with the /mcp URL, with a trailing slash, and with no resource", async () => {
+  it("serves /mcp and the API with no resource (the whole server)", async () => {
     const { login, origin, mcp, api } = await setup();
-    for (const resource of [`${origin}/mcp`, `${origin}/mcp/`, undefined]) {
+    for (const resource of [origin, undefined]) {
       const res = await login(resource, resource);
       expect(res.statusCode, String(resource)).toBe(200);
       const access = res.json().access_token as string;
       expect((await mcp(access)).statusCode).toBe(200);
       expect((await api(access)).statusCode).toBe(200);
     }
+  });
+
+  it("binds a token to /mcp (with or without a trailing slash): /mcp only, not the direct API", async () => {
+    const { login, origin, mcp, api } = await setup();
+    for (const resource of [`${origin}/mcp`, `${origin}/mcp/`]) {
+      const res = await login(resource, resource);
+      expect(res.statusCode, resource).toBe(200);
+      const access = res.json().access_token as string;
+      expect((await mcp(access)).statusCode).toBe(200);
+      expect((await api(access)).statusCode).toBe(401);
+    }
+  });
+
+  it("keeps a /mcp-bound grant on /mcp, tells the client how to reach /api, and a re-consent with resource=/api works", async () => {
+    const { login, origin, mcp, api } = await setup();
+    const old = (await login(`${origin}/mcp`, `${origin}/mcp`)).json()
+      .access_token as string;
+    expect((await mcp(old)).statusCode).toBe(200);
+    const denied = await api(old);
+    expect(denied.statusCode).toBe(401);
+    expect(denied.headers["www-authenticate"]).toContain(
+      `resource=${origin}/api`,
+    );
+    const fresh = (await login(`${origin}/api`, `${origin}/api`)).json()
+      .access_token as string;
+    expect((await api(fresh)).statusCode).toBe(200);
+    expect((await mcp(fresh)).statusCode).toBe(401);
+  });
+
+  it("keeps a legacy grant with no stored resource serving both surfaces", async () => {
+    const { login, mcp, api, ctx: c } = await setup();
+    const access = (await login()).json().access_token as string;
+    for (const table of ["oauth_grants", "oauth_tokens"]) {
+      c.db.prepare(`update ${table} set resource = null`).run();
+    }
+    expect((await mcp(access)).statusCode).toBe(200);
+    expect((await api(access)).statusCode).toBe(200);
   });
 
   it("refuses on /mcp and on the API a token bound to another audience", async () => {

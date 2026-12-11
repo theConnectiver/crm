@@ -16,10 +16,23 @@ import {
   type PolicyName,
 } from "./policy.ts";
 import { findUserByAccountId, findUserByEmail } from "./users.ts";
+import {
+  isEntityRoute,
+  isRoleChecked,
+  accessOf,
+  requirementsFor,
+  satisfiesRequirement,
+  type Access,
+} from "./roles.ts";
 import type { FeedTokenStore } from "./feed-tokens.ts";
+import type { BookingTokenStore } from "./booking-tokens.ts";
 import { ACCESS_PREFIX } from "../oauth/store.ts";
 import { satisfies, scopeFor, type OAuthScope } from "../oauth/scopes.ts";
-import { audienceIsOurs } from "../oauth/resource.ts";
+import {
+  MCP_BRIDGE_HEADER,
+  MCP_BRIDGE_SECRET,
+  audienceServes,
+} from "../oauth/resource.ts";
 import { resourceMetadataUrl, publicOrigin } from "../oauth/routes.ts";
 
 export type Principal =
@@ -41,7 +54,8 @@ export type Principal =
       scope: TokenScope;
       domains: string[] | null;
     }
-  | { kind: "feed"; accountId: string };
+  | { kind: "feed"; accountId: string }
+  | { kind: "booking"; accountId: string };
 
 declare module "fastify" {
   interface FastifyContextConfig {
@@ -53,6 +67,8 @@ declare module "fastify" {
     principal?: Principal;
     /** Produced by the guard for a session; unset for a token. */
     actor?: Actor;
+    /** Rights of the user's role (CRM-7). Unset for a token or an allowlisted route. */
+    access?: Access;
   }
 }
 
@@ -119,6 +135,7 @@ export function actorOf(request: FastifyRequest): string | null {
   const p = request.principal;
   if (!p) return null;
   if (p.kind === "feed") return `feed:${p.accountId}`;
+  if (p.kind === "booking") return `booking:${p.accountId}`;
   if (p.kind === "session") {
     return p.oauth
       ? `oauth:${p.oauth.clientId}:${p.email}`
@@ -158,11 +175,34 @@ export function registerGuard(
     db: Db;
     failures: RateLimiter;
     feedTokens: FeedTokenStore;
+    bookingTokens: BookingTokenStore;
     /** Requests per minute for one OAuth client acting as one user. */
     oauthLimiter: RateLimiter;
   },
 ): void {
-  const { config, db, failures, feedTokens, oauthLimiter } = deps;
+  const { config, db, failures, feedTokens, bookingTokens, oauthLimiter } =
+    deps;
+
+  // Role rights (CRM-7): a session and an OAuth token both act as their user,
+  // so both go through the user's role on every route; a token never gets more.
+  function enforceRole(
+    request: FastifyRequest,
+    email: string,
+    policyName: PolicyName | undefined,
+  ): void {
+    const access = accessOf(db, email);
+    if (!access) return;
+    request.access = access;
+    if (access.superAdmin || request.is404) return;
+    const url = request.routeOptions.url ?? "";
+    if (!isRoleChecked(request.method, url, policyName)) return;
+    const entity = (request.params as { entity?: unknown } | undefined)?.entity;
+    const needs = requirementsFor(request.method, url, entity, policyName);
+    const allRows = !isEntityRoute(url);
+    if (!needs.every((need) => satisfiesRequirement(access, need, allRows))) {
+      throw new HttpError(403, "Your role does not allow this.");
+    }
+  }
 
   // MCP clients find the authorization server from this challenge (RFC 9728).
   const challenge = (request: FastifyRequest, extra = "") =>
@@ -232,6 +272,24 @@ export function registerGuard(
       return;
     }
 
+    // "booking-token": same idea for the public booking link; the owner's
+    // account comes from the link, never from the request.
+    if (policy && "bookingToken" in policy && !request.is404) {
+      const params = request.params as Record<string, unknown> | undefined;
+      const secret = params?.token;
+      const link =
+        typeof secret === "string" ? bookingTokens.verify(secret) : undefined;
+      const user = link && findUserByAccountId(db, link.accountId);
+      if (!link || !user || user.disabled) {
+        const { allowed, retryAfterSeconds } = failures.hit(request.ip);
+        if (!allowed) tooMany(reply, retryAfterSeconds);
+        throw new HttpError(404, "Not found.");
+      }
+      request.principal = { kind: "booking", accountId: link.accountId };
+      request.actor = issueActor({ subject: link.accountId, role: "user" });
+      return;
+    }
+
     const authorization = request.headers.authorization;
     if (authorization !== undefined) {
       // A presented Bearer decides alone: no fallback to the cookie.
@@ -242,12 +300,23 @@ export function registerGuard(
       }
       if (secret?.startsWith(ACCESS_PREFIX)) {
         const access = app.oauth.verifyAccess(secret);
-        // A token bound to another audience is not for this server (RFC 8707).
-        if (
-          !access ||
-          !audienceIsOurs(access.resource, publicOrigin(config, request))
-        ) {
-          return fail(request, reply, 'error="invalid_token"');
+        // A token bound to another audience is not for this surface (RFC 8707):
+        // /api direct, or /mcp and the routes its tools call in process.
+        const bridge = request.headers[MCP_BRIDGE_HEADER];
+        const surface =
+          typeof bridge === "string" && safeEqual(bridge, MCP_BRIDGE_SECRET)
+            ? "mcp"
+            : "api";
+        const origin = publicOrigin(config, request);
+        if (!access) return fail(request, reply, 'error="invalid_token"');
+        if (!audienceServes(access.resource, origin, surface)) {
+          // Valid token, wrong surface: say which resource to re-consent with.
+          const base = origin.replace(/\/+$/, "");
+          return fail(
+            request,
+            reply,
+            `error="invalid_token", error_description="token audience does not cover ${surface}; authorize again with resource=${base}/${surface}"`,
+          );
         }
         if (!policy) return noPolicy();
         if (!(policy as Policy).oauth) {
@@ -295,12 +364,20 @@ export function registerGuard(
           );
         }
         // An OAuth token acts as ITS user. It is the super-admin only when the
-        // user is the super-admin AND the grant carries an admin scope.
+        // user is the super-admin, the grant carries an admin scope AND the
+        // route is an administration route (policy role). On every other route
+        // it is a plain user, so a token never reads another user's mailbox:
+        // the browser session alone has the super-admin's cross-mailbox view.
         const hasAdmin =
           access.scopes.includes("admin:read") ||
           access.scopes.includes("admin:write");
         const role =
-          access.role === "super-admin" && hasAdmin ? "super-admin" : "user";
+          access.role === "super-admin" &&
+          hasAdmin &&
+          "role" in policy &&
+          policy.role === "super-admin"
+            ? "super-admin"
+            : "user";
         if ("role" in policy && policy.role !== role) {
           throw new HttpError(
             403,
@@ -328,6 +405,7 @@ export function registerGuard(
           },
         };
         request.actor = issueActor({ subject: access.accountId, role });
+        enforceRole(request, access.email, policyName);
         return;
       }
       const token = secret ? app.tokens.verify(secret) : undefined;
@@ -375,5 +453,6 @@ export function registerGuard(
       }
     }
     request.actor = issueActor({ subject: session.subject, role });
+    enforceRole(request, session.email, policyName);
   });
 }

@@ -39,10 +39,14 @@ parameters:
 
 executors:
   node:
+    parameters:
+      size:
+        type: string
+        default: medium
     docker:
       # cimg/node 24.21.0, multi-arch index digest read from Docker Hub.
       - image: cimg/node:24.21.0@sha256:2944a8d6bea9d71395f670ee689ca63a02b34a846ad9a5d617d21eefe57a9209
-    resource_class: medium
+    resource_class: << parameters.size >>
 
 commands:
   trigger-gate:
@@ -91,7 +95,10 @@ commands:
 
 jobs:
   root:
-    executor: node
+    # large (4 vCPU, 8 GiB): the browser tests peaked at 4.20 of 4.29 GB on medium and were OOM-killed.
+    executor:
+      name: node
+      size: large
     steps:
       - trigger-gate
       - checkout
@@ -140,17 +147,25 @@ jobs:
       # slim Node image lacks.
       - run: |
           if node scripts/ci/affected.ts has root.tests; then
-            npx playwright install --with-deps chromium-headless-shell
+            (for attempt in 1 2 3; do
+                npx playwright install --with-deps chromium-headless-shell && exit 0
+                echo "playwright install failed (attempt $attempt/3); refreshing apt and retrying" >&2
+                sudo apt-get update || true
+                sleep $((attempt * 10))
+              done
+              exit 1
+            )
           fi
       - save_cache:
           key: playwright-v1-{{ checksum "package-lock.json" }}
           paths:
             - ~/.cache/ms-playwright
       # Modified test files plus the tests importing a modified source file,
-      # never the whole suite (E13).
+      # never the whole suite (E13). Run in sequential chunks of 10 files with at most 2 workers: one
+      # vitest run over every related file kept all browser tabs alive and OOM-killed the medium executor.
       - run: |
           if node scripts/ci/affected.ts has root.related; then
-            node scripts/ci/affected.ts list root.related | CI=1 xargs -d '\n' npx vitest related --run --passWithNoTests --config vitest.config.ts --project app --project provider --project claude --project scripts
+            node scripts/ci/affected.ts list root.related | CI=1 xargs -d '\n' -n 10 npx vitest related --run --maxWorkers=2 --passWithNoTests --config vitest.config.ts --project app --project provider --project claude --project scripts
           fi
           if node scripts/ci/affected.ts has root.providerAll; then
             CI=1 npx vitest run --config vitest.config.ts --project provider
@@ -179,6 +194,19 @@ jobs:
           keys:
             - npm-server-v1-{{ checksum "server/package-lock.json" }}
             - npm-server-v1-
+      # The server tests lint with the root ESLint (server/test imports eslint from the root devDependencies),
+      # so the root dependencies are installed too, cached like the root job.
+      - restore_cache:
+          keys:
+            - npm-root-v1-{{ checksum "package-lock.json" }}-{{ checksum "server/package-lock.json" }}
+            - npm-root-v1-
+      - run:
+          name: Install root dependencies
+          command: npm ci
+      - save_cache:
+          key: npm-root-v1-{{ checksum "package-lock.json" }}-{{ checksum "server/package-lock.json" }}
+          paths:
+            - ~/.npm
       - run:
           name: Install server dependencies
           command: npm ci
@@ -278,7 +306,14 @@ jobs:
       - draw-credentials:
           names: SESSION_SECRET E2E_ADMIN_KEY E2E_PASSWORD
       - run: npm ci
-      - run: npx playwright install --with-deps chromium-headless-shell
+      - run: |
+          for attempt in 1 2 3; do
+            npx playwright install --with-deps chromium-headless-shell && exit 0
+            echo "playwright install failed (attempt $attempt/3); refreshing apt and retrying" >&2
+            sudo apt-get update || true
+            sleep $((attempt * 10))
+          done
+          exit 1
       - run: docker compose config --quiet
       - run:
           name: Create the external Stalwart network stand-in

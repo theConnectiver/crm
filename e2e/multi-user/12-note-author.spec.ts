@@ -36,13 +36,13 @@ async function seed() {
   // The records belong to root, so the owner line never names A or B.
   const contact = await people.root.post("/api/contacts", {
     first_name: "Ada",
-    last_name: unique("Auteur"),
+    last_name: unique("Auteur note-author"),
     email_jsonb: [],
   });
   expect(contact.status).toBe(201);
   contactId = contact.json<{ id: number }>().id;
   const deal = await people.root.post("/api/deals", {
-    name: unique("Affaire"),
+    name: unique("Affaire note-author"),
     stage: "lead",
     amount: 1000,
     index: 0,

@@ -89,7 +89,7 @@ test("the list shows the 200 seeded rows, in French, and loads clean", async () 
 });
 
 test("a company is created, then edited, from the screens", async () => {
-  const name = unique("Société");
+  const name = unique("Société companies-screen");
   await page.goto("/#/companies");
   await page.getByRole("link", { name: "Nouvelle entreprise" }).click();
   await page.getByLabel("Nom de l'entreprise").fill(name);
@@ -207,7 +207,7 @@ for (const size of widths) {
   });
 
   test(`a company is edited then deleted from its record at ${size.width} px`, async () => {
-    const name = unique("Suppression");
+    const name = unique("Suppression companies-screen");
     const made = await people.root.post("/api/companies", { name });
     expect(made.status).toBe(201);
     const id = (made.json() as Company).id;

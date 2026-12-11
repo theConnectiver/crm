@@ -5,6 +5,7 @@ import { writeAudit } from "../audit.ts";
 import { actorOf } from "../auth/guard.ts";
 import type { Db } from "../db/open.ts";
 import { HttpError, errorBodySchema } from "../errors.ts";
+import { stalwartAs } from "../stalwart/admin/index.ts";
 import { requesterOf, type Gate } from "./gate.ts";
 import { STATUSES, type PendingAction } from "./store.ts";
 import { undoAudit } from "./undo.ts";
@@ -38,6 +39,7 @@ const actionSchema = z.object({
   resultStatus: z.number().int().nullable(),
   resultBody: z.unknown(),
   expiresAt: z.string(),
+  risk: z.enum(["high", "medium"]).describe("Risk label of the action type"),
 });
 
 type Viewer =
@@ -66,6 +68,36 @@ const mayRead = (viewer: Viewer, action: PendingAction): boolean =>
   viewer.kind === "bearer"
     ? action.requester === viewer.requester
     : action.userId === viewer.userId;
+
+/** Run an approved internal action as the approver; a failure is a stored 500, never a throw. */
+async function runInternal(
+  gate: Gate,
+  request: FastifyRequest,
+  action: PendingAction,
+  body: string | null,
+  approvedBy: string,
+): Promise<{ status: number; body: string }> {
+  const handler = gate.internal.get(action.url);
+  if (!handler || !request.actor) {
+    return { status: 500, body: "No handler for this action." };
+  }
+  try {
+    return await handler({
+      actionId: action.id,
+      body: body === null ? null : (JSON.parse(body) as unknown),
+      admin: stalwartAs(request.actor),
+      approvedBy,
+    });
+  } catch (error) {
+    const status = error instanceof HttpError ? error.statusCode : 502;
+    return {
+      status,
+      body: JSON.stringify({
+        error: error instanceof Error ? error.message : "Send failed.",
+      }),
+    };
+  }
+}
 
 export async function approvalRoutes(
   app: FastifyInstance,
@@ -137,7 +169,14 @@ export async function approvalRoutes(
       const action = load(request, request.params.id);
       const by = actorOf(request) ?? "unknown";
       if (!store.decide(action.id, to, by)) {
-        throw new HttpError(409, `This action is already ${action.status}.`);
+        // The store expires due rows first, so a late approval reads as expired.
+        const now = store.find(action.id)!;
+        throw new HttpError(
+          409,
+          now.status === "expired"
+            ? "Cette action a expiré : elle ne peut plus être exécutée. Demandez à l'IA de la renvoyer."
+            : `This action is already ${now.status}.`,
+        );
       }
       writeAudit(db, {
         actor: by,
@@ -149,11 +188,15 @@ export async function approvalRoutes(
       });
       if (to === "approved") {
         const principal = store.principalOf(action.id)!;
-        const res = await gate.replay(principal, {
-          method: action.method,
-          url: action.url,
-          body: store.replayBodyOf(action.id),
-        });
+        const replayBody = store.replayBodyOf(action.id);
+        const res =
+          principal.kind === "internal"
+            ? await runInternal(gate, request, action, replayBody, by)
+            : await gate.replay(principal, {
+                method: action.method,
+                url: action.url,
+                body: replayBody,
+              });
         const outcome = store.finish(action.id, res.status, res.body);
         writeAudit(db, {
           actor: by,

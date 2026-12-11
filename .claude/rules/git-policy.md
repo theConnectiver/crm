@@ -34,7 +34,25 @@ mode (including the destructive git ops the lock needs) ARE its job. See `merger
 `git stash`. No `commit` / `rebase` / `merge` / `push` / `pull` / `reset` / branch
 `checkout`.
 
+## Cloud worker sessions - push your own PR branch
+
+A cloud session launched by the lead orchestrator (a claude.ai cloud worker, not a
+local harness subagent in a `/tmp` worktree) whose prompt assigns it a PR branch MAY:
+
+- `git fetch`, then `git merge origin/dev` into that PR branch
+- commit on that PR branch
+- `git push origin <its own PR branch>`, as a fast-forward only
+- open a pull request targeting `dev`
+
+It MUST NOT:
+
+- force-push, in any form
+- push to `dev`, `main`, or any branch other than its own assigned PR branch
+- rewrite published history
+- merge pull requests
+
 ## Never (any role)
 
-`git push`, `git pull`, force-push, or any write to the remote. The user owns the
-remote and the base branch.
+Force-push, and any push to `dev`, `main`, or another shared branch, is forbidden for
+everyone. `git push` and `git pull` are forbidden for every role, except as allowed for
+cloud worker sessions in the section above. The user owns the remote and the base branch.

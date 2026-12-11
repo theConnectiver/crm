@@ -29,6 +29,8 @@ export type MailMessage = {
   receivedAt: string | null;
   size: number;
   hasAttachment: boolean;
+  /** Set by the unified inbox: the account the message belongs to. */
+  accountId?: string;
 };
 
 export type MessagePage = {
@@ -98,6 +100,19 @@ export const createMailApi = (client: HttpClient = createHttpClient()) => ({
     }
     const { data } = await client.request<MessagePage>(
       `${accountPath(accountId)}/messages?${params}`,
+    );
+    return data;
+  },
+  /** Inboxes of every account the user may open, merged, newest first. */
+  async listUnified(
+    query: { position?: number; limit?: number; unread?: boolean } = {},
+  ): Promise<MessagePage> {
+    const params = new URLSearchParams();
+    for (const [key, value] of Object.entries(query)) {
+      if (value !== undefined) params.set(key, String(value));
+    }
+    const { data } = await client.request<MessagePage>(
+      `/api/mail/inboxes/messages?${params}`,
     );
     return data;
   },

@@ -9,6 +9,10 @@
 /** Operations that are deliberately not tools. Every entry needs a reason. */
 export const EXCLUDED: ReadonlyMap<string, string> = new Map([
   [
+    "GET /api/quotes/{id}/pdf",
+    "Binary PDF download; use quotes_get for the lines and totals.",
+  ],
+  [
     "POST /api/auth/login",
     "Browser login by cookie; MCP callers bring a Bearer token.",
   ],
@@ -38,6 +42,14 @@ export const EXCLUDED: ReadonlyMap<string, string> = new Map([
   [
     "GET /api/feeds/ics/{token}/calendar.ics",
     "Public calendar download whose secret is the URL; text/calendar, not JSON.",
+  ],
+  [
+    "GET /api/booking/{token}",
+    "Public booking page of a visitor; the secret is the URL and no account may use it.",
+  ],
+  [
+    "POST /api/booking/{token}/book",
+    "Public booking by a visitor; the secret is the URL and no account may use it.",
   ],
   [
     "POST /api/attachments",
@@ -76,6 +88,18 @@ export const EXCLUDED: ReadonlyMap<string, string> = new Map([
   [
     "POST /api/approvals/{id}/reject",
     "Human decision: rejecting is session-only and left to the user in the CRM.",
+  ],
+  [
+    "POST /api/assistant/tasks",
+    "Session-only: the assistant must not queue tasks for itself; the owner queues them in the CRM.",
+  ],
+  [
+    "GET /api/assistant/tasks",
+    "Session-only: the owner's task list and the assistant on/off state, shown in the CRM.",
+  ],
+  [
+    "GET /api/assistant/tasks/{id}",
+    "Session-only: the owner's task trace in the CRM.",
   ],
   ["GET /mcp", "The MCP endpoint itself."],
   ["POST /mcp", "The MCP endpoint itself."],
@@ -135,9 +159,11 @@ export const NAME_OVERRIDES: ReadonlyMap<string, string> = new Map([
     "mail_messages_read",
   ],
   ["GET /api/search", "search_records"],
+  ["GET /api/reports/forecast", "reports_forecast_get"],
   ["GET /api/search/messaging", "search_messaging"],
   ["GET /api/people", "people_resolve"],
   ["GET /api/contacts/{id}/timeline", "contacts_timeline_get"],
+  ["GET /api/companies/{id}/hub", "companies_hub_get"],
   ["GET /api/contacts/{id}/compose-context", "contacts_compose_context_get"],
   [
     "GET /api/mail/accounts/{accountId}/messages/{messageId}/invitation",
@@ -155,6 +181,10 @@ export const NAME_OVERRIDES: ReadonlyMap<string, string> = new Map([
   ["GET /api/push/prefs", "push_prefs_get"],
   ["GET /api/intake/prefs", "intake_prefs_get"],
   ["GET /api/calendar/accounts/{accountId}/ics-feed", "calendar_ics_feed_get"],
+  [
+    "GET /api/calendar/accounts/{accountId}/booking-link",
+    "calendar_booking_link_get",
+  ],
   ["GET /api/phones/account", "phones_account_get"],
   ["GET /api/admin/ai-access", "admin_ai_access_get"],
   ["GET /api/admin/domains/{id}/dns", "admin_domains_dns_get"],
@@ -226,6 +256,8 @@ export const DESCRIPTIONS: Readonly<Record<string, string>> = {
     "What the composer fills to reply, reply to all or forward a message: recipients, subject, quoted text. Read-only; send with mail_send.",
   search_records:
     "Global search across companies, contacts, deals, tasks and notes: every word of q must appear. Start here when the user names a person, company or deal without an id. Optional resources (comma list) and max_results narrow it.",
+  reports_forecast_get:
+    "Sales forecast: open deals weighted by stage probability, grouped by stage and by month or quarter of the expected closing date. Read-only; use group=quarter for a coarser view.",
   search_messaging:
     "Search the caller's own mails and calendar events by words. Use for questions about what was written or scheduled.",
   people_resolve:

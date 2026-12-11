@@ -40,6 +40,7 @@ export async function tokenRoutes(
 ): Promise<void> {
   // AI access (SV-AIAccess): super-admin routes on the same store; they set
   // their own policy, so they are mounted before the "super-admin" default.
+  const { db } = deps;
   await app.register(aiAccessRoutes, deps);
   applyPolicy(app, "super-admin-session");
   const r = app.withTypeProvider<ZodTypeProvider>();
@@ -67,7 +68,16 @@ export async function tokenRoutes(
     },
     async (request, reply) => {
       const { name, scope } = request.body;
-      return reply.status(201).send(app.tokens.create(name, scope));
+      // Record the creating user so the SAFE-2 kill switch reaches this key.
+      const email = (request.principal as { email?: string } | undefined)
+        ?.email;
+      const owner = email
+        ? (db.prepare("select id from users where email = ?").get(email) as
+            { id: number } | undefined)
+        : undefined;
+      return reply
+        .status(201)
+        .send(app.tokens.create(name, scope, null, owner?.id ?? null));
     },
   );
 

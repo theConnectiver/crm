@@ -133,7 +133,8 @@ const ROUTES: readonly { method: string; pattern: RegExp; need: Need }[] = [
   },
   {
     method: "GET",
-    pattern: /^\/api\/contacts\/:id\/(timeline|compose-context)$/,
+    pattern:
+      /^\/api\/(contacts\/:id\/(timeline|compose-context)|companies\/:id\/hub)$/,
     need: { area: "mail" },
   },
   {
@@ -144,11 +145,30 @@ const ROUTES: readonly { method: string; pattern: RegExp; need: Need }[] = [
   { method: "GET", pattern: /^\/api\/activity$/, need: { area: "contacts" } },
   { method: "GET", pattern: /^\/api\/search$/, need: { area: "contacts" } },
   {
+    method: "GET",
+    pattern: /^\/api\/reports\//,
+    need: { area: "deals" },
+  },
+  {
     method: "*",
     pattern: /^\/api\/attachments(\/:id)?$/,
     need: { area: "notes" },
   },
   { method: "*", pattern: /^\/api\/meta\//, need: { area: "settings" } },
+  // Custom objects: definitions are settings, their records are CRM data.
+  {
+    method: "*",
+    pattern: /^\/api\/objects\/:key\/records(\/:id)?$/,
+    need: { area: "contacts" },
+  },
+  { method: "*", pattern: /^\/api\/objects/, need: { area: "settings" } },
+  {
+    method: "*",
+    pattern: /^\/api\/(quotes|products)/,
+    need: { area: "deals" },
+  },
+  { method: "*", pattern: /^\/api\/automations/, need: { area: "settings" } },
+  { method: "*", pattern: /^\/api\/sequences/, need: { area: "tasks" } },
   { method: "*", pattern: /^\/api\/sync\//, need: { area: "settings" } },
   // Mail (own account). Calendar-flavoured mail routes first.
   {

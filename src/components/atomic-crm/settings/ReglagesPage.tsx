@@ -1,6 +1,8 @@
+import { useGetIdentity, useGetOne } from "ra-core";
 import { useEffect, useState } from "react";
 import {
   Bell,
+  Bot,
   Clock,
   FileInput,
   Monitor,
@@ -16,12 +18,17 @@ import { Link, useInRouterContext, useSearchParams } from "react-router";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
 
+import { IosInstallSheet } from "../pwa/InstallApp";
+import { useInstallEntry } from "../pwa/useInstallEntry";
 import { PageShell } from "../layout/PageShell";
 import { ActionGlyph, IconAction } from "../misc/IconAction";
 import { ImportPage } from "../misc/ImportPage";
 import { createAiAccessApi } from "../ai-access/aiAccessApi";
+import { KillSwitchPanel } from "./KillSwitchPanel";
 import { GrantsPanel } from "../ai-access/GrantsPanel";
 import { AppearancePanel } from "./AppearancePanel";
+import { AssistantPanel } from "./AssistantPanel";
+import { createAssistantApi } from "./assistantApi";
 import { AutoReplyPanel } from "./AutoReplyPanel";
 import { SaveStatus } from "./common";
 import { IntakeSwitches } from "./IntakeSwitches";
@@ -40,6 +47,7 @@ import { IconChip, ScreenHeader, Tile } from "./Tile";
 
 const defaultApi = createSettingsApi();
 const aiApi = createAiAccessApi();
+const assistantApi = createAssistantApi();
 
 export const SETTINGS_TABS = [
   "profile",
@@ -50,6 +58,7 @@ export const SETTINGS_TABS = [
   "notifications",
   "sessions",
   "connected_apps",
+  "assistant",
 ] as const;
 export type SettingsTab = (typeof SETTINGS_TABS)[number];
 
@@ -62,6 +71,7 @@ const TAB_ICONS: Record<SettingsTab, LucideIcon> = {
   notifications: Bell,
   sessions: Monitor,
   connected_apps: Plug,
+  assistant: Bot,
 };
 
 const asTab = (value: string | null): SettingsTab | undefined =>
@@ -106,9 +116,20 @@ const RowGlyph = ({
 const Screen = ({ api = defaultApi, tab, importTo, onTab }: Props) => {
   const t = useT();
   const isMobile = useIsMobile();
+  const install = useInstallEntry();
   const [accounts, setAccounts] = useState<SettingsAccount[]>();
   const [accountId, setAccountId] = useState("");
   const [failed, setFailed] = useState(false);
+  const { data: identity } = useGetIdentity();
+  const { data: user } = useGetOne(
+    "sales",
+    { id: identity?.id },
+    { enabled: identity?.id !== undefined },
+  );
+  // The assistant settings are for the super-admin only (the server enforces it too).
+  const tabs = SETTINGS_TABS.filter(
+    (value) => value !== "assistant" || user?.role === "super-admin",
+  );
 
   useEffect(() => {
     let live = true;
@@ -162,7 +183,16 @@ const Screen = ({ api = defaultApi, tab, importTo, onTab }: Props) => {
       case "sessions":
         return <SessionsPanel api={api} />;
       case "connected_apps":
-        return <GrantsPanel api={aiApi} />;
+        return (
+          <>
+            <GrantsPanel api={aiApi} />
+            <KillSwitchPanel api={api} />
+          </>
+        );
+      case "assistant":
+        return tabs.includes("assistant") ? (
+          <AssistantPanel api={assistantApi} />
+        ) : null;
     }
   };
 
@@ -198,7 +228,7 @@ const Screen = ({ api = defaultApi, tab, importTo, onTab }: Props) => {
           >
             <nav aria-label={t("sections")}>
               <ul className="flex flex-col gap-0.5">
-                {SETTINGS_TABS.map((value) => (
+                {tabs.map((value) => (
                   <li key={value}>
                     <button
                       type="button"
@@ -222,6 +252,25 @@ const Screen = ({ api = defaultApi, tab, importTo, onTab }: Props) => {
                     </button>
                   </li>
                 ))}
+                {install.available && (
+                  <li>
+                    <button
+                      type="button"
+                      className={cn(ROW, rowClass)}
+                      onClick={install.run}
+                    >
+                      <span className="flex min-w-0 items-center gap-3">
+                        <span
+                          aria-hidden="true"
+                          className="flex size-8 shrink-0 items-center justify-center"
+                        >
+                          <ActionGlyph action="download" className="size-4" />
+                        </span>
+                        {t("install")}
+                      </span>
+                    </button>
+                  </li>
+                )}
                 {importTo && (
                   <li className="mt-1 border-t border-border/60 pt-1">
                     <Link to={importTo} className={cn(ROW, rowClass)}>
@@ -252,6 +301,10 @@ const Screen = ({ api = defaultApi, tab, importTo, onTab }: Props) => {
           </Tile>
         )}
       </div>
+      <IosInstallSheet
+        open={install.sheetOpen}
+        onOpenChange={install.setSheetOpen}
+      />
     </PageShell>
   );
 };

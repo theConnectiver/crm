@@ -3,6 +3,10 @@ import {
   createFeedTokenStore,
   type FeedTokenStore,
 } from "../auth/feed-tokens.ts";
+import {
+  createBookingTokenStore,
+  type BookingTokenStore,
+} from "../auth/booking-tokens.ts";
 import { createOAuthStore, type OAuthStore } from "../oauth/store.ts";
 import { createTokenStore, type TokenStore } from "../auth/tokens.ts";
 import type { Config } from "../config.ts";
@@ -44,6 +48,8 @@ declare module "fastify" {
     oauth: OAuthStore;
     /** Secret tokens of the read-only ICS feed (CA6). */
     feedTokens: FeedTokenStore;
+    /** Secret tokens of the public booking link (CAL-2). */
+    bookingTokens: BookingTokenStore;
   }
 }
 
@@ -72,12 +78,26 @@ export function registerSecurity(
   app.decorate("oauth", createOAuthStore(deps.db, deps.now));
   const feedTokens = createFeedTokenStore(deps.db, deps.now);
   app.decorate("feedTokens", feedTokens);
+  const bookingTokens = createBookingTokenStore(deps.db, deps.now);
+  app.decorate("bookingTokens", bookingTokens);
 
   registerSecurityHeaders(app);
 
   app.addHook("onRequest", async (request, reply) => {
     const route = request.routeOptions.url ?? "";
     if (route === "/healthz") return;
+    // Built front files (public, immutable) are not API calls: the front is
+    // split into many chunks and the service worker pre-caches them all, which
+    // would otherwise spend the per-address budget before the API is called.
+    if (
+      (request.method === "GET" || request.method === "HEAD") &&
+      request.url.startsWith("/assets/")
+    )
+      return;
+    // The live event stream is one long-lived connection per tab (capped per
+    // user by the event bus), opened again on every page load: it is not a
+    // request burst, and counting it starves the API calls of a normal session.
+    if (request.method === "GET" && route === "/api/events") return;
     const counts = [requests.hit(request.ip)];
     if (LOGIN_ROUTES.has(route)) counts.push(logins.hit(request.ip));
     const over = counts.find((c) => !c.allowed);
@@ -89,6 +109,7 @@ export function registerSecurity(
     db: deps.db,
     failures,
     feedTokens,
+    bookingTokens,
     oauthLimiter,
   });
 }

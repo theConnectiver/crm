@@ -19,13 +19,19 @@ import {
 
 const ROOT = account("root");
 const A = account("a");
-const pad = (n: number) => String(n).padStart(2, "0");
 
-/** `YYYY-MM-DD` of today in the browser's (machine) zone. */
-const today = () => {
-  const d = new Date();
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-};
+/**
+ * `YYYY-MM-DD` of today in Europe/Paris, the zone every page of this spec runs
+ * in. The runner's own zone would put "today" on another day between 22:00 and
+ * 24:00 UTC.
+ */
+const today = () =>
+  new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Europe/Paris",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
 
 async function seedInvitation(title: string): Promise<string> {
   const response = await fetch(`${fixtureUrl}/__fixture/seed-event`, {

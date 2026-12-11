@@ -1004,7 +1004,16 @@ describe("administration scopes", () => {
       url: "/api/mail/accounts/acc-a/mailboxes",
       headers: adminHeaders,
     });
-    expect(other.statusCode).toBe(200);
+    // SAFE-1: an admin scope opens administration, never another user's mailbox.
+    expect(other.statusCode).toBe(403);
+    expect(
+      (
+        await app.inject({
+          url: "/api/mail/accounts/acc-root/mailboxes",
+          headers: adminHeaders,
+        })
+      ).statusCode,
+    ).not.toBe(403);
     const policyPassed = await app.inject({
       url: "/api/admin/accounts",
       headers: adminHeaders,

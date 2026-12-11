@@ -27,6 +27,13 @@ export async function makeCalendarApp(
     directory?: { id: string; email: string }[];
     /** DAV path segment of the Work collection, see the fake server. */
     workSegment?: (id: string) => string;
+    /** Model of the assistant tasks (no network in tests). */
+    assistantModel?: Parameters<typeof buildApp>[0]["assistantModel"];
+    /** Extra environment variables of the config (e.g. AUTOMATION_WEBHOOK_HOSTS). */
+    env?: Record<string, string>;
+    /** Automation webhook transport and DNS answers (no network in tests). */
+    automationTransport?: Parameters<typeof buildApp>[0]["automationTransport"];
+    automationResolver?: Parameters<typeof buildApp>[0]["automationResolver"];
   } = {},
 ) {
   const server: FakeCalendarServer = await startFakeCalendarServer({
@@ -38,6 +45,7 @@ export async function makeCalendarApp(
   const config = testConfig({
     STALWART_INTERNAL_URL: server.origin,
     STALWART_ADMIN_KEY: options.adminKey ?? server.key,
+    ...options.env,
   });
   const db = openDatabase(config.databasePath);
   migrate(db);
@@ -45,6 +53,9 @@ export async function makeCalendarApp(
     config,
     db,
     logSink: (line) => logs.push(line),
+    assistantModel: options.assistantModel,
+    automationTransport: options.automationTransport,
+    automationResolver: options.automationResolver,
     rateLimits: {
       requestsPerMinute: 10_000,
       authFailuresPerMinute: 10_000,

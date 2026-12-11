@@ -3,10 +3,11 @@ import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { applyPolicy } from "../../auth/policy.ts";
 import type { Db } from "../../db/open.ts";
-import { errorBodySchema, HttpError } from "../../errors.ts";
+import { errorBodySchema, HttpError, isAccountNotFound } from "../../errors.ts";
 import { viaStalwart } from "../../admin/shared.ts";
 import { stalwartAs } from "../../stalwart/admin/index.ts";
 import { listMailAccounts, type Actor } from "../access.ts";
+import { ensureArchive } from "../jmap/archive.ts";
 import { listMailboxes } from "../jmap/mailbox.ts";
 
 export const errors = {
@@ -96,8 +97,45 @@ export async function mailboxRoutes(
       },
     },
     async (request) =>
-      viaStalwart(() =>
-        listMailboxes(stalwartAs(actorOf(request)), request.params.accountId),
-      ),
+      viaStalwart(async () => {
+        const actor = actorOf(request);
+        const admin = stalwartAs(actor);
+        const { accountId } = request.params;
+        let boxes;
+        try {
+          boxes = await listMailboxes(admin, accountId);
+        } catch (error) {
+          if (!isAccountNotFound(error)) throw error;
+          // JMAP has no mail account behind an account that exists but holds no
+          // mailbox yet: that is an empty folder list, not a missing account.
+          const known = await listMailAccounts(db, actor, () => admin).catch(
+            () => [],
+          );
+          if (known.some((a) => a.accountId === accountId)) return [];
+          throw error;
+        }
+        // Archives are listed for every account, even before the first archive.
+        // Archive is optional here: whatever stops its provisioning leaves the
+        // plain list, so an Archive-only problem never hides the whole mailbox.
+        // A real failure (not a conflict or a read-only mailbox) is logged.
+        return ensureArchive(admin, accountId, boxes).catch(
+          (error: unknown) => {
+            const status = error instanceof HttpError ? error.statusCode : null;
+            if (status !== 409 && status !== 403)
+              request.log.error(
+                {
+                  accountId,
+                  errorClass:
+                    error instanceof Error
+                      ? error.constructor.name
+                      : typeof error,
+                  status,
+                },
+                "Archive provisioning failed; returning the plain folder list",
+              );
+            return boxes;
+          },
+        );
+      }),
   );
 }

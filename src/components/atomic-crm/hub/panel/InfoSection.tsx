@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { useRecordContext, useTranslate } from "ra-core";
 
 import { ContactBackgroundInfo } from "../../contacts/ContactBackgroundInfo";
@@ -10,6 +10,7 @@ import {
 } from "../../contacts/EditableContactValues";
 import { TagsListEdit } from "../../contacts/TagsListEdit";
 import { IconAction } from "../../misc/IconAction";
+import { SequenceEnrollments } from "../../root/lazyScreens";
 import type { Contact } from "../../types";
 import { PanelSection } from "./PanelSection";
 
@@ -49,6 +50,9 @@ export const InfoSection = () => {
         </div>
         <ContactBackgroundInfo />
         <TagsListEdit />
+        <Suspense fallback={null}>
+          <SequenceEnrollments target={{ contactId: Number(record.id) }} />
+        </Suspense>
       </div>
     </PanelSection>
   );

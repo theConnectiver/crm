@@ -116,6 +116,8 @@ export function createPushSender(deps: {
   transport?: Transport;
   /** DNS resolver for the connect-time address pin; tests inject one. */
   resolver?: Resolver;
+  /** Called once per notification, before the Web Push fan-out (CAL-5). */
+  onNotify?: (userId: number, payload: PushPayload) => void;
 }): PushSender {
   const { db, config, now } = deps;
   const log = deps.log ?? { info: () => {}, warn: () => {} };
@@ -229,6 +231,11 @@ export function createPushSender(deps: {
     opts?: SendOptions,
   ): Promise<SendSummary> {
     encodePayload(payload); // reject an oversize payload before touching rows
+    try {
+      deps.onNotify?.(userId, payload);
+    } catch (error) {
+      log.warn(`push: notification center record failed (${String(error)})`);
+    }
     const rows = db
       .prepare(
         `select s.id, s.user_id, s.endpoint, s.p256dh, s.auth

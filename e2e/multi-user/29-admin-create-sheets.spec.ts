@@ -336,7 +336,9 @@ test("accounts: a failed load shows the error state with a retry, then the list"
   failing = false;
   await page.getByRole("button", { name: "Réessayer", exact: true }).click();
   await expect(
-    page.getByText(account("root").email, { exact: true }),
+    page
+      .getByRole("tabpanel", { name: "Comptes" })
+      .getByText(account("root").email, { exact: true }),
   ).toBeVisible();
   await context.close();
 });

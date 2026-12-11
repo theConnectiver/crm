@@ -155,7 +155,24 @@ export async function fixtureGet<T>(path: string): Promise<T> {
   return (await response.json()) as T;
 }
 
-export type LoggedCall = { accounts: string[]; backend: string };
+export type LoggedCall = {
+  accounts: string[];
+  backend: string;
+  method?: string;
+  path?: string;
+};
+
+/**
+ * Calls the CRM made to Stalwart's administration API (JMAP `x:` methods). A
+ * 403'd /api/admin route must never add to it. Mail and contacts traffic from
+ * background jobs is not counted: it is unrelated and can land at any time.
+ */
+export const adminCalls = async (): Promise<number> =>
+  (
+    await fixtureGet<{ requests: LoggedCall[] }>("/__fixture/log")
+  ).requests.filter(
+    (r) => r.backend === "admin" && r.method === "POST" && r.path === "/jmap",
+  ).length;
 
 /**
  * Marks the fixture log. `since()` returns every Stalwart request logged after
@@ -188,6 +205,6 @@ export type FixtureState = {
 };
 export const fixtureState = () => fixtureGet<FixtureState>("/__fixture/state");
 
-/** A name no earlier run can have used (the image keeps its database). */
+/** A name no earlier run can have used (the image keeps its database). Digits only, so the suffix never spells a word the sweep's French checks flag. */
 export const unique = (label: string): string =>
-  `${label} ${Date.now().toString(36)}${Math.floor(Math.random() * 1e4)}`;
+  `${label} ${Date.now() % 1e9}${Math.floor(Math.random() * 1e4)}`;

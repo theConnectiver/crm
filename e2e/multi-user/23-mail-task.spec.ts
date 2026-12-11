@@ -116,7 +116,7 @@ for (const viewport of viewports) {
     const subject = unique("Devis courrier");
     made.push(subject);
     const email =
-      `${unique("zoe").replace(/\s+/g, "-")}@example.test`.toLowerCase();
+      `${unique("zoe mail-task").replace(/\s+/g, "-")}@example.test`.toLowerCase();
     const ctx = await sessionContext(browser, viewport);
     const page = await ctx.newPage();
     await withSender(page, subject, email);
@@ -180,7 +180,7 @@ for (const viewport of viewports) {
       made.push(older, newer);
       let subject = older;
       const email =
-        `${unique("zoe").replace(/\s+/g, "-")}@example.test`.toLowerCase();
+        `${unique("zoe mail-task").replace(/\s+/g, "-")}@example.test`.toLowerCase();
       const ctx = await sessionContext(browser, viewport);
       const page = await ctx.newPage();
       await withSender(page, () => subject, email);

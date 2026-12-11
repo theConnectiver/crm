@@ -127,6 +127,18 @@ async function layoutProblems(page: Page) {
   });
 }
 
+/** The sidebar section of one mailbox (the account tree replaced the mailbox picker). */
+function boxSection(page: Page, email: string) {
+  return page
+    .getByRole("navigation", { name: "Boîtes et dossiers" })
+    .locator("section")
+    .filter({
+      has: page.getByRole("button", {
+        name: new RegExp(`^(Replier|Déplier) la boîte ${email}$`),
+      }),
+    });
+}
+
 const viewports = [
   { width: 1440, height: 900 },
   { width: 390, height: 844 },
@@ -163,9 +175,12 @@ for (const viewport of viewports) {
       page.getByRole("heading", { name: "Messagerie", level: 1 }),
     ).toBeVisible();
     await openFolders(page, viewport);
+    // The own mailbox is the one open: its Réception is the current folder.
     await expect(
-      page.getByRole("combobox", { name: "Boîte aux lettres" }),
-    ).toContainText("root@example.test");
+      boxSection(page, "root@example.test").locator(
+        'button[aria-current="true"]',
+      ),
+    ).toContainText("Réception");
     await closeFolders(page, viewport);
     await expect(page.getByText("Private to root")).toBeVisible();
     await page.waitForLoadState("networkidle");
@@ -296,18 +311,25 @@ for (const viewport of viewports) {
     const problems = watchLoad(page);
     await page.goto("/#/mail");
     await openFolders(page, viewport);
-    const picker = page.getByRole("combobox", { name: "Boîte aux lettres" });
-    await expect(picker).toContainText("root@example.test");
+    const rootBox = boxSection(page, "root@example.test");
+    await expect(rootBox.locator('button[aria-current="true"]')).toContainText(
+      "Réception",
+    );
     await page.waitForLoadState("networkidle");
-    // UA 4 on load: nothing is reported before the picker is touched.
+    // UA 4 on load: nothing is reported before another mailbox is picked.
     expect(problems).toEqual(clean);
 
-    await picker.click();
     const addresses = await page
-      .getByRole("option")
-      .filter({ hasText: /@(example\.test|cosmohpi\.com)$/ })
-      .allTextContents();
-    await page.getByRole("option", { name: "contact@example.test" }).click();
+      .getByRole("navigation", { name: "Boîtes et dossiers" })
+      .getByRole("button", {
+        name: /^(Replier|Déplier) la boîte .+@(example\.test|cosmohpi\.com)$/,
+      })
+      .evaluateAll((els) =>
+        els.map((el) => (el.getAttribute("aria-label") ?? "").split(" ").pop()),
+      );
+    await boxSection(page, "contact@example.test")
+      .getByRole("button", { name: /^Réception/ })
+      .click();
 
     expect(addresses).toEqual([
       "a@example.test",
@@ -316,14 +338,19 @@ for (const viewport of viewports) {
       "c@example.test",
       "contact@example.test",
       "root@example.test",
+      "vide@example.test",
     ]);
     await expect(
       page.getByRole("button", { name: /Quote request from a prospect/ }),
     ).toBeVisible();
     await expect(page.getByText("Private to root")).toHaveCount(0);
-    // A pick closes the drawer on a phone; reopened, the picker shows the new box.
+    // A pick closes the drawer on a phone; reopened, the tree marks the new box.
     await openFolders(page, viewport);
-    await expect(picker).toContainText("contact@example.test");
+    await expect(
+      boxSection(page, "contact@example.test").locator(
+        'button[aria-current="true"]',
+      ),
+    ).toContainText("Réception");
     await closeFolders(page, viewport);
 
     await page.getByRole("button", { name: "Nouveau message" }).click();

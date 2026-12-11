@@ -16,7 +16,7 @@ export const UI_WIDTHS = [
 ] as const;
 
 export type SmallTarget = {
-  /** A short, stable description: tag, role, accessible name, then the box. */
+  /** A short, stable description: tag, role, name, selector hint; the box is in width/height. */
   label: string;
   width: number;
   height: number;
@@ -85,8 +85,27 @@ export async function smallTargets(
         }
         if (box.width + 0.5 >= min && box.height + 0.5 >= min) continue;
         const role = el.getAttribute("role") ?? "";
+        const classes = (el.getAttribute("class") ?? "")
+          .split(/\s+/)
+          .filter(Boolean)
+          .slice(0, 4)
+          .join(".");
+        const href = el.getAttribute("href");
+        const parent = el.parentElement;
+        const hint = [
+          el.id ? `#${el.id}` : "",
+          classes ? `.${classes}` : "",
+          href ? ` href=${href.slice(0, 40)}` : "",
+          parent
+            ? ` in ${parent.tagName.toLowerCase()}${parent.id ? `#${parent.id}` : ""}${
+                parent.getAttribute("data-slot")
+                  ? `[data-slot=${parent.getAttribute("data-slot")}]`
+                  : ""
+              }`
+            : "",
+        ].join("");
         found.push({
-          label: `${el.tagName.toLowerCase()}${role ? `[${role}]` : ""} "${name(el)}"`,
+          label: `${el.tagName.toLowerCase()}${role ? `[${role}]` : ""} "${name(el)}" ${hint}`,
           width: Math.round(box.width),
           height: Math.round(box.height),
         });

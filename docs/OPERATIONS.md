@@ -99,6 +99,21 @@ Traefik labels: Traefik runs on the host network and routes by file.
 The file lives on the same volume as the database, so it is backed up with it. Keep
 that backup private: anyone with the secret can forge a session.
 
+## Assistant connection (AI-1, AI-6)
+
+Settings, super-admin only: model address, access key, granted scopes, on/off switch.
+
+- The model address may be a private host (localhost, LAN, VPN). This is deliberate:
+  the owner runs the model on their own network, so the server does not block
+  private addresses for this one outbound call.
+- The key is sealed with a key derived from the session secret. **Rotating
+  `SESSION_SECRET` (or deleting the `session-secret` file) makes the stored key
+  unreadable**: the owner must enter it again in Settings. The connection test then
+  reports that no readable key is stored.
+- "Tester la connexion" sends one `GET <address>/models` with the stored key and a
+  5 second timeout. It answers ok or a fixed error message; the key is never echoed.
+- While the assistant is disabled the server refuses to start assistant work (HTTP 409).
+
 ## Web Push keys
 
 `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` are optional. When both are unset or empty, the
@@ -478,3 +493,34 @@ Known exposure, accepted for this feature:
 
 Operator tasks: if a link leaks, revoke it from the account's page at once; the
 holder then creates a new one and subscribes again.
+
+## Weekly assistant review (AI-7)
+
+Super-admin only: `GET /api/admin/assistant/weekly-review` (super-admin browser session). Reads the seven days to the request time, from `server/src/assistant/review.ts`:
+
+The review shows the `url` and `summary` of every account's pending actions to the super-admin, not only the super-admin's own.
+
+- `held`: every assistant action queued in the window (`pending_actions`), newest first. `assistantTaskId` links it to the task that produced it.
+- `refused`: the subset rejected by a person or expired without a decision.
+- `bench`: compares the last two runs in `assistant_bench_runs` (migration 0051). `flagged` is true when a class rate fell against the previous run, or the run failed after a passing one. `drops` lists each class that fell.
+
+Bench runs are recorded by `runBench` when it is given `record: { db, now }`, which calls `recordBenchRun(db, report, now)`. No run means `bench.current` is null: run the bench with `record` before reading the review. Only scores are stored, never case text or mail.
+
+## iMIP invitations to outside guests (CAL-3, decision D-I6)
+
+- A CRM-created or updated appointment that names an outside guest (an address
+  with no CRM user) holds ONE send in the approval queue (`/approvals`, risk
+  high, French summary naming the guests). The owner approves or refuses.
+  Approval submits one `METHOD:REQUEST` mail per guest from the organizer's own
+  identity through JMAP `EmailSubmission/set`; refusal or expiry sends nothing.
+- Exactly once: each guest is claimed in `imip_sends` (unique on event uid,
+  `SEQUENCE` and address) before the mail is submitted, so a second approval or
+  a retry sends nothing more. Each send is audited (`imip_sends`).
+- No route sends mail: only the approval of a held action does, so no anonymous
+  path can trigger it. The cancellation of an event sends no iMIP CANCEL yet.
+- The gap (D-I6, pending an external test mailbox, recipe OP8): it is not
+  proven whether Stalwart also mails outside attendees after the CalDAV `PUT`
+  (a possible double invitation), nor whether outside clients offer the RSVP
+  buttons: the REQUEST body carries `METHOD:REQUEST`, but JMAP cannot set the
+  `method=REQUEST` parameter of the part's Content-Type. OP8 checks both with a
+  real external mailbox; if Stalwart already mails guests, drop the hold.

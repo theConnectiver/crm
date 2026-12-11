@@ -56,7 +56,7 @@ import {
   messagingResults,
   type MessagingSearchProvider,
 } from "./messagingSearch";
-import { useIsSuperAdmin } from "../admin";
+import { useIsSuperAdmin } from "../admin/useIsSuperAdmin";
 import { paletteDestinations } from "../layout/paletteDestinations";
 
 /**
@@ -91,7 +91,11 @@ export const GlobalSearchButton = ({
       const target = returnFocusRef.current;
       // after the dialog has unmounted and released its focus trap
       window.setTimeout(() => {
-        if (target?.isConnected) {
+        // Not when the chosen result already moved the focus elsewhere (the
+        // Agenda focuses a found event): that focus is the one to keep.
+        const active = document.activeElement;
+        const free = !active || active === document.body;
+        if (free && target?.isConnected) {
           target.focus({ preventScroll: true });
         }
       }, 0);

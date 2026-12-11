@@ -122,6 +122,7 @@ export const SignaturePanel = ({
         {t("signature.label")}
         <TextArea
           rows={5}
+          disabled={identities === undefined}
           value={text}
           maxLength={2000}
           onChange={(e) => {

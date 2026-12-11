@@ -149,6 +149,11 @@ export const createSettingsApi = (client: HttpClient = createHttpClient()) => {
     sessions: async () =>
       (await call<{ sessions: CrmSession[] }>("/api/settings/sessions"))
         .sessions,
+    /** Kill switch: ends every connected application and API key of the caller. */
+    revokeAllAccess: () =>
+      call<{ grants: number; keys: number }>("/api/users/me/revoke-access", {
+        method: "POST",
+      }),
     closeSession: async (id: string) => {
       await call(`/api/settings/sessions/${encodeURIComponent(id)}`, {
         method: "DELETE",

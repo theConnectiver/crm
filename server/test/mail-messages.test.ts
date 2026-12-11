@@ -509,14 +509,179 @@ describe("message actions", () => {
     ]);
   });
 
-  it("answers an archive on a mailbox that has no Archive folder with a clear 409", async () => {
+  it("creates the Archive folder on the first archive of a mailbox that has none", async () => {
     const { b, act } = await setup();
     const res = await act(b.headers, "acc-b", {
       ids: ["b-m1"],
       action: "archive",
     });
-    expect(res.statusCode).toBe(409);
-    expect(res.json().message).toMatch(/Archive/);
+    expect(res.statusCode).toBe(200);
+    expect(res.json().updated).toEqual(["b-m1"]);
+  });
+});
+
+describe("unified inbox", () => {
+  it("merges the inboxes of every account the super-admin may open, newest first, each row tagged", async () => {
+    const { root, app } = await setup();
+    const res = await app.inject({
+      url: "/api/mail/inboxes/messages",
+      headers: root.headers,
+    });
+    expect(res.statusCode).toBe(200);
+    const { items } = res.json() as {
+      items: { accountId: string; receivedAt: string | null }[];
+    };
+    expect(new Set(items.map((m) => m.accountId)).size).toBeGreaterThan(1);
+    const dates = items.map((m) => m.receivedAt ?? "");
+    expect(dates).toEqual([...dates].sort().reverse());
+  });
+
+  it("only covers the caller's own account for a plain user", async () => {
+    const { a, app } = await setup();
+    const res = await app.inject({
+      url: "/api/mail/inboxes/messages",
+      headers: a.headers,
+    });
+    expect(res.statusCode).toBe(200);
+    const accounts = new Set(
+      (res.json() as { items: { accountId: string }[] }).items.map(
+        (m) => m.accountId,
+      ),
+    );
+    expect([...accounts]).toEqual(["acc-a"]);
+  });
+
+  it("pages beyond 200 messages of one account", async () => {
+    const { a, app } = await setup(0, (seed) => {
+      for (let i = 0; i < 250; i++) {
+        seed["acc-a"]!.emails.push({
+          id: `a-deep-${i}`,
+          mailboxIds: { "a-inbox": true },
+          keywords: {},
+          subject: `Deep ${i}`,
+          receivedAt: new Date(Date.UTC(2025, 0, 1, 0, 0, i)).toISOString(),
+          preview: "p",
+          blobId: "a-blob1",
+        });
+      }
+    });
+    const res = await app.inject({
+      url: "/api/mail/inboxes/messages?position=200&limit=50",
+      headers: a.headers,
+    });
+    expect(res.statusCode).toBe(200);
+    const body = res.json() as { total: number; items: unknown[] };
+    expect(body.total).toBeGreaterThan(250);
+    expect(body.items).toHaveLength(50);
+  });
+
+  it("reads each account only down to the end of the page, in chunks of at most 200", async () => {
+    const { a, app, server } = await setup(0, (seed) => {
+      for (let i = 0; i < 250; i++) {
+        seed["acc-a"]!.emails.push({
+          id: `a-deep-${i}`,
+          mailboxIds: { "a-inbox": true },
+          keywords: {},
+          subject: `Deep ${i}`,
+          receivedAt: new Date(Date.UTC(2025, 0, 1, 0, 0, i)).toISOString(),
+          preview: "p",
+          blobId: "a-blob1",
+        });
+      }
+    });
+    const queryLimits = (): number[] =>
+      server.requests.flatMap((r) =>
+        (
+          ((r.body as { methodCalls?: [string, { limit?: number }][] })
+            ?.methodCalls ?? []) as [string, { limit?: number }][]
+        )
+          .filter(([name]) => name === "Email/query")
+          .map(([, args]) => args.limit ?? Infinity),
+      );
+    const get = async (query: string) =>
+      (
+        await app.inject({
+          url: `/api/mail/inboxes/messages${query}`,
+          headers: a.headers,
+        })
+      ).json() as { items: { id: string }[] };
+
+    const first = await get("?position=0&limit=50");
+    expect(first.items).toHaveLength(50);
+    expect(queryLimits()).toEqual([50]);
+
+    server.requests.length = 0;
+    const deep = await get("?position=200&limit=50");
+    expect(deep.items).toHaveLength(50);
+    const limits = queryLimits();
+    expect(Math.max(...limits)).toBeLessThanOrEqual(200);
+    expect(limits.reduce((n, l) => n + l, 0)).toBe(250);
+    expect(deep.items.map((m) => m.id)).not.toEqual(
+      first.items.map((m) => m.id),
+    );
+  });
+
+  it("accepts the last position the pager can reach and refuses the next one", async () => {
+    const { root, app } = await setup();
+    const at = (position: number) =>
+      app.inject({
+        url: `/api/mail/inboxes/messages?position=${position}&limit=50`,
+        headers: root.headers,
+      });
+    expect((await at(1000)).statusCode).toBe(200);
+    expect((await at(1001)).statusCode).toBe(400);
+  });
+
+  it("keeps the other accounts when one account fails", async () => {
+    const { root, app } = await setup(0, (seed) => {
+      seed["acc-b"]!.mailboxes = [];
+    });
+    const res = await app.inject({
+      url: "/api/mail/inboxes/messages",
+      headers: root.headers,
+    });
+    expect(res.statusCode).toBe(200);
+    expect((res.json() as { items: unknown[] }).items.length).toBeGreaterThan(
+      0,
+    );
+  });
+});
+
+describe("archive folder in the folder list", () => {
+  const folders = (
+    app: FastifyInstance,
+    headers: { cookie: string },
+    account: string,
+  ) => app.inject({ url: `/api/mail/accounts/${account}/mailboxes`, headers });
+  type Box = { id: string; name: string; role: string | null };
+
+  it("creates one Archive for an account that has none, once, even under concurrent listings", async () => {
+    const { b, app } = await setup();
+    const results = await Promise.all(
+      Array.from({ length: 5 }, () => folders(app, b.headers, "acc-b")),
+    );
+    for (const r of results) {
+      expect(r.statusCode).toBe(200);
+      expect((r.json() as Box[]).some((x) => x.role === "archive")).toBe(true);
+    }
+    const again = (await folders(app, b.headers, "acc-b")).json() as Box[];
+    expect(again.filter((x) => x.role === "archive")).toHaveLength(1);
+  });
+
+  it("gives the role to a custom folder named Archives instead of duplicating it", async () => {
+    const { b, app } = await setup(0, (seed) => {
+      seed["acc-b"]!.mailboxes.push({
+        id: "b-custom",
+        name: "Archives",
+        parentId: null,
+        role: null,
+        sortOrder: 9,
+        isSubscribed: true,
+      });
+    });
+    const boxes = (await folders(app, b.headers, "acc-b")).json() as Box[];
+    expect(boxes.filter((x) => /archive/i.test(x.name))).toHaveLength(1);
+    expect(boxes.find((x) => x.id === "b-custom")?.role).toBe("archive");
   });
 });
 

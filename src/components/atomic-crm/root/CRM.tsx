@@ -5,41 +5,76 @@ import type {
   LayoutComponent,
 } from "ra-core";
 import { CustomRoutes, localStorageStore, Resource } from "ra-core";
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import { Route } from "react-router";
 import { QueryClient } from "@tanstack/react-query";
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
 import { createAsyncStoragePersister } from "@tanstack/query-async-storage-persister";
 import { Admin } from "@/components/admin/admin";
 
-import { AdministrationPage } from "../admin";
-import { SystemPage } from "../system";
-import { ApprovalsPage } from "../approvals/ApprovalsPage";
-import { AiAccessPage } from "../ai-access/AiAccessPage";
 import { AccessDenied } from "../misc/AccessDenied";
 import companies from "../companies";
 import contacts from "../contacts";
-import { Dashboard } from "../dashboard/Dashboard";
-import { MobileDashboard } from "../dashboard/MobileDashboard";
 import deals from "../deals";
 import { Layout } from "../layout/Layout";
 import {
   ContactsListScreen,
   SettingsScreen,
 } from "../layout/ResponsiveScreens";
-import { TagsPage } from "../tags/TagsPage";
-import { TasksPage } from "../tasks/TasksPage";
-import { CalendarPage } from "../calendar/views/CalendarPage";
-import { ContactsModulePage } from "../contactsModule/ContactsModulePage";
-import { MailModulePage } from "../mail/MailModulePage";
-import { ImportPage } from "../misc/ImportPage";
+import { CONTACTS_MODULE_PATH } from "../contactsModule/route";
+import { MAIL_MODULE_PATH } from "../mail/route";
+import {
+  CONVERSATIONS_PATH,
+  ConversationsPage,
+} from "../hub/conversations/ConversationsPage";
+import { CALENDAR_PATH } from "../calendar/views/route";
+import {
+  AdministrationPage,
+  AiAccessPage,
+  ActivityPage,
+  ObjectsPage,
+  ReportsPage,
+  ApprovalsPage,
+  SequencesPage,
+  NotificationsPage,
+  AssistantPage,
+  CalendarPage,
+  ContactsModulePage,
+  Dashboard,
+  DevicesPage,
+  BookingPage,
+  IcsFeedPage,
+  ImportPage,
+  MailModulePage,
+  MobileDashboard,
+  NoteShowPage,
+  ProfilePage,
+  SystemPage,
+  TagsPage,
+  TasksPage,
+} from "./lazyScreens";
+import {
+  ADMINISTRATION_PATH,
+  AI_ACCESS_PATH,
+  ACTIVITY_PATH,
+  OBJECTS_PATH,
+  REPORTS_PATH,
+  APPROVALS_PATH,
+  SEQUENCES_PATH,
+  NOTIFICATIONS_PATH,
+  ASSISTANT_PATH,
+  DEVICES_PATH,
+  BOOKING_PATH_PREFIX,
+  ICS_FEED_PATH,
+  IMPORT_PATH,
+  PROFILE_PATH,
+  SETTINGS_PATH,
+  SYSTEM_PATH,
+} from "./paths";
 import {
   getAuthProvider as defaultAuthProviderBuilder,
   getDataProvider as defaultDataProviderBuilder,
 } from "../providers/default";
-import { IcsFeedPage } from "../calendar/ics/IcsFeedPage";
-import { DevicesPage } from "../phones/DevicesPage";
-import { ProfilePage } from "../settings/ProfilePage";
 import {
   CONFIGURATION_STORE_KEY,
   type ConfigurationContextValue,
@@ -60,7 +95,6 @@ import {
 import { i18nProvider as defaulti18nProvider } from "../providers/commons/i18nProvider";
 import { StartPage } from "../login/StartPage.tsx";
 import { useIsMobile } from "@/hooks/use-mobile.ts";
-import { NoteShowPage } from "../notes/NoteShowPage.tsx";
 
 const defaultStore = localStorageStore(undefined, "CRM");
 
@@ -198,6 +232,18 @@ export const CRM = ({
     [authProvider, dataProvider, store],
   );
 
+  // The visitor's booking page is public: it never loads the signed-in app.
+  if (window.location.pathname.startsWith(BOOKING_PATH_PREFIX)) {
+    const token = window.location.pathname
+      .slice(BOOKING_PATH_PREFIX.length)
+      .split("/")[0];
+    return (
+      <Suspense fallback={null}>
+        <BookingPage token={token} />
+      </Suspense>
+    );
+  }
+
   return (
     <ResponsiveAdmin
       dataProvider={dataProvider}
@@ -253,24 +299,25 @@ const ResponsiveAdmin = (
       {...props}
     >
       <CustomRoutes>
-        <Route path={ProfilePage.path} element={<ProfilePage />} />
-        <Route path={DevicesPage.path} element={<DevicesPage />} />
-        <Route path={IcsFeedPage.path} element={<IcsFeedPage />} />
-        <Route path="/settings" element={<SettingsScreen />} />
-        <Route path={ImportPage.path} element={<ImportPage />} />
-        <Route
-          path={ContactsModulePage.path}
-          element={<ContactsModulePage />}
-        />
-        <Route path={MailModulePage.path} element={<MailModulePage />} />
-        <Route path={CalendarPage.path} element={<CalendarPage />} />
-        <Route
-          path={AdministrationPage.path}
-          element={<AdministrationPage />}
-        />
-        <Route path={SystemPage.path} element={<SystemPage />} />
-        <Route path={AiAccessPage.path} element={<AiAccessPage />} />
-        <Route path={ApprovalsPage.path} element={<ApprovalsPage />} />
+        <Route path={PROFILE_PATH} element={<ProfilePage />} />
+        <Route path={DEVICES_PATH} element={<DevicesPage />} />
+        <Route path={ICS_FEED_PATH} element={<IcsFeedPage />} />
+        <Route path={SETTINGS_PATH} element={<SettingsScreen />} />
+        <Route path={IMPORT_PATH} element={<ImportPage />} />
+        <Route path={CONTACTS_MODULE_PATH} element={<ContactsModulePage />} />
+        <Route path={MAIL_MODULE_PATH} element={<MailModulePage />} />
+        <Route path={CONVERSATIONS_PATH} element={<ConversationsPage />} />
+        <Route path={CALENDAR_PATH} element={<CalendarPage />} />
+        <Route path={ADMINISTRATION_PATH} element={<AdministrationPage />} />
+        <Route path={SYSTEM_PATH} element={<SystemPage />} />
+        <Route path={AI_ACCESS_PATH} element={<AiAccessPage />} />
+        <Route path={APPROVALS_PATH} element={<ApprovalsPage />} />
+        <Route path={SEQUENCES_PATH} element={<SequencesPage />} />
+        <Route path={NOTIFICATIONS_PATH} element={<NotificationsPage />} />
+        <Route path={ASSISTANT_PATH} element={<AssistantPage />} />
+        <Route path={ACTIVITY_PATH} element={<ActivityPage />} />
+        <Route path={REPORTS_PATH} element={<ReportsPage />} />
+        <Route path={`${OBJECTS_PATH}/*`} element={<ObjectsPage />} />
       </CustomRoutes>
       <Resource name="deals" {...deals} />
       <Resource name="contacts" {...contacts} list={ContactsListScreen}>

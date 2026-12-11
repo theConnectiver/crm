@@ -13,14 +13,17 @@ import type { BookInit } from "../contacts/ensureBook.ts";
 import { stalwartAs } from "../stalwart/admin/index.ts";
 import type { Db } from "../db/open.ts";
 import { HttpError, errorBodySchema } from "../errors.ts";
-import { ENTITY_NAMES } from "./entities.ts";
+import { ENTITY_NAMES, entityOf } from "./entities.ts";
 import {
   createRecord,
   deleteRecord,
+  fetchRow,
   getRecord,
   listRecords,
+  ownerInScope,
   updateRecord,
 } from "./service.ts";
+import type { Operation } from "../auth/roles.ts";
 
 export type RecordsOptions = {
   db: Db;
@@ -70,6 +73,44 @@ function requireOwnerChoice(
       403,
       "owner_id: only the super-admin can assign a record to another user",
     );
+  }
+}
+
+/**
+ * Owners a role lets this request reach (CRM-7): null for every row. The guard
+ * already refused an operation the role does not grant at all.
+ */
+function scopeOf(
+  request: FastifyRequest,
+  entityName: string,
+  op: Operation,
+): number[] | null {
+  return request.access?.grant(entityName, op)?.ownerIds ?? null;
+}
+
+/** A role limited to own or team rows cannot create, move or edit a row out of its scope. */
+function requireInScope(
+  db: Db,
+  request: FastifyRequest,
+  entityName: string,
+  op: Operation,
+  id: number | null,
+  payload: unknown,
+): void {
+  const owners = scopeOf(request, entityName, op);
+  if (owners === null) return;
+  if (id !== null) {
+    const current = fetchRow(db, entityOf(entityName), id);
+    if (!current || !ownerInScope(current, owners)) {
+      throw new HttpError(404, "Record not found");
+    }
+  }
+  const owner = (payload as { owner_id?: unknown } | null)?.owner_id;
+  if (
+    owner !== undefined &&
+    (typeof owner !== "number" || !owners.includes(owner))
+  ) {
+    throw new HttpError(403, "owner_id: outside what your role allows");
   }
 }
 
@@ -157,6 +198,7 @@ export async function recordsRoutes(
         db,
         request.params.entity,
         request.query as Record<string, string>,
+        scopeOf(request, request.params.entity, "read"),
       );
       const range =
         rows.length === 0 ? "*" : `${offset}-${offset + rows.length - 1}`;
@@ -180,6 +222,14 @@ export async function recordsRoutes(
     },
     async (request, reply) => {
       requireOwnerChoice(db, request, request.params.entity, request.body);
+      requireInScope(
+        db,
+        request,
+        request.params.entity,
+        "write",
+        null,
+        request.body,
+      );
       const created =
         request.params.entity === "contacts"
           ? await createContact(
@@ -208,7 +258,13 @@ export async function recordsRoutes(
         response: { 200: record, ...errors },
       },
     },
-    async (request) => getRecord(db, request.params.entity, request.params.id),
+    async (request) =>
+      getRecord(
+        db,
+        request.params.entity,
+        request.params.id,
+        scopeOf(request, request.params.entity, "read"),
+      ),
   );
 
   r.patch(
@@ -226,6 +282,14 @@ export async function recordsRoutes(
     },
     async (request) => {
       requireOwnerChoice(db, request, request.params.entity, request.body);
+      requireInScope(
+        db,
+        request,
+        request.params.entity,
+        "write",
+        request.params.id,
+        request.body,
+      );
       const mark = auditMark(db);
       const updated =
         request.params.entity === "contacts"
@@ -267,6 +331,14 @@ export async function recordsRoutes(
       },
     },
     async (request) => {
+      requireInScope(
+        db,
+        request,
+        request.params.entity,
+        "delete",
+        request.params.id,
+        null,
+      );
       const mark = auditMark(db);
       const deleted =
         request.params.entity === "contacts"

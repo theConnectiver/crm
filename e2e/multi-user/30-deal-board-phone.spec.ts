@@ -40,7 +40,7 @@ test.beforeAll(async ({ browser }) => {
   ]);
   page = await context.newPage();
   const company = await people.root.post("/api/companies", {
-    name: unique("Société"),
+    name: unique("Société deal-board-phone"),
   });
   expect(company.status).toBe(201);
   companyId = company.json<{ id: number }>().id;

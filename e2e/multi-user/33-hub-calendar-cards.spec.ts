@@ -32,8 +32,16 @@ const TIMELINE = /\/api\/contacts\/\d+\/timeline/;
 let contactId = 0;
 
 const DAY_MS = 86_400_000;
+/** `YYYY-MM-DD` of the given instant in Europe/Paris, the browser zone of this spec. */
+const parisDay = (time: Date): string =>
+  new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Europe/Paris",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(time);
 const dayOf = (offset: number): string =>
-  new Date(Date.now() + offset * DAY_MS).toISOString().slice(0, 10);
+  parisDay(new Date(Date.now() + offset * DAY_MS));
 const at = (daysAgo: number, hour: number, minute: number): number => {
   const d = new Date();
   d.setDate(d.getDate() - daysAgo);
@@ -285,7 +293,7 @@ test("the appointment card shows the title, the date and its state with a link t
   const isOtherOnOwnDay = (e: TimelineEvent) =>
     !e.mine &&
     e.ownerEmail === OTHER.email &&
-    new Date(e.ts).toISOString().slice(0, 10) === dayOf(64);
+    parisDay(new Date(e.ts)) === dayOf(64);
   await expect
     .poll(
       async () => {

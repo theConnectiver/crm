@@ -81,7 +81,7 @@ for (const size of UI_WIDTHS) {
       browser,
     }) => {
       const { context, page } = await openApp(browser, size, scheme);
-      const tag = unique("Étiquette");
+      const tag = unique("Étiquette ui-tokens");
       const created = await people.root.post("/api/tags", {
         name: tag,
         color: "#5d55d6",

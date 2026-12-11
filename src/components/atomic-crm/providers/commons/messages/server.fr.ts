@@ -3,6 +3,41 @@
 // domain and DKIM texts that did not change stay under `crm.admin`.
 export default {
   crm: {
+    roles: {
+      teams: "Équipes",
+      roles: "Rôles",
+      assignments: "Attribution",
+      help: "Un rôle fixe, pour chaque type de fiche, ce que vous pouvez lire, modifier et supprimer, et jusqu'où : vos fiches, celles de l'équipe ou toutes. Le rôle par défaut garde le fonctionnement actuel.",
+      default: "par défaut",
+      default_role: "Rôle par défaut",
+      no_team: "Aucune équipe",
+      members: "%{smart_count} membre |||| %{smart_count} membres",
+      team_name: "Nom de l'équipe",
+      role_name: "Nom du rôle",
+      add_team: "Ajouter l'équipe",
+      add_role: "Ajouter le rôle",
+      save_named: "Enregistrer le rôle %{name}",
+      delete_named: "Supprimer %{name}",
+      role_of: "Rôle de %{name}",
+      team_of: "Équipe de %{name}",
+      error: "Enregistrement impossible. Réessayez.",
+      scope: {
+        none: "Aucun accès",
+        own: "Mes fiches",
+        team: "Mon équipe",
+        all: "Toutes",
+      },
+      op: { read: "Lire", write: "Modifier", delete: "Supprimer" },
+      entity: {
+        contacts: "Contacts",
+        companies: "Entreprises",
+        deals: "Affaires",
+        tasks: "Tâches",
+        contact_notes: "Notes de contact",
+        deal_notes: "Notes d'affaire",
+        tags: "Étiquettes",
+      },
+    },
     server: {
       title: "Domaines et comptes",
       subtitle:
@@ -14,6 +49,7 @@ export default {
         accounts: "Comptes",
         aliases: "Alias et listes",
         queue: "File d'attente",
+        roles: "Rôles",
       },
       overview: {
         domains: "Domaines",

@@ -117,6 +117,9 @@ const envSchema = z
     // Cap on failed sign-ins sent to Stalwart per sliding 24 h (it bans at 100).
     STALWART_AUTH_FAILURE_CAP: z.coerce.number().int().min(1).default(40),
     EGRESS_ALLOWED_HOSTS: hostList.default(() => ["mail.cosmohpi.com"]),
+    // Hosts an automation webhook may call (CRM-2). Separate from the Stalwart
+    // allowlist; empty by default, so no webhook leaves until the operator opts in.
+    AUTOMATION_WEBHOOK_HOSTS: hostList.default(() => []),
     // Folder of the uploaded files (kept 0700, files 0600).
     ATTACHMENTS_DIR: z.string().min(1).default("/data/attachments"),
     ATTACHMENTS_MAX_BYTES: z.coerce
@@ -155,6 +158,10 @@ const envSchema = z
     // client address is then read that many entries from the right of
     // X-Forwarded-For. Never a boolean: "true" would trust a forged header.
     // Default: 1 in production (one reverse proxy), 0 otherwise.
+    // Hours a held action waits for a person before it expires (default 7 days).
+    APPROVAL_TTL_HOURS: z.coerce.number().int().min(1).max(720).default(168),
+    // Most pending actions one grant or key may hold at once.
+    APPROVAL_MAX_PENDING: z.coerce.number().int().min(1).max(1000).default(20),
     TRUST_PROXY: z
       .string()
       .regex(/^\d{1,2}$/, "must be a number of trusted proxy hops (0, 1, 2...)")
@@ -231,6 +238,8 @@ export type Config = {
     failureCap: number;
   };
   egressAllowedHosts: string[];
+  /** Hosts an automation webhook may call (CRM-2). */
+  automationWebhookHosts: string[];
   /** Public address of the API, or undefined when not configured. */
   apiPublicUrl: string | undefined;
   sessionIdleMs: number;
@@ -243,6 +252,8 @@ export type Config = {
   pushKeysSource: VapidKeysSource;
   /** Path of the generated key file; unset when both keys are given. */
   pushKeysPath: string | undefined;
+  /** Approval queue limits: expiry delay of a held action and cap of pending ones per grant. */
+  approvals: { ttlMs: number; maxPending: number };
   /** Trusted reverse-proxy hops; 0 ignores X-Forwarded-For. */
   trustProxy: number;
   /** Every secret value currently configured, for log masking. */
@@ -316,6 +327,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
       failureCap: e.STALWART_AUTH_FAILURE_CAP,
     },
     egressAllowedHosts: e.EGRESS_ALLOWED_HOSTS,
+    automationWebhookHosts: e.AUTOMATION_WEBHOOK_HOSTS,
     apiPublicUrl: e.API_PUBLIC_URL?.replace(/\/+$/, ""),
     backup: toBackupSettings(e, e.DATABASE_PATH),
     attachments: { dir: e.ATTACHMENTS_DIR, maxBytes: e.ATTACHMENTS_MAX_BYTES },
@@ -332,6 +344,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     pushKeysPath: vapid.path,
     sessionIdleMs: e.SESSION_IDLE_MINUTES * 60_000,
     sessionMaxMs: e.SESSION_MAX_HOURS * 3_600_000,
+    approvals: {
+      ttlMs: e.APPROVAL_TTL_HOURS * 3_600_000,
+      maxPending: e.APPROVAL_MAX_PENDING,
+    },
     trustProxy: Number(e.TRUST_PROXY ?? (e.NODE_ENV === "production" ? 1 : 0)),
     secretValues: SECRET_ENV_KEYS.map((key) => secretByKey[key]).filter(
       (value): value is string => typeof value === "string",

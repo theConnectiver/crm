@@ -4,6 +4,18 @@ export default {
     mail: {
       page_title: "Mail",
       panes: {
+        unavailable: "Mailbox unavailable",
+        retry: "Retry",
+        no_folders: "No folders",
+        refresh: "Refresh the mailbox",
+        unified: "All inboxes",
+        collapse: "Collapse mailbox %{email}",
+        expand: "Expand mailbox %{email}",
+        account_tag: "Mailbox: %{email}",
+        row_archive: "Archive message",
+        row_trash: "Move message to trash",
+        row_read: "Mark message as read",
+        row_unread: "Mark message as unread",
         navigation: "Mailboxes and folders",
         boxes: "Mailboxes",
         folders: "Folders",

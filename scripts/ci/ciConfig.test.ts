@@ -150,7 +150,11 @@ describe("CircleCI light lane configuration", () => {
     expect(gate).toContain("circleci-agent step halt");
     for (const name of ["root", "server"]) {
       const at = lines.findIndex((line) => line === `  ${name}:`);
-      const steps = lines.slice(at, at + 6).join("\n");
+      // The job body runs up to the next job header, whatever the executor block length.
+      const next = lines.findIndex(
+        (line, index) => index > at && /^ {2}[\w-]+:$/.test(line),
+      );
+      const steps = lines.slice(at, next === -1 ? undefined : next).join("\n");
       // The gate precedes checkout, so a branch without a pull request stays cheap.
       expect(steps, `job ${name}`).toMatch(/- trigger-gate\n\s+- checkout/);
     }

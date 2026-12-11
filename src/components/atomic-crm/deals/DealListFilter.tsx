@@ -60,7 +60,7 @@ const FilterChipRow = ({
             key={choice.id}
             selected={current != null && String(current) === String(choice.id)}
             onClick={() => toggle(choice.id)}
-            className="max-w-64"
+            className="max-w-64 justify-center max-md:min-w-11"
           >
             <span className="min-w-0 truncate">{choice.label}</span>
           </Chip>

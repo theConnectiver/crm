@@ -17,10 +17,12 @@ import {
 } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 
-import { useIsSuperAdmin } from "../admin";
+import { useIsSuperAdmin } from "../admin/useIsSuperAdmin";
 import { usePendingCount } from "../approvals/usePendingCount";
-import { ImportPage } from "../misc/ImportPage";
-import { ProfilePage } from "../settings/ProfilePage";
+import { IMPORT_PATH, PROFILE_PATH } from "../root/paths";
+import { ActionGlyph } from "../misc/IconAction";
+import { IosInstallSheet } from "../pwa/InstallApp";
+import { useInstallEntry } from "../pwa/useInstallEntry";
 import { accountIdentity } from "./accountIdentity";
 import {
   NAV_GROUPS,
@@ -167,62 +169,78 @@ export const AccountMenu = ({
 }) => {
   const translate = useTranslate();
   const logout = useLogout();
+  const install = useInstallEntry();
   return (
-    <DropdownMenu>
-      <Tooltip>
-        <TooltipTrigger
-          render={
-            <DropdownMenuTrigger
-              aria-label={translate("crm.shell.account_menu")}
-              className={cn(
-                "flex items-center gap-3 rounded-md text-left hover:bg-sidebar-accent outline-0 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
-                compact ? "size-11 justify-center" : "w-full px-2 py-2",
-              )}
-            />
-          }
-        >
-          <Avatar>
-            <AvatarImage src={avatar} role="presentation" />
-            <AvatarFallback>{name.charAt(0).toUpperCase()}</AvatarFallback>
-          </Avatar>
-          <span className={cn("flex min-w-0 flex-col", compact && "sr-only")}>
-            {name && name !== email ? (
-              <span className="truncate text-sm font-medium">{name}</span>
-            ) : null}
-            <span className="truncate text-xs text-muted-foreground">
-              {email}
+    <>
+      <DropdownMenu>
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <DropdownMenuTrigger
+                aria-label={translate("crm.shell.account_menu")}
+                className={cn(
+                  "flex items-center gap-3 rounded-md text-left hover:bg-sidebar-accent outline-0 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+                  compact ? "size-11 justify-center" : "w-full px-2 py-2",
+                )}
+              />
+            }
+          >
+            <Avatar>
+              <AvatarImage src={avatar} role="presentation" />
+              <AvatarFallback>{name.charAt(0).toUpperCase()}</AvatarFallback>
+            </Avatar>
+            <span className={cn("flex min-w-0 flex-col", compact && "sr-only")}>
+              {name && name !== email ? (
+                <span className="truncate text-sm font-medium">{name}</span>
+              ) : null}
+              <span className="truncate text-xs text-muted-foreground">
+                {email}
+              </span>
             </span>
-          </span>
-        </TooltipTrigger>
-        <TooltipContent>{translate("crm.shell.account_menu")}</TooltipContent>
-      </Tooltip>
-      <DropdownMenuContent
-        side={compact ? "bottom" : "top"}
-        align={compact ? "end" : "start"}
-        className="w-56"
-      >
-        <DropdownMenuItem
-          className={ITEM_CLASS}
-          render={<Link to={ProfilePage.path} className="flex gap-2" />}
+          </TooltipTrigger>
+          <TooltipContent>{translate("crm.shell.account_menu")}</TooltipContent>
+        </Tooltip>
+        <DropdownMenuContent
+          side={compact ? "bottom" : "top"}
+          align={compact ? "end" : "start"}
+          className="w-56"
         >
-          <User />
-          {translate("crm.shell.profile")}
-        </DropdownMenuItem>
-        <DropdownMenuItem
-          className={ITEM_CLASS}
-          render={<Link to={ImportPage.path} className="flex gap-2" />}
-        >
-          <Import />
-          {translate("crm.shell.import")}
-        </DropdownMenuItem>
-        <DropdownMenuItem
-          onClick={() => logout()}
-          className={cn(ITEM_CLASS, "cursor-pointer")}
-        >
-          <LogOut />
-          {translate("ra.auth.logout")}
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+          <DropdownMenuItem
+            className={ITEM_CLASS}
+            render={<Link to={PROFILE_PATH} className="flex gap-2" />}
+          >
+            <User />
+            {translate("crm.shell.profile")}
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            className={ITEM_CLASS}
+            render={<Link to={IMPORT_PATH} className="flex gap-2" />}
+          >
+            <Import />
+            {translate("crm.shell.import")}
+          </DropdownMenuItem>
+          {install.available && (
+            <DropdownMenuItem
+              onClick={install.run}
+              className={cn(ITEM_CLASS, "cursor-pointer")}
+            >
+              <ActionGlyph action="download" />
+              {translate("crm.install.title")}
+            </DropdownMenuItem>
+          )}
+          <DropdownMenuItem
+            onClick={() => logout()}
+            className={cn(ITEM_CLASS, "cursor-pointer")}
+          >
+            <LogOut />
+            {translate("ra.auth.logout")}
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <IosInstallSheet
+        open={install.sheetOpen}
+        onOpenChange={install.setSheetOpen}
+      />
+    </>
   );
 };
