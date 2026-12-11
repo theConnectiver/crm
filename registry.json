@@ -1219,6 +1219,10 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/mail/panes/useElementWidth.ts",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/mail/panes/paneWidths.ts",
           "type": "registry:component"
         },
