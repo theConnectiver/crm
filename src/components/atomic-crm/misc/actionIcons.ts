@@ -109,6 +109,8 @@ import {
   Power,
   PowerOff,
   RotateCcw,
+  Scaling,
+  LayoutTemplate,
   RotateCw,
   ScanSearch,
   Settings2,
@@ -285,6 +287,8 @@ export const ACTION_ICONS = {
   moveUp: ArrowUp,
   moveDown: ArrowDown,
   dragHandle: GripVertical,
+  resizeWidget: Scaling,
+  resetLayout: LayoutTemplate,
   options: Settings2,
   updateImage: ImageUp,
   // Server, accounts and access

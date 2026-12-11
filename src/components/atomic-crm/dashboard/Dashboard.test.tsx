@@ -417,7 +417,9 @@ describe("Home page: summary cards (A1, A2)", () => {
       },
     });
 
-    const retry = page.getByRole("button", { name: "Réessayer" });
+    const retry = page
+      .getByTestId("home-card-mail")
+      .getByRole("button", { name: "Réessayer" });
     await expect.element(retry).toBeVisible();
     await expect.poll(() => cardText("events")).toBe("Événements aujourd'hui1");
 
@@ -479,7 +481,10 @@ describe("Home page: empty cards and links (A3, A5)", () => {
     const card = document.querySelector<HTMLElement>(
       '[data-testid="home-card-mail"]',
     )!;
-    await userEvent.tab();
+    // The reset action of the header comes first in the tab order.
+    for (let step = 0; step < 3 && document.activeElement !== card; step++) {
+      await userEvent.tab();
+    }
     expect(document.activeElement).toBe(card);
 
     const grid = document.querySelector('[data-testid="home-summary"]')!;
@@ -585,7 +590,9 @@ describe("Home page: activity by day (A4)", () => {
     await expect
       .element(screen.getByRole("link", { name: "Boulangerie Ancienne" }))
       .toBeVisible();
-    const headings = Array.from(document.querySelectorAll("h3"));
+    const headings = Array.from(
+      document.querySelectorAll('[data-widget="activity"] h3'),
+    );
     expect(headings).toHaveLength(2);
     const [first, second] = headings;
     const rowsOf = (heading: Element) =>
@@ -685,5 +692,91 @@ describe("Home page: avatars of the activity", () => {
     expect(
       parseFloat(getComputedStyle(initials).fontSize),
     ).toBeGreaterThanOrEqual(11.5);
+  });
+});
+
+describe("Home page: resizable widgets", () => {
+  const widget = (id: string) =>
+    document.querySelector<HTMLElement>(`[data-widget="${id}"]`);
+
+  it("changes a widget size, keeps it after a reload and resets it", async () => {
+    window.localStorage.clear();
+    await page.viewport(1440, 900);
+    const first = await renderHome({ mailboxes: [inbox] });
+    await expect.poll(() => widget("agenda")?.dataset.size).toBe("S");
+
+    await page
+      .getByRole("button", { name: /Changer la taille de « Agenda du jour »/ })
+      .click();
+    await expect.poll(() => widget("agenda")?.dataset.size).toBe("M");
+
+    await first.unmount();
+    await renderHome({ mailboxes: [inbox] });
+    await expect.poll(() => widget("agenda")?.dataset.size).toBe("M");
+
+    await page
+      .getByRole("button", { name: "Réinitialiser la disposition" })
+      .click();
+    await expect.poll(() => widget("agenda")?.dataset.size).toBe("S");
+    expect(
+      Object.keys(window.localStorage).filter((key) =>
+        key.startsWith("cosmo:home-layout"),
+      ),
+    ).toEqual([]);
+  });
+
+  it("lists the latest unread subjects with their sender, and today's events", async () => {
+    window.localStorage.clear();
+    await renderHome({
+      mailboxes: [inbox],
+      events: eventsOfTheDay,
+      mailApi: {
+        listAccounts: async () => [account],
+        listMailboxes: async () => [inbox],
+        listMessages: async () => ({
+          total: 1,
+          position: 0,
+          items: [
+            {
+              id: "m1",
+              threadId: null,
+              mailboxIds: {},
+              keywords: {},
+              from: [
+                { name: "Camille Martin", email: "camille.martin@exemple.fr" },
+              ],
+              subject: "Devis à valider",
+              preview: "",
+              receivedAt: new Date().toISOString(),
+              size: 1,
+              hasAttachment: false,
+            },
+          ],
+        }),
+      },
+    });
+    await expect
+      .element(page.getByRole("link", { name: /Devis à valider/ }))
+      .toBeVisible();
+    await expect
+      .element(page.getByRole("link", { name: /Camille Martin/ }))
+      .toBeVisible();
+    await expect
+      .element(page.getByRole("link", { name: /Visite/ }))
+      .toBeVisible();
+  });
+
+  it("shows compact empty states when there is nothing to list", async () => {
+    window.localStorage.clear();
+    await renderHome({ mailboxes: [inbox] });
+    await expect
+      .element(page.getByText("Aucun courrier non lu."))
+      .toBeVisible();
+    await expect
+      .element(page.getByText("Aucune affaire ouverte."))
+      .toBeVisible();
+    await expect
+      .element(page.getByText("Rien au programme aujourd'hui."))
+      .toBeVisible();
   });
 });

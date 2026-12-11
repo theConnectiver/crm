@@ -17,7 +17,8 @@ import { useMyUserId } from "../tasks/useMyUserId";
 import type { Deal, Task } from "../types";
 
 /** The part of the mail client the home counts need (a test passes a fake). */
-export type HomeMailApi = Pick<MailApi, "listAccounts" | "listMailboxes">;
+export type HomeMailApi = Pick<MailApi, "listAccounts" | "listMailboxes"> &
+  Partial<Pick<MailApi, "listMessages">>;
 
 export const defaultMailApi: HomeMailApi = createMailApi();
 
