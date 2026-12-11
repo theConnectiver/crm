@@ -172,8 +172,8 @@ test("M17 and M19: the page asks for the full screen and every declared icon exi
     await page.request.get(new URL("/manifest.json", baseUrl).toString())
   ).json();
   expect(manifest).toMatchObject({
-    theme_color: "#fafafa",
-    background_color: "#fafafa",
+    theme_color: "#f6f6fa",
+    background_color: "#f6f6fa",
     scope: "./",
     id: "./",
     lang: "fr",

@@ -77,6 +77,6 @@
   "lang": "fr",
   "start_url": ".",
   "display": "standalone",
-  "theme_color": "#fafafa",
-  "background_color": "#fafafa"
+  "theme_color": "#f6f6fa",
+  "background_color": "#f6f6fa"
 }
