@@ -1,6 +1,6 @@
 import jsonExport from "jsonexport/dist";
 import { ListErrorState } from "../misc/ErrorState";
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import {
   downloadCSV,
   InfiniteListBase,
@@ -37,6 +37,15 @@ import { TopToolbar } from "../layout/TopToolbar";
 import { InfinitePagination } from "../misc/InfinitePagination";
 import MobileHeader from "../layout/MobileHeader";
 import { MobileContent } from "../layout/MobileContent";
+import { PreviewProvider } from "../split/PreviewContext";
+import { PreviewPane } from "../split/PreviewPane";
+import { ResizableSplit } from "../split/ResizableSplit";
+import { lazyScreen } from "../root/lazyPreload";
+import { PreviewSkeleton } from "../split/PreviewPane";
+
+const HubPage = lazyScreen(() =>
+  import("../hub/HubPage").then((m) => ({ default: m.HubPage })),
+);
 
 export const ContactList = () => {
   const { identity } = useGetIdentity();
@@ -77,7 +86,7 @@ const ContactListLayoutDesktop = () => {
 
   if (!data?.length && !hasFilters) return <ContactEmpty />;
 
-  return (
+  const listBody = (
     <div ref={setRow} className="flex flex-row gap-8 border-t pt-5">
       {narrow ? null : <ContactListFilter />}
       <div className="min-w-0 flex-1 flex flex-col gap-4">
@@ -99,6 +108,33 @@ const ContactListLayoutDesktop = () => {
         <ContactBulkActionButtons withSelectAll={!narrow} />
       </BulkActionsToolbar>
     </div>
+  );
+
+  return (
+    <PreviewProvider>
+      {({ enabled, id, select }) =>
+        enabled ? (
+          <ResizableSplit
+            storageKey="cosmo.split.contacts"
+            list={listBody}
+            detail={
+              id ? (
+                <PreviewPane
+                  openTo={`/contacts/${id}/show`}
+                  onClose={() => select(null)}
+                >
+                  <Suspense fallback={<PreviewSkeleton />}>
+                    <HubPage key={id} id={id} />
+                  </Suspense>
+                </PreviewPane>
+              ) : null
+            }
+          />
+        ) : (
+          listBody
+        )
+      }
+    </PreviewProvider>
   );
 };
 

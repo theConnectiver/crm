@@ -2,6 +2,7 @@ import {
   ListBase,
   useGetIdentity,
   useListContext,
+  useRedirect,
   useTranslate,
 } from "ra-core";
 import { ListErrorState } from "../misc/ErrorState";
@@ -16,7 +17,10 @@ import { DealEdit } from "./DealEdit";
 import { DealEmpty } from "./DealEmpty";
 import { DealListContent } from "./DealListContent";
 import { DealListFilter } from "./DealListFilter";
-import { DealShow } from "./DealShow";
+import { DealShow, DealShowPanel } from "./DealShow";
+import { PreviewPane } from "../split/PreviewPane";
+import { ResizableSplit } from "../split/ResizableSplit";
+import { SPLIT_MIN_WIDTH, useMinWidth } from "../split/useMinWidth";
 
 // The board shows every open deal: the API caps a page at 1000.
 const PER_PAGE = 1000;
@@ -62,6 +66,8 @@ const DealBoardSkeleton = () => (
 const DealLayout = () => {
   const translate = useTranslate();
   const location = useLocation();
+  const wide = useMinWidth(SPLIT_MIN_WIDTH);
+  const redirect = useRedirect();
   const matchCreate = matchPath("/deals/create", location.pathname);
   const matchShow = matchPath("/deals/:id/show", location.pathname);
   const matchEdit = matchPath("/deals/:id", location.pathname);
@@ -99,7 +105,27 @@ const DealLayout = () => {
         {translate("crm.deals.results", { smart_count: total ?? 0 })}
       </p>
       {data?.length ? (
-        <DealListContent />
+        wide ? (
+          <ResizableSplit
+            storageKey="cosmo.split.deals"
+            list={<DealListContent />}
+            detail={
+              matchShow?.params.id ? (
+                <PreviewPane
+                  openTo={`/deals/${matchShow.params.id}`}
+                  onClose={() => redirect("list", "deals")}
+                >
+                  <DealShowPanel
+                    key={matchShow.params.id}
+                    id={matchShow.params.id}
+                  />
+                </PreviewPane>
+              ) : null
+            }
+          />
+        ) : (
+          <DealListContent />
+        )
       ) : (
         <p className="py-8 text-center text-[13px] text-muted-foreground">
           {translate("crm.deals.empty_filtered")}
@@ -108,7 +134,7 @@ const DealLayout = () => {
       <DealArchivedList />
       <DealCreate open={!!matchCreate} />
       <DealEdit open={!!matchEdit && !matchCreate} id={matchEdit?.params.id} />
-      <DealShow open={!!matchShow} id={matchShow?.params.id} />
+      <DealShow open={!!matchShow && !wide} id={matchShow?.params.id} />
     </section>
   );
 };

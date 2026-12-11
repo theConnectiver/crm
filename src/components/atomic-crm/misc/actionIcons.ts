@@ -59,6 +59,9 @@ import {
   MailOpen,
   Maximize2,
   PanelLeft,
+  PanelLeftClose,
+  PanelLeftOpen,
+  PanelRightClose,
   PenLine,
   Paperclip,
   PhoneCall,
@@ -336,6 +339,10 @@ export const ACTION_ICONS = {
   increase: SquarePlus,
   // Contact hub side panel (HUB-20)
   sidePanel: PanelRight,
+  // Shell and split screens (UI-P3)
+  collapseSidebar: PanelLeftClose,
+  expandSidebar: PanelLeftOpen,
+  closePreview: PanelRightClose,
   // Contact hub composer (HUB-19)
   signature: Signature,
   sending: Hourglass,

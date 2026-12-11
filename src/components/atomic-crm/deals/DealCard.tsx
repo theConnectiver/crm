@@ -1,3 +1,4 @@
+import { useMatch } from "react-router";
 import { Draggable } from "@hello-pangea/dnd";
 import {
   useGetManyAggregate,
@@ -155,6 +156,7 @@ export const DealCardContent = ({
   const redirect = useRedirect();
   // Board cards (they carry the stage list) accept a dropped mail; the archived list does not.
   const mailDrop = useDealMailDrop(deal.id, Boolean(stages && onMove));
+  const selected = useMatch("/deals/:id/show")?.params.id === String(deal.id);
   const open = () => {
     redirect(`/deals/${deal.id}/show`, undefined, undefined, undefined, {
       _scrollToTop: false,
@@ -174,8 +176,9 @@ export const DealCardContent = ({
       ref={provided?.innerRef}
       onClick={open}
       onKeyDown={handleKeyDown}
+      aria-selected={selected || undefined}
       className={cn(
-        "flex min-h-[44px] cursor-pointer items-center gap-2 rounded-xl border border-border/60 bg-card px-3 py-2.5 shadow-xs outline-0 transition-[background-color,box-shadow] hover:bg-accent hover:shadow-sm focus-visible:outline-2 focus-visible:outline-ring motion-reduce:transition-none",
+        "aria-selected:border-brand aria-selected:bg-brand-soft flex min-h-[44px] cursor-pointer items-center gap-2 rounded-xl border border-border/60 bg-card px-3 py-2.5 shadow-xs outline-0 transition-[background-color,box-shadow] hover:bg-accent hover:shadow-sm focus-visible:outline-2 focus-visible:outline-ring motion-reduce:transition-none",
         snapshot?.isDragging && "shadow-md",
         "data-[mail-over]:bg-accent",
       )}
