@@ -227,6 +227,38 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/split/useResizableSize.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/split/usePreviewId.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/split/useMinWidth.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/split/useElementWidth.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/split/splitStorage.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/split/ResizableSplit.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/split/PreviewPane.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/split/PreviewContext.tsx",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/simple-list/SimpleListLoading.tsx",
           "type": "registry:component"
         },
@@ -592,6 +624,14 @@
         },
         {
           "path": "src/components/atomic-crm/providers/commons/messages/system.en.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/providers/commons/messages/split.fr.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/providers/commons/messages/split.en.ts",
           "type": "registry:component"
         },
         {
@@ -1364,6 +1404,10 @@
         },
         {
           "path": "src/components/atomic-crm/layout/withShellMessages.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/layout/useSidebarState.ts",
           "type": "registry:component"
         },
         {
