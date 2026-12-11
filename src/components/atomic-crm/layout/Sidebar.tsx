@@ -21,7 +21,7 @@ import { useIsSuperAdmin } from "../admin/useIsSuperAdmin";
 import { usePendingCount } from "../approvals/usePendingCount";
 import { IMPORT_PATH, PROFILE_PATH } from "../root/paths";
 import { ActionGlyph, IconAction } from "../misc/IconAction";
-import { SIDEBAR_RAIL, SIDEBAR_MAX, useSidebarState } from "./useSidebarState";
+import { SIDEBAR_MIN, SIDEBAR_RAIL, useSidebarState } from "./useSidebarState";
 import { useRef, type PointerEvent } from "react";
 import { IosInstallSheet } from "../pwa/InstallApp";
 import { useInstallEntry } from "../pwa/useInstallEntry";
@@ -67,8 +67,8 @@ export const Sidebar = () => {
           role="separator"
           aria-orientation="vertical"
           aria-label={translate("crm.shell.resize_sidebar")}
-          aria-valuemin={200}
-          aria-valuemax={SIDEBAR_MAX}
+          aria-valuemin={SIDEBAR_MIN}
+          aria-valuemax={state.max}
           aria-valuenow={state.width}
           tabIndex={0}
           data-slot="sidebar-handle"

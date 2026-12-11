@@ -14,6 +14,8 @@ import { BulkDeleteButton } from "@/components/admin/bulk-delete-button";
 import { BulkExportButton } from "@/components/admin/bulk-export-button";
 import { ExportButton } from "@/components/admin/export-button";
 import { List } from "@/components/admin/list";
+import { ListPagination } from "@/components/admin/list-pagination";
+import { cn } from "@/lib/utils";
 import { SelectAllButton } from "@/components/admin/select-all-button";
 import { SortButton } from "@/components/admin/sort-button";
 
@@ -61,6 +63,7 @@ export const ContactList = () => {
       perPage={25}
       sort={{ field: "last_seen", order: "DESC" }}
       exporter={exporter}
+      pagination={null}
     >
       <ContactListLayoutDesktop />
     </List>
@@ -86,27 +89,38 @@ const ContactListLayoutDesktop = () => {
 
   if (!data?.length && !hasFilters) return <ContactEmpty />;
 
-  const listBody = (
-    <div ref={setRow} className="flex flex-row gap-8 border-t pt-5">
-      {narrow ? null : <ContactListFilter />}
-      <div className="min-w-0 flex-1 flex flex-col gap-4">
-        {narrow ? (
-          <div className="flex items-end gap-2">
-            <div className="min-w-0 flex-1">
-              <ContactSearchField />
+  const listBody = (split: boolean) => (
+    <div
+      className={cn(
+        "flex flex-col",
+        // In the split the list pane fills the screen: the footer sits at its bottom.
+        split && "min-h-[calc(100dvh-13rem)]",
+      )}
+    >
+      <div ref={setRow} className="flex flex-1 flex-row gap-8 border-t pt-5">
+        {narrow ? null : <ContactListFilter />}
+        <div className="min-w-0 flex-1 flex flex-col gap-4">
+          {narrow ? (
+            <div className="flex items-end gap-2">
+              <div className="min-w-0 flex-1">
+                <ContactSearchField />
+              </div>
+              <ContactListFilter sheet />
             </div>
-            <ContactListFilter sheet />
-          </div>
-        ) : (
-          <ContactSearchField />
-        )}
-        {narrow ? <ContactListFilterSummary /> : null}
-        <ContactGridToolbar />
-        {narrow ? <ContactListContentMobile /> : <ContactListContent />}
+          ) : (
+            <ContactSearchField />
+          )}
+          {narrow ? <ContactListFilterSummary /> : null}
+          <ContactGridToolbar />
+          {narrow ? <ContactListContentMobile /> : <ContactListContent />}
+        </div>
+        <BulkActionsToolbar>
+          <ContactBulkActionButtons withSelectAll={!narrow} />
+        </BulkActionsToolbar>
       </div>
-      <BulkActionsToolbar>
-        <ContactBulkActionButtons withSelectAll={!narrow} />
-      </BulkActionsToolbar>
+      <div className="sticky bottom-0 z-10 mt-auto bg-background/95 py-2 backdrop-blur">
+        <ListPagination />
+      </div>
     </div>
   );
 
@@ -116,7 +130,7 @@ const ContactListLayoutDesktop = () => {
         enabled ? (
           <ResizableSplit
             storageKey="cosmo.split.contacts"
-            list={listBody}
+            list={listBody(true)}
             detail={
               id ? (
                 <PreviewPane
@@ -131,7 +145,7 @@ const ContactListLayoutDesktop = () => {
             }
           />
         ) : (
-          listBody
+          listBody(false)
         )
       }
     </PreviewProvider>

@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import {
   clamp,
@@ -15,6 +15,11 @@ export const SIDEBAR_MIN = 200;
 export const SIDEBAR_MAX = 360;
 export const SIDEBAR_DEFAULT = 232;
 export const SIDEBAR_RAIL = 64;
+/** Room the page keeps beside the sidebar. */
+const MIN_PAGE = 480;
+
+const maxForViewport = (viewport: number) =>
+  Math.max(SIDEBAR_MIN, Math.min(SIDEBAR_MAX, viewport - MIN_PAGE));
 
 /** Sidebar width and rail mode, both kept in localStorage. */
 export const useSidebarState = () => {
@@ -29,15 +34,25 @@ export const useSidebarState = () => {
   const [collapsed, setCollapsed] = useState(() =>
     storedFlag(SIDEBAR_COLLAPSED_KEY, false),
   );
-  const preview = useCallback(
-    (next: number) => setWidth(clamp(next, SIDEBAR_MIN, SIDEBAR_MAX)),
-    [],
-  );
-  const commit = useCallback((next: number) => {
-    const value = clamp(next, SIDEBAR_MIN, SIDEBAR_MAX);
-    setWidth(value);
-    writeStoredSize(SIDEBAR_WIDTH_KEY, value);
+  const [viewport, setViewport] = useState(() => window.innerWidth);
+  useEffect(() => {
+    const onResize = () => setViewport(window.innerWidth);
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
   }, []);
+  const max = maxForViewport(viewport);
+  const preview = useCallback(
+    (next: number) => setWidth(clamp(next, SIDEBAR_MIN, max)),
+    [max],
+  );
+  const commit = useCallback(
+    (next: number) => {
+      const value = clamp(next, SIDEBAR_MIN, max);
+      setWidth(value);
+      writeStoredSize(SIDEBAR_WIDTH_KEY, value);
+    },
+    [max],
+  );
   const reset = useCallback(() => {
     clearStoredSize(SIDEBAR_WIDTH_KEY);
     setWidth(SIDEBAR_DEFAULT);
@@ -48,5 +63,13 @@ export const useSidebarState = () => {
       return !prev;
     });
   }, []);
-  return { width, collapsed, preview, commit, reset, toggle };
+  return {
+    width: Math.min(width, max),
+    max,
+    collapsed,
+    preview,
+    commit,
+    reset,
+    toggle,
+  };
 };

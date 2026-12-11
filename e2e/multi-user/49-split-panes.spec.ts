@@ -28,6 +28,7 @@ const open = async (width: number, height = 900) => {
 test.beforeAll(async ({ browser }) => {
   context = await browser.newContext({
     viewport: { width: 1440, height: 900 },
+    colorScheme: "light",
     extraHTTPHeaders: { "x-forwarded-for": freshAddress() },
   });
   const [name, ...value] = sessionCookies().root.split("=");
@@ -77,6 +78,15 @@ const box = async (locator: ReturnType<Page["locator"]>) => {
   return rect!;
 };
 
+const SHOTS = "docs/design/ui-p3";
+
+// A screenshot is taken only once the record is on screen, never the skeleton.
+const settled = async (detail: ReturnType<Page["locator"]>, text: RegExp) => {
+  await expect(detail.getByText(text).first()).toBeVisible();
+  await expect(detail.locator('[aria-busy="true"]')).toHaveCount(0);
+  await page.waitForLoadState("networkidle");
+};
+
 test("companies: list and record sit side by side at 1440 px", async () => {
   await open(1440);
   await page.goto("/#/companies");
@@ -91,13 +101,39 @@ test("companies: list and record sit side by side at 1440 px", async () => {
   const list = await box(page.locator('[data-slot="split-list"]'));
   const pane = await box(detail);
   expect(list.x + list.width).toBeLessThanOrEqual(pane.x);
-  await page.screenshot({
-    path: "docs/design/ui-p3/companies-1440.png",
-  });
+  await settled(detail, new RegExp(companyName));
+  await page.screenshot({ path: `${SHOTS}/companies-1440.png` });
   await open(2000);
   const wide = await box(page.locator('[data-slot="resizable-split"]'));
   expect(wide.width).toBeGreaterThan(1500);
-  await page.screenshot({ path: "docs/design/ui-p3/companies-2000.png" });
+  await settled(detail, new RegExp(companyName));
+  await page.screenshot({ path: `${SHOTS}/companies-2000.png` });
+});
+
+test("a width saved at 2000 px, reopened at 1024 px, keeps the list and the record usable", async () => {
+  await open(2000);
+  await page.goto("/#/companies");
+  await page.evaluate(() =>
+    window.localStorage.setItem("cosmo.split.companies", "1000"),
+  );
+  await page.reload();
+  await page.getByRole("link", { name: companyName }).first().click();
+  await open(1024, 800);
+  const detail = page.locator('[data-slot="split-detail"]');
+  await expect(
+    detail.getByRole("heading", { name: companyName, level: 1 }),
+  ).toBeVisible();
+  const list = await box(page.locator('[data-slot="split-list"]'));
+  const pane = await box(detail);
+  expect(list.width).toBeGreaterThanOrEqual(360);
+  expect(pane.width).toBeGreaterThanOrEqual(360);
+  expect(pane.x + pane.width).toBeLessThanOrEqual(1024);
+  await page.evaluate(() =>
+    window.localStorage.removeItem("cosmo.split.companies"),
+  );
+  await open(1440);
+  await page.reload();
+  await expect(detail).toBeVisible();
 });
 
 test("companies: the pane width persists after a reload, a double click resets it", async () => {
@@ -140,8 +176,11 @@ test("contacts: the grid and the contact hub sit side by side at 1440 px", async
   const list = await box(page.locator('[data-slot="split-list"]'));
   const pane = await box(detail);
   expect(list.x + list.width).toBeLessThanOrEqual(pane.x);
-  await page.waitForLoadState("networkidle");
-  await page.screenshot({ path: "docs/design/ui-p3/contacts-1440.png" });
+  await settled(detail, new RegExp(contactLast));
+  await page.screenshot({ path: `${SHOTS}/contacts-1440.png` });
+  await open(2000);
+  await settled(detail, new RegExp(contactLast));
+  await page.screenshot({ path: `${SHOTS}/contacts-2000.png` });
 });
 
 test("deals: the board stays and a card opens the side preview", async () => {
@@ -152,9 +191,41 @@ test("deals: the board stays and a card opens the side preview", async () => {
   await expect(detail.getByRole("heading", { name: dealName })).toBeVisible();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByRole("region", { name: "Opportunité" })).toBeVisible();
-  await page.screenshot({ path: "docs/design/ui-p3/deals-1440.png" });
+  await settled(detail, new RegExp(dealName));
+  await page.screenshot({ path: `${SHOTS}/deals-1440.png` });
+  await open(2000);
+  await settled(detail, new RegExp(dealName));
+  await page.screenshot({ path: `${SHOTS}/deals-2000.png` });
   await page.getByRole("button", { name: "Fermer l'aperçu" }).click();
   await expect(detail).toHaveCount(0);
+});
+
+test("deals: below 1024 px a card opens the record in a dialog, not a side pane", async () => {
+  await open(900);
+  await page.goto("/#/deals");
+  await page.getByText(dealName, { exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByRole("heading", { name: dealName })).toBeVisible();
+  await expect(page.locator('[data-slot="split-detail"]')).toHaveCount(0);
+  await expect(page.locator('[data-slot="resizable-split"]')).toHaveCount(0);
+  await open(390, 844);
+  await expect(dialog.getByRole("heading", { name: dealName })).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  await page.screenshot({ path: `${SHOTS}/deals-390.png` });
+});
+
+test("contacts: at 390 px a contact opens as its own page", async () => {
+  await open(390, 844);
+  await page.goto("/#/contacts");
+  await page
+    .getByRole("link", { name: new RegExp(contactLast) })
+    .first()
+    .click();
+  await expect(page).toHaveURL(/contacts\/\d+\/show/);
+  await expect(page.getByText(new RegExp(contactLast)).first()).toBeVisible();
+  await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
+  await page.waitForLoadState("networkidle");
+  await page.screenshot({ path: `${SHOTS}/contacts-390.png` });
 });
 
 test("the sidebar collapses to a rail with tooltips, and stays that way after a reload", async () => {
@@ -199,5 +270,7 @@ test("at 390 px the screens keep their page-by-page navigation", async () => {
   await expect(page.locator('[data-slot="resizable-split"]')).toHaveCount(0);
   await page.getByRole("link", { name: companyName }).first().click();
   await expect(page).toHaveURL(new RegExp(`companies/${companyId}/show`));
-  await page.screenshot({ path: "docs/design/ui-p3/companies-390.png" });
+  await expect(page.getByRole("heading", { name: companyName })).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  await page.screenshot({ path: `${SHOTS}/companies-390.png` });
 });

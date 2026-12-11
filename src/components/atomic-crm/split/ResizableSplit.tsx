@@ -9,6 +9,7 @@ import { useTranslate } from "ra-core";
 
 import { cn } from "@/lib/utils";
 
+import { useElementWidth } from "./useElementWidth";
 import { useResizableSize } from "./useResizableSize";
 
 const MIN_DETAIL = 360;
@@ -16,6 +17,8 @@ const MAX_DETAIL = 1100;
 const DEFAULT_DETAIL = 520;
 const MIN_LIST = 360;
 const KEY_STEP = 24;
+/** Width taken by the handle (w-3) and its mx-1 margins. */
+const HANDLE = 20;
 
 /**
  * A list on the left and the selected record on the right, with a draggable
@@ -46,12 +49,18 @@ export const ResizableSplit = ({
     initial: defaultWidth,
   });
 
-  // The list always keeps MIN_LIST px, whatever was stored.
-  const limit = () => {
-    const width = container.current?.getBoundingClientRect().width ?? Infinity;
-    return Math.max(MIN_DETAIL, Math.min(MAX_DETAIL, width - MIN_LIST));
-  };
-  const widthNow = Math.min(size, container.current ? limit() : size);
+  const containerWidth = useElementWidth(container);
+
+  // The list keeps MIN_LIST px and the detail MIN_DETAIL px, whatever was
+  // stored; the detail wins when the container is too narrow for both.
+  const limit = Math.max(
+    MIN_DETAIL,
+    Math.min(
+      MAX_DETAIL,
+      containerWidth === null ? Infinity : containerWidth - MIN_LIST - HANDLE,
+    ),
+  );
+  const widthNow = Math.min(size, limit);
 
   const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
     if (event.button !== 0) return;
@@ -61,16 +70,16 @@ export const ResizableSplit = ({
   const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
     const d = drag.current;
     if (!d) return;
-    preview(Math.min(d.startWidth + (d.startX - event.clientX), limit()));
+    preview(Math.min(d.startWidth + (d.startX - event.clientX), limit));
   };
   const endDrag = useCallback(
     (event: PointerEvent<HTMLDivElement>) => {
       const d = drag.current;
       if (!d) return;
       drag.current = null;
-      commit(Math.min(d.startWidth + (d.startX - event.clientX), limit()));
+      commit(Math.min(d.startWidth + (d.startX - event.clientX), limit));
     },
-    [commit],
+    [commit, limit],
   );
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const delta =
@@ -81,7 +90,7 @@ export const ResizableSplit = ({
           : 0;
     if (!delta) return;
     event.preventDefault();
-    commit(Math.min(widthNow + delta, limit()));
+    commit(Math.min(widthNow + delta, limit));
   };
 
   return (
@@ -100,7 +109,7 @@ export const ResizableSplit = ({
             aria-orientation="vertical"
             aria-label={translate("crm.split.resize")}
             aria-valuemin={MIN_DETAIL}
-            aria-valuemax={MAX_DETAIL}
+            aria-valuemax={limit === Infinity ? MAX_DETAIL : limit}
             aria-valuenow={widthNow}
             tabIndex={0}
             data-slot="split-handle"
@@ -117,7 +126,7 @@ export const ResizableSplit = ({
           <aside
             data-slot="split-detail"
             style={{ width: widthNow }}
-            className="max-w-[calc(100%-360px)] min-w-0 shrink-0 overflow-hidden"
+            className="min-w-0 shrink-0 overflow-hidden"
           >
             {detail}
           </aside>

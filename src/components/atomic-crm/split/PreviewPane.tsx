@@ -21,7 +21,7 @@ export const PreviewPane = ({
   return (
     <section
       data-slot="preview-pane"
-      className="sticky top-4 flex max-h-[calc(100dvh-2rem)] flex-col overflow-hidden rounded-2xl border border-border/60 bg-card shadow-xs"
+      className="sticky top-4 flex h-[calc(100dvh-2rem)] flex-col overflow-hidden rounded-2xl border border-border/60 bg-card shadow-xs"
     >
       <div className="flex shrink-0 items-center justify-end gap-1 border-b border-border/60 bg-card/95 px-2 py-1.5 backdrop-blur">
         <IconActionLink
