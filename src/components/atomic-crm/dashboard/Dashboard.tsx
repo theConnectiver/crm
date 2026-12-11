@@ -1,4 +1,4 @@
-import { useGetIdentity, useTranslate } from "ra-core";
+import { useGetIdentity, useLocale, useTranslate } from "ra-core";
 
 import { accountIdentity } from "../layout/accountIdentity";
 import { IconAction } from "../misc/IconAction";
@@ -22,6 +22,7 @@ export const DashboardView = ({ mailApi }: { mailApi?: HomeMailApi }) => {
   const translate = useTranslate();
   const { data: identity } = useGetIdentity();
   const firstName = accountIdentity(identity).name.split(" ")[0] || undefined;
+  const locale = useLocale();
   const layout = useDashboardLayout();
   const widgets: WidgetDef[] = [
     {
@@ -56,7 +57,7 @@ export const DashboardView = ({ mailApi }: { mailApi?: HomeMailApi }) => {
     },
   ];
   const today = capitalize(
-    new Intl.DateTimeFormat("fr-FR", {
+    new Intl.DateTimeFormat(locale, {
       weekday: "long",
       day: "numeric",
       month: "long",
@@ -80,7 +81,6 @@ export const DashboardView = ({ mailApi }: { mailApi?: HomeMailApi }) => {
         <IconAction
           action="resetLayout"
           label={translate("crm.home.reset_layout")}
-          className="max-md:hidden"
           onClick={layout.reset}
         />
       </header>

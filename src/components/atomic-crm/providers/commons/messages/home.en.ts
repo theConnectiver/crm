@@ -20,6 +20,8 @@ export default {
       pipeline: "Pipeline by stage",
       resize: 'Change the size of "%{title}" (currently: %{size})',
       move: 'Move "%{title}"',
+      move_up: 'Move "%{title}" up',
+      move_down: 'Move "%{title}" down',
       reset_layout: "Reset the layout",
       size: { S: "small", M: "medium", L: "large" },
       summary: "Summary",

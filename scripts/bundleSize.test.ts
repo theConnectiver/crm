@@ -7,9 +7,7 @@ import { describe, expect, test } from "vitest";
 // The entry chunk measured 2,631,019 bytes before the screens were split by
 // route and 550,630 after. The limit sits ~10% above the measured value:
 // raise it only on purpose, never to absorb a screen that should be lazy.
-// Raised to 610,000 for the two dashboard action icons and the home texts,
-// which live in the entry chunk (the dashboard itself stays lazy).
-const MAIN_CHUNK_LIMIT_BYTES = 610_000;
+const MAIN_CHUNK_LIMIT_BYTES = 605_000;
 
 describe("front bundle", () => {
   test("keeps the entry chunk under the limit and the screens in their own chunks", () => {

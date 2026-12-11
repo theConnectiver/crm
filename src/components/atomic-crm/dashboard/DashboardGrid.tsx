@@ -1,5 +1,6 @@
 import { useTranslate } from "ra-core";
 import {
+  useCallback,
   useLayoutEffect,
   useRef,
   useState,
@@ -17,19 +18,20 @@ import {
   type WidgetId,
   type WidgetSize,
 } from "./dashboardLayout";
+import { placeMasonry, type Placement } from "./masonryPlacement";
 
 const GAP = 24;
 
 // The two tallest ones are the only cards that grow with their content, so the
 // empty and error states inside a card are shortened.
 const FRAME =
-  "relative flex flex-col gap-3 rounded-2xl border border-border/60 bg-card p-5 shadow-xs max-md:gap-2 max-md:p-4 [&_[data-slot=empty-state]]:items-start [&_[data-slot=empty-state]]:p-0 [&_[data-slot=empty-state]]:text-left [&_[data-slot=empty-icon]]:hidden [&_[data-slot=empty-state]_p]:text-sm [&_[data-slot=empty-state]_p]:font-normal [&_[data-slot=empty-state]_p]:text-muted-foreground [&_[role=alert]]:py-4";
+  "relative rounded-2xl border border-border/60 bg-card p-5 shadow-xs max-md:p-4 [&_[data-slot=empty-state]]:items-start [&_[data-slot=empty-state]]:p-0 [&_[data-slot=empty-state]]:text-left [&_[data-slot=empty-icon]]:hidden [&_[data-slot=empty-state]_p]:text-sm [&_[data-slot=empty-state]_p]:font-normal [&_[data-slot=empty-state]_p]:text-muted-foreground [&_[role=alert]]:py-4";
 
-const SPAN: Record<WidgetSize, string> = {
-  S: "",
-  M: "md:col-span-2",
-  L: "col-span-full",
-};
+const SPAN: Record<WidgetSize, number> = { S: 1, M: 2, L: Infinity };
+
+/** 4 / 3 / 2 / 1 columns from 1600 / 1280 / 768 px of window width. */
+const columnsFor = (width: number) =>
+  width >= 1600 ? 4 : width >= 1280 ? 3 : width >= 768 ? 2 : 1;
 
 const nextSize = (size: WidgetSize): WidgetSize =>
   SIZES[(SIZES.indexOf(size) + 1) % SIZES.length];
@@ -42,44 +44,76 @@ export type WidgetDef = {
   content: ReactNode;
 };
 
-/** Row span of a masonry item: its height in 1 px rows, plus the gap under it. */
-const useRowSpan = () => {
-  const ref = useRef<HTMLElement>(null);
-  const [span, setSpan] = useState(1);
+/**
+ * The height a card has by its content alone (the card itself may be stretched
+ * by the masonry): the content block plus the padding and border around it.
+ */
+const useNaturalHeight = (report: (height: number) => void) => {
+  const section = useRef<HTMLElement>(null);
+  const content = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
-    const node = ref.current;
-    if (!node) return;
-    const measure = () => setSpan(Math.ceil(node.offsetHeight) + GAP);
+    const outer = section.current;
+    const inner = content.current;
+    if (!outer || !inner) return;
+    const measure = () => {
+      const style = getComputedStyle(outer);
+      const chrome =
+        parseFloat(style.paddingTop) +
+        parseFloat(style.paddingBottom) +
+        parseFloat(style.borderTopWidth) +
+        parseFloat(style.borderBottomWidth);
+      report(Math.ceil(inner.offsetHeight + chrome));
+    };
     measure();
     const observer = new ResizeObserver(measure);
-    observer.observe(node);
+    observer.observe(inner);
     return () => observer.disconnect();
-  }, []);
-  return { ref, span };
+  }, [report]);
+  return { section, content };
 };
 
 type FrameProps = {
   widget: WidgetDef;
   size: WidgetSize;
-  grid: React.RefObject<HTMLDivElement | null>;
+  place: Placement | undefined;
+  left: number;
+  width: number;
+  columnWidth: number;
+  /** The widgets just before and after this one, for the move buttons. */
+  before: WidgetId | undefined;
+  after: WidgetId | undefined;
+  onHeight: (id: WidgetId, height: number) => void;
   onSize: (size: WidgetSize) => void;
   onDrop: (from: WidgetId, to: WidgetId) => void;
 };
 
-const WidgetFrame = ({ widget, size, grid, onSize, onDrop }: FrameProps) => {
+const WidgetFrame = ({
+  widget,
+  size,
+  place,
+  left,
+  width,
+  columnWidth,
+  before,
+  after,
+  onHeight,
+  onSize,
+  onDrop,
+}: FrameProps) => {
   const translate = useTranslate();
-  const { ref, span } = useRowSpan();
+  const id = widget.id;
+  const report = useCallback(
+    (height: number) => onHeight(id, height),
+    [id, onHeight],
+  );
+  const { section: ref, content } = useNaturalHeight(report);
   const [over, setOver] = useState(false);
   const sizeName = translate(`crm.home.size.${size}`);
 
   const startResize = (event: PointerEvent<HTMLSpanElement>) => {
-    const host = grid.current;
     const card = ref.current;
-    if (!host || !card) return;
+    if (!card) return;
     event.preventDefault();
-    const columns =
-      getComputedStyle(host).gridTemplateColumns.split(" ").length;
-    const columnWidth = (host.clientWidth - GAP * (columns - 1)) / columns;
     const startX = event.clientX;
     const startWidth = card.offsetWidth;
     let current = size;
@@ -108,8 +142,14 @@ const WidgetFrame = ({ widget, size, grid, onSize, onDrop }: FrameProps) => {
     <div
       data-widget={widget.id}
       data-size={size}
-      style={{ gridRow: `span ${span}` }}
-      className={cn("min-w-0", SPAN[size])}
+      style={{
+        position: "absolute",
+        left,
+        width,
+        top: place?.top ?? 0,
+        height: place?.height,
+      }}
+      className="min-w-0"
       onDragOver={(event: DragEvent) => {
         if (!event.dataTransfer.types.includes("text/x-home-widget")) return;
         event.preventDefault();
@@ -129,40 +169,56 @@ const WidgetFrame = ({ widget, size, grid, onSize, onDrop }: FrameProps) => {
         aria-labelledby={`home-${widget.id}`}
         className={cn(
           FRAME,
-          "group/widget",
+          "group/widget h-full",
           over && "ring-2 ring-ring",
           widget.className,
         )}
       >
-        <div className="flex items-center justify-between gap-2">
-          <h2 id={`home-${widget.id}`} className="text-lg font-semibold">
-            {widget.title}
-          </h2>
-          <div className="flex shrink-0 items-center gap-1 opacity-60 transition-opacity group-focus-within/widget:opacity-100 group-hover/widget:opacity-100 max-md:hidden">
-            <IconAction
-              action="resizeWidget"
-              label={translate("crm.home.resize", {
-                title: widget.title,
-                size: sizeName,
-              })}
-              data-testid={`home-resize-${widget.id}`}
-              onClick={() => onSize(nextSize(size))}
-            />
-            <IconAction
-              action="dragHandle"
-              label={translate("crm.home.move", { title: widget.title })}
-              draggable
-              className="cursor-grab"
-              onDragStart={(event: DragEvent) => {
-                event.dataTransfer.setData("text/x-home-widget", widget.id);
-                event.dataTransfer.effectAllowed = "move";
-                if (ref.current)
-                  event.dataTransfer.setDragImage(ref.current, 16, 16);
-              }}
-            />
+        <div ref={content} className="flex flex-col gap-3 max-md:gap-2">
+          <div className="flex items-center justify-between gap-2">
+            <h2 id={`home-${widget.id}`} className="text-lg font-semibold">
+              {widget.title}
+            </h2>
+            <div className="flex shrink-0 items-center gap-1 opacity-60 transition-opacity group-focus-within/widget:opacity-100 group-hover/widget:opacity-100 max-md:opacity-100">
+              <IconAction
+                action="moveUp"
+                label={translate("crm.home.move_up", { title: widget.title })}
+                data-testid={`home-up-${widget.id}`}
+                disabled={!before}
+                onClick={() => before && onDrop(widget.id, before)}
+              />
+              <IconAction
+                action="moveDown"
+                label={translate("crm.home.move_down", { title: widget.title })}
+                data-testid={`home-down-${widget.id}`}
+                disabled={!after}
+                onClick={() => after && onDrop(widget.id, after)}
+              />
+              <IconAction
+                action="resizeWidget"
+                label={translate("crm.home.resize", {
+                  title: widget.title,
+                  size: sizeName,
+                })}
+                data-testid={`home-resize-${widget.id}`}
+                onClick={() => onSize(nextSize(size))}
+              />
+              <IconAction
+                action="dragHandle"
+                label={translate("crm.home.move", { title: widget.title })}
+                draggable
+                className="cursor-grab max-md:hidden"
+                onDragStart={(event: DragEvent) => {
+                  event.dataTransfer.setData("text/x-home-widget", widget.id);
+                  event.dataTransfer.effectAllowed = "move";
+                  if (ref.current)
+                    event.dataTransfer.setDragImage(ref.current, 16, 16);
+                }}
+              />
+            </div>
           </div>
+          {widget.content}
         </div>
-        {widget.content}
         <span
           aria-hidden="true"
           data-testid={`home-corner-${widget.id}`}
@@ -186,9 +242,10 @@ const WidgetFrame = ({ widget, size, grid, onSize, onDrop }: FrameProps) => {
 };
 
 /**
- * The widgets of the start page in a masonry: a grid of 1 px rows where each
- * card spans the rows of its own height, so a short card never leaves a hole
- * under it. 4 / 3 / 2 / 1 columns from 1600 / 1280 / 768 px.
+ * The widgets of the start page in a masonry. Each card is placed under the
+ * highest point of the columns it covers, and the cards that end a column are
+ * stretched so every column ends on the same line: no hole under a short card
+ * (see placeMasonry). 4 / 3 / 2 / 1 columns from 1600 / 1280 / 768 px.
  */
 export const DashboardGrid = ({
   widgets,
@@ -202,25 +259,75 @@ export const DashboardGrid = ({
   onMove: (from: WidgetId, to: WidgetId) => void;
 }) => {
   const grid = useRef<HTMLDivElement>(null);
+  const [frame, setFrame] = useState({ width: 0, columns: 1 });
+  const [heights, setHeights] = useState<Partial<Record<WidgetId, number>>>({});
+  useLayoutEffect(() => {
+    const node = grid.current;
+    if (!node) return;
+    const measure = () => {
+      const next = {
+        width: node.clientWidth,
+        columns: columnsFor(window.innerWidth),
+      };
+      setFrame((now) =>
+        now.width === next.width && now.columns === next.columns ? now : next,
+      );
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+    window.addEventListener("resize", measure);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, []);
+  const onHeight = useCallback((id: WidgetId, height: number) => {
+    setHeights((now) => (now[id] === height ? now : { ...now, [id]: height }));
+  }, []);
+
   const byId = new Map(widgets.map((widget) => [widget.id, widget]));
+  const shown = layout.order.filter((id) => byId.has(id));
+  const { columns } = frame;
+  const columnWidth = Math.max(
+    0,
+    (frame.width - GAP * (columns - 1)) / columns,
+  );
+  const { placements, height } = placeMasonry(
+    shown.map((id) => ({
+      id,
+      span: SPAN[layout.sizes[id]],
+      height: heights[id] ?? 0,
+    })),
+    columns,
+    GAP,
+  );
   return (
     <div
       ref={grid}
       data-testid="home-widgets"
-      className="grid grid-flow-dense auto-rows-[1px] grid-cols-1 gap-x-6 min-[768px]:grid-cols-2 min-[1280px]:grid-cols-3 min-[1600px]:grid-cols-4"
+      data-columns={columns}
+      style={{ position: "relative", height }}
     >
-      {layout.order.map((id) => {
-        const widget = byId.get(id);
-        return widget ? (
+      {shown.map((id, index) => {
+        const place = placements.get(id);
+        const span = place?.span ?? 1;
+        return (
           <WidgetFrame
             key={id}
-            widget={widget}
+            widget={byId.get(id)!}
             size={layout.sizes[id]}
-            grid={grid}
+            place={place}
+            left={(place?.column ?? 0) * (columnWidth + GAP)}
+            width={span * columnWidth + (span - 1) * GAP}
+            columnWidth={columnWidth}
+            before={shown[index - 1]}
+            after={shown[index + 1]}
+            onHeight={onHeight}
             onSize={(size) => onSize(id, size)}
             onDrop={onMove}
           />
-        ) : null;
+        );
       })}
     </div>
   );

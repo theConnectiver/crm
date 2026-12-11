@@ -19,7 +19,7 @@ export type DashboardLayout = {
 
 export const DEFAULT_LAYOUT: DashboardLayout = {
   order: [...WIDGET_IDS],
-  sizes: { tasks: "M", agenda: "S", mail: "S", pipeline: "M", activity: "S" },
+  sizes: { tasks: "M", agenda: "S", mail: "S", pipeline: "S", activity: "M" },
 };
 
 const isSize = (value: unknown): value is WidgetSize =>

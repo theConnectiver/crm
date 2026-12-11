@@ -13,6 +13,7 @@ import { baseUrl, freshAddress, sessionCookies } from "./support.ts";
 // column. Signed in as root through the session the global setup stored.
 
 const SHOTS = "docs/design/ui-p1";
+const GAP = 24;
 const WIDGETS = ["tasks", "agenda", "mail", "pipeline", "activity"];
 
 const open = async (
@@ -67,40 +68,56 @@ const boxes = async (page: Page): Promise<Box[]> =>
     }),
   );
 
-for (const [width, columns] of [
+/** Bottom of the lowest card in each of the grid's columns. */
+const columnBottoms = (
+  all: Box[],
+  gridLeft: number,
+  columnWidth: number,
+  count: number,
+) =>
+  Array.from({ length: count }, (_, index) => {
+    const mid = gridLeft + index * (columnWidth + GAP) + columnWidth / 2;
+    const inColumn = all.filter((b) => b.x < mid && b.x + b.w > mid);
+    expect(inColumn.length).toBeGreaterThan(0);
+    return Math.max(...inColumn.map((b) => b.y + b.h));
+  });
+
+for (const [width, expected] of [
   [1440, 3],
-  [1920, 4],
+  [2000, 4],
 ] as const) {
-  test(`at ${width} px the widgets fill ${columns} columns with no dead column`, async ({
+  test(`at ${width} px the widgets fill ${expected} columns and pack with no hole`, async ({
     browser,
   }) => {
     const { context, page } = await open(browser, width);
     const grid = await page.getByTestId("home-widgets").boundingBox();
     const all = await boxes(page);
-    // The grid uses the whole content width: the right edge of the widgets
-    // reaches the grid's right edge.
+    // The grid uses the whole content width.
     const right = Math.max(...all.map((b) => b.x + b.w));
     expect(Math.abs(right - (grid!.x + grid!.width))).toBeLessThanOrEqual(2);
-    // Every column holds a widget, and no column ends more than one widget
-    // (plus the gaps) above the others.
-    const template = await page
-      .getByTestId("home-widgets")
-      .evaluate((node) =>
-        getComputedStyle(node).gridTemplateColumns.split(" "),
-      );
-    expect(template).toHaveLength(columns);
-    const columnWidth = parseFloat(template[0]);
-    const bottoms = template.map((_, index) => {
-      const left = grid!.x + index * (columnWidth + 24);
-      const mid = left + columnWidth / 2;
-      const inColumn = all.filter((b) => b.x < mid && b.x + b.w > mid);
-      expect(inColumn.length).toBeGreaterThan(0);
-      return Math.max(...inColumn.map((b) => b.y + b.h));
-    });
-    const tallest = Math.max(...all.map((b) => b.h));
-    expect(Math.max(...bottoms) - Math.min(...bottoms)).toBeLessThanOrEqual(
-      tallest + 48,
+    const count = Number(
+      await page.getByTestId("home-widgets").getAttribute("data-columns"),
     );
+    expect(count).toBe(expected);
+    const columnWidth = (grid!.width - GAP * (count - 1)) / count;
+    // Every column holds a widget and all columns end on the same line: no
+    // large empty area under the shortest one.
+    const bottoms = columnBottoms(all, grid!.x, columnWidth, count);
+    expect(Math.max(...bottoms) - Math.min(...bottoms)).toBeLessThanOrEqual(
+      GAP,
+    );
+    // Inside a column the cards follow each other with the normal gap only.
+    for (let index = 0; index < count; index++) {
+      const mid = grid!.x + index * (columnWidth + GAP) + columnWidth / 2;
+      const stack = all
+        .filter((b) => b.x < mid && b.x + b.w > mid)
+        .sort((a, b) => a.y - b.y);
+      stack.slice(1).forEach((card, at) => {
+        const between = card.y - (stack[at].y + stack[at].h);
+        expect(between).toBeGreaterThanOrEqual(GAP - 2);
+        expect(between).toBeLessThanOrEqual(GAP + 2);
+      });
+    }
     mkdirSync(SHOTS, { recursive: true });
     await page.screenshot({
       path: `${SHOTS}/home-${width}-light.png`,
@@ -182,20 +199,62 @@ test("the corner handle snaps the widget to a size", async ({ browser }) => {
   await context.close();
 });
 
-test("at 390 px the widgets stack in one column, with no size or move control", async ({
+test("at 390 px the widgets stack in one column and can be moved and resized with buttons", async ({
   browser,
 }) => {
   const { context, page } = await open(browser, 390);
   const all = await boxes(page);
   expect(new Set(all.map((b) => b.x)).size).toBe(1);
-  await expect(
-    page.getByRole("button", { name: /Changer la taille/ }),
-  ).toHaveCount(0);
   const scroll = await page.evaluate(
     () => document.documentElement.scrollWidth - window.innerWidth,
   );
   expect(scroll).toBeLessThanOrEqual(0);
+
+  // Reorder and resize are plain buttons of at least 44 px, no drag needed.
+  const down = page.getByRole("button", {
+    name: /Descendre « Mes prochaines tâches »/,
+  });
+  const resize = page.getByRole("button", {
+    name: /Changer la taille de « Mes prochaines tâches »/,
+  });
+  const reset = page.getByRole("button", {
+    name: "Réinitialiser la disposition",
+  });
+  for (const control of [down, resize, reset]) {
+    await expect(control).toBeVisible();
+    const box = (await control.boundingBox())!;
+    expect(box.width).toBeGreaterThanOrEqual(44);
+    expect(box.height).toBeGreaterThanOrEqual(44);
+  }
+  await expect(page.getByRole("button", { name: /Déplacer « / })).toHaveCount(
+    0,
+  );
+  await down.click();
+  await expect
+    .poll(async () =>
+      page.locator("[data-widget]").nth(1).getAttribute("data-widget"),
+    )
+    .toBe("tasks");
+  await resize.click();
+  await expect(page.locator('[data-widget="tasks"]')).toHaveAttribute(
+    "data-size",
+    "L",
+  );
+  await reset.click();
+  await expect(page.locator("[data-widget]").first()).toHaveAttribute(
+    "data-widget",
+    "tasks",
+  );
   mkdirSync(SHOTS, { recursive: true });
-  await page.screenshot({ path: `${SHOTS}/home-390.png`, fullPage: true });
+  await page.screenshot({
+    path: `${SHOTS}/home-390-light.png`,
+    fullPage: true,
+  });
   await context.close();
+  const dark = await open(browser, 390, "dark");
+  await dark.page.screenshot({
+    path: `${SHOTS}/home-390-dark.png`,
+    fullPage: true,
+  });
+  await dark.context.close();
 });

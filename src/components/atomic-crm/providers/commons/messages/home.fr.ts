@@ -20,6 +20,8 @@ export default {
       pipeline: "Pipeline par étape",
       resize: "Changer la taille de « %{title} » (actuellement : %{size})",
       move: "Déplacer « %{title} »",
+      move_up: "Monter « %{title} »",
+      move_down: "Descendre « %{title} »",
       reset_layout: "Réinitialiser la disposition",
       size: { S: "petite", M: "moyenne", L: "grande" },
       summary: "Résumé",

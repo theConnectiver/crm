@@ -1,5 +1,5 @@
 import { CalendarDays, Inbox, Kanban } from "lucide-react";
-import { useTranslate } from "ra-core";
+import { useLocale, useTranslate } from "ra-core";
 import { Link } from "react-router";
 
 import { Skeleton } from "@/components/ui/skeleton";
@@ -26,6 +26,7 @@ const Loading = () => (
 /** Today's events of the user's calendar: time and title, each opening the day. */
 export const AgendaWidget = () => {
   const translate = useTranslate();
+  const locale = useLocale();
   const agenda = useTodayAgenda();
   if (agenda.isPending) return <Loading />;
   if (agenda.error) {
@@ -42,7 +43,7 @@ export const AgendaWidget = () => {
   }
   const allDay = translate("crm.home.all_day");
   const untitled = translate("crm.home.untitled_event");
-  const clock = new Intl.DateTimeFormat("fr-FR", {
+  const clock = new Intl.DateTimeFormat(locale, {
     hour: "2-digit",
     minute: "2-digit",
     timeZone: agenda.zone,
@@ -72,6 +73,7 @@ export const UnreadMailWidget = ({
   mailApi?: HomeMailApi;
 }) => {
   const translate = useTranslate();
+  const locale = useLocale();
   const mail = useLatestUnread(mailApi);
   if (mail.isPending) return <Loading />;
   if (mail.error) {
@@ -92,8 +94,8 @@ export const UnreadMailWidget = ({
     if (!iso) return "";
     const at = new Date(iso);
     return at.toDateString() === now.toDateString()
-      ? at.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })
-      : at.toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
+      ? at.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" })
+      : at.toLocaleDateString(locale, { day: "numeric", month: "short" });
   };
   return (
     <ul className="flex flex-col gap-1">
