@@ -153,8 +153,10 @@ test("M17 and M19: the page asks for the full screen and every declared icon exi
     await page.locator("meta[name=viewport]").getAttribute("content"),
   ).toContain("viewport-fit=cover");
   expect(
-    await page.locator("meta[name=theme-color]").getAttribute("content"),
-  ).toBe("#fafafa");
+    await page
+      .locator('meta[name=theme-color][media="(prefers-color-scheme: light)"]')
+      .getAttribute("content"),
+  ).toBe("#f6f6fa");
   const icons = await page
     .locator("link[rel=apple-touch-icon]")
     .evaluateAll((links) =>
@@ -170,8 +172,8 @@ test("M17 and M19: the page asks for the full screen and every declared icon exi
     await page.request.get(new URL("/manifest.json", baseUrl).toString())
   ).json();
   expect(manifest).toMatchObject({
-    theme_color: "#fafafa",
-    background_color: "#fafafa",
+    theme_color: "#f6f6fa",
+    background_color: "#f6f6fa",
     scope: "./",
     id: "./",
     lang: "fr",
