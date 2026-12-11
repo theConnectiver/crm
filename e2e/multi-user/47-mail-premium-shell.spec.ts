@@ -361,6 +361,17 @@ test("widths saved at 2000 px persist, respect their bounds, and leave the reade
   await expect.poll(listWidth).toBeCloseTo(saved.list, -1);
   await expect.poll(foldersWidth).toBeCloseTo(saved.folders, -1);
 
+  // Shrinking the window to 1024 px keeps the reader whole, live and on reload.
+  await mail
+    .getByRole("list", { name: "Messages" })
+    .getByRole("button")
+    .first()
+    .click();
+  const reader = mail.getByRole("region", { name: "Détail du message" });
+  await expect(reader).toBeVisible();
+  // At 2000 px the reader reaches the right edge: the layout uses the width.
+  const wide = (await reader.boundingBox())!;
+  expect(wide.x + wide.width).toBeGreaterThan(1900);
   if (process.env.E2E_SHOTS) {
     for (const scheme of ["light", "dark"] as const) {
       await mail.evaluate((mode) => {
@@ -373,18 +384,6 @@ test("widths saved at 2000 px persist, respect their bounds, and leave the reade
       });
     }
   }
-
-  // Shrinking the window to 1024 px keeps the reader whole, live and on reload.
-  await mail
-    .getByRole("list", { name: "Messages" })
-    .getByRole("button")
-    .first()
-    .click();
-  const reader = mail.getByRole("region", { name: "Détail du message" });
-  await expect(reader).toBeVisible();
-  // At 2000 px the reader reaches the right edge: the layout uses the width.
-  const wide = (await reader.boundingBox())!;
-  expect(wide.x + wide.width).toBeGreaterThan(1900);
   await mail.setViewportSize({ width: 1024, height: 900 });
   await expect
     .poll(async () => (await reader.boundingBox())!.width)
