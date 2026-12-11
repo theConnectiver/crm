@@ -1331,12 +1331,16 @@ describe("Mail module, signed-in mailbox and phone widths", () => {
     await expect.element(screen.getByText("root@example.test")).toBeVisible();
 
     // Act
+    // With three mailboxes only the signed-in one starts open.
     const boxes = await page
-      .getByRole("button", { name: /^Collapse mailbox / })
+      .getByRole("button", { name: /^(Collapse|Expand) mailbox / })
       .elements();
     await page
+      .getByRole("button", { name: "Expand mailbox b@example.test" })
+      .click();
+    await page
       .getByRole("button", { name: /^Inbox/ })
-      .nth(1)
+      .first()
       .click();
     await page.getByRole("button", { name: "New message" }).click();
     await page.getByRole("combobox", { name: "To" }).fill("friend@example.org");
@@ -1346,9 +1350,9 @@ describe("Mail module, signed-in mailbox and phone widths", () => {
 
     // Assert
     expect(boxes.map((o) => o.getAttribute("aria-label"))).toEqual([
-      "Collapse mailbox a@example.test",
+      "Expand mailbox a@example.test",
       "Collapse mailbox b@example.test",
-      "Collapse mailbox root@example.test",
+      "Expand mailbox root@example.test",
     ]);
     expect(opened).toContain("acc-root");
     expect(opened).toContain("acc-b");
@@ -1371,6 +1375,9 @@ describe("Mail module, signed-in mailbox and phone widths", () => {
 
     // Act
     const screen = await render(<Module api={api} />);
+    await page
+      .getByRole("button", { name: "Expand mailbox b@example.test" })
+      .click();
     await expect.element(screen.getByText("Mailbox unavailable")).toBeVisible();
     await expect
       .element(screen.getByRole("button", { name: /^Inbox/ }).first())
@@ -1591,21 +1598,25 @@ describe("Mail module compose button and pane widths", () => {
 
   it("folds the folders with one icon on a computer and brings them back", async () => {
     const screen = await render(<Module api={oneMessage()} />);
-    const folder = screen.getByRole("button", { name: /^Inbox/ });
-    await expect.element(folder).toBeVisible();
+    const section = screen.getByRole("button", { name: /^Collapse mailbox / });
+    await expect.element(section).toBeVisible();
 
     await page
       .getByRole("button", { name: /Mailboxes and folders: Inbox/ })
       .click();
 
-    await expect.element(folder).not.toBeInTheDocument();
+    // The tree gives way to an icon rail: Inbox is still one click away.
+    await expect.element(section).not.toBeInTheDocument();
+    await expect
+      .element(screen.getByRole("button", { name: "Inbox", exact: true }))
+      .toBeVisible();
     await expect.element(screen.getByText("Preview of Quote")).toBeVisible();
 
     await page
       .getByRole("button", { name: /Mailboxes and folders: Inbox/ })
       .click();
 
-    await expect.element(folder).toBeVisible();
+    await expect.element(section).toBeVisible();
   });
 
   it("keeps the folders at 224 px, the list at 340 px or more and the reading pane at 440 px or more at 1100 px", async () => {

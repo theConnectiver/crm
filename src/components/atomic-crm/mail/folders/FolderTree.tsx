@@ -60,7 +60,7 @@ export const FolderTree = ({
               </span>
             </span>
             <span
-              className="relative shrink-0 text-xs whitespace-nowrap text-muted-foreground"
+              className={`relative w-16 shrink-0 text-right text-xs whitespace-nowrap tabular-nums ${folder.totalEmails === 0 ? "text-muted-foreground/50" : "text-muted-foreground"}`}
               title={translate("crm.mail.folders.counters", {
                 smart_count: folder.unreadEmails,
                 total: folder.totalEmails,

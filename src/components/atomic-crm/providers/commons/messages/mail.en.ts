@@ -21,6 +21,10 @@ export default {
         folders: "Folders",
         reading: "Reading",
         reading_empty: "Pick a conversation to read it.",
+        reading_empty_hint: "It opens here, with its replies.",
+        resize_folders: "Resize the folders pane",
+        resize_list: "Resize the message list",
+        resize_hint: "Drag to resize, double-click to reset",
         toggle: "Mailboxes and folders: %{name}",
       },
       roles: {

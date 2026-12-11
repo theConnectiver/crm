@@ -111,7 +111,7 @@ export const MessageList = ({
           return (
             <li
               key={m.id}
-              className="group/row relative flex items-start border-b border-border/60 px-1 transition-colors duration-[var(--dur-fast)] before:absolute before:inset-y-2 before:left-0 before:w-0.5 before:rounded-full before:bg-brand before:opacity-0 hover:bg-sub/70 data-[open=true]:bg-brand-soft/60 data-[open=true]:before:opacity-100 data-[selected=true]:bg-brand-soft/60"
+              className="group/row relative flex items-start border-b border-border/60 px-1 transition-colors duration-[var(--dur-fast)] before:absolute before:inset-y-2 before:left-0 before:w-0.5 before:rounded-full before:bg-brand before:opacity-0 hover:bg-sub/70 data-[open=true]:bg-brand-soft data-[open=true]:before:opacity-100 data-[selected=true]:bg-brand-soft/60"
               data-selected={selected.has(m.id)}
               data-open={m.id === openId}
               data-selecting={selecting}
@@ -187,12 +187,12 @@ export const MessageList = ({
                       aria-current={m.id === openId ? "true" : undefined}
                       onClick={() => onOpen(m.id)}
                       title={subject}
-                      className="line-clamp-2 max-w-full text-left break-words outline-none max-md:min-h-11 after:absolute after:inset-0 focus-visible:underline"
+                      className="line-clamp-1 max-w-full text-left break-words outline-none max-md:min-h-11 after:absolute after:inset-0 focus-visible:underline"
                     >
                       {subject}
                     </button>
                   ) : (
-                    <span className="line-clamp-2 break-words" title={subject}>
+                    <span className="line-clamp-1 break-words" title={subject}>
                       {subject}
                     </span>
                   )}

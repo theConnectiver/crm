@@ -87,9 +87,57 @@ describe("accounts navigation", () => {
       .getByRole("button", { name: /Collapse mailbox admin@example.test/ })
       .click();
     await expect.element(page.getByText("Clients")).not.toBeInTheDocument();
-    expect(window.localStorage.getItem("crm.mail.collapsedAccounts")).toBe(
-      '["a"]',
+    expect(window.localStorage.getItem("crm.mail.accountSections")).toBe(
+      '{"a":false}',
     );
+  });
+
+  it("opens only the active mailbox when there are more than two, and shows the unread count of the folded ones", async () => {
+    const three = [
+      ...accounts,
+      { accountId: "c", email: "sales@example.test" },
+    ];
+    await render(
+      <I18nContextProvider value={testI18nProvider}>
+        <AccountsNav
+          accounts={three}
+          folders={{
+            ...folders,
+            c: [box("c-in", "Inbox", "inbox", { unreadEmails: 7 })],
+          }}
+          activeAccountId="b"
+          activeFolderId="b-in"
+          unifiedActive={false}
+          unifiedUnread={13}
+          error={null}
+          onUnified={() => {}}
+          onSelect={() => {}}
+        />
+      </I18nContextProvider>,
+    );
+    await expect.element(page.getByText("Clients")).not.toBeInTheDocument();
+    const folded = await page
+      .getByRole("button", { name: /Expand mailbox sales@example.test/ })
+      .element();
+    expect(folded.textContent).toMatch(/7$/);
+    await expect
+      .element(
+        page.getByRole("button", {
+          name: /Collapse mailbox contact@example.test/,
+        }),
+      )
+      .toBeVisible();
+  });
+
+  it("keeps a section the user opened by hand open after a reload", async () => {
+    window.localStorage.setItem("crm.mail.accountSections", '{"a":false}');
+    await render(<Harness />);
+    await expect.element(page.getByText("Clients")).not.toBeInTheDocument();
+    await expect
+      .element(
+        page.getByRole("button", { name: /Expand mailbox admin@example.test/ }),
+      )
+      .toBeVisible();
   });
 
   it("shows a quiet unavailable line with a retry when a mailbox fails to load", async () => {

@@ -13,6 +13,9 @@ import { ActionGlyph } from "../misc/IconAction";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { CSPProvider } from "@base-ui/react/csp-provider";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import { PaneSplitter } from "./panes/PaneSplitter";
+import { usePaneWidths } from "./panes/usePaneWidths";
+import { FolderRail } from "./folders/FolderRail";
 import { useNarrowContainer } from "../contacts/useNarrowContainer";
 import { FolderMenu, NewFolderButton } from "./folder-admin/FolderAdmin";
 import { useFolderJob } from "./folder-admin/useFolderJob";
@@ -57,6 +60,7 @@ const cspNonce = () =>
  * open from a drawer.
  */
 const THREE_PANES_MIN_WIDTH = 1004;
+const RAIL_WIDTH = 56;
 
 const SORTS: Record<SortKey, Pick<MessageQuery, "sort" | "order">> = {
   newest: { sort: "receivedAt", order: "desc" },
@@ -215,6 +219,15 @@ export const MailModule = ({
   const inline = container !== null && !narrow;
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [foldersFolded, setFoldersFolded] = useState(false);
+  const panes = usePaneWidths(identity?.id);
+  // Room the panes share: the folder rail is a fixed 56 px, not the folder width.
+  const total = container?.clientWidth;
+  const listRoom =
+    total === undefined
+      ? undefined
+      : foldersFolded
+        ? total - RAIL_WIDTH + panes.widths.folders
+        : total;
 
   // One folder list per account, fetched once and cached: the sidebar shows them all.
   const allFolders = useQueries({
@@ -593,10 +606,47 @@ export const MailModule = ({
           className={`flex min-h-96 ${inline ? "flex-row" : "flex-col"} overflow-clip rounded-2xl border border-border/60 bg-card shadow-xs @[52.5rem]:h-[calc(100dvh-4.0625rem-2rem)]`}
         >
           <h1 className="sr-only">{translate("crm.mail.page_title")}</h1>
-          {inline && !foldersFolded ? (
-            <div className="w-56 shrink-0 overflow-y-auto border-r bg-sidebar/60">
-              {folderPane}
-            </div>
+          {inline ? (
+            foldersFolded ? (
+              <div className="w-14 shrink-0 overflow-y-auto border-r bg-sidebar/60">
+                <FolderRail
+                  folders={folders}
+                  selectedId={q ? undefined : folderId}
+                  unifiedActive={unified && !q}
+                  unifiedUnread={unifiedUnread}
+                  onUnified={() => {
+                    setUnified(true);
+                    setChosenFolder(null);
+                    setQ("");
+                    setFilters(NO_FILTERS);
+                    resetView();
+                    returnKey.current = null;
+                    closeDetail();
+                  }}
+                  onSelect={(id) => {
+                    setUnified(false);
+                    setChosenFolder(id);
+                    setQ("");
+                    resetView();
+                  }}
+                />
+              </div>
+            ) : (
+              <>
+                <div
+                  className="shrink-0 overflow-y-auto bg-sidebar/60"
+                  style={{ width: panes.widths.folders }}
+                >
+                  {folderPane}
+                </div>
+                <PaneSplitter
+                  label={translate("crm.mail.panes.resize_folders")}
+                  width={panes.widths.folders}
+                  onResize={(w) => panes.resize("folders", w, total)}
+                  onReset={() => panes.reset("folders")}
+                />
+              </>
+            )
           ) : null}
           <Sheet open={!inline && drawerOpen} onOpenChange={setDrawerOpen}>
             <SheetContent
@@ -613,7 +663,8 @@ export const MailModule = ({
           <div className="flex min-w-0 flex-1 flex-col @[52.5rem]:min-h-0 @[52.5rem]:flex-row">
             <section
               aria-label={translate("crm.mail.list.label")}
-              className={`${detailOpen ? "hidden @[52.5rem]:flex" : "flex"} min-w-0 flex-col @[52.5rem]:min-w-[21.25rem] @[52.5rem]:flex-[1_1_21.25rem] @[52.5rem]:overflow-y-auto @[52.5rem]:border-r`}
+              className={`${detailOpen ? "hidden @[52.5rem]:flex" : "flex"} min-w-0 flex-col @[52.5rem]:overflow-y-auto ${inline ? "flex-none" : "@[52.5rem]:min-w-[21.25rem] @[52.5rem]:flex-[1_1_21.25rem] @[52.5rem]:border-r"}`}
+              style={inline ? { width: panes.widths.list } : undefined}
             >
               <ListPane
                 title={title}
@@ -699,6 +750,14 @@ export const MailModule = ({
                 onCompose={() => openCompose(composeParam.new, "compose:new")}
               />
             </section>
+            {inline ? (
+              <PaneSplitter
+                label={translate("crm.mail.panes.resize_list")}
+                width={panes.widths.list}
+                onResize={(w) => panes.resize("list", w, listRoom)}
+                onReset={() => panes.reset("list")}
+              />
+            ) : null}
             {detailOpen && accountId ? (
               <div
                 ref={detail}
@@ -753,11 +812,14 @@ export const MailModule = ({
                 aria-label={translate("crm.mail.panes.reading")}
                 className="hidden min-w-0 flex-1 flex-col items-center justify-center gap-3 p-10 text-center @[52.5rem]:flex @[52.5rem]:min-w-[27.5rem] @[52.5rem]:flex-[2_1_27.5rem]"
               >
-                <span className="flex size-12 items-center justify-center rounded-2xl bg-brand-soft text-brand-strong">
+                <span className="flex size-14 items-center justify-center rounded-2xl bg-brand-soft text-brand-strong ring-1 ring-brand/10">
                   <ActionGlyph action="markRead" className="size-6" />
                 </span>
-                <p className="max-w-xs text-base font-medium text-pretty">
+                <p className="max-w-xs text-base font-medium text-balance">
                   {translate("crm.mail.panes.reading_empty")}
+                </p>
+                <p className="max-w-xs text-[13px] text-pretty text-muted-foreground">
+                  {translate("crm.mail.panes.reading_empty_hint")}
                 </p>
               </div>
             )}
