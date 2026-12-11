@@ -285,6 +285,8 @@ export const ACTION_ICONS = {
   moveUp: ArrowUp,
   moveDown: ArrowDown,
   dragHandle: GripVertical,
+  resizeWidget: Maximize2,
+  resetLayout: RotateCcw,
   options: Settings2,
   updateImage: ImageUp,
   // Server, accounts and access
