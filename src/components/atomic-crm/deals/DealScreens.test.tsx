@@ -514,7 +514,7 @@ describe("Deals board", () => {
     );
   });
 
-  it("closes the create dialog as soon as the deal is saved, and never again after the reindexing of the stage", async () => {
+  it("closes the create dialog as soon as the deal is saved, and keeps the opened record after the reindexing of the stage", async () => {
     stubPipeline([]);
     let release: () => void = () => {};
     const reindexing = new Promise<void>((resolve) => {
@@ -573,15 +573,14 @@ describe("Deals board", () => {
     await expect.poll(() => update.mock.calls.length).toBe(1);
     await expect.element(screen.getByRole("dialog")).not.toBeInTheDocument();
 
-    // the user opens a record meanwhile; the end of the reindexing must not close it
+    // the user opens a record meanwhile (at this width it opens in the side
+    // pane); the end of the reindexing must not close it
+    const pane = () => page.getByRole("heading", { name: "Alpha" });
     await screen.getByText("Alpha").click();
-    await expect.element(screen.getByRole("dialog")).toBeVisible();
+    await expect.element(pane()).toBeVisible();
     release();
     await expect.poll(() => reindexed.mock.calls.length).toBe(1);
-    await expect.element(screen.getByRole("dialog")).toBeVisible();
-    await expect
-      .element(screen.getByRole("dialog").getByText("Alpha"))
-      .toBeVisible();
+    await expect.element(pane()).toBeVisible();
   });
 
   it("tells the user when the reindexing of the stage fails, and keeps the order of the cards", async () => {
