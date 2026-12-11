@@ -363,7 +363,7 @@ describe("Mail module", () => {
     );
 
     await expect
-      .element(screen.getByRole("button", { name: /Inbox.*1 unread of 2/ }))
+      .element(screen.getByRole("button", { name: /Inbox.*1 unread/ }))
       .toBeVisible();
     await expect.element(screen.getByText("Preview of Quote")).toBeVisible();
     await expect
@@ -386,7 +386,7 @@ describe("Mail module", () => {
     await expect.element(screen.getByText("(unread)")).not.toBeInTheDocument();
     await expect.element(screen.getByRole("toolbar")).toHaveFocus();
     await expect
-      .element(screen.getByRole("button", { name: /Inbox.*0 unread of 1/ }))
+      .element(screen.getByRole("button", { name: /^Inbox$/ }))
       .toBeVisible();
   });
 
@@ -404,7 +404,7 @@ describe("Mail module", () => {
       .element(screen.getByText("This folder is empty."))
       .toBeVisible();
     await expect
-      .element(screen.getByRole("button", { name: /Clients.*1 unread of 1/ }))
+      .element(screen.getByRole("button", { name: /Clients.*1 unread/ }))
       .toBeVisible();
   });
 
@@ -436,7 +436,7 @@ describe("Mail module", () => {
       vi.useRealTimers();
     }
     await expect
-      .element(screen.getByRole("button", { name: /Trash.*0 unread of 0/ }))
+      .element(screen.getByRole("button", { name: /^Trash$/ }))
       .toBeVisible();
     expect(act).toHaveBeenCalledWith(
       expect.anything(),
@@ -616,13 +616,16 @@ describe("Mail module", () => {
     await page.getByRole("checkbox", { name: "Select message Three" }).click();
     await expect.element(screen.getByText("3 selected")).toBeVisible();
 
-    await page.getByRole("button", { name: "Junk", exact: true }).click();
+    await screen
+      .getByRole("toolbar")
+      .getByRole("button", { name: "Junk", exact: true })
+      .click();
 
     await expect
-      .element(screen.getByRole("button", { name: /Junk.*3 unread of 3/ }))
+      .element(screen.getByRole("button", { name: /Junk.*3 unread/ }))
       .toBeVisible();
     await expect
-      .element(screen.getByRole("button", { name: /Inbox.*1 unread of 1/ }))
+      .element(screen.getByRole("button", { name: /Inbox.*1 unread/ }))
       .toBeVisible();
     await expect.element(screen.getByText("Preview of Four")).toBeVisible();
     await expect
@@ -736,7 +739,7 @@ describe("Mail module", () => {
       const act = vi.spyOn(api, "act");
       const screen = await render(<Module api={api} />);
       await expect
-        .element(page.getByRole("button", { name: "Inbox 1 unread of 1" }))
+        .element(page.getByRole("button", { name: "Inbox 1 unread" }))
         .toBeVisible();
 
       await page.getByRole("button", { name: "Quote", exact: true }).click();
@@ -750,7 +753,7 @@ describe("Mail module", () => {
         ).toHaveLength(1),
       );
       await expect
-        .element(page.getByRole("button", { name: "Inbox 0 unread of 1" }))
+        .element(page.getByRole("button", { name: "Inbox", exact: true }))
         .toBeVisible();
     });
 
@@ -768,7 +771,7 @@ describe("Mail module", () => {
 
       await vi.waitFor(() => expect(act).toHaveBeenCalledTimes(2));
       await expect
-        .element(page.getByRole("button", { name: "Inbox 1 unread of 1" }))
+        .element(page.getByRole("button", { name: "Inbox 1 unread" }))
         .toBeVisible();
       expect(act.mock.calls.map(([, b]) => b.action)).toEqual([
         "markRead",
@@ -819,7 +822,7 @@ describe("Mail module", () => {
       await page.getByRole("button", { name: "Unread", exact: true }).click();
 
       await expect
-        .element(page.getByRole("button", { name: "Inbox 1 unread of 1" }))
+        .element(page.getByRole("button", { name: "Inbox 1 unread" }))
         .toBeVisible();
       expect(act.mock.calls.map(([, b]) => b.action)).toEqual(["markUnread"]);
     });
@@ -1238,7 +1241,7 @@ describe("Mail module", () => {
         .element(screen.getByRole("region", { name: "Message detail" }))
         .not.toBeInTheDocument();
       await expect
-        .element(screen.getByRole("button", { name: /Trash.*0 unread of 1/ }))
+        .element(screen.getByRole("button", { name: /^Trash$/ }))
         .toBeVisible();
     });
   });
@@ -1619,7 +1622,7 @@ describe("Mail module compose button and pane widths", () => {
     await expect.element(section).toBeVisible();
   });
 
-  it("keeps the folders at 224 px, the list at 340 px or more and the reading pane at 440 px or more at 1100 px", async () => {
+  it("keeps the folders at 216 px, the list at 340 px or more and the reading pane at 440 px or more at 1100 px", async () => {
     await page.viewport(1100, 800);
     const screen = await render(<Module api={oneMessage()} />);
     await expect.element(screen.getByText("Preview of Quote")).toBeVisible();
@@ -1634,7 +1637,7 @@ describe("Mail module compose button and pane widths", () => {
       .getByRole("region", { name: "Messages" })
       .element();
 
-    expect(width(folders.parentElement!)).toBe(224);
+    expect(width(folders.parentElement!)).toBe(216);
     expect(width(list)).toBeGreaterThanOrEqual(340);
     expect(width(await detail.element())).toBeGreaterThanOrEqual(440);
   });

@@ -17,6 +17,7 @@ import { PaneSplitter } from "./panes/PaneSplitter";
 import { usePaneWidths } from "./panes/usePaneWidths";
 import { FolderRail } from "./folders/FolderRail";
 import { useNarrowContainer } from "../contacts/useNarrowContainer";
+import { useElementWidth } from "./panes/useElementWidth";
 import { FolderMenu, NewFolderButton } from "./folder-admin/FolderAdmin";
 import { useFolderJob } from "./folder-admin/useFolderJob";
 import { AccountsNav } from "./folders/AccountsNav";
@@ -60,7 +61,6 @@ const cspNonce = () =>
  * open from a drawer.
  */
 const THREE_PANES_MIN_WIDTH = 1004;
-const RAIL_WIDTH = 56;
 
 const SORTS: Record<SortKey, Pick<MessageQuery, "sort" | "order">> = {
   newest: { sort: "receivedAt", order: "desc" },
@@ -219,15 +219,8 @@ export const MailModule = ({
   const inline = container !== null && !narrow;
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [foldersFolded, setFoldersFolded] = useState(false);
-  const panes = usePaneWidths(identity?.id);
-  // Room the panes share: the folder rail is a fixed 56 px, not the folder width.
-  const total = container?.clientWidth;
-  const listRoom =
-    total === undefined
-      ? undefined
-      : foldersFolded
-        ? total - RAIL_WIDTH + panes.widths.folders
-        : total;
+  const total = useElementWidth(container);
+  const panes = usePaneWidths(identity?.id, total, foldersFolded);
 
   // One folder list per account, fetched once and cached: the sidebar shows them all.
   const allFolders = useQueries({
@@ -642,7 +635,7 @@ export const MailModule = ({
                 <PaneSplitter
                   label={translate("crm.mail.panes.resize_folders")}
                   width={panes.widths.folders}
-                  onResize={(w) => panes.resize("folders", w, total)}
+                  onResize={(w) => panes.resize("folders", w)}
                   onReset={() => panes.reset("folders")}
                 />
               </>
@@ -754,7 +747,7 @@ export const MailModule = ({
               <PaneSplitter
                 label={translate("crm.mail.panes.resize_list")}
                 width={panes.widths.list}
-                onResize={(w) => panes.resize("list", w, listRoom)}
+                onResize={(w) => panes.resize("list", w)}
                 onReset={() => panes.reset("list")}
               />
             ) : null}

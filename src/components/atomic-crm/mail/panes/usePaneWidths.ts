@@ -1,7 +1,7 @@
 import { useCallback, useState } from "react";
 import {
   DEFAULT_WIDTHS,
-  clampWidths,
+  fitWidths,
   readWidths,
   saveWidths,
   storageKey,
@@ -14,15 +14,22 @@ import {
  * `resize` moves one pane (clamped to its limits and to `total`, the room the
  * screen has); `reset` puts that pane back to its default width.
  */
-export const usePaneWidths = (userId: string | number | undefined) => {
+export const usePaneWidths = (
+  userId: string | number | undefined,
+  total?: number,
+  folded = false,
+) => {
   const key = storageKey(userId);
   const [state, setState] = useState(() => ({
     key,
     widths: readWidths(key),
   }));
   // The identity can arrive after the first render: read its own widths then.
-  const current = state.key === key ? state.widths : readWidths(key);
-  if (state.key !== key) setState({ key, widths: current });
+  const stored = state.key === key ? state.widths : readWidths(key);
+  if (state.key !== key) setState({ key, widths: stored });
+  // Always fitted to the live container width, so the reader keeps its minimum
+  // whatever was saved on another screen or before the window shrank.
+  const current = fitWidths(stored, total, folded);
 
   const commit = useCallback(
     (next: PaneWidths) => {
@@ -32,10 +39,10 @@ export const usePaneWidths = (userId: string | number | undefined) => {
     [key],
   );
 
-  const resize = (name: PaneName, width: number, total?: number) =>
-    commit(clampWidths({ ...current, [name]: width }, total));
+  const resize = (name: PaneName, width: number) =>
+    commit(fitWidths({ ...current, [name]: width }, total, folded));
   const reset = (name: PaneName) =>
-    commit({ ...current, [name]: DEFAULT_WIDTHS[name] });
+    commit({ ...stored, [name]: DEFAULT_WIDTHS[name] });
 
   return { widths: current, resize, reset };
 };

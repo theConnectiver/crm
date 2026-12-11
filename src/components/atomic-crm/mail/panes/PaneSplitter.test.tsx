@@ -37,7 +37,7 @@ describe("pane splitter", () => {
     const handle = page.getByRole("separator", {
       name: "Resize the message list",
     });
-    expect(await widthOf()).toBe(380);
+    expect(await widthOf()).toBe(340);
 
     // A pointer drag of 100 px to the right.
     const el = await handle.element();
@@ -46,15 +46,15 @@ describe("pane splitter", () => {
         new PointerEvent(type, { clientX: x, button: 0, bubbles: true }),
       );
     at("pointerdown", 400, el);
-    at("pointermove", 500, document);
-    at("pointerup", 500, document);
+    at("pointermove", 540, document);
+    at("pointerup", 540, document);
 
     await expect.poll(widthOf).toBeGreaterThan(440);
     expect(readWidths(storageKey("u1")).list).toBeGreaterThan(440);
 
     await handle.dblClick();
 
-    await expect.poll(widthOf).toBe(380);
-    expect(readWidths(storageKey("u1")).list).toBe(380);
+    await expect.poll(widthOf).toBe(340);
+    expect(readWidths(storageKey("u1")).list).toBe(340);
   });
 });

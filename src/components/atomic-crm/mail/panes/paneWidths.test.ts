@@ -3,6 +3,8 @@ import {
   LIMITS,
   READER_MIN,
   clampWidths,
+  fitWidths,
+  RAIL_WIDTH,
   readWidths,
   saveWidths,
   storageKey,
@@ -49,5 +51,39 @@ describe("pane widths", () => {
       folders: LIMITS.folders.max,
       list: LIMITS.list.min,
     });
+  });
+
+  it("fits the default widths in a 1004 px container with the reader intact", () => {
+    const { folders, list } = fitWidths(DEFAULT_WIDTHS, 1004);
+
+    expect(1004 - folders - list).toBeGreaterThanOrEqual(READER_MIN);
+    expect({ folders, list }).toEqual(DEFAULT_WIDTHS);
+  });
+
+  it("shrinks widths saved on a wide screen when the container is narrow", () => {
+    const saved = { folders: 360, list: 640 };
+
+    const { folders, list } = fitWidths(saved, 1024);
+
+    expect(1024 - folders - list).toBeGreaterThanOrEqual(READER_MIN);
+    expect(fitWidths(saved, 2000)).toEqual(saved);
+  });
+
+  it("keeps the reader its minimum at every width while the window shrinks", () => {
+    const saved = { folders: 300, list: 560 };
+
+    for (let total = 2000; total >= 1004; total -= 37) {
+      const { folders, list } = fitWidths(saved, total);
+      expect(total - folders - list).toBeGreaterThanOrEqual(READER_MIN);
+    }
+  });
+
+  it("lets the list use the room freed by a folded folder pane", () => {
+    const { list } = fitWidths({ folders: 224, list: 640 }, 1100, true);
+
+    expect(1100 - RAIL_WIDTH - list).toBeGreaterThanOrEqual(READER_MIN);
+    expect(list).toBeGreaterThan(
+      fitWidths({ folders: 224, list: 640 }, 1100).list,
+    );
   });
 });

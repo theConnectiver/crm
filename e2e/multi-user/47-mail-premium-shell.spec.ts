@@ -144,7 +144,7 @@ test("two mailboxes show their folders, the unified inbox opens a message, and a
   // The sidebar also shows a custom folder and unread counters.
   await expect(nav.getByRole("button", { name: /^Dossiers/ })).toBeVisible();
   await expect(
-    nav.getByRole("button", { name: /\d+ non lus? sur \d+/ }).first(),
+    nav.getByRole("button", { name: /\d+ non lus?$/ }).first(),
   ).toBeVisible();
   await ctx.close();
 });
@@ -316,4 +316,93 @@ test("at 1440 px dragging a splitter widens the list, the width survives a reloa
   ).toBeVisible();
   await expect(phone.mail.getByRole("separator")).toHaveCount(0);
   await phone.ctx.close();
+});
+
+// Widths are fitted to the live container: saved on a wide screen they still
+// leave the reader whole on a narrow one, and they come back when it grows.
+const READER_MIN = 440;
+
+async function dragSplitter(mail: Page, name: string, dx: number) {
+  const box = (await mail.getByRole("separator", { name }).boundingBox())!;
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+  await mail.mouse.move(x, y);
+  await mail.mouse.down();
+  await mail.mouse.move(x + dx, y, { steps: 6 });
+  await mail.mouse.up();
+}
+
+test("widths saved at 2000 px persist, respect their bounds, and leave the reader whole at 1024 px", async ({
+  page,
+}) => {
+  const { ctx, mail } = await openMail(page, 2000, 1000);
+  const list = mail.getByRole("region", { name: "Messages" });
+  const foldersWidth = async () =>
+    Number(
+      await mail
+        .getByRole("separator", {
+          name: "Redimensionner le volet des dossiers",
+        })
+        .getAttribute("aria-valuenow"),
+    );
+  const listWidth = async () => (await list.boundingBox())!.width;
+  await expect(list).toBeVisible();
+
+  // Far past the limits: the panes stop at their maxima (360 and 640 px).
+  await dragSplitter(mail, "Redimensionner le volet des dossiers", 600);
+  await dragSplitter(mail, "Redimensionner la liste des messages", 900);
+  await expect.poll(foldersWidth).toBeCloseTo(360, -1);
+  await expect.poll(listWidth).toBeCloseTo(640, -1);
+  const saved = { folders: await foldersWidth(), list: await listWidth() };
+
+  // The same widths come back after a reload, and the layout spans the screen.
+  await mail.reload();
+  await expect(list).toBeVisible();
+  await expect.poll(listWidth).toBeCloseTo(saved.list, -1);
+  await expect.poll(foldersWidth).toBeCloseTo(saved.folders, -1);
+
+  if (process.env.E2E_SHOTS) {
+    for (const scheme of ["light", "dark"] as const) {
+      await mail.evaluate((mode) => {
+        document.documentElement.classList.remove("light", "dark");
+        document.documentElement.classList.add(mode);
+      }, scheme);
+      await mail.screenshot({
+        animations: "disabled",
+        path: `${process.env.E2E_SHOTS}/mail-2000-${scheme}.png`,
+      });
+    }
+  }
+
+  // Shrinking the window to 1024 px keeps the reader whole, live and on reload.
+  await mail
+    .getByRole("list", { name: "Messages" })
+    .getByRole("button")
+    .first()
+    .click();
+  const reader = mail.getByRole("region", { name: "Détail du message" });
+  await expect(reader).toBeVisible();
+  // At 2000 px the reader reaches the right edge: the layout uses the width.
+  const wide = (await reader.boundingBox())!;
+  expect(wide.x + wide.width).toBeGreaterThan(1900);
+  await mail.setViewportSize({ width: 1024, height: 900 });
+  await expect
+    .poll(async () => (await reader.boundingBox())!.width)
+    .toBeGreaterThanOrEqual(READER_MIN - 1);
+  await mail.reload();
+  await expect(reader).toBeVisible();
+  const readerBox = (await reader.boundingBox())!;
+  expect(readerBox.width).toBeGreaterThanOrEqual(READER_MIN - 1);
+  expect(readerBox.x + readerBox.width).toBeLessThanOrEqual(1024 + 1);
+  if (process.env.E2E_SHOTS) {
+    await mail.screenshot({
+      animations: "disabled",
+      path: `${process.env.E2E_SHOTS}/mail-1024-light.png`,
+    });
+  }
+
+  // Back at 2000 px the saved preference returns.
+  await mail.setViewportSize({ width: 2000, height: 1000 });
+  await expect.poll(listWidth).toBeCloseTo(saved.list, -1);
+  await ctx.close();
 });

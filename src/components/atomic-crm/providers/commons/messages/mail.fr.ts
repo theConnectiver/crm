@@ -74,8 +74,7 @@ export default {
         scope: "Ces filtres s’appliquent à tous les messages du dossier.",
       },
       folders: {
-        counters:
-          "%{smart_count} non lu sur %{total} |||| %{smart_count} non lus sur %{total}",
+        unread_count: "%{smart_count} non lu |||| %{smart_count} non lus",
       },
       actions: {
         flag: "Ajouter une étoile",

@@ -2,7 +2,7 @@
 export type PaneWidths = { folders: number; list: number };
 export type PaneName = keyof PaneWidths;
 
-export const DEFAULT_WIDTHS: PaneWidths = { folders: 224, list: 380 };
+export const DEFAULT_WIDTHS: PaneWidths = { folders: 216, list: 340 };
 export const LIMITS: Record<PaneName, { min: number; max: number }> = {
   folders: { min: 180, max: 360 },
   list: { min: 300, max: 640 },
@@ -33,6 +33,32 @@ export function clampWidths(widths: PaneWidths, total?: number): PaneWidths {
       : Math.min(LIMITS.list.max, total - folders - READER_MIN),
   );
   return { folders, list };
+}
+
+/** Width of the folder rail that replaces the folder pane when it is folded. */
+export const RAIL_WIDTH = 56;
+
+/**
+ * Fits stored widths to the room the screen has right now. `total` is the
+ * container width; when the folders are `folded` only the rail takes room, so
+ * the list may grow into the freed space. The stored preference is untouched:
+ * a wide screen gets its widths back once the window grows again.
+ */
+export function fitWidths(
+  widths: PaneWidths,
+  total: number | undefined,
+  folded = false,
+): PaneWidths {
+  if (!folded || total === undefined) return clampWidths(widths, total);
+  const own = clampWidths(widths);
+  return {
+    folders: own.folders,
+    list: clamp(
+      own.list,
+      LIMITS.list.min,
+      Math.min(LIMITS.list.max, total - RAIL_WIDTH - READER_MIN),
+    ),
+  };
 }
 
 export const storageKey = (userId: string | number | undefined) =>

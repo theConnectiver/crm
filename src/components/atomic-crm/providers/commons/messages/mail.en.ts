@@ -69,8 +69,7 @@ export default {
         scope: "These filters apply to every message of the folder.",
       },
       folders: {
-        counters:
-          "%{smart_count} unread of %{total} |||| %{smart_count} unread of %{total}",
+        unread_count: "%{smart_count} unread |||| %{smart_count} unread",
       },
       actions: {
         flag: "Add a star",

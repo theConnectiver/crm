@@ -60,27 +60,27 @@ export const FolderTree = ({
               </span>
             </span>
             <span
-              className={`relative w-9 shrink-0 text-right text-xs whitespace-nowrap tabular-nums ${folder.totalEmails === 0 ? "text-muted-foreground/50" : "text-muted-foreground"}`}
-              title={translate("crm.mail.folders.counters", {
-                smart_count: folder.unreadEmails,
-                total: folder.totalEmails,
-              })}
+              className="relative w-9 shrink-0 text-right text-xs whitespace-nowrap tabular-nums text-muted-foreground"
+              title={
+                folder.unreadEmails > 0
+                  ? translate("crm.mail.folders.unread_count", {
+                      smart_count: folder.unreadEmails,
+                    })
+                  : undefined
+              }
             >
-              <span className="sr-only">
-                {translate("crm.mail.folders.counters", {
-                  smart_count: folder.unreadEmails,
-                  total: folder.totalEmails,
-                })}
-              </span>
-              <span aria-hidden="true">
-                {folder.unreadEmails > 0 ? (
-                  <strong className="text-foreground">
+              {folder.unreadEmails > 0 ? (
+                <>
+                  <span className="sr-only">
+                    {translate("crm.mail.folders.unread_count", {
+                      smart_count: folder.unreadEmails,
+                    })}
+                  </span>
+                  <strong aria-hidden="true" className="text-foreground">
                     {folder.unreadEmails}
                   </strong>
-                ) : (
-                  folder.totalEmails
-                )}
-              </span>
+                </>
+              ) : null}
             </span>
           </button>
           {menu?.(folder)}
