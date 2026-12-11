@@ -207,7 +207,7 @@ export const DashboardGrid = ({
     <div
       ref={grid}
       data-testid="home-widgets"
-      className="grid grid-flow-dense auto-rows-[1px] grid-cols-1 gap-x-6 md:grid-cols-2 min-[1280px]:grid-cols-3 min-[1600px]:grid-cols-4"
+      className="grid grid-flow-dense auto-rows-[1px] grid-cols-1 gap-x-6 min-[768px]:grid-cols-2 min-[1280px]:grid-cols-3 min-[1600px]:grid-cols-4"
     >
       {layout.order.map((id) => {
         const widget = byId.get(id);
