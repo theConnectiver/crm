@@ -8,8 +8,8 @@ const Switch = () => {
   const { setTheme } = useTheme();
   return (
     <>
-      <button onClick={() => setTheme("dark")}>dark</button>
-      <button onClick={() => setTheme("light")}>light</button>
+      <button aria-label="dark" onClick={() => setTheme("dark")} />
+      <button aria-label="light" onClick={() => setTheme("light")} />
     </>
   );
 };
