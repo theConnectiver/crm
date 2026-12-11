@@ -22,6 +22,12 @@ export default {
         folders: "Dossiers",
         reading: "Lecture",
         reading_empty: "Choisissez une conversation pour la lire.",
+        reading_empty_hint: "Elle s’affiche ici, avec ses réponses.",
+        rail: "Raccourcis des dossiers",
+        resize_folders: "Redimensionner le volet des dossiers",
+        resize_list: "Redimensionner la liste des messages",
+        resize_hint:
+          "Glissez pour redimensionner, double-cliquez pour rétablir",
         toggle: "Boîtes et dossiers : %{name}",
       },
       roles: {
@@ -68,8 +74,7 @@ export default {
         scope: "Ces filtres s’appliquent à tous les messages du dossier.",
       },
       folders: {
-        counters:
-          "%{smart_count} non lu sur %{total} |||| %{smart_count} non lus sur %{total}",
+        unread_count: "%{smart_count} non lu |||| %{smart_count} non lus",
       },
       actions: {
         flag: "Ajouter une étoile",

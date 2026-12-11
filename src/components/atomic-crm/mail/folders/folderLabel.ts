@@ -25,14 +25,27 @@ export const roleOf = (folder: Folder): string | null => {
   return KNOWN_NAMES[folder.name.trim().toLowerCase()] ?? null;
 };
 
+/** True for a role-less folder that only carries the well-known name of a role another folder really has. */
+export const isRoleDuplicate = (
+  folder: Folder,
+  all: readonly Folder[],
+): boolean => {
+  const role = roleOf(folder);
+  return (
+    role !== null &&
+    !(folder.role && ROLES.has(folder.role)) &&
+    all.some((other) => other.role === role)
+  );
+};
+
 /**
  * The name shown for a folder: system folders are named by their JMAP role
  * (Réception, Envoyés, Brouillons, Corbeille, Pourriel), in the language of the
  * interface, whatever name the server stores. A top-level folder without a role
  * but with a well-known name (Trash, Sent, Drafts, Junk, Archive...) is named
- * the same way; when a folder of that role exists too, the original name is
- * kept in brackets so two folders never share a label. Other folders keep their
- * own name. `all` is the list the folder belongs to.
+ * the same way, unless a folder of that role exists too: it is then a distinct
+ * folder and keeps its own name, so two folders never share a label. Other
+ * folders keep their own name. `all` is the list the folder belongs to.
  */
 export const folderLabel = (
   folder: Folder,
@@ -40,10 +53,6 @@ export const folderLabel = (
   all: readonly Folder[] = [],
 ): string => {
   const role = roleOf(folder);
-  if (!role) return folder.name;
-  const label = translate(`crm.mail.roles.${role}`);
-  const duplicate =
-    !(folder.role && ROLES.has(folder.role)) &&
-    all.some((other) => other.role === role);
-  return duplicate ? `${label} (${folder.name})` : label;
+  if (!role || isRoleDuplicate(folder, all)) return folder.name;
+  return translate(`crm.mail.roles.${role}`);
 };

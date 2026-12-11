@@ -1,4 +1,5 @@
 import type { Mailbox } from "../mailbox-switch/mailApi";
+import { isRoleDuplicate } from "./folderLabel";
 
 export type FolderNode = Mailbox & { depth: number };
 
@@ -14,8 +15,26 @@ const byOrder = (a: Mailbox, b: Mailbox) =>
   a.sortOrder - b.sortOrder ||
   a.name.localeCompare(b.name);
 
+/**
+ * Drops the second copy of a system folder: a top-level folder without a role
+ * but with a well-known name (Trash, Sent...) next to the real one of that role.
+ * It stays when it holds messages or subfolders, so nothing becomes unreachable;
+ * the label then shows its own name.
+ */
+export function withoutEmptyDuplicates(boxes: readonly Mailbox[]): Mailbox[] {
+  return boxes.filter(
+    (box) =>
+      !(
+        isRoleDuplicate(box, boxes) &&
+        box.totalEmails === 0 &&
+        !boxes.some((other) => other.parentId === box.id)
+      ),
+  );
+}
+
 /** The folders as one list in display order: system folders first, children under their parent. */
-export function flattenFolders(boxes: readonly Mailbox[]): FolderNode[] {
+export function flattenFolders(all: readonly Mailbox[]): FolderNode[] {
+  const boxes = withoutEmptyDuplicates(all);
   const ids = new Set(boxes.map((b) => b.id));
   const children = new Map<string | null, Mailbox[]>();
   for (const box of boxes) {

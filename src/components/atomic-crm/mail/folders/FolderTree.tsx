@@ -48,7 +48,7 @@ export const FolderTree = ({
                 className="size-4 shrink-0 text-muted-foreground"
               />
               <span
-                className={`relative line-clamp-2 min-w-0 break-words ${folder.isSubscribed ? "" : "text-muted-foreground"}`}
+                className={`relative min-w-0 truncate ${folder.isSubscribed ? "" : "text-muted-foreground"}`}
                 title={folderLabel(folder, translate, folders)}
               >
                 {folderLabel(folder, translate, folders)}
@@ -60,27 +60,27 @@ export const FolderTree = ({
               </span>
             </span>
             <span
-              className="relative shrink-0 text-xs whitespace-nowrap text-muted-foreground"
-              title={translate("crm.mail.folders.counters", {
-                smart_count: folder.unreadEmails,
-                total: folder.totalEmails,
-              })}
+              className="relative w-9 shrink-0 text-right text-xs whitespace-nowrap tabular-nums text-muted-foreground"
+              title={
+                folder.unreadEmails > 0
+                  ? translate("crm.mail.folders.unread_count", {
+                      smart_count: folder.unreadEmails,
+                    })
+                  : undefined
+              }
             >
-              <span className="sr-only">
-                {translate("crm.mail.folders.counters", {
-                  smart_count: folder.unreadEmails,
-                  total: folder.totalEmails,
-                })}
-              </span>
-              <span aria-hidden="true">
-                {folder.unreadEmails > 0 ? (
-                  <strong className="text-foreground">
+              {folder.unreadEmails > 0 ? (
+                <>
+                  <span className="sr-only">
+                    {translate("crm.mail.folders.unread_count", {
+                      smart_count: folder.unreadEmails,
+                    })}
+                  </span>
+                  <strong aria-hidden="true" className="text-foreground">
                     {folder.unreadEmails}
                   </strong>
-                ) : null}
-                {folder.unreadEmails > 0 ? " / " : ""}
-                {folder.totalEmails}
-              </span>
+                </>
+              ) : null}
             </span>
           </button>
           {menu?.(folder)}

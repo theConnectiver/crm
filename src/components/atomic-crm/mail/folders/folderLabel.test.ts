@@ -48,7 +48,7 @@ describe("folderLabel without a role", () => {
     );
   });
 
-  it("never shows two Corbeille: the original name follows when the real trash exists", async () => {
+  it("never shows two Corbeille: the extra folder keeps its own name when the real trash exists", async () => {
     const translate = await t();
     const all = [
       { name: "Deleted", role: "trash" },
@@ -56,7 +56,7 @@ describe("folderLabel without a role", () => {
     ];
 
     expect(folderLabel(all[0], translate, all)).toBe("Corbeille");
-    expect(folderLabel(all[1], translate, all)).toBe("Corbeille (Trash)");
+    expect(folderLabel(all[1], translate, all)).toBe("Trash");
   });
 
   it("keeps the name of a subfolder called Archive", async () => {

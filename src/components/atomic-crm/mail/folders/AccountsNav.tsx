@@ -7,23 +7,29 @@ import { paneControlFocus } from "../paneFocus";
 import { FolderTree } from "./FolderTree";
 import { flattenFolders } from "./folderTree";
 
-const STORAGE_KEY = "crm.mail.collapsedAccounts";
+const STORAGE_KEY = "crm.mail.accountSections";
+/** From this many mailboxes up, only the active one starts open. */
+const FOLD_OTHERS_FROM = 3;
 
-const readCollapsed = (): string[] => {
+/** The sections the user opened (true) or folded (false) by hand, by account id. */
+const readChoices = (): Record<string, boolean> => {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
-    const parsed: unknown = raw ? JSON.parse(raw) : [];
-    return Array.isArray(parsed)
-      ? parsed.filter((v): v is string => typeof v === "string")
-      : [];
+    const parsed: unknown = raw ? JSON.parse(raw) : {};
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return {};
+    }
+    return Object.fromEntries(
+      Object.entries(parsed).filter(([, v]) => typeof v === "boolean"),
+    );
   } catch {
-    return [];
+    return {};
   }
 };
 
-const saveCollapsed = (ids: string[]) => {
+const saveChoices = (choices: Record<string, boolean>) => {
   try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(ids));
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(choices));
   } catch {
     // Storage is a convenience: without it the sections simply open again.
   }
@@ -64,13 +70,16 @@ export const AccountsNav = ({
   error: string | null;
 }) => {
   const translate = useTranslate();
-  const [collapsed, setCollapsed] = useState<string[]>(readCollapsed);
+  const [choices, setChoices] = useState(readChoices);
+  // A hand-made choice wins; otherwise the active mailbox is open, and so are
+  // the others unless there are many of them.
+  const isOpen = (id: string) =>
+    choices[id] ??
+    (accounts.length < FOLD_OTHERS_FROM || id === activeAccountId);
   const toggle = (id: string) =>
-    setCollapsed((prev) => {
-      const next = prev.includes(id)
-        ? prev.filter((x) => x !== id)
-        : [...prev, id];
-      saveCollapsed(next);
+    setChoices((prev) => {
+      const next = { ...prev, [id]: !isOpen(id) };
+      saveChoices(next);
       return next;
     });
   return (
@@ -86,17 +95,20 @@ export const AccountsNav = ({
       >
         <span className="flex min-w-0 items-center gap-2.5">
           <Inbox aria-hidden="true" className="size-4 shrink-0" />
-          <span className="truncate">
+          <span
+            className="truncate"
+            title={translate("crm.mail.panes.unified")}
+          >
             {translate("crm.mail.panes.unified")}
           </span>
         </span>
         {unifiedUnread > 0 ? (
-          <strong className="text-xs">{unifiedUnread}</strong>
+          <strong className="text-xs tabular-nums">{unifiedUnread}</strong>
         ) : null}
       </button>
       {accounts.map((account) => {
         const boxes = folders[account.accountId];
-        const open = !collapsed.includes(account.accountId);
+        const open = isOpen(account.accountId);
         const unread =
           boxes?.find((b) => b.role === "inbox")?.unreadEmails ?? 0;
         return (
@@ -129,7 +141,9 @@ export const AccountsNav = ({
                   {account.email}
                 </span>
                 {unread > 0 ? (
-                  <strong className="text-xs">{unread}</strong>
+                  <strong className="rounded-full bg-brand-soft px-1.5 text-xs tabular-nums text-brand-strong">
+                    {unread}
+                  </strong>
                 ) : null}
               </button>
               {sectionActions?.(account.accountId)}

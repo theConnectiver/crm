@@ -1215,6 +1215,22 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/mail/panes/usePaneWidths.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/mail/panes/useElementWidth.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/mail/panes/paneWidths.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/mail/panes/PaneSplitter.tsx",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/mail/mailbox-switch/useMailAccounts.ts",
           "type": "registry:component"
         },
@@ -1272,6 +1288,10 @@
         },
         {
           "path": "src/components/atomic-crm/mail/folders/FolderTree.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/mail/folders/FolderRail.tsx",
           "type": "registry:component"
         },
         {
