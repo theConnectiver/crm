@@ -20,6 +20,10 @@ import { DataImportButton } from "../dataImport/DataImportButton";
 import { CompanyEmpty } from "./CompanyEmpty";
 import { CompanyListFilter } from "./CompanyListFilter";
 import { CompanyTable } from "./CompanyTable";
+import { CompanyShow } from "./CompanyShow";
+import { PreviewProvider } from "../split/PreviewContext";
+import { PreviewPane } from "../split/PreviewPane";
+import { ResizableSplit } from "../split/ResizableSplit";
 
 // The whole 200-row fixture fits one page; the API caps a page at 1000.
 const PER_PAGE = 200;
@@ -92,19 +96,43 @@ const CompanyListLayout = () => {
           <ExportButton />
         </div>
       </div>
-      <div className="flex flex-col gap-4 md:flex-row md:items-start">
-        <CompanyListFilter />
-        <div className="min-w-0 flex-1 overflow-hidden rounded-2xl border border-border/60 bg-card shadow-xs">
-          {!data?.length ? (
-            <EmptyState
-              icon={SearchX}
-              title={translate("crm.companies.empty_filtered")}
+      <PreviewProvider>
+        {({ enabled, id, select }) => {
+          const body = (
+            <div className="flex flex-col gap-4 md:flex-row md:items-start">
+              <CompanyListFilter />
+              <div className="min-w-0 flex-1 overflow-clip rounded-2xl border border-border/60 bg-card shadow-xs">
+                {!data?.length ? (
+                  <EmptyState
+                    icon={SearchX}
+                    title={translate("crm.companies.empty_filtered")}
+                  />
+                ) : (
+                  <CompanyTable isHidden={isHidden} onDelete={onDelete} />
+                )}
+              </div>
+            </div>
+          );
+          return enabled ? (
+            <ResizableSplit
+              storageKey="cosmo.split.companies"
+              list={body}
+              detail={
+                id ? (
+                  <PreviewPane
+                    openTo={`/companies/${id}/show`}
+                    onClose={() => select(null)}
+                  >
+                    <CompanyShow key={id} id={id} embedded />
+                  </PreviewPane>
+                ) : null
+              }
             />
           ) : (
-            <CompanyTable isHidden={isHidden} onDelete={onDelete} />
-          )}
-        </div>
-      </div>
+            body
+          );
+        }}
+      </PreviewProvider>
     </section>
   );
 };

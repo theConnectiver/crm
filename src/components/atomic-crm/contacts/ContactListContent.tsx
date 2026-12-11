@@ -1,4 +1,6 @@
 import { difference, union } from "lodash";
+import { usePreview } from "../split/PreviewContext";
+import { previewClick } from "../split/usePreviewId";
 import {
   type Identifier,
   RecordContextProvider,
@@ -129,9 +131,14 @@ const ContactRow = ({
   const translate = useTranslate();
   const { selectedIds } = useListContext<Contact>();
   const name = `${contact.first_name} ${contact.last_name ?? ""}`.trim();
+  const preview = usePreview();
+  const isSelected = preview?.id === String(contact.id);
 
   return (
-    <tr className="border-b align-middle transition-colors hover:bg-brand-soft/60">
+    <tr
+      aria-selected={isSelected || undefined}
+      className="border-b align-middle transition-colors hover:bg-brand-soft/60 aria-selected:bg-brand-soft aria-selected:shadow-[inset_2px_0_0_var(--color-brand)]"
+    >
       <td className="w-11 p-0">
         <div
           className="flex size-11 cursor-pointer items-center justify-center"
@@ -280,6 +287,7 @@ const ContactItemContentMobile = ({
   selection?: { checked: boolean; toggle: () => void };
 }) => {
   const translate = useTranslate();
+  const preview = usePreview();
   const name = `${contact.first_name} ${contact.last_name ?? ""}`.trim();
   const columns = useGridColumns();
   // A card leaves out what is empty (a draft has no organization yet): the
@@ -292,6 +300,11 @@ const ContactItemContentMobile = ({
     <div className="flex min-w-0 flex-1 flex-col gap-1 py-2">
       <Link
         to={`/contacts/${contact.id}/show`}
+        onClick={
+          preview
+            ? previewClick(preview.enabled, preview.select, contact.id)
+            : undefined
+        }
         className="flex min-h-11 flex-row items-center gap-4 transition-colors hover:bg-muted/50"
       >
         <Avatar />

@@ -1,6 +1,6 @@
 import jsonExport from "jsonexport/dist";
 import { ListErrorState } from "../misc/ErrorState";
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import {
   downloadCSV,
   InfiniteListBase,
@@ -14,6 +14,8 @@ import { BulkDeleteButton } from "@/components/admin/bulk-delete-button";
 import { BulkExportButton } from "@/components/admin/bulk-export-button";
 import { ExportButton } from "@/components/admin/export-button";
 import { List } from "@/components/admin/list";
+import { ListPagination } from "@/components/admin/list-pagination";
+import { cn } from "@/lib/utils";
 import { SelectAllButton } from "@/components/admin/select-all-button";
 import { SortButton } from "@/components/admin/sort-button";
 
@@ -37,6 +39,15 @@ import { TopToolbar } from "../layout/TopToolbar";
 import { InfinitePagination } from "../misc/InfinitePagination";
 import MobileHeader from "../layout/MobileHeader";
 import { MobileContent } from "../layout/MobileContent";
+import { PreviewProvider } from "../split/PreviewContext";
+import { PreviewPane } from "../split/PreviewPane";
+import { ResizableSplit } from "../split/ResizableSplit";
+import { lazyScreen } from "../root/lazyPreload";
+import { PreviewSkeleton } from "../split/PreviewPane";
+
+const HubPage = lazyScreen(() =>
+  import("../hub/HubPage").then((m) => ({ default: m.HubPage })),
+);
 
 export const ContactList = () => {
   const { identity } = useGetIdentity();
@@ -52,6 +63,7 @@ export const ContactList = () => {
       perPage={25}
       sort={{ field: "last_seen", order: "DESC" }}
       exporter={exporter}
+      pagination={null}
     >
       <ContactListLayoutDesktop />
     </List>
@@ -77,28 +89,66 @@ const ContactListLayoutDesktop = () => {
 
   if (!data?.length && !hasFilters) return <ContactEmpty />;
 
-  return (
-    <div ref={setRow} className="flex flex-row gap-8 border-t pt-5">
-      {narrow ? null : <ContactListFilter />}
-      <div className="min-w-0 flex-1 flex flex-col gap-4">
-        {narrow ? (
-          <div className="flex items-end gap-2">
-            <div className="min-w-0 flex-1">
-              <ContactSearchField />
+  const listBody = (split: boolean) => (
+    <div
+      className={cn(
+        "flex flex-col",
+        // In the split the list pane fills the screen: the footer sits at its bottom.
+        split && "min-h-[calc(100dvh-13rem)]",
+      )}
+    >
+      <div ref={setRow} className="flex flex-1 flex-row gap-8 border-t pt-5">
+        {narrow ? null : <ContactListFilter />}
+        <div className="min-w-0 flex-1 flex flex-col gap-4">
+          {narrow ? (
+            <div className="flex items-end gap-2">
+              <div className="min-w-0 flex-1">
+                <ContactSearchField />
+              </div>
+              <ContactListFilter sheet />
             </div>
-            <ContactListFilter sheet />
-          </div>
-        ) : (
-          <ContactSearchField />
-        )}
-        {narrow ? <ContactListFilterSummary /> : null}
-        <ContactGridToolbar />
-        {narrow ? <ContactListContentMobile /> : <ContactListContent />}
+          ) : (
+            <ContactSearchField />
+          )}
+          {narrow ? <ContactListFilterSummary /> : null}
+          <ContactGridToolbar />
+          {narrow ? <ContactListContentMobile /> : <ContactListContent />}
+        </div>
+        <BulkActionsToolbar>
+          <ContactBulkActionButtons withSelectAll={!narrow} />
+        </BulkActionsToolbar>
       </div>
-      <BulkActionsToolbar>
-        <ContactBulkActionButtons withSelectAll={!narrow} />
-      </BulkActionsToolbar>
+      <div className="sticky bottom-0 z-10 mt-auto bg-background/95 py-2 backdrop-blur">
+        <ListPagination />
+      </div>
     </div>
+  );
+
+  return (
+    <PreviewProvider>
+      {({ enabled, id, select }) =>
+        enabled ? (
+          <ResizableSplit
+            storageKey="cosmo.split.contacts"
+            list={listBody(true)}
+            detail={
+              id ? (
+                <PreviewPane
+                  openTo={`/contacts/${id}/show`}
+                  onClose={() => select(null)}
+                >
+                  <Suspense fallback={<PreviewSkeleton />}>
+                    <HubPage key={id} id={id} />
+                  </Suspense>
+                </PreviewPane>
+              ) : null
+            }
+          />
+        ) : (
+          listBody(false)
+        )
+      }
+    </PreviewProvider>
   );
 };
 

@@ -1,4 +1,6 @@
 import { Link } from "react-router";
+import { usePreview } from "../split/PreviewContext";
+import { previewClick } from "../split/usePreviewId";
 import {
   type Identifier,
   useCreatePath,
@@ -98,6 +100,7 @@ export const CompanyTable = ({ isHidden, onDelete }: CompanyTableProps) => {
   const { data, error, isPending } = useListContext<Company & Ownership>();
   const translate = useTranslate();
   const createPath = useCreatePath();
+  const preview = usePreview();
   const [locale = "fr"] = useLocaleState();
   const { companySectors } = useConfigurationContext();
   const labelOf = useSectorLabel();
@@ -118,7 +121,7 @@ export const CompanyTable = ({ isHidden, onDelete }: CompanyTableProps) => {
   return (
     <div className="@container min-w-0">
       <table className="w-full border-collapse text-sm">
-        <thead className="border-b border-border/60 bg-muted/40">
+        <thead className="sticky top-0 z-10 border-b border-border/60 bg-muted backdrop-blur">
           <tr>
             <SortHeader field="name" label={head("name")} />
             <th
@@ -176,7 +179,8 @@ export const CompanyTable = ({ isHidden, onDelete }: CompanyTableProps) => {
           {rows.map((company) => (
             <tr
               key={company.id}
-              className="border-b border-border/60 transition-colors last:border-b-0 hover:bg-muted/50"
+              aria-selected={preview?.id === String(company.id) || undefined}
+              className="border-b border-border/60 transition-colors last:border-b-0 hover:bg-muted/50 aria-selected:bg-brand-soft aria-selected:shadow-[inset_2px_0_0_var(--color-brand)]"
             >
               <td className="w-full max-w-0 px-3 py-2.5">
                 <Link
@@ -185,6 +189,15 @@ export const CompanyTable = ({ isHidden, onDelete }: CompanyTableProps) => {
                     id: company.id,
                     type: "show",
                   })}
+                  onClick={
+                    preview
+                      ? previewClick(
+                          preview.enabled,
+                          preview.select,
+                          company.id,
+                        )
+                      : undefined
+                  }
                   className="flex min-h-11 items-center gap-3 no-underline"
                 >
                   <CompanyAvatar record={company} />

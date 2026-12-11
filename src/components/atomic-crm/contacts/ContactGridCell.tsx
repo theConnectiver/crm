@@ -3,6 +3,8 @@ import { Link } from "react-router";
 import { ReferenceField } from "@/components/admin/reference-field";
 import { TextField } from "@/components/admin/text-field";
 
+import { previewClick } from "../split/usePreviewId";
+import { usePreview } from "../split/PreviewContext";
 import { Status } from "../misc/Status";
 import { formatRelativeDate } from "../misc/RelativeDate";
 import type { Contact, Ownership } from "../types";
@@ -16,9 +18,15 @@ const emptyCell = <span className="text-muted-foreground">—</span>;
 const NameCell = ({ contact }: { contact: Contact }) => {
   const translate = useTranslate();
   const name = `${contact.first_name} ${contact.last_name ?? ""}`.trim();
+  const preview = usePreview();
   return (
     <Link
       to={`/contacts/${contact.id}/show`}
+      onClick={
+        preview
+          ? previewClick(preview.enabled, preview.select, contact.id)
+          : undefined
+      }
       className="flex min-w-0 flex-row items-center gap-3"
     >
       <Avatar />

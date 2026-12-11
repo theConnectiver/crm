@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Users } from "lucide-react";
 import { EmptyState } from "../misc/EmptyState";
 import { IconActionLink } from "../misc/IconAction";
@@ -48,12 +49,22 @@ import { CompanyAvatar } from "./CompanyAvatar";
 import { CompanyHubPanel } from "./CompanyHubPanel";
 import { CompanyContactsMobile } from "./CompanyContactsMobile";
 
-export const CompanyShow = (props: ShowBaseProps = {}) => {
+export const CompanyShow = ({
+  embedded = false,
+  ...props
+}: ShowBaseProps & {
+  /** Drawn in the side pane of the list: one column, tabs kept in place. */
+  embedded?: boolean;
+} = {}) => {
   const isMobile = useIsMobile();
 
   return (
     <ShowBase {...props}>
-      {isMobile ? <CompanyShowContentMobile /> : <CompanyShowContent />}
+      {isMobile ? (
+        <CompanyShowContentMobile />
+      ) : (
+        <CompanyShowContent embedded={embedded} />
+      )}
     </ShowBase>
   );
 };
@@ -128,17 +139,22 @@ const CompanyShowContentMobile = () => {
   );
 };
 
-const CompanyShowContent = () => {
+const CompanyShowContent = ({ embedded }: { embedded: boolean }) => {
   const translate = useTranslate();
   const { record, isPending } = useShowContext<Company>();
   const navigate = useNavigate();
 
   // Get tab from URL or default to "activity"
   const tabMatch = useMatch("/companies/:id/show/:tab");
-  const currentTab = tabMatch?.params?.tab || "activity";
+  const [localTab, setLocalTab] = useState("activity");
+  const currentTab = embedded ? localTab : tabMatch?.params?.tab || "activity";
 
   const handleTabChange = (value: string) => {
     if (value === currentTab) return;
+    if (embedded) {
+      setLocalTab(value);
+      return;
+    }
     if (value === "activity") {
       navigate(`/companies/${record?.id}/show`);
       return;
@@ -149,7 +165,13 @@ const CompanyShowContent = () => {
   if (isPending || !record) return null;
 
   return (
-    <div className="flex flex-col gap-6 pb-2 lg:flex-row">
+    <div
+      className={
+        embedded
+          ? "flex flex-col gap-6 pb-2"
+          : "flex flex-col gap-6 pb-2 lg:flex-row"
+      }
+    >
       <section className="min-w-0 flex-1">
         <div className="rounded-2xl border border-border/60 bg-card p-5 shadow-xs">
           <div className="mb-4">

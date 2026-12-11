@@ -67,6 +67,13 @@ export const DealShow = ({ open, id }: { open: boolean; id?: string }) => {
   );
 };
 
+/** The same record, drawn in the side pane of the board (no dialog around it). */
+export const DealShowPanel = ({ id }: { id: string }) => (
+  <ShowBase id={id}>
+    <DealShowContent asPanel />
+  </ShowBase>
+);
+
 // One label above one value; the grid of facts has no frame.
 const Fact = ({ label, children }: { label: string; children: ReactNode }) => (
   <div className="flex min-w-0 flex-col gap-0.5">
@@ -77,7 +84,7 @@ const Fact = ({ label, children }: { label: string; children: ReactNode }) => (
   </div>
 );
 
-const DealShowContent = () => {
+const DealShowContent = ({ asPanel = false }: { asPanel?: boolean }) => {
   const translate = useTranslate();
   const { stages } = useDealStages();
   const categories = useDealCategories();
@@ -100,9 +107,15 @@ const DealShowContent = () => {
             <CompanyAvatar />
           </ReferenceField>
           <div className="flex min-w-0 flex-col gap-0.5">
-            <DialogTitle className="min-w-0 text-[22px] leading-7 font-semibold tracking-tight">
-              {record.name}
-            </DialogTitle>
+            {asPanel ? (
+              <h2 className="min-w-0 text-[22px] leading-7 font-semibold tracking-tight">
+                {record.name}
+              </h2>
+            ) : (
+              <DialogTitle className="min-w-0 text-[22px] leading-7 font-semibold tracking-tight">
+                {record.name}
+              </DialogTitle>
+            )}
             <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
               <span className="font-semibold text-foreground tabular-nums">
                 {formatDealAmount(record.amount, currency, locale)}

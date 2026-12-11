@@ -22,7 +22,7 @@ export const CompanyListFilter = () => {
     name: getTranslatedCompanySizeLabel(size, translate),
   }));
   return (
-    <div className="flex w-full min-w-0 flex-col gap-4 md:w-52 md:min-w-52">
+    <div className="flex w-full min-w-0 flex-col gap-4 md:sticky md:top-4 md:max-h-[calc(100dvh-2rem)] md:w-52 md:min-w-52 md:overflow-y-auto md:pr-1">
       <FilterLiveForm>
         <div className={fieldContainerClass}>
           <SearchInput
