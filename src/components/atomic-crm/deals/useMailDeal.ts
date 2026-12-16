@@ -5,7 +5,7 @@ import {
   useNotify,
   useTranslate,
 } from "ra-core";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   createMailLinksApi,
   type MailLinksApi,
