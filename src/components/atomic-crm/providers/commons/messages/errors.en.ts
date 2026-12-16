@@ -15,6 +15,13 @@ export default {
       server: "The server ran into a problem. Try again in a moment.",
       load_title: "Cannot load the data",
       retry: "Try again",
+      render_title: "This screen ran into a problem",
+      render_message:
+        "Something went wrong while showing this screen. The rest of the app still works: try again, or open another screen.",
+      chunk_title: "This screen could not load",
+      chunk_message:
+        "A part of the app could not be downloaded, probably after an update or a network cut. Reload the page to try again.",
+      details: "Technical details",
       loading: "Loading",
       validation: {
         domain: "Enter a valid domain name, for example example.com.",

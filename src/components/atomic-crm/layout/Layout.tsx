@@ -1,8 +1,6 @@
 import { Suspense, type ReactNode } from "react";
-import { ErrorBoundary } from "react-error-boundary";
 import { useTranslate } from "ra-core";
 import { Notification } from "@/components/admin/notification";
-import { Error } from "@/components/admin/error";
 import { useIsMobile } from "@/hooks/use-mobile";
 
 import { DataImportProvider } from "../dataImport/DataImportProvider";
@@ -11,6 +9,7 @@ import { PageSkeleton } from "../misc/PageSkeleton";
 import { InstallBanner } from "../pwa/InstallApp";
 import { PullToRefresh } from "./PullToRefresh";
 import { MobileTabBar } from "./MobileTabBar";
+import { ScreenErrorBoundary } from "./ScreenErrorBoundary";
 import { Sidebar } from "./Sidebar";
 import { TopBar } from "./TopBar";
 import { useDocumentTitle } from "./useDocumentTitle";
@@ -49,9 +48,9 @@ export const Layout = ({ children }: { children: ReactNode }) => {
             className="flex-1 px-6 pt-4 pb-10 outline-none max-md:p-4 max-md:pt-2 max-md:pb-[calc(var(--tab-bar-height)+1rem)]"
           >
             <InstallBanner />
-            <ErrorBoundary FallbackComponent={Error}>
+            <ScreenErrorBoundary>
               <Suspense fallback={<PageSkeleton />}>{children}</Suspense>
-            </ErrorBoundary>
+            </ScreenErrorBoundary>
           </main>
         </div>
         <Notification />
