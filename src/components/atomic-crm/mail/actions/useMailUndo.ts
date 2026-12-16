@@ -1,7 +1,7 @@
-import { createElement, useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { useTranslate } from "ra-core";
 import { toast } from "sonner";
-import { IconAction } from "../../misc/IconAction";
+import { notifyUndoable } from "../../misc/notifyUndoable";
 import {
   MAX_UNDO_TOASTS,
   UNDO_DELAY_MS,
@@ -72,31 +72,24 @@ export const useMailUndo = ({
       // Like undoableDelete, at most MAX_UNDO_TOASTS stack: the oldest goes.
       while (toasts.current.length >= MAX_UNDO_TOASTS)
         toast.dismiss(toasts.current.shift());
-      const toastId = toast(translate(key, { smart_count: ids.length }), {
-        duration: UNDO_DELAY_MS,
-        position: "bottom-center",
-        className: "pb-[env(safe-area-inset-bottom)]",
-        style: { marginBottom: "env(safe-area-inset-bottom)" },
-        action: createElement(IconAction, {
-          action: "cancel",
-          label: translate("crm.undo.action"),
-          className: "min-h-11 min-w-11",
-          onClick: () => {
-            toast.dismiss(toastId);
-            toasts.current = toasts.current.filter((t) => t !== toastId);
-            const byFolder = new Map<string, string[]>();
-            ids.forEach((id) => {
-              const from = origins[id];
-              if (from) byFolder.set(from, [...(byFolder.get(from) ?? []), id]);
-            });
-            byFolder.forEach(
-              (group, folderId) =>
-                void moveBack(group, folderId)
-                  .then(assertNoFailure)
-                  .catch(() => toast.error(translate("crm.mail.undo.failed"))),
-            );
-          },
-        }),
+      const toastId = notifyUndoable({
+        message: translate(key, { smart_count: ids.length }),
+        undoLabel: translate("crm.undo.action"),
+        delayMs: UNDO_DELAY_MS,
+        onUndo: (id) => {
+          toasts.current = toasts.current.filter((t) => t !== id);
+          const byFolder = new Map<string, string[]>();
+          ids.forEach((mid) => {
+            const from = origins[mid];
+            if (from) byFolder.set(from, [...(byFolder.get(from) ?? []), mid]);
+          });
+          byFolder.forEach(
+            (group, folderId) =>
+              void moveBack(group, folderId)
+                .then(assertNoFailure)
+                .catch(() => toast.error(translate("crm.mail.undo.failed"))),
+          );
+        },
       });
       toasts.current.push(toastId);
     },

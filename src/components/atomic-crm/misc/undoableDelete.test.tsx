@@ -1,9 +1,10 @@
 import { render } from "vitest-browser-react";
 import { CoreAdminContext } from "ra-core";
 import { Toaster } from "@/components/ui/sonner";
+import { toast } from "sonner";
 import { vi } from "vitest";
 import { i18nProvider } from "../providers/commons/i18nProvider";
-import { useUndoableDelete } from "./undoableDelete";
+import { UNDO_DELAY_MS, useUndoableDelete } from "./undoableDelete";
 
 const Rows = ({
   run,
@@ -84,8 +85,8 @@ const setup = async (
 
 const undoButtons = () => {
   return [
-    ...document.body.querySelectorAll<HTMLElement>('[aria-label="Annuler"]'),
-  ];
+    ...document.body.querySelectorAll<HTMLElement>('[role="status"] button'),
+  ].filter((button) => button.textContent === "Annuler");
 };
 
 const byText = (text: string) =>
@@ -106,7 +107,9 @@ describe("useUndoableDelete", () => {
     await i18nProvider.changeLocale("fr");
     vi.useFakeTimers();
   });
-  afterEach(() => {
+  afterEach(async () => {
+    toast.dismiss();
+    await vi.advanceTimersByTimeAsync(1000);
     vi.useRealTimers();
   });
 
@@ -118,6 +121,39 @@ describe("useUndoableDelete", () => {
     expect(has("Entreprise 1 supprimée")).toBe(true);
     expect(undoButtons().length).toBe(1);
     expect(run).not.toHaveBeenCalled();
+  });
+
+  it("announces the pending deletion as a status toast with a visible Annuler button", async () => {
+    // Arrange
+    const run = vi.fn().mockResolvedValue(undefined);
+    const screen = await setup(run);
+
+    // Act
+    await press("Supprimer 1");
+
+    // Assert
+    const notice = screen.getByRole("status");
+    expect(notice.element()).toBeTruthy();
+    expect(screen.getByText("Entreprise 1 supprimée").element()).toBeTruthy();
+    const undo = notice.getByRole("button", { name: "Annuler" }).element();
+    expect(undo.textContent).toBe("Annuler");
+    expect(undo.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+  });
+
+  it("removes the status toast after the 6 s window and commits the delete", async () => {
+    // Arrange
+    const run = vi.fn().mockResolvedValue(undefined);
+    const screen = await setup(run);
+    await press("Supprimer 1");
+    expect(screen.getByRole("status").query()).not.toBeNull();
+
+    // Act
+    await wait(UNDO_DELAY_MS + 1000);
+
+    // Assert
+    expect(run).toHaveBeenCalledWith(1);
+    expect(has("Ligne 1")).toBe(false);
+    expect(screen.getByRole("status").query()).toBeNull();
   });
 
   it("restores the row and sends nothing when Annuler is pressed", async () => {
