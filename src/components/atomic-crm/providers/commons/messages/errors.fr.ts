@@ -18,6 +18,13 @@ export default {
       server: "Le serveur a rencontré un problème. Réessayez dans un instant.",
       load_title: "Impossible de charger les données",
       retry: "Réessayer",
+      render_title: "Cet écran a rencontré un problème",
+      render_message:
+        "Une erreur est survenue à l'affichage de cet écran. Le reste de l'application fonctionne : réessayez, ou ouvrez un autre écran.",
+      chunk_title: "Cet écran n'a pas pu se charger",
+      chunk_message:
+        "Une partie de l'application n'a pas pu être téléchargée, sans doute après une mise à jour ou une coupure réseau. Rechargez la page pour réessayer.",
+      details: "Détails techniques",
       loading: "Chargement en cours",
       validation: {
         domain: "Saisissez un nom de domaine valide, par exemple exemple.fr.",

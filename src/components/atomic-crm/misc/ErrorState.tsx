@@ -11,9 +11,18 @@ import { ActionGlyph, IconAction } from "./IconAction";
 export const ErrorState = ({
   error,
   onRetry,
+  title,
+  message,
+  details,
 }: {
   error: unknown;
   onRetry?: () => void;
+  /** Overrides the default "Impossible de charger les données" heading. */
+  title?: string;
+  /** Overrides the sentence derived from `error`. */
+  message?: string;
+  /** Technical text (error message, stack), collapsed until opened. */
+  details?: string;
 }) => {
   const translate = useTranslate();
   const errorText = useErrorText();
@@ -28,9 +37,11 @@ export const ErrorState = ({
         className="size-10 text-muted-foreground"
       />
       <h2 className="text-base font-semibold">
-        {translate("crm.errors.load_title")}
+        {title ?? translate("crm.errors.load_title")}
       </h2>
-      <p className="text-sm text-muted-foreground">{errorText(error)}</p>
+      <p className="text-sm text-muted-foreground">
+        {message ?? errorText(error)}
+      </p>
       {onRetry ? (
         <IconAction
           action="retry"
@@ -39,6 +50,16 @@ export const ErrorState = ({
           type="button"
           onClick={onRetry}
         />
+      ) : null}
+      {details ? (
+        <details className="w-full max-w-lg text-left text-xs text-muted-foreground">
+          <summary className="cursor-pointer text-center">
+            {translate("crm.errors.details")}
+          </summary>
+          <pre className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap break-words">
+            {details}
+          </pre>
+        </details>
       ) : null}
     </div>
   );
