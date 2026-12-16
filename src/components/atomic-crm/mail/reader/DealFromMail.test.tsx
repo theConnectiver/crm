@@ -16,8 +16,28 @@ const json = (body: unknown) =>
     headers: { "content-type": "application/json" },
   });
 
-/** The pipeline definition with the Qualification stage the dialog targets. */
-const stubStages = () => {
+type StageDef = {
+  id: number;
+  pipeline_id: number;
+  key: string;
+  label: string;
+  position: number;
+};
+
+/** The pipeline definition the dialog targets: Qualification, placed behind "prospect". */
+const qualificationPipeline: StageDef[] = [
+  { id: 1, pipeline_id: 1, key: "prospect", label: "Prospect", position: 0 },
+  {
+    id: 2,
+    pipeline_id: 1,
+    key: "qualification",
+    label: "Qualification",
+    position: 1,
+  },
+  { id: 3, pipeline_id: 1, key: "won", label: "Won", position: 2 },
+];
+
+const stubStages = (stages: StageDef[] = qualificationPipeline) => {
   const realFetch = globalThis.fetch;
   vi.stubGlobal(
     "fetch",
@@ -26,28 +46,14 @@ const stubStages = () => {
       if (url.includes("/api/meta/pipelines"))
         return Promise.resolve(json([{ id: 1, key: "sales" }]));
       if (url.includes("/api/meta/stages"))
-        return Promise.resolve(
-          json([
-            {
-              id: 1,
-              pipeline_id: 1,
-              key: "qualification",
-              label: "Qualification",
-              position: 0,
-            },
-            {
-              id: 2,
-              pipeline_id: 1,
-              key: "won",
-              label: "Won",
-              position: 1,
-            },
-          ]),
-        );
+        return Promise.resolve(json(stages));
       return realFetch(input, init);
     },
   );
 };
+
+/** Lets a pending keydown handler run and React flush, before asserting an absence. */
+const settle = () => new Promise((resolve) => setTimeout(resolve, 100));
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -145,9 +151,10 @@ const open = async (
     data?: StoryData;
     dataProvider?: StoryDataProvider;
     width?: number;
+    stages?: StageDef[];
   } = {},
 ) => {
-  stubStages();
+  stubStages(options.stages);
   await page.viewport(options.width ?? 360, 740);
   await render(
     <StoryWrapper
@@ -269,7 +276,7 @@ describe("Deal from a mail", () => {
       .toContain("companynone");
   });
 
-  it("opens the dialog with D, except in a field or during an IME composition", async () => {
+  it("opens the dialog with D outside any field", async () => {
     // Arrange
     const links = fakeLinks();
     await open(message(), links.api);
@@ -280,12 +287,37 @@ describe("Deal from a mail", () => {
     // Assert
     await expect.element(dialog()).toBeVisible();
     await expect.element(titleField()).toHaveValue("Quote for Friday");
-    await userEvent.keyboard("{Escape}");
-    await expect.element(dialog()).not.toBeInTheDocument();
+    expect(document.querySelectorAll("[role='dialog']")).toHaveLength(1);
+  });
+
+  it("ignores D typed in a field, then opens the dialog once focus leaves it", async () => {
+    // Arrange
+    const links = fakeLinks();
+    await open(message(), links.api);
+    await userEvent.click(page.getByRole("textbox", { name: "probe field" }));
 
     // Act
-    await userEvent.click(page.getByRole("textbox", { name: "probe field" }));
     await userEvent.keyboard("d");
+    await settle();
+
+    // Assert
+    expect(document.querySelectorAll("[role='dialog']")).toHaveLength(0);
+
+    // Act: leave the field, then press D validly
+    (document.activeElement as HTMLElement).blur();
+    await userEvent.keyboard("d");
+
+    // Assert
+    await expect.element(dialog()).toBeVisible();
+    expect(document.querySelectorAll("[role='dialog']")).toHaveLength(1);
+  });
+
+  it("ignores a D keydown composed by an IME, then opens the dialog on a plain D", async () => {
+    // Arrange
+    const links = fakeLinks();
+    await open(message(), links.api);
+
+    // Act
     document.body.dispatchEvent(
       new KeyboardEvent("keydown", {
         key: "d",
@@ -293,9 +325,77 @@ describe("Deal from a mail", () => {
         bubbles: true,
       }),
     );
+    await settle();
 
     // Assert
-    await expect.element(dialog()).not.toBeInTheDocument();
+    expect(document.querySelectorAll("[role='dialog']")).toHaveLength(0);
+
+    // Act
+    await userEvent.keyboard("d");
+
+    // Assert
+    await expect.element(dialog()).toBeVisible();
+    expect(document.querySelectorAll("[role='dialog']")).toHaveLength(1);
+  });
+
+  it("creates the deal in the first stage when the pipeline has no Qualification stage", async () => {
+    // Arrange
+    const links = fakeLinks();
+    const icon = await open(message(), links.api, {
+      stages: [
+        {
+          id: 1,
+          pipeline_id: 1,
+          key: "prospect",
+          label: "Prospect",
+          position: 0,
+        },
+        { id: 2, pipeline_id: 1, key: "won", label: "Won", position: 1 },
+      ],
+    });
+    await icon.click();
+    await expect.element(dialog()).toBeVisible();
+
+    // Act
+    await submit().click();
+
+    // Assert
+    await expect
+      .element(page.getByText("Deal created from the mail"))
+      .toBeVisible();
+    const shown = await probe();
+    await expect
+      .poll(() => shown.element().textContent ?? "")
+      .toContain("deals=Quote for Friday/prospect/");
+  });
+
+  it("creates the deal without a contact when the user unticks Create contact for an unknown sender", async () => {
+    // Arrange
+    const links = fakeLinks();
+    const icon = await open(message(), links.api);
+    await icon.click();
+    await expect.element(dialog()).toBeVisible();
+    const createContact = dialog().getByRole("checkbox", {
+      name: /Create contact/i,
+    });
+    await expect.element(createContact).toBeChecked();
+    await createContact.click();
+    await expect.element(createContact).not.toBeChecked();
+
+    // Act
+    await submit().click();
+
+    // Assert
+    await expect
+      .element(page.getByText("Deal created from the mail"))
+      .toBeVisible();
+    const shown = await probe();
+    await expect
+      .poll(() => shown.element().textContent ?? "")
+      .toMatch(
+        /^deals=Quote for Friday\/qualification\/company7\/contacts0;contacts=0$/,
+      );
+    expect(links.rows.size).toBe(1);
   });
 
   it("does not offer a contact card when the sender is already a contact", async () => {
@@ -336,7 +436,7 @@ describe("Deal from a mail", () => {
     await expect.element(submit()).toBeDisabled();
   });
 
-  it("ignores D while another dialog is open", async () => {
+  it("ignores D while another dialog is open, then opens the deal dialog once it closes", async () => {
     // Arrange
     const links = fakeLinks();
     await open(message(), links.api);
@@ -346,13 +446,20 @@ describe("Deal from a mail", () => {
     document.body.appendChild(other);
 
     // Act
-    document.body.dispatchEvent(
-      new KeyboardEvent("keydown", { key: "d", bubbles: true }),
-    );
+    await userEvent.keyboard("d");
+    await settle();
 
     // Assert
+    expect(document.querySelectorAll("[role='dialog']")).toHaveLength(1);
+    expect(document.querySelector("[role='dialog']")).toBe(other);
+
+    // Act: the other dialog closes, then D is pressed validly
     other.remove();
-    await expect.element(dialog()).not.toBeInTheDocument();
+    await userEvent.keyboard("d");
+
+    // Assert
+    await expect.element(dialog()).toBeVisible();
+    expect(document.querySelectorAll("[role='dialog']")).toHaveLength(1);
   });
 
   it("keeps the dialog open with the error message when the deal cannot be created", async () => {
