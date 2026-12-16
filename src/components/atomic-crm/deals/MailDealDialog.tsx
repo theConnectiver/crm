@@ -72,10 +72,12 @@ export const MailDealDialog = ({
     enabled: open,
   });
   const sender = message?.from[0];
+  const senderEmail = sender?.email.trim().toLowerCase();
   const { data: contactExists, isPending: contactCheckPending } = useQuery({
-    queryKey: ["contacts-module", "sender-card", sender?.email],
-    queryFn: () => contactExistsForEmail(dataProvider, sender!.email),
-    enabled: open && !!sender,
+    queryKey: ["contacts-module", "sender-card", senderEmail],
+    queryFn: () => contactExistsForEmail(dataProvider, senderEmail!),
+    retry: false,
+    enabled: open && !!senderEmail,
   });
 
   useEffect(() => {
