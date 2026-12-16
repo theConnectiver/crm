@@ -107,7 +107,9 @@ describe("useUndoableDelete", () => {
     await i18nProvider.changeLocale("fr");
     vi.useFakeTimers();
   });
-  afterEach(() => {
+  afterEach(async () => {
+    toast.dismiss();
+    await vi.advanceTimersByTimeAsync(1000);
     vi.useRealTimers();
   });
 
