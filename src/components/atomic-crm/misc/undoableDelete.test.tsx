@@ -142,7 +142,7 @@ describe("useUndoableDelete", () => {
     const run = vi.fn().mockResolvedValue(undefined);
     const screen = await setup(run);
     await press("Supprimer 1");
-    expect(screen.queryByRole("status")).not.toBeNull();
+    expect(screen.getByRole("status").query()).not.toBeNull();
 
     // Act
     await wait(UNDO_DELAY_MS + 1000);
@@ -150,7 +150,7 @@ describe("useUndoableDelete", () => {
     // Assert
     expect(run).toHaveBeenCalledWith(1);
     expect(has("Ligne 1")).toBe(false);
-    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.getByRole("status").query()).toBeNull();
   });
 
   it("restores the row and sends nothing when Annuler is pressed", async () => {

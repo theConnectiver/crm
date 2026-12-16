@@ -73,7 +73,7 @@ describe("notifyUndoable", () => {
     // Assert
     expect(screen.getByText("Annulations : 1").element()).toBeTruthy();
     await vi.advanceTimersByTimeAsync(1000);
-    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.getByRole("status").query()).toBeNull();
   });
 
   it("keeps the toast for the delay, then closes it without an undo", async () => {
@@ -85,10 +85,10 @@ describe("notifyUndoable", () => {
     await vi.advanceTimersByTimeAsync(5900);
 
     // Assert
-    expect(screen.queryByRole("status")).not.toBeNull();
+    expect(screen.getByRole("status").query()).not.toBeNull();
     expect(screen.getByText("Annulations : 0").element()).toBeTruthy();
     await vi.advanceTimersByTimeAsync(1000);
-    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.getByRole("status").query()).toBeNull();
     expect(screen.getByText("Annulations : 0").element()).toBeTruthy();
   });
 
@@ -99,10 +99,10 @@ describe("notifyUndoable", () => {
 
     // Act
     await vi.advanceTimersByTimeAsync(2900);
-    expect(screen.queryByRole("status")).not.toBeNull();
+    expect(screen.getByRole("status").query()).not.toBeNull();
     await vi.advanceTimersByTimeAsync(1100);
 
     // Assert
-    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.getByRole("status").query()).toBeNull();
   });
 });
