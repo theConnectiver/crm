@@ -117,9 +117,7 @@ export const ContactListFilter = ({ sheet = false }: { sheet?: boolean }) => {
             <ToggleFilterButton
               className="w-auto md:w-full justify-between h-10 md:h-8"
               key={record.id}
-              label={
-                <TagFilterBadge name={record.name} color={record.color} />
-              }
+              label={<TagFilterBadge name={record.name} color={record.color} />}
               value={{ "tags@cs": `{${record.id}}` }}
               size={isMobile ? "lg" : undefined}
             />
@@ -234,9 +232,7 @@ export const ContactListFilterSummary = () => {
           <ActiveFilterButton
             className="w-auto justify-between h-8"
             key={record.id}
-            label={
-              <TagFilterBadge name={record.name} color={record.color} />
-            }
+            label={<TagFilterBadge name={record.name} color={record.color} />}
             value={{ "tags@cs": `{${record.id}}` }}
           />
         ))}
