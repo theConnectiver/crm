@@ -46,6 +46,7 @@ export const ScreenErrorBoundary = ({ children }: { children: ReactNode }) => {
     <ErrorBoundary
       FallbackComponent={ScreenErrorFallback}
       resetKeys={[pathname]}
+      onReset={() => document.getElementById("main-content")?.focus()}
       onError={(error: unknown, info: ErrorInfo) => {
         console.error(`Screen error on ${pathname}`, error, {
           componentStack: info.componentStack,

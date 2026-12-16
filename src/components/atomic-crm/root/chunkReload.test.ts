@@ -1,4 +1,8 @@
-import { clearChunkReloadFlag, isChunkLoadError } from "./chunkReload";
+import {
+  clearChunkReloadFlag,
+  isChunkLoadError,
+  reloadOnceForChunkError,
+} from "./chunkReload";
 import { lazyScreen } from "./lazyPreload";
 import { createElement, Suspense } from "react";
 import { render } from "vitest-browser-react";
@@ -27,6 +31,18 @@ describe("chunk load errors", () => {
 describe("reload-once flag", () => {
   beforeEach(() => sessionStorage.clear());
   afterEach(() => sessionStorage.clear());
+
+  it("reloads once on the first chunk error, then refuses a second reload", () => {
+    const reload = vi.fn();
+
+    const first = reloadOnceForChunkError(reload);
+    const second = reloadOnceForChunkError(reload);
+
+    expect(first).toBe(true);
+    expect(sessionStorage.getItem("chunk-reload")).toBe("1");
+    expect(second).toBe(false);
+    expect(reload).toHaveBeenCalledOnce();
+  });
 
   it("is removed by clearChunkReloadFlag", () => {
     sessionStorage.setItem("chunk-reload", "1");

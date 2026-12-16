@@ -11,20 +11,41 @@ export const isChunkLoadError = (error: unknown): boolean =>
   error instanceof Error &&
   (error.name === "ChunkLoadError" || CHUNK_ERROR.test(error.message));
 
+const reloadPage = () => window.location.reload();
+
+// Private mode or blocked storage can make sessionStorage throw: treat the
+// flag as unset rather than crash the error handler itself.
+const readFlag = (): boolean => {
+  try {
+    return Boolean(sessionStorage.getItem(CHUNK_RELOAD_KEY));
+  } catch {
+    return false;
+  }
+};
+
 /** Reloads the page once per failure streak; false when it already did. */
-export const reloadOnceForChunkError = (): boolean => {
-  if (sessionStorage.getItem(CHUNK_RELOAD_KEY)) return false;
-  sessionStorage.setItem(CHUNK_RELOAD_KEY, "1");
-  window.location.reload();
+export const reloadOnceForChunkError = (reload = reloadPage): boolean => {
+  if (readFlag()) return false;
+  try {
+    sessionStorage.setItem(CHUNK_RELOAD_KEY, "1");
+  } catch {
+    // Without storage we cannot guard against a loop: do not reload at all.
+    return false;
+  }
+  reload();
   return true;
 };
 
 export const clearChunkReloadFlag = (): void => {
-  sessionStorage.removeItem(CHUNK_RELOAD_KEY);
+  try {
+    sessionStorage.removeItem(CHUNK_RELOAD_KEY);
+  } catch {
+    // Nothing to clear when storage is unavailable.
+  }
 };
 
 /** Manual retry after the automatic attempt failed: start a fresh streak. */
 export const forceReload = (): void => {
   clearChunkReloadFlag();
-  window.location.reload();
+  reloadPage();
 };

@@ -18,8 +18,8 @@ if (shellStyle?.nonce) {
 
 // After a new deploy, the service worker may replace its pre-cache while
 // the page still holds old chunk references. A reload picks up the new
-// HTML + new SW cache. A sessionStorage guard prevents infinite loops; it is cleared once a
-// screen chunk loads (see root/chunkReload.ts).
+// HTML + new SW cache. A sessionStorage guard prevents infinite loops; it is
+// cleared once a screen chunk loads (see root/chunkReload.ts).
 // See https://vite.dev/guide/build.html#load-error-handling
 window.addEventListener("vite:preloadError", () => {
   reloadOnceForChunkError();
