@@ -59,6 +59,8 @@ describe("notifyUndoable", () => {
     // Assert
     const status = screen.getByRole("status");
     expect(status.element()).toBeTruthy();
+    expect(status.element().getAttribute("aria-live")).toBe("polite");
+    expect(status.element().getAttribute("aria-atomic")).toBe("true");
     expect(screen.getByText("Affaire supprimée").element()).toBeTruthy();
     const undo = status.getByRole("button", { name: "Annuler" }).element();
     expect(undo.textContent).toBe("Annuler");

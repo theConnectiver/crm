@@ -14,11 +14,12 @@ export type NotifyUndoableOptions = {
 };
 
 /**
- * The one toast of a reversible action: a live status region with the message
- * and an undo button. The caller owns the timer and the actual rollback;
- * pressing the button dismisses the toast and hands control back to `onUndo`.
- * The toast is not a dialog, stays above the phone home indicator, and its
- * button is a 44 px target reachable with the keyboard.
+ * The one toast of a reversible action: sonner renders it as a polite live
+ * status region holding the message and an undo button. The caller owns the
+ * timer and the actual rollback; pressing the button dismisses the toast and
+ * hands control back to `onUndo`. The toast is not a dialog, stays above the
+ * phone home indicator, and its button is a 44 px target reachable with the
+ * keyboard.
  */
 export const notifyUndoable = ({
   message,
@@ -31,9 +32,6 @@ export const notifyUndoable = ({
       createElement(
         "div",
         {
-          role: "status",
-          "aria-live": "polite",
-          "aria-atomic": "true",
           className:
             "flex w-full min-w-0 items-center gap-3 rounded-[var(--radius)] border border-elevated-border bg-toast p-3 text-toast-foreground [box-shadow:var(--shadow-menu)]",
         },
