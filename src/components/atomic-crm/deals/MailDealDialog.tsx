@@ -12,6 +12,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "../mail/Checkbox";
+import type { MailLinksApi } from "../mail/links/mailLinksApi";
 import {
   createReaderApi,
   type ReaderApi,
@@ -29,6 +30,7 @@ type MailDealDialogProps = {
   dealRef: MailRef;
   stage: string;
   reader?: ReaderApi;
+  links?: MailLinksApi;
 };
 
 /**
@@ -42,10 +44,11 @@ export const MailDealDialog = ({
   dealRef,
   stage,
   reader = defaultReaderApi,
+  links,
 }: MailDealDialogProps) => {
   const translate = useTranslate();
   const dataProvider = useDataProvider();
-  const { createDeal, pending } = useMailDeal({ reader });
+  const { createDeal, pending } = useMailDeal({ reader, links });
   const inputId = useId();
   const touched = useRef(false);
   const defaultName = translate("crm.mail_reader.deal_default_name");

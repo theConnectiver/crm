@@ -1,18 +1,18 @@
+import { useState } from "react";
 import { useTranslate } from "ra-core";
 import { IconAction } from "../../misc/IconAction";
 import { useDealStages } from "../../deals/useDealPipeline";
-import { useMailDeal } from "../../deals/useMailDeal";
+import { MailDealDialog } from "../../deals/MailDealDialog";
+import { useMailDealShortcut } from "../../deals/useMailDeal";
 import type { MailLinksApi } from "../links/mailLinksApi";
 import { paneControlFocus } from "../paneFocus";
 import type { ReaderApi } from "./readerApi";
 
 /**
- * One icon: a deal from the open mail, in the first stage of the pipeline.
- * Name = subject, contact = sender (a card is made first when none holds the
- * address), company = the one whose web site is on the sender's domain, and a
- * stored link between the mail and the deal. The notice offers "Annuler"
- * (removes the deal, the link and a card this action made). It is also the
- * touch alternative to dropping a mail on the deals board.
+ * The "create a deal" action of the reader: a dialog whose title starts as the
+ * cleaned subject, so the deal is made in two clicks (or with D). The deal
+ * lands in the Qualification stage when the pipeline defines it, otherwise in
+ * the first stage, with a card for an unknown sender and a stored mail link.
  */
 export const DealFromMail = ({
   accountId,
@@ -27,20 +27,32 @@ export const DealFromMail = ({
 }) => {
   const translate = useTranslate();
   const { stages, isPending } = useDealStages();
-  const { createDeal, pending } = useMailDeal({
-    reader: api,
-    links: linksApi,
-  });
-  const first = stages[0];
+  const [open, setOpen] = useState(false);
+  const target =
+    stages.find((stage) => stage.value === "qualification") ?? stages[0];
+  const available = !isPending && !!target;
+
+  useMailDealShortcut(available && !open, () => setOpen(true));
+
   return (
-    <IconAction
-      action="dealFromMail"
-      label={translate("crm.mail_reader.create_deal")}
-      disabled={pending || isPending || !first}
-      className={paneControlFocus}
-      onClick={() =>
-        first && void createDeal({ accountId, messageId }, first.value)
-      }
-    />
+    <>
+      <IconAction
+        action="dealFromMail"
+        label={translate("crm.mail_reader.create_deal")}
+        disabled={!available}
+        className={paneControlFocus}
+        onClick={() => available && setOpen(true)}
+      />
+      {target && (
+        <MailDealDialog
+          open={open}
+          onOpenChange={setOpen}
+          dealRef={{ accountId, messageId }}
+          stage={target.value}
+          reader={api}
+          links={linksApi}
+        />
+      )}
+    </>
   );
 };

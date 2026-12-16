@@ -39,7 +39,7 @@ export type MailRef = { accountId: string; messageId: string };
  * The two deal actions made from a mail: create a deal, or link the mail to an
  * existing deal. Each one reads the message (the reader's own query key, so an
  * open message is not fetched twice), toasts with "Annuler" that removes what
- * was made, and ignores a second call while one runs. No confirmation dialog.
+ * was made, and ignores a second call while one runs.
  */
 export const useMailDeal = ({
   reader = defaultReaderApi,
