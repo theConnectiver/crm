@@ -1,17 +1,66 @@
 import { useDataProvider, type DataProvider } from "ra-core";
 import { useState } from "react";
 import { render } from "vitest-browser-react";
-import { page } from "vitest/browser";
-import { vi } from "vitest";
-import { buildCompany, StoryWrapper } from "@/test/StoryWrapper";
+import { page, userEvent } from "vitest/browser";
+import { afterEach, vi } from "vitest";
+import {
+  buildCompany,
+  buildContact,
+  StoryWrapper,
+} from "@/test/StoryWrapper";
 import type { MailLinksApi } from "../links/mailLinksApi";
 import { DealFromMail } from "./DealFromMail";
 import type { MessageContent, ReaderApi } from "./readerApi";
 
+type StoryData = Parameters<typeof StoryWrapper>[0]["data"];
+type StoryDataProvider = Parameters<typeof StoryWrapper>[0]["dataProvider"];
+
+const json = (body: unknown) =>
+  new Response(JSON.stringify(body), {
+    headers: { "content-type": "application/json" },
+  });
+
+/** The pipeline definition with the Qualification stage the dialog targets. */
+const stubStages = () => {
+  const realFetch = globalThis.fetch;
+  vi.stubGlobal(
+    "fetch",
+    (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+      const url = String(input);
+      if (url.includes("/api/meta/pipelines"))
+        return Promise.resolve(json([{ id: 1, key: "sales" }]));
+      if (url.includes("/api/meta/stages"))
+        return Promise.resolve(
+          json([
+            {
+              id: 1,
+              pipeline_id: 1,
+              key: "qualification",
+              label: "Qualification",
+              position: 0,
+            },
+            {
+              id: 2,
+              pipeline_id: 1,
+              key: "won",
+              label: "Won",
+              position: 1,
+            },
+          ]),
+        );
+      return realFetch(input, init);
+    },
+  );
+};
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
 const message = (over: Partial<MessageContent> = {}): MessageContent => ({
   id: "m1",
   threadId: "t1",
-  subject: "Quote for Friday",
+  subject: "Re: Quote for Friday",
   from: [{ name: "Zoe Martin", email: "zoe@acme.test" }],
   to: [],
   cc: [],
@@ -96,17 +145,24 @@ const Probe = () => {
 const open = async (
   content: MessageContent,
   links: MailLinksApi,
-  width = 360,
+  options: {
+    data?: StoryData;
+    dataProvider?: StoryDataProvider;
+    width?: number;
+  } = {},
 ) => {
-  await page.viewport(width, 740);
+  stubStages();
+  await page.viewport(options.width ?? 360, 740);
   await render(
     <StoryWrapper
+      dataProvider={options.dataProvider}
       data={{
         contacts: [],
         deals: [],
         companies: [
           buildCompany({ id: 7, name: "Acme", website: "acme.test" }),
         ],
+        ...options.data,
       }}
     >
       <DealFromMail
@@ -116,6 +172,7 @@ const open = async (
         linksApi={links}
       />
       <Probe />
+      <input aria-label="probe field" />
     </StoryWrapper>,
   );
   const icon = page.getByRole("button", {
