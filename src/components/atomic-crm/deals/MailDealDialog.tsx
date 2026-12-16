@@ -142,6 +142,7 @@ export const MailDealDialog = ({
             <Label className="min-h-11 cursor-pointer">
               <Checkbox
                 checked={createContact}
+                className="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 onChange={(event) => setCreateContact(event.target.checked)}
               />
               <span>
