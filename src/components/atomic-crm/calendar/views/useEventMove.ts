@@ -1,7 +1,7 @@
-import { createElement, useRef } from "react";
+import { useRef } from "react";
 import { useTranslate } from "ra-core";
 import { toast } from "sonner";
-import { IconAction } from "../../misc/IconAction";
+import { notifyUndoable } from "../../misc/notifyUndoable";
 import { MAX_UNDO_TOASTS, UNDO_DELAY_MS } from "../../misc/undoableDelete";
 import type { AppointmentsApi } from "../editor/appointmentsApi";
 import { isoOf, timesOf } from "./dragMath";
@@ -53,37 +53,26 @@ export const useEventMove = ({
     }
     while (toasts.current.length >= MAX_UNDO_TOASTS)
       toast.dismiss(toasts.current.shift());
-    const toastId = toast(
-      translate("crm.calendar.move.done", {
+    const toastId = notifyUndoable({
+      message: translate("crm.calendar.move.done", {
         title: occ.title || translate("crm.calendar.untitled"),
       }),
-      {
-        duration: UNDO_DELAY_MS,
-        position: "bottom-center",
-        // Never a dialog; kept above the home indicator on phones.
-        className: "pb-[env(safe-area-inset-bottom)]",
-        style: { marginBottom: "env(safe-area-inset-bottom)" },
-        action: createElement(IconAction, {
-          action: "cancel",
-          label: translate("crm.undo.action"),
-          className: "min-h-11 min-w-11",
-          onClick: () => {
-            toast.dismiss(toastId);
-            toasts.current = toasts.current.filter((id) => id !== toastId);
-            onChange(event.id, before);
-            api
-              .update(accountId, uid, {
-                start: isoOf(occ.startMs),
-                end: isoOf(occ.endMs),
-              })
-              .catch(() => {
-                onChange(event.id, after);
-                toast.error(translate("crm.calendar.move.undo_failed"));
-              });
-          },
-        }),
+      undoLabel: translate("crm.undo.action"),
+      delayMs: UNDO_DELAY_MS,
+      onUndo: (id) => {
+        toasts.current = toasts.current.filter((t) => t !== id);
+        onChange(event.id, before);
+        api
+          .update(accountId, uid, {
+            start: isoOf(occ.startMs),
+            end: isoOf(occ.endMs),
+          })
+          .catch(() => {
+            onChange(event.id, after);
+            toast.error(translate("crm.calendar.move.undo_failed"));
+          });
       },
-    );
+    });
     toasts.current.push(toastId);
   };
 };

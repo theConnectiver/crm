@@ -85,8 +85,8 @@ const setup = async (
 
 const undoButtons = () => {
   return [
-    ...document.body.querySelectorAll<HTMLElement>('[aria-label="Annuler"]'),
-  ];
+    ...document.body.querySelectorAll<HTMLElement>('[role="status"] button'),
+  ].filter((button) => button.textContent === "Annuler");
 };
 
 const byText = (text: string) =>

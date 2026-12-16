@@ -34,8 +34,8 @@ const setup = async (delayMs?: number) =>
     </>,
   );
 
-const click = async (element: HTMLElement) => {
-  element.click();
+const click = async (element: HTMLElement | SVGElement) => {
+  (element as HTMLElement).click();
   await vi.advanceTimersByTimeAsync(0);
 };
 
@@ -59,12 +59,31 @@ describe("notifyUndoable", () => {
     // Assert
     const status = screen.getByRole("status");
     expect(status.element()).toBeTruthy();
-    expect(status.element().getAttribute("aria-live")).toBe("polite");
-    expect(status.element().getAttribute("aria-atomic")).toBe("true");
     expect(screen.getByText("Affaire supprimée").element()).toBeTruthy();
     const undo = status.getByRole("button", { name: "Annuler" }).element();
     expect(undo.textContent).toBe("Annuler");
     expect(undo.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+  });
+
+  it("is announced once: one live region, and exactly one status element", async () => {
+    // Arrange
+    const screen = await setup();
+
+    // Act
+    await click(screen.getByRole("button", { name: "Supprimer" }).element());
+
+    // Assert
+    const liveRegions = [
+      ...document.body.querySelectorAll<HTMLElement>(
+        '[aria-live], [role="status"], [role="alert"], [role="log"]',
+      ),
+    ].filter((el) => {
+      const live = el.getAttribute("aria-live");
+      return live ? live !== "off" : el.getAttribute("role") !== null;
+    });
+    expect(liveRegions).toHaveLength(1);
+    expect(liveRegions[0].tagName).toBe("SECTION");
+    expect(screen.getByRole("status").elements()).toHaveLength(1);
   });
 
   it("hands control back and closes the toast when Annuler is pressed", async () => {
@@ -77,7 +96,8 @@ describe("notifyUndoable", () => {
 
     // Assert
     expect(screen.getByText("Annulations : 1").element()).toBeTruthy();
-    await vi.advanceTimersByTimeAsync(1000);
+    // Sonner unmounts a dismissed toast over a few frames, not in one tick.
+    for (let i = 0; i < 10; i++) await vi.advanceTimersByTimeAsync(300);
     expect(screen.getByRole("status").query()).toBeNull();
   });
 

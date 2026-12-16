@@ -9,13 +9,15 @@ export type NotifyUndoableOptions = {
   undoLabel: string;
   /** Time the toast stays up before sonner closes it, in ms. */
   delayMs: number;
-  /** Called when the user presses the undo action. */
-  onUndo: () => void;
+  /** Called with the toast id when the user presses the undo action. */
+  onUndo: (toastId: string | number) => void;
 };
 
 /**
- * The one toast of a reversible action: sonner renders it as a polite live
- * status region holding the message and an undo button. The caller owns the
+ * The one toast of a reversible action. Sonner's own <section> is the single
+ * polite live region and announces the message once; the card carries
+ * role="status" so it is findable as a status, with aria-live="off" so that it
+ * is not a second, nested live region that would announce the same text again. The caller owns the
  * timer and the actual rollback; pressing the button dismisses the toast and
  * hands control back to `onUndo`. The toast is not a dialog, stays above the
  * phone home indicator, and its button is a 44 px target reachable with the
@@ -32,6 +34,8 @@ export const notifyUndoable = ({
       createElement(
         "div",
         {
+          role: "status",
+          "aria-live": "off",
           className:
             "flex w-full min-w-0 items-center gap-3 rounded-[var(--radius)] border border-elevated-border bg-toast p-3 text-toast-foreground [box-shadow:var(--shadow-menu)]",
         },
@@ -48,12 +52,11 @@ export const notifyUndoable = ({
           "button",
           {
             type: "button",
-            "aria-label": undoLabel,
             className:
               "inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-md bg-brand px-3 text-sm font-semibold text-brand-foreground transition-colors duration-(--dur-fast) hover:bg-brand-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
             onClick: () => {
               toast.dismiss(id);
-              onUndo();
+              onUndo(id);
             },
           },
           undoLabel,
