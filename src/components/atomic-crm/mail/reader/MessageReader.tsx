@@ -48,12 +48,15 @@ export const MessageReader = ({
   accountId,
   messageId,
   showSubject = true,
+  dealShortcut = true,
   api = defaultApi,
 }: {
   accountId: string;
   messageId: string;
   /** False inside a thread: the thread view draws the subject once, above the rows. */
   showSubject?: boolean;
+  /** Whether this message owns the D key (only one open message of a thread does). */
+  dealShortcut?: boolean;
   api?: ReaderApi;
 }) => {
   const translate = useTranslate();
@@ -154,6 +157,7 @@ export const MessageReader = ({
             messageId={messageId}
             sender={sender}
             api={api}
+            dealShortcut={dealShortcut}
           />
         </div>
       </header>

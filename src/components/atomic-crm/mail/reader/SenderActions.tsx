@@ -23,11 +23,13 @@ export const SenderActions = ({
   messageId,
   sender,
   api = defaultApi,
+  dealShortcut = true,
 }: {
   accountId: string;
   messageId: string;
   sender: ReaderAddress | undefined;
   api?: ReaderApi;
+  dealShortcut?: boolean;
 }) => {
   const translate = useTranslate();
   return (
@@ -45,7 +47,12 @@ export const SenderActions = ({
       <TaskFromMail accountId={accountId} messageId={messageId} api={api} />
       <NoteFromMail accountId={accountId} messageId={messageId} api={api} />
       <EventFromMail accountId={accountId} messageId={messageId} />
-      <DealFromMail accountId={accountId} messageId={messageId} api={api} />
+      <DealFromMail
+        accountId={accountId}
+        messageId={messageId}
+        api={api}
+        shortcut={dealShortcut}
+      />
     </>
   );
 };

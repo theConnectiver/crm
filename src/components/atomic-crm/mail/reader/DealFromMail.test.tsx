@@ -1,17 +1,62 @@
 import { useDataProvider, type DataProvider } from "ra-core";
 import { useState } from "react";
 import { render } from "vitest-browser-react";
-import { page } from "vitest/browser";
-import { vi } from "vitest";
-import { buildCompany, StoryWrapper } from "@/test/StoryWrapper";
+import { page, userEvent } from "vitest/browser";
+import { afterEach, vi } from "vitest";
+import { buildCompany, buildContact, StoryWrapper } from "@/test/StoryWrapper";
 import type { MailLinksApi } from "../links/mailLinksApi";
 import { DealFromMail } from "./DealFromMail";
 import type { MessageContent, ReaderApi } from "./readerApi";
 
+type StoryData = Parameters<typeof StoryWrapper>[0]["data"];
+type StoryDataProvider = Parameters<typeof StoryWrapper>[0]["dataProvider"];
+
+const json = (body: unknown) =>
+  new Response(JSON.stringify(body), {
+    headers: { "content-type": "application/json" },
+  });
+
+/** The pipeline definition with the Qualification stage the dialog targets. */
+const stubStages = () => {
+  const realFetch = globalThis.fetch;
+  vi.stubGlobal(
+    "fetch",
+    (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+      const url = String(input);
+      if (url.includes("/api/meta/pipelines"))
+        return Promise.resolve(json([{ id: 1, key: "sales" }]));
+      if (url.includes("/api/meta/stages"))
+        return Promise.resolve(
+          json([
+            {
+              id: 1,
+              pipeline_id: 1,
+              key: "qualification",
+              label: "Qualification",
+              position: 0,
+            },
+            {
+              id: 2,
+              pipeline_id: 1,
+              key: "won",
+              label: "Won",
+              position: 1,
+            },
+          ]),
+        );
+      return realFetch(input, init);
+    },
+  );
+};
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
 const message = (over: Partial<MessageContent> = {}): MessageContent => ({
   id: "m1",
   threadId: "t1",
-  subject: "Quote for Friday",
+  subject: "Re: Quote for Friday",
   from: [{ name: "Zoe Martin", email: "zoe@acme.test" }],
   to: [],
   cc: [],
@@ -96,17 +141,24 @@ const Probe = () => {
 const open = async (
   content: MessageContent,
   links: MailLinksApi,
-  width = 360,
+  options: {
+    data?: StoryData;
+    dataProvider?: StoryDataProvider;
+    width?: number;
+  } = {},
 ) => {
-  await page.viewport(width, 740);
+  stubStages();
+  await page.viewport(options.width ?? 360, 740);
   await render(
     <StoryWrapper
+      dataProvider={options.dataProvider}
       data={{
         contacts: [],
         deals: [],
         companies: [
           buildCompany({ id: 7, name: "Acme", website: "acme.test" }),
         ],
+        ...options.data,
       }}
     >
       <DealFromMail
@@ -116,6 +168,7 @@ const open = async (
         linksApi={links}
       />
       <Probe />
+      <input aria-label="probe field" />
     </StoryWrapper>,
   );
   const icon = page.getByRole("button", {
@@ -130,8 +183,12 @@ const probe = async () => {
   return page.getByTestId("probe");
 };
 
+const dialog = () => page.getByRole("dialog", { name: "Create deal" });
+const titleField = () => dialog().getByRole("textbox", { name: "Name" });
+const submit = () => dialog().getByRole("button", { name: "Create deal" });
+
 describe("Deal from a mail", () => {
-  it("creates a deal named after the subject with the sender as contact and the company of the sender's domain, from a 44 px icon", async () => {
+  it("opens a dialog with the cleaned subject, offers the sender's contact card, and creates the deal in Qualification from a 44 px icon", async () => {
     // Arrange
     const links = fakeLinks();
     const icon = await open(message(), links.api);
@@ -146,6 +203,17 @@ describe("Deal from a mail", () => {
     await icon.click();
 
     // Assert
+    await expect.element(dialog()).toBeVisible();
+    await expect.element(titleField()).toHaveValue("Quote for Friday");
+    await expect
+      .element(dialog().getByRole("checkbox", { name: /Create contact/i }))
+      .toBeVisible();
+    expect(links.rows.size).toBe(0);
+
+    // Act
+    await submit().click();
+
+    // Assert
     await expect
       .element(page.getByText("Deal created from the mail"))
       .toBeVisible();
@@ -153,10 +221,29 @@ describe("Deal from a mail", () => {
     await expect
       .poll(() => shown.element().textContent ?? "")
       .toMatch(
-        /^deals=Quote for Friday\/[^/]+\/company7\/contacts1;contacts=1$/,
+        /^deals=Quote for Friday\/qualification\/company7\/contacts1;contacts=1$/,
       );
     expect(links.rows.size).toBe(1);
     expect([...links.rows.values()][0]?.type).toBe("deal");
+  });
+
+  it("creates the deal under the title the user edits", async () => {
+    // Arrange
+    const links = fakeLinks();
+    const icon = await open(message(), links.api);
+    await icon.click();
+    await expect.element(dialog()).toBeVisible();
+
+    // Act
+    await userEvent.clear(titleField());
+    await userEvent.type(titleField(), "Acme proposal");
+    await submit().click();
+
+    // Assert
+    const shown = await probe();
+    await expect
+      .poll(() => shown.element().textContent ?? "")
+      .toContain("deals=Acme proposal/qualification/");
   });
 
   it("leaves the company empty for a sender on a free mail host", async () => {
@@ -166,9 +253,11 @@ describe("Deal from a mail", () => {
       message({ from: [{ name: "Zoe", email: "zoe@gmail.com" }] }),
       links.api,
     );
+    await icon.click();
+    await expect.element(dialog()).toBeVisible();
 
     // Act
-    await icon.click();
+    await submit().click();
 
     // Assert
     await expect
@@ -180,11 +269,133 @@ describe("Deal from a mail", () => {
       .toContain("companynone");
   });
 
+  it("opens the dialog with D, except in a field or during an IME composition", async () => {
+    // Arrange
+    const links = fakeLinks();
+    await open(message(), links.api);
+
+    // Act
+    await userEvent.keyboard("d");
+
+    // Assert
+    await expect.element(dialog()).toBeVisible();
+    await expect.element(titleField()).toHaveValue("Quote for Friday");
+    await userEvent.keyboard("{Escape}");
+    await expect.element(dialog()).not.toBeInTheDocument();
+
+    // Act
+    await userEvent.click(page.getByRole("textbox", { name: "probe field" }));
+    await userEvent.keyboard("d");
+    document.body.dispatchEvent(
+      new KeyboardEvent("keydown", {
+        key: "d",
+        isComposing: true,
+        bubbles: true,
+      }),
+    );
+
+    // Assert
+    await expect.element(dialog()).not.toBeInTheDocument();
+  });
+
+  it("does not offer a contact card when the sender is already a contact", async () => {
+    // Arrange
+    const links = fakeLinks();
+    const icon = await open(message(), links.api, {
+      data: {
+        contacts: [
+          buildContact({
+            id: 1,
+            email_jsonb: [{ email: "zoe@acme.test", type: "Work" }],
+          }),
+        ],
+      },
+    });
+
+    // Act
+    await icon.click();
+
+    // Assert
+    await expect.element(dialog()).toBeVisible();
+    await expect
+      .element(dialog().getByRole("checkbox", { name: /Create contact/i }))
+      .not.toBeInTheDocument();
+  });
+
+  it("disables the submit button while the title is empty", async () => {
+    // Arrange
+    const links = fakeLinks();
+    const icon = await open(message(), links.api);
+    await icon.click();
+    await expect.element(dialog()).toBeVisible();
+
+    // Act
+    await userEvent.clear(titleField());
+
+    // Assert
+    await expect.element(submit()).toBeDisabled();
+  });
+
+  it("ignores D while another dialog is open", async () => {
+    // Arrange
+    const links = fakeLinks();
+    await open(message(), links.api);
+    const other = document.createElement("div");
+    other.setAttribute("role", "dialog");
+    other.setAttribute("aria-label", "Other dialog");
+    document.body.appendChild(other);
+
+    // Act
+    document.body.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "d", bubbles: true }),
+    );
+
+    // Assert
+    other.remove();
+    await expect.element(dialog()).not.toBeInTheDocument();
+  });
+
+  it("keeps the dialog open with the error message when the deal cannot be created", async () => {
+    // Arrange
+    const links = fakeLinks();
+    const icon = await open(message(), links.api, {
+      data: {
+        contacts: [
+          buildContact({
+            id: 1,
+            email_jsonb: [{ email: "zoe@acme.test", type: "Work" }],
+          }),
+        ],
+      },
+      dataProvider: {
+        create: async () => {
+          throw new Error("boom");
+        },
+      },
+    });
+    await icon.click();
+    await expect.element(dialog()).toBeVisible();
+
+    // Act
+    await submit().click();
+
+    // Assert
+    await expect
+      .element(dialog().getByRole("alert"))
+      .toHaveTextContent(
+        "The deal could not be created. Try again in a moment.",
+      );
+    await expect.element(dialog()).toBeVisible();
+    expect(links.rows.size).toBe(0);
+  });
+
   it("removes the deal, its link and the contact it made when the user taps Annuler", async () => {
     // Arrange
     const links = fakeLinks();
     const icon = await open(message(), links.api);
     await icon.click();
+    await expect.element(dialog()).toBeVisible();
+    await submit().click();
     await expect
       .element(page.getByText("Deal created from the mail"))
       .toBeVisible();

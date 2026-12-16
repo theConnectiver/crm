@@ -1,8 +1,15 @@
 import type { CrmDataProvider } from "../providers/types";
 import { findContactIdByEmail } from "../contactsModule/contactLookup";
 import { splitSenderName } from "../contactsModule/contactName";
+import { cleanSubject } from "../hub/cards/appointmentFormat";
 import type { MailLinksApi } from "../mail/links/mailLinksApi";
 import type { MessageContent } from "../mail/reader/readerApi";
+
+/** The deal title taken from a mail subject, without its Re:/Fwd: prefixes. */
+export const dealNameFromSubject = (
+  subject: string,
+  fallback: string,
+): string => cleanSubject(subject) || fallback;
 
 /** Free mail hosts: a sender on one of them says nothing about a company. */
 const PUBLIC_MAIL_HOSTS: ReadonlySet<string> = new Set([
@@ -114,9 +121,10 @@ async function rollback(
 }
 
 /**
- * Creates a deal from a mail: name = subject, contact = the sender (a card is
- * made first when none holds the address), company = the one whose web site is
- * on the sender's domain, and a stored link between the mail and the deal.
+ * Creates a deal from a mail: name = the chosen title or the cleaned subject,
+ * contact = the sender (a card is made first when none holds the address, unless
+ * asked otherwise), company = the one whose web site is on the sender's domain,
+ * and a stored link between the mail and the deal.
  * On a failure the partial result is removed and the error is thrown.
  */
 export async function createDealFromMail(
@@ -127,34 +135,43 @@ export async function createDealFromMail(
     stage: string;
     index: number;
     defaultName: string;
+    /** Title chosen in the dialog; the cleaned subject when absent. */
+    name?: string;
+    /** False when the user declined to make a card for an unknown sender. */
+    createContact?: boolean;
   },
 ): Promise<Made> {
   const { dataProvider, linksApi } = deps;
   const { accountId, message } = input;
   const sender = message.from[0];
+  const createContact = input.createContact ?? true;
   const made: Made = {};
   try {
     let contactId: number | null = null;
     let companyId: number | null = null;
     if (sender) {
-      contactId = await findContactIdByEmail(dataProvider, sender.email);
-      if (contactId === null) {
-        const { data } = await dataProvider.create("contacts", {
-          data: {
-            ...splitSenderName(sender),
-            email_jsonb: [{ email: sender.email, type: "Work" }],
-            phone_jsonb: [],
-          },
-        });
-        contactId = data.id as number;
-        made.contactId = contactId;
+      if (createContact) {
+        contactId = await findContactIdByEmail(dataProvider, sender.email);
+        if (contactId === null) {
+          const { data } = await dataProvider.create("contacts", {
+            data: {
+              ...splitSenderName(sender),
+              email_jsonb: [{ email: sender.email, type: "Work" }],
+              phone_jsonb: [],
+            },
+          });
+          contactId = data.id as number;
+          made.contactId = contactId;
+        }
       }
       const host = senderHost(sender.email);
       if (host) companyId = await findCompanyIdByHost(dataProvider, host);
     }
     const { data: deal } = await dataProvider.create("deals", {
       data: {
-        name: message.subject.trim() || input.defaultName,
+        name:
+          input.name?.trim() ||
+          dealNameFromSubject(message.subject, input.defaultName),
         ...(companyId === null ? {} : { company_id: companyId }),
         contact_ids: contactId === null ? [] : [contactId],
         categories: [],

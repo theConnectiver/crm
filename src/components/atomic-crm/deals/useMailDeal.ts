@@ -5,7 +5,7 @@ import {
   useNotify,
   useTranslate,
 } from "ra-core";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   createMailLinksApi,
   type MailLinksApi,
@@ -39,7 +39,7 @@ export type MailRef = { accountId: string; messageId: string };
  * The two deal actions made from a mail: create a deal, or link the mail to an
  * existing deal. Each one reads the message (the reader's own query key, so an
  * open message is not fetched twice), toasts with "Annuler" that removes what
- * was made, and ignores a second call while one runs. No confirmation dialog.
+ * was made, and ignores a second call while one runs.
  */
 export const useMailDeal = ({
   reader = defaultReaderApi,
@@ -72,8 +72,9 @@ export const useMailDeal = ({
     undoErrorKey: string,
     work: (message: MessageContent) => Promise<Made | null>,
     stage?: string,
-  ) => {
-    if (inFlight.current) return;
+    notifyError = true,
+  ): Promise<boolean> => {
+    if (inFlight.current) return false;
     inFlight.current = true;
     setPending(true);
     try {
@@ -88,7 +89,7 @@ export const useMailDeal = ({
       const made = await work(message);
       if (!made) {
         notify("crm.mail_reader.deal_already_linked", { type: "info" });
-        return;
+        return true;
       }
       refresh();
       addUndoable(({ isUndo }) => {
@@ -107,10 +108,12 @@ export const useMailDeal = ({
             .finally(refresh);
       });
       notify(doneKey, { undoable: true });
+      return true;
     } catch {
-      notify(errorKey, { type: "error" });
+      if (notifyError) notify(errorKey, { type: "error" });
       // A failed rollback can leave an orphan card: show what the server has.
       refresh();
+      return false;
     } finally {
       inFlight.current = false;
       setPending(false);
@@ -118,12 +121,22 @@ export const useMailDeal = ({
   };
 
   /**
-   * Creates a deal at the top of `stage` from a mail (name = subject, contact =
-   * sender, company by domain), the way the create form does: the new deal gets
-   * index 0 and the stage's other deals move down by one. "Annuler"
-   * deletes the deal and compacts the stage, so its indexes stay dense from 0.
+   * Creates a deal at the top of `stage` from a mail (name = the chosen title or
+   * the cleaned subject, contact = sender, company by domain), the way the
+   * create form does: the new deal gets index 0 and the stage's other deals move
+   * down by one. "Annuler" deletes the deal and compacts the stage, so its
+   * indexes stay dense from 0. Resolves false when the creation failed.
    */
-  const createDeal = (ref: MailRef, stage: string) =>
+  const createDeal = (
+    ref: MailRef,
+    stage: string,
+    options: {
+      name?: string;
+      createContact?: boolean;
+      /** The dialog shows the failure itself; callers outside keep the toast. */
+      notifyError?: boolean;
+    } = {},
+  ) =>
     run(
       ref,
       "crm.mail_reader.deal_created",
@@ -144,6 +157,8 @@ export const useMailDeal = ({
             stage,
             index: 0,
             defaultName: translate("crm.mail_reader.deal_default_name"),
+            name: options.name,
+            createContact: options.createContact,
           });
           try {
             await shiftDealIndexes(dataProvider, queryClient, siblings, 1);
@@ -168,6 +183,7 @@ export const useMailDeal = ({
         }),
       // Compaction (not a shift back) so stacked drops can be undone in any order.
       stage,
+      options.notifyError ?? true,
     );
 
   /** Links a mail to a deal and adds a note on it. */
@@ -188,6 +204,49 @@ export const useMailDeal = ({
     );
 
   return { createDeal, linkToDeal, pending };
+};
+
+/** Calls `onTrigger` when D is pressed outside a field, so the reader can open the deal dialog with one key. */
+export const useMailDealShortcut = (
+  enabled: boolean,
+  onTrigger: () => void,
+) => {
+  const trigger = useRef(onTrigger);
+  useEffect(() => {
+    trigger.current = onTrigger;
+  }, [onTrigger]);
+  useEffect(() => {
+    if (!enabled) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (
+        event.defaultPrevented ||
+        event.isComposing ||
+        event.keyCode === 229 ||
+        event.repeat ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.altKey ||
+        event.shiftKey ||
+        event.key.toLowerCase() !== "d"
+      )
+        return;
+      // Another dialog is open: D belongs to it, not to the reader behind.
+      if (document.querySelector("[role='dialog']")) return;
+      const target = event.target;
+      if (
+        target instanceof HTMLElement &&
+        (target.isContentEditable ||
+          target.closest(
+            "input, textarea, select, [contenteditable='true'], [role='textbox']",
+          ))
+      )
+        return;
+      event.preventDefault();
+      trigger.current();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [enabled]);
 };
 
 /** Drop handlers of a deal card: a dropped mail is linked to that deal. `undefined` when the card is not a board card. */

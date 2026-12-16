@@ -58,6 +58,10 @@ export const ThreadView = ({
   const first = openId ?? items[items.length - 1]?.id;
   const isOpen = (id: string) =>
     id === reply?.messageId || (id === first) !== toggled.has(id);
+  // The D key belongs to the last open message, so one press opens one dialog.
+  const shortcutOwner = [...items]
+    .reverse()
+    .find((item) => isOpen(item.id))?.id;
   const toggle = (id: string) =>
     setToggled((now) => {
       const next = new Set(now);
@@ -121,6 +125,7 @@ export const ThreadView = ({
                 accountId={accountId}
                 messageId={item.id}
                 showSubject={false}
+                dealShortcut={item.id === shortcutOwner}
                 api={api}
               />
             ) : null}
