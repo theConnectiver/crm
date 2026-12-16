@@ -1,8 +1,8 @@
-import { createElement, useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useDataProvider, useTranslate } from "ra-core";
 import type { Identifier } from "ra-core";
 import { toast } from "sonner";
-import { IconAction } from "./IconAction";
+import { notifyUndoable } from "./notifyUndoable";
 
 /** Default time the "Annuler" toast stays up before the DELETE is sent. */
 export const UNDO_DELAY_MS = 6000;
@@ -104,18 +104,11 @@ export const useUndoableDelete = ({
         if (!oldest) break;
         oldest.commit();
       }
-      const toastId = toast(message, {
-        duration: delayMs,
-        position: "bottom-center",
-        // Never a dialog; kept above the home indicator on phones.
-        className: "pb-[env(safe-area-inset-bottom)]",
-        style: { marginBottom: "env(safe-area-inset-bottom)" },
-        action: createElement(IconAction, {
-          action: "cancel",
-          label: translate("crm.undo.action"),
-          className: "min-h-11 min-w-11",
-          onClick: undo,
-        }),
+      const toastId = notifyUndoable({
+        message,
+        undoLabel: translate("crm.undo.action"),
+        delayMs,
+        onUndo: undo,
       });
       pending.current.set(id, {
         toastId,
