@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { render } from "vitest-browser-react";
 import { vi } from "vitest";
+import { toast } from "sonner";
 import { Toaster } from "@/components/ui/sonner";
 import { notifyUndoable } from "./notifyUndoable";
 
@@ -42,7 +43,9 @@ describe("notifyUndoable", () => {
   beforeEach(() => {
     vi.useFakeTimers();
   });
-  afterEach(() => {
+  afterEach(async () => {
+    toast.dismiss();
+    await vi.advanceTimersByTimeAsync(1000);
     vi.useRealTimers();
   });
 

@@ -1,6 +1,7 @@
 import { render } from "vitest-browser-react";
 import { CoreAdminContext } from "ra-core";
 import { Toaster } from "@/components/ui/sonner";
+import { toast } from "sonner";
 import { vi } from "vitest";
 import { i18nProvider } from "../providers/commons/i18nProvider";
 import { UNDO_DELAY_MS, useUndoableDelete } from "./undoableDelete";
