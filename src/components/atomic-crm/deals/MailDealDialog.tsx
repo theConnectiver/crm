@@ -1,4 +1,10 @@
-import { useEffect, useId, useRef, useState } from "react";
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useDataProvider, useTranslate } from "ra-core";
 import { Button } from "@/components/ui/button";
@@ -95,7 +101,7 @@ export const MailDealDialog = ({
   const offerContact = !!sender && contactExists === false;
   const senderLabel = sender?.name || sender?.email || "";
 
-  const submit = async (event: React.FormEvent) => {
+  const submit = async (event: FormEvent) => {
     event.preventDefault();
     const name = title.trim();
     if (!name || pending) return;

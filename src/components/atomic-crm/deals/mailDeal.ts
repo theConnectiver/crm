@@ -121,9 +121,10 @@ async function rollback(
 }
 
 /**
- * Creates a deal from a mail: name = subject, contact = the sender (a card is
- * made first when none holds the address), company = the one whose web site is
- * on the sender's domain, and a stored link between the mail and the deal.
+ * Creates a deal from a mail: name = the chosen title or the cleaned subject,
+ * contact = the sender (a card is made first when none holds the address, unless
+ * asked otherwise), company = the one whose web site is on the sender's domain,
+ * and a stored link between the mail and the deal.
  * On a failure the partial result is removed and the error is thrown.
  */
 export async function createDealFromMail(
