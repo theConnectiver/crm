@@ -32,6 +32,7 @@ const ScreenErrorFallback = ({ error, resetErrorBoundary }: FallbackProps) => {
       )}
       details={errorText(error)}
       onRetry={isChunk ? forceReload : resetErrorBoundary}
+      autoFocus
     />
   );
 };

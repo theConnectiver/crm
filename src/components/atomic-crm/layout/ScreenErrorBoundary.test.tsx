@@ -99,6 +99,22 @@ describe("ScreenErrorBoundary", () => {
       .not.toBeInTheDocument();
   });
 
+  it("moves focus to the error title so the person lands on the failure", async () => {
+    await render(
+      <Shell>
+        <Broken />
+      </Shell>,
+    );
+    await expect
+      .element(page.getByText("Cet écran a rencontré un problème"))
+      .toBeVisible();
+
+    expect(document.activeElement?.tagName).toBe("H2");
+    expect(document.activeElement?.textContent).toBe(
+      "Cet écran a rencontré un problème",
+    );
+  });
+
   it("offers a collapsed technical detail of the error", async () => {
     await render(
       <Shell>
@@ -129,7 +145,8 @@ describe("ScreenErrorBoundary with a failed chunk", () => {
   );
 
   it("shows the chunk error state with Réessayer once the one automatic reload was spent", async () => {
-    sessionStorage.setItem("chunk-reload", "1");
+    // An automatic reload just happened: the guard window is still open.
+    sessionStorage.setItem("chunk-reload", String(Date.now()));
     await render(
       <Shell>
         <Suspense fallback={null}>

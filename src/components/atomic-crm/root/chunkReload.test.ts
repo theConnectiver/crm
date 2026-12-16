@@ -1,12 +1,9 @@
-import {
-  clearChunkReloadFlag,
-  isChunkLoadError,
-  reloadOnceForChunkError,
-} from "./chunkReload";
 import { lazyScreen } from "./lazyPreload";
 import { createElement, Suspense } from "react";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
+import * as guard from "./chunkReload";
+import { isChunkLoadError } from "./chunkReload";
 
 describe("chunk load errors", () => {
   it.each([
@@ -28,39 +25,93 @@ describe("chunk load errors", () => {
   });
 });
 
-describe("reload-once flag", () => {
-  beforeEach(() => sessionStorage.clear());
+describe("automatic chunk reload guard", () => {
+  beforeEach(() => {
+    sessionStorage.clear();
+    guard.resetReloadGuardForTests();
+  });
   afterEach(() => sessionStorage.clear());
 
-  it("reloads once on the first chunk error, then refuses a second reload", () => {
+  const clockAt = (ms: number) => () => ms;
+
+  it("reloads on the first chunk error and stores the time of that reload", () => {
     const reload = vi.fn();
 
-    const first = reloadOnceForChunkError(reload);
-    const second = reloadOnceForChunkError(reload);
+    const reloaded = guard.reloadOnceForChunkError(reload, clockAt(1_000));
 
-    expect(first).toBe(true);
-    expect(sessionStorage.getItem("chunk-reload")).toBe("1");
-    expect(second).toBe(false);
+    expect(reloaded).toBe(true);
     expect(reload).toHaveBeenCalledOnce();
+    expect(sessionStorage.getItem("chunk-reload")).toBe("1000");
   });
 
-  it("is removed by clearChunkReloadFlag", () => {
-    sessionStorage.setItem("chunk-reload", "1");
-    clearChunkReloadFlag();
-    expect(sessionStorage.getItem("chunk-reload")).toBeNull();
-  });
-
-  it("is cleared once a lazy screen chunk loads, so a later deploy can self-heal", async () => {
-    sessionStorage.setItem("chunk-reload", "1");
+  it("refuses a second reload 2 s later even when a lazy chunk loaded in between", async () => {
+    const reload = vi.fn();
+    guard.reloadOnceForChunkError(reload, clockAt(1_000));
     const Screen = lazyScreen(async () => ({
       default: () => createElement("p", null, "Chargé"),
     }));
-
     await render(
       createElement(Suspense, { fallback: null }, createElement(Screen)),
     );
-
     await expect.element(page.getByText("Chargé")).toBeVisible();
-    expect(sessionStorage.getItem("chunk-reload")).toBeNull();
+
+    const reloaded = guard.reloadOnceForChunkError(reload, clockAt(3_000));
+
+    expect(reloaded).toBe(false);
+    expect(reload).toHaveBeenCalledOnce();
+  });
+
+  it("refuses a second reload 2 s later even when the flag was removed by hand", () => {
+    const reload = vi.fn();
+    guard.reloadOnceForChunkError(reload, clockAt(1_000));
+    sessionStorage.removeItem("chunk-reload");
+
+    const reloaded = guard.reloadOnceForChunkError(reload, clockAt(3_000));
+
+    expect(reloaded).toBe(false);
+    expect(reload).toHaveBeenCalledOnce();
+  });
+
+  it("allows a second reload once 11 s have passed", () => {
+    const reload = vi.fn();
+    guard.reloadOnceForChunkError(reload, clockAt(1_000));
+
+    const reloaded = guard.reloadOnceForChunkError(reload, clockAt(12_000));
+
+    expect(reloaded).toBe(true);
+    expect(reload).toHaveBeenCalledTimes(2);
+  });
+
+  it("uses the 10 s guard window as the threshold", () => {
+    const reload = vi.fn();
+    guard.reloadOnceForChunkError(reload, clockAt(0));
+
+    expect(
+      guard.reloadOnceForChunkError(
+        reload,
+        clockAt(guard.CHUNK_RELOAD_GUARD_MS - 1),
+      ),
+    ).toBe(false);
+    expect(
+      guard.reloadOnceForChunkError(
+        reload,
+        clockAt(guard.CHUNK_RELOAD_GUARD_MS),
+      ),
+    ).toBe(true);
+  });
+
+  it("does not reload when sessionStorage is unavailable", () => {
+    const reload = vi.fn();
+    const setItem = vi
+      .spyOn(Storage.prototype, "setItem")
+      .mockImplementation(() => {
+        throw new Error("quota");
+      });
+
+    const reloaded = guard.reloadOnceForChunkError(reload, clockAt(1_000));
+    setItem.mockRestore();
+
+    expect(reloaded).toBe(false);
+    expect(reload).not.toHaveBeenCalled();
   });
 });

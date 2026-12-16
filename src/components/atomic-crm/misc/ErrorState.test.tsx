@@ -65,6 +65,24 @@ describe("ErrorState", () => {
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(390);
   });
 
+  it("leaves focus where it was: a widget error is announced, not focused", async () => {
+    await render(
+      <StoryWrapper>
+        <I18nContextProvider value={i18nProvider}>
+          <button type="button">Widget voisin</button>
+          <ErrorState error={new HttpError("x", 500)} onRetry={() => {}} />
+        </I18nContextProvider>
+      </StoryWrapper>,
+    );
+    await page.getByRole("button", { name: "Widget voisin" }).click();
+
+    await expect
+      .element(page.getByText("Impossible de charger les données"))
+      .toBeVisible();
+    expect(document.activeElement?.textContent).toBe("Widget voisin");
+    expect(document.querySelector('[role="alert"]')).not.toBeNull();
+  });
+
   it("shows nothing in a list that loaded and the error state in a list that failed", async () => {
     const context = (error: unknown) =>
       ({ error, refetch: async () => undefined }) as never;

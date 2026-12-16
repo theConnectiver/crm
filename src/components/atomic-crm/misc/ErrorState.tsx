@@ -16,6 +16,7 @@ export const ErrorState = ({
   title,
   message,
   details,
+  autoFocus = false,
 }: {
   error: unknown;
   onRetry?: () => void;
@@ -25,6 +26,12 @@ export const ErrorState = ({
   message?: string;
   /** Technical text (error message, stack), collapsed until opened. */
   details?: string;
+  /**
+   * Moves focus to the title on mount. Only for a screen-level failure, where
+   * the person has nothing else to act on; widgets announce through role="alert"
+   * and keep focus where it was.
+   */
+  autoFocus?: boolean;
 }) => {
   const translate = useTranslate();
   const errorText = useErrorText();
@@ -38,7 +45,11 @@ export const ErrorState = ({
         data-slot="error-icon"
         className="size-10 text-muted-foreground"
       />
-      <h2 ref={focusOnMount} tabIndex={-1} className="text-base font-semibold">
+      <h2
+        ref={autoFocus ? focusOnMount : undefined}
+        tabIndex={autoFocus ? -1 : undefined}
+        className="text-base font-semibold"
+      >
         {title ?? translate("crm.errors.load_title")}
       </h2>
       <p className="text-sm text-muted-foreground">
