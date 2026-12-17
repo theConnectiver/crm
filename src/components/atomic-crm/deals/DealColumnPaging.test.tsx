@@ -1,0 +1,257 @@
+import { render } from "vitest-browser-react";
+import { page, userEvent } from "vitest/browser";
+import { ResourceContextProvider } from "ra-core";
+import cloneDeep from "lodash/cloneDeep";
+
+import { createDataProvider } from "../providers/fakerest";
+import {
+  buildCompany,
+  buildDeal,
+  createCrmDb,
+  StoryWrapper,
+} from "@/test/StoryWrapper";
+import type { Deal } from "../types";
+import DealList from "./DealList";
+
+const jsonResponse = (body: unknown) =>
+  new Response(JSON.stringify(body), {
+    status: 200,
+    headers: { "content-type": "application/json" },
+  });
+
+// The two-stage pipeline the server would send for /api/meta/*.
+const STAGES = [
+  { key: "lead", label: "Piste" },
+  { key: "signed", label: "Signée" },
+];
+
+const stubPipeline = () => {
+  const realFetch = globalThis.fetch;
+  vi.stubGlobal(
+    "fetch",
+    (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+      const url = String(input);
+      if (url.includes("/api/meta/pipelines"))
+        return Promise.resolve(jsonResponse([{ id: 1, key: "sales" }]));
+      if (url.includes("/api/meta/stages"))
+        return Promise.resolve(
+          jsonResponse(
+            STAGES.map((stage, position) => ({
+              ...stage,
+              id: position + 1,
+              pipeline_id: 1,
+              position,
+            })),
+          ),
+        );
+      return realFetch(input, init);
+    },
+  );
+};
+
+// Replaces IntersectionObserver so the test decides when a sentinel is seen:
+// the observers still watching a target are the live ones.
+class FakeIntersectionObserver {
+  static live: FakeIntersectionObserver[] = [];
+  targets = new Set<Element>();
+  root = null;
+  rootMargin = "";
+  thresholds = [];
+  constructor(readonly callback: IntersectionObserverCallback) {
+    FakeIntersectionObserver.live.push(this);
+  }
+  observe(target: Element) {
+    this.targets.add(target);
+  }
+  unobserve(target: Element) {
+    this.targets.delete(target);
+  }
+  disconnect() {
+    this.targets.clear();
+  }
+  takeRecords() {
+    return [];
+  }
+}
+
+// Scrolls a column to its end: its sentinel is reported as visible.
+const scrollToEnd = (column: HTMLElement) => {
+  for (const observer of FakeIntersectionObserver.live)
+    for (const target of observer.targets)
+      if (column.contains(target))
+        observer.callback(
+          [
+            {
+              isIntersecting: true,
+              target,
+            } as unknown as IntersectionObserverEntry,
+          ],
+          observer as unknown as IntersectionObserver,
+        );
+};
+
+const leadDeals = (count: number): Deal[] =>
+  Array.from({ length: count }, (_, i) =>
+    buildDeal({
+      id: i + 1,
+      index: i,
+      name: `Lead ${String(i + 1).padStart(4, "0")}`,
+      stage: "lead",
+    }),
+  );
+
+type ListCall = { stage: unknown; page: number; perPage: number };
+type UpdateCall = { id: unknown; data: Record<string, unknown> };
+
+// The board with a spy on every list and update request the page makes.
+const renderBoard = async (deals: Deal[]) => {
+  const listCalls: ListCall[] = [];
+  const updateCalls: UpdateCall[] = [];
+  const base = createDataProvider({
+    db: createCrmDb(
+      cloneDeep({
+        companies: [buildCompany()],
+        deals,
+        users: [{ id: 1, email: "jane@example.test", role: "super-admin" }],
+      }),
+    ),
+    silent: true,
+    latency: 0,
+  });
+  const dataProvider = {
+    ...base,
+    getList: (resource: string, params: Parameters<typeof base.getList>[1]) => {
+      if (resource === "deals")
+        listCalls.push({
+          stage: (params.filter as { stage?: unknown }).stage,
+          page: params.pagination?.page ?? 1,
+          perPage: params.pagination?.perPage ?? 0,
+        });
+      return base.getList(resource, params);
+    },
+    update: (resource: string, params: Parameters<typeof base.update>[1]) => {
+      if (resource === "deals")
+        updateCalls.push({ id: params.id, data: params.data });
+      return base.update(resource, params);
+    },
+  };
+  const screen = await render(
+    <StoryWrapper dataProvider={dataProvider}>
+      <ResourceContextProvider value="deals">
+        <DealList />
+      </ResourceContextProvider>
+    </StoryWrapper>,
+  );
+  return { screen, listCalls, updateCalls };
+};
+
+type BoardScreen = Awaited<ReturnType<typeof renderBoard>>["screen"];
+
+// The column once it is on screen: the board loads after the first render.
+const columnOf = async (screen: BoardScreen, name: string) => {
+  const locator = screen.getByRole("region", { name });
+  await expect.element(locator).toBeVisible();
+  return locator.element() as HTMLElement;
+};
+
+const cardsIn = (column: HTMLElement) =>
+  Array.from(column.querySelectorAll("[data-rfd-draggable-id]")).map(
+    (card) => card.textContent?.match(/Lead \d{4}/)?.[0] ?? "",
+  );
+
+describe("Deal board column paging", () => {
+  beforeAll(() => {
+    page.viewport(1440, 900);
+  });
+  beforeEach(() => {
+    FakeIntersectionObserver.live = [];
+    vi.stubGlobal("IntersectionObserver", FakeIntersectionObserver);
+    stubPipeline();
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("requests one page of 25 cards per column on first render, never the whole board", async () => {
+    // Arrange
+    const deals = [...leadDeals(1000)];
+
+    // Act
+    const { screen, listCalls } = await renderBoard(deals);
+
+    // Assert
+    const column = screen.getByRole("region", { name: "Piste" });
+    await expect
+      .poll(() => cardsIn(column.element() as HTMLElement).length)
+      .toBe(25);
+    const cardRequests = listCalls.filter((call) => call.stage !== undefined);
+    expect(cardRequests.length).toBeGreaterThan(0);
+    expect(cardRequests.every((call) => call.perPage === 25)).toBe(true);
+    expect(cardRequests.filter((call) => call.stage === "lead")).toHaveLength(
+      1,
+    );
+  });
+
+  it("loads the next page when a column is scrolled to its end, with no card shown twice", async () => {
+    // Arrange
+    const { screen } = await renderBoard(leadDeals(60));
+    const column = await columnOf(screen, "Piste");
+    await expect.poll(() => cardsIn(column).length).toBe(25);
+
+    // Act
+    scrollToEnd(column);
+
+    // Assert
+    await expect.poll(() => cardsIn(column).length).toBe(50);
+    scrollToEnd(column);
+    await expect.poll(() => cardsIn(column).length).toBe(60);
+    const names = cardsIn(column);
+    expect(new Set(names).size).toBe(60);
+    expect(names[0]).toBe("Lead 0001");
+    expect(names[59]).toBe("Lead 0060");
+  });
+
+  it("makes no extra request for a column with fewer cards than a page", async () => {
+    // Arrange
+    const { screen, listCalls } = await renderBoard(leadDeals(3));
+    const column = await columnOf(screen, "Piste");
+    await expect.poll(() => cardsIn(column).length).toBe(3);
+
+    // Act
+    scrollToEnd(column);
+
+    // Assert
+    await expect
+      .poll(() => column.querySelector('[data-slot="deal-column-sentinel"]'))
+      .toBeNull();
+    expect(listCalls.filter((call) => call.stage === "lead")).toHaveLength(1);
+    expect(cardsIn(column)).toHaveLength(3);
+  });
+
+  it("saves the new stage and index of a card moved to another stage with the keyboard", async () => {
+    // Arrange
+    const { screen, updateCalls } = await renderBoard(leadDeals(60));
+    const piste = await columnOf(screen, "Piste");
+    const card = piste.querySelector<HTMLElement>(
+      '[data-rfd-draggable-id="1"]',
+    )!;
+    await expect.poll(() => cardsIn(piste).length).toBe(25);
+
+    // Act
+    card.focus();
+    await userEvent.keyboard(" ");
+    await userEvent.keyboard("{ArrowRight}");
+    await userEvent.keyboard(" ");
+
+    // Assert
+    await expect
+      .element(
+        screen.getByRole("region", { name: "Signée" }).getByText("Lead 0001"),
+      )
+      .toBeVisible();
+    expect(updateCalls).toContainEqual({
+      id: 1,
+      data: { index: 0, stage: "signed" },
+    });
+  });
+});
