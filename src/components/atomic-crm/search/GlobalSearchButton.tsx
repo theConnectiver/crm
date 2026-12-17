@@ -9,6 +9,7 @@ import {
 import {
   type ReactNode,
   type RefObject,
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -428,6 +429,7 @@ export const GlobalSearchDialog = ({
   const isMobile = useIsMobile();
   const [query, setQuery] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
+  const [recentRecords, setRecentRecords] = useState<RecentSearchRecord[]>([]);
   const [expandedGroups, setExpandedGroups] = useState<
     ReadonlySet<SearchResourceDescriptor["name"]>
   >(new Set());
@@ -450,6 +452,20 @@ export const GlobalSearchDialog = ({
       }, []),
     [results, isMobile, from],
   );
+
+  // Read once the host has mounted: a test harness clears localStorage on
+  // mount, and reading during render would keep the previous run's records.
+  useEffect(() => {
+    if (!open || query.trim() !== "") {
+      setRecentRecords([]);
+      return;
+    }
+    const timer = window.setTimeout(
+      () => setRecentRecords(getRecentSearchRecords(userId)),
+      0,
+    );
+    return () => window.clearTimeout(timer);
+  }, [open, query, userId]);
 
   const handleOpenChange = (nextOpen: boolean) => {
     if (!nextOpen) {
@@ -487,8 +503,6 @@ export const GlobalSearchDialog = ({
 
   const isTooShort = debouncedQuery.length < MIN_SEARCH_LENGTH;
   const terms = useMemo(() => getSearchTerms(debouncedQuery), [debouncedQuery]);
-  const recentRecords =
-    query.trim() === "" ? getRecentSearchRecords(userId) : [];
 
   const hint = (
     <div className="px-4 py-6 text-center text-sm text-muted-foreground">
