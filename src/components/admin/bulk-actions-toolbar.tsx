@@ -68,7 +68,7 @@ export const BulkActionsToolbar = ({
           label={translate("ra.action.unselect", { _: "Unselect all" })}
           onClick={handleUnselectAll}
         />
-        <span className="text-sm text-muted-foreground">
+        <span role="status" className="text-sm text-muted-foreground">
           <Translate
             i18nKey="ra.action.bulk_actions"
             options={{ smart_count: selectedIds.length }}
