@@ -374,6 +374,7 @@ export const englishCrmMessages = {
         create: "Create new tag",
         edit_named: "Edit tag %{name}",
         delete_named: "Delete tag %{name}",
+        update_failed: "Tags could not be updated. Change reverted.",
       },
       dialog: {
         color: "Color",
