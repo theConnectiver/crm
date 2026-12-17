@@ -7,12 +7,7 @@ import {
 } from "@hello-pangea/dnd";
 import { useQueryClient } from "@tanstack/react-query";
 import isEqual from "lodash/isEqual";
-import {
-  useDataProvider,
-  useListContext,
-  useNotify,
-  useTranslate,
-} from "ra-core";
+import { useDataProvider, useNotify, useTranslate } from "ra-core";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -27,6 +22,7 @@ import { DealColumn } from "./DealColumn";
 import type { DealsByStage } from "./stages";
 import { getDealsByStage } from "./stages";
 import { useDealStages } from "./useDealPipeline";
+import { useDealColumns } from "./useDealColumns";
 
 // The page CSP lets a <style> run only with the nonce of the response; the
 // drag-and-drop library injects its own <style> elements and takes it here.
@@ -35,7 +31,12 @@ const cspNonce = () =>
 
 export const DealListContent = () => {
   const { stages: dealStages, isPending: stagesPending } = useDealStages();
-  const { data: unorderedDeals, isPending, refetch } = useListContext<Deal>();
+  const {
+    columns,
+    loadedDeals: unorderedDeals,
+    loadMore,
+    readWholeStage,
+  } = useDealColumns(dealStages);
   const dataProvider = useDataProvider();
   const queryClient = useQueryClient();
   const notify = useNotify();
@@ -67,9 +68,23 @@ export const DealListContent = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [unorderedDeals, dealStages]);
 
-  if (isPending || stagesPending) return null;
+  if (stagesPending) return null;
 
-  const move = (
+  const refetchColumns = () =>
+    queryClient.invalidateQueries({ queryKey: ["deals", "getList"] });
+
+  // The card a deal lands in front of at `position` of `stage` (undefined: the
+  // end). Past the cards loaded so far, the stage is read whole from the server.
+  const beforeIdAt = async (stage: string, position: number) => {
+    const column = dealsByStage[stage] ?? [];
+    const loaded = columns[stage];
+    if (position < column.length || !loaded?.hasMore)
+      return column[position]?.id;
+    const whole = await readWholeStage(stage);
+    return whole[position]?.id;
+  };
+
+  const move = async (
     source: { droppableId: string; index: number },
     destination: { droppableId: string; index: number },
   ): Promise<boolean> => {
@@ -77,22 +92,20 @@ export const DealListContent = () => {
       destination.droppableId === source.droppableId &&
       destination.index === source.index
     ) {
-      return Promise.resolve(false);
+      return false;
     }
 
     const sourceStage = source.droppableId;
     const destinationStage = destination.droppableId;
     const sourceDeal = dealsByStage[sourceStage][source.index]!;
-    const destinationColumn = dealsByStage[destinationStage];
-    // The card the moved one lands in front of (undefined: dropped after the
-    // last one). Read before updateDealStageLocal splices the columns in place.
     // Moving down inside a column, the destination index is the final position,
     // so the card goes after the one that holds that position now.
-    const beforeId = (
+    const beforeId = await beforeIdAt(
+      destinationStage,
       destinationStage === sourceStage && destination.index > source.index
-        ? destinationColumn[destination.index + 1]
-        : destinationColumn[destination.index]
-    )?.id;
+        ? destination.index + 1
+        : destination.index,
+    );
 
     // compute local state change synchronously
     setDealsByStage(
@@ -117,7 +130,7 @@ export const DealListContent = () => {
         return false;
       })
       .then((saved) => {
-        refetch();
+        void refetchColumns();
         return saved;
       });
   };
@@ -190,7 +203,7 @@ export const DealListContent = () => {
     } catch {
       notify(translate("crm.deals.move_error"), { type: "error" });
     }
-    refetch();
+    void refetchColumns();
   };
 
   // The finger-friendly way to move a deal: the stage menu icon of its row.
@@ -208,7 +221,8 @@ export const DealListContent = () => {
     const followingId = source[1][fromIndex + 1]?.id;
     void move(
       { droppableId: fromStage, index: fromIndex },
-      { droppableId: stage, index: dealsByStage[stage]?.length ?? 0 },
+      // Past the last card of the stage: the end of it, loaded or not.
+      { droppableId: stage, index: columns[stage]?.total ?? 0 },
     ).then((saved) => {
       if (!saved) return;
       setActiveStage(stage);
@@ -271,7 +285,7 @@ export const DealListContent = () => {
                 >
                   {stage.label}
                   <span className="text-xs font-normal text-muted-foreground tabular-nums">
-                    {dealsByStage[stage.value]?.length ?? 0}
+                    {columns[stage.value]?.total ?? 0}
                   </span>
                 </TabsTrigger>
               ))}
@@ -281,8 +295,15 @@ export const DealListContent = () => {
             <DealColumn
               stage={activeStageDef}
               deals={dealsByStage[activeStageDef.value] ?? []}
+              total={columns[activeStageDef.value]?.total ?? 0}
+              isPending={columns[activeStageDef.value]?.isPending ?? true}
+              hasMore={columns[activeStageDef.value]?.hasMore ?? false}
+              isLoadingMore={
+                columns[activeStageDef.value]?.isLoadingMore ?? false
+              }
               stages={dealStages}
               onMove={moveToStage}
+              onLoadMore={() => loadMore(activeStageDef.value)}
             />
           </TabsContent>
         </Tabs>
@@ -292,8 +313,13 @@ export const DealListContent = () => {
             <DealColumn
               stage={stage}
               deals={dealsByStage[stage.value] ?? []}
+              total={columns[stage.value]?.total ?? 0}
+              isPending={columns[stage.value]?.isPending ?? true}
+              hasMore={columns[stage.value]?.hasMore ?? false}
+              isLoadingMore={columns[stage.value]?.isLoadingMore ?? false}
               stages={dealStages}
               onMove={moveToStage}
+              onLoadMore={() => loadMore(stage.value)}
               key={stage.value}
             />
           ))}

@@ -1,5 +1,6 @@
 import {
   FilterLiveForm,
+  useGetList,
   useGetManyAggregate,
   useListContext,
   useTranslate,
@@ -97,23 +98,28 @@ const OwnerChips = () => {
  */
 const CompanyChips = () => {
   const translate = useTranslate();
-  const { data, filterValues } = useListContext<Deal>();
+  const { filterValues } = useListContext<Deal>();
   const selected = filterValues.company_id as Identifier | undefined;
-  const ids = [
-    ...new Set([
-      ...(data ?? []).map((deal) => deal.company_id),
-      ...(selected != null ? [selected] : []),
-    ]),
-  ]
-    .filter((id) => id != null)
-    .map(Number);
-  const { data: companies } = useGetManyAggregate<Company>(
+  // Every company that has deals, from a light dedicated query (names only
+  // matter here), not from the deals loaded on the board.
+  const { data: withDeals } = useGetList<Company>("companies", {
+    pagination: { page: 1, perPage: 1000 },
+    sort: { field: "name", order: "ASC" },
+    filter: { "nb_deals@gt": 0 },
+  });
+  const { data: chosen } = useGetManyAggregate<Company>(
     "companies",
-    { ids },
-    { enabled: ids.length > 0 },
+    { ids: [Number(selected)] },
+    { enabled: selected != null },
   );
-  const choices: Choice[] = [...(companies ?? [])]
-    .filter(Boolean)
+  const companies = [
+    ...new Map(
+      [...(withDeals ?? []), ...(chosen ?? [])]
+        .filter(Boolean)
+        .map((company) => [company.id, company]),
+    ).values(),
+  ];
+  const choices: Choice[] = [...companies]
     .sort((a, b) => a.name.localeCompare(b.name, "fr"))
     .map((company) => ({ id: company.id, label: company.name }));
   return (
