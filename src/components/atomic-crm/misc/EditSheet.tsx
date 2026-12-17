@@ -11,15 +11,13 @@ import {
   type EditBaseProps,
   type FormProps,
 } from "ra-core";
-import {
-  type ReactNode,
-  useEffect,
-  useId,
-  useRef,
-  useState,
-} from "react";
+import { type ReactNode, useEffect, useId, useState } from "react";
 import { useFormState } from "react-hook-form";
 import { FormDrawer } from "./FormDrawer";
+
+type MutationOptions = NonNullable<EditBaseProps["mutationOptions"]>;
+type SuccessArgs = Parameters<NonNullable<MutationOptions["onSuccess"]>>;
+type ErrorArgs = Parameters<NonNullable<MutationOptions["onError"]>>;
 
 export interface EditSheetProps extends EditBaseProps {
   /**
@@ -57,7 +55,7 @@ export interface EditSheetProps extends EditBaseProps {
  * A side sheet that contains an edit form with externally controlled open state.
  *
  * The sheet asks for confirmation before discarding unsaved changes, stays open
- * when the save fails, and gives the focus back to the element that opened it.
+ * when the save fails. Focus returns to the opener through the drawer.
  *
  * @example
  * ```tsx
@@ -88,7 +86,7 @@ export const EditSheet = ({
   title,
   redirect: redirectTo = "show",
   mutationOptions,
-  mutationMode = "optimistic",
+  mutationMode = "pessimistic",
   defaultValues,
   headerActions,
   ...editBaseProps
@@ -99,29 +97,12 @@ export const EditSheet = ({
   const [isDirty, setIsDirty] = useState(false);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
-  // Read the trigger during the first render, before the drawer traps the focus.
-  // Rows mount the sheet when it opens, so this is the row's edit button.
-  const returnFocusRef = useRef<HTMLElement | null>(
-    typeof document === "undefined" ? null : activeElement(),
-  );
-
   // Reset transient state for each opening.
   useEffect(() => {
     if (!open) return;
     setSaveError(null);
     setConfirmDiscard(false);
   }, [open]);
-
-  // A row may unmount the sheet when it closes: give the focus back first.
-  useEffect(() => {
-    return () => {
-      const target = returnFocusRef.current;
-      if (!target?.isConnected) return;
-      requestAnimationFrame(() => {
-        if (target.isConnected) target.focus();
-      });
-    };
-  }, []);
 
   const closeSheet = () => {
     setConfirmDiscard(false);
@@ -140,7 +121,7 @@ export const EditSheet = ({
     closeSheet();
   };
 
-  const handleSuccess = (...args: any[]) => {
+  const handleSuccess = (...args: SuccessArgs) => {
     mutationOptions?.onSuccess?.(...args);
     setSaveError(null);
     setConfirmDiscard(false);
@@ -151,7 +132,7 @@ export const EditSheet = ({
     onOpenChange(false);
   };
 
-  const handleError = (...args: any[]) => {
+  const handleError = (...args: ErrorArgs) => {
     const [error] = args;
     setSaveError(errorMessage(error) ?? translate("crm.edit_sheet.save_error"));
     mutationOptions?.onError?.(...args);
@@ -272,11 +253,6 @@ const DiscardChangesConfirmation = ({
       </div>
     </div>
   );
-};
-
-const activeElement = (): HTMLElement | null => {
-  const active = document.activeElement;
-  return active instanceof HTMLElement && active !== document.body ? active : null;
 };
 
 const errorMessage = (error: unknown): string | null => {

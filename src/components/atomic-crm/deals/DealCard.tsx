@@ -150,7 +150,10 @@ const DealCardEditAction = ({ deal }: { deal: Deal }) => {
       <IconAction
         action="edit"
         label={translate("crm.edit_sheet.edit_deal", { name: deal.name })}
-        onClick={(event) => event.stopPropagation()}
+        onClick={(event) => {
+          event.stopPropagation();
+          setOpen(true);
+        }}
       />
       {open ? (
         <EditSheet

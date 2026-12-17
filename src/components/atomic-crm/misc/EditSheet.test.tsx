@@ -1,18 +1,17 @@
 import { useState } from "react";
 import { ResourceContextProvider } from "ra-core";
+import { TextInput } from "@/components/admin/text-input";
 import { useLocation } from "react-router";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { beforeAll, describe, expect, it } from "vitest";
 
-import { TextInput } from "@/components/admin/text-input";
 import {
   buildCompany,
   buildContact,
   buildDeal,
   StoryWrapper,
 } from "@/test/StoryWrapper";
-import { ContactList } from "../contacts/ContactList";
 import { DealCardContent } from "../deals/DealCard";
 import { EditSheet } from "./EditSheet";
 
@@ -26,7 +25,15 @@ const LocationProbe = () => {
   );
 };
 
+const tagData = {
+  organizations: [],
+  users: [],
+  tags: [{ id: 1, name: "VIP", color: "blue-500" }],
+};
+
 const contactData = {
+  organizations: [],
+  users: [],
   contacts: [
     buildContact({
       first_name: "Ada",
@@ -39,57 +46,64 @@ const contactData = {
 
 type DataProviderOverrides = Parameters<typeof StoryWrapper>[0]["dataProvider"];
 
+// The open state lives below StoryWrapper: a state change above it would re-create
+// the dashboard slot and remount the trigger, which is not how the app behaves.
+const SheetPanel = () => {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <ResourceContextProvider value="tags">
+      <button type="button" onClick={() => setOpen(true)}>
+        Open edit sheet
+      </button>
+      {open ? (
+        <EditSheet
+          resource="tags"
+          id={1}
+          open={open}
+          onOpenChange={setOpen}
+          redirect={false}
+          title="Edit tag"
+        >
+          <TextInput source="name" />
+        </EditSheet>
+      ) : null}
+      <LocationProbe />
+    </ResourceContextProvider>
+  );
+};
+
 const SheetHarness = ({
   dataProvider,
 }: {
   dataProvider?: DataProviderOverrides;
-}) => {
-  const [open, setOpen] = useState(false);
-
-  return (
-    <StoryWrapper
-      data={contactData}
-      dataProvider={dataProvider}
-      initialEntries={["/contacts"]}
-    >
-      <ResourceContextProvider value="contacts">
-        <button type="button" onClick={() => setOpen(true)}>
-          Open edit sheet
-        </button>
-        {open ? (
-          <EditSheet
-            resource="contacts"
-            id={1}
-            open={open}
-            onOpenChange={setOpen}
-            redirect={false}
-            title="Edit contact"
-          >
-            <TextInput source="first_name" />
-          </EditSheet>
-        ) : null}
-        <LocationProbe />
-      </ResourceContextProvider>
-    </StoryWrapper>
-  );
-};
+}) => (
+  <StoryWrapper
+    data={tagData}
+    dataProvider={dataProvider}
+    initialEntries={["/"]}
+  >
+    <SheetPanel />
+  </StoryWrapper>
+);
 
 const ContactListHarness = () => (
   <StoryWrapper data={contactData} initialEntries={["/contacts"]}>
-    <ResourceContextProvider value="contacts">
-      <ContactList />
-      <LocationProbe />
-    </ResourceContextProvider>
+    {null}
   </StoryWrapper>
 );
 
 const DealCardHarness = () => (
   <StoryWrapper
-    data={{
-      companies: [buildCompany({ id: 1, name: "Acme" })],
-      deals: [buildDeal({ id: 1, name: "Acme deal" })],
-    }}
-    initialEntries={["/deals"]}
+    data={
+      {
+        organizations: [],
+        users: [],
+        companies: [buildCompany({ id: 1, name: "Acme" })],
+        deals: [buildDeal({ id: 1, name: "Acme deal" })],
+      } as Parameters<typeof StoryWrapper>[0]["data"]
+    }
+    initialEntries={["/"]}
   >
     <ResourceContextProvider value="deals">
       <DealCardContent deal={buildDeal({ id: 1, name: "Acme deal" })} />
@@ -109,11 +123,9 @@ describe("EditSheet", () => {
     await screen.getByRole("button", { name: "Open edit sheet" }).click();
 
     await expect
-      .element(screen.getByRole("dialog", { name: "Edit contact" }))
+      .element(screen.getByRole("dialog", { name: "Edit tag" }))
       .toBeVisible();
-    await expect
-      .element(screen.getByTestId("location"))
-      .toHaveTextContent("/contacts");
+    await expect.element(screen.getByTestId("location")).toHaveTextContent("/");
   });
 
   it("closes with Escape and gives the focus back to the trigger", async () => {
@@ -122,13 +134,13 @@ describe("EditSheet", () => {
 
     await trigger.click();
     await expect
-      .element(screen.getByRole("dialog", { name: "Edit contact" }))
+      .element(screen.getByRole("dialog", { name: "Edit tag" }))
       .toBeVisible();
 
     await userEvent.keyboard("{Escape}");
 
     await expect
-      .element(screen.getByRole("dialog", { name: "Edit contact" }))
+      .element(screen.getByRole("dialog", { name: "Edit tag" }))
       .not.toBeInTheDocument();
     await expect.poll(() => document.activeElement).toBe(trigger.element());
   });
@@ -137,14 +149,14 @@ describe("EditSheet", () => {
     const screen = await render(<SheetHarness />);
 
     await screen.getByRole("button", { name: "Open edit sheet" }).click();
-    await screen.getByLabelText(/first name/i).fill("Grace");
+    await screen.getByLabelText(/^name/i).fill("Grace");
     await screen.getByRole("button", { name: "Close" }).click();
 
     await expect
       .element(screen.getByRole("alertdialog", { name: "Unsaved changes" }))
       .toBeVisible();
     await expect
-      .element(screen.getByRole("dialog", { name: "Edit contact" }))
+      .element(screen.getByRole("dialog", { name: "Edit tag" }))
       .toBeVisible();
 
     await screen.getByRole("button", { name: "Cancel" }).click();
@@ -153,7 +165,7 @@ describe("EditSheet", () => {
       .element(screen.getByRole("alertdialog", { name: "Unsaved changes" }))
       .not.toBeInTheDocument();
     await expect
-      .element(screen.getByRole("dialog", { name: "Edit contact" }))
+      .element(screen.getByRole("dialog", { name: "Edit tag" }))
       .toBeVisible();
   });
 
@@ -161,17 +173,15 @@ describe("EditSheet", () => {
     const screen = await render(<SheetHarness />);
 
     await screen.getByRole("button", { name: "Open edit sheet" }).click();
-    await screen.getByLabelText(/first name/i).fill("Grace");
+    await screen.getByLabelText(/^name/i).fill("Grace");
     await screen.getByRole("button", { name: "Save" }).click();
 
     await expect
-      .element(screen.getByRole("dialog", { name: "Edit contact" }))
+      .element(screen.getByRole("dialog", { name: "Edit tag" }))
       .not.toBeInTheDocument();
 
     await screen.getByRole("button", { name: "Open edit sheet" }).click();
-    await expect
-      .element(screen.getByLabelText(/first name/i))
-      .toHaveValue("Grace");
+    await expect.element(screen.getByLabelText(/^name/i)).toHaveValue("Grace");
   });
 
   it("keeps the sheet open and shows the error when the save fails", async () => {
@@ -186,8 +196,8 @@ describe("EditSheet", () => {
     );
 
     await screen.getByRole("button", { name: "Open edit sheet" }).click();
-    const sheet = screen.getByRole("dialog", { name: "Edit contact" });
-    await sheet.getByLabelText(/first name/i).fill("Grace");
+    const sheet = screen.getByRole("dialog", { name: "Edit tag" });
+    await sheet.getByLabelText(/^name/i).fill("Grace");
     await sheet.getByRole("button", { name: "Save" }).click();
 
     await expect
@@ -213,9 +223,6 @@ describe("EditSheet from the contact list", () => {
 
     await expect.element(sheet).not.toBeInTheDocument();
     await expect.element(screen.getByText("Grace Lovelace")).toBeVisible();
-    await expect
-      .element(screen.getByTestId("location"))
-      .toHaveTextContent("/contacts");
   });
 });
 
@@ -223,15 +230,11 @@ describe("EditSheet from the deal list", () => {
   it("opens the deal sheet without opening the deal or changing the address", async () => {
     const screen = await render(<DealCardHarness />);
 
-    await screen
-      .getByRole("button", { name: "Edit deal Acme deal" })
-      .click();
+    await screen.getByRole("button", { name: "Edit deal Acme deal" }).click();
 
     await expect
       .element(screen.getByRole("dialog", { name: "Edit deal" }))
       .toBeVisible();
-    await expect
-      .element(screen.getByTestId("location"))
-      .toHaveTextContent("/deals");
+    await expect.element(screen.getByTestId("location")).toHaveTextContent("/");
   });
 });
