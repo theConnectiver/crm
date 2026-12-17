@@ -43,7 +43,7 @@ const screenSchema = z
 const metricSchema = z
   .object({
     name: z.enum(METRICS),
-    value: z.number().finite().min(0).max(3_600_000),
+    value: z.number().min(0).max(3_600_000),
   })
   .strict();
 
