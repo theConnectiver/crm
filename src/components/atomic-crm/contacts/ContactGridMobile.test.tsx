@@ -151,7 +151,8 @@ describe("contact cards on a phone", () => {
             } as Contact,
             {
               ...buildContact({ id: 2, first_name: "Grace" }),
-              organization_name: "Navy",
+              company_id: 7,
+              company_name: "Navy",
             } as Contact,
           ],
         }}

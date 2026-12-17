@@ -55,6 +55,44 @@ const labels = (container: HTMLElement) =>
 const firstRow = (container: HTMLElement) =>
   container.querySelector("tbody tr")?.textContent ?? "";
 
+describe("contact grid company column", () => {
+  it("shows the company name, not the owning organization, and a dash without company", async () => {
+    // Arrange: company names come with the contact rows (no companies loaded)
+    const withCompany = {
+      ...buildContact({ id: 1, first_name: "Ada", last_name: "Lovelace" }),
+      company_id: 7,
+      company_name: "Alabelle",
+      organization_name: "Workspace Org",
+    };
+    const withoutCompany = {
+      ...buildContact({ id: 2, first_name: "Grace", last_name: "Hopper" }),
+      company_id: null,
+      organization_name: "Workspace Org",
+    };
+
+    // Act
+    const screen = await render(
+      <StoryWrapper data={{ contacts: [withCompany, withoutCompany] }}>
+        <ContactViewsApiContext.Provider value={viewsApi}>
+          <ResourceContextProvider value="contacts">
+            <ContactList />
+          </ResourceContextProvider>
+        </ContactViewsApiContext.Provider>
+      </StoryWrapper>,
+    );
+
+    // Assert
+    await expect
+      .element(screen.getByRole("link", { name: "Alabelle" }))
+      .toHaveAttribute("href", expect.stringContaining("/companies/7/show"));
+    const rows = Array.from(screen.container.querySelectorAll("tbody tr")).map(
+      (row) => row.textContent ?? "",
+    );
+    expect(rows.join("|")).not.toContain("Workspace Org");
+    expect(rows.find((row) => row.includes("Hopper"))).toContain("—");
+  });
+});
+
 describe("contact grid header", () => {
   it("sorts the rows when a header is clicked and reverses them on a second click", async () => {
     const screen = await render(<Grid />);
@@ -101,7 +139,7 @@ describe("contact grid header", () => {
     expect(labels(screen.container).slice(0, 3)).toEqual([
       "Name",
       "Job title",
-      "Organization",
+      "Company",
     ]);
   });
 
@@ -116,7 +154,7 @@ describe("contact grid header", () => {
 
     await userEvent.dragAndDrop(
       edge,
-      screen.getByRole("button", { name: "Sort by Organization" }),
+      screen.getByRole("button", { name: "Sort by Company" }),
     );
 
     await expect
@@ -146,6 +184,6 @@ describe("contact grid column chooser", () => {
 
     await expect
       .poll(() => labels(screen.container).slice(0, 4))
-      .toEqual(["Name", "Job title", "Account manager", "Organization"]);
+      .toEqual(["Name", "Job title", "Account manager", "Company"]);
   });
 });
