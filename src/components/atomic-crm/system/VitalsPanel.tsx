@@ -32,7 +32,7 @@ const overBudget = (row: VitalsSummary, name: VitalName): boolean => {
 
 const Value = ({ name, value }: { name: VitalName; value: number | null }) => {
   if (value === null) {
-    return <span className="text-muted-foreground">—</span>;
+    return <span className="text-muted-foreground">–</span>;
   }
   return (
     <span

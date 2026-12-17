@@ -41,6 +41,17 @@ export default {
         received: "Received",
         outgoing: "To send",
       },
+      vitals: {
+        title: "Web Vitals",
+        window: "75th percentile over the last 7 days, per screen.",
+        budgets: "Budgets: INP 150 ms, LCP 2.5 s, CLS 0.05.",
+        screen: "Screen",
+        samples: "Samples",
+        state: "Budget",
+        over: "Over budget",
+        under: "Within budget",
+        empty: "No measurement over the last 7 days.",
+      },
       thresholds: {
         title: "Thresholds",
         enabled: "Spam filter on",
