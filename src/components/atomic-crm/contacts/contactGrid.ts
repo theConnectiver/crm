@@ -1,4 +1,9 @@
-import { resolveLastSeen, tokenizeLastSeen } from "./lastSeenPresets";
+import {
+  isPresetMarkerKey,
+  presetMarkerKey,
+  resolveLastSeen,
+  tokenizeLastSeen,
+} from "./lastSeenPresets";
 import type { DraggableProvidedDraggableProps } from "@hello-pangea/dnd";
 import type { CSSProperties } from "react";
 import type { Contact, Ownership } from "../types";
@@ -213,9 +218,17 @@ export function encodeFilters(
 ): Record<string, string> {
   return Object.fromEntries(
     Object.entries(filters)
-      .filter(([, value]) => value !== undefined && value !== null)
+      .filter(
+        ([key, value]) =>
+          value !== undefined && value !== null && !isPresetMarkerKey(key),
+      )
       .map(([key, raw]) => {
-        const value = tokenizeLastSeen(key, raw, now);
+        const value = tokenizeLastSeen(
+          key,
+          raw,
+          filters[presetMarkerKey(key)],
+          now,
+        );
         return [key, typeof value === "string" ? value : JSON.stringify(value)];
       }),
   );
@@ -226,17 +239,22 @@ export function decodeFilters(
   now = new Date(),
 ): Record<string, unknown> {
   return Object.fromEntries(
-    Object.entries(filters).map(([key, value]) => {
+    Object.entries(filters).flatMap(([key, value]) => {
       const resolved = resolveLastSeen(key, value, now);
-      if (resolved !== value) return [key, resolved];
+      if (resolved !== value) {
+        return [
+          [key, resolved],
+          [presetMarkerKey(key), value],
+        ];
+      }
       if (/^[[{]/.test(value) || /^-?\d+(\.\d+)?$/.test(value)) {
         try {
-          return [key, JSON.parse(value)];
+          return [[key, JSON.parse(value)]];
         } catch {
-          return [key, value];
+          return [[key, value]];
         }
       }
-      return [key, value];
+      return [[key, value]];
     }),
   );
 }

@@ -39,17 +39,29 @@ export function resolveLastSeen(
     : value;
 }
 
-/** Replace a date equal to a current preset boundary by its token. */
+/** Companion key carrying the preset the user clicked; never sent to the API. */
+export const presetMarkerKey = (key: string) =>
+  key.replace("last_seen@", "last_seen_preset@");
+
+export const isPresetMarkerKey = (key: string) =>
+  key.startsWith("last_seen_preset@");
+
+/**
+ * Replace a date by the token of the preset that produced it. The preset the
+ * user clicked decides (carried in the marker); a date set any other way, or
+ * no longer matching its preset, stays absolute.
+ */
 export function tokenizeLastSeen(
   key: string,
   value: unknown,
+  marker: unknown,
   now = new Date(),
 ): unknown {
-  if (!LAST_SEEN_KEYS.includes(key) || typeof value !== "string") return value;
-  const token = (Object.keys(BOUNDARIES) as LastSeenToken[]).find(
-    (candidate) => resolveToken(candidate, now) === value,
-  );
-  return token ?? value;
+  return isToken(marker) &&
+    LAST_SEEN_KEYS.includes(key) &&
+    resolveToken(marker, now) === value
+    ? marker
+    : value;
 }
 
 const range = (
@@ -58,6 +70,8 @@ const range = (
 ) => ({
   "last_seen@gte": gte ? resolveToken(gte) : undefined,
   "last_seen@lte": lte ? resolveToken(lte) : undefined,
+  "last_seen_preset@gte": gte,
+  "last_seen_preset@lte": lte,
 });
 
 /** One definition for the sidebar buttons and the active-filter chips. */
