@@ -1,6 +1,6 @@
 import type { CrmDataProvider } from "../providers/types";
-import { findContactIdByEmail } from "../contactsModule/contactLookup";
-import { splitSenderName } from "../contactsModule/contactName";
+import { findContactIdByEmail } from "../contacts/contactLookup";
+import { splitSenderName } from "../contacts/contactName";
 import { cleanSubject } from "../hub/cards/appointmentFormat";
 import type { MailLinksApi } from "../mail/links/mailLinksApi";
 import type { MessageContent } from "../mail/reader/readerApi";

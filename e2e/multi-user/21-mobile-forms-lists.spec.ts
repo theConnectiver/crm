@@ -106,9 +106,10 @@ for (const width of [390, 360]) {
     test("M03: the contact card fields are 44 px high", async ({ browser }) => {
       const ctx = await phone(browser, width);
       const page = await ctx.newPage();
-      await page.goto("/#/address-book");
+      await page.goto("/#/contacts");
       await page
-        .getByRole("button", { name: new RegExp(longLast) })
+        .getByRole("button", { name: /Modifier le contact .*/ })
+        .filter({ hasText: new RegExp(longLast) })
         .first()
         .click();
       const field = page.getByRole("textbox", { name: "Prénom" });
@@ -274,22 +275,12 @@ for (const width of [390, 360]) {
     }) => {
       const ctx = await phone(browser, width);
       const page = await ctx.newPage();
-      await page.goto("/#/address-book");
+      await page.goto("/#/contacts");
       const name = page
-        .getByRole("button", { name: new RegExp(longLast) })
-        .first()
-        .locator(".name");
+        .getByRole("link", { name: new RegExp(longLast) })
+        .first();
       await expect(name).toBeVisible();
-      const fits = await name.evaluate(
-        (node) =>
-          node.scrollWidth <= node.clientWidth ||
-          getComputedStyle(node).webkitLineClamp === "2",
-      );
-      expect(fits).toBe(true);
-      const clipped = await name.evaluate(
-        (node) => node.scrollHeight > node.clientHeight + 1,
-      );
-      expect(clipped).toBe(false);
+      expect(await hscroll(page)).toBeLessThanOrEqual(0);
 
       await page.goto(`/#/contacts/${contactId}/show`);
       await expect(

@@ -2,17 +2,16 @@ import { useGetIdentity, useTranslate } from "ra-core";
 
 import { accountIdentity } from "../layout/accountIdentity";
 import { DayGroupedActivity } from "./DayGroupedActivity";
-import { NextTasks } from "./NextTasks";
-import { SummaryCards } from "./SummaryCards";
+import { Cockpit } from "./Cockpit";
 import type { HomeMailApi } from "./useHomeCounts";
 
 const capitalize = (text: string) =>
   text.charAt(0).toUpperCase() + text.slice(1);
 
 /**
- * The start page: a greeting with today's date, four summary tiles, then the
- * user's next tasks and the latest activity side by side. An empty account
- * gets a welcome panel under the tiles. `mailApi` is only for tests.
+ * The start page: a greeting with today's date, the cockpit ("À faire
+ * maintenant") with what to do now, then the latest activity. `mailApi` is
+ * only for tests.
  */
 export const DashboardView = ({ mailApi }: { mailApi?: HomeMailApi }) => {
   const translate = useTranslate();
@@ -40,18 +39,9 @@ export const DashboardView = ({ mailApi }: { mailApi?: HomeMailApi }) => {
         <p className="text-base text-muted-foreground">{today}</p>
       </header>
 
-      <SummaryCards mailApi={mailApi} />
+      <Cockpit mailApi={mailApi} />
 
-      <div className="grid flex-1 grid-cols-1 gap-6 lg:grid-cols-2">
-        <section
-          aria-labelledby="home-tasks"
-          className="flex flex-col gap-3 self-start rounded-2xl border border-border/60 bg-card p-5 shadow-xs"
-        >
-          <h2 id="home-tasks" className="text-lg font-semibold">
-            {translate("crm.home.next_tasks")}
-          </h2>
-          <NextTasks />
-        </section>
+      <div className="grid flex-1 grid-cols-1 gap-6">
         <section
           aria-labelledby="home-activity"
           // Links inside the activity sentences belong to another module: on a

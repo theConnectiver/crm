@@ -14,7 +14,7 @@ import { IconAction } from "../misc/IconAction";
 import { Checkbox } from "../mail/Checkbox";
 import type { MailLinksApi } from "../mail/links/mailLinksApi";
 import { createReaderApi, type ReaderApi } from "../mail/reader/readerApi";
-import { contactExistsForEmail } from "../contactsModule/contactLookup";
+import { contactExistsForEmail } from "../contacts/contactLookup";
 import { dealNameFromSubject } from "./mailDeal";
 import { useMailDeal, type MailRef } from "./useMailDeal";
 

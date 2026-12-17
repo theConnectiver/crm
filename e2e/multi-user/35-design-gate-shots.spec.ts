@@ -107,7 +107,6 @@ test("design gate shots", async ({ browser }) => {
     ["mail", "/#/mail", true],
     ["agenda", "/#/calendar", true],
     ["home", "/#/", true],
-    ["address-book", "/#/address-book", true],
     ["tags", "/#/tags", true],
     ["settings", "/#/settings", true],
     ["settings-connected-apps", "/#/settings?tab=connected_apps", true],

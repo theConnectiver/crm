@@ -1,8 +1,7 @@
 import { useState } from "react";
-import { RecordRepresentation, useRecordContext, useTranslate } from "ra-core";
+import { useRecordContext, useTranslate } from "ra-core";
 import { useNavigate, useSearchParams } from "react-router";
 
-import { useIsMobile } from "@/hooks/use-mobile";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -22,14 +21,15 @@ import {
 } from "../misc/IconAction";
 import { MAIL_MODULE_PATH } from "../mail/route";
 import type { Contact } from "../types";
-import { hubBackTarget } from "./hubKeys";
+import { PageHeader } from "../layout/PageHeader";
 import { HUB_PRESENCE } from "./hubSlots";
+import { hubBackTarget } from "./hubKeys";
 
 const MENU_ITEM =
   "cursor-pointer h-12 md:h-8 px-4 md:px-2 text-base md:text-sm gap-2";
 
 /**
- * The header of the hub: back (keeps `?from=`), the 40 px avatar, name and
+ * The header of the hub: back (to `?from=`, else the contact list), the 40 px avatar, name and
  * company, then one icon per action and an overflow with the rarer ones. On a
  * phone the icons sit on a second line so every target keeps 44 px.
  */
@@ -50,7 +50,6 @@ export const HubHeader = ({
   const [params] = useSearchParams();
   const [mergeOpen, setMergeOpen] = useState(false);
   const exportVCard = useExportVCard();
-  const isMobile = useIsMobile();
   const Presence = HUB_PRESENCE;
   if (!record) return null;
 
@@ -123,54 +122,57 @@ export const HubHeader = ({
     </>
   );
 
+  const name = `${record.first_name} ${record.last_name}`.trim();
+  const back = hubBackTarget(params.get("from"));
   return (
-    <header
-      data-slot="hub-header"
-      className="mb-4 rounded-2xl border border-border/60 bg-background px-4 shadow-xs max-md:mb-0 max-md:px-2"
-    >
-      <div className="flex h-16 items-center gap-3">
-        <IconAction
-          action="back"
-          className="max-md:-ml-3"
-          label={translate("ra.action.back")}
-          onClick={() => navigate(hubBackTarget(params.get("from")))}
-        />
-        <Avatar />
-        <div className="min-w-0 flex-1">
-          <h1 className="truncate text-xl leading-7 font-semibold tracking-tight">
-            <RecordRepresentation />
-          </h1>
-          {record.title || hasCompany ? (
-            <div className="flex min-w-0 flex-wrap items-center gap-x-1 text-sm text-muted-foreground">
-              {record.title ? (
-                <span className="truncate">
-                  {hasCompany
-                    ? translate("resources.contacts.position_at", {
-                        title: record.title,
-                      })
-                    : record.title}
-                </span>
-              ) : null}
-              {hasCompany ? (
-                <MobileCompanyLink companyId={record.company_id!} />
-              ) : null}
-            </div>
-          ) : null}
-          <Presence />
-        </div>
-        {isMobile ? null : (
-          <div className="flex items-center gap-1">{actions}</div>
-        )}
-      </div>
-      {isMobile ? (
-        <div className="flex h-11 items-center justify-between border-t border-border/60">
-          {actions}
-        </div>
-      ) : null}
+    <div data-slot="hub-header" className="mb-4 max-md:mb-0 max-md:px-2">
+      <PageHeader
+        crumbs={[
+          {
+            label: translate("resources.contacts.name", { smart_count: 2 }),
+            to: back,
+          },
+          { label: name },
+        ]}
+        title={name}
+        leading={
+          <>
+            <IconAction
+              action="back"
+              className="max-md:-ml-3"
+              label={translate("ra.action.back")}
+              onClick={() => navigate(back)}
+            />
+            <Avatar />
+          </>
+        }
+        meta={
+          <>
+            {record.title || hasCompany ? (
+              <div className="flex min-w-0 flex-wrap items-center gap-x-1 text-sm text-muted-foreground">
+                {record.title ? (
+                  <span className="truncate">
+                    {hasCompany
+                      ? translate("resources.contacts.position_at", {
+                          title: record.title,
+                        })
+                      : record.title}
+                  </span>
+                ) : null}
+                {hasCompany ? (
+                  <MobileCompanyLink companyId={record.company_id!} />
+                ) : null}
+              </div>
+            ) : null}
+            <Presence />
+          </>
+        }
+        actions={<div className="flex items-center gap-1">{actions}</div>}
+      />
       <ContactMergeDialog
         open={mergeOpen}
         onClose={() => setMergeOpen(false)}
       />
-    </header>
+    </div>
   );
 };
