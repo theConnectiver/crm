@@ -35,6 +35,21 @@ const screens = import.meta.glob(
   { query: "?raw", import: "default", eager: true },
 ) as Record<string, string>;
 
+// The accessible-name check also covers the screens outside the list above.
+const namedScreens = {
+  ...screens,
+  ...(import.meta.glob(
+    [
+      "../search/**/*.tsx",
+      "../pwa/**/*.tsx",
+      "../../ui/**/*.tsx",
+      "!../**/*.test.tsx",
+      "!../../ui/**/*.test.tsx",
+    ],
+    { query: "?raw", import: "default", eager: true },
+  ) as Record<string, string>),
+};
+
 const registry = Object.entries(ACTION_ICONS);
 
 describe("the action icon registry", () => {
@@ -567,5 +582,185 @@ describe("every control drawn without text carries an icon", () => {
         `const a = <Trigger render={<Button aria-label="x" />} />;`,
       ),
     ).toHaveLength(1);
+  });
+});
+
+// A control drawn by an icon alone has no visible text: its accessible name
+// must come from a translated `aria-label` / `aria-labelledby` or an sr-only
+// span, never from a hardcoded string (the interface is translated).
+/** Icon-only controls with no translated accessible name. */
+const unnamedIconControls = (path: string, source: string): string[] => {
+  const file = ts.createSourceFile(
+    path,
+    source,
+    ts.ScriptTarget.Latest,
+    true,
+    ts.ScriptKind.TSX,
+  );
+  const isElement = (
+    node: ts.Node,
+  ): node is ts.JsxElement | ts.JsxSelfClosingElement =>
+    ts.isJsxElement(node) || ts.isJsxSelfClosingElement(node);
+  const openingOf = (node: ts.JsxElement | ts.JsxSelfClosingElement) =>
+    ts.isJsxElement(node) ? node.openingElement : node;
+  const tagOf = (node: ts.JsxElement | ts.JsxSelfClosingElement) =>
+    openingOf(node).tagName.getText(file);
+  const attrOf = (
+    node: ts.JsxElement | ts.JsxSelfClosingElement,
+    name: string,
+  ) =>
+    openingOf(node).attributes.properties.find(
+      (prop): prop is ts.JsxAttribute =>
+        ts.isJsxAttribute(prop) && prop.name.getText(file) === name,
+    );
+  // A name is translated when it is a computed expression, not a string literal.
+  const isTranslated = (attribute: ts.JsxAttribute | undefined): boolean => {
+    const value = attribute?.initializer;
+    if (!value) return false;
+    if (ts.isStringLiteral(value)) return false;
+    return !(
+      ts.isJsxExpression(value) &&
+      value.expression !== undefined &&
+      ts.isStringLiteralLike(value.expression)
+    );
+  };
+  const hasTranslatedSrOnly = (node: ts.Node): boolean => {
+    if (
+      ts.isJsxElement(node) &&
+      /sr-only/.test(node.openingElement.getText(file))
+    )
+      return node.children.some(
+        (child) =>
+          ts.isJsxExpression(child) &&
+          child.expression !== undefined &&
+          !ts.isStringLiteralLike(child.expression),
+      );
+    return ts.forEachChild(node, hasTranslatedSrOnly) ?? false;
+  };
+  const isSrOnly = (node: ts.Node): boolean =>
+    ts.isJsxElement(node) && /sr-only/.test(node.openingElement.getText(file));
+  // Anything visible other than an icon element: text or a computed value.
+  const hasVisibleText = (node: ts.Node): boolean => {
+    if (isSrOnly(node)) return false;
+    if (ts.isJsxText(node)) return node.text.trim() !== "";
+    if (ts.isJsxExpression(node) && node.expression) return true;
+    return ts.forEachChild(node, hasVisibleText) ?? false;
+  };
+  const found: string[] = [];
+  const visit = (node: ts.Node) => {
+    if (isElement(node) && !isRenderedChild(node)) {
+      const rendered = renderedElement(openingOf(node));
+      const control = rendered ?? node;
+      const owners = rendered ? [node, rendered] : [node];
+      const iconOnly =
+        CONTROL_TAGS.has(tagOf(control)) &&
+        !owners.some(
+          (owner) =>
+            ts.isJsxElement(owner) && owner.children.some(hasVisibleText),
+        ) &&
+        owners.some(
+          (owner) =>
+            ts.isJsxElement(owner) &&
+            owner.children.some(
+              (child) => isElement(child) && !isSrOnly(child),
+            ),
+        );
+      const named = owners.some(
+        (owner) =>
+          isTranslated(attrOf(owner, "aria-label")) ||
+          attrOf(owner, "aria-labelledby") !== undefined ||
+          hasTranslatedSrOnly(owner),
+      );
+      if (iconOnly && !named) found.push(control.getText(file));
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(file);
+  return found;
+};
+
+/**
+ * Icon-only controls whose name is supplied elsewhere, each with the reason.
+ * An entry that matches nothing fails, so this list cannot go stale.
+ */
+const UNNAMED_ICON_EXCEPTIONS: {
+  file: string;
+  contains: string;
+  why: string;
+}[] = [];
+
+describe("every icon-only control has a translated accessible name", () => {
+  it("finds no icon button without a translated name in the screens, search, pwa and ui", () => {
+    const offenders = Object.entries(namedScreens).flatMap(([path, source]) =>
+      unnamedIconControls(path, source)
+        .filter(
+          (element) =>
+            !UNNAMED_ICON_EXCEPTIONS.some(
+              (entry) =>
+                path.endsWith(entry.file) && element.includes(entry.contains),
+            ),
+        )
+        .map(
+          (element) => `${path}: ${element.replace(/\s+/g, " ").slice(0, 150)}`,
+        ),
+    );
+    expect(offenders).toEqual([]);
+  });
+
+  it("keeps every exception alive and explained", () => {
+    const stale = UNNAMED_ICON_EXCEPTIONS.filter(
+      (entry) =>
+        entry.why.trim() === "" ||
+        !Object.entries(namedScreens).some(
+          ([path, source]) =>
+            path.endsWith(entry.file) &&
+            unnamedIconControls(path, source).some((element) =>
+              element.includes(entry.contains),
+            ),
+        ),
+    ).map((entry) => `${entry.file}: ${entry.contains}`);
+    expect(stale).toEqual([]);
+  });
+
+  it("catches an unnamed or hardcoded-name icon button (guards the scanner itself)", () => {
+    expect(
+      unnamedIconControls("x.tsx", `const a = <Button><Icon /></Button>;`),
+    ).toHaveLength(1);
+    expect(
+      unnamedIconControls(
+        "x.tsx",
+        `const a = <Button aria-label="Close"><Icon /></Button>;`,
+      ),
+    ).toHaveLength(1);
+    expect(
+      unnamedIconControls(
+        "x.tsx",
+        `const a = <Button><Icon /><span className="sr-only">Close</span></Button>;`,
+      ),
+    ).toHaveLength(1);
+    expect(
+      unnamedIconControls(
+        "x.tsx",
+        `const a = <Trigger render={<Button />}><Icon /></Trigger>;`,
+      ),
+    ).toHaveLength(1);
+    expect(
+      unnamedIconControls(
+        "x.tsx",
+        `const a = <Button aria-label={translate("k")}><Icon /></Button>;`,
+      ),
+    ).toHaveLength(0);
+    expect(
+      unnamedIconControls(
+        "x.tsx",
+        `const a = <Button><Icon /><span className="sr-only">{translate("k")}</span></Button>;`,
+      ),
+    ).toHaveLength(0);
+    expect(
+      unnamedIconControls(
+        "x.tsx",
+        `const a = <Button>{translate("k")}</Button>;`,
+      ),
+    ).toHaveLength(0);
   });
 });
