@@ -12,7 +12,7 @@ export const CompanyCreate = () => {
         <h1 className="text-[28px] font-semibold leading-tight tracking-tight max-md:text-[22px]">
           {translate("crm.companies.new_title")}
         </h1>
-        <Form>
+        <Form warnWhenUnsavedChanges>
           <div className="flex flex-col gap-5">
             <CompanyInputs />
             <CompanyFormToolbar
