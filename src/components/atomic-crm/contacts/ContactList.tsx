@@ -1,5 +1,6 @@
 import jsonExport from "jsonexport/dist";
 import { ListErrorState } from "../misc/ErrorState";
+import { LoadingState } from "../misc/LoadingState";
 import { useState } from "react";
 import {
   downloadCSV,
@@ -58,6 +59,9 @@ export const ContactList = () => {
   );
 };
 
+// Height reserved while the first page loads: the filters, the toolbar and about eight rows.
+const LIST_LOADING_HEIGHT = 480;
+
 // The h-14 of MobileHeader, in px.
 const MOBILE_HEADER_HEIGHT = 56;
 
@@ -71,7 +75,7 @@ const ContactListLayoutDesktop = () => {
   const [row, setRow] = useState<HTMLDivElement | null>(null);
   const narrow = useNarrowContainer(row, NARROW_LIST_WIDTH);
 
-  if (isPending) return null;
+  if (isPending) return <LoadingState height={LIST_LOADING_HEIGHT} />;
 
   if (error) return <ListErrorState />;
 

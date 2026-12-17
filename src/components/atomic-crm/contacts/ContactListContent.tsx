@@ -11,6 +11,16 @@ import { type MouseEvent, useCallback, useRef, useState } from "react";
 import { Link } from "react-router";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  DENSITY_CHECK_CLASS,
+  DENSITY_ROW_CLASS,
+  useDensity,
+  type Density,
+} from "@/components/admin/data-table-density";
+import { cn } from "@/lib/utils";
+import { EmptyState } from "../misc/EmptyState";
+import { ErrorState, ListErrorState } from "../misc/ErrorState";
+import { LoadingState } from "../misc/LoadingState";
 import { EditSheet } from "../misc/EditSheet";
 import { IconAction } from "../misc/IconAction";
 
@@ -26,11 +36,15 @@ import {
 } from "./contactModel";
 import { ContactGridHeader } from "./ContactGridHeader";
 import {
+  GRID_STORE_KEY,
   gridTableWidth,
   isReadOnlyCellEmpty,
   type ContactGridColumn,
 } from "./contactGrid";
 import { useGridColumns, useGridWidths } from "./useGridColumns";
+
+// Height reserved while the first page loads: about eight rows.
+const LIST_LOADING_HEIGHT = 384;
 
 export const ContactListContent = () => {
   const translate = useTranslate();
@@ -44,6 +58,7 @@ export const ContactListContent = () => {
   } = useListContext<Contact>();
   const columns = useGridColumns();
   const [widths, setWidth] = useGridWidths();
+  const [density] = useDensity(GRID_STORE_KEY);
   const lastSelected = useRef<Identifier | null>(null);
 
   // Handle shift+click to select a range of rows
@@ -79,11 +94,17 @@ export const ContactListContent = () => {
   );
 
   if (isPending) {
-    return <Skeleton className="w-full h-9" />;
+    return <LoadingState height={LIST_LOADING_HEIGHT} />;
   }
 
   if (error) {
-    return null;
+    return <ListErrorState />;
+  }
+
+  if (contacts.length === 0) {
+    return (
+      <EmptyState title={translate("resources.contacts.empty.title", {})} />
+    );
   }
 
   return (
@@ -109,16 +130,12 @@ export const ContactListContent = () => {
               <ContactRow
                 contact={contact}
                 columns={columns}
+                density={density}
                 handleToggleItem={handleToggleItem}
               />
             </RecordContextProvider>
           ))}
         </tbody>
-        {contacts.length === 0 && (
-          <caption className="p-4 text-left text-muted-foreground caption-bottom">
-            {translate("resources.contacts.empty.title", {})}
-          </caption>
-        )}
       </table>
     </div>
   );
@@ -160,10 +177,12 @@ const ContactRowEditAction = ({ contact }: { contact: Contact }) => {
 const ContactRow = ({
   contact,
   columns,
+  density,
   handleToggleItem,
 }: {
   contact: Contact;
   columns: ContactGridColumn[];
+  density: Density;
   handleToggleItem: (id: Identifier, event: MouseEvent) => void;
 }) => {
   const translate = useTranslate();
@@ -171,10 +190,18 @@ const ContactRow = ({
   const name = `${contact.first_name} ${contact.last_name ?? ""}`.trim();
 
   return (
-    <tr className="border-b align-middle transition-colors hover:bg-brand-soft/60">
+    <tr
+      className={cn(
+        "border-b align-middle transition-colors hover:bg-brand-soft/60",
+        DENSITY_ROW_CLASS[density],
+      )}
+    >
       <td className="w-11 p-0">
         <div
-          className="flex size-11 cursor-pointer items-center justify-center"
+          className={cn(
+            "flex cursor-pointer items-center justify-center",
+            DENSITY_CHECK_CLASS[density],
+          )}
           onClick={(e) => handleToggleItem(contact.id, e)}
         >
           <Checkbox
@@ -185,7 +212,13 @@ const ContactRow = ({
         </div>
       </td>
       {columns.map((column) => (
-        <td key={column.key} className="min-w-0 break-words px-3 py-2">
+        <td
+          key={column.key}
+          className={cn(
+            "min-w-0 break-words px-3",
+            density === "compact" ? "py-0.5" : "py-2",
+          )}
+        >
           {column.key === "name" ? (
             <div className="flex items-center gap-1">
               <div className="min-w-0 flex-1">
@@ -242,23 +275,7 @@ export const ContactListContentMobile = () => {
   }
 
   if (error && !contacts) {
-    return (
-      <div className="p-4">
-        <div className="text-center text-muted-foreground mb-4">
-          {translate("resources.contacts.list.error_loading")}
-        </div>
-        <div className="text-center mt-2">
-          <IconAction
-            action="retry"
-            variant="outline"
-            label={translate("crm.common.retry")}
-            onClick={() => {
-              refetch();
-            }}
-          />
-        </div>
-      </div>
-    );
+    return <ErrorState error={error} onRetry={() => void refetch()} />;
   }
 
   const toggleSelecting = () => {
@@ -310,11 +327,7 @@ export const ContactListContentMobile = () => {
         </RecordContextProvider>
       ))}
       {contacts.length === 0 && (
-        <div className="p-4">
-          <div className="text-muted-foreground">
-            {translate("resources.contacts.empty.title")}
-          </div>
-        </div>
+        <EmptyState title={translate("resources.contacts.empty.title")} />
       )}
     </div>
   );

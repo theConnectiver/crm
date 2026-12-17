@@ -73,6 +73,8 @@ export const isReadOnlyCellEmpty = (
 
 export const GRID_COLUMNS_STORE_KEY = "crm.contacts.grid.columns";
 export const GRID_WIDTHS_STORE_KEY = "crm.contacts.grid.widths";
+/** Store key prefix of the density: the hook stores it as `<key>.density`. */
+export const GRID_STORE_KEY = "crm.contacts.grid";
 
 /** Width in px of the selection column (a 44 px touch target). */
 export const SELECT_COLUMN_WIDTH = 44;
