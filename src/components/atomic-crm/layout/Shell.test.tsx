@@ -38,9 +38,15 @@ const i18nProvider = polyglotI18nProvider(
   { allowMissing: true },
 );
 
+/** Marks a session whose rights never finish loading. */
+const PENDING = ["__pending__"];
+
 const signedInAs = (email: string, readable?: string[]) => ({
   ...createTestAuthProvider(),
-  getPermissions: async () => ({ readable }),
+  getPermissions: () =>
+    readable === PENDING
+      ? new Promise<never>(() => {})
+      : Promise.resolve({ readable }),
   getIdentity: async () => ({ id: email, fullName: email }),
 });
 
@@ -340,6 +346,20 @@ describe("Sidebar", () => {
     }
   });
 
+  it("keeps gated entries hidden while the rights are still loading", async () => {
+    const screen = await render(
+      <Screen email="bob@example.test" readable={PENDING} />,
+    );
+    await expect
+      .element(screen.getByRole("link", { name: "Calendar" }))
+      .toBeVisible();
+    for (const name of ["Contacts", "Tasks", "Deals", "Tags"]) {
+      await expect
+        .element(screen.getByRole("link", { name }))
+        .not.toBeInTheDocument();
+    }
+  });
+
   it("marks the open screen as the current page", async () => {
     const screen = await render(<Screen email="root@example.test" />);
     await expect
@@ -450,6 +470,24 @@ describe("search on a phone", () => {
     await expect
       .element(screen.getByRole("button", { name: "Search", exact: true }))
       .toBeVisible();
+  });
+});
+
+describe("mobile navigation rights", () => {
+  it("lists only the readable entities in the More sheet", async () => {
+    await page.viewport(390, 844);
+    const screen = await render(
+      <App email="bob@example.test" path="/" readable={["tasks"]} />,
+    );
+    await screen.getByRole("button", { name: "More" }).click();
+    await expect
+      .element(screen.getByRole("link", { name: "Tasks" }))
+      .toBeVisible();
+    for (const name of ["Companies", "Tags", "Reports"]) {
+      await expect
+        .element(screen.getByRole("link", { name }))
+        .not.toBeInTheDocument();
+    }
   });
 });
 
