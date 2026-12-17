@@ -10,9 +10,11 @@ import { InstallBanner } from "../pwa/InstallApp";
 import { PullToRefresh } from "./PullToRefresh";
 import { MobileTabBar } from "./MobileTabBar";
 import { ScreenErrorBoundary } from "./ScreenErrorBoundary";
+import { ShortcutsHelp } from "./ShortcutsHelp";
 import { Sidebar } from "./Sidebar";
 import { TopBar } from "./TopBar";
 import { useDocumentTitle } from "./useDocumentTitle";
+import { useNavigationShortcuts } from "./useNavigationShortcuts";
 
 /**
  * The one shell for every screen width: sidebar (a bottom tab bar below
@@ -21,6 +23,7 @@ import { useDocumentTitle } from "./useDocumentTitle";
 export const Layout = ({ children }: { children: ReactNode }) => {
   useConfigurationLoader();
   useDocumentTitle();
+  useNavigationShortcuts();
   const translate = useTranslate();
   const isMobile = useIsMobile();
   return (
@@ -56,6 +59,7 @@ export const Layout = ({ children }: { children: ReactNode }) => {
         <Notification />
       </div>
       {isMobile ? <MobileTabBar /> : null}
+      <ShortcutsHelp />
     </DataImportProvider>
   );
 };

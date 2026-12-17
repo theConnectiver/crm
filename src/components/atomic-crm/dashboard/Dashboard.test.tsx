@@ -154,7 +154,10 @@ describe("Home page", () => {
       ],
     });
 
-    await expect.element(screen.getByText(/Rappeler Alice/)).toBeVisible();
+    // A task due today is listed in the agenda and in the do-now list.
+    await expect
+      .element(screen.getByText(/Rappeler Alice/).first())
+      .toBeVisible();
   });
 
   it("lists only the signed-in user's tasks as next tasks", async () => {
@@ -179,7 +182,10 @@ describe("Home page", () => {
       ],
     });
 
-    await expect.element(screen.getByText(/Rappeler Alice/)).toBeVisible();
+    // A task due today is listed in the agenda and in the do-now list.
+    await expect
+      .element(screen.getByText(/Rappeler Alice/).first())
+      .toBeVisible();
     await expect
       .element(screen.getByText(/Tâche de Bob/))
       .not.toBeInTheDocument();

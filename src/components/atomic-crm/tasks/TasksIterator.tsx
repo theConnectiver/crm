@@ -1,5 +1,6 @@
 import { useListContext } from "ra-core";
 
+import { ListErrorState } from "../misc/ErrorState";
 import { Task } from "./Task";
 import { isDone, isRecentlyDone } from "./tasksPredicate";
 
@@ -11,7 +12,9 @@ export const TasksIterator = ({
   className?: string;
 }) => {
   const { data, error, isPending } = useListContext();
-  if (isPending || error || data.length === 0) return null;
+  if (isPending) return null;
+  if (error) return <ListErrorState />;
+  if (data.length === 0) return null;
 
   // Keep only tasks that are not done or done less than 5 minutes ago
   const tasks = data.filter((task) => !isDone(task) || isRecentlyDone(task));

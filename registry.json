@@ -2099,10 +2099,6 @@
           "type": "registry:component"
         },
         {
-          "path": "src/components/atomic-crm/companies/CompanyEmpty.tsx",
-          "type": "registry:component"
-        },
-        {
           "path": "src/components/atomic-crm/companies/CompanyEdit.tsx",
           "type": "registry:component"
         },

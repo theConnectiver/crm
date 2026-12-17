@@ -1,3 +1,4 @@
+import { ListErrorState } from "../misc/ErrorState";
 import { Link } from "react-router";
 import {
   type Identifier,
@@ -101,7 +102,8 @@ export const CompanyTable = ({ isHidden, onDelete }: CompanyTableProps) => {
   const [locale = "fr"] = useLocaleState();
   const { companySectors } = useConfigurationContext();
   const labelOf = useSectorLabel();
-  if (isPending || error) return null;
+  if (isPending) return null;
+  if (error) return <ListErrorState />;
 
   const rows = data.filter((company) => !isHidden(company.id));
   const sectorLabel = (value?: string) =>
