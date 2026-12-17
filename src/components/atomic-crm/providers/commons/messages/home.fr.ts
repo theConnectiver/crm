@@ -2,6 +2,14 @@
 export default {
   crm: {
     home: {
+      agenda: {
+        title: "Agenda du jour",
+        all_day: "Journée",
+        task: "Tâche",
+        more: "Plus d'actions",
+        directions: "Itinéraire",
+        call: "Appeler",
+      },
       cockpit: {
         title: "À faire maintenant",
         overdue: "En retard",
