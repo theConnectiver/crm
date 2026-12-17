@@ -8,9 +8,12 @@ export type Operation = (typeof OPERATIONS)[number];
 export const SCOPES = ["own", "team", "all"] as const;
 export type Scope = (typeof SCOPES)[number];
 
-/** Entity name or "*" (every entity without its own row). A missing operation is denied. */
+/** Permission key of every custom object record (the definitions are settings). */
+export const OBJECTS = "objects";
+
+/** Entity name, "objects" or "*" (every entity without its own row). A missing operation is denied. */
 export const permissionsSchema = z.partialRecord(
-  z.union([z.enum(ENTITY_NAMES), z.literal("*")]),
+  z.union([z.enum(ENTITY_NAMES), z.literal(OBJECTS), z.literal("*")]),
   z.object({
     read: z.enum(SCOPES).optional(),
     write: z.enum(SCOPES).optional(),
@@ -180,11 +183,11 @@ export const ROUTE_REQUIREMENTS: Record<string, Requirement[]> = {
   "POST /api/undo/:auditId": everything("write"),
   "GET /api/objects": [],
   "GET /api/objects/:key": [],
-  "GET /api/objects/:key/records": [],
-  "POST /api/objects/:key/records": [],
-  "GET /api/objects/:key/records/:id": [],
-  "PATCH /api/objects/:key/records/:id": [],
-  "DELETE /api/objects/:key/records/:id": [],
+  "GET /api/objects/:key/records": read(OBJECTS),
+  "POST /api/objects/:key/records": write(OBJECTS),
+  "GET /api/objects/:key/records/:id": read(OBJECTS),
+  "PATCH /api/objects/:key/records/:id": write(OBJECTS),
+  "DELETE /api/objects/:key/records/:id": [{ entity: OBJECTS, op: "delete" }],
   "GET /api/meta/entities": [],
   "GET /api/meta/entities/:id": [],
   "GET /api/meta/fields": [],
