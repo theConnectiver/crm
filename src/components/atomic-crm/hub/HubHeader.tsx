@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useRecordContext, useTranslate } from "ra-core";
+import { useNavigate, useSearchParams } from "react-router";
 
 import {
   DropdownMenu,
@@ -22,12 +23,13 @@ import { MAIL_MODULE_PATH } from "../mail/route";
 import type { Contact } from "../types";
 import { PageHeader } from "../layout/PageHeader";
 import { HUB_PRESENCE } from "./hubSlots";
+import { hubBackTarget } from "./hubKeys";
 
 const MENU_ITEM =
   "cursor-pointer h-12 md:h-8 px-4 md:px-2 text-base md:text-sm gap-2";
 
 /**
- * The header of the hub: back (keeps `?from=`), the 40 px avatar, name and
+ * The header of the hub: back (to `?from=`, else the contact list), the 40 px avatar, name and
  * company, then one icon per action and an overflow with the rarer ones. On a
  * phone the icons sit on a second line so every target keeps 44 px.
  */
@@ -44,6 +46,8 @@ export const HubHeader = ({
 }) => {
   const record = useRecordContext<Contact>();
   const translate = useTranslate();
+  const navigate = useNavigate();
+  const [params] = useSearchParams();
   const [mergeOpen, setMergeOpen] = useState(false);
   const exportVCard = useExportVCard();
   const Presence = HUB_PRESENCE;
@@ -119,18 +123,29 @@ export const HubHeader = ({
   );
 
   const name = `${record.first_name} ${record.last_name}`.trim();
+  const back = hubBackTarget(params.get("from"));
   return (
     <div data-slot="hub-header" className="mb-4 max-md:mb-0 max-md:px-2">
       <PageHeader
         crumbs={[
           {
             label: translate("resources.contacts.name", { smart_count: 2 }),
-            to: "/contacts",
+            to: back,
           },
           { label: name },
         ]}
         title={name}
-        leading={<Avatar />}
+        leading={
+          <>
+            <IconAction
+              action="back"
+              className="max-md:-ml-3"
+              label={translate("ra.action.back")}
+              onClick={() => navigate(back)}
+            />
+            <Avatar />
+          </>
+        }
         meta={
           <>
             {record.title || hasCompany ? (

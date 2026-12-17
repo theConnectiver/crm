@@ -68,6 +68,33 @@ describe("HubPage", () => {
       .not.toBeInTheDocument();
   });
 
+  it("goes back to the page named in ?from= and points the breadcrumb there", async () => {
+    const screen = await render(
+      <StoryWrapper
+        data={{
+          companies: [buildCompany({ id: 3, name: "Acme" })],
+          contacts: [buildContact({ id: 1 })],
+        }}
+        initialEntries={["/contacts/1/show?from=/companies/3/show"]}
+      >
+        <HubPage resource="contacts" id={1} />
+      </StoryWrapper>,
+    );
+
+    await expect
+      .element(
+        screen
+          .getByRole("navigation", { name: /breadcrumb/i })
+          .getByRole("link", { name: "Contacts" }),
+      )
+      .toHaveAttribute("href", "/companies/3/show");
+    await screen.getByRole("button", { name: "Go Back" }).click();
+
+    await expect
+      .element(screen.getByRole("heading", { level: 1, name: "Acme" }))
+      .toBeVisible();
+  });
+
   it("opens on the tab named in the URL, as global search links to tasks", async () => {
     const screen = await render(
       <StoryWrapper
@@ -481,6 +508,7 @@ describe("HubPage", () => {
       const screen = await render(<Phone />);
 
       for (const name of [
+        "Go Back",
         "Write",
         "Schedule",
         "New task",
@@ -650,6 +678,7 @@ describe("HubPage", () => {
       ) as HTMLElement;
       expect(avatar.getBoundingClientRect().width).toBe(40);
       for (const name of [
+        "Go Back",
         "Write",
         "Schedule",
         "New task",

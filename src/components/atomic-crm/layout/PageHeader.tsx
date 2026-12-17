@@ -61,7 +61,10 @@ export const PageHeader = ({
                     {crumb.label}
                   </BreadcrumbPage>
                 ) : (
-                  <BreadcrumbLink render={<Link to={crumb.to} />}>
+                  <BreadcrumbLink
+                    className="max-md:inline-flex max-md:min-h-11 max-md:items-center"
+                    render={<Link to={crumb.to} />}
+                  >
                     {crumb.label}
                   </BreadcrumbLink>
                 )}
@@ -77,7 +80,7 @@ export const PageHeader = ({
       >
         {leading}
         <div className="min-w-0 flex-1">
-          <Heading className="min-w-0 text-[28px] leading-tight font-semibold tracking-tight max-md:text-[22px]">
+          <Heading className="min-w-0 text-xl leading-tight font-semibold tracking-tight md:text-2xl">
             <Tooltip>
               <TooltipTrigger
                 render={
