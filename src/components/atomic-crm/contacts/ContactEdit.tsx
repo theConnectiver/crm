@@ -43,6 +43,7 @@ const ContactEditContent = () => {
   return (
     <div className="mt-2 flex gap-8 border-t pt-5">
       <Form
+        warnWhenUnsavedChanges
         className="flex flex-1 flex-col gap-4"
         record={normalizeContactArrayFields(record)}
       >

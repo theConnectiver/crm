@@ -207,7 +207,7 @@ export const EditSheet = ({
 };
 
 /** Keeps the sheet aware of the form's dirty state without re-rendering the form. */
-const EditSheetDirtyTracker = ({
+export const EditSheetDirtyTracker = ({
   onChange,
 }: {
   onChange: (isDirty: boolean) => void;
@@ -219,7 +219,7 @@ const EditSheetDirtyTracker = ({
   return null;
 };
 
-const DiscardChangesConfirmation = ({
+export const DiscardChangesConfirmation = ({
   onCancel,
   onDiscard,
 }: {

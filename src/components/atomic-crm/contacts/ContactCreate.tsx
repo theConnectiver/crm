@@ -31,6 +31,7 @@ export const ContactCreate = ({
             {translate("resources.contacts.action.new")}
           </h1>
           <Form
+            warnWhenUnsavedChanges
             defaultValues={{
               email_jsonb: defaultEmailJsonb,
               phone_jsonb: defaultPhoneJsonb,
