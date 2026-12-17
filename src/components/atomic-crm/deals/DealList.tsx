@@ -17,9 +17,11 @@ import { DealEmpty } from "./DealEmpty";
 import { DealListContent } from "./DealListContent";
 import { DealListFilter } from "./DealListFilter";
 import { DealShow } from "./DealShow";
+import { DEAL_COLUMN_PAGE_SIZE } from "./useDealColumns";
 
-// The board shows every open deal: the API caps a page at 1000.
-const PER_PAGE = 1000;
+// The board's own query feeds the count, the empty check and the company chips;
+// each column loads its cards page by page (see useDealColumns).
+const PER_PAGE = DEAL_COLUMN_PAGE_SIZE;
 
 const DealList = () => {
   const { identity } = useGetIdentity();

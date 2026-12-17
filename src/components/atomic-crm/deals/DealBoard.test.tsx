@@ -57,7 +57,7 @@ const board = (data: object = {}) => (
   <StoryWrapper
     data={
       {
-        companies: [buildCompany({ id: 1, name: "Acme" })],
+        companies: [buildCompany({ id: 1, name: "Acme", nb_deals: 1 })],
         users: [],
         organizations: [],
         deals: [],
@@ -263,8 +263,8 @@ describe("Deal board filter chips", () => {
 
   const twoCompanies = {
     companies: [
-      buildCompany({ id: 1, name: "Acme" }),
-      buildCompany({ id: 2, name: "Globex" }),
+      buildCompany({ id: 1, name: "Acme", nb_deals: 1 }),
+      buildCompany({ id: 2, name: "Globex", nb_deals: 1 }),
     ],
     users: [
       { id: 1, email: "jane@example.test", role: "super-admin" },
