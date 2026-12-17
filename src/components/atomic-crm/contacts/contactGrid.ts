@@ -18,6 +18,7 @@ export type ContactGridColumnKey =
   | "last_name"
   | "title"
   | "company"
+  | "organization"
   | "owner"
   | "last_seen";
 
@@ -47,6 +48,7 @@ export const GRID_COLUMNS: readonly ContactGridColumn[] = [
     editField: "title",
   },
   { key: "company", labelKey: "crm.contact_grid.columns.company" },
+  { key: "organization", labelKey: "crm.ownership.organization" },
   { key: "owner", labelKey: "crm.contact_records.account_manager" },
   { key: "last_seen", labelKey: "resources.contacts.fields.last_seen" },
 ];
@@ -55,6 +57,7 @@ export const DEFAULT_GRID_COLUMNS: ContactGridColumnKey[] = [
   "name",
   "title",
   "company",
+  "organization",
   "owner",
   "last_seen",
 ];
@@ -66,6 +69,8 @@ export const isReadOnlyCellEmpty = (
 ) => {
   const ownership = contact as Contact & Ownership;
   switch (column.key) {
+    case "organization":
+      return !ownership.organization_name;
     case "company":
       return contact.company_id == null || !contact.company_name;
     case "owner":
@@ -93,6 +98,7 @@ export const DEFAULT_COLUMN_WIDTHS: Record<ContactGridColumnKey, number> = {
   last_name: 140,
   title: 180,
   company: 180,
+  organization: 180,
   owner: 180,
   last_seen: 140,
 };
@@ -104,6 +110,7 @@ export const GRID_SORT_FIELDS: Record<ContactGridColumnKey, string> = {
   last_name: "last_name",
   title: "title",
   company: "company_name",
+  organization: "organization_name",
   owner: "owner_email",
   last_seen: "last_seen",
 };
@@ -164,10 +171,7 @@ const isColumnKey = (value: unknown): value is ContactGridColumnKey =>
 
 /** Keeps the known keys once each, in order; "name" (the link to the record) always stays, first if missing. */
 export function sanitizeColumns(value: unknown): ContactGridColumnKey[] {
-  // "organization" is the former key of the company column in saved views.
-  const list = (Array.isArray(value) ? value : []).map((key) =>
-    key === "organization" ? "company" : key,
-  );
+  const list = Array.isArray(value) ? value : [];
   const kept = list.filter(
     (key, index): key is ContactGridColumnKey =>
       isColumnKey(key) && list.indexOf(key) === index,

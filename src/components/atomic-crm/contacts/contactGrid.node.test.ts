@@ -105,11 +105,9 @@ describe("saved views recalled across time boundaries (Europe/Paris)", () => {
 });
 
 describe("saved column lists", () => {
-  it("maps the former organization column of a saved view to the company column", () => {
-    expect(sanitizeColumns(["name", "organization", "owner"])).toEqual([
-      "name",
-      "company",
-      "owner",
-    ]);
+  it("keeps the organization column of a saved view next to the new company column", () => {
+    expect(
+      sanitizeColumns(["name", "organization", "company", "owner"]),
+    ).toEqual(["name", "organization", "company", "owner"]);
   });
 });

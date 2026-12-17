@@ -74,6 +74,7 @@ export const ContactGridCell = ({
   column: ContactGridColumn;
   contact: Contact;
 }) => {
+  const translate = useTranslate();
   const ownership = contact as Contact & Ownership;
   if (column.editField) {
     return (
@@ -87,6 +88,15 @@ export const ContactGridCell = ({
   switch (column.key) {
     case "name":
       return <NameCell contact={contact} />;
+    case "organization":
+      return (
+        <>
+          {ownership.organization_name ??
+            (ownership.is_draft === 1
+              ? translate("crm.ownership.draft")
+              : emptyCell)}
+        </>
+      );
     case "company":
       return contact.company_id != null && contact.company_name ? (
         <Link

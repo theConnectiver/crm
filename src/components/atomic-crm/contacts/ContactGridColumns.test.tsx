@@ -56,7 +56,7 @@ const firstRow = (container: HTMLElement) =>
   container.querySelector("tbody tr")?.textContent ?? "";
 
 describe("contact grid company column", () => {
-  it("shows the company name, not the owning organization, and a dash without company", async () => {
+  it("shows the company name in the company column, and a dash without company", async () => {
     // Arrange: company names come with the contact rows (no companies loaded)
     const withCompany = {
       ...buildContact({ id: 1, first_name: "Ada", last_name: "Lovelace" }),
@@ -85,11 +85,15 @@ describe("contact grid company column", () => {
     await expect
       .element(screen.getByRole("link", { name: "Alabelle" }))
       .toHaveAttribute("href", expect.stringContaining("/companies/7/show"));
-    const rows = Array.from(screen.container.querySelectorAll("tbody tr")).map(
-      (row) => row.textContent ?? "",
-    );
-    expect(rows.join("|")).not.toContain("Workspace Org");
-    expect(rows.find((row) => row.includes("Hopper"))).toContain("—");
+    const companyIndex = Array.from(
+      screen.container.querySelectorAll("thead th"),
+    ).findIndex((th) => th.textContent?.trim() === "Company");
+    const companyCell = (name: string) =>
+      Array.from(screen.container.querySelectorAll("tbody tr"))
+        .find((row) => row.textContent?.includes(name))
+        ?.querySelectorAll("td, th")[companyIndex]?.textContent;
+    expect(companyCell("Lovelace")).toBe("Alabelle");
+    expect(companyCell("Hopper")).toBe("—");
   });
 });
 
@@ -217,6 +221,6 @@ describe("contact grid column chooser", () => {
 
     await expect
       .poll(() => labels(screen.container).slice(0, 4))
-      .toEqual(["Name", "Job title", "Account manager", "Company"]);
+      .toEqual(["Name", "Job title", "Company", "Account manager"]);
   });
 });
