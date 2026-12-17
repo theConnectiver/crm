@@ -2,7 +2,7 @@ import { useCallback } from "react";
 import { CheckCheck, TriangleAlert } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
-import { EmptyState } from "@/components/ui/empty-state";
+import { EmptyState } from "@/components/atomic-crm/misc/EmptyState";
 import {
   Table,
   TableBody,
