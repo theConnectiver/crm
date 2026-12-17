@@ -110,24 +110,41 @@ export const useTodayEvents = (): Tally & { today: string } => {
   };
 };
 
-/** The signed-in user's open tasks due today or earlier, soonest due first: one small server-filtered load for the whole cockpit. */
+/** The signed-in user's open tasks due today or earlier, soonest due first: one small server-filtered load for the whole cockpit, plus the true totals read from the server (the list is capped). */
 export const useOpenTasks = () => {
   const myId = useMyUserId();
-  const { data, isPending, error, refetch } = useGetList<Task>(
+  const enabled = { enabled: myId != null };
+  const upToToday = {
+    owner_id: myId,
+    "done_date@is": null,
+    "due_date@lt": addDaysDate(startOfToday(), 1).toISOString(),
+  };
+  const { data, total, isPending, error, refetch } = useGetList<Task>(
     "tasks",
     {
       pagination: { page: 1, perPage: TASKS_PAGE },
       sort: { field: "due_date", order: "ASC" },
-      filter: {
-        owner_id: myId,
-        "done_date@is": null,
-        "due_date@lt": addDaysDate(startOfToday(), 1).toISOString(),
-      },
+      filter: upToToday,
     },
-    { enabled: myId != null },
+    enabled,
   );
+  // Counters come from the server total of a one-row query, never from the capped page.
+  const late = useGetList<Task>(
+    "tasks",
+    {
+      pagination: { page: 1, perPage: 1 },
+      sort: { field: "due_date", order: "ASC" },
+      filter: { ...upToToday, "due_date@lt": startOfToday().toISOString() },
+    },
+    enabled,
+  );
+  const overdueTotal = late.total ?? 0;
   return {
     tasks: (data ?? []).filter((task) => !task.done_date),
+    // Every matching task is loaded: the lists are then the exact, always fresh count.
+    isComplete: (total ?? 0) <= (data?.length ?? 0),
+    overdueTotal,
+    todayTotal: Math.max((total ?? 0) - overdueTotal, 0),
     isPending: myId == null || isPending,
     error,
     refetch: () => void refetch(),
