@@ -4,6 +4,8 @@ import {
   type DragUpdate,
   type DropResult,
   type ResponderProvided,
+  useMouseSensor,
+  useTouchSensor,
 } from "@hello-pangea/dnd";
 import { useTranslate } from "ra-core";
 import type { ReactNode } from "react";
@@ -18,6 +20,8 @@ import {
 const cspNonce = () =>
   document.querySelector<HTMLStyleElement>("style[nonce]")?.nonce || undefined;
 
+const POINTER_SENSORS = [useMouseSensor, useTouchSensor];
+
 /**
  * One drag-and-drop context for a list of grid columns (the table header or the
  * chooser). It works with a mouse, a finger (a short press lifts the item) and
@@ -27,10 +31,13 @@ export const ColumnDragContext = ({
   keys,
   onReorder,
   children,
+  keyboardDrag = true,
 }: {
   keys: ContactGridColumnKey[];
   onReorder: (keys: ContactGridColumnKey[]) => void;
   children: ReactNode;
+  /** False frees Space and the arrows: the header sorts on Space, the column menu reorders by keyboard. */
+  keyboardDrag?: boolean;
 }) => {
   const translate = useTranslate();
 
@@ -99,9 +106,10 @@ export const ColumnDragContext = ({
       onDragUpdate={onDragUpdate}
       onDragEnd={onDragEnd}
       nonce={cspNonce()}
-      dragHandleUsageInstructions={translate(
-        "crm.contact_grid.drag_instructions",
-      )}
+      sensors={keyboardDrag ? undefined : POINTER_SENSORS}
+      dragHandleUsageInstructions={
+        keyboardDrag ? translate("crm.contact_grid.drag_instructions") : ""
+      }
     >
       {children}
     </DragDropContext>

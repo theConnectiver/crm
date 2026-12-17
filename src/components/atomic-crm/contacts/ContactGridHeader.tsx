@@ -92,7 +92,10 @@ const HeaderCell = ({
             })}
             onClick={onSort}
             onKeyDown={(event) => {
-              if (event.key === "Enter") onSort();
+              if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                onSort();
+              }
             }}
             className={cn(
               "flex min-h-11 cursor-grab select-none items-center gap-1 px-3 pr-4 outline-0 transition-colors duration-(--dur-fast) hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring",
@@ -143,7 +146,7 @@ export const ContactGridHeader = ({
 
   return (
     <thead>
-      <ColumnDragContext keys={keys} onReorder={setKeys}>
+      <ColumnDragContext keys={keys} onReorder={setKeys} keyboardDrag={false}>
         <Droppable droppableId="contact-grid-columns" direction="horizontal">
           {(droppable) => (
             <tr

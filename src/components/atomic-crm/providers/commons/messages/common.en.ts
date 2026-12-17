@@ -17,6 +17,7 @@ export default {
   },
   crm: {
     common: {
+      density_compact: "Compact rows",
       file: "File",
       no_filtered_results: "No results found with the current filters.",
       rows_per_page: "Rows per page",

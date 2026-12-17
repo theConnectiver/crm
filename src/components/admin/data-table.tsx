@@ -21,6 +21,7 @@ import {
   useDataTableSortContext,
   useDataTableStoreContext,
   useGetPathForRecordCallback,
+  useListContext,
   useRecordContext,
   useResourceContext,
   useStore,
@@ -32,6 +33,13 @@ import { ArrowDownAZ, ArrowUpZA } from "lucide-react";
 import get from "lodash/get";
 import { cn } from "@/lib/utils";
 import { EmptyState } from "@/components/atomic-crm/misc/EmptyState";
+import { ListErrorState } from "@/components/atomic-crm/misc/ErrorState";
+import { LoadingState } from "@/components/atomic-crm/misc/LoadingState";
+import {
+  DENSITY_CHECK_CLASS,
+  DENSITY_ROW_CLASS,
+  useDensity,
+} from "@/components/admin/data-table-density";
 import {
   Table,
   TableBody,
@@ -57,6 +65,9 @@ import {
   BulkActionsToolbar,
   BulkActionsToolbarChildren,
 } from "@/components/admin/bulk-actions-toolbar";
+
+// Height reserved while the first page loads: about eight rows.
+const DATA_TABLE_LOADING_HEIGHT = 384;
 
 const defaultBulkActionButtons = <BulkActionsToolbarChildren />;
 
@@ -100,15 +111,18 @@ export function DataTable<RecordType extends RaRecord = RaRecord>(
   const hasBulkActions = !!bulkActionsToolbar || bulkActionButtons !== false;
   const resourceFromContext = useResourceContext(props);
   const storeKey = props.storeKey || `${resourceFromContext}.datatable`;
+  const { error } = useListContext();
   const [columnRanks] = useStore<number[]>(`${storeKey}_columnRanks`);
   const columns = columnRanks
     ? reorderChildren(children, columnRanks)
     : children;
 
+  if (error) return <ListErrorState />;
+
   return (
     <DataTableBase<RecordType>
       hasBulkActions={hasBulkActions}
-      loading={null}
+      loading={<LoadingState height={DATA_TABLE_LOADING_HEIGHT} />}
       empty={<DataTableEmpty />}
       {...rest}
     >
@@ -145,6 +159,7 @@ const DataTableHead = ({ children }: { children: ReactNode }) => {
   const { hasBulkActions = false } = useDataTableConfigContext();
   const { onSelect } = useDataTableCallbacksContext();
   const selectedIds = useDataTableSelectedIdsContext();
+  const translate = useTranslate();
   const handleToggleSelectAll = (checked: boolean) => {
     if (!onSelect || !data || !selectedIds) return;
     onSelect(
@@ -167,6 +182,9 @@ const DataTableHead = ({ children }: { children: ReactNode }) => {
         {hasBulkActions ? (
           <TableHead className="w-8">
             <Checkbox
+              aria-label={translate("ra.action.select_all", {
+                _: "Select all",
+              })}
               onCheckedChange={handleToggleSelectAll}
               checked={
                 selectedIds &&
@@ -218,6 +236,9 @@ const DataTableRow = ({
   const { rowClick, handleToggleItem } = useDataTableCallbacksContext();
   const selectedIds = useDataTableSelectedIdsContext();
   const { hasBulkActions = false } = useDataTableConfigContext();
+  const translate = useTranslate();
+  const { storeKey } = useDataTableStoreContext();
+  const [density] = useDensity(storeKey);
 
   const record = useRecordContext();
   if (!record) {
@@ -266,11 +287,22 @@ const DataTableRow = ({
     <TableRow
       key={record.id}
       onClick={handleClick}
-      className={cn(rowClick !== false && "cursor-pointer", className)}
+      data-density={density}
+      className={cn(
+        rowClick !== false && "cursor-pointer",
+        DENSITY_ROW_CLASS[density],
+        className,
+      )}
     >
       {hasBulkActions ? (
-        <TableCell className="flex w-8" onClick={handleToggle}>
+        <TableCell
+          className={cn("flex", DENSITY_CHECK_CLASS[density])}
+          onClick={handleToggle}
+        >
           <Checkbox
+            aria-label={translate("ra.action.select_row", {
+              _: "Select row",
+            })}
             checked={selectedIds?.includes(record.id)}
             onClick={handleToggle}
           />
@@ -378,7 +410,16 @@ function DataTableHeadCell<
   });
 
   return (
-    <TableHead className={cn(className, headerClassName)}>
+    <TableHead
+      aria-sort={
+        sort?.field === source && !disableSort
+          ? sort?.order === "ASC"
+            ? "ascending"
+            : "descending"
+          : undefined
+      }
+      className={cn(className, headerClassName)}
+    >
       {handleSort && sort && !disableSort && source ? (
         <TooltipProvider>
           <Tooltip>
@@ -439,6 +480,7 @@ function DataTableCell<
 
   const { storeKey, defaultHiddenColumns } = useDataTableStoreContext();
   const [hiddenColumns] = useStore<string[]>(storeKey, defaultHiddenColumns);
+  const [density] = useDensity(storeKey);
   const record = useRecordContext<RecordType>();
   const isColumnHidden = hiddenColumns.includes(source!);
   if (isColumnHidden) return null;
@@ -451,7 +493,7 @@ function DataTableCell<
   return (
     <TableCell
       className={cn(
-        "py-1",
+        density === "compact" ? "py-0" : "py-1",
         className,
         cellClassName,
         record && conditionalClassName?.(record),

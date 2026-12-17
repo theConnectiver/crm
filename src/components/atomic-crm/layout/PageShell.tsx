@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 
 /**
  * The one owner of a page's gutter and width: 16 px on a phone, 24 px from
- * 768 px, content at most 1120 px wide (720 px for a form). Screens put their
+ * 768 px, content at most `--content-max` (1280 px) wide (720 px for a form). Screens put their
  * title and content inside it and set no padding or max width of their own.
  */
 export const PageShell = ({
@@ -20,7 +20,7 @@ export const PageShell = ({
     data-slot="page-shell"
     className={cn(
       "w-full px-4 md:px-6",
-      width === "form" ? "max-w-[720px]" : "max-w-[1120px]",
+      width === "form" ? "max-w-[720px]" : "max-w-[var(--content-max)]",
       className,
     )}
   >
