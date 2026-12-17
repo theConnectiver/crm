@@ -8,7 +8,11 @@ import { writeAudit } from "../audit.ts";
 import type { Db } from "../db/open.ts";
 import { HttpError, errorBodySchema } from "../errors.ts";
 import { pathOf, safeMime, sanitizeName, storeStream } from "./files.ts";
-import { findAttachment, releaseUnreferenced } from "./service.ts";
+import {
+  canReadAttachment,
+  findAttachment,
+  releaseUnreferenced,
+} from "./service.ts";
 
 export type AttachmentsOptions = {
   db: Db;
@@ -146,7 +150,10 @@ export async function attachmentsRoutes(
     },
     async (request, reply) => {
       const row = findAttachment(db, request.params.id);
-      if (!row) throw new HttpError(404, "Attachment not found");
+      // Same 404 for unknown, orphan and out-of-scope files: no existence leak.
+      if (!row || !canReadAttachment(db, request.access, row.file_id)) {
+        throw new HttpError(404, "Attachment not found");
+      }
       const stream = createReadStream(pathOf(dir, row.file_id));
       // A row whose file is gone is a 404, not a crash.
       await new Promise<void>((resolve, reject) => {

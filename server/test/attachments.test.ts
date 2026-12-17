@@ -15,6 +15,7 @@ import type { Config } from "../src/config.ts";
 import type { Db } from "../src/db/open.ts";
 import { ENTITIES } from "../src/records/entities.ts";
 import { REFERENCING_COLUMNS } from "../src/attachments/service.ts";
+import { SESSION_COOKIE } from "../src/auth/session.ts";
 import { makeApp, makeBareApp, tempDir } from "./helpers.ts";
 
 let app: FastifyInstance;
@@ -72,6 +73,11 @@ const seedContact = () =>
     db.prepare("insert into contact_refs (stalwart_id) values ('s1')").run()
       .lastInsertRowid,
   );
+/** Reference the file from a note so that it is a readable, non-orphan file. */
+const attached = async (m: Meta) => {
+  await note(seedContact(), ref(m));
+  return m;
+};
 const ref = (m: Meta) => [{ src: m.src, title: m.name, path: m.id }];
 
 describe("upload and download", () => {
@@ -83,6 +89,7 @@ describe("upload and download", () => {
       mime: "application/pdf",
       size: 1500,
     });
+    await attached(meta);
     const res = await app.inject({ method: "GET", url: meta.src });
     expect(res.statusCode).toBe(200);
     expect(res.rawPayload.equals(bytes)).toBe(true);
@@ -124,6 +131,7 @@ describe("upload and download", () => {
       "s.bin",
     );
     expect(res.statusCode).toBe(201);
+    await attached(res.json() as Meta);
     const got = await app.inject({
       method: "GET",
       url: (res.json() as Meta).src,
@@ -150,6 +158,7 @@ describe("hostile names never touch the path", () => {
       expect(files()).toEqual([meta.id]);
       expect(meta.name).not.toMatch(/[/\\\p{Cc}\u202e]/u);
       expect(meta.name.startsWith(".")).toBe(false);
+      await attached(meta);
       const res = await app.inject({ method: "GET", url: meta.src });
       expect(res.statusCode).toBe(200);
       expect(res.headers["content-disposition"]).toMatch(
@@ -212,7 +221,7 @@ describe("authorization", () => {
   });
 
   it("lets a read token download but not delete", async () => {
-    const meta = await uploaded();
+    const meta = await attached(await uploaded());
     const { token } = app.tokens.create("reader", "read");
     const headers = { authorization: `Bearer ${token}` };
     expect(
@@ -222,6 +231,87 @@ describe("authorization", () => {
       (await app.inject({ method: "DELETE", url: meta.src, headers }))
         .statusCode,
     ).toBe(403);
+  });
+
+  it("answers 404 for a file no record references, so orphans are not served", async () => {
+    const meta = await uploaded();
+    const res = await app.inject({ method: "GET", url: meta.src });
+    expect(res.statusCode).toBe(404);
+  });
+
+  it("serves a file only when the caller can read a record that references it", async () => {
+    const bare = await makeBareApp();
+    try {
+      const { token } = bare.app.tokens.create("w", "write");
+      const send = (
+        method: "POST",
+        url: string,
+        payload: unknown,
+        type: string,
+      ) =>
+        bare.app.inject({
+          method,
+          url,
+          headers: { authorization: `Bearer ${token}`, "content-type": type },
+          payload: payload as never,
+        });
+      const store = async () => {
+        const res = await send(
+          "POST",
+          "/api/attachments",
+          randomBytes(50),
+          "application/pdf",
+        );
+        return res.json() as Meta;
+      };
+      const viaNote = await store();
+      const viaLogo = await store();
+      const contactId = Number(
+        bare.db
+          .prepare("insert into contact_refs (stalwart_id) values ('s1')")
+          .run().lastInsertRowid,
+      );
+      const noteRes = await send(
+        "POST",
+        "/api/contact_notes",
+        { contact_id: contactId, text: "n", attachments: ref(viaNote) },
+        "application/json",
+      );
+      expect(noteRes.statusCode).toBe(201);
+      bare.db
+        .prepare("insert into companies (name, logo) values ('Acme', ?)")
+        .run(JSON.stringify({ src: viaLogo.src, path: viaLogo.id }));
+
+      const email = "m@example.test";
+      bare.db
+        .prepare(
+          "insert into users (stalwart_account_id, email, role, created_at) values ('acc-m', ?, 'user', 0)",
+        )
+        .run(email);
+      const roleId = Number(
+        bare.db
+          .prepare(
+            "insert into roles (name, permissions, created_at) values ('r', ?, 0)",
+          )
+          .run(JSON.stringify({ contact_notes: { read: "all" } }))
+          .lastInsertRowid,
+      );
+      bare.db
+        .prepare("update users set role_id = ? where email = ?")
+        .run(roleId, email);
+      await bare.app.ready();
+      const headers = {
+        cookie: `${SESSION_COOKIE}=${bare.app.sessions.create({ subject: "acc-m", email })}`,
+      };
+      const get = async (m: Meta) =>
+        (await bare.app.inject({ method: "GET", url: m.src, headers }))
+          .statusCode;
+      expect(await get(viaNote)).toBe(200);
+      expect(await get(viaLogo)).toBe(404);
+    } finally {
+      await bare.app.close();
+      bare.db.close();
+    }
   });
 
   it("refuses an anonymous download", async () => {
