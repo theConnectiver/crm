@@ -169,6 +169,7 @@ const fakeApi = (
       total: 2,
       partial: false,
     }),
+    listVitals: async () => [],
     listCertificates: async () => ({
       certificates: [
         {
@@ -515,6 +516,34 @@ describe("Antispam and system screen", () => {
     await openTab("Certificates");
     await expect.element(screen.getByText("mail.cosmohpi.com")).toBeVisible();
     await expect.element(screen.getByText("Valid")).toBeVisible();
+  });
+
+  it("shows the p75 per screen and flags a screen over budget", async () => {
+    const api = fakeApi({
+      listVitals: async () => [
+        {
+          screen: "/contacts/:id",
+          inp: 120,
+          lcp: 2000,
+          cls: 0.01,
+          samples: 12,
+        },
+        {
+          screen: "/deals/:id",
+          inp: 320,
+          lcp: 4100,
+          cls: 0.2,
+          samples: 8,
+        },
+      ],
+    });
+    const screen = await render(<Screen email="root@example.test" api={api} />);
+    await openTab("Web Vitals");
+    await expect.element(screen.getByText("Within budget")).toBeVisible();
+    await expect.element(screen.getByText("Over budget")).toBeVisible();
+    await expect.element(screen.getByText("320 ms")).toBeVisible();
+    await expect.element(screen.getByText("4,1 s")).toBeVisible();
+    await expect.element(screen.getByText("/deals/:id")).toBeVisible();
   });
 
   it("preselects the signed-in user's own account and picks another one in a listbox", async () => {

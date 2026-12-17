@@ -4,13 +4,14 @@ export default {
     system: {
       title: "Antispam et système",
       subtitle:
-        "Rapports et antispam, puis journaux et certificats du serveur de messagerie.",
+        "Rapports et antispam, puis journaux, certificats et Web Vitals du serveur de messagerie.",
       sections: "Sections",
       tabs: {
         reports: "Rapports",
         antispam: "Antispam",
         logs: "Journaux",
         certificates: "Certificats",
+        vitals: "Web Vitals",
       },
       loading: "Chargement…",
       saved: "Enregistré.",
@@ -40,6 +41,17 @@ export default {
         direction: "Sens",
         received: "Reçus",
         outgoing: "À envoyer",
+      },
+      vitals: {
+        title: "Web Vitals",
+        window: "75e centile sur les 7 derniers jours, par écran.",
+        budgets: "Budgets : INP 150 ms, LCP 2,5 s, CLS 0,05.",
+        screen: "Écran",
+        samples: "Mesures",
+        state: "Budget",
+        over: "Hors budget",
+        under: "Dans le budget",
+        empty: "Aucune mesure sur les 7 derniers jours.",
       },
       thresholds: {
         title: "Seuils",
