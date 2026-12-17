@@ -46,12 +46,18 @@ export const ToggleFilterButton = ({
       onClick={handleClick}
       className={cn(
         "cursor-pointer",
-        "flex flex-row items-center justify-between gap-2 px-2.5 w-full",
+        "flex flex-row items-center justify-between gap-2 px-2.5 w-full min-w-0 max-w-full",
         className,
       )}
       size={size}
     >
-      {typeof label === "string" ? translate(label, { _: label }) : label}
+      {typeof label === "string" ? (
+        <span className="min-w-0 truncate">
+          {translate(label, { _: label })}
+        </span>
+      ) : (
+        label
+      )}
       {isSelected && (
         <ActionGlyph action="declineInvitation" className="opacity-50" />
       )}

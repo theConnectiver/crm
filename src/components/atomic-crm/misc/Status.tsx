@@ -1,8 +1,13 @@
+import { Circle } from "lucide-react";
+
 import { cn } from "@/lib/utils";
 
 import { useConfigurationContext } from "../root/ConfigurationContext";
 import { useStatusLabel } from "./useStatusLabel";
 
+/**
+ * A status is never colour alone: a coloured icon plus its visible label.
+ */
 export const Status = ({
   status,
   className,
@@ -17,14 +22,18 @@ export const Status = ({
 
   if (!statusObject) return null;
   return (
-    <div className={cn("group relative inline-block mr-2", className)}>
-      <span
-        className="inline-block w-2.5 h-2.5 rounded-full"
-        style={{ backgroundColor: statusObject.color }}
+    <span
+      className={cn(
+        "inline-flex min-w-0 max-w-full items-center gap-1 text-xs text-foreground",
+        className,
+      )}
+    >
+      <Circle
+        aria-hidden="true"
+        className="size-2.5 shrink-0 fill-current"
+        style={{ color: statusObject.color }}
       />
-      <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-2 py-1 text-xs text-white bg-gray-800 rounded opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none whitespace-nowrap z-10">
-        {statusLabel(statusObject)}
-      </div>
-    </div>
+      <span className="truncate">{statusLabel(statusObject)}</span>
+    </span>
   );
 };

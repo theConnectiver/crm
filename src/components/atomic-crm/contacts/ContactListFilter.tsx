@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 
 import { FilterCategory } from "../filters/FilterCategory";
 import { Status } from "../misc/Status";
-import { useStatusLabel } from "../misc/useStatusLabel";
+import { getTagTextColor } from "../tags/colors";
 import { useConfigurationContext } from "../root/ConfigurationContext";
 import { ResponsiveFilters } from "../misc/ResponsiveFilters";
 import { useCurrentUser } from "../ownership/useOwnership";
@@ -15,9 +15,19 @@ import { ActiveFilterButton } from "../misc/ActiveFilterButton";
 import { OrganizationFilter, OwnerFilter } from "../ownership/OwnershipFilters";
 import { ActionGlyph } from "../misc/IconAction";
 
+const TagFilterBadge = ({ name, color }: { name: string; color: string }) => (
+  <Badge
+    variant="secondary"
+    title={name}
+    className="max-w-full min-w-0 shrink truncate text-sm md:text-xs font-normal cursor-pointer"
+    style={{ backgroundColor: color, color: getTagTextColor(color) }}
+  >
+    <span className="truncate">{name}</span>
+  </Badge>
+);
+
 export const ContactListFilter = ({ sheet = false }: { sheet?: boolean }) => {
   const { noteStatuses } = useConfigurationContext();
-  const statusLabel = useStatusLabel();
   const isMobile = useIsMobile();
   const { data } = useGetList("tags", {
     pagination: { page: 1, perPage: 10 },
@@ -88,11 +98,7 @@ export const ContactListFilter = ({ sheet = false }: { sheet?: boolean }) => {
           <ToggleFilterButton
             key={status.value}
             className="w-auto md:w-full justify-between h-10 md:h-8"
-            label={
-              <span>
-                {statusLabel(status)} <Status status={status.value} />
-              </span>
-            }
+            label={<Status status={status.value} />}
             value={{ status: status.value }}
             size={isMobile ? "lg" : undefined}
           />
@@ -103,19 +109,9 @@ export const ContactListFilter = ({ sheet = false }: { sheet?: boolean }) => {
         {data &&
           data.map((record) => (
             <ToggleFilterButton
-              className="w-auto md:w-full justify-between h-10 md:h-8"
+              className="w-auto md:w-full min-w-0 justify-between h-10 md:h-8"
               key={record.id}
-              label={
-                <Badge
-                  variant="secondary"
-                  className="text-foreground text-sm md:text-xs font-normal cursor-pointer"
-                  style={{
-                    backgroundColor: record?.color,
-                  }}
-                >
-                  {record?.name}
-                </Badge>
-              }
+              label={<TagFilterBadge name={record.name} color={record.color} />}
               value={{ "tags@cs": `{${record.id}}` }}
               size={isMobile ? "lg" : undefined}
             />
@@ -153,7 +149,6 @@ export const ContactListFilter = ({ sheet = false }: { sheet?: boolean }) => {
 
 export const ContactListFilterSummary = () => {
   const { noteStatuses } = useConfigurationContext();
-  const statusLabel = useStatusLabel();
   // The identity id is the session e-mail; the account manager is a user id.
   const me = useCurrentUser();
   const { data } = useGetList("tags", {
@@ -218,7 +213,7 @@ export const ContactListFilterSummary = () => {
           className="w-auto justify-between h-8"
           label={
             <span>
-              {statusLabel(status)} <Status status={status.value} />
+              <Status status={status.value} />
             </span>
           }
           value={{ status: status.value }}
@@ -230,17 +225,7 @@ export const ContactListFilterSummary = () => {
           <ActiveFilterButton
             className="w-auto justify-between h-8"
             key={record.id}
-            label={
-              <Badge
-                variant="secondary"
-                className="text-foreground text-sm md:text-xs font-normal cursor-pointer"
-                style={{
-                  backgroundColor: record?.color,
-                }}
-              >
-                {record?.name}
-              </Badge>
-            }
+            label={<TagFilterBadge name={record.name} color={record.color} />}
             value={{ "tags@cs": `{${record.id}}` }}
           />
         ))}

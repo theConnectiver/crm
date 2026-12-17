@@ -29,7 +29,8 @@ export function TagChip({ tag, onUnlink }: TagChipProps) {
       <TagLabel
         name={tag.name}
         color={tag.color}
-        className="cursor-pointer transition-opacity hover:opacity-80"
+        title={tag.name}
+        className="max-w-full min-w-0 cursor-pointer truncate transition-opacity hover:opacity-80"
         onClick={handleClick}
       >
         <button
