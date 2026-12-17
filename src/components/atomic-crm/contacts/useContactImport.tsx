@@ -2,6 +2,7 @@ import { useDataProvider } from "ra-core";
 import { useCallback, useMemo } from "react";
 
 import type { Tag } from "../types";
+import type { ReportImportError } from "../dataImport/types";
 import { createEachRow } from "../dataImport/createEachRow";
 import { ImportDateError, parseImportDate } from "../dataImport/parseDate";
 import { fetchRecordsWithCache } from "../dataImport/fetchRecordsWithCache";
@@ -55,7 +56,7 @@ export function useContactImport() {
   );
 
   const processBatch = useCallback(
-    async (batch: ContactImportSchema[]) => {
+    async (batch: ContactImportSchema[], report?: ReportImportError) => {
       const [companies, tags] = await Promise.all([
         getCompanies(
           batch
@@ -137,6 +138,7 @@ export function useContactImport() {
             });
           },
         ),
+        report,
       );
     },
     [dataProvider, getCompanies, getTags, today],
