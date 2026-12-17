@@ -482,7 +482,8 @@ export const GlobalSearchDialog = ({
     if (result) {
       addRecentSearchRecord(userId, {
         key: `${result.resource}.${result.record_id}`,
-        url,
+        // No `from`: the record can be opened again from any screen.
+        url: getSearchResultUrl(result, isMobile) ?? url,
         title: result.title ?? "",
         subtitle: result.subtitle ?? undefined,
       });
