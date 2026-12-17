@@ -144,22 +144,44 @@ describe("keyboard shortcuts", () => {
       .not.toBeInTheDocument();
   });
 
-  it("stops single-key shortcuts when turned off but keeps Ctrl+K", async () => {
+  it("stops single-key shortcuts when turned off, keeps modifiers, and can be turned back on with Ctrl+/", async () => {
     await renderWithTopBar();
-    await userEvent.keyboard("?");
+    const dialog = page.getByRole("dialog", { name: "Keyboard shortcuts" });
     const toggle = page.getByRole("switch", { name: "Single-key shortcuts" });
+    await userEvent.keyboard("?");
     await userEvent.click(toggle);
     await expect.element(toggle).not.toBeChecked();
     await userEvent.keyboard("{Escape}");
+    await expect.element(dialog).not.toBeInTheDocument();
+    await userEvent.click(document.body);
+
+    await userEvent.keyboard("?");
+    await expect.element(dialog).not.toBeInTheDocument();
+    await userEvent.keyboard("gc");
+    await expect.element(where()).toHaveTextContent("/");
+
+    await userEvent.keyboard("{Control>}/{/Control}");
+    await expect.element(dialog).toBeVisible();
+    await userEvent.click(toggle);
+    await expect.element(toggle).toBeChecked();
+    await userEvent.keyboard("{Escape}");
+    await expect.element(dialog).not.toBeInTheDocument();
+    await userEvent.click(document.body);
+    await userEvent.keyboard("gc");
+    await expect.element(where()).toHaveTextContent("/contacts");
+  });
+
+  it("opens the shortcuts dialog from the account menu", async () => {
+    await renderWithTopBar();
+    // The top bar carries the account menu below 768 px.
+    await page.viewport(390, 800);
+    await userEvent.click(page.getByRole("button", { name: "Account menu" }));
+    await userEvent.click(
+      page.getByRole("menuitem", { name: "Keyboard shortcuts" }),
+    );
     await expect
       .element(page.getByRole("dialog", { name: "Keyboard shortcuts" }))
-      .not.toBeInTheDocument();
-    await userEvent.click(document.body);
-    await userEvent.keyboard("gcn");
-    // Keys are handled in order: once the palette is open, g c n were ignored.
-    await userEvent.keyboard("{Control>}k{/Control}");
-    await expect.element(page.getByPlaceholder("Search Cosmo")).toBeVisible();
-    expect(where().element().textContent).toBe("/");
+      .toBeVisible();
   });
 });
 

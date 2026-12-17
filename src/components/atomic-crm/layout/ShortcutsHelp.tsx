@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
 import { Kbd } from "@/components/ui/kbd";
+import { OPEN_SHORTCUTS_HELP_EVENT } from "./shortcutsHelpEvent";
 
 const GROUP_ORDER: readonly ShortcutGroup[] = [
   "global",
@@ -48,11 +49,21 @@ export const ShortcutsHelp = () => {
     return () => setSingleKeyShortcutsEnabled(true);
   }, [singleKey]);
 
+  // The account menu opens the dialog without a keyboard shortcut.
+  useEffect(() => {
+    const open = () => setOpen(true);
+    window.addEventListener(OPEN_SHORTCUTS_HELP_EVENT, open);
+    return () => window.removeEventListener(OPEN_SHORTCUTS_HELP_EVENT, open);
+  }, []);
+
+  // Ctrl/Cmd+/ is a modifier combo: it stays live when single-key shortcuts
+  // are off, so the setting can always be reached again.
   useShortcut({
     id: "shortcuts-help",
     group: "global",
     labelKey: "crm.shell.shortcuts.help",
-    combos: [["?"]],
+    combos: [["?"], ["Mod", "/"]],
+    allowInEditable: true,
     handler: () => setOpen(true),
   });
 
