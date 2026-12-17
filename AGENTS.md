@@ -196,3 +196,9 @@ Import `test-data/contacts.csv` via the Contacts page → Import button.
 - Filter operators must be supported by the `supabaseAdapter` when using FakeRest
 - `.npmrc` sets `min-release-age`, so npm refuses a version published too recently: never override it to install a fresher one
 - Optional terse output for solo work: the `concise-dev` style ships at `.claude/styles/concise-dev.md`. To enable it just for yourself, copy it into `.claude/output-styles/` (or `~/.claude/output-styles/`) and run `/output-style concise-dev`, or set `"outputStyle": "concise-dev"` in your own `.claude/settings.local.json`. It is not enabled in the committed `settings.json`.
+
+## Pipeline agents
+
+- `.claude/agents/` has `explorer` (haiku, read-only scout), `fixer` (sonnet, minimal diff in its own worktree) and `checker` (sonnet, read-only VERT/ROUGE verdict); a parcel runs explorer, fixer, checker.
+- The `test-on-edit` PostToolUse hook runs only the test files colocated with each edited `src/` or `server/src/` `.ts/.tsx` file (same directory, same basename with `.test.ts`/`.test.tsx`; a test file runs itself) within a 60 s budget, and exits 2 on failure. No colocated test: exit 0 at once.
+- Full `vitest related` is not run by the hook (too slow); the checker and test steps run it. Opt out of the hook with `HARNESS_TEST_ON_EDIT=0`.
