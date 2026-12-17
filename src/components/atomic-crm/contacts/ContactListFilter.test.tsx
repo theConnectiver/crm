@@ -53,6 +53,71 @@ describe("ContactListFilter tag chips", () => {
     expect(aside).not.toBeNull();
     expect(aside.scrollWidth).toBeLessThanOrEqual(aside.clientWidth);
   });
+
+  it("lists all 25 tags and filters them locally by typing", async () => {
+    const tags = Array.from({ length: 25 }, (_, index) => ({
+      id: index + 1,
+      name: `Tag ${String(index + 1).padStart(2, "0")}`,
+      color: "#99c1de",
+    }));
+    const list = {
+      filterValues: {},
+      setFilters: () => {},
+    } as unknown as ListControllerResult;
+
+    await render(
+      <StoryWrapper data={{ tags }}>
+        <ListContextProvider value={list}>
+          <ContactListFilter />
+        </ListContextProvider>
+      </StoryWrapper>,
+    );
+
+    await expect.element(page.getByTitle("Tag 25")).toBeInTheDocument();
+    await page.getByRole("searchbox").fill("Tag 2");
+
+    await expect.element(page.getByTitle("Tag 21")).toBeInTheDocument();
+    await expect.element(page.getByTitle("Tag 05")).not.toBeInTheDocument();
+  });
+
+  it.each([
+    { total: 1000, returned: 3, visible: true },
+    { total: 3, returned: 3, visible: false },
+  ])(
+    "shows the refine-search hint only when total exceeds returned ($total/$returned)",
+    async ({ total, visible }) => {
+      const tags = [1, 2, 3].map((id) => ({
+        id,
+        name: `Tag ${id}`,
+        color: "#99c1de",
+      }));
+      const list = {
+        filterValues: {},
+        setFilters: () => {},
+      } as unknown as ListControllerResult;
+
+      await render(
+        <StoryWrapper
+          data={{ tags }}
+          dataProvider={{
+            getList: (async () => ({ data: tags, total })) as never,
+          }}
+        >
+          <ListContextProvider value={list}>
+            <ContactListFilter />
+          </ListContextProvider>
+        </StoryWrapper>,
+      );
+
+      await expect.element(page.getByTitle("Tag 3")).toBeInTheDocument();
+      const hint = page.getByRole("status").getByText(/Type to refine/);
+      if (visible) {
+        await expect.element(hint).toBeVisible();
+      } else {
+        await expect.element(hint).not.toBeInTheDocument();
+      }
+    },
+  );
 });
 
 describe("ContactListFilterSummary on a narrow viewport", () => {

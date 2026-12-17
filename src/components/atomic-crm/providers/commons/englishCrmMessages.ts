@@ -372,6 +372,9 @@ export const englishCrmMessages = {
       action: {
         add: "Add tag",
         create: "Create new tag",
+        filter: "Filter tags",
+        limit_hint:
+          "Showing the first %{count} tags. Type to refine your search.",
         edit_named: "Edit tag %{name}",
         delete_named: "Delete tag %{name}",
         update_failed: "Tags could not be updated. Change reverted.",

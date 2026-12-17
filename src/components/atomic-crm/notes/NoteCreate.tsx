@@ -38,7 +38,7 @@ export const NoteCreate = ({
 
   return (
     <CreateBase resource={resource} redirect={false}>
-      <Form>
+      <Form warnWhenUnsavedChanges>
         <div className={cn("space-y-3", className)}>
           <NoteInputs defaultStatus={defaultStatus} showStatus={showStatus} />
           <NoteCreateButton

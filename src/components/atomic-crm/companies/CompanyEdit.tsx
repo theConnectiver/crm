@@ -23,7 +23,7 @@ export const CompanyEdit = () => (
   <EditBase actions={false} redirect="show" transform={withHttps}>
     <section className="flex flex-col gap-5">
       <EditTitle />
-      <Form>
+      <Form warnWhenUnsavedChanges>
         <div className="flex flex-col gap-5">
           <CompanyInputs />
           <CompanyFormToolbar />

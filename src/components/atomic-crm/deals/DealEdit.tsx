@@ -59,7 +59,7 @@ export const DealEdit = ({ open, id }: { open: boolean; id?: string }) => {
             }}
           >
             <EditHeader />
-            <Form>
+            <Form warnWhenUnsavedChanges>
               <div className="flex flex-col gap-5">
                 <DealInputs />
                 <DealFormToolbar />

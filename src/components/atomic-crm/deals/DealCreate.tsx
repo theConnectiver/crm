@@ -63,6 +63,7 @@ export const DealCreate = ({ open }: { open: boolean }) => {
             {/* The owner comes from the owner field; a deal never carries the
                 session e-mail as `sales_id`. */}
             <Form
+              warnWhenUnsavedChanges
               defaultValues={{
                 contact_ids: contactIds,
                 index: 0,
