@@ -80,10 +80,10 @@ const deals = [
   }),
 ];
 
-const view = (ui: ReactElement) =>
+const view = (ui: ReactElement, calendars: CalendarApi = calendarApi) =>
   render(
     <StoryWrapper i18nProvider={frenchProvider} data={{ deals }}>
-      <CalendarApiContext.Provider value={calendarApi}>
+      <CalendarApiContext.Provider value={calendars}>
         {ui}
       </CalendarApiContext.Provider>
     </StoryWrapper>,
@@ -111,6 +111,26 @@ const lastCreate = (api: AppointmentsApi) =>
   vi.mocked(api.create).mock.calls[0]![1];
 
 describe("AppointmentEditor", () => {
+  it("tells the user when the calendar list cannot be loaded", async () => {
+    const failing = {
+      listCalendars: vi.fn(async () => {
+        throw new Error("network down");
+      }),
+    } as unknown as CalendarApi;
+    await view(
+      <AppointmentEditor
+        accountId="acc-a"
+        api={fakeApi()}
+        composeApi={fakeCompose()}
+      />,
+      failing,
+    );
+
+    await expect
+      .element(page.getByText(/Impossible de charger vos agendas/))
+      .toBeVisible();
+  });
+
   it("creates a timed event linked to the contact, one hour long, in the default zone, with the invited addresses", async () => {
     const api = fakeApi();
     const onSaved = vi.fn();

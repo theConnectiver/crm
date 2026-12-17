@@ -65,7 +65,7 @@ export const NotificationsPanel = ({ api }: { api: SettingsApi }) => {
       resync
         .catch(() => currentSubscription().then((sub) => sub !== null))
         .then((on) => live && setDeviceOn(on))
-        .catch(() => {});
+        .catch(() => live && setState("failed"));
     }
     return () => {
       live = false;
