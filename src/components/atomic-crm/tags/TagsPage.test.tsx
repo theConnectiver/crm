@@ -341,4 +341,18 @@ describe.each([360, 390, 430])("Tags page at %i px (UI-25)", (width) => {
     const list = document.querySelector("ul")!;
     expect(list.scrollWidth).toBeLessThanOrEqual(list.clientWidth);
   });
+
+  it("shows the empty state, not a blank area, when the list resolves to no tag", async () => {
+    const screen = await render(
+      <StoryWrapper data={{ tags: [] }}>
+        <ResourceContextProvider value="tags">
+          <TagsPage />
+        </ResourceContextProvider>
+      </StoryWrapper>,
+    );
+
+    await expect.element(screen.getByText("No tags yet.")).toBeVisible();
+    expect(document.querySelector('[data-slot="empty-state"]')).not.toBeNull();
+    expect(document.querySelector("ul")).toBeNull();
+  });
 });
