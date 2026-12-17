@@ -7,7 +7,7 @@ import type {
 import { CustomRoutes, localStorageStore, Resource } from "ra-core";
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { Route } from "react-router";
-import { QueryClient } from "@tanstack/react-query";
+import { createCrmQueryClient } from "./queryRetry";
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
 import { createAsyncStoragePersister } from "@tanstack/query-async-storage-persister";
 import { Admin } from "@/components/admin/admin";
@@ -260,19 +260,6 @@ export const CRM = ({
   );
 };
 
-const createPersistedQueryClient = () =>
-  new QueryClient({
-    defaultOptions: {
-      queries: {
-        gcTime: 1000 * 60 * 60 * 24, // 24 hours
-        networkMode: "offlineFirst",
-      },
-      mutations: {
-        networkMode: "offlineFirst",
-      },
-    },
-  });
-
 /**
  * One route set for every screen width. Only the shell adapts (the sidebar
  * becomes a row below 768 px), so no address answers "Page manquante" on a phone
@@ -288,13 +275,14 @@ const ResponsiveAdmin = (
   const isMobile = useIsMobile();
   // Decided once at mount: recreating the client (or swapping providers) when
   // the viewport crosses 768 px would remount the routes and drop local state.
-  const [persisted] = useState(() =>
-    isMobile ? createPersistedQueryClient() : undefined,
-  );
+  const [{ queryClient, persisted }] = useState(() => {
+    const client = createCrmQueryClient(isMobile);
+    return { queryClient: client, persisted: isMobile ? client : undefined };
+  });
 
   const admin = (
     <Admin
-      queryClient={persisted}
+      queryClient={queryClient}
       layout={props.layout ?? Layout}
       dashboard={props.dashboard ?? (isMobile ? MobileDashboard : Dashboard)}
       accessDenied={AccessDenied}
