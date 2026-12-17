@@ -1,7 +1,6 @@
 import { downloadCSV, useTranslate } from "ra-core";
-import { DownloadIcon } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
+import { IconAction } from "../misc/IconAction";
 import {
   Dialog,
   DialogContent,
@@ -96,13 +95,18 @@ export const ImportErrorReport = ({
           </p>
         )}
         <DialogFooter>
-          <Button variant="outline" onClick={download}>
-            <DownloadIcon />
-            {translate("crm.data_import.report.download")}
-          </Button>
-          <Button onClick={onClose}>
-            {translate("crm.data_import.report.close")}
-          </Button>
+          <IconAction
+            action="download"
+            variant="outline"
+            label={translate("crm.data_import.report.download")}
+            onClick={download}
+          />
+          <IconAction
+            action="confirm"
+            variant="default"
+            label={translate("crm.data_import.report.close")}
+            onClick={onClose}
+          />
         </DialogFooter>
       </DialogContent>
     </Dialog>
