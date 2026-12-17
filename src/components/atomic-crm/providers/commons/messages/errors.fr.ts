@@ -11,6 +11,8 @@ export default {
       not_found: "Introuvable. Quelqu'un l'a peut-être supprimé.",
       conflict:
         "Un autre changement a eu lieu entre-temps. Actualisez, puis réessayez.",
+      delete_blocked_foreign_children:
+        "Suppression impossible : des éléments liés appartiennent à d'autres utilisateurs.",
       too_large: "Le fichier est trop volumineux.",
       too_many_requests:
         "Trop de demandes. Patientez un instant, puis réessayez.",
