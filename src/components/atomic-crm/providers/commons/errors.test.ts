@@ -62,4 +62,15 @@ describe("errorText", () => {
       "La demande a échoué. Vérifiez les valeurs saisies.",
     );
   });
+
+  it("explains a delete blocked by records of other users", () => {
+    const error = new HttpError("Delete blocked", 409, {
+      code: "DELETE_BLOCKED_FOREIGN_CHILDREN",
+      count: 2,
+    });
+
+    expect(text(error)).toBe(
+      "Suppression impossible : des éléments liés appartiennent à d'autres utilisateurs.",
+    );
+  });
 });

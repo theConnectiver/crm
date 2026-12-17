@@ -20,6 +20,7 @@ import {
   fetchRow,
   getRecord,
   listRecords,
+  assertCascadeInScope,
   ownerInScope,
   updateRecord,
 } from "./service.ts";
@@ -338,6 +339,12 @@ export async function recordsRoutes(
         "delete",
         request.params.id,
         null,
+      );
+      assertCascadeInScope(
+        db,
+        entityOf(request.params.entity),
+        request.params.id,
+        scopeOf(request, request.params.entity, "delete"),
       );
       const mark = auditMark(db);
       const deleted =
