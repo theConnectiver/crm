@@ -378,6 +378,8 @@ export const frenchCrmMessages = {
         create: "Créer une nouvelle étiquette",
         edit_named: "Modifier l'étiquette %{name}",
         delete_named: "Supprimer l'étiquette %{name}",
+        update_failed:
+          "Les étiquettes n'ont pas pu être mises à jour. Modification annulée.",
       },
       dialog: {
         color: "Couleur",
