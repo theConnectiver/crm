@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { useTranslate } from "ra-core";
 import { CheckCheck } from "lucide-react";
-import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "../misc/EmptyState";
+import { LoadingState } from "../misc/LoadingState";
+import { TASK_LOADING_ROWS, TASK_ROW_HEIGHT } from "../misc/rowHeights";
 
 import { Chip, Chips } from "@/components/ui/segmented";
 import { TasksListByDueDate } from "./TasksListByDueDate";
@@ -52,21 +53,7 @@ export const TasksListContent = ({
       <TasksListByDueDate
         mine={ownerChips ? scope === "mine" : mine}
         pendingPlaceholder={
-          <div
-            role="status"
-            aria-busy="true"
-            data-slot="tasks-skeleton"
-            className="overflow-hidden rounded-2xl border border-border/60 bg-card p-4 shadow-xs"
-          >
-            <span className="sr-only">{translate("crm.errors.loading")}</span>
-            <Skeleton className="mb-4 h-4 w-24" />
-            {[0, 1, 2, 3].map((row) => (
-              <div key={row} className="flex items-center gap-3 py-3">
-                <Skeleton className="size-5 rounded-md" />
-                <Skeleton className="h-4 flex-1" />
-              </div>
-            ))}
-          </div>
+          <LoadingState rows={TASK_LOADING_ROWS} rowHeight={TASK_ROW_HEIGHT} />
         }
         emptyPlaceholder={
           <div className="rounded-2xl border border-border/60 bg-card shadow-xs">
