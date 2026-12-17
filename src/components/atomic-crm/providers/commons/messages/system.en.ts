@@ -3,13 +3,15 @@ export default {
   crm: {
     system: {
       title: "Antispam and system",
-      subtitle: "Reports, filtering, logs and certificates of the mail server.",
+      subtitle:
+        "Reports, filtering, logs, certificates and Web Vitals of the mail server.",
       sections: "Sections",
       tabs: {
         reports: "Reports",
         antispam: "Antispam",
         logs: "Logs",
         certificates: "Certificates",
+        vitals: "Web Vitals",
       },
       loading: "Loading…",
       saved: "Saved.",
