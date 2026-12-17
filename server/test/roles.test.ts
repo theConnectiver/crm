@@ -121,33 +121,45 @@ describe("role enforcement on every route", () => {
     expect(checked).toContain("POST /api/admin/roles");
   });
 
-  it("a user with no role gets the least-privilege default: read all, write own, no administration", async () => {
-    const { app, a, b, task } = await setup();
+  it("a user with no role gets deny-by-default: only own records, no administration", async () => {
+    const { app, root, a, b, task } = await setup();
     const theirs = task(b.id);
     const mine = task(a.id);
-    const get = (url: string) =>
-      app.inject({ method: "GET", url, headers: a.headers });
-    expect((await get(`/api/tasks/${theirs}`)).statusCode).toBe(200);
-    const edit = (id: number) =>
-      app.inject({
-        method: "PATCH",
-        url: `/api/tasks/${id}`,
-        headers: a.headers,
-        payload: { text: "x" },
-      });
-    expect((await edit(theirs)).statusCode).toBe(404);
-    expect((await edit(mine)).statusCode).toBeLessThan(300);
-    expect((await get(`/api/tasks/${mine}`)).statusCode).toBe(200);
-    const created = await app.inject({
-      method: "POST",
-      url: "/api/tasks",
-      headers: a.headers,
-      payload: { text: "new", contact_id: 1 },
+    const send = (
+      method: "GET" | "PATCH" | "POST",
+      url: string,
+      who = a,
+      payload?: object,
+    ) => app.inject({ method, url, headers: who.headers, payload });
+    // (2) lists only its own records, 404 on another owner's record
+    const list = await send("GET", "/api/tasks");
+    expect(list.statusCode).toBe(200);
+    const ids = (list.json() as { id: number }[]).map((r) => r.id);
+    expect(ids).toContain(mine);
+    expect(ids).not.toContain(theirs);
+    expect((await send("GET", `/api/tasks/${theirs}`)).statusCode).toBe(404);
+    expect(
+      (await send("PATCH", `/api/tasks/${theirs}`, a, { text: "x" }))
+        .statusCode,
+    ).toBe(404);
+    expect((await send("GET", `/api/tasks/${mine}`)).statusCode).toBe(200);
+    // (3) can create a record it then owns
+    const created = await send("POST", "/api/tasks", a, {
+      text: "new",
+      contact_id: 1,
     });
     expect(created.statusCode).toBeLessThan(300);
-    expect((await get("/api/users")).statusCode).toBe(403);
-    expect((await get("/api/organizations")).statusCode).toBe(403);
-    expect((await get("/api/admin/roles")).statusCode).toBe(403);
+    const newId = (created.json() as { id: number }).id;
+    expect((await send("GET", `/api/tasks/${newId}`)).statusCode).toBe(200);
+    expect((await send("GET", `/api/tasks/${newId}`, b)).statusCode).toBe(404);
+    // (1) administration is refused
+    for (const url of ["/api/users", "/api/organizations", "/api/admin/roles"])
+      expect((await send("GET", url)).statusCode).toBe(403);
+    // an existing admin is unchanged
+    expect((await send("GET", "/api/admin/roles", root)).statusCode).toBe(200);
+    expect((await send("GET", `/api/tasks/${theirs}`, root)).statusCode).toBe(
+      200,
+    );
   });
 
   it("migration 0060 keeps the rights of existing role-less users and defaults new ones to Member", () => {
