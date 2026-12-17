@@ -4,6 +4,7 @@ import { z } from "zod";
 import { applyPolicy } from "../auth/policy.ts";
 import type { Db } from "../db/open.ts";
 import { errorBodySchema } from "../errors.ts";
+import { requireParentInScope } from "../records/fkScope.ts";
 import { stalwartAs } from "../stalwart/admin/index.ts";
 import { buildAppointmentSink } from "./eventIndexWiring.ts";
 import { createAppointments, type AppointmentView } from "./appointments.ts";
@@ -224,6 +225,13 @@ export async function appointmentRoutes(
     async (request, reply) => {
       const { contactId, dealId, ...input } = request.body;
       try {
+        for (const [entity, table, id] of [
+          ["contacts", "contact_refs", contactId],
+          ["deals", "deals", dealId],
+        ] as const) {
+          const owners = request.access?.grant(entity, "read")?.ownerIds;
+          if (owners && id != null) requireParentInScope(db, table, id, owners);
+        }
         const created = await appointments(request).create(
           request.params.accountId,
           input,
