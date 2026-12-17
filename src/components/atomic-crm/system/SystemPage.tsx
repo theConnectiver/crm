@@ -12,6 +12,7 @@ import { CertificatesPanel } from "./CertificatesPanel";
 import { useSystemText } from "./hooks";
 import { LogsPanel } from "./LogsPanel";
 import { ReportsPanel } from "./ReportsPanel";
+import { VitalsPanel } from "./VitalsPanel";
 import { SystemApiContext, type SystemApi } from "./systemApi";
 
 // Backups are not offered: Stalwart 1.2.1 has no administration object for them
@@ -21,6 +22,7 @@ export const SYSTEM_TABS = [
   "antispam",
   "logs",
   "certificates",
+  "vitals",
 ] as const;
 export type SystemTab = (typeof SYSTEM_TABS)[number];
 
@@ -29,6 +31,7 @@ const TAB_LABELS: Record<SystemTab, string> = {
   antispam: "Antispam",
   logs: "Logs",
   certificates: "Certificates",
+  vitals: "Web Vitals",
 };
 
 const asTab = (value: string | null): SystemTab =>
@@ -48,7 +51,7 @@ const SystemTabs = ({ tab, onTab }: Props) => {
         title={t("title", "Antispam and system")}
         subtitle={t(
           "subtitle",
-          "Reports, filtering, logs and certificates of the mail server.",
+          "Reports, filtering, logs, certificates and Web Vitals of the mail server.",
         )}
       />
       <Tabs value={tab} onValueChange={(value) => onTab(asTab(String(value)))}>
@@ -77,6 +80,9 @@ const SystemTabs = ({ tab, onTab }: Props) => {
         </TabsContent>
         <TabsContent value="certificates" className="pt-5">
           <CertificatesPanel />
+        </TabsContent>
+        <TabsContent value="vitals" className="pt-5">
+          <VitalsPanel />
         </TabsContent>
       </Tabs>
     </div>
