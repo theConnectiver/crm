@@ -1,6 +1,5 @@
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import {
-  account,
   actors,
   baseUrl,
   freshAddress,
@@ -8,9 +7,9 @@ import {
   unique,
 } from "./support.ts";
 
-// The start page (UX-Home, UI-20): no installation assistant, four summary
-// cards whose counts are the API answers and that all reach a working route,
-// the user's tasks and the latest activity. Signed in as root through the
+// The start page (UX-Home, UI-20): no installation assistant, Cockpit "À faire maintenant"
+// (overdue and today's tasks with their actions, deals to follow up, the
+// appointments and mail links) and the latest activity. Signed in as root through the
 // session the global setup stored.
 
 const people = actors();
@@ -62,7 +61,7 @@ test("the start page loads clean, without installation assistant", async () => {
     page.getByRole("heading", { name: "Accueil", level: 1 }),
   ).toBeVisible();
   await expect(
-    page.getByRole("heading", { name: "Mes prochaines tâches" }),
+    page.getByRole("heading", { name: "À faire maintenant", level: 2 }),
   ).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "Dernière activité" }),
@@ -75,81 +74,77 @@ test("the start page loads clean, without installation assistant", async () => {
   expect(problems).toEqual([]);
 });
 
-test("every summary card opens a screen that is not the not-found page", async () => {
+test("the cockpit links open a screen that is not the not-found page", async () => {
   await page.goto("/#/");
-  const cards = page.getByTestId("home-summary").getByRole("link");
-  await expect(cards).toHaveCount(4);
-  const hrefs = await cards.evaluateAll((links) =>
-    links.map((link) => link.getAttribute("href")),
-  );
-  expect(hrefs).toHaveLength(4);
-  for (const href of hrefs) {
-    await page.goto(`/${href}`);
+  const cockpit = page.getByRole("region", { name: "À faire maintenant" });
+  const links = [
+    cockpit.getByRole("link", { name: /Rendez-vous aujourd'hui/ }),
+    cockpit.getByRole("link", { name: /Mails à traiter/ }),
+  ];
+  for (const link of links) {
+    await expect(link).toBeVisible();
+    await link.click();
     await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
     await expect(page.locator("body")).not.toContainText("Page introuvable");
+    await page.goto("/#/");
   }
 });
 
-test("the task and deal cards show the numbers the API answers", async () => {
+test("an overdue task and a deal without closing date show up with a working open link", async () => {
   const contact = await people.root.post("/api/contacts", {
     first_name: "Ada",
     last_name: unique("Home"),
     email_jsonb: [],
   });
   expect(contact.status).toBe(201);
+  const taskText = unique("Retard home-screen");
   const task = await people.root.post("/api/tasks", {
     contact_id: contact.json<{ id: number }>().id,
     type: "none",
-    text: unique("Retard home-screen"),
+    text: taskText,
     due_date: new Date(Date.now() - 3 * 86_400_000).toISOString(),
   });
   expect(task.status).toBe(201);
+  const dealName = unique("Affaire home-screen");
   const deal = await people.root.post("/api/deals", {
-    name: unique("Affaire home-screen"),
+    name: dealName,
     stage: "opportunity",
     amount: 1000,
     index: 0,
   });
   expect(deal.status).toBe(201);
 
-  const users = (await people.root.get("/api/users")).json<
-    { id: number; email: string }[]
-  >();
-  const myId = users.find(
-    (user) => user.email.toLowerCase() === account("root").email.toLowerCase(),
-  )!.id;
-  const midnight = new Date();
-  midnight.setHours(0, 0, 0, 0);
-  const tasks = (
-    await people.root.get(`/api/tasks?owner_id=${myId}&limit=1000`)
-  ).json<{ due_date: string | null; done_date: string | null }[]>();
-  const overdue = tasks.filter(
-    (row) =>
-      !row.done_date && row.due_date && new Date(row.due_date) < midnight,
-  ).length;
-  const deals = (
-    await people.root.get("/api/deals?archived_at@is=null&limit=1000")
-  ).json<{ stage: string }[]>();
-  const open = deals.filter(
-    (row) => !["won", "lost"].includes(row.stage),
-  ).length;
-
   await page.goto("/#/");
-  await expect(page.getByTestId("home-card-tasks")).toHaveText(
-    `Tâches en retard${overdue}`,
-  );
-  await expect(page.getByTestId("home-card-deals")).toContainText(
-    `Affaires ouvertes${open}`,
-  );
-  // the mail and event cards are settled (a number or an empty state), never stuck loading
-  await expect(page.getByTestId("home-card-mail")).not.toHaveAttribute(
-    "aria-busy",
-    "true",
-  );
-  await expect(page.getByTestId("home-card-events")).not.toHaveAttribute(
-    "aria-busy",
-    "true",
-  );
+  const overdue = page.getByRole("region", { name: /^En retard/ });
+  await expect(overdue.getByText(taskText)).toBeVisible();
+  await expect(
+    overdue.getByRole("button", { name: `Fait : ${taskText}` }),
+  ).toBeVisible();
+  const deals = page.getByRole("region", { name: /^Affaires à relancer/ });
+  await expect(deals.getByText(dealName)).toBeVisible();
+  await deals.getByRole("link", { name: `Ouvrir : ${dealName}` }).click();
+  await expect(page).toHaveURL(/#\/deals\/\d+\/show/);
+  await expect(page.locator("body")).not.toContainText("Page introuvable");
+});
+
+test("marking an overdue task done removes it from the cockpit", async () => {
+  const contact = await people.root.post("/api/contacts", {
+    first_name: "Bob",
+    last_name: unique("Done"),
+    email_jsonb: [],
+  });
+  const taskText = unique("A terminer");
+  const task = await people.root.post("/api/tasks", {
+    contact_id: contact.json<{ id: number }>().id,
+    type: "none",
+    text: taskText,
+    due_date: new Date(Date.now() - 2 * 86_400_000).toISOString(),
+  });
+  expect(task.status).toBe(201);
+  await page.goto("/#/");
+  await expect(page.getByText(taskText)).toBeVisible();
+  await page.getByRole("button", { name: `Fait : ${taskText}` }).click();
+  await expect(page.getByText(taskText)).toBeHidden();
 });
 
 // L22 shell (D36-D38): on a phone every link of the start page, the brand link

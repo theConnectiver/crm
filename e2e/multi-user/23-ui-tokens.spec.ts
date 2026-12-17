@@ -34,7 +34,7 @@ const people = actors();
 const SCHEMES = ["light", "dark"] as const;
 const ROUTES = [
   "/settings",
-  "/address-book",
+  "/contacts",
   "/tags",
   "/tasks",
   "/devices",

@@ -62,7 +62,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   item("mail", "/mail", Inbox, "exchanges"),
   item("conversations", "/conversations", MessageSquare, "exchanges"),
   item("assistant", "/assistant", BrainCircuit, "exchanges"),
-  item("address_book", "/address-book", Contact, "sales"),
+  item("address_book", "/contacts", Contact, "sales"),
   item("companies", "/companies", Building2, "sales"),
   item("deals", "/deals", DollarSign, "sales"),
   item("sequences", "/sequences", Route, "sales"),
@@ -131,7 +131,7 @@ export const TAB_ITEMS: readonly {
   {
     id: "address_book",
     labelKey: "crm.shell.items.address_book",
-    to: "/address-book",
+    to: "/contacts",
     icon: Contact,
     owns: (entry) => entry.id === "address_book",
   },
