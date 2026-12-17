@@ -12,9 +12,8 @@ import {
 } from "../calendar/views/zonedTime";
 import { createMailApi, type MailApi } from "../mail/mailbox-switch/mailApi";
 import { ownAccountId } from "../mail/mailbox-switch/useMailAccounts";
-import { isOverdue } from "../tasks/tasksPredicate";
 import { useMyUserId } from "../tasks/useMyUserId";
-import type { Deal, Task } from "../types";
+import type { Task } from "../types";
 
 /** The part of the mail client the home counts need (a test passes a fake). */
 export type HomeMailApi = Pick<MailApi, "listAccounts" | "listMailboxes">;
@@ -27,13 +26,12 @@ export const CLOSED_STAGES = ["won", "lost"];
 // The records API caps a page at 1000, as the deals board does.
 const PAGE_CAP = 1000;
 
-/** What one summary card needs: a loading flag, an error with its retry, a count and an amount. */
+/** A count for the start page: a loading flag, an error with its retry and the number. */
 export type Tally = {
   isPending: boolean;
   error: unknown;
   refetch: () => void;
   count: number;
-  amount: number;
 };
 
 const browserZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -65,7 +63,6 @@ export const useUnreadMail = (api: HomeMailApi): Tally => {
     refetch: () =>
       void (accounts.isError ? accounts.refetch() : folders.refetch()),
     count: inbox?.unreadEmails ?? 0,
-    amount: 0,
   };
 };
 
@@ -109,12 +106,11 @@ export const useTodayEvents = (): Tally & { today: string } => {
     refetch: () =>
       void (accounts.isError ? accounts.refetch() : events.refetch()),
     count: events.data ?? 0,
-    amount: 0,
   };
 };
 
-/** The signed-in user's open tasks whose due date is before today. */
-export const useOverdueTasks = (): Tally => {
+/** The signed-in user's open tasks (no done date), soonest due first: one load for the whole cockpit. */
+export const useOpenTasks = () => {
   const myId = useMyUserId();
   const { data, isPending, error, refetch } = useGetList<Task>(
     "tasks",
@@ -125,33 +121,10 @@ export const useOverdueTasks = (): Tally => {
     },
     { enabled: myId != null },
   );
-  const overdue = (data ?? []).filter(
-    (task) => !task.done_date && isOverdue(task.due_date),
-  );
   return {
+    tasks: (data ?? []).filter((task) => !task.done_date),
     isPending: myId == null || isPending,
     error,
     refetch: () => void refetch(),
-    count: overdue.length,
-    amount: 0,
-  };
-};
-
-/** Deals that are not archived and not in a closed stage, with their total amount. */
-export const useOpenDeals = (): Tally => {
-  const { data, isPending, error, refetch } = useGetList<Deal>("deals", {
-    pagination: { page: 1, perPage: PAGE_CAP },
-    sort: { field: "index", order: "DESC" },
-    filter: { "archived_at@is": null },
-  });
-  const open = (data ?? []).filter(
-    (deal) => !deal.archived_at && !CLOSED_STAGES.includes(deal.stage),
-  );
-  return {
-    isPending,
-    error,
-    refetch: () => void refetch(),
-    count: open.length,
-    amount: open.reduce((sum, deal) => sum + (deal.amount ?? 0), 0),
   };
 };
