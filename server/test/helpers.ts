@@ -1,3 +1,4 @@
+import type { Db } from "../src/db/open.ts";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -36,21 +37,38 @@ export function testConfig(overrides: Record<string, string> = {}): Config {
   return loadConfig(env);
 }
 
+/** Data tests are about data, not rights: a role-less user gets full rights. */
+export function grantFullRightsByDefault(db: Db): void {
+  db.exec(
+    "update roles set is_default = 0 where is_default = 1; update roles set is_default = 1 where name = 'Standard'",
+  );
+}
+
 /** The real app with no credentials: for tests of the guard itself. */
 export async function makeBareApp(
   overrides: Record<string, string> = {},
   rateLimits?: Partial<RateLimitSettings>,
-  extra: { dnsResolver?: DnsResolver; pushTransport?: Transport } = {},
+  extra: {
+    dnsResolver?: DnsResolver;
+    pushTransport?: Transport;
+    /** Keep the shipped least-privilege default role (test/roles.test.ts). */
+    shippedDefaultRole?: boolean;
+  } = {},
 ) {
+  const { shippedDefaultRole = false, ...appExtra } = extra;
   const config = testConfig(overrides);
   const db = openDatabase(config.databasePath);
   migrate(db);
+  if (!shippedDefaultRole) {
+    // Data tests are about data, not rights: a role-less user gets full rights here.
+    grantFullRightsByDefault(db);
+  }
   const app = await buildApp({
     config,
     db,
     logSink: () => {},
     rateLimits,
-    ...extra,
+    ...appExtra,
   });
   return { app, db, config };
 }
