@@ -707,6 +707,25 @@ describe("GlobalSearchButton: keyboard and focus", () => {
       .not.toBeInTheDocument();
   });
 
+  it("lets an IME composition keep the / key, without opening the palette", async () => {
+    await render(
+      <StoryWrapper data={data}>
+        <GlobalSearchButton />
+      </StoryWrapper>,
+    );
+    const composingSlash = new KeyboardEvent("keydown", {
+      key: "/",
+      isComposing: true,
+      bubbles: true,
+      cancelable: true,
+    });
+
+    document.dispatchEvent(composingSlash);
+
+    // An opened palette would have consumed the key.
+    expect(composingSlash.defaultPrevented).toBe(false);
+  });
+
   it("shows the shortcut in the search button tooltip", async () => {
     await render(
       <StoryWrapper data={data}>
