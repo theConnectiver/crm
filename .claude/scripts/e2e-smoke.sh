@@ -75,6 +75,9 @@ trap cleanup EXIT INT TERM
 # set a unique project_id (distinct Docker containers), and point the auth URLs at the
 # per-slot app port. perl `/e` evaluates the numeric replacement.
 [ -f "$CONFIG_SRC" ] || skip "no $CONFIG_SRC"
+
+# The signing key, functions/.env and .env.e2e are git-ignored: generate them if missing.
+(cd "$SRC" && node scripts/localSecrets.ts >/dev/null)
 perl -pe "s/^(project_id\s*=\s*).*/\$1\"$project\"/;
           s/((?:^|_)port\s*=\s*)(\d+)/\$1.(\$2+$offset)/e;
           s/5175/$app_port/g" "$CONFIG_SRC" > "$workdir/supabase/config.toml"

@@ -38,8 +38,15 @@ const i18nProvider = polyglotI18nProvider(
   { allowMissing: true },
 );
 
-const signedInAs = (email: string) => ({
+/** Marks a session whose rights never finish loading. */
+const PENDING = ["__pending__"];
+
+const signedInAs = (email: string, readable?: string[]) => ({
   ...createTestAuthProvider(),
+  getPermissions: () =>
+    readable === PENDING
+      ? new Promise<never>(() => {})
+      : Promise.resolve({ readable }),
   getIdentity: async () => ({ id: email, fullName: email }),
 });
 
@@ -48,7 +55,15 @@ const LocationProbe = () => (
 );
 
 /** The whole application (real shell, real routes) on an in-memory backend. */
-const App = ({ email, path }: { email: string; path: string }) => {
+const App = ({
+  email,
+  path,
+  readable,
+}: {
+  email: string;
+  path: string;
+  readable?: string[];
+}) => {
   const dataProvider = useMemo(
     () =>
       createDataProvider({
@@ -58,7 +73,11 @@ const App = ({ email, path }: { email: string; path: string }) => {
     [],
   );
   const store = useMemo(() => memoryStore(), []);
-  const authProvider = useMemo(() => signedInAs(email), [email]);
+  const authProvider = useMemo(
+    () => signedInAs(email, readable),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [email],
+  );
   return (
     <MemoryRouter initialEntries={[path]}>
       <LocationProbe />
@@ -169,6 +188,18 @@ describe("shell navigation model", () => {
     expect(primaryActionFor("/settings")).toBeNull();
   });
 
+  it("drops the entries of unreadable entities from the model and the palette", () => {
+    const canRead = (entity: string) => entity === "contacts";
+    const to = (list: { to: string }[]) => list.map((entry) => entry.to);
+    expect(to(visibleNavItems(false, canRead))).toContain("/contacts");
+    expect(to(visibleNavItems(false, canRead))).not.toContain("/deals");
+    expect(to(visibleNavItems(false, canRead))).toContain("/mail");
+    expect(
+      to(paletteDestinations("", false, undefined, canRead)),
+    ).not.toContain("/deals");
+    expect(to(visibleNavItems(true))).toContain("/deals");
+  });
+
   it("filters the palette destinations without accent or case", () => {
     const labels: Record<string, string> = {
       "crm.shell.items.tasks": "Tâches",
@@ -186,12 +217,14 @@ describe("Sidebar", () => {
   const Screen = ({
     email,
     path = "/settings",
+    readable,
   }: {
     email: string;
     path?: string;
+    readable?: string[];
   }) => (
     <Wrapped>
-      <App email={email} path={path} />
+      <App email={email} path={path} readable={readable} />
     </Wrapped>
   );
 
@@ -290,6 +323,37 @@ describe("Sidebar", () => {
       "AI access",
       "Activity",
     ]) {
+      await expect
+        .element(screen.getByRole("link", { name }))
+        .not.toBeInTheDocument();
+    }
+  });
+
+  it("hides the entries whose entity the role cannot read", async () => {
+    const screen = await render(
+      <Screen email="bob@example.test" readable={["contacts", "tasks"]} />,
+    );
+    await expect
+      .element(screen.getByRole("link", { name: "Contacts" }))
+      .toBeVisible();
+    await expect
+      .element(screen.getByRole("link", { name: "Tasks" }))
+      .toBeVisible();
+    for (const name of ["Deals", "Companies", "Tags", "Reports"]) {
+      await expect
+        .element(screen.getByRole("link", { name }))
+        .not.toBeInTheDocument();
+    }
+  });
+
+  it("keeps gated entries hidden while the rights are still loading", async () => {
+    const screen = await render(
+      <Screen email="bob@example.test" readable={PENDING} />,
+    );
+    await expect
+      .element(screen.getByRole("link", { name: "Calendar" }))
+      .toBeVisible();
+    for (const name of ["Contacts", "Tasks", "Deals", "Tags"]) {
       await expect
         .element(screen.getByRole("link", { name }))
         .not.toBeInTheDocument();
@@ -406,6 +470,24 @@ describe("search on a phone", () => {
     await expect
       .element(screen.getByRole("button", { name: "Search", exact: true }))
       .toBeVisible();
+  });
+});
+
+describe("mobile navigation rights", () => {
+  it("lists only the readable entities in the More sheet", async () => {
+    await page.viewport(390, 844);
+    const screen = await render(
+      <App email="bob@example.test" path="/" readable={["tasks"]} />,
+    );
+    await screen.getByRole("button", { name: "More" }).click();
+    await expect
+      .element(screen.getByRole("link", { name: "Tasks" }))
+      .toBeVisible();
+    for (const name of ["Companies", "Tags", "Reports"]) {
+      await expect
+        .element(screen.getByRole("link", { name }))
+        .not.toBeInTheDocument();
+    }
   });
 });
 

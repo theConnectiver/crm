@@ -12,6 +12,8 @@ import {
 import { registerLogin } from "./login.ts";
 import type { Config } from "../config.ts";
 import type { Db } from "../db/open.ts";
+import { ENTITY_NAMES } from "../records/entities.ts";
+import { accessOf } from "./roles.ts";
 
 const errorBody = z.object({ error: z.string(), message: z.string() });
 const emptyBody = z.object({}).passthrough().nullish();
@@ -84,7 +86,7 @@ export async function setupAuth(app: FastifyInstance, deps: AuthDeps) {
       schema: {
         security: [{ cookieAuth: [] }],
         response: {
-          200: z.object({ email: z.string() }),
+          200: z.object({ email: z.string(), readable: z.array(z.string()) }),
           401: errorBody,
         },
       },
@@ -96,7 +98,14 @@ export async function setupAuth(app: FastifyInstance, deps: AuthDeps) {
         "set-cookie",
         setCookie(SESSION_COOKIE, token, "Strict", store.idleSeconds),
       );
-      return { email: request.session!.email };
+      const email = request.session!.email;
+      // Entities the role may read, so the menu hides the rest. The records
+      // routes stay the authority and still answer 403.
+      const access = accessOf(deps.db, email);
+      const readable = access
+        ? ENTITY_NAMES.filter((name) => access.grant(name, "read"))
+        : [];
+      return { email, readable };
     },
   );
 
