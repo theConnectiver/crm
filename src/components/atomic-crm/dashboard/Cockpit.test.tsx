@@ -471,4 +471,24 @@ describe("Cockpit: one load per resource", () => {
       .element(deals.getByRole("link", { name: "Voir tout" }))
       .toHaveAttribute("href", "/deals");
   });
+
+  it("counts deals to act on from the server totals when they exceed the page loaded", async () => {
+    const deal = (id: number, closing: string | null) => ({
+      id,
+      name: `Affaire ${id}`,
+      stage: "opportunity",
+      archived_at: null,
+      expected_closing_date: closing,
+    });
+    // 25 overdue (more than one page of 20) + 3 undated: the true count is 28.
+    const deals = [
+      ...Array.from({ length: 25 }, (_, i) => deal(i + 1, threeDaysAgo)),
+      ...Array.from({ length: 3 }, (_, i) => deal(100 + i, null)),
+    ];
+    const screen = await renderCockpit({ deals });
+
+    await expect
+      .element(screen.getByRole("region", { name: "Affaires à relancer (28)" }))
+      .toBeVisible();
+  });
 });
