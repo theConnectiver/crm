@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import { useTranslate } from "ra-core";
+import { useNotify, useTranslate } from "ra-core";
+import { Confirm } from "@/components/admin/confirm";
 import { IconAction, IconActionLink } from "../misc/IconAction";
 import {
   QUOTE_STATUSES,
@@ -34,6 +35,9 @@ export const DealQuotes = ({
   api?: QuotesApi;
 }) => {
   const translate = useTranslate();
+  const notify = useNotify();
+  const [removing, setRemoving] = useState<Quote | null>(null);
+  const [removePending, setRemovePending] = useState(false);
   const [quotes, setQuotes] = useState<Quote[] | null>(null);
   const [products, setProducts] = useState<Product[]>([]);
   const [failed, setFailed] = useState(false);
@@ -81,6 +85,20 @@ export const DealQuotes = ({
     else await api.create(input);
     setDraft(null);
     load();
+  };
+  const remove = async () => {
+    if (!removing) return;
+    setRemovePending(true);
+    try {
+      await api.remove(removing.id);
+      setRemoving(null);
+      load();
+    } catch {
+      notify("crm.quotes.delete_error", { type: "error" });
+      setRemoving(null);
+    } finally {
+      setRemovePending(false);
+    }
   };
   const newProductFromLine = async (line: QuoteLine) => {
     if (line.label.trim() === "") return;
@@ -168,12 +186,27 @@ export const DealQuotes = ({
                 action="trash"
                 tone="destructive"
                 label={translate("crm.quotes.delete")}
-                onClick={() => api.remove(q.id).then(load)}
+                onClick={() => setRemoving(q)}
               />
             </span>
           </li>
         ))}
       </ul>
+
+      <Confirm
+        isOpen={removing !== null}
+        loading={removePending}
+        title="crm.quotes.delete_confirm_title"
+        content={translate("crm.quotes.delete_confirm", {
+          number: removing?.number ?? "",
+          amount: euros(removing?.totals.totalTtcCents ?? 0),
+        })}
+        confirm="crm.quotes.delete_confirm_action"
+        cancel="crm.quotes.cancel"
+        confirmColor="warning"
+        onClose={() => setRemoving(null)}
+        onConfirm={() => void remove()}
+      />
 
       {draft && (
         <form

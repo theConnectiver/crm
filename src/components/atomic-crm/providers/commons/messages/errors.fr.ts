@@ -16,6 +16,7 @@ export default {
         "Trop de demandes. Patientez un instant, puis réessayez.",
       unavailable: "Le serveur ne répond pas. Réessayez dans un instant.",
       server: "Le serveur a rencontré un problème. Réessayez dans un instant.",
+      timeout: "Le serveur met trop de temps à répondre. Réessayez.",
       load_title: "Impossible de charger les données",
       retry: "Réessayer",
       render_title: "Cet écran a rencontré un problème",

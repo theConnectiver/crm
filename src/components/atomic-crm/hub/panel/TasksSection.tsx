@@ -17,7 +17,10 @@ import { TaskCreateSheet } from "../../tasks/TaskCreateSheet";
 import { TaskEditSheet } from "../../tasks/TaskEditSheet";
 import { useTaskCheck } from "../../tasks/useTaskCheck";
 import type { Contact, Task } from "../../types";
-import { PanelEmpty, PanelSection, PanelSkeleton } from "./PanelSection";
+import { EmptyState } from "../../misc/EmptyState";
+import { ErrorState } from "../../misc/ErrorState";
+import { LoadingState } from "../../misc/LoadingState";
+import { PanelSection, PANEL_LOADING_HEIGHT } from "./PanelSection";
 import { useRecordDelete } from "./useRecordDelete";
 
 /**
@@ -35,7 +38,12 @@ export const TasksSection = () => {
     "tasks",
     "crm.hub.panel.task_deleted",
   );
-  const { data: tasks, isPending } = useGetList<Task>(
+  const {
+    data: tasks,
+    isPending,
+    error,
+    refetch,
+  } = useGetList<Task>(
     "tasks",
     {
       pagination: { page: 1, perPage: 100 },
@@ -45,7 +53,8 @@ export const TasksSection = () => {
     { enabled: !!record },
   );
   if (!record) return null;
-  if (isPending) return <PanelSkeleton />;
+  if (isPending) return <LoadingState height={PANEL_LOADING_HEIGHT} />;
+  if (error) return <ErrorState error={error} onRetry={() => void refetch()} />;
   const visible = (tasks ?? []).filter((task) => !isHidden(task.id));
   const ordered = [
     ...visible.filter((task) => !task.done_date),
@@ -77,10 +86,9 @@ export const TasksSection = () => {
         />
       ) : null}
       {ordered.length === 0 ? (
-        <PanelEmpty
-          icon={ClipboardList}
-          text={translate("crm.hub.panel.tasks_empty")}
-        />
+        <EmptyState icon={ClipboardList} headingLevel={3} className="py-6">
+          {translate("crm.hub.panel.tasks_empty")}
+        </EmptyState>
       ) : (
         <ul className="flex flex-col">
           {ordered.map((task) => (
