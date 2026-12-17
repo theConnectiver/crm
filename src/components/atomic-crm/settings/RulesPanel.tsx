@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { Badge } from "@/components/ui/badge";
-import { EmptyState } from "@/components/ui/empty-state";
+import { EmptyState } from "../misc/EmptyState";
 
 import {
   AccountSelect,
@@ -221,9 +221,10 @@ export const RulesPanel = ({ api, accounts, accountId, onAccount }: Props) => {
             ))}
           </ul>
           {filters?.length === 0 && (
-            <EmptyState className="items-start px-0 py-3 text-left">
-              {t("rules.none")}
-            </EmptyState>
+            <EmptyState
+              className="items-start px-0 py-3 text-left"
+              title={t("rules.none")}
+            />
           )}
         </div>
 

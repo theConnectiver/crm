@@ -1,7 +1,7 @@
 import { useCallback, useState, type FormEvent } from "react";
 
 import { Badge } from "@/components/ui/badge";
-import { EmptyState } from "@/components/ui/empty-state";
+import { EmptyState } from "../misc/EmptyState";
 
 import { InputBox, Loading, SubTabs } from "./common";
 import { formatDayTime, useLoad, useServerWord, useSystemText } from "./hooks";
@@ -35,24 +35,21 @@ const Lines = ({ level, q }: { level: LevelChoice; q: string }) => {
       <EmptyState
         role="status"
         title={t("logs.unavailable_title", "Logs unavailable")}
-        action={
-          <IconAction
-            action="retry"
-            variant="outline"
-            label={t("logs.retry", "Try again")}
-            onClick={reload}
-          />
-        }
-      >
-        {t(
+        hint={t(
           "logs.unavailable",
           "The mail server does not answer, so its logs cannot be read for now.",
         )}
-      </EmptyState>
+        action={{
+          action: "retry",
+          variant: "outline",
+          label: t("logs.retry", "Try again"),
+          onClick: reload,
+        }}
+      />
     );
   }
   if (data.lines.length === 0) {
-    return <EmptyState>{t("logs.empty", "No line matches.")}</EmptyState>;
+    return <EmptyState title={t("logs.empty", "No line matches.")} />;
   }
   return (
     <div className="flex flex-col">

@@ -1,7 +1,7 @@
 import { useCallback, useState } from "react";
 
 import { Badge } from "@/components/ui/badge";
-import { EmptyState } from "@/components/ui/empty-state";
+import { EmptyState } from "../misc/EmptyState";
 import {
   Table,
   TableBody,
@@ -175,7 +175,7 @@ const Reports = ({
   if (pending) return <Loading />;
   if (!data) return <Failure error={error} />;
   if (data.items.length === 0) {
-    return <EmptyState>{t("reports.empty", "No report.")}</EmptyState>;
+    return <EmptyState title={t("reports.empty", "No report.")} />;
   }
   const current = data.items.find((r) => r.id === picked) ?? data.items[0]!;
   return (

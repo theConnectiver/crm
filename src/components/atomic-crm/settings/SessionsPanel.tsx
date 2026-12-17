@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Monitor } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
-import { EmptyState } from "@/components/ui/empty-state";
+import { EmptyState } from "../misc/EmptyState";
 
 import { SaveStatus } from "./common";
 import { useT } from "./text";
@@ -64,7 +64,7 @@ export const SessionsPanel = ({ api }: { api: SettingsApi }) => {
       {sessions === undefined && state !== "failed" && (
         <RowsSkeleton label={translate("crm.errors.loading")} />
       )}
-      {sessions?.length === 0 && <EmptyState>{t("sessions.none")}</EmptyState>}
+      {sessions?.length === 0 && <EmptyState title={t("sessions.none")} />}
       <ul>
         {ordered.map((s) => (
           <li

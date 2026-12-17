@@ -116,4 +116,28 @@ describe("page states", () => {
     await render(wrap(<EmptyState icon={Inbox} title="Aucun contact" />));
     expect(document.querySelector("button")).toBeNull();
   });
+
+  it("renders one sentence and at most one primary action", async () => {
+    await render(
+      wrap(
+        <EmptyState
+          icon={Inbox}
+          title="Aucun contact"
+          hint="Les contacts apparaissent ici."
+          action={{
+            action: "newContact",
+            label: "Nouveau contact",
+            onClick: () => {},
+          }}
+        />,
+      ),
+    );
+
+    expect(
+      document.querySelectorAll('[data-slot="empty-state"] p'),
+    ).toHaveLength(1);
+    expect(
+      document.querySelectorAll('[data-slot="empty-state"] button'),
+    ).toHaveLength(1);
+  });
 });
