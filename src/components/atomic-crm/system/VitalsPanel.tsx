@@ -1,5 +1,5 @@
 import { useCallback } from "react";
-import { CircleCheck, TriangleAlert } from "lucide-react";
+import { CheckCheck, TriangleAlert } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -47,7 +47,7 @@ const State = ({ row }: { row: VitalsSummary }) => {
     </Badge>
   ) : (
     <Badge variant="ok">
-      <CircleCheck aria-hidden="true" />
+      <CheckCheck aria-hidden="true" />
       {t("vitals.under", "Within budget")}
     </Badge>
   );
