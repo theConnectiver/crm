@@ -9,6 +9,7 @@ import { applyPolicy } from "../auth/policy.ts";
 import { writeAudit } from "../audit.ts";
 import type { Db } from "../db/open.ts";
 import { errorBodySchema, HttpError } from "../errors.ts";
+import { requireParentInScope } from "../records/fkScope.ts";
 
 const step = z
   .object({
@@ -359,12 +360,20 @@ export async function sequenceRoutes(
       if ((contactId === undefined) === (dealId === undefined)) {
         throw new HttpError(400, "Give either a contact or a deal.");
       }
+      // The parent must be inside the caller's READ scope; out of scope answers 404.
+      const inScope = (entity: string, table: string, id: unknown) => {
+        if (!request.access) return;
+        const grant = request.access.grant(entity, "read");
+        if (grant?.ownerIds === null) return;
+        requireParentInScope(db, table, id, grant?.ownerIds ?? []);
+      };
       let contact = contactId ?? null;
       if (dealId !== undefined) {
         const deal = db
           .prepare("select contact_ids from deals where id = ?")
           .get(dealId) as { contact_ids: string | null } | undefined;
         if (!deal) throw new HttpError(404, "Deal not found.");
+        inScope("deals", "deals", dealId);
         const ids = deal.contact_ids
           ? (JSON.parse(deal.contact_ids) as unknown[])
           : [];
@@ -372,6 +381,7 @@ export async function sequenceRoutes(
         if (contact === null)
           throw new HttpError(400, "This deal has no contact to follow up.");
       }
+      inScope("contacts", "contact_refs", contact);
       if (!db.prepare("select 1 from contact_refs where id = ?").get(contact)) {
         throw new HttpError(404, "Contact not found.");
       }
