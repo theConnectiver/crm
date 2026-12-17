@@ -1,5 +1,6 @@
 import { File } from "lucide-react";
 import { Checkbox } from "../Checkbox";
+import { MAIL_ROW_HEIGHT } from "./rowMetrics";
 import { useLocale, useTranslate } from "ra-core";
 import { Badge } from "@/components/ui/badge";
 import { InitialsAvatar as Avatar } from "../../contacts/InitialsAvatar";
@@ -112,6 +113,7 @@ export const MessageList = ({
             <li
               key={m.id}
               className="group/row relative flex items-start border-b border-border/60 px-1 transition-colors duration-[var(--dur-fast)] before:absolute before:inset-y-2 before:left-0 before:w-0.5 before:rounded-full before:bg-brand before:opacity-0 hover:bg-sub/70 data-[open=true]:bg-brand-soft/60 data-[open=true]:before:opacity-100 data-[selected=true]:bg-brand-soft/60"
+              style={{ minHeight: MAIL_ROW_HEIGHT }}
               data-selected={selected.has(m.id)}
               data-open={m.id === openId}
               data-selecting={selecting}

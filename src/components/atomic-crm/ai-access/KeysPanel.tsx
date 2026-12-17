@@ -143,9 +143,7 @@ export const KeysPanel = ({
             />
           )}
         </div>
-        {active === undefined && (
-          <RowsSkeleton label={translate("crm.errors.loading")} />
-        )}
+        {active === undefined && <RowsSkeleton />}
         {active?.length === 0 && (
           <EmptyState
             icon={Bot}

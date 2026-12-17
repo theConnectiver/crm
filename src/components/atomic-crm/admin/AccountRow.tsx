@@ -15,6 +15,7 @@ import {
   PasswordHint,
   RequiredHint,
   TextField,
+  SERVER_ROW_HEIGHT,
 } from "./serverUi";
 import { KEYS } from "./useServerData";
 import { IconAction } from "../misc/IconAction";
@@ -86,7 +87,8 @@ export const AccountRow = ({
     <li className="flex flex-col">
       <div
         data-slot="account-row"
-        className="-mx-2 flex min-h-14 flex-wrap items-center gap-x-3 gap-y-1 rounded-xl px-2 py-2 motion-safe:transition-colors hover:bg-muted/50"
+        style={{ minHeight: SERVER_ROW_HEIGHT }}
+        className="-mx-2 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl px-2 py-2 motion-safe:transition-colors hover:bg-muted/50"
       >
         <Avatar size="lg" aria-hidden="true" className="bg-brand-soft">
           <AvatarFallback>
