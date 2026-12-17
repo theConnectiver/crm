@@ -124,6 +124,39 @@ export const ContactListContent = () => {
   );
 };
 
+const ContactRowEditAction = ({ contact }: { contact: Contact }) => {
+  const translate = useTranslate();
+  const [open, setOpen] = useState(false);
+  const name = `${contact.first_name} ${contact.last_name ?? ""}`.trim();
+
+  return (
+    <>
+      <IconAction
+        action="edit"
+        label={translate("crm.edit_sheet.edit_contact", { name })}
+        onClick={() => setOpen(true)}
+      />
+      {open ? (
+        <EditSheet
+          resource="contacts"
+          id={contact.id}
+          open={open}
+          onOpenChange={setOpen}
+          redirect={false}
+          transform={cleanupContactForEdit}
+          defaultValues={{
+            email_jsonb: defaultEmailJsonb,
+            phone_jsonb: defaultPhoneJsonb,
+          }}
+          title={translate("crm.edit_sheet.contact_title")}
+        >
+          <ContactInputs />
+        </EditSheet>
+      ) : null}
+    </>
+  );
+};
+
 const ContactRow = ({
   contact,
   columns,
@@ -153,7 +186,16 @@ const ContactRow = ({
       </td>
       {columns.map((column) => (
         <td key={column.key} className="min-w-0 break-words px-3 py-2">
-          <ContactGridCell column={column} contact={contact} />
+          {column.key === "name" ? (
+            <div className="flex items-center gap-1">
+              <div className="min-w-0 flex-1">
+                <ContactGridCell column={column} contact={contact} />
+              </div>
+              <ContactRowEditAction contact={contact} />
+            </div>
+          ) : (
+            <ContactGridCell column={column} contact={contact} />
+          )}
         </td>
       ))}
     </tr>
@@ -297,27 +339,30 @@ const ContactItemContentMobile = ({
   const showsStatus = !columns.some((column) => column.key === "last_seen");
   const card = (
     <div className="flex min-w-0 flex-1 flex-col gap-1 py-2">
-      <Link
-        to={`/contacts/${contact.id}/show`}
-        className="flex min-h-11 flex-row items-center gap-4 transition-colors hover:bg-muted/50"
-      >
-        <Avatar />
-        <div className="min-w-0 flex-1">
-          <div className="flex justify-between gap-2">
-            <div className="min-w-0 font-medium">
-              <RecordRepresentation />
+      <div className="flex min-h-11 items-center gap-1">
+        <Link
+          to={`/contacts/${contact.id}/show`}
+          className="flex min-h-11 min-w-0 flex-1 flex-row items-center gap-4 transition-colors hover:bg-muted/50"
+        >
+          <Avatar />
+          <div className="min-w-0 flex-1">
+            <div className="flex justify-between gap-2">
+              <div className="min-w-0 font-medium">
+                <RecordRepresentation />
+              </div>
+              {showsStatus && <Status status={contact.status} />}
             </div>
-            {showsStatus && <Status status={contact.status} />}
+            {contact.nb_tasks ? (
+              <div className="text-sm text-muted-foreground">
+                {translate("crm.common.task_count", {
+                  smart_count: contact.nb_tasks,
+                })}
+              </div>
+            ) : null}
           </div>
-          {contact.nb_tasks ? (
-            <div className="text-sm text-muted-foreground">
-              {translate("crm.common.task_count", {
-                smart_count: contact.nb_tasks,
-              })}
-            </div>
-          ) : null}
-        </div>
-      </Link>
+        </Link>
+        <ContactRowEditAction contact={contact} />
+      </div>
       {fields.map((column) => (
         <div key={column.key} className="flex items-center gap-3 pl-14">
           <span className="w-24 shrink-0 text-xs text-muted-foreground">

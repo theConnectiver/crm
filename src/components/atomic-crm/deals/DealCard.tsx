@@ -6,20 +6,23 @@ import {
   RecordContextProvider,
   type Identifier,
 } from "ra-core";
-import type { KeyboardEvent } from "react";
+import { useState, type KeyboardEvent } from "react";
 import { ReferenceField } from "@/components/admin/reference-field";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
 
-import { IconSelect } from "../misc/IconAction";
+import { EditSheet } from "../misc/EditSheet";
+import { IconAction, IconSelect } from "../misc/IconAction";
 import { ownerDisplayName } from "../ownership/ownerDisplayName";
 import { useOwnerName } from "../ownership/useOwnerName";
 import type { Contact, Deal, DealStage } from "../types";
+import { DealInputs } from "./DealInputs";
 import {
   formatDealAmount,
   formatDealCategories,
   formatISODateString,
   isPastISODate,
+  toISODateOnly,
 } from "./dealUtils";
 import { useDealCategories, useDealMoney } from "./useDealPipeline";
 import { useDealMailDrop } from "./useMailDeal";
@@ -131,6 +134,42 @@ const ContactChips = ({ ids }: { ids: Identifier[] }) => {
   );
 };
 
+// A closing date stored as a full date-time is saved back as its plain day.
+const keepClosingDay = (data: Deal): Deal => ({
+  ...data,
+  expected_closing_date:
+    toISODateOnly(data.expected_closing_date) ?? data.expected_closing_date,
+});
+
+const DealCardEditAction = ({ deal }: { deal: Deal }) => {
+  const translate = useTranslate();
+  const [open, setOpen] = useState(false);
+
+  return (
+    <>
+      <IconAction
+        action="edit"
+        label={translate("crm.edit_sheet.edit_deal", { name: deal.name })}
+        onClick={(event) => event.stopPropagation()}
+      />
+      {open ? (
+        <EditSheet
+          resource="deals"
+          id={deal.id}
+          open={open}
+          onOpenChange={setOpen}
+          redirect={false}
+          mutationMode="pessimistic"
+          transform={keepClosingDay}
+          title={translate("crm.edit_sheet.deal_title")}
+        >
+          <DealInputs />
+        </EditSheet>
+      ) : null}
+    </>
+  );
+};
+
 /**
  * One deal as a row of the board: name, company, amount and categories, then
  * the owner avatar, the closing date and the contact chips. The card is the one raised
@@ -209,29 +248,32 @@ export const DealCardContent = ({
           </div>
         </div>
       </RecordContextProvider>
-      {stages && onMove ? (
-        // Phone: the one stage-menu icon of the card (registry action "move",
-        // 44 px, tooltip on long press) opens the native picker and moves the
-        // deal; the drag stays for desktop. One small control per row.
-        <div className="shrink-0 md:hidden">
-          <IconSelect
-            action="move"
-            label={translate("crm.deals.move_to", { name: deal.name })}
-            value={deal.stage}
-            onClick={(event) => event.stopPropagation()}
-            onChange={(event) => onMove(deal, event.target.value)}
-          >
-            {stages.some((stage) => stage.value === deal.stage) ? null : (
-              <option value={deal.stage}>{deal.stage}</option>
-            )}
-            {stages.map((stage) => (
-              <option key={stage.value} value={stage.value}>
-                {stage.label}
-              </option>
-            ))}
-          </IconSelect>
-        </div>
-      ) : null}
+      <div className="flex shrink-0 items-center gap-1">
+        <DealCardEditAction deal={deal} />
+        {stages && onMove ? (
+          // Phone: the one stage-menu icon of the card (registry action "move",
+          // 44 px, tooltip on long press) opens the native picker and moves the
+          // deal; the drag stays for desktop. One small control per row.
+          <div className="md:hidden">
+            <IconSelect
+              action="move"
+              label={translate("crm.deals.move_to", { name: deal.name })}
+              value={deal.stage}
+              onClick={(event) => event.stopPropagation()}
+              onChange={(event) => onMove(deal, event.target.value)}
+            >
+              {stages.some((stage) => stage.value === deal.stage) ? null : (
+                <option value={deal.stage}>{deal.stage}</option>
+              )}
+              {stages.map((stage) => (
+                <option key={stage.value} value={stage.value}>
+                  {stage.label}
+                </option>
+              ))}
+            </IconSelect>
+          </div>
+        ) : null}
+      </div>
     </div>
   );
 };

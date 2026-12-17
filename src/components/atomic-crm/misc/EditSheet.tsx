@@ -99,16 +99,15 @@ export const EditSheet = ({
   const [isDirty, setIsDirty] = useState(false);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
-  const returnFocusRef = useRef<HTMLElement | null>(null);
+  // Read the trigger during the first render, before the drawer traps the focus.
+  // Rows mount the sheet when it opens, so this is the row's edit button.
+  const returnFocusRef = useRef<HTMLElement | null>(
+    typeof document === "undefined" ? null : activeElement(),
+  );
 
-  // Read the trigger before the drawer traps the focus, then reset transient
-  // state for the new opening.
+  // Reset transient state for each opening.
   useEffect(() => {
     if (!open) return;
-    const active = document.activeElement;
-    if (active instanceof HTMLElement && active !== document.body) {
-      returnFocusRef.current = active;
-    }
     setSaveError(null);
     setConfirmDiscard(false);
   }, [open]);
@@ -273,6 +272,11 @@ const DiscardChangesConfirmation = ({
       </div>
     </div>
   );
+};
+
+const activeElement = (): HTMLElement | null => {
+  const active = document.activeElement;
+  return active instanceof HTMLElement && active !== document.body ? active : null;
 };
 
 const errorMessage = (error: unknown): string | null => {
