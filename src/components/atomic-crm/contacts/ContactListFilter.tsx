@@ -223,7 +223,7 @@ export const ContactListFilterSummary = () => {
           })}
           onClick={() => setExpanded(true)}
         >
-          +{hiddenCount}
+          {`+${hiddenCount}`}
         </Button>
       )}
     </div>
