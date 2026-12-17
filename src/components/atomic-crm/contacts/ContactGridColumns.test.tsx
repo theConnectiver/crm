@@ -97,6 +97,39 @@ describe("contact grid company column", () => {
   });
 });
 
+describe("contact grid owner column", () => {
+  it("shows the owner display name, not the e-mail address", async () => {
+    // Arrange
+    const owned = {
+      ...buildContact({ id: 1, first_name: "Ada", last_name: "Lovelace" }),
+      owner_email: "marie.dupont@example.com",
+    };
+
+    // Act
+    const screen = await render(
+      <StoryWrapper data={{ contacts: [owned] }}>
+        <ContactViewsApiContext.Provider value={viewsApi}>
+          <ResourceContextProvider value="contacts">
+            <ContactList />
+          </ResourceContextProvider>
+        </ContactViewsApiContext.Provider>
+      </StoryWrapper>,
+    );
+
+    // Assert
+    await expect
+      .element(screen.getByText("Lovelace", { exact: false }).first())
+      .toBeVisible();
+    const ownerIndex = Array.from(
+      screen.container.querySelectorAll("thead th"),
+    ).findIndex((th) => th.textContent?.trim() === "Account manager");
+    const cell = screen.container
+      .querySelector("tbody tr")
+      ?.querySelectorAll("td, th")[ownerIndex]?.textContent;
+    expect(cell).toBe("Marie Dupont");
+  });
+});
+
 describe("contact grid company sort", () => {
   it("sorts the rows by company name when the company header is clicked", async () => {
     // Arrange: company order (Alpha, Zeta) is the reverse of last-name order
