@@ -5,7 +5,10 @@ import { useGetList, useRecordContext, useTranslate } from "ra-core";
 import { ActionGlyph, IconAction } from "../../misc/IconAction";
 import { NoteCreateSheet } from "../../notes/NoteCreateSheet";
 import type { Contact, ContactNote } from "../../types";
-import { PanelEmpty, PanelSection, PanelSkeleton } from "./PanelSection";
+import { EmptyState } from "../../misc/EmptyState";
+import { ErrorState } from "../../misc/ErrorState";
+import { LoadingState } from "../../misc/LoadingState";
+import { PanelSection, PANEL_LOADING_HEIGHT } from "./PanelSection";
 
 /**
  * The files attached to the notes of the contact, one link per file. The "+"
@@ -15,7 +18,12 @@ export const FilesSection = () => {
   const record = useRecordContext<Contact>();
   const translate = useTranslate();
   const [noteOpen, setNoteOpen] = useState(false);
-  const { data: notes, isPending } = useGetList<ContactNote>(
+  const {
+    data: notes,
+    isPending,
+    error,
+    refetch,
+  } = useGetList<ContactNote>(
     "contact_notes",
     {
       pagination: { page: 1, perPage: 1000 },
@@ -25,7 +33,8 @@ export const FilesSection = () => {
     { enabled: !!record },
   );
   if (!record) return null;
-  if (isPending) return <PanelSkeleton />;
+  if (isPending) return <LoadingState height={PANEL_LOADING_HEIGHT} />;
+  if (error) return <ErrorState error={error} onRetry={() => void refetch()} />;
   const files = (notes ?? []).flatMap((note) =>
     (note.attachments ?? []).map((attachment, index) => ({
       key: `${note.id}-${index}`,
@@ -49,7 +58,9 @@ export const FilesSection = () => {
         contact_id={record.id}
       />
       {files.length === 0 ? (
-        <PanelEmpty icon={FileText} text={translate("crm.hub.files_empty")} />
+        <EmptyState icon={FileText} headingLevel={3} className="py-6">
+          {translate("crm.hub.files_empty")}
+        </EmptyState>
       ) : (
         <ul className="flex flex-col">
           {files.map(({ key, attachment }) => (

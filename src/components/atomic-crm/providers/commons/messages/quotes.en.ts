@@ -36,6 +36,11 @@ export default {
       total_vat: "VAT %{rate} %",
       total_ttc: "Total incl. VAT",
       load_error: "The quotes could not be loaded.",
+      delete_confirm_title: "Delete this quote?",
+      delete_confirm:
+        "Delete quote %{number} (%{amount} incl. VAT)? This cannot be undone.",
+      delete_confirm_action: "Delete",
+      delete_error: "The quote could not be deleted.",
     },
   },
 };
