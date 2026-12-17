@@ -1,4 +1,5 @@
 import { SaveButton } from "@/components/admin/form";
+import { Button } from "@/components/ui/button";
 import { DrawerTitle } from "@/components/ui/drawer";
 import {
   EditBase,
@@ -6,11 +7,17 @@ import {
   useEditContext,
   useRedirect,
   useResourceContext,
+  useTranslate,
   type EditBaseProps,
   type FormProps,
 } from "ra-core";
-import { type ReactNode } from "react";
+import { type ReactNode, useEffect, useId, useState } from "react";
+import { useFormState } from "react-hook-form";
 import { FormDrawer } from "./FormDrawer";
+
+type MutationOptions = NonNullable<EditBaseProps["mutationOptions"]>;
+type SuccessArgs = Parameters<NonNullable<MutationOptions["onSuccess"]>>;
+type ErrorArgs = Parameters<NonNullable<MutationOptions["onError"]>>;
 
 export interface EditSheetProps extends EditBaseProps {
   /**
@@ -45,11 +52,10 @@ export interface EditSheetProps extends EditBaseProps {
 }
 
 /**
- * A full-screen drawer that contains an edit form with externally controlled open state.
+ * A side sheet that contains an edit form with externally controlled open state.
  *
- * Renders a FormDrawer containing an EditBase form. The sheet has a fixed footer with Save and Delete buttons.
- * The open state is controlled externally via the open and onOpenChange props. The sheet will automatically
- * close itself on successful submission (if redirect is false) or when the Delete/Close actions are triggered.
+ * The sheet asks for confirmation before discarding unsaved changes, stays open
+ * when the save fails. Focus returns to the opener through the drawer.
  *
  * @example
  * ```tsx
@@ -80,33 +86,75 @@ export const EditSheet = ({
   title,
   redirect: redirectTo = "show",
   mutationOptions,
-  mutationMode = "optimistic",
+  mutationMode = "pessimistic",
   defaultValues,
   headerActions,
   ...editBaseProps
 }: EditSheetProps) => {
   const resource = useResourceContext(editBaseProps);
   const redirect = useRedirect();
+  const translate = useTranslate();
+  const [isDirty, setIsDirty] = useState(false);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  // Reset transient state for each opening.
+  useEffect(() => {
+    if (!open) return;
+    setSaveError(null);
+    setConfirmDiscard(false);
+  }, [open]);
 
-  // Handle success - close sheet in addition to default behavior
-  const handleSuccess = (...args: any[]) => {
-    if (mutationOptions?.onSuccess) {
-      return mutationOptions.onSuccess(
-        ...(args as Parameters<typeof mutationOptions.onSuccess>),
-      );
-    }
-    const [data] = args;
-    redirect(redirectTo, resource, data.id, data);
+  const closeSheet = () => {
+    setConfirmDiscard(false);
     onOpenChange(false);
+  };
+
+  const requestClose = () => {
+    if (confirmDiscard) {
+      setConfirmDiscard(false);
+      return;
+    }
+    if (isDirty) {
+      setConfirmDiscard(true);
+      return;
+    }
+    closeSheet();
+  };
+
+  const handleSuccess = (...args: SuccessArgs) => {
+    mutationOptions?.onSuccess?.(...args);
+    setSaveError(null);
+    setConfirmDiscard(false);
+    if (redirectTo !== false) {
+      const [data] = args;
+      redirect(redirectTo, resource, data?.id, data);
+    }
+    onOpenChange(false);
+  };
+
+  const handleError = (...args: ErrorArgs) => {
+    const [error] = args;
+    setSaveError(errorMessage(error) ?? translate("crm.edit_sheet.save_error"));
+    mutationOptions?.onError?.(...args);
   };
 
   const enhancedMutationOptions = {
     ...mutationOptions,
     onSuccess: handleSuccess,
+    onError: handleError,
   };
 
   return (
-    <FormDrawer open={open} onOpenChange={onOpenChange}>
+    <FormDrawer
+      open={open}
+      onOpenChange={(nextOpen) => {
+        if (nextOpen) {
+          onOpenChange(true);
+        } else {
+          requestClose();
+        }
+      }}
+    >
       <EditBase
         {...editBaseProps}
         redirect={redirectTo}
@@ -117,6 +165,8 @@ export const EditSheet = ({
           defaultValues={defaultValues}
           className="min-h-0 flex-1 flex flex-col"
         >
+          <EditSheetDirtyTracker onChange={setIsDirty} />
+
           <div className="box-content h-14 shrink-0 flex items-center pl-4 pr-13 border-b">
             <DrawerTitle className="min-w-0 flex-1 truncate">
               <EditSheetTitle title={title} />
@@ -130,6 +180,20 @@ export const EditSheet = ({
               FormDrawer already keeps the whole form above the keyboard.
               FIXME: remove once Base UI fixes https://github.com/mui/base-ui/issues/6025 */}
           <div className="flex-1 overflow-y-auto flex flex-col gap-3 p-4 pb-4!">
+            {saveError ? (
+              <p
+                role="alert"
+                className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive"
+              >
+                {saveError}
+              </p>
+            ) : null}
+            {confirmDiscard ? (
+              <DiscardChangesConfirmation
+                onCancel={() => setConfirmDiscard(false)}
+                onDiscard={closeSheet}
+              />
+            ) : null}
             {children}
           </div>
 
@@ -140,6 +204,70 @@ export const EditSheet = ({
       </EditBase>
     </FormDrawer>
   );
+};
+
+/** Keeps the sheet aware of the form's dirty state without re-rendering the form. */
+const EditSheetDirtyTracker = ({
+  onChange,
+}: {
+  onChange: (isDirty: boolean) => void;
+}) => {
+  const { isDirty } = useFormState();
+  useEffect(() => {
+    onChange(isDirty);
+  }, [isDirty, onChange]);
+  return null;
+};
+
+const DiscardChangesConfirmation = ({
+  onCancel,
+  onDiscard,
+}: {
+  onCancel: () => void;
+  onDiscard: () => void;
+}) => {
+  const translate = useTranslate();
+  const titleId = useId();
+  const messageId = useId();
+
+  return (
+    <div
+      role="alertdialog"
+      aria-labelledby={titleId}
+      aria-describedby={messageId}
+      className="flex flex-col gap-3 rounded-lg border border-destructive/40 bg-destructive/5 p-3"
+    >
+      <p id={titleId} className="text-sm font-semibold text-foreground">
+        {translate("crm.edit_sheet.unsaved_title")}
+      </p>
+      <p id={messageId} className="text-sm text-muted-foreground">
+        {translate("crm.edit_sheet.unsaved_message")}
+      </p>
+      <div className="flex flex-wrap justify-end gap-2">
+        <Button variant="outline" onClick={onCancel} autoFocus>
+          {translate("crm.edit_sheet.cancel")}
+        </Button>
+        <Button variant="destructive" onClick={onDiscard}>
+          {translate("crm.edit_sheet.discard")}
+        </Button>
+      </div>
+    </div>
+  );
+};
+
+const errorMessage = (error: unknown): string | null => {
+  if (typeof error === "string" && error.length > 0) return error;
+  if (error instanceof Error && error.message.length > 0) return error.message;
+  if (
+    error != null &&
+    typeof error === "object" &&
+    "message" in error &&
+    typeof error.message === "string" &&
+    error.message.length > 0
+  ) {
+    return error.message;
+  }
+  return null;
 };
 
 const EditSheetTitle = ({ title }: { title?: ReactNode | string | false }) => {

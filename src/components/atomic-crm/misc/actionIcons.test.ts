@@ -172,6 +172,17 @@ const TEXT_CONTROL_EXCEPTIONS: {
   contains: string;
   why: string;
 }[] = [
+  // Confirmation dialog: both choices are text, so the user reads the consequence (leave and lose changes).
+  {
+    file: "EditSheet.tsx",
+    contains: "crm.edit_sheet.cancel",
+    why: "discard confirmation: text names the choice",
+  },
+  {
+    file: "EditSheet.tsx",
+    contains: "crm.edit_sheet.discard",
+    why: "discard confirmation: text names the choice",
+  },
   // Breadcrumbs and navigation: a place name is a destination, not an action.
   { file: "admin/create.tsx", contains: "listLabel", why: "breadcrumb link" },
   {

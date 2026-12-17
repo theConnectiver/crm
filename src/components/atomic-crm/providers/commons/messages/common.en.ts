@@ -24,5 +24,16 @@ export default {
       previous: "Previous",
       next: "Next",
     },
+    edit_sheet: {
+      contact_title: "Edit contact",
+      deal_title: "Edit deal",
+      edit_contact: "Edit contact %{name}",
+      edit_deal: "Edit deal %{name}",
+      unsaved_title: "Unsaved changes",
+      unsaved_message: "Your changes are not saved. Leave this panel?",
+      cancel: "Cancel",
+      discard: "Leave without saving",
+      save_error: "The change could not be saved. Try again.",
+    },
   },
 };
