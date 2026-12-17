@@ -20,6 +20,7 @@ export default {
         "Le serveur de messagerie ne répond pas correctement. Réessayez dans un instant.",
       not_implemented:
         "Cette fonction n'est pas encore disponible sur ce serveur.",
+      timeout: "Le serveur met trop de temps à répondre. Réessayez.",
       load_title: "Impossible de charger les données",
       retry: "Réessayer",
       render_title: "Cet écran a rencontré un problème",

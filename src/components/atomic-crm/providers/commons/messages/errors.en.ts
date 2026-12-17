@@ -16,6 +16,7 @@ export default {
       upstream:
         "The mail server does not respond properly. Try again in a moment.",
       not_implemented: "This feature is not available on this server yet.",
+      timeout: "The server is taking too long. Try again.",
       load_title: "Cannot load the data",
       retry: "Try again",
       render_title: "This screen ran into a problem",
