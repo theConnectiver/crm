@@ -24,8 +24,9 @@ const readCollapsed = (): string[] => {
 const saveCollapsed = (ids: string[]) => {
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(ids));
-  } catch {
+  } catch (error) {
     // Storage is a convenience: without it the sections simply open again.
+    console.warn("accounts nav: could not save collapsed sections", error);
   }
 };
 

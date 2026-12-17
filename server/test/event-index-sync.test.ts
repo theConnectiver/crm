@@ -269,6 +269,32 @@ describe("a disable cannot be undone by a late write", () => {
     sink.record("acc-a", event);
     expect(scope.getEvent(a, "appt")).toBeNull();
   });
+
+  it("logs a warning and does not throw when the index write fails", async () => {
+    const { db } = await setup();
+    const warnings: string[] = [];
+    const writer = {
+      ...createEventIndexWriter(db, authorizeCalendarIndexer()),
+      upsertRows: () => {
+        throw new Error("disk full");
+      },
+    };
+    const sink = createAppointmentSink(db, writer, {
+      warn: (m) => warnings.push(m),
+    });
+    expect(() =>
+      sink.record("acc-a", {
+        uid: "appt",
+        title: "x",
+        start: "2026-12-01T09:00:00Z",
+        end: "2026-12-01T10:00:00Z",
+        status: "confirmed",
+        organizer: "a@example.test",
+        participants: [],
+      }),
+    ).not.toThrow();
+    expect(warnings).toEqual([expect.stringContaining("disk full")]);
+  });
 });
 
 describe("appointments feed through the route", () => {

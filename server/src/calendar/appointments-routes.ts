@@ -206,7 +206,9 @@ export async function appointmentRoutes(
   const r = app.withTypeProvider<ZodTypeProvider>();
   const tags = ["calendar"];
   // The guard set `request.actor` before any handler runs.
-  const sink = buildAppointmentSink(db);
+  const sink = buildAppointmentSink(db, {
+    warn: (m) => app.log.warn(m),
+  });
   const appointments = (request: FastifyRequest) =>
     createAppointments(db, stalwartAs(request.actor!), sink);
 

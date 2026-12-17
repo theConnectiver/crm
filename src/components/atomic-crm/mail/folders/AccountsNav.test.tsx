@@ -134,4 +134,21 @@ describe("accounts navigation", () => {
     );
     await expect.element(page.getByText("No folders")).toBeVisible();
   });
+
+  it("warns and keeps folding when the browser blocks storage", async () => {
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("blocked");
+    });
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    await render(<Harness />);
+    await page
+      .getByRole("button", { name: /Collapse mailbox admin@example.test/ })
+      .click();
+    await expect.element(page.getByText("Clients")).not.toBeInTheDocument();
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringContaining("accounts nav"),
+      expect.any(Error),
+    );
+    vi.restoreAllMocks();
+  });
 });
