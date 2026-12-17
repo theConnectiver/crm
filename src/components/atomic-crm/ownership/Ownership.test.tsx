@@ -52,14 +52,14 @@ describe("ownership in the contact list", () => {
       .element(adaRow.getByRole("cell", { name: "Initech" }))
       .toBeVisible();
     await expect
-      .element(adaRow.getByRole("cell", { name: "alice@example.test" }))
+      .element(adaRow.getByRole("cell", { name: "Alice" }))
       .toBeVisible();
     const graceRow = screen.getByRole("row", { name: /Grace Hopper/ });
     await expect
       .element(graceRow.getByRole("cell", { name: "Unassigned" }))
       .toBeVisible();
     await expect
-      .element(graceRow.getByRole("cell", { name: "bob@example.test" }))
+      .element(graceRow.getByRole("cell", { name: "Bob" }))
       .toBeVisible();
   });
 

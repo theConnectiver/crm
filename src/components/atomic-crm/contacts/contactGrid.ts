@@ -241,6 +241,15 @@ export function encodeFilters(
   );
 }
 
+/** Filters whose value is a number: a saved view stores them as text and recall restores the number the toggles compare with. */
+const NUMERIC_FILTER_KEYS = new Set([
+  "owner_id",
+  "owner_id@eq",
+  "organization_id",
+  "nb_tasks@gt",
+  "is_draft",
+]);
+
 export function decodeFilters(
   filters: Record<string, string>,
   now = new Date(),
@@ -254,7 +263,10 @@ export function decodeFilters(
           [presetMarkerKey(key), value],
         ];
       }
-      if (/^[[{]/.test(value) || /^-?\d+(\.\d+)?$/.test(value)) {
+      if (NUMERIC_FILTER_KEYS.has(key) && /^-?\d+(\.\d+)?$/.test(value)) {
+        return [[key, Number(value)]];
+      }
+      if (/^[[{]/.test(value)) {
         try {
           return [[key, JSON.parse(value)]];
         } catch {

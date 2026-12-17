@@ -49,7 +49,8 @@ export async function eventsRoutes(
 ): Promise<void> {
   applyPolicy(app, "session");
   const r = app.withTypeProvider<ZodTypeProvider>();
-  const bus = sharedBus ?? createEventBus(maxPerUser);
+  const bus =
+    sharedBus ?? createEventBus(maxPerUser, { warn: (m) => app.log.warn(m) });
   const unsubscribe = subscribeMailEvents(subscribers, db, bus);
   // Open streams would keep the server from closing: end them in `preClose`,
   // which runs before the server stops accepting and waits for connections.

@@ -16,8 +16,9 @@ export const rememberEndpoint = (endpoint: string | null) => {
   try {
     if (endpoint) localStorage.setItem(KEY, endpoint);
     else localStorage.removeItem(KEY);
-  } catch {
+  } catch (error) {
     // Storage blocked: the resync then only relies on the server's device list.
+    console.warn("push resync: could not remember the endpoint", error);
   }
 };
 

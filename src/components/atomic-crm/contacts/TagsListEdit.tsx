@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 
 import { TagChip } from "../tags/TagChip";
+import { getTagTextColor } from "../tags/colors";
 import { TagCreateModal } from "../tags/TagCreateModal";
 import { TagLimitHint, TagSearchInput } from "../tags/TagSearch";
 import { useTagSearch } from "../tags/useTagSearch";
@@ -132,9 +133,10 @@ export const TagsListEdit = () => {
               >
                 <Badge
                   variant="secondary"
-                  className="text-sm md:text-xs font-normal text-black"
+                  className="text-sm md:text-xs font-normal"
                   style={{
                     backgroundColor: tag.color,
+                    color: getTagTextColor(tag.color),
                   }}
                 >
                   {tag.name}
