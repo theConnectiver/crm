@@ -95,26 +95,45 @@ describe("http client timeout and cancellation", () => {
       fetchImpl: async (_url, init) => hanging(init),
     });
 
-    const outcome = client.request("/api/x").catch((error: unknown) => error);
-    await vi.advanceTimersByTimeAsync(REQUEST_TIMEOUT_MS);
+    let settled = false;
+    const outcome = client
+      .request("/api/x")
+      .catch((error: unknown) => error)
+      .finally(() => {
+        settled = true;
+      });
 
+    await vi.advanceTimersByTimeAsync(REQUEST_TIMEOUT_MS - 1);
+    expect(settled).toBe(false);
+
+    await vi.advanceTimersByTimeAsync(1);
+    expect(settled).toBe(true);
     expect(await outcome).toMatchObject({
+      name: "TimeoutError",
       key: "crm.errors.timeout",
       message: i18nProvider.translate("crm.errors.timeout"),
     });
   });
 
-  it("does not report a caller abort as a timeout", async () => {
+  it("rejects at once with a silent AbortError when the caller aborts", async () => {
+    vi.useFakeTimers();
     const controller = new AbortController();
     const client = createHttpClient({
       fetchImpl: async (_url, init) => hanging(init),
     });
 
+    let settled = false;
     const outcome = client
       .request("/api/x", { signal: controller.signal })
-      .catch((error: unknown) => error);
+      .catch((error: unknown) => error)
+      .finally(() => {
+        settled = true;
+      });
     controller.abort();
 
+    // No timer advance: the rejection must not wait for the 20 s ceiling.
+    await vi.advanceTimersByTimeAsync(0);
+    expect(settled).toBe(true);
     const error = await outcome;
     expect(error).not.toHaveProperty("key", "crm.errors.timeout");
     expect((error as Error).name).toBe("AbortError");
