@@ -424,4 +424,22 @@ describe("Accounts panel in French", () => {
       /Fill in this field|Create an account|Username/,
     );
   });
+
+  it("reserves three rows at once and draws the skeleton only after 150 ms while the list loads", async () => {
+    // Arrange: a list request that never answers
+    const { api } = fakeApi();
+    await render(
+      <Screen api={{ ...api, list: () => new Promise(() => {}) }} />,
+    );
+    const root = () =>
+      document.querySelector<HTMLElement>('[data-slot="loading-state"]')!;
+
+    // Assert
+    await expect.poll(() => root()).not.toBeNull();
+    expect(root().style.height).toBe("168px");
+    expect(root().querySelector('[data-slot="skeleton"]')).toBeNull();
+    await expect
+      .poll(() => root().querySelector('[data-slot="skeleton"]'))
+      .not.toBeNull();
+  });
 });

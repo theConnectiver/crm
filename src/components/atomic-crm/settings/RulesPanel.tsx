@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "../misc/EmptyState";
+import { ErrorState } from "../misc/ErrorState";
+import { LoadingState } from "../misc/LoadingState";
 
 import {
   AccountSelect,
@@ -50,12 +52,17 @@ const newDraft = (): Draft => ({ name: "", rule: emptyRule(), raw: null });
  * mailbox and no order between scripts, so there is nothing to reorder:
  * turning a rule on turns the other one off.
  */
+/** Three rule rows. */
+const RULES_LOADING_HEIGHT = 168;
+
 export const RulesPanel = ({ api, accounts, accountId, onAccount }: Props) => {
   const t = useT();
   const [filters, setFilters] = useState<Filter[]>();
   const [mailboxes, setMailboxes] = useState<SettingsMailbox[]>([]);
   const [draft, setDraft] = useState<Draft>();
   const [state, setState] = useState("idle");
+  const [loadError, setLoadError] = useState<unknown>(null);
+  const [attempt, setAttempt] = useState(0);
 
   const reload = useCallback(
     async () => setFilters(await api.filters(accountId)),
@@ -67,17 +74,18 @@ export const RulesPanel = ({ api, accounts, accountId, onAccount }: Props) => {
     setFilters(undefined);
     setDraft(undefined);
     setState("idle");
+    setLoadError(null);
     Promise.all([api.filters(accountId), api.mailboxes(accountId)])
       .then(([list, boxes]) => {
         if (!live) return;
         setFilters(list);
         setMailboxes(boxes);
       })
-      .catch(() => live && setState("failed"));
+      .catch((error) => live && setLoadError(error ?? new Error("failed")));
     return () => {
       live = false;
     };
-  }, [api, accountId]);
+  }, [api, accountId, attempt]);
 
   const guard = async (work: () => Promise<void>, done = "saved") => {
     try {
@@ -220,6 +228,14 @@ export const RulesPanel = ({ api, accounts, accountId, onAccount }: Props) => {
               </li>
             ))}
           </ul>
+          {loadError ? (
+            <ErrorState
+              error={loadError}
+              onRetry={() => setAttempt((n) => n + 1)}
+            />
+          ) : filters === undefined ? (
+            <LoadingState height={RULES_LOADING_HEIGHT} />
+          ) : null}
           {filters?.length === 0 && (
             <EmptyState
               className="items-start px-0 py-3 text-left"

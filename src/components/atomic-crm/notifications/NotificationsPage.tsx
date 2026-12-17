@@ -116,7 +116,7 @@ export const NotificationsPage = ({
         {error ? (
           <ErrorState error={error} onRetry={() => void refetch()} />
         ) : data === undefined ? (
-          <RowsSkeleton label={translate("crm.errors.loading")} />
+          <RowsSkeleton />
         ) : data.items.length === 0 ? (
           <EmptyState
             icon={Bell}

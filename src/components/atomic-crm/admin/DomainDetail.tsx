@@ -1,4 +1,5 @@
 import { Globe } from "lucide-react";
+import { EmptyState } from "../misc/EmptyState";
 import { useTranslate } from "ra-core";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -13,14 +14,7 @@ import { useAdminApi, type AdminDomain } from "./adminApi";
 import { useServerApi, type DnsKind } from "./serverApi";
 import { formatDateTime } from "./serverFormat";
 import { cn } from "@/lib/utils";
-import {
-  ErrorLine,
-  Section,
-  TextField,
-  WRAPPING_TABS,
-  ServerEmpty,
-  TILE,
-} from "./serverUi";
+import { ErrorLine, Section, TextField, WRAPPING_TABS, TILE } from "./serverUi";
 import { IconAction } from "../misc/IconAction";
 
 /** Description, enable and delete of one domain: the AD1 actions, one click each. */
@@ -217,9 +211,10 @@ export const DomainDetail = ({
         </TabsList>
         <TabsContent value="overview" className="flex flex-col gap-6 pt-4">
           {main.length === 0 ? (
-            <ServerEmpty icon={Globe}>
-              {translate("crm.server.dns.empty", { kind: "DNS" })}
-            </ServerEmpty>
+            <EmptyState
+              icon={Globe}
+              title={translate("crm.server.dns.empty", { kind: "DNS" })}
+            />
           ) : (
             <DnsRecords records={main} check={check.data} />
           )}
@@ -241,9 +236,12 @@ export const DomainDetail = ({
             className="flex flex-col gap-6 pt-4"
           >
             {ofKind(value as DnsKind).length === 0 ? (
-              <ServerEmpty icon={Globe}>
-                {translate("crm.server.dns.empty", { kind: KIND_LABEL[value] })}
-              </ServerEmpty>
+              <EmptyState
+                icon={Globe}
+                title={translate("crm.server.dns.empty", {
+                  kind: KIND_LABEL[value],
+                })}
+              />
             ) : (
               <DnsRecords
                 records={ofKind(value as DnsKind)}

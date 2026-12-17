@@ -155,9 +155,7 @@ export const ActivityPage = ({ api = defaultApi }: { api?: AuditApi }) => {
           <ErrorState error={failure.error} onRetry={() => void load(filter)} />
         ) : (
           <>
-            {items === undefined && (
-              <RowsSkeleton label={translate("crm.errors.loading")} />
-            )}
+            {items === undefined && <RowsSkeleton />}
             {items?.length === 0 && (
               <EmptyState icon={History} title={t("empty")} />
             )}

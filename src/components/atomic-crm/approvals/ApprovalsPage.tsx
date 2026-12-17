@@ -204,9 +204,7 @@ export const ApprovalsPage = ({ api = defaultApi }: { api?: ApprovalsApi }) => {
           <ErrorState error={failure.error} onRetry={() => void load()} />
         ) : (
           <>
-            {rows === undefined && (
-              <RowsSkeleton label={translate("crm.errors.loading")} />
-            )}
+            {rows === undefined && <RowsSkeleton />}
             {rows?.length === 0 && (
               <EmptyState
                 icon={ClipboardCheck}

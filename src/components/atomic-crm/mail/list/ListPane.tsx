@@ -18,7 +18,8 @@ import { SearchBox } from "../search/SearchBox";
 import { hasAdvancedFilters, type ListFilters } from "./filterMessages";
 import { MessageList } from "./MessageList";
 import { AgendaDropTray } from "./AgendaDropTray";
-import { MessageListSkeleton } from "./MessageListSkeleton";
+import { LoadingState } from "../../misc/LoadingState";
+import { MAIL_LIST_LOADING_HEIGHT } from "./rowMetrics";
 
 const SORT_KEYS = ["newest", "oldest", "sender", "subject", "size"] as const;
 export type SortKey = (typeof SORT_KEYS)[number];
@@ -257,7 +258,7 @@ export const ListPane = ({
           }
         />
       ) : (
-        <MessageListSkeleton />
+        <LoadingState height={MAIL_LIST_LOADING_HEIGHT} />
       )}
       {page && page.total > 0 ? (
         <div className="mt-auto flex items-center justify-end gap-2 border-t px-4 py-2 text-sm max-md:pr-20">
