@@ -41,6 +41,8 @@ import {
   type GridState,
 } from "./contactGrid";
 import { useContactViewsApi } from "./contactViewsApi";
+import { DensityToggle } from "@/components/admin/density-toggle";
+import { GRID_STORE_KEY } from "./contactGrid";
 import { useGridColumnKeys } from "./useGridColumns";
 
 /** A toolbar button opening a popover on a computer and a bottom sheet on a phone. */
@@ -372,6 +374,7 @@ const SavedViews = () => {
 export const ContactGridToolbar = () => (
   <div className="flex flex-row flex-wrap items-center gap-1 md:justify-end">
     <ColumnChooser />
+    <DensityToggle storeKey={GRID_STORE_KEY} />
     <SavedViews />
   </div>
 );

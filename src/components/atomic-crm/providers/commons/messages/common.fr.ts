@@ -38,6 +38,7 @@ export default {
   },
   crm: {
     common: {
+      density_compact: "Lignes compactes",
       file: "Fichier",
       no_filtered_results: "Aucun résultat avec les filtres actuels.",
       rows_per_page: "Lignes par page",
