@@ -72,10 +72,7 @@ import {
 } from "./messagingSearch";
 import { usePaletteShortcut } from "./usePaletteShortcut";
 import { useIsSuperAdmin } from "../admin/useIsSuperAdmin";
-import {
-  paletteActions,
-  type PaletteAction,
-} from "../layout/paletteActions";
+import { paletteActions, type PaletteAction } from "../layout/paletteActions";
 import { paletteDestinations } from "../layout/paletteDestinations";
 import { TaskCreateSheet } from "../tasks/TaskCreateSheet";
 
