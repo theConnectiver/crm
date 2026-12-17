@@ -135,6 +135,7 @@ export const StoryWrapper = ({
   dataProvider: dataProviderOverrides,
   i18nProvider = testI18nProvider,
   initialEntries,
+  layoutChildren,
   noRetry = false,
   silent = import.meta.env.MODE === "test",
 }: {
@@ -144,6 +145,8 @@ export const StoryWrapper = ({
   dataProvider?: Partial<ReturnType<typeof createDataProvider>>;
   i18nProvider?: I18nProvider;
   initialEntries?: string[];
+  /** Rendered by the app layout on every route, unlike `children` (dashboard only). */
+  layoutChildren?: ReactNode;
   /** Fail queries at once instead of retrying them (react-query waits seconds between tries). */
   noRetry?: boolean;
   silent?: boolean;
@@ -193,6 +196,7 @@ export const StoryWrapper = ({
         layout={({ children }) => (
           <DataImportProvider>
             {children}
+            {layoutChildren}
             <Notification />
           </DataImportProvider>
         )}

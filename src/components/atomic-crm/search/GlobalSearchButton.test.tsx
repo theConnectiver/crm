@@ -1,18 +1,12 @@
 import { page, userEvent } from "vitest/browser";
-import { type ComponentProps, useEffect } from "react";
-import { useStore } from "ra-core";
-import { beforeEach, describe, expect, it } from "vitest";
+import { type ComponentProps } from "react";
+import { useLocation } from "react-router";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { onlineManager } from "@tanstack/react-query";
 
 import { StoryWrapper, buildContact } from "@/test/StoryWrapper";
 
-import { HubPage } from "../hub/HubPage";
-import {
-  RECENT_CONTACTS_STORE_KEY,
-  RECENT_PERIOD,
-  type RecentContactView,
-} from "../contacts/useRecentContacts";
 import { GlobalSearchButton, GlobalSearchDialog } from "./GlobalSearchButton";
 
 const PLACEHOLDER = "Search Cosmo";
@@ -555,57 +549,68 @@ describe("GlobalSearchDialog on mobile", () => {
   });
 });
 
-describe("GlobalSearchDialog recently viewed contacts", () => {
-  const SeedViews = ({ views }: { views: RecentContactView[] }) => {
-    const [, setViews] = useStore<RecentContactView[]>(
-      RECENT_CONTACTS_STORE_KEY,
-    );
-    useEffect(() => setViews(views), [views, setViews]);
-    return null;
-  };
-
-  const twoContacts = {
-    contacts: [
-      buildContact({ id: 1, first_name: "Ada", last_name: "Lovelace" }),
-      buildContact({ id: 2, first_name: "Alan", last_name: "Turing" }),
-    ],
-  };
-
-  const RECENT_GROUP = { name: "Recently viewed" };
+describe("GlobalSearchDialog recent records", () => {
+  const RECENT_GROUP = { name: "Recent" };
 
   beforeEach(async () => {
     await page.viewport(1600, 900);
   });
 
-  it("lists the contacts viewed on this device before typing, latest first", async () => {
-    const screen = await render(
-      <StoryWrapper data={twoContacts}>
-        <HubPage resource="contacts" id={1} />
-        <HubPage resource="contacts" id={2} />
-        <GlobalSearchDialog open onOpenChange={() => {}} />
+  it("shows the search hint before anything was opened", async () => {
+    const screen = await render(<Dialog />);
+
+    await expect
+      .element(screen.getByText("Type at least 2 characters to search"))
+      .toBeVisible();
+    await expect
+      .element(screen.getByRole("group", RECENT_GROUP))
+      .not.toBeInTheDocument();
+  });
+
+  // The palette lives in the layout, as in the app: it survives the navigation
+  // a chosen result triggers, so the recent records are read on the next open.
+  const renderInLayout = () =>
+    render(
+      <StoryWrapper data={data} layoutChildren={<GlobalSearchButton />}>
+        <div />
       </StoryWrapper>,
     );
 
+  const openPalette = async (
+    screen: Awaited<ReturnType<typeof renderInLayout>>,
+  ) => screen.getByRole("button", { name: "Search", exact: true }).click();
+
+  it("lists the records opened from the search, latest first", async () => {
+    const screen = await renderInLayout();
+
+    await openPalette(screen);
+    await screen.getByPlaceholder(PLACEHOLDER).fill("Boulangerie");
+    await screen.getByRole("option", { name: /Boulangerie Martin/ }).click();
+    await openPalette(screen);
+    await screen.getByPlaceholder(PLACEHOLDER).fill("Ada");
+    await screen.getByRole("option", { name: /Ada Lovelace/ }).click();
+    await openPalette(screen);
+
     const group = screen.getByRole("group", RECENT_GROUP);
-    await expect.element(group.getByText("Alan Turing")).toBeVisible();
+    await expect.element(group.getByText("Ada Lovelace")).toBeVisible();
     expect(
       group
         .getByRole("option")
         .elements()
         .map((option) => option.textContent),
     ).toEqual([
-      expect.stringContaining("Alan Turing"),
       expect.stringContaining("Ada Lovelace"),
+      expect.stringContaining("Boulangerie Martin"),
     ]);
   });
 
   it("replaces them with search results once the user types", async () => {
-    const screen = await render(
-      <StoryWrapper data={twoContacts}>
-        <SeedViews views={[{ id: 2, viewedAt: Date.now() }]} />
-        <GlobalSearchDialog open onOpenChange={() => {}} />
-      </StoryWrapper>,
-    );
+    const screen = await renderInLayout();
+
+    await openPalette(screen);
+    await screen.getByPlaceholder(PLACEHOLDER).fill("Boulangerie");
+    await screen.getByRole("option", { name: /Boulangerie Martin/ }).click();
+    await openPalette(screen);
     await expect.element(screen.getByRole("group", RECENT_GROUP)).toBeVisible();
 
     await screen.getByPlaceholder(PLACEHOLDER).fill("Ada");
@@ -618,56 +623,13 @@ describe("GlobalSearchDialog recently viewed contacts", () => {
       .not.toBeInTheDocument();
   });
 
-  it("ignores contacts deleted since they were viewed", async () => {
-    const screen = await render(
-      <StoryWrapper data={twoContacts}>
-        <SeedViews
-          views={[
-            { id: 3, viewedAt: Date.now() },
-            { id: 1, viewedAt: Date.now() },
-          ]}
-        />
-        <GlobalSearchDialog open onOpenChange={() => {}} />
-      </StoryWrapper>,
-    );
+  it("does not fetch records before the user types", async () => {
+    const globalSearch = vi.fn();
+    await render(<Dialog dataProvider={{ globalSearch }} />);
 
-    const group = screen.getByRole("group", RECENT_GROUP);
-    await expect.element(group.getByText("Ada Lovelace")).toBeVisible();
-    expect(group.getByRole("option").elements()).toHaveLength(1);
-  });
+    await new Promise((resolve) => setTimeout(resolve, 100));
 
-  it("shows the search hint when every viewed contact was deleted", async () => {
-    const screen = await render(
-      <StoryWrapper data={twoContacts}>
-        <SeedViews views={[{ id: 3, viewedAt: Date.now() }]} />
-        <GlobalSearchDialog open onOpenChange={() => {}} />
-      </StoryWrapper>,
-    );
-
-    await expect
-      .element(screen.getByText("Type at least 2 characters to search"))
-      .toBeVisible();
-    await expect
-      .element(screen.getByRole("group", RECENT_GROUP))
-      .not.toBeInTheDocument();
-  });
-
-  it("forgets contacts viewed more than 24 hours ago", async () => {
-    const screen = await render(
-      <StoryWrapper data={twoContacts}>
-        <SeedViews
-          views={[{ id: 1, viewedAt: Date.now() - RECENT_PERIOD - 1000 }]}
-        />
-        <GlobalSearchDialog open onOpenChange={() => {}} />
-      </StoryWrapper>,
-    );
-
-    await expect
-      .element(screen.getByText("Type at least 2 characters to search"))
-      .toBeVisible();
-    await expect
-      .element(screen.getByRole("group", RECENT_GROUP))
-      .not.toBeInTheDocument();
+    expect(globalSearch).not.toHaveBeenCalled();
   });
 });
 
@@ -696,39 +658,187 @@ describe("GlobalSearchButton: keyboard and focus", () => {
     await expect.poll(() => document.activeElement).toBe(opener.element());
   });
 
-  it("does not open the palette on Ctrl+K or Cmd+K", async () => {
+  it("opens on Ctrl+K and Cmd+K", async () => {
     await render(
       <StoryWrapper data={data}>
         <GlobalSearchButton />
       </StoryWrapper>,
     );
-    await page.getByRole("button", { name: "Search", exact: true }).click();
+
+    await userEvent.keyboard("{Control>}k{/Control}");
+    await expect.element(page.getByPlaceholder(PLACEHOLDER)).toBeVisible();
+
     await userEvent.keyboard("{Escape}");
     await expect
       .element(page.getByPlaceholder(PLACEHOLDER))
       .not.toBeInTheDocument();
 
-    await userEvent.keyboard("{Control>}k{/Control}");
-    await expect
-      .element(page.getByPlaceholder(PLACEHOLDER))
-      .not.toBeInTheDocument();
-
     await userEvent.keyboard("{Meta>}k{/Meta}");
+    await expect.element(page.getByPlaceholder(PLACEHOLDER)).toBeVisible();
+  });
+
+  it("opens on / outside a text field", async () => {
+    await render(
+      <StoryWrapper data={data}>
+        <GlobalSearchButton />
+      </StoryWrapper>,
+    );
+
+    await userEvent.keyboard("/");
+
+    await expect.element(page.getByPlaceholder(PLACEHOLDER)).toBeVisible();
+  });
+
+  it("types / in a field instead of opening the palette", async () => {
+    const screen = await render(
+      <StoryWrapper data={data}>
+        <GlobalSearchButton />
+        <input aria-label="probe" />
+      </StoryWrapper>,
+    );
+    const field = screen.getByRole("textbox", { name: "probe" });
+    await field.click();
+
+    await userEvent.keyboard("/");
+
+    await expect.element(field).toHaveValue("/");
     await expect
       .element(page.getByPlaceholder(PLACEHOLDER))
       .not.toBeInTheDocument();
   });
 
-  it("renders no Ctrl or Cmd shortcut hint on the search button", async () => {
+  it("lets an IME composition keep the / key, without opening the palette", async () => {
+    await render(
+      <StoryWrapper data={data}>
+        <GlobalSearchButton />
+      </StoryWrapper>,
+    );
+    const slashKeydown = (isComposing: boolean) =>
+      new KeyboardEvent("keydown", {
+        key: "/",
+        isComposing,
+        bubbles: true,
+        cancelable: true,
+      });
+
+    // Control: a real plain slash opens the palette, so the listener is live.
+    await userEvent.keyboard("/");
+    await expect.element(page.getByPlaceholder(PLACEHOLDER)).toBeVisible();
+    await userEvent.keyboard("{Escape}");
+    await expect
+      .element(page.getByPlaceholder(PLACEHOLDER))
+      .not.toBeInTheDocument();
+
+    // Under IME composition the same key must neither open nor be consumed.
+    const composingSlash = slashKeydown(true);
+    (document.activeElement ?? document.body).dispatchEvent(composingSlash);
+
+    expect(composingSlash.defaultPrevented).toBe(false);
+    await expect
+      .element(page.getByPlaceholder(PLACEHOLDER))
+      .not.toBeInTheDocument();
+  });
+
+  it("shows the shortcut in the search button tooltip", async () => {
     await render(
       <StoryWrapper data={data}>
         <GlobalSearchButton />
       </StoryWrapper>,
     );
     const opener = page.getByRole("button", { name: "Search", exact: true });
-    await expect.element(opener).toBeVisible();
-    const text = opener.element().textContent ?? "";
-    expect(text).not.toMatch(/Ctrl|⌘/);
+    await expect
+      .element(opener)
+      .toHaveAttribute("aria-keyshortcuts", "Control+K Meta+K");
+
+    await opener.hover();
+
+    await expect.element(page.getByText("Search (Ctrl+K or ⌘K)")).toBeVisible();
+  });
+});
+
+describe("GlobalSearchButton creation actions", () => {
+  const LocationProbe = () => {
+    const location = useLocation();
+    return (
+      <div data-testid="location">{`${location.pathname}${location.search}`}</div>
+    );
+  };
+
+  beforeEach(async () => {
+    await page.viewport(1600, 900);
+  });
+
+  it.each([
+    ["New contact", "/contacts/create"],
+    ["New deal", "/deals/create"],
+    ["Write an email", "/mail?compose=new"],
+  ])("opens %s on its create route", async (label, path) => {
+    const screen = await render(
+      <StoryWrapper data={data} layoutChildren={<LocationProbe />}>
+        <GlobalSearchButton />
+      </StoryWrapper>,
+    );
+
+    await page.getByRole("button", { name: "Search", exact: true }).click();
+    await screen.getByRole("option", { name: label }).click();
+
+    await expect
+      .element(screen.getByTestId("location"))
+      .toHaveTextContent(path);
+  });
+
+  it("runs the highlighted action with the arrow keys and Enter", async () => {
+    const ROUTES: Record<string, string> = {
+      "New contact": "/contacts/create",
+      "New deal": "/deals/create",
+      "Write an email": "/mail?compose=new",
+    };
+    const screen = await render(
+      <StoryWrapper data={data} layoutChildren={<LocationProbe />}>
+        <GlobalSearchButton />
+      </StoryWrapper>,
+    );
+    await userEvent.keyboard("{Control>}k{/Control}");
+    await expect.element(page.getByPlaceholder(PLACEHOLDER)).toBeVisible();
+    const highlighted = () =>
+      document
+        .querySelector<HTMLElement>('[cmdk-item][data-selected="true"]')
+        ?.textContent?.trim();
+    const before = highlighted();
+
+    await userEvent.keyboard("{ArrowDown}");
+    const after = highlighted();
+    expect(after).toBeTruthy();
+    expect(after).not.toBe(before);
+
+    await userEvent.keyboard("{Enter}");
+
+    const route = ROUTES[after!];
+    if (route) {
+      await expect
+        .element(screen.getByTestId("location"))
+        .toHaveTextContent(route);
+    } else {
+      await expect
+        .element(screen.getByText("Create task", { exact: true }))
+        .toBeVisible();
+    }
+  });
+
+  it("opens the task create sheet", async () => {
+    const screen = await render(
+      <StoryWrapper data={data} layoutChildren={<LocationProbe />}>
+        <GlobalSearchButton />
+      </StoryWrapper>,
+    );
+
+    await page.getByRole("button", { name: "Search", exact: true }).click();
+    await screen.getByRole("option", { name: "New task" }).click();
+
+    await expect
+      .element(screen.getByText("Create task", { exact: true }))
+      .toBeVisible();
+    await expect.element(screen.getByTestId("location")).toHaveTextContent("/");
   });
 });
 
