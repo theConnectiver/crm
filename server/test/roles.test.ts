@@ -1,3 +1,6 @@
+import { copyFileSync, mkdtempSync, readdirSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import type { FastifyInstance } from "fastify";
 import {
@@ -7,6 +10,8 @@ import {
 } from "../src/auth/roles.ts";
 import { SESSION_COOKIE } from "../src/auth/session.ts";
 import type { Db } from "../src/db/open.ts";
+import { defaultMigrationsDir, migrate } from "../src/db/migrate.ts";
+import { openDatabase } from "../src/db/open.ts";
 import { makeBareApp } from "./helpers.ts";
 
 let current: { app: FastifyInstance; db: Db } | undefined;
@@ -20,6 +25,7 @@ async function setup() {
   const { app, db } = await makeBareApp(
     {},
     { requestsPerMinute: 10_000, authFailuresPerMinute: 10_000 },
+    { shippedDefaultRole: true },
   );
   current = { app, db };
   const addUser = (n: string, role: "user" | "super-admin") => {
@@ -55,8 +61,11 @@ async function setup() {
         .run(`r${Math.random()}`, JSON.stringify(permissions)).lastInsertRowid,
     );
   const contact = Number(
-    db.prepare("insert into contact_refs (stalwart_id) values ('c1')").run()
-      .lastInsertRowid,
+    db
+      .prepare(
+        "insert into contact_refs (stalwart_id, owner_id) values ('c1', ?)",
+      )
+      .run(a.id).lastInsertRowid,
   );
   const task = (owner: number) =>
     Number(
@@ -115,15 +124,81 @@ describe("role enforcement on every route", () => {
     expect(checked).toContain("POST /api/admin/roles");
   });
 
-  it("the default role keeps today's behaviour for a user with no role", async () => {
-    const { app, a, b, task } = await setup();
-    const t = task(b.id);
-    const res = await app.inject({
-      method: "GET",
-      url: `/api/tasks/${t}`,
-      headers: a.headers,
+  it("a user with no role gets deny-by-default: only own records, no administration", async () => {
+    const { app, root, a, b, task } = await setup();
+    const theirs = task(b.id);
+    const mine = task(a.id);
+    const send = (
+      method: "GET" | "PATCH" | "POST",
+      url: string,
+      who = a,
+      payload?: object,
+    ) => app.inject({ method, url, headers: who.headers, payload });
+    // (2) lists only its own records, 404 on another owner's record
+    const list = await send("GET", "/api/tasks");
+    expect(list.statusCode).toBe(200);
+    const ids = (list.json() as { id: number }[]).map((r) => r.id);
+    expect(ids).toContain(mine);
+    expect(ids).not.toContain(theirs);
+    expect((await send("GET", `/api/tasks/${theirs}`)).statusCode).toBe(404);
+    expect(
+      (await send("PATCH", `/api/tasks/${theirs}`, a, { text: "x" }))
+        .statusCode,
+    ).toBe(404);
+    expect((await send("GET", `/api/tasks/${mine}`)).statusCode).toBe(200);
+    // (3) can create a record it then owns
+    const created = await send("POST", "/api/tasks", a, {
+      text: "new",
+      contact_id: 1,
     });
-    expect(res.statusCode).toBe(200);
+    expect(created.statusCode).toBeLessThan(300);
+    const newId = (created.json() as { id: number }).id;
+    expect((await send("GET", `/api/tasks/${newId}`)).statusCode).toBe(200);
+    expect((await send("GET", `/api/tasks/${newId}`, b)).statusCode).toBe(404);
+    // (1) administration is refused
+    for (const url of ["/api/users", "/api/organizations", "/api/admin/roles"])
+      expect((await send("GET", url)).statusCode).toBe(403);
+    // an existing admin is unchanged
+    expect((await send("GET", "/api/admin/roles", root)).statusCode).toBe(200);
+    expect((await send("GET", `/api/tasks/${theirs}`, root)).statusCode).toBe(
+      200,
+    );
+  });
+
+  it("migration 0060 keeps the rights of existing role-less users and defaults new ones to Member", () => {
+    const dir = mkdtempSync(join(tmpdir(), "mig-"));
+    for (const f of readdirSync(defaultMigrationsDir))
+      if (f < "0060") copyFileSync(join(defaultMigrationsDir, f), join(dir, f));
+    const db = openDatabase(join(dir, "t.db"));
+    migrate(db, dir);
+    db.prepare(
+      "insert into users (stalwart_account_id, email, role, created_at) values ('x', 'x@example.test', 'user', 0)",
+    ).run();
+    copyFileSync(
+      join(
+        defaultMigrationsDir,
+        readdirSync(defaultMigrationsDir).find((f) => f.startsWith("0060"))!,
+      ),
+      join(dir, "0060_default_role_member.sql"),
+    );
+    migrate(db, dir);
+    const roleOf = (email: string) =>
+      (
+        db
+          .prepare(
+            "select r.name from users u join roles r on r.id = u.role_id where u.email = ?",
+          )
+          .get(email) as { name: string } | undefined
+      )?.name;
+    expect(roleOf("x@example.test")).toBe("Standard");
+    expect(
+      (
+        db.prepare("select name from roles where is_default = 1").get() as {
+          name: string;
+        }
+      ).name,
+    ).toBe("Member");
+    db.close();
   });
 
   it("own scope shows only the user's rows and hides the others as 404", async () => {
