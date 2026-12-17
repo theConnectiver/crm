@@ -282,3 +282,38 @@ describe("moveDeal", () => {
     expect(store.indexes("signed")).toEqual([0, 1]);
   });
 });
+
+describe("compactStageIndexes on a stage longer than one API page", () => {
+  it("reads every page of the stage, so the deal past the first 1000 is compacted too", async () => {
+    // Arrange: 1001 deals, indexes shifted by one (a hole at 0), 1000 per page.
+    const rows = Array.from({ length: 1001 }, (_, i) => ({
+      id: i + 1,
+      stage: "lead",
+      index: i + 1,
+    }));
+    const updated: number[] = [];
+    const dataProvider = {
+      getList: async (
+        _r: string,
+        params: { pagination: { page: number; perPage: number } },
+      ) => {
+        const { page, perPage } = params.pagination;
+        return {
+          data: rows.slice((page - 1) * perPage, page * perPage),
+          total: rows.length,
+        };
+      },
+      update: async (_r: string, params: { id: number }) => {
+        updated.push(params.id);
+        return { data: {} };
+      },
+    } as unknown as Pick<DataProvider, "getList" | "update">;
+
+    // Act
+    await compactStageIndexes(dataProvider, new QueryClient(), "lead");
+
+    // Assert
+    expect(updated).toHaveLength(1001);
+    expect(updated).toContain(1001);
+  });
+});

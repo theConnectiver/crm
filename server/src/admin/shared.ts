@@ -23,8 +23,8 @@ export async function viaStalwart<T>(run: () => Promise<T>): Promise<T> {
   } catch (error) {
     if (error instanceof HttpError) throw error;
     if (isAccountNotFound(error)) throw notFound("Account");
-    const { httpStatus, message } = toAdminErrorEnvelope(error).error;
-    throw new HttpError(httpStatus, message);
+    const { httpStatus, message, code } = toAdminErrorEnvelope(error).error;
+    throw new HttpError(httpStatus, message, code);
   }
 }
 

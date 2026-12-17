@@ -9,16 +9,18 @@ export class HttpError extends Error {
   /** Stable machine-readable code, for clients that translate the message. */
   readonly code?: string;
   readonly count?: number;
+  /** `extra` is either a bare code or `{ code, count }`. */
   constructor(
     statusCode: number,
     message: string,
-    extra: { code?: string; count?: number } = {},
+    extra: string | { code?: string; count?: number } = {},
   ) {
     super(message);
     this.name = "HttpError";
     this.statusCode = statusCode;
-    this.code = extra.code;
-    this.count = extra.count;
+    const parsed = typeof extra === "string" ? { code: extra } : extra;
+    this.code = parsed.code;
+    this.count = parsed.count;
   }
 }
 
