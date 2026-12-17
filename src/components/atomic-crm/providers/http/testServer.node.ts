@@ -39,6 +39,14 @@ export async function startTestServer(
   });
   const db = openDatabase(config.databasePath);
   migrate(db);
+  // New accounts get the least-privilege default role (SEC-2): these tests exercise
+  // data, so an admin explicitly assigns the full-rights "Standard" role to each user.
+  const grantStandardRole = (email: string) =>
+    db
+      .prepare(
+        "update users set role_id = (select id from roles where name = 'Standard') where email = ?",
+      )
+      .run(email);
   const app = await buildApp({ config, db, logSink: () => {} });
   await app.listen({ port: 0, host: "127.0.0.1" });
   const baseUrl = `http://127.0.0.1:${(app.server.address() as AddressInfo).port}`;
@@ -65,6 +73,7 @@ export async function startTestServer(
     fetchImpl: browserFetch,
     /** A session for another user, as a finished login would give. */
     logInAs(email: string) {
+      grantStandardRole(email);
       const token = app.sessions.create({ subject: `sub-${email}`, email });
       cookie = `${SESSION_COOKIE}=${token}`;
     },
@@ -79,6 +88,7 @@ export async function startTestServer(
       db.prepare(
         "insert or ignore into users (stalwart_account_id, email, role, created_at) values (?, ?, 'user', 0)",
       ).run(`acc-${who.email}`, who.email);
+      grantStandardRole(who.email);
       const token = app.sessions.create(who);
       cookie = `${SESSION_COOKIE}=${token}`;
     },
@@ -111,14 +121,17 @@ export async function startTestServer(
       email: string,
       role: "super-admin" | "user" = "user",
       accountId = `acc-${email}`,
-    ) =>
-      Number(
+    ) => {
+      const id = Number(
         db
           .prepare(
             "insert into users (stalwart_account_id, email, role, created_at) values (?, ?, ?, 0)",
           )
           .run(accountId, email, role).lastInsertRowid,
-      ),
+      );
+      grantStandardRole(email);
+      return id;
+    },
     /** The shared address book (C4) as already migrated: contact writes need it. */
     seedSharedBook: (addressBookId: string, accountId: string) =>
       db
