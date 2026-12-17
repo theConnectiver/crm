@@ -10,7 +10,7 @@ const makeRunner = (result) => (cmd, args, opts) => {
   return result;
 };
 const edit = (file_path) => ({ tool_input: { file_path } });
-const base = { env: { CLAUDE_PROJECT_DIR: ROOT } };
+const base = { env: { CLAUDE_PROJECT_DIR: ROOT }, exists: () => true };
 
 beforeEach(() => {
   calls = [];
@@ -47,7 +47,7 @@ describe("test-on-edit", () => {
     expect(calls).toHaveLength(0);
   });
 
-  test("exits 2 with the output tail on stderr when related tests fail", () => {
+  test("exits 2 with the output tail on stderr when colocated tests fail", () => {
     const stdout = Array.from({ length: 100 }, (_, i) => `line ${i}`).join(
       "\n",
     );
@@ -62,22 +62,48 @@ describe("test-on-edit", () => {
     expect(r.stderr.trim().split("\n").length).toBeLessThanOrEqual(62);
   });
 
-  test("exits 0 when related tests pass", () => {
+  test("runs only the colocated test files and exits 0 when they pass", () => {
     const r = run({
       ...base,
+      exists: (p) => p === `${ROOT}/src/a.test.ts`,
       input: edit(`${ROOT}/src/a.ts`),
       runner: makeRunner({ status: 0 }),
     });
     expect(r.code).toBe(0);
     expect(calls[0].args).toEqual([
       "vitest",
-      "related",
-      "src/a.ts",
-      "--run",
+      "run",
+      "src/a.test.ts",
       "--passWithNoTests",
     ]);
     expect(calls[0].opts.env.CI).toBe("true");
     expect(calls[0].opts.cwd).toBe(ROOT);
+    expect(calls[0].opts.timeout).toBe(60_000);
+  });
+
+  test("exits 0 without running anything when no colocated test exists", () => {
+    const r = run({
+      ...base,
+      exists: () => false,
+      input: edit(`${ROOT}/src/a.ts`),
+      runner: makeRunner({ status: 1 }),
+    });
+    expect(r.code).toBe(0);
+    expect(calls).toHaveLength(0);
+  });
+
+  test("runs an edited test file itself", () => {
+    run({
+      ...base,
+      input: edit(`${ROOT}/src/a.test.tsx`),
+      runner: makeRunner({ status: 0 }),
+    });
+    expect(calls[0].args).toEqual([
+      "vitest",
+      "run",
+      "src/a.test.tsx",
+      "--passWithNoTests",
+    ]);
   });
 
   test("runs server files from server/ with a server-relative path", () => {
@@ -87,7 +113,7 @@ describe("test-on-edit", () => {
       runner: makeRunner({ status: 0 }),
     });
     expect(calls[0].opts.cwd).toBe(`${ROOT}/server`);
-    expect(calls[0].args[2]).toBe("src/db.ts");
+    expect(calls[0].args).toContain("src/db.test.ts");
   });
 
   test("warns on stderr and exits 0 when the runner times out", () => {

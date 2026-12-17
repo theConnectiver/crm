@@ -171,7 +171,7 @@
           {
             "type": "command",
             "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/test-on-edit.mjs",
-            "timeout": 130
+            "timeout": 70
           }
         ]
       }

@@ -200,4 +200,5 @@ Import `test-data/contacts.csv` via the Contacts page → Import button.
 ## Pipeline agents
 
 - `.claude/agents/` has `explorer` (haiku, read-only scout), `fixer` (sonnet, minimal diff in its own worktree) and `checker` (sonnet, read-only VERT/ROUGE verdict); a parcel runs explorer, fixer, checker.
-- The `test-on-edit` PostToolUse hook runs `vitest related` on each edited `src/` or `server/src/` `.ts/.tsx` file and exits 2 on failure; opt out with `HARNESS_TEST_ON_EDIT=0`.
+- The `test-on-edit` PostToolUse hook runs only the test files colocated with each edited `src/` or `server/src/` `.ts/.tsx` file (same directory, same basename with `.test.ts`/`.test.tsx`; a test file runs itself) within a 60 s budget, and exits 2 on failure. No colocated test: exit 0 at once.
+- Full `vitest related` is not run by the hook (too slow); the checker and test steps run it. Opt out of the hook with `HARNESS_TEST_ON_EDIT=0`.
