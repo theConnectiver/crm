@@ -1,4 +1,3 @@
-import { endOfYesterday, startOfMonth, startOfWeek, subMonths } from "date-fns";
 import { Clock, Tag, TrendingUp } from "lucide-react";
 import { useGetList, useListContext } from "ra-core";
 import { ToggleFilterButton } from "@/components/admin/toggle-filter-button";
@@ -14,6 +13,7 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { ActiveFilterButton } from "../misc/ActiveFilterButton";
 import { OrganizationFilter, OwnerFilter } from "../ownership/OwnershipFilters";
 import { ActionGlyph } from "../misc/IconAction";
+import { getLastSeenPresets } from "./lastSeenPresets";
 
 const TagFilterBadge = ({ name, color }: { name: string; color: string }) => (
   <Badge
@@ -40,54 +40,15 @@ export const ContactListFilter = ({ sheet = false }: { sheet?: boolean }) => {
         label="resources.contacts.fields.last_seen"
         icon={<Clock />}
       >
-        <ToggleFilterButton
-          className="w-auto md:w-full justify-between h-10 md:h-8"
-          label="resources.contacts.filters.today"
-          value={{
-            "last_seen@gte": endOfYesterday().toISOString(),
-            "last_seen@lte": undefined,
-          }}
-          size={isMobile ? "lg" : undefined}
-        />
-        <ToggleFilterButton
-          className="w-auto md:w-full justify-between h-10 md:h-8"
-          label="resources.contacts.filters.this_week"
-          value={{
-            "last_seen@gte": startOfWeek(new Date()).toISOString(),
-            "last_seen@lte": undefined,
-          }}
-          size={isMobile ? "lg" : undefined}
-        />
-        <ToggleFilterButton
-          className="w-auto md:w-full justify-between h-10 md:h-8"
-          label="resources.contacts.filters.before_this_week"
-          value={{
-            "last_seen@gte": undefined,
-            "last_seen@lte": startOfWeek(new Date()).toISOString(),
-          }}
-          size={isMobile ? "lg" : undefined}
-        />
-        <ToggleFilterButton
-          className="w-auto md:w-full justify-between h-10 md:h-8"
-          label="resources.contacts.filters.before_this_month"
-          value={{
-            "last_seen@gte": undefined,
-            "last_seen@lte": startOfMonth(new Date()).toISOString(),
-          }}
-          size={isMobile ? "lg" : undefined}
-        />
-        <ToggleFilterButton
-          className="w-auto md:w-full justify-between h-10 md:h-8"
-          label="resources.contacts.filters.before_last_month"
-          value={{
-            "last_seen@gte": undefined,
-            "last_seen@lte": subMonths(
-              startOfMonth(new Date()),
-              1,
-            ).toISOString(),
-          }}
-          size={isMobile ? "lg" : undefined}
-        />
+        {getLastSeenPresets().map((preset) => (
+          <ToggleFilterButton
+            key={preset.label}
+            className="w-auto md:w-full justify-between h-10 md:h-8"
+            label={preset.label}
+            value={preset.value}
+            size={isMobile ? "lg" : undefined}
+          />
+        ))}
       </FilterCategory>
 
       <FilterCategory
@@ -166,46 +127,14 @@ export const ContactListFilterSummary = () => {
 
   return (
     <div className="flex flex-wrap items-start mb-4 gap-1">
-      <ActiveFilterButton
-        className="w-auto justify-between h-8"
-        label="resources.contacts.filters.today"
-        value={{
-          "last_seen@gte": endOfYesterday().toISOString(),
-          "last_seen@lte": undefined,
-        }}
-      />
-      <ActiveFilterButton
-        className="w-auto justify-between h-8"
-        label="resources.contacts.filters.this_week"
-        value={{
-          "last_seen@gte": startOfWeek(new Date()).toISOString(),
-          "last_seen@lte": undefined,
-        }}
-      />
-      <ActiveFilterButton
-        className="w-auto justify-between h-8"
-        label="resources.contacts.filters.before_this_week"
-        value={{
-          "last_seen@gte": undefined,
-          "last_seen@lte": startOfWeek(new Date()).toISOString(),
-        }}
-      />
-      <ActiveFilterButton
-        className="w-auto justify-between h-8"
-        label="resources.contacts.filters.before_this_month"
-        value={{
-          "last_seen@gte": undefined,
-          "last_seen@lte": startOfMonth(new Date()).toISOString(),
-        }}
-      />
-      <ActiveFilterButton
-        className="w-auto justify-between h-8"
-        label="resources.contacts.filters.before_last_month"
-        value={{
-          "last_seen@gte": undefined,
-          "last_seen@lte": subMonths(startOfMonth(new Date()), 1).toISOString(),
-        }}
-      />
+      {getLastSeenPresets().map((preset) => (
+        <ActiveFilterButton
+          key={preset.label}
+          className="w-auto justify-between h-8"
+          label={preset.label}
+          value={preset.value}
+        />
+      ))}
 
       {noteStatuses.map((status) => (
         <ActiveFilterButton

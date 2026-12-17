@@ -214,6 +214,26 @@ describe("contact grid saved views", () => {
       .not.toContain("Job title");
   });
 
+  it("recalls a saved Today view on the new day after midnight", async () => {
+    const api = memoryViewsApi();
+    const screen = await render(<Grid api={api} />);
+    await screen.getByRole("button", { name: "Today" }).click();
+    await screen.getByRole("button", { name: "Views" }).click();
+    await userEvent.type(screen.getByLabelText("View name"), "Fresh");
+    await screen.getByRole("button", { name: "Save view" }).click();
+    await expect
+      .element(screen.getByRole("button", { name: "Fresh" }))
+      .toBeVisible();
+
+    const [saved] = await api.list();
+    expect(saved.filters["last_seen@gte"]).toBe("@today");
+    const tomorrow = new Date(Date.now() + 24 * 3600 * 1000);
+    const recalled = decodeFilters(saved.filters, tomorrow);
+    expect(recalled["last_seen@gte"]).not.toBe(
+      decodeFilters(saved.filters)["last_seen@gte"],
+    );
+  });
+
   it("deletes a saved view without asking for a confirmation", async () => {
     const api = memoryViewsApi([
       { id: 1, name: "Old", filters: {}, sort: null, columns: null },

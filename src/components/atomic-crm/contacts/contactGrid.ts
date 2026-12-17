@@ -1,3 +1,4 @@
+import { resolveLastSeen, tokenizeLastSeen } from "./lastSeenPresets";
 import type { DraggableProvidedDraggableProps } from "@hello-pangea/dnd";
 import type { CSSProperties } from "react";
 import type { Contact, Ownership } from "../types";
@@ -208,22 +209,26 @@ export interface GridState {
 /** A saved view keeps text only: other filter values are stored as JSON. */
 export function encodeFilters(
   filters: Record<string, unknown>,
+  now = new Date(),
 ): Record<string, string> {
   return Object.fromEntries(
     Object.entries(filters)
       .filter(([, value]) => value !== undefined && value !== null)
-      .map(([key, value]) => [
-        key,
-        typeof value === "string" ? value : JSON.stringify(value),
-      ]),
+      .map(([key, raw]) => {
+        const value = tokenizeLastSeen(key, raw, now);
+        return [key, typeof value === "string" ? value : JSON.stringify(value)];
+      }),
   );
 }
 
 export function decodeFilters(
   filters: Record<string, string>,
+  now = new Date(),
 ): Record<string, unknown> {
   return Object.fromEntries(
     Object.entries(filters).map(([key, value]) => {
+      const resolved = resolveLastSeen(key, value, now);
+      if (resolved !== value) return [key, resolved];
       if (/^[[{]/.test(value) || /^-?\d+(\.\d+)?$/.test(value)) {
         try {
           return [key, JSON.parse(value)];
