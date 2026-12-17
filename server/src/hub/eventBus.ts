@@ -23,6 +23,7 @@ export const MAX_CONNECTIONS_PER_USER = 3;
 
 export function createEventBus(
   maxPerUser: number = MAX_CONNECTIONS_PER_USER,
+  log?: { warn: (msg: string) => void },
 ): EventBus {
   // A Set keeps insertion order: the first value is the oldest connection.
   const byUser = new Map<number, Set<EventClient>>();
@@ -50,8 +51,11 @@ export function createEventBus(
       for (const client of [...(byUser.get(userId) ?? [])]) {
         try {
           client.send(frame);
-        } catch {
+        } catch (err) {
           // A broken connection must not stop the others; its own close cleans up.
+          log?.warn(
+            `event-bus: send failed for user ${userId}: ${err instanceof Error ? err.message : String(err)}`,
+          );
         }
       }
     },

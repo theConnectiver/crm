@@ -38,19 +38,20 @@ import {
 } from "./useImportFromJson";
 import sampleFile from "./import-sample.json?url";
 import { IconAction, IconActionLink } from "./IconAction";
+import { useCanManageUsers } from "../providers/useCanManageUsers";
 
 type Translate = (key: string, options?: any) => string;
 
 type Selection = { file: File; preview: ImportPreview };
 
-const ACCEPT = {
-  "text/csv": [".csv"],
-  "application/json": [".json"],
-};
+const CSV_ACCEPT = { "text/csv": [".csv"] };
+const ACCEPT = { ...CSV_ACCEPT, "application/json": [".json"] };
 
 export const ImportPage = () => {
   const translate = useTranslate();
   const notify = useNotify();
+  // A JSON file creates the team through `salesCreate`: CSV only until it exists.
+  const canManageUsers = useCanManageUsers();
   const [searchParams] = useSearchParams();
   const { resources, isImporting, startImport } = useDataImportContext();
   const [jsonState, importJson, resetJson] = useImportFromJson();
@@ -124,7 +125,9 @@ export const ImportPage = () => {
           {translate("crm.import.title")}
         </h1>
         <p className="text-sm text-muted-foreground">
-          {translate("crm.import.subtitle")}
+          {translate(
+            canManageUsers ? "crm.import.subtitle" : "crm.import.subtitle_csv",
+          )}
         </p>
       </header>
       {jsonState.status === "importing" ? (
@@ -158,21 +161,27 @@ export const ImportPage = () => {
             </Alert>
           )}
           <p className="text-sm">
-            {translate("crm.import.idle.description_1")}{" "}
-            {translate("crm.import.idle.description_2")}{" "}
-            <a
-              className="underline max-md:inline-flex max-md:min-h-11 max-md:items-center"
-              download="import-sample.json"
-              href={sampleFile}
-            >
-              {translate("crm.import.sample_link")}
-            </a>
+            {canManageUsers ? (
+              <>
+                {translate("crm.import.idle.description_1")}{" "}
+                {translate("crm.import.idle.description_2")}{" "}
+                <a
+                  className="underline max-md:inline-flex max-md:min-h-11 max-md:items-center"
+                  download="import-sample.json"
+                  href={sampleFile}
+                >
+                  {translate("crm.import.sample_link")}
+                </a>
+              </>
+            ) : (
+              translate("crm.import.idle.description_csv")
+            )}
           </p>
           <Form className="flex flex-col gap-4">
             <FileInput
               source="file"
               label="crm.import.file_label"
-              accept={ACCEPT}
+              accept={canManageUsers ? ACCEPT : CSV_ACCEPT}
               placeholder={
                 <p className="text-sm">{translate("crm.import.drop")}</p>
               }

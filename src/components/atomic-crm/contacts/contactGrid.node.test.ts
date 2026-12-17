@@ -43,6 +43,42 @@ describe("relative last-seen filters in saved views", () => {
   });
 });
 
+describe("text filters in saved views", () => {
+  it("keeps digit-only text filters unchanged across save and recall", () => {
+    const view = {
+      phone_number: "0612345678",
+      reference: "12345678901234567890",
+      postcode: "75001.50",
+      "tags@cs": "[1,2]",
+    };
+
+    const recalled = decodeFilters(encodeFilters(view));
+
+    expect(recalled).toMatchObject({
+      phone_number: "0612345678",
+      reference: "12345678901234567890",
+      postcode: "75001.50",
+    });
+    expect(recalled["tags@cs"]).toEqual([1, 2]);
+  });
+});
+
+describe("numeric filters in saved views", () => {
+  it("restores numeric filters as numbers while a phone number stays text", () => {
+    const view = {
+      owner_id: 7,
+      organization_id: 3,
+      "nb_tasks@gt": 0,
+      is_draft: 1,
+      phone_number: "0612345678",
+    };
+
+    const recalled = decodeFilters(encodeFilters(view));
+
+    expect(recalled).toEqual(view);
+  });
+});
+
 describe("saved views recalled across time boundaries (Europe/Paris)", () => {
   const originalTz = process.env.TZ;
   beforeEach(() => {

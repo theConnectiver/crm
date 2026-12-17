@@ -46,7 +46,9 @@ export async function bookingRoutes(
   applyPolicy(app, "own-account");
   const r = app.withTypeProvider<ZodTypeProvider>();
   const tags = ["calendar"];
-  const sink = buildAppointmentSink(db);
+  const sink = buildAppointmentSink(db, {
+    warn: (m) => app.log.warn(m),
+  });
   const booking = (accountActor: Parameters<typeof stalwartAs>[0]) =>
     createBooking({ db, admin: stalwartAs(accountActor), now, sink });
   // Per client address, on top of the global limit: browsing and booking.

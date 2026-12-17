@@ -140,7 +140,11 @@ export type AppointmentEvent = {
 };
 
 /** Feed from appointments (HUB-5): the organizer's index follows at once, before the next poll. */
-export function createAppointmentSink(db: Db, writer: EventIndexWriter) {
+export function createAppointmentSink(
+  db: Db,
+  writer: EventIndexWriter,
+  log?: SyncLog,
+) {
   function write(accountId: string, event: AppointmentEvent): void {
     const user = db
       .prepare("select id from users where stalwart_account_id = ?")
@@ -175,8 +179,11 @@ export function createAppointmentSink(db: Db, writer: EventIndexWriter) {
     record(accountId: string, event: AppointmentEvent): void {
       try {
         write(accountId, event);
-      } catch {
+      } catch (err) {
         // The index is a cache the poll repairs: a failed write never fails the appointment.
+        log?.warn(
+          `event-index: appointment write failed: ${err instanceof Error ? err.message : String(err)}`,
+        );
       }
     },
   };

@@ -1,6 +1,8 @@
+import React from "react";
 import { render } from "vitest-browser-react";
 import { userEvent } from "vitest/browser";
 import { ListContextProvider, ResourceContextProvider, useList } from "ra-core";
+import { ToggleFilterButton } from "@/components/admin/toggle-filter-button";
 import { ContactListContent } from "./ContactListContent";
 
 import { StoryWrapper, buildContact } from "@/test/StoryWrapper";
@@ -122,6 +124,32 @@ describe("contact grid helpers", () => {
     expect(lockAxis(style, "y")?.transform).toBe("translate(0px, -7.5px)");
     expect(lockAxis(undefined, "x")).toBeUndefined();
   });
+
+  it.each([
+    ["owner_id", 7],
+    ["nb_tasks@gt", 0],
+    ["is_draft", 1],
+  ])(
+    "recalled %s filter is active: its toggle button clears it",
+    async (key, value) => {
+      const recalled = decodeFilters(encodeFilters({ [key]: value }));
+      let current: Record<string, unknown> = recalled;
+      const Probe = () => {
+        const [filters, setFilters] = React.useState(recalled);
+        current = filters;
+        return (
+          <ListContextProvider
+            value={{ filterValues: filters, setFilters } as never}
+          >
+            <ToggleFilterButton label="Toggle" value={{ [key]: value }} />
+          </ListContextProvider>
+        );
+      };
+      const screen = await render(<Probe />);
+      await screen.getByRole("button", { name: "Toggle" }).click();
+      expect(current).toEqual({});
+    },
+  );
 
   it("hides and shows a column, but never the name", () => {
     expect(toggleColumn(["name", "title"], "title")).toEqual(["name"]);
