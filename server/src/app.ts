@@ -37,6 +37,7 @@ import { assistantReviewRoutes } from "./assistant/review.ts";
 import { assistantConfigRoutes } from "./settings/assistant.ts";
 import { settingsRoutes } from "./settings/index.ts";
 import { systemAdminRoutes } from "./admin/system.ts";
+import { vitalsRoutes } from "./vitals/routes.ts";
 import { attachmentsRoutes } from "./attachments/routes.ts";
 import { removePartialUploads } from "./attachments/files.ts";
 import { recordsRoutes } from "./records/routes.ts";
@@ -450,6 +451,7 @@ export async function buildApp({
   app.decorate("intakeScheduler", intakeScheduler);
   app.addHook("onClose", async () => intakeScheduler.stop());
   await app.register(systemAdminRoutes, { db, actorOf });
+  await app.register(vitalsRoutes, { db, now });
   await app.register(calendarRoutes, { db });
   await app.register(freeBusyRoutes);
   await app.register(icsFeedRoutes, { db });

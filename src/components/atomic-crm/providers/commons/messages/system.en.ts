@@ -3,13 +3,15 @@ export default {
   crm: {
     system: {
       title: "Antispam and system",
-      subtitle: "Reports, filtering, logs and certificates of the mail server.",
+      subtitle:
+        "Reports, filtering, logs, certificates and Web Vitals of the mail server.",
       sections: "Sections",
       tabs: {
         reports: "Reports",
         antispam: "Antispam",
         logs: "Logs",
         certificates: "Certificates",
+        vitals: "Web Vitals",
       },
       loading: "Loading…",
       saved: "Saved.",
@@ -38,6 +40,17 @@ export default {
         direction: "Direction",
         received: "Received",
         outgoing: "To send",
+      },
+      vitals: {
+        title: "Web Vitals",
+        window: "75th percentile over the last 7 days, per screen.",
+        budgets: "Budgets: INP 150 ms, LCP 2.5 s, CLS 0.05.",
+        screen: "Screen",
+        samples: "Samples",
+        state: "Budget",
+        over: "Over budget",
+        under: "Within budget",
+        empty: "No measurement over the last 7 days.",
       },
       thresholds: {
         title: "Thresholds",
