@@ -23,6 +23,7 @@ describe("buildListQuery filters", () => {
     ],
     ["in", { "id@in": "1,2,3" }, `"id" in (?, ?, ?)`, [1, 2, 3]],
     ["in with parentheses", { "id@in": "(4,5)" }, `"id" in (?, ?)`, [4, 5]],
+    ["nin", { "id@nin": "1,2" }, `"id" not in (?, ?)`, [1, 2]],
     ["is null", { "sector@is": "null" }, `"sector" is null`, []],
     ["is notnull", { "sector@is": "notnull" }, `"sector" is not null`, []],
   ];
@@ -49,6 +50,7 @@ describe("buildListQuery filters", () => {
     ["json column", { "custom_data@eq": "{}" }],
     ["bad is value", { "name@is": "true" }],
     ["empty in", { "id@in": "" }],
+    ["empty nin", { "id@nin": "" }],
     ["too many in values", { "id@in": Array(101).fill("1").join(",") }],
   ];
   it.each(rejected)("rejects %s with 400", (_label, query) => {

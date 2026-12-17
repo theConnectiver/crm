@@ -40,6 +40,12 @@ export function transformFilter(filter: Record<string, any>) {
       continue;
     }
 
+    if (key.endsWith("@nin")) {
+      transformedFilters[`${key.slice(0, -4)}_neq_any`] =
+        transformInFilter(value);
+      continue;
+    }
+
     if (key.endsWith("@cs")) {
       transformedFilters[`${key.slice(0, -3)}`] =
         transformContainsFilter(value);
