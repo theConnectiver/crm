@@ -17,7 +17,7 @@ import {
 } from "ra-core";
 import type { ReactElement, ReactNode } from "react";
 import { cn } from "@/lib/utils";
-import { EmptyState } from "@/components/ui/empty-state";
+import { EmptyState } from "@/components/atomic-crm/misc/EmptyState";
 import { CreateButton } from "@/components/admin/create-button";
 import { ExportButton } from "@/components/admin/export-button";
 import { ListPagination } from "@/components/admin/list-pagination";
@@ -187,14 +187,15 @@ export const Empty = () => {
       title={translate(`resources.${resource}.empty`, {
         _: emptyMessage,
       })}
-      action={hasCreate ? <CreateButton /> : undefined}
-    >
-      {hasCreate
-        ? translate(`resources.${resource}.invite`, {
-            _: inviteMessage,
-          })
-        : null}
-    </EmptyState>
+      hint={
+        hasCreate
+          ? translate(`resources.${resource}.invite`, {
+              _: inviteMessage,
+            })
+          : undefined
+      }
+      actionNode={hasCreate ? <CreateButton /> : undefined}
+    />
   );
 };
 

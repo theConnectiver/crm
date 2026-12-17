@@ -1,7 +1,7 @@
 import { useCallback } from "react";
 
 import { Badge } from "@/components/ui/badge";
-import { EmptyState } from "@/components/ui/empty-state";
+import { EmptyState } from "../misc/EmptyState";
 import {
   Table,
   TableBody,
@@ -43,7 +43,7 @@ export const CertificatesPanel = () => {
   return (
     <div className="flex flex-col gap-6">
       {data.certificates.length === 0 ? (
-        <EmptyState>{t("certs.empty", "No certificate.")}</EmptyState>
+        <EmptyState title={t("certs.empty", "No certificate.")} />
       ) : (
         <Table className={STACKED_TABLE}>
           <TableHeader>

@@ -64,7 +64,7 @@ describe("page states", () => {
     }
   });
 
-  it("shows a 40 px icon, a title and an icon action with a name", async () => {
+  it("shows a 48 px icon, a title and an icon action with a name", async () => {
     await page.viewport(390, 844);
     let clicks = 0;
     await render(
@@ -115,5 +115,29 @@ describe("page states", () => {
   it("shows no action when none is given", async () => {
     await render(wrap(<EmptyState icon={Inbox} title="Aucun contact" />));
     expect(document.querySelector("button")).toBeNull();
+  });
+
+  it("renders one sentence and at most one primary action", async () => {
+    await render(
+      wrap(
+        <EmptyState
+          icon={Inbox}
+          title="Aucun contact"
+          hint="Les contacts apparaissent ici."
+          action={{
+            action: "newContact",
+            label: "Nouveau contact",
+            onClick: () => {},
+          }}
+        />,
+      ),
+    );
+
+    expect(
+      document.querySelectorAll('[data-slot="empty-state"] p'),
+    ).toHaveLength(1);
+    expect(
+      document.querySelectorAll('[data-slot="empty-state"] button'),
+    ).toHaveLength(1);
   });
 });
