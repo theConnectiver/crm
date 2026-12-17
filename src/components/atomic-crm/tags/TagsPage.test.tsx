@@ -35,7 +35,7 @@ describe("TagsPage", () => {
       .toBeVisible();
   });
 
-  it("deletes a tag at once, without asking for confirmation", async () => {
+  it("keeps the tag when the deletion is cancelled in the confirmation", async () => {
     const screen = await render(
       <StoryWrapper data={{ tags }}>
         <ResourceContextProvider value="tags">
@@ -45,10 +45,43 @@ describe("TagsPage", () => {
     );
 
     await screen.getByRole("button", { name: "Delete tag Prospect" }).click();
+    await expect
+      .element(screen.getByText("Delete the tag Prospect?"))
+      .toBeVisible();
+    await screen.getByRole("button", { name: "Cancel" }).click();
+
+    await expect
+      .poll(() => document.querySelector('[role="alertdialog"]'))
+      .toBeNull();
+    await expect.element(screen.getByText("Prospect")).toBeVisible();
+  });
+
+  it("deletes the tag only once the confirmation is accepted, and says how many contacts lose it", async () => {
+    const screen = await render(
+      <StoryWrapper
+        data={{
+          tags,
+          contacts: [
+            buildContact({ id: 1, tags: [tags[0].id] }),
+            buildContact({ id: 2, tags: [tags[0].id] }),
+          ],
+        }}
+      >
+        <ResourceContextProvider value="tags">
+          <TagsPage />
+        </ResourceContextProvider>
+      </StoryWrapper>,
+    );
+
+    await screen.getByRole("button", { name: "Delete tag Prospect" }).click();
+    await expect
+      .element(screen.getByText("It will be removed from 2 contacts."))
+      .toBeVisible();
+    await expect.element(screen.getByText("Prospect").first()).toBeVisible();
+    await screen.getByRole("button", { name: "Delete", exact: true }).click();
 
     await expect.poll(() => screen.getByText("Prospect").query()).toBeNull();
     await expect.element(screen.getByText("Client")).toBeVisible();
-    expect(document.querySelector('[role="alertdialog"]')).toBeNull();
   });
 
   it("offers to undo a deletion: the notice has an Undo action that brings the tag back", async () => {
@@ -61,6 +94,7 @@ describe("TagsPage", () => {
     );
 
     await screen.getByRole("button", { name: "Delete tag Prospect" }).click();
+    await screen.getByRole("button", { name: "Delete", exact: true }).click();
 
     await expect.element(screen.getByText("Tag deleted")).toBeVisible();
     await screen.getByRole("button", { name: "Undo" }).click();
