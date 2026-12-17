@@ -133,7 +133,7 @@ export const AgendaItemRow = ({
             {callHref ? (
               <DropdownMenuItem
                 className="min-h-11"
-                render={<a href={callHref} />}
+                render={<a href={callHref} data-call={contact?.id} />}
               >
                 <CallIcon aria-hidden="true" />
                 {translate("crm.home.agenda.call")}

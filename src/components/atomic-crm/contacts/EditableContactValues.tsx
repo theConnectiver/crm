@@ -104,6 +104,7 @@ const ValueRow = ({
 }) => {
   const translate = useTranslate();
   const notify = useNotify();
+  const contact = useRecordContext<Contact>();
   const [editing, setEditing] = useState(false);
   const [copied, setCopied] = useState(false);
   const { save, isPending } = useSaveValues(field, () => setEditing(false));
@@ -148,6 +149,7 @@ const ValueRow = ({
       <a
         className="flex min-h-11 min-w-0 flex-1 items-center text-sm md:min-h-8"
         href={isEmail ? `mailto:${value}` : toTelHref(value)}
+        data-call={isEmail ? undefined : contact?.id}
       >
         <span className="truncate underline hover:no-underline">{value}</span>
       </a>

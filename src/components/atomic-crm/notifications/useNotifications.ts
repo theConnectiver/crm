@@ -1,9 +1,13 @@
 import { useEffect, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useTranslate } from "ra-core";
+import { toast } from "sonner";
 
 import { useHubEvents, NOTIFICATIONS_KEY } from "../hub/events/useHubEvents";
 import {
   createNotificationsApi,
+  type AppNotification,
+  type NotificationList,
   type NotificationsApi,
 } from "./notificationsApi";
 
@@ -52,4 +56,39 @@ export const useLiveNotifications = (
 ) => {
   useHubEvents();
   return useNotifications(api, { live: true });
+};
+
+/**
+ * Mark-read actions shared by the bell and the notification screen. The cached
+ * list (and so the badge) updates at once; a failure restores it and toasts.
+ */
+export const useNotificationActions = (
+  api: NotificationsApi = notificationsApi,
+) => {
+  const queryClient = useQueryClient();
+  const translate = useTranslate();
+  /** Marks one notification read, or all of them without an `id`. */
+  const apply = async (id?: number) => {
+    const previous =
+      queryClient.getQueryData<NotificationList>(NOTIFICATIONS_KEY);
+    const hit = (n: AppNotification) => id === undefined || n.id === id;
+    if (previous) {
+      const items = previous.items.map((n) =>
+        hit(n) ? { ...n, read: true } : n,
+      );
+      const wasUnread = previous.items.some((n) => hit(n) && !n.read);
+      queryClient.setQueryData(NOTIFICATIONS_KEY, {
+        items,
+        unread: id === undefined ? 0 : previous.unread - +wasUnread,
+      });
+    }
+    try {
+      await (id === undefined ? api.markAllRead() : api.markRead(id));
+    } catch {
+      queryClient.setQueryData(NOTIFICATIONS_KEY, previous);
+      toast.error(translate("crm.errors.generic"));
+    }
+    void queryClient.invalidateQueries({ queryKey: NOTIFICATIONS_KEY });
+  };
+  return { markRead: apply, markAllRead: () => apply() };
 };

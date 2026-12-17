@@ -1,4 +1,4 @@
-import { Suspense, type ReactNode } from "react";
+import { lazy, Suspense, type ReactNode } from "react";
 import { useTranslate } from "ra-core";
 import { Notification } from "@/components/admin/notification";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -15,6 +15,9 @@ import { Sidebar } from "./Sidebar";
 import { TopBar } from "./TopBar";
 import { useDocumentTitle } from "./useDocumentTitle";
 import { useNavigationShortcuts } from "./useNavigationShortcuts";
+
+// Loaded on first use: the card is only needed once a call was started.
+const CallResultHost = lazy(() => import("../calls/CallResultCard"));
 
 /**
  * The one shell for every screen width: sidebar (a bottom tab bar below
@@ -57,6 +60,9 @@ export const Layout = ({ children }: { children: ReactNode }) => {
           </main>
         </div>
         <Notification />
+        <Suspense fallback={null}>
+          <CallResultHost />
+        </Suspense>
       </div>
       {isMobile ? <MobileTabBar /> : null}
       <ShortcutsHelp />
