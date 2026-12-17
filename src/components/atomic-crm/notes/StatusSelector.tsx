@@ -52,6 +52,7 @@ export const StatusSelector = ({
             {selectedOption ? (
               <>
                 <span
+                  aria-hidden="true"
                   className="inline-block w-2.5 h-2.5 rounded-full shrink-0"
                   style={{ backgroundColor: selectedOption.color }}
                 />
@@ -134,6 +135,7 @@ export const StatusSelector = ({
 const StatusOption = ({ color, label }: { color: string; label: string }) => (
   <div className="flex items-center gap-2">
     <span
+      aria-hidden="true"
       className="inline-block w-2.5 h-2.5 rounded-full"
       style={{ backgroundColor: color }}
     />
