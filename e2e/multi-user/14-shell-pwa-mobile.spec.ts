@@ -74,10 +74,10 @@ for (const [width, height] of SIZES) {
   }) => {
     const { context, page } = await open(browser, width, height);
     await page.goto("/#/tasks");
-    await expect(page.locator("[data-tab-id=calendar]")).toBeVisible();
+    await expect(page.locator("[data-tab-id=cockpit]")).toBeVisible();
     await page.keyboard.press("Tab");
     for (const target of [
-      page.locator("[data-tab-id=calendar]"),
+      page.locator("[data-tab-id=cockpit]"),
       page.locator("[data-tab-id=more]"),
       page.getByRole("button", { name: "Menu du compte" }),
     ]) {

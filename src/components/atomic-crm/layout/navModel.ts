@@ -6,14 +6,15 @@ import {
   Building2,
   CalendarDays,
   ClipboardCheck,
-  History,
   Contact,
   DollarSign,
   Ellipsis,
+  History,
   Inbox,
+  LayoutDashboard,
   ListTodo,
-  Route,
   MessageSquare,
+  Route,
   Server,
   Settings,
   ShieldCheck,
@@ -23,7 +24,8 @@ import {
 import type { ComponentType } from "react";
 import { matchPath } from "react-router";
 
-export type NavGroupId = "messaging" | "crm" | "server" | "tools";
+export type NavGroupId =
+  "today" | "exchanges" | "sales" | "reporting" | "settings";
 
 export type NavItem = {
   id: string;
@@ -53,45 +55,55 @@ const item = (
 
 /** The sidebar entries, in display order. The route set is the same on every screen width. */
 export const NAV_ITEMS: readonly NavItem[] = [
-  item("mail", "/mail", Inbox, "messaging"),
-  item("conversations", "/conversations", MessageSquare, "messaging"),
-  item("calendar", "/calendar", CalendarDays, "messaging"),
-  item("address_book", "/address-book", Contact, "messaging"),
-  item("devices", "/devices", Smartphone, "messaging"),
-  item("companies", "/companies", Building2, "crm"),
-  item("deals", "/deals", DollarSign, "crm"),
-  item("reports", "/reports", BarChart3, "crm"),
-  item("tasks", "/tasks", ListTodo, "crm"),
-  item("sequences", "/sequences", Route, "crm"),
-  item("tags", "/tags", Tag, "crm"),
-  item("objects", "/objects", Boxes, "crm"),
-  item("administration", "/administration", Server, "server", true),
-  item("system", "/system", ShieldCheck, "server", true),
-  item("approvals", "/approvals", ClipboardCheck, "tools"),
-  item("assistant", "/assistant", BrainCircuit, "tools"),
-  item("activity", "/activity-log", History, "tools", true),
-  item("ai_access", "/ai-access", Bot, "tools", true),
-  item("settings", "/settings", Settings, "tools"),
+  item("cockpit", "/", LayoutDashboard, "today"),
+  item("tasks", "/tasks", ListTodo, "today"),
+  item("calendar", "/calendar", CalendarDays, "today"),
+  item("approvals", "/approvals", ClipboardCheck, "today"),
+  item("mail", "/mail", Inbox, "exchanges"),
+  item("conversations", "/conversations", MessageSquare, "exchanges"),
+  item("assistant", "/assistant", BrainCircuit, "exchanges"),
+  item("address_book", "/address-book", Contact, "sales"),
+  item("companies", "/companies", Building2, "sales"),
+  item("deals", "/deals", DollarSign, "sales"),
+  item("sequences", "/sequences", Route, "sales"),
+  item("tags", "/tags", Tag, "sales"),
+  item("reports", "/reports", BarChart3, "reporting"),
+  item("objects", "/objects", Boxes, "reporting"),
+  item("devices", "/devices", Smartphone, "settings"),
+  item("activity", "/activity-log", History, "settings", true),
+  item("administration", "/administration", Server, "settings", true),
+  item("system", "/system", ShieldCheck, "settings", true),
+  item("ai_access", "/ai-access", Bot, "settings", true),
+  item("settings", "/settings", Settings, "settings"),
 ];
 
+/** Display order of the groups. The last one is the collapsible footer of the sidebar. */
 export const NAV_GROUPS: readonly NavGroupId[] = [
-  "messaging",
-  "crm",
-  "server",
-  "tools",
+  "today",
+  "exchanges",
+  "sales",
+  "reporting",
+  "settings",
 ];
+
+export const FOOTER_NAV_GROUP: NavGroupId = "settings";
+
+/** The everyday groups, shown above the footer. */
+export const MAIN_NAV_GROUPS: readonly NavGroupId[] = NAV_GROUPS.filter(
+  (group) => group !== FOOTER_NAV_GROUP,
+);
 
 /** Entries a person may see: the Server and AI access entries need the super-admin. */
 export const visibleNavItems = (isSuperAdmin: boolean): NavItem[] =>
   NAV_ITEMS.filter((entry) => isSuperAdmin || !entry.superAdminOnly);
 
-/** The entry whose page contains `pathname`, if any. */
+/** The entry whose page contains `pathname`, if any. The home page only matches itself. */
 export const activeNavItem = (pathname: string): NavItem | undefined =>
   NAV_ITEMS.find((entry) =>
-    matchPath({ path: entry.to, end: false }, pathname),
+    matchPath({ path: entry.to, end: entry.to === "/" }, pathname),
   );
 
-export type TabId = "mail" | "calendar" | "address_book" | "crm" | "more";
+export type TabId = "cockpit" | "mail" | "address_book" | "deals" | "more";
 
 /** The four destinations of the phone tab bar; the fifth tab opens the sheet of all of them. */
 export const TAB_ITEMS: readonly {
@@ -103,18 +115,18 @@ export const TAB_ITEMS: readonly {
   owns: (entry: NavItem) => boolean;
 }[] = [
   {
+    id: "cockpit",
+    labelKey: "crm.shell.items.cockpit",
+    to: "/",
+    icon: LayoutDashboard,
+    owns: (entry) => entry.id === "cockpit",
+  },
+  {
     id: "mail",
     labelKey: "crm.shell.items.mail",
     to: "/mail",
     icon: Inbox,
     owns: (entry) => entry.id === "mail",
-  },
-  {
-    id: "calendar",
-    labelKey: "crm.shell.items.calendar",
-    to: "/calendar",
-    icon: CalendarDays,
-    owns: (entry) => entry.id === "calendar",
   },
   {
     id: "address_book",
@@ -124,11 +136,11 @@ export const TAB_ITEMS: readonly {
     owns: (entry) => entry.id === "address_book",
   },
   {
-    id: "crm",
-    labelKey: "crm.shell.groups.crm",
-    to: "/companies",
-    icon: Building2,
-    owns: (entry) => entry.group === "crm",
+    id: "deals",
+    labelKey: "crm.shell.items.deals",
+    to: "/deals",
+    icon: DollarSign,
+    owns: (entry) => entry.id === "deals",
   },
 ];
 
