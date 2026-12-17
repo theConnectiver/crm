@@ -254,7 +254,7 @@ export function decodeFilters(
           [presetMarkerKey(key), value],
         ];
       }
-      if (/^[[{]/.test(value) || /^-?\d+(\.\d+)?$/.test(value)) {
+      if (/^[[{]/.test(value)) {
         try {
           return [[key, JSON.parse(value)]];
         } catch {
