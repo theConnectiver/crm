@@ -11,6 +11,7 @@ import {
 import { cn } from "@/lib/utils";
 
 import { useIsSuperAdmin } from "../admin/useIsSuperAdmin";
+import { useCanRead } from "./useCanRead";
 import {
   MORE_TAB_ICON,
   NAV_GROUPS,
@@ -33,9 +34,10 @@ export const MobileTabBar = () => {
   const translate = useTranslate();
   const { pathname } = useLocation();
   const isSuperAdmin = useIsSuperAdmin();
+  const canRead = useCanRead();
   const [open, setOpen] = useState(false);
   const active = activeNavItem(pathname);
-  const items = visibleNavItems(isSuperAdmin);
+  const items = visibleNavItems(isSuperAdmin, canRead);
   const inMore = !!active && !TAB_ITEMS.some((tab) => tab.owns(active));
   const MoreIcon = MORE_TAB_ICON;
 

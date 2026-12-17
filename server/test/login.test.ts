@@ -110,7 +110,21 @@ describe("login with a fixture Stalwart", () => {
       url: "/auth/session",
       headers: { cookie: cookie.split(";")[0]! },
     });
-    expect(session.json()).toEqual({ email: USER });
+    expect(session.json()).toEqual({
+      email: USER,
+      readable: [
+        "companies",
+        "contacts",
+        "contact_notes",
+        "deals",
+        "deal_notes",
+        "tasks",
+        "contact_notes_summary",
+        "deal_notes_summary",
+        "companies_summary",
+        "contacts_summary",
+      ],
+    });
   });
 
   it("treats the email case-insensitively", async () => {
