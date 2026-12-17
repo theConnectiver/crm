@@ -9,6 +9,7 @@ import { LoadingState } from "../misc/LoadingState";
 import { IconAction } from "../misc/IconAction";
 
 import type { Contact, Tag } from "../types";
+import { DeleteTagDialog } from "./DeleteTagDialog";
 import { TagEditModal } from "./TagEditModal";
 import { TagLabel } from "./TagLabel";
 import { useTags } from "./useTags";
@@ -44,14 +45,15 @@ const TagUsage = ({ tag }: { tag: Tag }) => {
 /**
  * The CRM tags: one list, a row per tag (chip, number of contacts, edit,
  * delete). The "Nouvelle étiquette" button is the one of the top bar. Deleting
- * acts at once, with no confirmation; the notice offers "Annuler" (undoable
- * mutation, as for the other deletions).
+ * asks first (dialog naming the contacts concerned); the notice then offers
+ * "Annuler" (undoable mutation, as for the other deletions).
  */
 export const TagsPage = () => {
   const translate = useTranslate();
   const notify = useNotify();
   const { data: tags = [], isPending, error, refetch } = useTags();
   const [editing, setEditing] = useState<Tag | null>(null);
+  const [deleting, setDeleting] = useState<Tag | null>(null);
   const [deleteOne] = useDelete<Tag>();
 
   const remove = (tag: Tag) =>
@@ -114,12 +116,22 @@ export const TagsPage = () => {
                 label={translate("resources.tags.action.delete_named", {
                   name: tag.name,
                 })}
-                onClick={() => remove(tag)}
+                onClick={() => setDeleting(tag)}
               />
             </li>
           ))}
         </ul>
       )}
+      {deleting ? (
+        <DeleteTagDialog
+          tag={deleting}
+          onCancel={() => setDeleting(null)}
+          onConfirm={() => {
+            remove(deleting);
+            setDeleting(null);
+          }}
+        />
+      ) : null}
       {editing ? (
         <TagEditModal
           tag={editing}

@@ -399,6 +399,10 @@ export const frenchCrmMessages = {
       helper:
         "Les étiquettes classent vos contacts et se filtrent dans la liste.",
       deleted: "Étiquette supprimée",
+      confirm_delete_title: "Supprimer l'étiquette %{name} ?",
+      confirm_delete_body:
+        "Elle sera retirée de %{smart_count} contact. |||| Elle sera retirée de %{smart_count} contacts.",
+      confirm_delete_action: "Supprimer",
       usage: "%{smart_count} contact |||| %{smart_count} contacts",
     },
   },

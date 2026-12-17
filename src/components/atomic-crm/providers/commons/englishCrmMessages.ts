@@ -392,6 +392,10 @@ export const englishCrmMessages = {
       empty: "No tags yet.",
       helper: "Tags sort your contacts and can be filtered in the list.",
       deleted: "Tag deleted",
+      confirm_delete_title: "Delete the tag %{name}?",
+      confirm_delete_body:
+        "It will be removed from %{smart_count} contact. |||| It will be removed from %{smart_count} contacts.",
+      confirm_delete_action: "Delete",
       usage: "%{smart_count} contact |||| %{smart_count} contacts",
     },
   },
