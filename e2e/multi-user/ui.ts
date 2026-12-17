@@ -1,6 +1,6 @@
-import type { Page } from "@playwright/test";
+import type { Browser, Page } from "@playwright/test";
 import type { E2eAccount } from "./fixture/accounts.ts";
-import { password } from "./support.ts";
+import { baseUrl, freshAddress, password, sessionCookies } from "./support.ts";
 
 /** The login page, reached by its address (see the fixme in 01-login.spec.ts for `/`). */
 export const LOGIN_URL = "/#/login";
@@ -23,3 +23,29 @@ export async function signInThroughPage(
  */
 export const mainNav = (page: Page) =>
   page.getByRole("navigation", { name: "Navigation principale" });
+
+/** A desktop browser context already signed in as `key`: the global setup's session, no login page. */
+export async function signedInContext(
+  browser: Browser,
+  key: E2eAccount["key"],
+  viewport = { width: 1440, height: 900 },
+) {
+  const [name, ...value] = sessionCookies()[key].split("=");
+  const context = await browser.newContext({
+    viewport,
+    locale: "fr-FR",
+    extraHTTPHeaders: { "x-forwarded-for": freshAddress() },
+  });
+  await context.addCookies([
+    {
+      name,
+      value: value.join("="),
+      domain: new URL(baseUrl).hostname,
+      path: "/",
+      secure: true,
+      httpOnly: true,
+      sameSite: "Strict",
+    },
+  ]);
+  return context;
+}
