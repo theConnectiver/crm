@@ -4,6 +4,8 @@ import { CoreAdminContext, TestMemoryRouter } from "ra-core";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Route, Routes } from "react-router";
 
+import { Toaster } from "@/components/ui/sonner";
+
 import { i18nProvider } from "../providers/commons/i18nProvider";
 import { NotificationBell } from "./NotificationBell";
 import { NotificationsPage } from "./NotificationsPage";
@@ -51,6 +53,7 @@ const renderBell = (api: NotificationsApi, withPage = false) =>
     <TestMemoryRouter initialEntries={["/notifications"]}>
       <CoreAdminContext i18nProvider={i18nProvider}>
         <QueryClientProvider client={new QueryClient()}>
+          <Toaster />
           <NotificationBell api={api} />
           <Routes>
             <Route
@@ -109,5 +112,78 @@ describe("notification bell badge", () => {
     await expect
       .element(screen.getByTestId("notification-badge"))
       .toHaveTextContent("4");
+  });
+});
+
+/** A server that frozen-lists `total` unread rows; its writes stay pending until settled. */
+const pendingApi = (items: AppNotification[], total: number) => {
+  const frozen: NotificationList = { items, unread: total };
+  let listed = 0;
+  let settle: { resolve: () => void; reject: () => void } | undefined;
+  const pending = () =>
+    new Promise<NotificationList>((resolve, reject) => {
+      settle = {
+        resolve: () => resolve(frozen),
+        reject: () => reject(new Error("server down")),
+      };
+    });
+  const api: NotificationsApi = {
+    // Only the first fetch answers: a later refetch cannot mask a missing rollback.
+    list: () =>
+      listed++ ? new Promise<never>(() => {}) : Promise.resolve(frozen),
+    markRead: pending,
+    markAllRead: pending,
+  };
+  return { api, settle: () => settle! };
+};
+
+describe("notification bell optimistic update", () => {
+  beforeEach(async () => {
+    await i18nProvider.changeLocale("en");
+  });
+
+  it("clears the badge on mark all before the server answers", async () => {
+    const { api } = pendingApi([item(1), item(2)], 5);
+    const screen = await renderBell(api);
+    await expect
+      .element(screen.getByTestId("notification-badge"), SLOW_FIRST_FETCH)
+      .toHaveTextContent("5");
+    await screen.getByRole("button", { name: "Mark all as read" }).click();
+    await expect
+      .element(screen.getByTestId("notification-badge"))
+      .not.toBeInTheDocument();
+  });
+
+  it("decrements the badge by exactly one on click before the server answers", async () => {
+    const { api } = pendingApi([item(1), item(2)], 5);
+    const screen = await renderBell(api, true);
+    await expect
+      .element(screen.getByTestId("notification-badge"), SLOW_FIRST_FETCH)
+      .toHaveTextContent("5");
+    await screen.getByText("Message 1").click();
+    await expect
+      .element(screen.getByTestId("notification-badge"))
+      .toHaveTextContent("4");
+  });
+
+  it("restores the badge and shows a translated toast when mark all fails", async () => {
+    const { api, settle } = pendingApi([item(1), item(2)], 5);
+    const screen = await renderBell(api);
+    await expect
+      .element(screen.getByTestId("notification-badge"), SLOW_FIRST_FETCH)
+      .toHaveTextContent("5");
+    await screen.getByRole("button", { name: "Mark all as read" }).click();
+    await expect
+      .element(screen.getByTestId("notification-badge"))
+      .not.toBeInTheDocument();
+    settle().reject();
+    await expect
+      .element(screen.getByTestId("notification-badge"))
+      .toHaveTextContent("5");
+    await expect
+      .element(
+        screen.getByText("The request failed. Check the values you entered."),
+      )
+      .toBeVisible();
   });
 });

@@ -1,8 +1,7 @@
 import { useTranslate } from "ra-core";
 
-import { IconActionLink } from "../misc/IconAction";
+import { IconAction, IconActionLink } from "../misc/IconAction";
 import { NOTIFICATIONS_PATH } from "../root/paths";
-import { IconAction } from "../misc/IconAction";
 import type { NotificationsApi } from "./notificationsApi";
 import {
   notificationsApi,
