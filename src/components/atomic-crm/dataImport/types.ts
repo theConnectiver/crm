@@ -10,11 +10,28 @@ export type ImportCell = string | number | boolean | null;
 /** One parsed CSV row, keyed by column header. */
 export type ImportRow = Record<string, ImportCell>;
 
+/** Why one CSV row was not imported. `row` is its 1-based data row number. */
+export type ImportRowError = {
+  row: number;
+  column?: string;
+  value?: string;
+  /** Stable reason code, translated under `crm.data_import.reason.<code>` */
+  code: string;
+  /** Raw reason, for the codes that carry no translation (e.g. a backend message) */
+  message?: string;
+};
+
+export type ReportImportError = (error: ImportRowError) => void;
+
 /**
  * Creates the records of one batch of parsed CSV rows, and returns how many of
- * them were created: the rows the database refused are the batch's errors.
+ * them were created: the rows the database refused are the batch's errors,
+ * each handed to `report` with its row number inside the batch.
  */
-export type ProcessImportBatch = (batch: ImportRow[]) => Promise<number>;
+export type ProcessImportBatch = (
+  batch: ImportRow[],
+  report?: ReportImportError,
+) => Promise<number>;
 
 /** A resource the import dialog can import a CSV file into. */
 export type ImportableResource = {

@@ -59,7 +59,7 @@ export function useDealImport(): ProcessImportBatch {
   const getCompanies = useCompanyResolver();
 
   return useCallback(
-    async (batch) => {
+    async (batch, report) => {
       // Parse the company name and the stage once per row: both are needed to
       // resolve companies and column indexes up front, then again per deal.
       const rows: DealRow[] = batch.map((row) => ({
@@ -104,6 +104,7 @@ export function useDealImport(): ProcessImportBatch {
             },
           }),
         ),
+        report,
       );
     },
     [dataProvider, dealCategories, dealStages, getCompanies, identity?.id],

@@ -11,6 +11,7 @@ import {
 import { useNotify, useRefresh } from "ra-core";
 
 import { usePapaParse } from "../misc/usePapaParse";
+import { ImportErrorReport } from "./ImportErrorReport";
 import { DataImportProgressToast } from "./DataImportProgressToast";
 import type { ImportableResource, ImportRow } from "./types";
 import type { ImportableResourceName } from "./useImportableResources";
@@ -62,11 +63,14 @@ export const DataImportProvider = ({ children }: { children: ReactNode }) => {
     processBatch: resource?.processBatch ?? rejectImport,
   });
 
+  const [isReportOpen, setIsReportOpen] = useState(false);
+
   const isImporting =
     importer.state === "parsing" || importer.state === "running";
 
   useEffect(() => {
     if (importer.state === "complete") {
+      setIsReportOpen(importer.errorCount > 0);
       refresh();
       notify("crm.data_import.complete", {
         type: "success",
@@ -136,6 +140,15 @@ export const DataImportProvider = ({ children }: { children: ReactNode }) => {
     <DataImportContext.Provider value={value}>
       {children}
       <DataImportProgressToast importer={importer} onStop={stopImport} />
+      {importer.state === "complete" && (
+        <ImportErrorReport
+          open={isReportOpen}
+          onClose={() => setIsReportOpen(false)}
+          importCount={importer.importCount}
+          errorCount={importer.errorCount}
+          errors={importer.errors}
+        />
+      )}
     </DataImportContext.Provider>
   );
 };

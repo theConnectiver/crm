@@ -55,6 +55,82 @@ const labels = (container: HTMLElement) =>
 const firstRow = (container: HTMLElement) =>
   container.querySelector("tbody tr")?.textContent ?? "";
 
+describe("contact grid company column", () => {
+  it("shows the company name in the company column, and a dash without company", async () => {
+    // Arrange: company names come with the contact rows (no companies loaded)
+    const withCompany = {
+      ...buildContact({ id: 1, first_name: "Ada", last_name: "Lovelace" }),
+      company_id: 7,
+      company_name: "Alabelle",
+      organization_name: "Workspace Org",
+    };
+    const withoutCompany = {
+      ...buildContact({ id: 2, first_name: "Grace", last_name: "Hopper" }),
+      company_id: null,
+      organization_name: "Workspace Org",
+    };
+
+    // Act
+    const screen = await render(
+      <StoryWrapper data={{ contacts: [withCompany, withoutCompany] }}>
+        <ContactViewsApiContext.Provider value={viewsApi}>
+          <ResourceContextProvider value="contacts">
+            <ContactList />
+          </ResourceContextProvider>
+        </ContactViewsApiContext.Provider>
+      </StoryWrapper>,
+    );
+
+    // Assert
+    await expect
+      .element(screen.getByRole("link", { name: "Alabelle" }))
+      .toHaveAttribute("href", expect.stringContaining("/companies/7/show"));
+    const companyIndex = Array.from(
+      screen.container.querySelectorAll("thead th"),
+    ).findIndex((th) => th.textContent?.trim() === "Company");
+    const companyCell = (name: string) =>
+      Array.from(screen.container.querySelectorAll("tbody tr"))
+        .find((row) => row.textContent?.includes(name))
+        ?.querySelectorAll("td, th")[companyIndex]?.textContent;
+    expect(companyCell("Lovelace")).toBe("Alabelle");
+    expect(companyCell("Hopper")).toBe("—");
+  });
+});
+
+describe("contact grid company sort", () => {
+  it("sorts the rows by company name when the company header is clicked", async () => {
+    // Arrange: company order (Alpha, Zeta) is the reverse of last-name order
+    // (Hopper, Lovelace), so sorting on the wrong field fails the test
+    const rows = [
+      {
+        ...buildContact({ id: 1, first_name: "Grace", last_name: "Hopper" }),
+        company_id: 1,
+        company_name: "Zeta",
+      },
+      {
+        ...buildContact({ id: 2, first_name: "Ada", last_name: "Lovelace" }),
+        company_id: 2,
+        company_name: "Alpha",
+      },
+    ];
+    const screen = await render(
+      <StoryWrapper data={{ contacts: rows }}>
+        <ContactViewsApiContext.Provider value={viewsApi}>
+          <ResourceContextProvider value="contacts">
+            <ContactList />
+          </ResourceContextProvider>
+        </ContactViewsApiContext.Provider>
+      </StoryWrapper>,
+    );
+
+    // Act
+    await screen.getByRole("button", { name: "Sort by Company" }).click();
+
+    // Assert
+    await expect.poll(() => firstRow(screen.container)).toContain("Ada");
+  });
+});
+
 describe("contact grid header", () => {
   it("sorts the rows when a header is clicked and reverses them on a second click", async () => {
     const screen = await render(<Grid />);
@@ -101,7 +177,7 @@ describe("contact grid header", () => {
     expect(labels(screen.container).slice(0, 3)).toEqual([
       "Name",
       "Job title",
-      "Organization",
+      "Company",
     ]);
   });
 
@@ -116,7 +192,7 @@ describe("contact grid header", () => {
 
     await userEvent.dragAndDrop(
       edge,
-      screen.getByRole("button", { name: "Sort by Organization" }),
+      screen.getByRole("button", { name: "Sort by Company" }),
     );
 
     await expect
@@ -146,6 +222,6 @@ describe("contact grid column chooser", () => {
 
     await expect
       .poll(() => labels(screen.container).slice(0, 4))
-      .toEqual(["Name", "Job title", "Account manager", "Organization"]);
+      .toEqual(["Name", "Job title", "Company", "Account manager"]);
   });
 });
