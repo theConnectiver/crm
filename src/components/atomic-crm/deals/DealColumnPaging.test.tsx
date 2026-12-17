@@ -350,4 +350,20 @@ describe("Deal board column paging", () => {
       .element(screen.getByRole("button", { name: "Globex" }))
       .toBeVisible();
   });
+  it("does not offer a company chip for a company without deals", async () => {
+    // Arrange: Initech has no deal at all.
+    const deals = leadDeals(3).map((deal) => ({ ...deal, company_id: 1 }));
+
+    // Act
+    const { screen } = await renderBoard(deals, [
+      buildCompany({ id: 1, name: "Acme", nb_deals: 3 }),
+      buildCompany({ id: 3, name: "Initech", nb_deals: 0 }),
+    ]);
+
+    // Assert
+    await expect
+      .element(screen.getByRole("button", { name: "Acme" }))
+      .toBeVisible();
+    expect(screen.getByRole("button", { name: "Initech" }).query()).toBeNull();
+  });
 });
