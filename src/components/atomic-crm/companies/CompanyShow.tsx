@@ -28,6 +28,7 @@ import { Avatar } from "../contacts/Avatar";
 import { TagsList } from "../contacts/TagsList";
 import { findDealLabel, formatDealCategories } from "../deals/dealUtils";
 import { useDealStages } from "../deals/useDealPipeline";
+import { PageHeader } from "../layout/PageHeader";
 import { MobileContent } from "../layout/MobileContent";
 import MobileHeader from "../layout/MobileHeader";
 import { MobileBackButton } from "../misc/MobileBackButton";
@@ -69,26 +70,32 @@ const CompanyHeader = ({
   const { companySectors } = useConfigurationContext();
   const labelOf = useSectorLabel();
   const sector = companySectors.find((s) => s.value === record.sector);
-  return (
-    <div
-      className={
-        bare
-          ? "flex flex-wrap items-center gap-4"
-          : "flex flex-wrap items-center gap-4 rounded-2xl border border-border/60 bg-card p-5 shadow-xs"
-      }
-    >
-      <CompanyAvatar width={56} height={56} />
-      <div className="min-w-0 flex-1">
-        <h1 className="break-words text-[28px] font-semibold leading-tight tracking-tight max-md:text-[22px]">
-          {record.name}
-        </h1>
-        {sector ? (
+  const translate = useTranslate();
+  const header = (
+    <PageHeader
+      crumbs={[
+        {
+          label: translate("resources.companies.name", { smart_count: 2 }),
+          to: "/companies",
+        },
+        { label: record.name },
+      ]}
+      title={record.name}
+      leading={<CompanyAvatar width={56} height={56} />}
+      meta={
+        sector ? (
           <span className="mt-1.5 inline-flex items-center rounded-full bg-brand-soft px-2.5 py-0.5 text-xs font-medium text-brand-strong">
             {labelOf(sector)}
           </span>
-        ) : null}
-      </div>
-      <CompanyActions />
+        ) : null
+      }
+      actions={<CompanyActions />}
+    />
+  );
+  if (bare) return header;
+  return (
+    <div className="rounded-2xl border border-border/60 bg-card p-5 shadow-xs">
+      {header}
     </div>
   );
 };

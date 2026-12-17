@@ -111,7 +111,9 @@ describe("CompanyShow on mobile", () => {
       </StoryWrapper>,
     );
 
-    await expect.element(screen.getByText("Acme")).toBeVisible();
+    await expect
+      .element(screen.getByRole("heading", { name: "Acme" }))
+      .toBeVisible();
     expect(document.body.textContent).not.toContain("Context");
     expect(document.body.textContent).not.toContain("Additional");
   });
@@ -125,7 +127,9 @@ describe("CompanyShow on mobile", () => {
       </StoryWrapper>,
     );
 
-    await expect.element(screen.getByText("Acme")).toBeVisible();
+    await expect
+      .element(screen.getByRole("heading", { name: "Acme" }))
+      .toBeVisible();
     await expect
       .element(screen.getByRole("heading", { name: "Contacts" }))
       .not.toBeInTheDocument();

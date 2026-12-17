@@ -8,7 +8,9 @@ describe("DealShow", () => {
       <ClosingDate expectedClosingDate="2020-01-15" />,
     );
 
-    await expect.element(screen.getByText("Acme deal")).toBeVisible();
+    await expect
+      .element(screen.getByRole("heading", { name: "Acme deal" }))
+      .toBeVisible();
     await expect.element(screen.getByText("Jan 15, 2020")).toBeVisible();
     await expect.element(screen.getByText("Past")).toBeVisible();
   });
