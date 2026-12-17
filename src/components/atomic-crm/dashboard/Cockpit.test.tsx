@@ -395,4 +395,24 @@ describe("Cockpit: one load per resource", () => {
       ),
     ).toHaveLength(1);
   });
+
+  it("asks the server only for open deals with a past or missing closing date, in small pages", async () => {
+    const onRequest = vi.fn<NonNullable<Options["onRequest"]>>();
+    await renderCockpit({ onRequest });
+
+    const dealLists = onRequest.mock.calls.filter(
+      ([method, resource]) => method === "getList" && resource === "deals",
+    );
+    const filters = dealLists.map(([, , p]) => p?.filter ?? {});
+    expect(dealLists.length).toBeGreaterThanOrEqual(2);
+    expect(filters.some((f) => "expected_closing_date@lt" in f)).toBe(true);
+    expect(filters.some((f) => "expected_closing_date@is" in f)).toBe(true);
+    for (const f of filters) {
+      expect(f).toHaveProperty("stage@neq");
+      expect(f).toHaveProperty("archived_at@is");
+    }
+    for (const [, , p] of dealLists) {
+      expect(p?.pagination?.perPage).toBeLessThanOrEqual(20);
+    }
+  });
 });
