@@ -13,7 +13,10 @@ import { RelativeDate } from "../../misc/RelativeDate";
 import { NoteCreateSheet } from "../../notes/NoteCreateSheet";
 import { NoteEditSheet } from "../../notes/NoteEditSheet";
 import type { Contact, ContactNote } from "../../types";
-import { PanelEmpty, PanelSection, PanelSkeleton } from "./PanelSection";
+import { EmptyState } from "../../misc/EmptyState";
+import { ErrorState } from "../../misc/ErrorState";
+import { LoadingState } from "../../misc/LoadingState";
+import { PanelSection, PANEL_LOADING_HEIGHT } from "./PanelSection";
 import { useRecordDelete } from "./useRecordDelete";
 
 /**
@@ -30,7 +33,12 @@ export const NotesSection = () => {
     "contact_notes",
     "crm.hub.panel.note_deleted",
   );
-  const { data: notes, isPending } = useGetList<ContactNote>(
+  const {
+    data: notes,
+    isPending,
+    error,
+    refetch,
+  } = useGetList<ContactNote>(
     "contact_notes",
     {
       pagination: { page: 1, perPage: 50 },
@@ -40,7 +48,8 @@ export const NotesSection = () => {
     { enabled: !!record },
   );
   if (!record) return null;
-  if (isPending) return <PanelSkeleton />;
+  if (isPending) return <LoadingState height={PANEL_LOADING_HEIGHT} />;
+  if (error) return <ErrorState error={error} onRetry={() => void refetch()} />;
   const visible = (notes ?? []).filter((note) => !isHidden(note.id));
   return (
     <PanelSection
@@ -68,10 +77,9 @@ export const NotesSection = () => {
         />
       ) : null}
       {visible.length === 0 ? (
-        <PanelEmpty
-          icon={NotebookText}
-          text={translate("crm.hub.panel.notes_empty")}
-        />
+        <EmptyState icon={NotebookText} headingLevel={3} className="py-6">
+          {translate("crm.hub.panel.notes_empty")}
+        </EmptyState>
       ) : (
         <ul className="flex flex-col">
           {visible.map((note) => (

@@ -11,11 +11,11 @@ import type { LucideIcon } from "lucide-react";
 import { useGetList, useLocaleState, useTranslate } from "ra-core";
 import { useState } from "react";
 
-import { Skeleton } from "@/components/ui/skeleton";
 import { ActivityItem } from "../activity/ActivityLogIterator";
 import { EmptyState } from "../misc/EmptyState";
 import { ErrorState } from "../misc/ErrorState";
 import { IconAction } from "../misc/IconAction";
+import { LoadingState } from "../misc/LoadingState";
 import type { Activity } from "../types";
 import { COMPANY_CREATED, CONTACT_CREATED, DEAL_CREATED } from "../consts";
 
@@ -26,6 +26,7 @@ const ICON_BY_TYPE: Record<string, LucideIcon> = {
 };
 
 const PAGE = 20;
+const ACTIVITY_LOADING_HEIGHT = 192;
 
 type DayGroup = { day: Date; items: Activity[] };
 
@@ -61,13 +62,7 @@ export const DayGroupedActivity = () => {
   );
 
   if (isPending) {
-    return (
-      <div aria-busy="true" className="flex flex-col gap-4">
-        {[0, 1, 2].map((index) => (
-          <Skeleton key={index} className="h-12 w-full" />
-        ))}
-      </div>
-    );
+    return <LoadingState height={ACTIVITY_LOADING_HEIGHT} />;
   }
   if (error && !data?.length) {
     return <ErrorState error={error} onRetry={() => void refetch()} />;
