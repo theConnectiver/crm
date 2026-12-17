@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils"
 
 import { Button } from "@/components/ui/button"
 import { XIcon } from "lucide-react"
+import { useTranslate } from "ra-core"
 
 function Sheet({ ...props }: SheetPrimitive.Root.Props) {
   return <SheetPrimitive.Root data-slot="sheet" {...props} />
@@ -46,6 +47,7 @@ function SheetContent({
   side?: "top" | "right" | "bottom" | "left"
   showCloseButton?: boolean
 }) {
+  const translate = useTranslate()
   return (
     <SheetPortal>
       <SheetOverlay />
@@ -71,7 +73,7 @@ function SheetContent({
             }
           >
             <XIcon className="size-6 md:size-4" />
-            <span className="sr-only">Close</span>
+            <span className="sr-only">{translate("ra.action.close")}</span>
           </SheetPrimitive.Close>
         )}
       </SheetPrimitive.Popup>

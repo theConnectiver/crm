@@ -8,8 +8,9 @@ import {
   type CreateBaseProps,
   type FormProps,
 } from "ra-core";
-import { type ReactNode } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { FormDrawer } from "./FormDrawer";
+import { DiscardChangesConfirmation, EditSheetDirtyTracker } from "./EditSheet";
 
 export interface CreateSheetProps extends CreateBaseProps {
   /**
@@ -84,6 +85,22 @@ export const CreateSheet = ({
 }: CreateSheetProps) => {
   const resource = useResourceContext(createBaseProps);
   const redirect = useRedirect();
+  const [isDirty, setIsDirty] = useState(false);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
+  // Reset transient state for each opening.
+  useEffect(() => {
+    if (open) setConfirmDiscard(false);
+  }, [open]);
+
+  const requestClose = () => {
+    if (confirmDiscard) {
+      setConfirmDiscard(false);
+    } else if (isDirty) {
+      setConfirmDiscard(true);
+    } else {
+      onOpenChange(false);
+    }
+  };
 
   // Handle success - close sheet in addition to default behavior
   const handleSuccess = (...args: any[]) => {
@@ -103,7 +120,13 @@ export const CreateSheet = ({
   };
 
   return (
-    <FormDrawer open={open} onOpenChange={onOpenChange}>
+    <FormDrawer
+      open={open}
+      onOpenChange={(nextOpen) => {
+        if (nextOpen) onOpenChange(true);
+        else requestClose();
+      }}
+    >
       <CreateBase
         {...createBaseProps}
         redirect={redirectTo}
@@ -112,7 +135,9 @@ export const CreateSheet = ({
         <Form
           defaultValues={defaultValues}
           className="min-h-0 flex-1 flex flex-col"
+          warnWhenUnsavedChanges
         >
+          <EditSheetDirtyTracker onChange={setIsDirty} />
           <div className="box-content h-14 shrink-0 flex items-center pl-4 pr-13 border-b">
             <DrawerTitle className="min-w-0 flex-1 truncate">
               {typeof title === "string" ? (
@@ -130,6 +155,15 @@ export const CreateSheet = ({
               FormDrawer already keeps the whole form above the keyboard.
               FIXME: remove once Base UI fixes https://github.com/mui/base-ui/issues/6025 */}
           <div className="flex-1 overflow-y-auto scroll-pb-4 flex flex-col gap-3 p-4 pb-4!">
+            {confirmDiscard ? (
+              <DiscardChangesConfirmation
+                onCancel={() => setConfirmDiscard(false)}
+                onDiscard={() => {
+                  setConfirmDiscard(false);
+                  onOpenChange(false);
+                }}
+              />
+            ) : null}
             {children}
           </div>
 

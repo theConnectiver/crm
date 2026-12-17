@@ -83,18 +83,25 @@ const patchCachedDeals = (
 const byPosition = (a: Deal, b: Deal) =>
   a.index - b.index || Number(a.id) - Number(b.id);
 
+const STAGE_PAGE_SIZE = 1000;
+
 /** The non-archived deals of a stage, read now, in board order. */
 const readStage = async (
   dataProvider: Pick<DataProvider, "getList">,
   stage: string,
 ): Promise<Deal[]> => {
-  const { data } = await dataProvider.getList<Deal>("deals", {
-    // One page holds a whole stage, as on the board.
-    pagination: { page: 1, perPage: 1000 },
-    sort: { field: "index", order: "ASC" },
-    // Archived deals are off the board: never counted, never moved.
-    filter: { stage, "archived_at@is": null },
-  });
+  // The API caps a page: read pages until the server total is reached.
+  const data: Deal[] = [];
+  for (let page = 1; ; page++) {
+    const result = await dataProvider.getList<Deal>("deals", {
+      pagination: { page, perPage: STAGE_PAGE_SIZE },
+      sort: { field: "index", order: "ASC" },
+      // Archived deals are off the board: never counted, never moved.
+      filter: { stage, "archived_at@is": null },
+    });
+    data.push(...result.data);
+    if (!result.data.length || data.length >= (result.total ?? 0)) break;
+  }
   return [...data].sort(byPosition);
 };
 

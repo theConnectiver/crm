@@ -2,6 +2,8 @@ import { AlertTriangle, CircleDashed } from "lucide-react";
 import { useTranslate } from "ra-core";
 import { useId } from "react";
 
+import { Link } from "react-router";
+
 import { IconActionLink } from "../misc/IconAction";
 import type { Deal } from "../types";
 
@@ -12,17 +14,24 @@ const shortDate = (iso: string) =>
   new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
 
 /** Open deals whose next step is late or not planned, each one click from its page. */
-export const CockpitDeals = ({ items }: { items: DealToAct[] }) => {
+export const CockpitDeals = ({
+  items,
+  total = items.length,
+}: {
+  items: DealToAct[];
+  /** True number of deals to act on (the list shows only the first few). */
+  total?: number;
+}) => {
   const translate = useTranslate();
   const headingId = useId();
-  if (items.length === 0) return null;
+  if (items.length === 0 && total === 0) return null;
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-1">
       <h3
         id={headingId}
         className="px-3 text-sm font-medium text-muted-foreground"
       >
-        {translate("crm.home.cockpit.deals")} ({items.length})
+        {translate("crm.home.cockpit.deals")} ({total})
       </h3>
       <ul className="flex flex-col">
         {items.map(({ deal, reason }) => {
@@ -58,6 +67,11 @@ export const CockpitDeals = ({ items }: { items: DealToAct[] }) => {
           );
         })}
       </ul>
+      {total > items.length ? (
+        <Link to="/deals" className="px-3 text-sm underline">
+          {translate("crm.home.cockpit.view_all")}
+        </Link>
+      ) : null}
     </section>
   );
 };
