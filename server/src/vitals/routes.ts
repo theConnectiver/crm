@@ -75,7 +75,7 @@ const isMetric = (value: string): value is MetricName =>
 /**
  * Web Vitals (SPEED-1). Any signed-in user reports the measurements of one
  * page view; only the super-admin's browser session reads the p75 per screen
- * over the last 7 days. Kept off the OAuth and MCP surfaces on purpose.
+ * over the last 7 days. No OAuth or API-key surface on purpose.
  */
 export async function vitalsRoutes(
   app: FastifyInstance,
