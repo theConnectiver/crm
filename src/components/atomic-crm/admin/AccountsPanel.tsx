@@ -1,4 +1,6 @@
 import { Users } from "lucide-react";
+import { LoadingState } from "../misc/LoadingState";
+import { EmptyState } from "../misc/EmptyState";
 import { useState } from "react";
 import { useTranslate } from "ra-core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -7,7 +9,7 @@ import { cn } from "@/lib/utils";
 import { AccountCreateSheet } from "./AccountCreateSheet";
 import { AccountRow } from "./AccountRow";
 import { useAccountsApi, type AdminAccount } from "./accountsApi";
-import { ErrorLine, RowsSkeleton, ServerEmpty, TILE } from "./serverUi";
+import { ErrorLine, SERVER_LIST_LOADING_HEIGHT, TILE } from "./serverUi";
 import { KEYS, useDomains } from "./useServerData";
 import { ErrorState } from "../misc/ErrorState";
 import { IconAction } from "../misc/IconAction";
@@ -92,11 +94,14 @@ export const AccountsPanel = () => {
         />
       ) : null}
       {!accounts.error && visible?.length === 0 ? (
-        <ServerEmpty icon={Users}>
-          {translate("crm.admin.accounts.empty")}
-        </ServerEmpty>
+        <EmptyState
+          icon={Users}
+          title={translate("crm.admin.accounts.empty")}
+        />
       ) : null}
-      {accounts.isLoading ? <RowsSkeleton /> : null}
+      {accounts.isLoading ? (
+        <LoadingState height={SERVER_LIST_LOADING_HEIGHT} />
+      ) : null}
       <ul className="flex flex-col divide-y">
         {visible?.map((account) => (
           <AccountRow

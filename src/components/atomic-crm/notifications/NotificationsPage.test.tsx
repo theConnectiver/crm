@@ -58,6 +58,22 @@ const renderPage = (api: NotificationsApi) =>
   );
 
 describe("notification center screen", () => {
+  it("reserves the shared loading state while the list is pending", async () => {
+    // Arrange
+    const api = memoryApi([]);
+    api.list = () => new Promise(() => {});
+
+    // Act
+    await renderPage(api);
+
+    // Assert
+    const root = document.querySelector<HTMLElement>(
+      '[data-slot="loading-state"]',
+    );
+    expect(root?.getAttribute("role")).toBe("status");
+    expect(root?.style.height).toBe("168px");
+  });
+
   beforeEach(async () => {
     await i18nProvider.changeLocale("fr");
   });

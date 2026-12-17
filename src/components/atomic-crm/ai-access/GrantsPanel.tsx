@@ -70,9 +70,7 @@ export const GrantsPanel = ({
   return (
     <div className="flex flex-col gap-2">
       <p className="text-xs text-muted-foreground">{t("grants_note")}</p>
-      {rows === undefined && (
-        <RowsSkeleton label={translate("crm.errors.loading")} />
-      )}
+      {rows === undefined && <RowsSkeleton />}
       {rows?.length === 0 && (
         <EmptyState
           icon={Plug}
