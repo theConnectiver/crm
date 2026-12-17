@@ -1,6 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 
 import {
+  MAX_RECENT_RECORDS,
+  addRecentSearchRecord,
+  getRecentSearchRecords,
   getSearchResultUrl,
   getSearchTerms,
   getSnippet,
@@ -347,5 +350,66 @@ describe("getSearchResultUrl", () => {
         false,
       ),
     ).toBeNull();
+  });
+});
+
+describe("recent search records", () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  it("keeps the last five records, latest first, without duplicates", () => {
+    for (let id = 1; id <= 6; id++) {
+      addRecentSearchRecord(1, {
+        key: `contacts.${id}`,
+        url: `/contacts/${id}/show`,
+        title: `Contact ${id}`,
+      });
+    }
+    addRecentSearchRecord(1, {
+      key: "contacts.3",
+      url: "/contacts/3/show",
+      title: "Contact 3",
+    });
+
+    expect(
+      getRecentSearchRecords(1).map((record) => record.key),
+    ).toEqual([
+      "contacts.3",
+      "contacts.6",
+      "contacts.5",
+      "contacts.4",
+      "contacts.2",
+    ]);
+    expect(getRecentSearchRecords(1)).toHaveLength(MAX_RECENT_RECORDS);
+  });
+
+  it("keeps each user's records apart", () => {
+    addRecentSearchRecord(1, {
+      key: "contacts.1",
+      url: "/contacts/1/show",
+      title: "Contact 1",
+    });
+    addRecentSearchRecord(2, {
+      key: "companies.2",
+      url: "/companies/2/show",
+      title: "Company 2",
+    });
+
+    expect(getRecentSearchRecords(1).map((record) => record.title)).toEqual([
+      "Contact 1",
+    ]);
+    expect(getRecentSearchRecords(2).map((record) => record.title)).toEqual([
+      "Company 2",
+    ]);
+  });
+
+  it("ignores malformed stored entries", () => {
+    localStorage.setItem(
+      "crm.search.recentRecords.1",
+      JSON.stringify([{ title: "No key" }]),
+    );
+
+    expect(getRecentSearchRecords(1)).toEqual([]);
   });
 });

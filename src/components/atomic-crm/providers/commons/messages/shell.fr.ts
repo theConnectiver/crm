@@ -41,6 +41,7 @@ export default {
       close_search: "Fermer la recherche",
       command: "Aller à… ou lancer une commande",
       go_to: "Aller à",
+      actions: "Actions",
       home: "Accueil",
       crm_contacts: "Fiches contacts",
       new_message: "Nouveau message",
@@ -48,6 +49,7 @@ export default {
       new_company: "Nouvelle entreprise",
       new_deal: "Nouvelle affaire",
       new_task: "Nouvelle tâche",
+      write_mail: "Écrire un mail",
       new_tag: "Nouvelle étiquette",
       more: "Plus",
       all_destinations: "Toutes les destinations",
@@ -55,6 +57,10 @@ export default {
       profile: "Profil",
       import: "Importer des données",
       not_available: "Cet écran n'est pas encore disponible.",
+    },
+    search: {
+      shortcut_hint: "Rechercher (Ctrl+K ou ⌘K)",
+      recent_records: "Récents",
     },
   },
 };
