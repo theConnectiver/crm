@@ -99,15 +99,16 @@ describe("contact grid company column", () => {
 
 describe("contact grid company sort", () => {
   it("sorts the rows by company name when the company header is clicked", async () => {
-    // Arrange: the default order (Ada first) differs from the company-name order
+    // Arrange: company order (Alpha, Zeta) is the reverse of last-name order
+    // (Hopper, Lovelace), so sorting on the wrong field fails the test
     const rows = [
       {
-        ...buildContact({ id: 1, first_name: "Ada", last_name: "Lovelace" }),
+        ...buildContact({ id: 1, first_name: "Grace", last_name: "Hopper" }),
         company_id: 1,
         company_name: "Zeta",
       },
       {
-        ...buildContact({ id: 2, first_name: "Grace", last_name: "Hopper" }),
+        ...buildContact({ id: 2, first_name: "Ada", last_name: "Lovelace" }),
         company_id: 2,
         company_name: "Alpha",
       },
@@ -126,7 +127,7 @@ describe("contact grid company sort", () => {
     await screen.getByRole("button", { name: "Sort by Company" }).click();
 
     // Assert
-    await expect.poll(() => firstRow(screen.container)).toContain("Grace");
+    await expect.poll(() => firstRow(screen.container)).toContain("Ada");
   });
 });
 
