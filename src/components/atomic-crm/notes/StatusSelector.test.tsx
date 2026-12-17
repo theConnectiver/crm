@@ -17,4 +17,16 @@ describe("StatusSelector", () => {
     await expect.element(screen.getByText("Cold")).not.toBeInTheDocument();
     await i18nProvider.changeLocale("en");
   });
+
+  it("exposes the current status by text under the Status name, not by colour", async () => {
+    await i18nProvider.changeLocale("en");
+    const screen = await render(
+      <I18nContextProvider value={i18nProvider}>
+        <StatusSelector status="cold" setStatus={() => {}} />
+      </I18nContextProvider>,
+    );
+
+    const trigger = screen.getByRole("combobox", { name: "Status" });
+    await expect.element(trigger).toHaveTextContent("Cold");
+  });
 });
