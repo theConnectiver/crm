@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { decodeFilters, encodeFilters } from "./contactGrid";
+import { decodeFilters, encodeFilters, sanitizeColumns } from "./contactGrid";
 import { getLastSeenPresets } from "./lastSeenPresets";
 
 // Wednesday 2026-12-16, midday, in the test machine's timezone.
@@ -101,5 +101,13 @@ describe("saved views recalled across time boundaries (Europe/Paris)", () => {
     const typed = { "last_seen@lte": new Date(2027, 1, 1).toISOString() };
 
     expect(encodeFilters(typed)).toEqual(typed);
+  });
+});
+
+describe("saved column lists", () => {
+  it("keeps the organization column of a saved view next to the new company column", () => {
+    expect(
+      sanitizeColumns(["name", "organization", "company", "owner"]),
+    ).toEqual(["name", "organization", "company", "owner"]);
   });
 });
