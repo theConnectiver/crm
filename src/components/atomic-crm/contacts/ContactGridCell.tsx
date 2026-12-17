@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import { ReferenceField } from "@/components/admin/reference-field";
 import { TextField } from "@/components/admin/text-field";
 
+import { ownerDisplayName } from "../ownership/ownerDisplayName";
 import { Status } from "../misc/Status";
 import { formatRelativeDate } from "../misc/RelativeDate";
 import type { Contact, Ownership } from "../types";
@@ -109,7 +110,13 @@ export const ContactGridCell = ({
         emptyCell
       );
     case "owner":
-      return <>{ownership.owner_email ?? emptyCell}</>;
+      return (
+        <>
+          {ownership.owner_email
+            ? ownerDisplayName({ email: ownership.owner_email })
+            : emptyCell}
+        </>
+      );
     default:
       return <LastSeenCell contact={contact} />;
   }
