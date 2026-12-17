@@ -1,3 +1,4 @@
+import { isPresetMarkerKey } from "../../../contacts/lastSeenPresets";
 import { transformContainsFilter } from "./transformContainsFilter";
 import { transformIlikeFilter } from "./transformIlikeFilter";
 import { transformInFilter } from "./transformInFilter";
@@ -9,6 +10,7 @@ export function transformFilter(filter: Record<string, any>) {
   }
   const transformedFilters: Record<string, any> = {};
   for (const [key, value] of Object.entries(filter)) {
+    if (isPresetMarkerKey(key)) continue;
     if (
       key.endsWith("@eq") ||
       key.endsWith("@neq") ||
