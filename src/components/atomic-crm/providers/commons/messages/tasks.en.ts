@@ -29,6 +29,7 @@ export default {
         overdue: "Overdue by %{days} d",
       },
       done_toast: "Task completed",
+      update_failed: "The task could not be updated. Change reverted.",
       undo_failed: "Could not undo: the task could not be reopened",
     },
   },

@@ -31,6 +31,10 @@ export const useTaskCheck = (task: Task) => {
   };
 
   const [update, { isPending }] = useUpdate(undefined, undefined, {
+    mutationMode: "optimistic",
+    onError: () => {
+      toast.error(translate("resources.tasks.update_failed"));
+    },
     onSuccess: (_result, variables) => {
       const doneDate = variables.data?.done_date;
       if (!doneDate) return;
