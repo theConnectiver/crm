@@ -713,17 +713,30 @@ describe("GlobalSearchButton: keyboard and focus", () => {
         <GlobalSearchButton />
       </StoryWrapper>,
     );
-    const composingSlash = new KeyboardEvent("keydown", {
-      key: "/",
-      isComposing: true,
-      bubbles: true,
-      cancelable: true,
-    });
+    const slashKeydown = (isComposing: boolean) =>
+      new KeyboardEvent("keydown", {
+        key: "/",
+        isComposing,
+        bubbles: true,
+        cancelable: true,
+      });
 
-    document.dispatchEvent(composingSlash);
+    // Control: a real plain slash opens the palette, so the listener is live.
+    await userEvent.keyboard("/");
+    await expect.element(page.getByPlaceholder(PLACEHOLDER)).toBeVisible();
+    await userEvent.keyboard("{Escape}");
+    await expect
+      .element(page.getByPlaceholder(PLACEHOLDER))
+      .not.toBeInTheDocument();
 
-    // An opened palette would have consumed the key.
+    // Under IME composition the same key must neither open nor be consumed.
+    const composingSlash = slashKeydown(true);
+    (document.activeElement ?? document.body).dispatchEvent(composingSlash);
+
     expect(composingSlash.defaultPrevented).toBe(false);
+    await expect
+      .element(page.getByPlaceholder(PLACEHOLDER))
+      .not.toBeInTheDocument();
   });
 
   it("shows the shortcut in the search button tooltip", async () => {
@@ -772,6 +785,44 @@ describe("GlobalSearchButton creation actions", () => {
     await expect
       .element(screen.getByTestId("location"))
       .toHaveTextContent(path);
+  });
+
+  it("runs the highlighted action with the arrow keys and Enter", async () => {
+    const ROUTES: Record<string, string> = {
+      "New contact": "/contacts/create",
+      "New deal": "/deals/create",
+      "Write an email": "/mail?compose=new",
+    };
+    const screen = await render(
+      <StoryWrapper data={data} layoutChildren={<LocationProbe />}>
+        <GlobalSearchButton />
+      </StoryWrapper>,
+    );
+    await userEvent.keyboard("{Control>}k{/Control}");
+    await expect.element(page.getByPlaceholder(PLACEHOLDER)).toBeVisible();
+    const highlighted = () =>
+      document
+        .querySelector<HTMLElement>('[cmdk-item][data-selected="true"]')
+        ?.textContent?.trim();
+    const before = highlighted();
+
+    await userEvent.keyboard("{ArrowDown}");
+    const after = highlighted();
+    expect(after).toBeTruthy();
+    expect(after).not.toBe(before);
+
+    await userEvent.keyboard("{Enter}");
+
+    const route = ROUTES[after!];
+    if (route) {
+      await expect
+        .element(screen.getByTestId("location"))
+        .toHaveTextContent(route);
+    } else {
+      await expect
+        .element(screen.getByText("Create task", { exact: true }))
+        .toBeVisible();
+    }
   });
 
   it("opens the task create sheet", async () => {
