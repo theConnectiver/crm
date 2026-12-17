@@ -5,6 +5,10 @@ import { Separator } from "@/components/ui/separator";
 import { Note } from "./Note";
 import { NoteCreate } from "./NoteCreate";
 import { InfinitePagination } from "../misc/InfinitePagination";
+import { ErrorState } from "../misc/ErrorState";
+import { LoadingState } from "../misc/LoadingState";
+
+const NOTES_LOADING_HEIGHT = 160;
 
 export const NotesIterator = ({
   reference,
@@ -13,9 +17,10 @@ export const NotesIterator = ({
   reference: "contacts" | "deals";
   showStatus?: boolean;
 }) => {
-  const { isPending, error, data = [] } = useListContext();
+  const { isPending, error, data = [], refetch } = useListContext();
 
-  if (isPending || error) return null;
+  if (isPending) return <LoadingState height={NOTES_LOADING_HEIGHT} />;
+  if (error) return <ErrorState error={error} onRetry={() => void refetch()} />;
 
   return (
     <div className="mt-4">

@@ -23,9 +23,7 @@ import {
 } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import { FormDrawer } from "../misc/FormDrawer";
-import { EmptyState } from "../misc/EmptyState";
 import { IconAction } from "../misc/IconAction";
-import { Skeleton } from "@/components/ui/skeleton";
 
 // Fields of this screen: the container (an input group) carries the single
 // focus outline (`:focus-within`); the control inside draws none.
@@ -271,31 +269,10 @@ export const InitialChip = ({ name }: { name: string }) => (
   </span>
 );
 
-/** Empty state of a panel: the shared chip layout with this screen's icon and sentence. */
-export const ServerEmpty = ({
-  icon,
-  children,
-  action,
-}: {
-  icon: LucideIcon;
-  children: string;
-  action?: ComponentProps<typeof EmptyState>["action"];
-}) => <EmptyState icon={icon} title={children} action={action} />;
-
-/** Loading skeleton for a list: `rows` placeholder rows of the real row height. */
-export const RowsSkeleton = ({ rows = 3 }: { rows?: number }) => (
-  <div aria-hidden="true" data-slot="rows-skeleton" className="flex flex-col">
-    {Array.from({ length: rows }, (_, i) => (
-      <div key={i} className="flex items-center gap-3 py-3">
-        <Skeleton className="size-10 rounded-xl" />
-        <div className="flex flex-1 flex-col gap-2">
-          <Skeleton className="h-4 w-1/3" />
-          <Skeleton className="h-3 w-1/2" />
-        </div>
-      </div>
-    ))}
-  </div>
-);
+/** Height of one list row (domain, account); the loading state reserves LOADING_ROWS of them. */
+export const SERVER_ROW_HEIGHT = 56;
+const LOADING_ROWS = 3;
+export const SERVER_LIST_LOADING_HEIGHT = SERVER_ROW_HEIGHT * LOADING_ROWS;
 
 /** A titled tile. `flat` drops the surface when the section already sits inside a tile. `action` sits at the right of the title. */
 export const Section = ({

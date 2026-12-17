@@ -1,3 +1,4 @@
+import { useShortcut } from "@/hooks/useShortcuts";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   useAddUndoableMutation,
@@ -5,7 +6,7 @@ import {
   useNotify,
   useTranslate,
 } from "ra-core";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import {
   createMailLinksApi,
   type MailLinksApi,
@@ -207,47 +208,15 @@ export const useMailDeal = ({
 };
 
 /** Calls `onTrigger` when D is pressed outside a field, so the reader can open the deal dialog with one key. */
-export const useMailDealShortcut = (
-  enabled: boolean,
-  onTrigger: () => void,
-) => {
-  const trigger = useRef(onTrigger);
-  useEffect(() => {
-    trigger.current = onTrigger;
-  }, [onTrigger]);
-  useEffect(() => {
-    if (!enabled) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (
-        event.defaultPrevented ||
-        event.isComposing ||
-        event.keyCode === 229 ||
-        event.repeat ||
-        event.ctrlKey ||
-        event.metaKey ||
-        event.altKey ||
-        event.shiftKey ||
-        event.key.toLowerCase() !== "d"
-      )
-        return;
-      // Another dialog is open: D belongs to it, not to the reader behind.
-      if (document.querySelector("[role='dialog']")) return;
-      const target = event.target;
-      if (
-        target instanceof HTMLElement &&
-        (target.isContentEditable ||
-          target.closest(
-            "input, textarea, select, [contenteditable='true'], [role='textbox']",
-          ))
-      )
-        return;
-      event.preventDefault();
-      trigger.current();
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [enabled]);
-};
+export const useMailDealShortcut = (enabled: boolean, onTrigger: () => void) =>
+  useShortcut({
+    id: "deal-from-mail",
+    group: "screen",
+    labelKey: "crm.mail_reader.create_deal",
+    combos: [["d"]],
+    handler: onTrigger,
+    enabled,
+  });
 
 /** Drop handlers of a deal card: a dropped mail is linked to that deal. `undefined` when the card is not a board card. */
 export const useDealMailDrop = (dealId: number | string, enabled: boolean) => {

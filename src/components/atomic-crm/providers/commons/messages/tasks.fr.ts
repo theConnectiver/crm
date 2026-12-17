@@ -29,6 +29,8 @@ export default {
         overdue: "En retard de %{days} j",
       },
       done_toast: "Tâche terminée",
+      update_failed:
+        "La tâche n’a pas pu être mise à jour. Modification annulée.",
       undo_failed: "Impossible d’annuler : la tâche n’a pas pu être rouverte",
     },
   },

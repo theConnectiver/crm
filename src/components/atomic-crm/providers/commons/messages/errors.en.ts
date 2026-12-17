@@ -9,10 +9,13 @@ export default {
       forbidden: "You do not have access to this action.",
       not_found: "Not found. Someone may have deleted it.",
       conflict: "Another change happened meanwhile. Refresh, then try again.",
+      delete_blocked_foreign_children:
+        "Cannot delete: linked records belong to other users.",
       too_large: "The file is too large.",
       too_many_requests: "Too many requests. Wait a moment, then try again.",
       unavailable: "The server does not answer. Try again in a moment.",
       server: "The server ran into a problem. Try again in a moment.",
+      timeout: "The server is taking too long. Try again.",
       load_title: "Cannot load the data",
       retry: "Try again",
       render_title: "This screen ran into a problem",

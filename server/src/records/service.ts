@@ -322,6 +322,44 @@ function cascaded(
   return out;
 }
 
+/**
+ * Refuse a delete whose cascade or detach would touch rows outside the
+ * caller's write scope (`ownerIds`, null = unrestricted). Run before anything
+ * is written: nothing is deleted when it throws.
+ */
+export function assertCascadeInScope(
+  db: Db,
+  entity: NamedEntity,
+  id: number,
+  ownerIds: readonly number[] | null,
+): void {
+  if (ownerIds === null) return;
+  let foreign = 0;
+  const walk = (parent: NamedEntity, parentId: number): void => {
+    for (const child of parent.children ?? []) {
+      const childEntity = entityOf(child.entity);
+      const rows = db
+        .prepare(
+          `select "id" from ${quote(childEntity.table)} where ${quote(child.column)} = ?`,
+        )
+        .all(parentId) as { id: number }[];
+      for (const row of rows) {
+        const record = fetchRow(db, childEntity, row.id) as RecordData;
+        if (!ownerInScope(record, ownerIds)) foreign += 1;
+        if (child.onDelete !== "detach") walk(childEntity, row.id);
+      }
+    }
+  };
+  walk(entity, id);
+  if (foreign > 0) {
+    throw new HttpError(
+      409,
+      `Delete blocked: ${foreign} linked record(s) belong to other users`,
+      { code: "DELETE_BLOCKED_FOREIGN_CHILDREN", count: foreign },
+    );
+  }
+}
+
 export function deleteRecord(
   db: Db,
   entityName: string,

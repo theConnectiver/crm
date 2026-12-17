@@ -125,7 +125,7 @@ export const ReportsPage = ({ api = defaultApi }: { api?: ReportsApi }) => {
             onRetry={() => setAttempt((n) => n + 1)}
           />
         ) : forecast === undefined ? (
-          <RowsSkeleton label={translate("crm.errors.loading")} />
+          <RowsSkeleton />
         ) : forecast.total.count === 0 ? (
           <EmptyState icon={BarChart3} title={t("empty")} />
         ) : (

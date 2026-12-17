@@ -6,6 +6,7 @@ import {
   type Identifier,
 } from "ra-core";
 import { useCallback, useState } from "react";
+import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { ActionGlyph, IconMenuTrigger } from "../misc/IconAction";
 import {
@@ -36,7 +37,12 @@ export const TagsListEdit = () => {
     { ids: record?.tags },
     { enabled: record && record.tags && record.tags.length > 0 },
   );
-  const [update] = useUpdate<Contact>();
+  const [update] = useUpdate<Contact>(undefined, undefined, {
+    mutationMode: "optimistic",
+    onError: () => {
+      toast.error(translate("resources.tags.action.update_failed"));
+    },
+  });
 
   const unselectedTags =
     allTags &&

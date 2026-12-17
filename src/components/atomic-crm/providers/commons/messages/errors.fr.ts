@@ -11,11 +11,14 @@ export default {
       not_found: "Introuvable. Quelqu'un l'a peut-être supprimé.",
       conflict:
         "Un autre changement a eu lieu entre-temps. Actualisez, puis réessayez.",
+      delete_blocked_foreign_children:
+        "Suppression impossible : des éléments liés appartiennent à d'autres utilisateurs.",
       too_large: "Le fichier est trop volumineux.",
       too_many_requests:
         "Trop de demandes. Patientez un instant, puis réessayez.",
       unavailable: "Le serveur ne répond pas. Réessayez dans un instant.",
       server: "Le serveur a rencontré un problème. Réessayez dans un instant.",
+      timeout: "Le serveur met trop de temps à répondre. Réessayez.",
       load_title: "Impossible de charger les données",
       retry: "Réessayer",
       render_title: "Cet écran a rencontré un problème",

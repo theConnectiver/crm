@@ -1,3 +1,4 @@
+import { ListErrorState } from "../misc/ErrorState";
 import { ReferenceManyField } from "@/components/admin/reference-many-field";
 import { RecordContextProvider, useListContext, useTranslate } from "ra-core";
 import { Link, useLocation } from "react-router";
@@ -18,6 +19,7 @@ export const CompanyContactsMobile = ({ record }: { record: Company }) => {
     >
       <ReferenceManyField
         reference="contacts_summary"
+        error={false}
         target="company_id"
         sort={{ field: "last_name", order: "ASC" }}
       >
@@ -30,7 +32,8 @@ export const CompanyContactsMobile = ({ record }: { record: Company }) => {
 const CompanyContactsIteratorMobile = () => {
   const location = useLocation();
   const { data: contacts, error, isPending } = useListContext<Contact>();
-  if (isPending || error) return null;
+  if (isPending) return null;
+  if (error) return <ListErrorState />;
 
   return contacts.map((contact) => (
     <RecordContextProvider key={contact.id} value={contact}>

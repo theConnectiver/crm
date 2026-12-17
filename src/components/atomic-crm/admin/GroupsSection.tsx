@@ -1,4 +1,5 @@
 import { Users } from "lucide-react";
+import { EmptyState } from "../misc/EmptyState";
 import { useTranslate } from "ra-core";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -14,7 +15,6 @@ import {
   RequiredHint,
   Section,
   TextField,
-  ServerEmpty,
 } from "./serverUi";
 import { KEYS, useDomains } from "./useServerData";
 import { ErrorState } from "../misc/ErrorState";
@@ -242,9 +242,7 @@ export const GroupsSection = () => {
         />
       ) : null}
       {!groups.error && visible?.length === 0 ? (
-        <ServerEmpty icon={Users}>
-          {translate("crm.server.groups.empty")}
-        </ServerEmpty>
+        <EmptyState icon={Users} title={translate("crm.server.groups.empty")} />
       ) : null}
       <ul className="border-t">
         {visible?.map((group) => (
