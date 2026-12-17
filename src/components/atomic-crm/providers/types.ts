@@ -12,6 +12,8 @@ import type {
 
 /** The standard data provider plus the CRM's custom methods. */
 export type CrmDataProvider = DataProvider & {
+  /** False while user creation (`salesCreate`, `signUp`) has no backend route: UI entries that need it stay hidden. */
+  canManageUsers: boolean;
   signUp(
     data: SignUpData,
   ): Promise<{ id: Identifier; email: string; password: string }>;
