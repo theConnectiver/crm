@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useLayoutEffect, useState } from "react";
 
 /**
  * True while the element is narrower than `maxWidth` px. The contact list sits
@@ -13,7 +13,9 @@ export const useNarrowContainer = (
 ): boolean => {
   const [narrow, setNarrow] = useState(false);
 
-  useEffect(() => {
+  // Layout effect: the first layout is measured before the browser paints, so
+  // the desktop layout never shows for a frame in a narrow box.
+  useLayoutEffect(() => {
     if (!element) return;
     const measure = () => setNarrow(element.clientWidth < maxWidth);
     measure();
