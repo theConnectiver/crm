@@ -10,6 +10,8 @@ import {
 } from "@/test/StoryWrapper";
 import DealList from "./DealList";
 
+import { DEAL_CARD_HEIGHT } from "../misc/rowHeights";
+
 const renderList = (
   props: Omit<React.ComponentProps<typeof StoryWrapper>, "children">,
 ) =>
@@ -73,6 +75,24 @@ describe("Deal list states", () => {
     await expect
       .element(screen.getByText("Cannot load the data"))
       .not.toBeInTheDocument();
+  });
+
+  it("reserves while loading the same card height as the loaded board", async () => {
+    const deal = { ...buildDeal({ id: 1, name: "Big contract" }), owner_id: 1 };
+    const screen = await renderList({
+      data: { deals: [deal], companies: [buildCompany()] },
+    });
+    await expect
+      .element(screen.getByText("Big contract").first())
+      .toBeVisible();
+
+    const card = screen
+      .getByText("Big contract")
+      .first()
+      .element()
+      .closest("div.cursor-pointer")!;
+
+    expect(card.getBoundingClientRect().height).toBe(DEAL_CARD_HEIGHT);
   });
 
   describe("while loading", () => {

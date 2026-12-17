@@ -6,6 +6,7 @@ import {
 } from "ra-core";
 import { ListErrorState } from "../misc/ErrorState";
 import { LoadingState } from "../misc/LoadingState";
+import { DEAL_CARD_HEIGHT, DEAL_LOADING_ROWS } from "../misc/rowHeights";
 import { matchPath, useLocation } from "react-router";
 import { ExportButton } from "@/components/admin/export-button";
 
@@ -38,9 +39,6 @@ const DealList = () => {
   );
 };
 
-// Height reserved while the board loads: a title bar and the column tiles.
-const BOARD_LOADING_HEIGHT = 320;
-
 const DealLayout = () => {
   const translate = useTranslate();
   const location = useLocation();
@@ -51,7 +49,10 @@ const DealLayout = () => {
   const { data, isPending, error, filterValues, total } = useListContext();
   const hasFilters = filterValues && Object.keys(filterValues).length > 0;
 
-  if (isPending) return <LoadingState height={BOARD_LOADING_HEIGHT} />;
+  if (isPending)
+    return (
+      <LoadingState rows={DEAL_LOADING_ROWS} rowHeight={DEAL_CARD_HEIGHT} />
+    );
   if (error) return <ListErrorState />;
   if (!data?.length && !hasFilters)
     return (

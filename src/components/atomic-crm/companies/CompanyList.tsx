@@ -10,6 +10,7 @@ import { Building2, SearchX } from "lucide-react";
 import { CreateButton } from "@/components/admin/create-button";
 import { EmptyState } from "../misc/EmptyState";
 import { LoadingState } from "../misc/LoadingState";
+import { COMPANY_LOADING_ROWS, COMPANY_ROW_HEIGHT } from "../misc/rowHeights";
 import { ListErrorState } from "../misc/ErrorState";
 import { useUndoableDelete } from "../misc/undoableDelete";
 import type { Company } from "../types";
@@ -23,9 +24,6 @@ import { CompanyTable } from "./CompanyTable";
 
 // The whole 200-row fixture fits one page; the API caps a page at 1000.
 const PER_PAGE = 200;
-
-// Height reserved while the first page loads: the title bar and about six rows.
-const LIST_LOADING_HEIGHT = 480;
 
 export const CompanyList = () => {
   const { identity } = useGetIdentity();
@@ -76,7 +74,13 @@ const CompanyListLayout = () => {
   const hiddenCount = (data ?? []).filter((c) => isHidden(c.id)).length;
   const shownTotal = Math.max((total ?? 0) - hiddenCount, 0);
 
-  if (isPending) return <LoadingState height={LIST_LOADING_HEIGHT} />;
+  if (isPending)
+    return (
+      <LoadingState
+        rows={COMPANY_LOADING_ROWS}
+        rowHeight={COMPANY_ROW_HEIGHT}
+      />
+    );
   if (error) return <ListErrorState />;
   if (!data?.length && !hasFilters)
     return (

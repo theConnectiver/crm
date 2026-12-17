@@ -5,6 +5,8 @@ import { ResourceContextProvider } from "ra-core";
 import { buildCompany, StoryWrapper } from "@/test/StoryWrapper";
 import { CompanyList } from "./CompanyList";
 
+import { COMPANY_LOADING_ROWS, COMPANY_ROW_HEIGHT } from "../misc/rowHeights";
+
 const renderList = (
   props: Omit<React.ComponentProps<typeof StoryWrapper>, "children">,
 ) =>
@@ -67,6 +69,20 @@ describe("Company list states", () => {
     await expect
       .element(screen.getByText("Cannot load the data"))
       .not.toBeInTheDocument();
+  });
+
+  it("reserves while loading the same row height as the loaded list", async () => {
+    const screen = await renderList({
+      data: { companies: [buildCompany({ id: 1, name: "Acme" })] },
+    });
+    await expect
+      .element(screen.getByRole("link", { name: /Acme/ }))
+      .toBeVisible();
+
+    const row = document.querySelector("tbody tr")!;
+
+    expect(row.getBoundingClientRect().height).toBe(COMPANY_ROW_HEIGHT);
+    expect(COMPANY_LOADING_ROWS).toBeGreaterThan(1);
   });
 
   describe("while loading", () => {

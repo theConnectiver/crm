@@ -3,6 +3,10 @@ import { page } from "vitest/browser";
 
 import { StoryWrapper } from "@/test/StoryWrapper";
 import { TasksListContent } from "./TasksListContent";
+import { TasksIterator } from "./TasksIterator";
+import { ListBase, ResourceContextProvider } from "ra-core";
+
+import { TASK_ROW_HEIGHT } from "../misc/rowHeights";
 
 const renderList = (
   props: Omit<React.ComponentProps<typeof StoryWrapper>, "children">,
@@ -62,6 +66,29 @@ describe("Tasks list states", () => {
     await expect.element(screen.getByText("Call back Ada")).toBeVisible();
   });
 
+  it("reserves while loading the same row height as the loaded list", async () => {
+    const screen = await renderList({
+      data: {
+        tasks: [
+          {
+            id: 1,
+            contact_id: 1,
+            type: "none",
+            text: "Call back Ada",
+            due_date: new Date().toISOString(),
+            done_date: null,
+            sales_id: 1,
+          },
+        ],
+      },
+    });
+    await expect.element(screen.getByText("Call back Ada")).toBeVisible();
+
+    const row = screen.getByText("Call back Ada").element().closest(".group")!;
+
+    expect(row.getBoundingClientRect().height).toBe(TASK_ROW_HEIGHT);
+  });
+
   describe("while loading", () => {
     beforeEach(() => {
       vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
@@ -79,5 +106,46 @@ describe("Tasks list states", () => {
 
       expect(skeleton()).toBeNull();
     });
+  });
+});
+
+describe("TasksIterator error state", () => {
+  it("shows the error and lists the tasks after Try again", async () => {
+    let isFailing = true;
+    const task = {
+      id: 1,
+      contact_id: 1,
+      type: "none",
+      text: "Call back Ada",
+      due_date: new Date().toISOString(),
+      done_date: null,
+      sales_id: 1,
+    };
+    const screen = await render(
+      <StoryWrapper
+        dataProvider={{
+          getList: async (resource) => {
+            if (resource === "tasks" && isFailing)
+              throw new Error("Server down");
+            const data = resource === "tasks" ? [task] : [];
+            return { data, total: data.length } as never;
+          },
+        }}
+      >
+        <ResourceContextProvider value="tasks">
+          <ListBase>
+            <TasksIterator />
+          </ListBase>
+        </ResourceContextProvider>
+      </StoryWrapper>,
+    );
+
+    await expect
+      .element(screen.getByText("Cannot load the data"))
+      .toBeVisible();
+    isFailing = false;
+    await screen.getByRole("button", { name: "Try again" }).click();
+
+    await expect.element(screen.getByText("Call back Ada")).toBeVisible();
   });
 });

@@ -191,6 +191,7 @@ const CompanyShowContent = () => {
               {record.nb_contacts ? (
                 <ReferenceManyField
                   reference="contacts_summary"
+                  error={false}
                   target="company_id"
                   sort={{ field: "last_name", order: "ASC" }}
                 >
@@ -225,6 +226,7 @@ const CompanyShowContent = () => {
               {record.nb_deals ? (
                 <ReferenceManyField
                   reference="deals"
+                  error={false}
                   target="company_id"
                   sort={{ field: "name", order: "ASC" }}
                 >

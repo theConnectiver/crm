@@ -3,15 +3,13 @@ import { useTranslate } from "ra-core";
 import { CheckCheck } from "lucide-react";
 import { EmptyState } from "../misc/EmptyState";
 import { LoadingState } from "../misc/LoadingState";
+import { TASK_LOADING_ROWS, TASK_ROW_HEIGHT } from "../misc/rowHeights";
 
 import { Chip, Chips } from "@/components/ui/segmented";
 import { TasksListByDueDate } from "./TasksListByDueDate";
 
 const ACTIVE =
   "aria-pressed:bg-brand-soft aria-pressed:text-brand-strong aria-pressed:font-medium";
-
-// Height reserved while the tasks load: a group title and four rows.
-const TASKS_LOADING_HEIGHT = 224;
 
 type Scope = "mine" | "all";
 
@@ -54,7 +52,9 @@ export const TasksListContent = ({
       )}
       <TasksListByDueDate
         mine={ownerChips ? scope === "mine" : mine}
-        pendingPlaceholder={<LoadingState height={TASKS_LOADING_HEIGHT} />}
+        pendingPlaceholder={
+          <LoadingState rows={TASK_LOADING_ROWS} rowHeight={TASK_ROW_HEIGHT} />
+        }
         emptyPlaceholder={
           <div className="rounded-2xl border border-border/60 bg-card shadow-xs">
             <EmptyState

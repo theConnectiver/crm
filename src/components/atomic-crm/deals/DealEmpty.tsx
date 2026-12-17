@@ -6,9 +6,7 @@ import { CircleDollarSign } from "lucide-react";
 
 import { EmptyState } from "../misc/EmptyState";
 import { LoadingState } from "../misc/LoadingState";
-
-// Height reserved while the contact check runs: the icon, a title, a sentence and a button.
-const EMPTY_LOADING_HEIGHT = 240;
+import { EMPTY_STATE_HEIGHT } from "../misc/rowHeights";
 
 import type { Contact } from "../types";
 import { DealCreate } from "./DealCreate";
@@ -26,7 +24,7 @@ export const DealEmpty = ({ children }: { children?: ReactNode }) => {
     },
   );
 
-  if (contactsLoading) return <LoadingState height={EMPTY_LOADING_HEIGHT} />;
+  if (contactsLoading) return <LoadingState height={EMPTY_STATE_HEIGHT} />;
 
   const hasContacts = !!contacts && contacts.length > 0;
   return (

@@ -25,6 +25,23 @@ describe("LoadingState", () => {
     await i18nProvider.changeLocale("en");
   });
 
+  it("reserves rows times rowHeight and draws one skeleton per row", async () => {
+    // Arrange
+    const screen = await render(wrap(<LoadingState rows={3} rowHeight={64} />));
+    const root = screen.container.querySelector<HTMLElement>(
+      '[data-slot="loading-state"]',
+    )!;
+
+    // Act
+    await vi.advanceTimersByTimeAsync(151);
+
+    // Assert
+    await vi.waitFor(() =>
+      expect(root.querySelectorAll('[data-slot="skeleton"]')).toHaveLength(3),
+    );
+    expect(root.getBoundingClientRect().height).toBe(192);
+  });
+
   it("shows no skeleton before 150 ms, then one of the reserved height", async () => {
     // Arrange
     const screen = await render(wrap(<LoadingState height={240} />));

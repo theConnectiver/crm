@@ -19,6 +19,7 @@ export const CompanyContactsMobile = ({ record }: { record: Company }) => {
     >
       <ReferenceManyField
         reference="contacts_summary"
+        error={false}
         target="company_id"
         sort={{ field: "last_name", order: "ASC" }}
       >
