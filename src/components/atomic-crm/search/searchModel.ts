@@ -9,6 +9,7 @@ import {
   User,
 } from "lucide-react";
 import type { ComponentType } from "react";
+import type { Identifier } from "ra-core";
 
 import type {
   MessagingSearchResourceName,
@@ -279,4 +280,68 @@ export const getSearchResultUrl = (
     default:
       return null;
   }
+};
+
+export const RECENT_RECORDS_STORE_PREFIX = "crm.search.recentRecords";
+export const MAX_RECENT_RECORDS = 5;
+
+export type RecentSearchRecord = {
+  key: string;
+  url: string;
+  title: string;
+  subtitle?: string;
+  viewedAt: number;
+};
+
+const recentRecordsStoreKey = (userId: Identifier | null | undefined) =>
+  `${RECENT_RECORDS_STORE_PREFIX}.${userId ?? "anonymous"}`;
+
+const isRecentSearchRecord = (value: unknown): value is RecentSearchRecord => {
+  if (!value || typeof value !== "object") return false;
+  const record = value as Partial<RecentSearchRecord>;
+  return (
+    typeof record.key === "string" &&
+    typeof record.url === "string" &&
+    typeof record.title === "string" &&
+    typeof record.viewedAt === "number" &&
+    (record.subtitle === undefined || typeof record.subtitle === "string")
+  );
+};
+
+/** The records this user opened from the palette, latest first. */
+export const getRecentSearchRecords = (
+  userId: Identifier | null | undefined,
+): RecentSearchRecord[] => {
+  try {
+    const stored = localStorage.getItem(recentRecordsStoreKey(userId));
+    if (!stored) return [];
+    const parsed: unknown = JSON.parse(stored);
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter(isRecentSearchRecord)
+      .sort((a, b) => b.viewedAt - a.viewedAt)
+      .slice(0, MAX_RECENT_RECORDS);
+  } catch {
+    return [];
+  }
+};
+
+export const addRecentSearchRecord = (
+  userId: Identifier | null | undefined,
+  entry: Omit<RecentSearchRecord, "viewedAt">,
+): RecentSearchRecord[] => {
+  const record: RecentSearchRecord = { ...entry, viewedAt: Date.now() };
+  const records = [
+    record,
+    ...getRecentSearchRecords(userId).filter((item) => item.key !== entry.key),
+  ].slice(0, MAX_RECENT_RECORDS);
+  try {
+    localStorage.setItem(
+      recentRecordsStoreKey(userId),
+      JSON.stringify(records),
+    );
+  } catch {
+    // Storage can be full or disabled; recents are only a convenience.
+  }
+  return records;
 };

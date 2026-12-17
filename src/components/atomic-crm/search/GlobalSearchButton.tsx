@@ -1,6 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
-import { ChevronDown, Search, XIcon } from "lucide-react";
-import { useDataProvider, useDebouncedEvent, useTranslate } from "ra-core";
+import { ChevronDown, History, Search, XIcon } from "lucide-react";
+import {
+  useDataProvider,
+  useDebouncedEvent,
+  useGetIdentity,
+  useTranslate,
+} from "ra-core";
 import { type RefObject, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useLocation, useNavigate } from "react-router";
@@ -42,21 +47,25 @@ import { useTouchTip } from "../misc/IconAction";
 import type { CrmDataProvider } from "../providers/types";
 import type { SearchResourceName, SearchResult } from "../types";
 import {
+  type RecentSearchRecord,
   type SearchResourceDescriptor,
   DESKTOP_SEARCH_RESOURCES,
   MOBILE_SEARCH_RESOURCES,
   SEARCH_RESOURCES,
+  addRecentSearchRecord,
+  getRecentSearchRecords,
   getSearchResultUrl,
   getSearchTerms,
   getSnippet,
   highlight,
 } from "./searchModel";
-import { RecentContactsGroup } from "./RecentContactsGroup";
 import {
   messagingResults,
   type MessagingSearchProvider,
 } from "./messagingSearch";
+import { usePaletteShortcut } from "./usePaletteShortcut";
 import { useIsSuperAdmin } from "../admin/useIsSuperAdmin";
+import { paletteActions } from "../layout/paletteActions";
 import { paletteDestinations } from "../layout/paletteDestinations";
 
 /**
@@ -113,6 +122,14 @@ export const GlobalSearchButton = ({
     inputRef.current?.focus({ preventScroll: true });
   };
 
+  usePaletteShortcut(() => {
+    if (open) {
+      inputRef.current?.focus({ preventScroll: true });
+    } else {
+      openDialog();
+    }
+  });
+
   return (
     <>
       {variant === "icon" ? (
@@ -123,17 +140,27 @@ export const GlobalSearchButton = ({
       ) : (
         // The command field of the top bar: it looks like a field, the real
         // input lives in the palette it opens.
-        <Button
-          variant="outline"
-          onClick={openDialog}
-          aria-label={translate("crm.search.title")}
-          className="h-10 min-w-0 flex-1 justify-start rounded-lg bg-card px-3 font-normal text-muted-foreground shadow-xs hover:bg-card hover:text-foreground hover:shadow-sm max-md:h-11"
-        >
-          <Search />
-          <span className="flex-1 truncate text-left">
-            {translate("crm.shell.command")}
-          </span>
-        </Button>
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <Button
+                variant="outline"
+                onClick={openDialog}
+                aria-label={translate("crm.search.title")}
+                aria-keyshortcuts="Control+K Meta+K"
+                className="h-10 min-w-0 flex-1 justify-start rounded-lg bg-card px-3 font-normal text-muted-foreground shadow-xs hover:bg-card hover:text-foreground hover:shadow-sm max-md:h-11"
+              />
+            }
+          >
+            <Search />
+            <span className="flex-1 truncate text-left">
+              {translate("crm.shell.command")}
+            </span>
+          </TooltipTrigger>
+          <TooltipContent>
+            {translate("crm.search.shortcut_hint")}
+          </TooltipContent>
+        </Tooltip>
       )}
       <GlobalSearchDialog
         open={open}
@@ -262,6 +289,80 @@ const Highlighted = ({ text, terms }: { text: string; terms: string[] }) =>
       part.text
     ),
   );
+
+/** Creation shortcuts, filtered on what is typed, above the destinations. */
+const ActionsGroup = ({
+  query,
+  onSelect,
+}: {
+  query: string;
+  onSelect: (url: string) => void;
+}) => {
+  const translate = useTranslate();
+  const actions = paletteActions(query, (key) => translate(key));
+  if (actions.length === 0) {
+    return null;
+  }
+  return (
+    <CommandGroup
+      heading={translate("crm.shell.actions")}
+      className="[&_[cmdk-group-heading]]:text-sm"
+    >
+      {actions.map(({ id, labelKey, to, icon: Icon }) => (
+        <CommandItem
+          key={id}
+          value={`action.${id}`}
+          onSelect={() => onSelect(to)}
+          className="text-base"
+        >
+          <Icon className="shrink-0" />
+          {translate(labelKey)}
+        </CommandItem>
+      ))}
+    </CommandGroup>
+  );
+};
+
+/** The records opened from the palette, shown before the user types. */
+const RecentRecordsGroup = ({
+  records,
+  onSelect,
+  fallback,
+}: {
+  records: readonly RecentSearchRecord[];
+  onSelect: (record: RecentSearchRecord) => void;
+  fallback: ReactNode;
+}) => {
+  const translate = useTranslate();
+  if (records.length === 0) {
+    return <>{fallback}</>;
+  }
+  return (
+    <CommandGroup
+      heading={translate("crm.search.recent_records")}
+      className="[&_[cmdk-group-heading]]:text-sm"
+    >
+      {records.map((record) => (
+        <CommandItem
+          key={record.key}
+          value={`recent.${record.key}`}
+          onSelect={() => onSelect(record)}
+          className="text-base"
+        >
+          <History className="shrink-0" />
+          <span className="truncate">
+            {record.title || translate("crm.search.untitled_result")}
+          </span>
+          {record.subtitle ? (
+            <span className="ml-auto shrink-0 text-sm text-muted-foreground">
+              {record.subtitle}
+            </span>
+          ) : null}
+        </CommandItem>
+      ))}
+    </CommandGroup>
+  );
+};
 
 /**
  * The screens one can jump to, filtered on what is typed (all of them while the
