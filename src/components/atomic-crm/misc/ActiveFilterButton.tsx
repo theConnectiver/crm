@@ -38,6 +38,7 @@ export const ActiveFilterButton = ({
     <Button
       variant="secondary"
       onClick={handleClick}
+      data-filter-chip=""
       className={cn(
         "cursor-pointer",
         "flex flex-row items-center justify-between gap-2 px-2 w-full h-8 min-w-0 max-w-full",
@@ -77,5 +78,6 @@ const toggleFilter = (value: any, filters: any) => {
   return { ...filters, ...value };
 };
 
-const getIsSelected = (value: any, filters: any) =>
+// eslint-disable-next-line react-refresh/only-export-components
+export const getIsSelected = (value: any, filters: any) =>
   matches(pickBy(value, (val) => typeof val !== "undefined"))(filters);

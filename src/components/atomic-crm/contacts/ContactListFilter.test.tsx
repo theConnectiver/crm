@@ -7,6 +7,7 @@ import {
   ContactListFilter,
   ContactListFilterSummary,
 } from "./ContactListFilter";
+import { getLastSeenPresets } from "./lastSeenPresets";
 
 const LONG_TAG_NAME =
   "Étiquette client grand compte international stratégique 2026";
@@ -88,5 +89,65 @@ describe("ContactListFilterSummary on a narrow viewport", () => {
     button.focus();
     button.click();
     expect(setFilters).toHaveBeenCalled();
+  });
+});
+
+describe("ContactListFilterSummary overflow", () => {
+  beforeAll(() => {
+    page.viewport(1440, 900);
+  });
+
+  const tags = [{ id: 1, name: "Tag 1", color: "#99c1de" }];
+  const base = { "tags@cs": "{1}", status: "hot", "nb_tasks@gt": 0 };
+  const renderSummary = async (filterValues: Record<string, unknown>) => {
+    const setFilters = vi.fn();
+    const list = {
+      filterValues,
+      setFilters,
+    } as unknown as ListControllerResult;
+    await render(
+      <StoryWrapper data={{ tags }}>
+        <ListContextProvider value={list}>
+          <ContactListFilterSummary />
+        </ListContextProvider>
+      </StoryWrapper>,
+    );
+    return setFilters;
+  };
+  const withToday = { ...getLastSeenPresets()[0].value, ...base };
+
+  it("shows no +N chip while the active chips fit", async () => {
+    await renderSummary(base);
+    await expect.element(page.getByTitle("Tag 1")).toBeVisible();
+    expect(page.getByLabelText("1 more filters").elements()).toHaveLength(0);
+  });
+
+  it("collapses chips past the limit into a +N chip and expands on click", async () => {
+    await renderSummary(withToday);
+    const more = page.getByLabelText("1 more filters");
+    await expect.element(more).toHaveTextContent("+1");
+    expect(page.getByText("With pending tasks").elements()).toHaveLength(0);
+
+    await more.click();
+
+    await expect.element(page.getByText("With pending tasks")).toBeVisible();
+    expect(page.getByLabelText("1 more filters").elements()).toHaveLength(0);
+  });
+
+  it("removes the focused chip with Backspace and moves focus to the next chip", async () => {
+    const setFilters = await renderSummary(base);
+    await expect.element(page.getByTitle("Tag 1")).toBeVisible();
+    const chip = (page.getByTitle("Tag 1").element() as HTMLElement).closest(
+      "button",
+    )!;
+    chip.focus();
+    chip.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Backspace", bubbles: true }),
+    );
+    expect(setFilters).toHaveBeenCalledWith({
+      status: "hot",
+      "nb_tasks@gt": 0,
+    });
+    expect(document.activeElement).not.toBe(chip);
   });
 });

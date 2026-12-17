@@ -1,6 +1,8 @@
 import { Clock, Tag, TrendingUp } from "lucide-react";
-import { useGetList, useListContext } from "ra-core";
+import { useState, type KeyboardEvent } from "react";
+import { useGetList, useListContext, useTranslate } from "ra-core";
 import { ToggleFilterButton } from "@/components/admin/toggle-filter-button";
+import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 
 import { FilterCategory } from "../filters/FilterCategory";
@@ -10,7 +12,7 @@ import { useConfigurationContext } from "../root/ConfigurationContext";
 import { ResponsiveFilters } from "../misc/ResponsiveFilters";
 import { useCurrentUser } from "../ownership/useOwnership";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { ActiveFilterButton } from "../misc/ActiveFilterButton";
+import { ActiveFilterButton, getIsSelected } from "../misc/ActiveFilterButton";
 import { OrganizationFilter, OwnerFilter } from "../ownership/OwnershipFilters";
 import { ActionGlyph } from "../misc/IconAction";
 import { getLastSeenPresets } from "./lastSeenPresets";
@@ -108,10 +110,16 @@ export const ContactListFilter = ({ sheet = false }: { sheet?: boolean }) => {
   );
 };
 
+// Past this many active chips the rest collapse into a single "+N" chip.
+const MAX_VISIBLE_FILTER_CHIPS = 3;
+const CHIP_CLASS = "w-auto justify-between h-8 min-w-0 max-w-full";
+
 export const ContactListFilterSummary = () => {
   const { noteStatuses } = useConfigurationContext();
   // The identity id is the session e-mail; the account manager is a user id.
   const me = useCurrentUser();
+  const translate = useTranslate();
+  const [expanded, setExpanded] = useState(false);
   const { data } = useGetList("tags", {
     pagination: { page: 1, perPage: 10 },
     sort: { field: "name", order: "ASC" },
@@ -125,51 +133,99 @@ export const ContactListFilterSummary = () => {
     return null;
   }
 
+  const chips = [
+    ...getLastSeenPresets().map((preset) => ({
+      key: preset.label,
+      label: preset.label as React.ReactElement | string,
+      value: preset.value,
+    })),
+    ...noteStatuses.map((status) => ({
+      key: `status-${status.value}`,
+      label: (
+        <span>
+          <Status status={status.value} />
+        </span>
+      ),
+      value: { status: status.value },
+    })),
+    ...(data ?? []).map((record) => ({
+      key: `tag-${record.id}`,
+      label: <TagFilterBadge name={record.name} color={record.color} />,
+      value: { "tags@cs": `{${record.id}}` },
+    })),
+    {
+      key: "pending",
+      label: "resources.tasks.filters.with_pending",
+      value: { "nb_tasks@gt": 0 },
+    },
+    // Without an id the value is empty and would match every filter set.
+    ...(me?.id
+      ? [
+          {
+            key: "mine",
+            label: "resources.contacts.filters.managed_by_me",
+            value: { owner_id: me.id },
+          },
+        ]
+      : []),
+  ];
+  const active = chips.filter((chip) =>
+    getIsSelected(chip.value, filterValues),
+  );
+  const hiddenCount = expanded
+    ? 0
+    : Math.max(0, active.length - MAX_VISIBLE_FILTER_CHIPS);
+  const visibleKeys = new Set(
+    (hiddenCount ? active.slice(0, MAX_VISIBLE_FILTER_CHIPS) : active).map(
+      (chip) => chip.key,
+    ),
+  );
+
+  // Backspace/Delete removes the focused chip; focus moves to the next one.
+  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key !== "Backspace" && event.key !== "Delete") return;
+    const target = event.target as HTMLElement;
+    if (!target.matches("[data-filter-chip]")) return;
+    event.preventDefault();
+    const container = event.currentTarget;
+    const all = Array.from(
+      container.querySelectorAll<HTMLElement>("[data-filter-chip]"),
+    );
+    const next = all[all.indexOf(target) + 1];
+    (next ?? container).focus();
+    target.click();
+  };
+
   return (
-    <div className="flex min-w-0 max-w-full flex-wrap items-start mb-4 gap-1">
-      {getLastSeenPresets().map((preset) => (
-        <ActiveFilterButton
-          key={preset.label}
-          className="w-auto justify-between h-8 min-w-0 max-w-full"
-          label={preset.label}
-          value={preset.value}
-        />
-      ))}
-
-      {noteStatuses.map((status) => (
-        <ActiveFilterButton
-          key={status.value}
-          className="w-auto justify-between h-8 min-w-0 max-w-full"
-          label={
-            <span>
-              <Status status={status.value} />
-            </span>
-          }
-          value={{ status: status.value }}
-        />
-      ))}
-
-      {data &&
-        data.map((record) => (
+    <div
+      tabIndex={-1}
+      onKeyDown={handleKeyDown}
+      className="flex min-w-0 max-w-full flex-wrap items-start mb-4 gap-1 outline-none"
+    >
+      {chips
+        .filter((chip) => visibleKeys.has(chip.key))
+        .map((chip) => (
           <ActiveFilterButton
-            className="w-auto justify-between h-8 min-w-0 max-w-full"
-            key={record.id}
-            label={<TagFilterBadge name={record.name} color={record.color} />}
-            value={{ "tags@cs": `{${record.id}}` }}
+            key={chip.key}
+            className={CHIP_CLASS}
+            label={chip.label}
+            value={chip.value}
           />
         ))}
-
-      <ActiveFilterButton
-        className="w-auto justify-between h-8 min-w-0 max-w-full"
-        label="resources.tasks.filters.with_pending"
-        value={{ "nb_tasks@gt": 0 }}
-      />
-
-      <ActiveFilterButton
-        className="w-auto justify-between h-8 min-w-0 max-w-full"
-        label="resources.contacts.filters.managed_by_me"
-        value={{ owner_id: me?.id }}
-      />
+      {hiddenCount > 0 && (
+        <Button
+          variant="secondary"
+          size="sm"
+          className="h-8 px-2 cursor-pointer"
+          aria-label={translate("resources.contacts.filters.more_active", {
+            count: hiddenCount,
+            _: "%{count} more filters",
+          })}
+          onClick={() => setExpanded(true)}
+        >
+          +{hiddenCount}
+        </Button>
+      )}
     </div>
   );
 };
