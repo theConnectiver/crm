@@ -371,6 +371,7 @@ export const englishCrmMessages = {
       action: {
         add: "Add tag",
         create: "Create new tag",
+        filter: "Filter tags",
         edit_named: "Edit tag %{name}",
         delete_named: "Delete tag %{name}",
       },

@@ -375,6 +375,7 @@ export const frenchCrmMessages = {
       name: "Étiquette |||| Étiquettes",
       action: {
         add: "Ajouter une étiquette",
+        filter: "Filtrer les étiquettes",
         create: "Créer une nouvelle étiquette",
         edit_named: "Modifier l'étiquette %{name}",
         delete_named: "Supprimer l'étiquette %{name}",

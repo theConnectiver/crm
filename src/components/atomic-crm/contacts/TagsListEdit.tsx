@@ -16,6 +16,8 @@ import {
 
 import { TagChip } from "../tags/TagChip";
 import { TagCreateModal } from "../tags/TagCreateModal";
+import { TagSearchInput } from "../tags/TagSearch";
+import { useTagSearch } from "../tags/useTagSearch";
 import { useTags } from "../tags/useTags";
 import type { Contact, Tag } from "../types";
 
@@ -24,9 +26,7 @@ export const TagsListEdit = () => {
   const [open, setOpen] = useState(false);
   const translate = useTranslate();
 
-  const { data: allTags, isPending: isPendingAllTags } = useTags({
-    perPage: 10,
-  });
+  const { data: allTags, isPending: isPendingAllTags } = useTags();
   const { data: tags, isPending: isPendingRecordTags } = useGetMany<Tag>(
     "tags",
     { ids: record?.tags },
@@ -38,6 +38,9 @@ export const TagsListEdit = () => {
     allTags &&
     record &&
     allTags.filter((tag) => !record.tags?.includes(tag.id));
+
+  const { query, setQuery, visibleTags, hasSearch } =
+    useTagSearch(unselectedTags);
 
   const handleTagAdd = (id: number) => {
     if (!record) {
@@ -110,8 +113,9 @@ export const TagsListEdit = () => {
             action="add"
             label={translate("resources.tags.action.add")}
           />
-          <DropdownMenuContent align="center">
-            {unselectedTags?.map((tag) => (
+          <DropdownMenuContent align="center" className="max-h-80">
+            {hasSearch && <TagSearchInput value={query} onChange={setQuery} />}
+            {visibleTags?.map((tag) => (
               <DropdownMenuItem
                 key={tag.id}
                 onClick={() => handleTagAdd(tag.id)}
