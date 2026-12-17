@@ -36,11 +36,14 @@ export const CockpitAgenda = ({
   );
   const companies = companiesData ?? [];
 
-  if (error != null) {
+  // The events failed to load but tasks are still listed: keep them visible
+  // and report the failure for the events part only.
+  const hasTasks = items.length > 0;
+  if (error != null && !hasTasks) {
     return <ErrorState error={error} onRetry={refetch} />;
   }
 
-  if (isPending || items.length === 0) {
+  if (isPending || !hasTasks) {
     return null;
   }
 
@@ -74,6 +77,13 @@ export const CockpitAgenda = ({
           );
         })}
       </ul>
+      {error != null ? (
+        <ErrorState
+          error={error}
+          onRetry={refetch}
+          title={translate("crm.home.agenda.events_error")}
+        />
+      ) : null}
     </section>
   );
 };

@@ -3,6 +3,7 @@ export default {
   crm: {
     home: {
       agenda: {
+        events_error: "Could not load today's events",
         title: "Today's agenda",
         all_day: "All day",
         task: "Task",

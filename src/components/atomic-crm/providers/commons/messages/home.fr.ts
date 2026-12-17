@@ -3,6 +3,7 @@ export default {
   crm: {
     home: {
       agenda: {
+        events_error: "Impossible de charger les événements du jour",
         title: "Agenda du jour",
         all_day: "Journée",
         task: "Tâche",

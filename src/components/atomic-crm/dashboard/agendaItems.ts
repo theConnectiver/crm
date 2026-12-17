@@ -71,10 +71,24 @@ export const firstPhone = (contact?: AgendaContact): string | null => {
   return null;
 };
 
-/** `tel:` URI keeping digits and a single leading plus. */
-export const telUrl = (phone: string): string => {
-  const leadingPlus = phone.trimStart().startsWith("+");
-  return "tel:" + (leadingPlus ? "+" : "") + phone.replace(/\D/g, "");
+const EXTENSION_PATTERN = /\s*(?:ext\.?|poste|x)\s*(\d+)\s*$/i;
+
+/**
+ * `tel:` URI keeping digits and a single leading plus. A trailing extension
+ * (x, ext, poste) becomes `;ext=`. Null when the number holds no digit.
+ */
+export const telUrl = (phone: string): string | null => {
+  const extension = EXTENSION_PATTERN.exec(phone);
+  const base = extension ? phone.slice(0, extension.index) : phone;
+  const digits = base.replace(/\D/g, "");
+  if (!digits) return null;
+  const leadingPlus = base.trimStart().startsWith("+");
+  return (
+    "tel:" +
+    (leadingPlus ? "+" : "") +
+    digits +
+    (extension ? ";ext=" + extension[1] : "")
+  );
 };
 
 /** Copy sorted by `sortMs` ascending. Stable; does not mutate the input. */

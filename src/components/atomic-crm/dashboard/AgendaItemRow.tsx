@@ -41,7 +41,8 @@ export const AgendaItemRow = ({
 
   const address = resolveAddress(item, company);
   const phone = firstPhone(contact);
-  const hasMenu = Boolean(address || phone);
+  const callHref = phone ? telUrl(phone) : null;
+  const hasMenu = Boolean(address || callHref);
 
   const contactName = [contact?.first_name, contact?.last_name]
     .filter(Boolean)
@@ -129,10 +130,10 @@ export const AgendaItemRow = ({
                 {translate("crm.home.agenda.directions")}
               </DropdownMenuItem>
             ) : null}
-            {phone ? (
+            {callHref ? (
               <DropdownMenuItem
                 className="min-h-11"
-                render={<a href={telUrl(phone)} />}
+                render={<a href={callHref} />}
               >
                 <CallIcon aria-hidden="true" />
                 {translate("crm.home.agenda.call")}

@@ -41,7 +41,10 @@ const contacts = [
   { id: 2, first_name: "Bob", last_name: "Durand", company_id: null },
 ] as unknown as Contact[];
 
-const renderAgenda = () =>
+const renderAgenda = (
+  agenda: Partial<Parameters<typeof CockpitAgenda>[0]["agenda"]> = {},
+  agendaItems: AgendaItem[] = items,
+) =>
   render(
     <CoreAdminContext
       dataProvider={fakeDataProvider({
@@ -53,10 +56,11 @@ const renderAgenda = () =>
     >
       <CockpitAgenda
         agenda={{
-          items,
+          items: agendaItems,
           isPending: false,
           error: null,
           refetch: () => undefined,
+          ...agenda,
         }}
         contacts={contacts}
       />
@@ -97,5 +101,44 @@ describe("CockpitAgenda", () => {
         .element()
         .getAttribute("href"),
     ).toBe("tel:0612345678");
+  });
+
+  it("keeps the tasks visible and flags the events part when the calendar fails", async () => {
+    const tasksOnly = items.filter((item) => item.kind === "task");
+    await renderAgenda({ error: new Error("calendar down") }, tasksOnly);
+
+    await expect.element(page.getByText("Relancer le devis")).toBeVisible();
+    await expect
+      .element(page.getByText("Impossible de charger les événements du jour"))
+      .toBeVisible();
+    await expect
+      .element(page.getByRole("button", { name: "Réessayer" }))
+      .toBeVisible();
+  });
+
+  it("retries when the events error action is used", async () => {
+    let retries = 0;
+    await renderAgenda(
+      {
+        error: new Error("calendar down"),
+        refetch: () => {
+          retries += 1;
+        },
+      },
+      items.filter((item) => item.kind === "task"),
+    );
+
+    await userEvent.click(page.getByRole("button", { name: "Réessayer" }));
+
+    expect(retries).toBe(1);
+  });
+
+  it("shows the full error state when the calendar fails and nothing else is listed", async () => {
+    await renderAgenda({ error: new Error("calendar down") }, []);
+
+    await expect
+      .element(page.getByText("Impossible de charger les données"))
+      .toBeVisible();
+    expect(page.getByText("Relancer le devis").elements()).toHaveLength(0);
   });
 });

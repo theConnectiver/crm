@@ -1,6 +1,6 @@
 import { CoreAdminContext } from "ra-core";
 import fakeDataProvider from "ra-data-fakerest";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 
@@ -151,5 +151,76 @@ describe("AgendaItemRow", () => {
       // offsetHeight ignores the open animation's scale transform.
       expect((menuItem as HTMLElement).offsetHeight).toBeGreaterThanOrEqual(44);
     }
+  });
+
+  describe("long press", () => {
+    const LONG_PRESS_MS = 450;
+    const row = () => page.getByRole("listitem").element();
+    const fire = (type: string, pointerType: string) =>
+      row().dispatchEvent(
+        new PointerEvent(type, {
+          pointerType,
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+    // Real timers are restored first so React can commit the state update.
+    const menuIsOpen = async () => {
+      vi.useRealTimers();
+      await new Promise((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(resolve)),
+      );
+      return menuButton().element().getAttribute("aria-expanded") === "true";
+    };
+
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it("opens the menu when a touch press is held past the delay", async () => {
+      await renderRow({ item, contact, company });
+
+      fire("pointerdown", "touch");
+      vi.advanceTimersByTime(LONG_PRESS_MS + 50);
+      vi.useRealTimers();
+
+      await expect
+        .element(page.getByRole("menuitem", { name: "Appeler" }))
+        .toBeVisible();
+    });
+
+    it("keeps the menu closed when a touch press is released before the delay", async () => {
+      await renderRow({ item, contact, company });
+
+      fire("pointerdown", "touch");
+      vi.advanceTimersByTime(LONG_PRESS_MS - 200);
+      fire("pointerup", "touch");
+      vi.advanceTimersByTime(LONG_PRESS_MS);
+
+      expect(await menuIsOpen()).toBe(false);
+    });
+
+    it("does not open the menu on a mouse press-and-hold", async () => {
+      await renderRow({ item, contact, company });
+
+      fire("pointerdown", "mouse");
+      vi.advanceTimersByTime(LONG_PRESS_MS * 2);
+
+      expect(await menuIsOpen()).toBe(false);
+    });
+
+    it("cancels the long press when the finger moves, as when scrolling", async () => {
+      await renderRow({ item, contact, company });
+
+      fire("pointerdown", "touch");
+      vi.advanceTimersByTime(LONG_PRESS_MS - 200);
+      fire("pointermove", "touch");
+      vi.advanceTimersByTime(LONG_PRESS_MS);
+
+      expect(await menuIsOpen()).toBe(false);
+    });
   });
 });

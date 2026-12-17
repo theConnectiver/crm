@@ -98,6 +98,17 @@ describe("phone helpers", () => {
     expect(telUrl("+33 6 12-34")).toBe("tel:+33612" + "34");
     expect(telUrl("06 12 34")).toBe("tel:061234");
   });
+
+  it("returns null when the number holds no digit", () => {
+    expect(telUrl("n/a")).toBeNull();
+    expect(telUrl("+")).toBeNull();
+  });
+
+  it("maps an extension to ;ext= for x, ext and poste", () => {
+    expect(telUrl("01 23 45 67 89 x42")).toBe("tel:0123456789;ext=42");
+    expect(telUrl("+33 1 23 45 67 89 ext. 7")).toBe("tel:+33123456789;ext=7");
+    expect(telUrl("01 23 45 67 89 poste 123")).toBe("tel:0123456789;ext=123");
+  });
 });
 
 describe("sortAgenda", () => {
