@@ -1,4 +1,5 @@
 import type { LabeledValue } from "../types";
+import { parseImportDate } from "./parseDate";
 import type { ImportCell } from "./types";
 
 /** Trimmed cell content, or undefined when the cell is empty. */
@@ -26,28 +27,16 @@ export const toInteger = (cell: ImportCell): number | undefined => {
   return value === undefined ? undefined : Math.round(value);
 };
 
-const isoDateRegex = /^\d{4}-\d{2}-\d{2}$/;
-
 /**
- * Cell content as an ISO 8601 date, or undefined when it is empty or is not a
- * plain `YYYY-MM-DD` date — the format the sample CSV documents.
- *
- * Only that format is accepted because `new Date(text)` reads anything else as
- * local midnight: in a timezone ahead of UTC, `09/30/2026` becomes
- * `2026-09-29T22:00:00Z`, which a `date` column truncates to the day before.
- * `dealUtils.formatISODateString` refuses `new Date` for the same reason on the
- * read path.
+ * Cell content as an ISO 8601 date at UTC midnight (see `parseImportDate` for the
+ * accepted formats), or undefined when it is empty or unreadable.
+ * Never goes through `new Date(text)`, which reads `09/10/2026` month first.
  */
 export const toIsoDate = (cell: ImportCell): string | undefined => {
   const text = toText(cell);
-  if (text === undefined || !isoDateRegex.test(text)) return undefined;
-  // Parsed as UTC midnight, so the stored day is the one the CSV names
-  const date = new Date(`${text}T00:00:00.000Z`);
-  if (Number.isNaN(date.getTime())) return undefined;
-  // An impossible day rolls over rather than failing — "2026-02-31" becomes
-  // March 3 — so the parsed date has to name the day back
-  const iso = date.toISOString();
-  return iso.startsWith(text) ? iso : undefined;
+  if (text === undefined) return undefined;
+  const parsed = parseImportDate(text);
+  return parsed.ok ? parsed.iso : undefined;
 };
 
 /**
