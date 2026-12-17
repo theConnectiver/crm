@@ -218,9 +218,15 @@ export const startVitals = ({
   observe,
 }: StartVitalsOptions = {}): (() => void) => {
   const browserWindow =
-    win ?? (typeof window === "undefined" ? undefined : (window as VitalsWindow));
+    win ??
+    (typeof window === "undefined"
+      ? undefined
+      : (window as unknown as VitalsWindow));
   const browserDocument =
-    doc ?? (typeof document === "undefined" ? undefined : document);
+    doc ??
+    (typeof document === "undefined"
+      ? undefined
+      : (document as unknown as VitalsDocument));
   const where = location ?? browserWindow?.location;
   const reporter = createVitalsReporter({
     send,

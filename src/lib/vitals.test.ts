@@ -4,6 +4,7 @@ import {
   createVitalsReporter,
   screenPatternOf,
   sendVitalsBatch,
+  startVitals,
   type Observe,
   type VitalsBatch,
 } from "./vitals";
@@ -113,6 +114,58 @@ describe("vitals reporter", () => {
     expect(observers.size).toBe(0);
     reporter.flush();
     expect(sent).toEqual([]);
+  });
+
+  it("flushes once when the page hides or goes away, then stops listening", () => {
+    const observers = new Map<string, (entries: PerformanceEntry[]) => void>();
+    const observe: Observe = (type, onEntries) => {
+      observers.set(type, onEntries);
+      return () => observers.delete(type);
+    };
+    const target = () => {
+      const listeners = new Map<string, Set<() => void>>();
+      return {
+        listeners,
+        addEventListener(type: string, listener: () => void) {
+          const set = listeners.get(type) ?? new Set();
+          set.add(listener);
+          listeners.set(type, set);
+        },
+        removeEventListener(type: string, listener: () => void) {
+          listeners.get(type)?.delete(listener);
+        },
+        emit(type: string) {
+          for (const listener of listeners.get(type) ?? []) listener();
+        },
+      };
+    };
+    const win = { ...target(), location: { pathname: "/deals/42?tab=x" } };
+    const doc = {
+      ...target(),
+      visibilityState: "visible" as DocumentVisibilityState,
+    };
+    const sent: VitalsBatch[] = [];
+
+    const cleanup = startVitals({
+      win,
+      doc,
+      observe,
+      send: (batch) => sent.push(batch),
+    });
+    observers.get("largest-contentful-paint")!([
+      asEntry({ startTime: 1000 }),
+    ]);
+    doc.visibilityState = "hidden";
+    doc.emit("visibilitychange");
+    win.emit("pagehide");
+
+    expect(sent).toEqual([
+      { screen: "/deals/:id", metrics: [{ name: "LCP", value: 1000 }] },
+    ]);
+    cleanup();
+    expect(observers.size).toBe(0);
+    expect(doc.listeners.get("visibilitychange")?.size ?? 0).toBe(0);
+    expect(win.listeners.get("pagehide")?.size ?? 0).toBe(0);
   });
 });
 
