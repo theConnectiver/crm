@@ -8,6 +8,9 @@ import { Badge } from "@/components/ui/badge";
 import { FilterCategory } from "../filters/FilterCategory";
 import { Status } from "../misc/Status";
 import { getTagTextColor } from "../tags/colors";
+import { TagLimitHint, TagSearchInput } from "../tags/TagSearch";
+import { useTagSearch } from "../tags/useTagSearch";
+import { useTags } from "../tags/useTags";
 import { useConfigurationContext } from "../root/ConfigurationContext";
 import { ResponsiveFilters } from "../misc/ResponsiveFilters";
 import { useCurrentUser } from "../ownership/useOwnership";
@@ -31,10 +34,8 @@ const TagFilterBadge = ({ name, color }: { name: string; color: string }) => (
 export const ContactListFilter = ({ sheet = false }: { sheet?: boolean }) => {
   const { noteStatuses } = useConfigurationContext();
   const isMobile = useIsMobile();
-  const { data } = useGetList("tags", {
-    pagination: { page: 1, perPage: 10 },
-    sort: { field: "name", order: "ASC" },
-  });
+  const { data, total } = useTags();
+  const { query, setQuery, visibleTags, hasSearch } = useTagSearch(data);
 
   const categories = (
     <>
@@ -69,8 +70,9 @@ export const ContactListFilter = ({ sheet = false }: { sheet?: boolean }) => {
       </FilterCategory>
 
       <FilterCategory label="resources.contacts.filters.tags" icon={<Tag />}>
-        {data &&
-          data.map((record) => (
+        {hasSearch && <TagSearchInput value={query} onChange={setQuery} />}
+        {visibleTags &&
+          visibleTags.map((record) => (
             <ToggleFilterButton
               className="w-auto md:w-full min-w-0 justify-between h-10 md:h-8"
               key={record.id}
@@ -79,6 +81,7 @@ export const ContactListFilter = ({ sheet = false }: { sheet?: boolean }) => {
               size={isMobile ? "lg" : undefined}
             />
           ))}
+        <TagLimitHint total={total} returned={data?.length} />
       </FilterCategory>
 
       <FilterCategory
