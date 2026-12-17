@@ -451,6 +451,7 @@ export async function buildApp({
   app.decorate("intakeScheduler", intakeScheduler);
   app.addHook("onClose", async () => intakeScheduler.stop());
   await app.register(systemAdminRoutes, { db, actorOf });
+  await app.register(vitalsRoutes, { db, now });
   await app.register(calendarRoutes, { db });
   await app.register(freeBusyRoutes);
   await app.register(icsFeedRoutes, { db });

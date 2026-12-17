@@ -106,6 +106,14 @@ export type AcmeProvider = {
   renewBefore: string;
 };
 
+export type VitalsSummary = {
+  screen: string;
+  inp: number | null;
+  lcp: number | null;
+  cls: number | null;
+  samples: number;
+};
+
 export type AccountChoice = { id: string; email: string };
 
 const enc = encodeURIComponent;
@@ -171,6 +179,8 @@ export const createSystemApi = ({
       call<{ certificates: Certificate[]; acmeProviders: AcmeProvider[] }>(
         "/certificates",
       ),
+
+    listVitals: () => call<VitalsSummary[]>("/vitals"),
   };
 };
 

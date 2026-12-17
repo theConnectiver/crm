@@ -12,6 +12,7 @@ import { CertificatesPanel } from "./CertificatesPanel";
 import { useSystemText } from "./hooks";
 import { LogsPanel } from "./LogsPanel";
 import { ReportsPanel } from "./ReportsPanel";
+import { VitalsPanel } from "./VitalsPanel";
 import { SystemApiContext, type SystemApi } from "./systemApi";
 
 // Backups are not offered: Stalwart 1.2.1 has no administration object for them

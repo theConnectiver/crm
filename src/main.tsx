@@ -5,8 +5,10 @@ import App from "./App.tsx";
 import { RootErrorBoundary } from "./components/atomic-crm/layout/RootErrorBoundary";
 import { reloadOnceForChunkError } from "./components/atomic-crm/root/chunkReload";
 import { captureInstallPrompt } from "./components/atomic-crm/pwa/installPrompt";
+import { startVitals } from "./lib/vitals";
 
 captureInstallPrompt();
+startVitals();
 
 // Libraries that inject a <style> read this global for its nonce (the one the
 // server put on the shell's own <style>); without it the style CSP refuses them.
