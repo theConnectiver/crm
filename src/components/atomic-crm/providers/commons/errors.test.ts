@@ -90,3 +90,47 @@ describe("errorText for upstream failures", () => {
     );
   });
 });
+
+describe("errorText for each stable upstream code", () => {
+  const UPSTREAM = {
+    fr: "Le serveur de messagerie ne répond pas correctement. Réessayez dans un instant.",
+    en: "The mail server does not respond properly. Try again in a moment.",
+  };
+
+  it.each([
+    "unreachable",
+    "timeout",
+    "not_configured",
+    "config",
+    "key_refused",
+  ])(
+    "shows the mail-server sentence in French and English for code %s",
+    async (code) => {
+      const error = new HttpError("x", code === "timeout" ? 504 : 503, {
+        code,
+      });
+
+      await i18nProvider.changeLocale("fr");
+      expect(text(error)).toBe(UPSTREAM.fr);
+      await i18nProvider.changeLocale("en");
+      expect(text(error)).toBe(UPSTREAM.en);
+    },
+  );
+
+  it("falls back to the status sentence for an unknown code", async () => {
+    await i18nProvider.changeLocale("fr");
+    const error = new HttpError("x", 503, { code: "surprise" });
+
+    expect(text(error)).toBe(
+      "Le serveur ne répond pas. Réessayez dans un instant.",
+    );
+  });
+
+  it("shows the not-implemented sentence in English on a 501", async () => {
+    await i18nProvider.changeLocale("en");
+
+    expect(text(new HttpError("Not available yet", 501))).toBe(
+      "This feature is not available on this server yet.",
+    );
+  });
+});
