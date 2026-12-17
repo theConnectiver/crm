@@ -6,9 +6,11 @@ import {
   applyMobileThrottling,
   installVitalsCollector,
   readMobileMeasures,
+  waitForInteractionEntry,
 } from "./perfMobile.ts";
 import {
   findBudgetBreaches,
+  formatBreaches,
   formatMeasures,
 } from "../../src/lib/perfBudget.ts";
 
@@ -32,13 +34,15 @@ test("home page stays within the mobile LCP and INP budgets on slow 4G", async (
   await page.goto("/");
   await expect(mainNav(page)).toBeVisible();
   await mainNav(page).getByRole("link").first().tap();
-  await page.waitForFunction(
-    () => (window as unknown as { __inpMs?: number }).__inpMs !== undefined,
-  );
+  await waitForInteractionEntry(page);
   const measures = await readMobileMeasures(page);
   await testInfo.attach("perf-measures", {
     body: JSON.stringify(measures),
     contentType: "application/json",
   });
-  expect(findBudgetBreaches(measures), formatMeasures(measures)).toEqual([]);
+  const breaches = findBudgetBreaches(measures);
+  expect(
+    breaches,
+    `${formatMeasures(measures)}\n${formatBreaches(breaches)}`,
+  ).toEqual([]);
 });
