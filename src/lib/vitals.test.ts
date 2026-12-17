@@ -119,8 +119,11 @@ describe("vitals reporter", () => {
 describe("vitals transport", () => {
   it("prefers a Beacon carrying the JSON batch", async () => {
     const batch = { screen: "/", metrics: [{ name: "LCP" as const, value: 1 }] };
-    const beacon = vi.fn(() => true);
-    const fetchImpl = vi.fn(async () => new Response(null, { status: 204 }));
+    const beacon = vi.fn((_url: string, _data?: BodyInit | null) => true);
+    const fetchImpl = vi.fn(
+      async (_input: RequestInfo | URL, _init?: RequestInit) =>
+        new Response(null, { status: 204 }),
+    );
 
     sendVitalsBatch(batch, { beacon, fetchImpl });
 
@@ -135,7 +138,10 @@ describe("vitals transport", () => {
 
   it("falls back to a keepalive fetch when the Beacon declines", () => {
     const batch = { screen: "/", metrics: [{ name: "CLS" as const, value: 0 }] };
-    const fetchImpl = vi.fn(async () => new Response(null, { status: 204 }));
+    const fetchImpl = vi.fn(
+      async (_input: RequestInfo | URL, _init?: RequestInit) =>
+        new Response(null, { status: 204 }),
+    );
 
     sendVitalsBatch(batch, { beacon: () => false, fetchImpl });
 
