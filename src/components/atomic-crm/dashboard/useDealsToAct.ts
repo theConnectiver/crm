@@ -12,7 +12,10 @@ const base = {
   pagination: { page: 1, perPage: FETCH_SIZE },
   sort: { field: "expected_closing_date", order: "ASC" as const },
 };
-const OPEN = { "archived_at@is": null, "stage@neq": CLOSED_STAGES[0] };
+const OPEN = {
+  "archived_at@is": null,
+  "stage@nin": `(${CLOSED_STAGES.join(",")})`,
+};
 
 /**
  * Open deals whose next step needs action: the expected closing date is past
@@ -44,6 +47,8 @@ export const useDealsToAct = (todayStart: string) => {
       void overdue.refetch();
       void missing.refetch();
     },
+    // The two filters never overlap, so the server totals add up to the true count.
+    total: (overdue.total ?? 0) + (missing.total ?? 0),
     deals: [
       ...late.map((deal) => ({ deal, reason: "overdue" as const })),
       ...undated.map((deal) => ({ deal, reason: "missing" as const })),
