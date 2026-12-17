@@ -265,12 +265,30 @@ describe("contact grid width", () => {
       .toBeGreaterThan(scroller.clientWidth);
   });
 
-  it("shows the full header label as a tooltip", async () => {
-    const screen = await render(<Grid />);
-    const header = screen.getByRole("button", { name: "Sort by Job title" });
-    await expect.element(header).toBeInTheDocument();
+  it("shows every header label in full at the 1280 px content width", async () => {
+    // Arrange
+    const screen = await render(
+      <div style={{ width: 1280 }}>
+        <Grid />
+      </div>,
+    );
+    await expect.element(screen.getByRole("table")).toBeInTheDocument();
 
-    expect(header.element().querySelector("span")?.title).toBe("Job title");
+    // Act
+    const spans = Array.from(
+      screen.container.querySelectorAll<HTMLElement>(
+        "thead th[aria-sort] span",
+      ),
+    );
+
+    // Assert: no label is clipped or ellipsized
+    expect(spans.length).toBeGreaterThan(0);
+    for (const span of spans) {
+      expect(getComputedStyle(span).textOverflow).not.toBe("ellipsis");
+      expect(span.scrollWidth, span.textContent ?? "").toBeLessThanOrEqual(
+        span.clientWidth,
+      );
+    }
   });
 });
 
