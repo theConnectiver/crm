@@ -8,6 +8,7 @@ import {
   createEventIndexWriter,
   POLL_INTERVAL_MS,
   RECONCILE_EVERY_MS,
+  type SyncLog,
 } from "./eventIndexSync.ts";
 
 /** Reconcile cadence: EVENT_INDEX_RECONCILE_MINUTES, else the 15-minute default. */
@@ -50,8 +51,9 @@ export function buildEventIndexScheduler(deps: EventIndexDeps): PushScheduler {
 }
 
 /** The feed from appointments: the organizer's index follows a save at once. */
-export const buildAppointmentSink = (db: Db) =>
+export const buildAppointmentSink = (db: Db, log?: SyncLog) =>
   createAppointmentSink(
     db,
     createEventIndexWriter(db, authorizeCalendarIndexer()),
+    log,
   );
