@@ -66,11 +66,6 @@ export const CalendarPage = lazyScreen(() =>
     default: m.CalendarPage,
   })),
 );
-export const ContactsModulePage = lazyScreen(() =>
-  import("../contactsModule/ContactsModulePage").then((m) => ({
-    default: m.ContactsModulePage,
-  })),
-);
 export const MailModulePage = lazyScreen(() =>
   import("../mail/MailModulePage").then((m) => ({
     default: m.MailModulePage,

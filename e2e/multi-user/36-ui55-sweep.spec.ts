@@ -63,7 +63,6 @@ const SCREENS = (): [string, string][] => [
   ["Tâches", "/#/tasks"],
   ["Messagerie", "/#/mail"],
   ["Agenda", "/#/calendar"],
-  ["Carnet d'adresses", "/#/address-book"],
   ["Étiquettes", "/#/tags"],
   ["Réglages", "/#/settings"],
   ["Réglages, applications", "/#/settings?tab=connected_apps"],

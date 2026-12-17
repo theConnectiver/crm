@@ -16,12 +16,15 @@ import { AccessDenied } from "../misc/AccessDenied";
 import companies from "../companies";
 import contacts from "../contacts";
 import deals from "../deals";
+import {
+  AddressBookRedirect,
+  LEGACY_ADDRESS_BOOK_PATH,
+} from "../contacts/AddressBookRedirect";
 import { Layout } from "../layout/Layout";
 import {
   ContactsListScreen,
   SettingsScreen,
 } from "../layout/ResponsiveScreens";
-import { CONTACTS_MODULE_PATH } from "../contactsModule/route";
 import { MAIL_MODULE_PATH } from "../mail/route";
 import {
   CONVERSATIONS_PATH,
@@ -39,7 +42,6 @@ import {
   NotificationsPage,
   AssistantPage,
   CalendarPage,
-  ContactsModulePage,
   Dashboard,
   DevicesPage,
   BookingPage,
@@ -304,7 +306,10 @@ const ResponsiveAdmin = (
         <Route path={ICS_FEED_PATH} element={<IcsFeedPage />} />
         <Route path={SETTINGS_PATH} element={<SettingsScreen />} />
         <Route path={IMPORT_PATH} element={<ImportPage />} />
-        <Route path={CONTACTS_MODULE_PATH} element={<ContactsModulePage />} />
+        <Route
+          path={LEGACY_ADDRESS_BOOK_PATH}
+          element={<AddressBookRedirect />}
+        />
         <Route path={MAIL_MODULE_PATH} element={<MailModulePage />} />
         <Route path={CONVERSATIONS_PATH} element={<ConversationsPage />} />
         <Route path={CALENDAR_PATH} element={<CalendarPage />} />

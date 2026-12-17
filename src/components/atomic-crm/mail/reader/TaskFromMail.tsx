@@ -8,8 +8,8 @@ import {
 import { useRef, useState } from "react";
 import type { CrmDataProvider } from "../../providers/types";
 import { IconAction } from "../../misc/IconAction";
-import { findContactIdByEmail } from "../../contactsModule/contactLookup";
-import { splitSenderName } from "../../contactsModule/contactName";
+import { findContactIdByEmail } from "../../contacts/contactLookup";
+import { splitSenderName } from "../../contacts/contactName";
 import { createMailLinksApi, type MailLinksApi } from "../links/mailLinksApi";
 import { paneControlFocus } from "../paneFocus";
 import { createReaderApi, type ReaderApi } from "./readerApi";

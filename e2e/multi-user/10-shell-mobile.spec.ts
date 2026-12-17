@@ -17,7 +17,7 @@ const SHOTS = process.env.SHELL_SHOTS_DIR;
 const ENTRIES = [
   ["Messagerie", "/mail"],
   ["Agenda", "/calendar"],
-  ["Contacts", "/address-book"],
+  ["Contacts", "/contacts"],
   ["Appareils", "/devices"],
   ["Entreprises", "/companies"],
   ["Affaires", "/deals"],

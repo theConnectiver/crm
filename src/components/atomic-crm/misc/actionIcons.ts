@@ -22,6 +22,8 @@ import {
   CalendarCheck2,
   CalendarMinus,
   CalendarOff,
+  CalendarRange,
+  CircleCheckBig,
   CircleChevronLeft,
   CircleChevronRight,
   ChevronLeft,
@@ -343,6 +345,8 @@ export const ACTION_ICONS = {
   pin: Pin,
   unpin: PinOff,
   snooze: AlarmClock,
+  taskDone: CircleCheckBig,
+  postponeWeek: CalendarRange,
   wake: AlarmClockOff,
 } as const satisfies Record<string, LucideIcon>;
 

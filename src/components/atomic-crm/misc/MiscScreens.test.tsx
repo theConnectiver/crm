@@ -135,7 +135,7 @@ describe("Misc screens", () => {
 
     await expect.element(page.getByText("Page introuvable")).toBeVisible();
     const links = [
-      { name: "Contacts", href: "/address-book" },
+      { name: "Contacts", href: "/contacts" },
       { name: "Affaires", href: "/deals" },
       { name: "Accueil", href: "/" },
     ];
