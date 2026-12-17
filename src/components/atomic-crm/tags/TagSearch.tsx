@@ -2,6 +2,24 @@ import { useTranslate } from "ra-core";
 
 import { Input } from "@/components/ui/input";
 
+/** Tells the user the tag list was cut off by the fetch cap. */
+export const TagLimitHint = ({
+  total,
+  returned,
+}: {
+  total: number | undefined;
+  returned: number | undefined;
+}) => {
+  const translate = useTranslate();
+  if (returned === undefined || total === undefined || total <= returned)
+    return null;
+  return (
+    <p role="status" className="px-2 py-1 text-xs text-muted-foreground">
+      {translate("resources.tags.action.limit_hint", { count: returned })}
+    </p>
+  );
+};
+
 export const TagSearchInput = ({
   value,
   onChange,

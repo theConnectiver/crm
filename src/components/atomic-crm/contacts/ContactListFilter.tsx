@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { FilterCategory } from "../filters/FilterCategory";
 import { Status } from "../misc/Status";
 import { getTagTextColor } from "../tags/colors";
-import { TagSearchInput } from "../tags/TagSearch";
+import { TagLimitHint, TagSearchInput } from "../tags/TagSearch";
 import { useTagSearch } from "../tags/useTagSearch";
 import { useTags } from "../tags/useTags";
 import { useConfigurationContext } from "../root/ConfigurationContext";
@@ -32,7 +32,7 @@ const TagFilterBadge = ({ name, color }: { name: string; color: string }) => (
 export const ContactListFilter = ({ sheet = false }: { sheet?: boolean }) => {
   const { noteStatuses } = useConfigurationContext();
   const isMobile = useIsMobile();
-  const { data } = useTags();
+  const { data, total } = useTags();
   const { query, setQuery, visibleTags, hasSearch } = useTagSearch(data);
 
   const categories = (
@@ -79,6 +79,7 @@ export const ContactListFilter = ({ sheet = false }: { sheet?: boolean }) => {
               size={isMobile ? "lg" : undefined}
             />
           ))}
+        <TagLimitHint total={total} returned={data?.length} />
       </FilterCategory>
 
       <FilterCategory

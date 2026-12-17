@@ -16,7 +16,7 @@ import {
 
 import { TagChip } from "../tags/TagChip";
 import { TagCreateModal } from "../tags/TagCreateModal";
-import { TagSearchInput } from "../tags/TagSearch";
+import { TagLimitHint, TagSearchInput } from "../tags/TagSearch";
 import { useTagSearch } from "../tags/useTagSearch";
 import { useTags } from "../tags/useTags";
 import type { Contact, Tag } from "../types";
@@ -26,7 +26,11 @@ export const TagsListEdit = () => {
   const [open, setOpen] = useState(false);
   const translate = useTranslate();
 
-  const { data: allTags, isPending: isPendingAllTags } = useTags();
+  const {
+    data: allTags,
+    total: totalTags,
+    isPending: isPendingAllTags,
+  } = useTags();
   const { data: tags, isPending: isPendingRecordTags } = useGetMany<Tag>(
     "tags",
     { ids: record?.tags },
@@ -131,6 +135,7 @@ export const TagsListEdit = () => {
                 </Badge>
               </DropdownMenuItem>
             ))}
+            <TagLimitHint total={totalTags} returned={allTags?.length} />
             <DropdownMenuItem onClick={openTagCreateDialog}>
               <ActionGlyph action="newTag" />
               {translate("resources.tags.action.create")}
