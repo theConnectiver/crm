@@ -1,9 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { errorText } from "../commons/errors";
 import { i18nProvider } from "../commons/i18nProvider";
 
-import { createHttpClient } from "./httpClient";
+import { REQUEST_TIMEOUT_MS, createHttpClient } from "./httpClient";
 
 const answering = (status: number, body: unknown, statusText = "") =>
   createHttpClient({
@@ -74,5 +74,74 @@ describe("http client failures", () => {
     expect(await shown(500, { message: "boom" })).toBe(
       "Le serveur a rencontré un problème. Réessayez dans un instant.",
     );
+  });
+});
+
+const hanging = (init?: RequestInit) =>
+  new Promise<Response>((_, reject) =>
+    init?.signal?.addEventListener("abort", () =>
+      reject(init.signal?.reason ?? new DOMException("aborted", "AbortError")),
+    ),
+  );
+
+describe("http client timeout and cancellation", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("fails with a translated timeout error when the server never answers", async () => {
+    vi.useFakeTimers();
+    const client = createHttpClient({
+      fetchImpl: async (_url, init) => hanging(init),
+    });
+
+    const outcome = client.request("/api/x").catch((error: unknown) => error);
+    await vi.advanceTimersByTimeAsync(REQUEST_TIMEOUT_MS);
+
+    expect(await outcome).toMatchObject({
+      key: "crm.errors.timeout",
+      message: i18nProvider.translate("crm.errors.timeout"),
+    });
+  });
+
+  it("does not report a caller abort as a timeout", async () => {
+    const controller = new AbortController();
+    const client = createHttpClient({
+      fetchImpl: async (_url, init) => hanging(init),
+    });
+
+    const outcome = client
+      .request("/api/x", { signal: controller.signal })
+      .catch((error: unknown) => error);
+    controller.abort();
+
+    const error = await outcome;
+    expect(error).not.toHaveProperty("key", "crm.errors.timeout");
+    expect((error as Error).name).toBe("AbortError");
+  });
+
+  it("answers a normal request and gives uploads no default timeout", async () => {
+    vi.useFakeTimers();
+    const client = createHttpClient({
+      fetchImpl: async () => new Response(JSON.stringify({ ok: true })),
+    });
+
+    await expect(client.request("/api/x")).resolves.toMatchObject({
+      data: { ok: true },
+    });
+
+    const slow = createHttpClient({
+      fetchImpl: async (_url, init) =>
+        new Promise<Response>((resolve, reject) => {
+          init?.signal?.addEventListener("abort", () => reject(init.signal));
+          setTimeout(() => resolve(new Response("{}")), REQUEST_TIMEOUT_MS * 2);
+        }),
+    });
+    const upload = slow.request("/api/up", {
+      method: "POST",
+      file: new File(["x"], "x.txt"),
+    });
+    await vi.advanceTimersByTimeAsync(REQUEST_TIMEOUT_MS * 2);
+    await expect(upload).resolves.toBeDefined();
   });
 });
