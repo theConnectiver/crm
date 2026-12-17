@@ -63,3 +63,30 @@ describe("errorText", () => {
     );
   });
 });
+
+describe("errorText for upstream failures", () => {
+  beforeEach(async () => {
+    await i18nProvider.changeLocale("fr");
+  });
+
+  it("names the mail server when it fails instead of the generic 'does not answer'", () => {
+    const error = Object.assign(
+      new HttpError("Le serveur ne répond pas.", 503, {
+        code: "unreachable",
+      }),
+      { key: "crm.errors.unavailable" },
+    );
+
+    expect(text(error)).toBe(
+      "Le serveur de messagerie ne répond pas correctement. Réessayez dans un instant.",
+    );
+  });
+
+  it("tells that a feature is not implemented yet on a 501", () => {
+    const error = new HttpError("Not available yet: user management", 501);
+
+    expect(text(error)).toBe(
+      "Cette fonction n'est pas encore disponible sur ce serveur.",
+    );
+  });
+});

@@ -16,6 +16,10 @@ export default {
         "Trop de demandes. Patientez un instant, puis réessayez.",
       unavailable: "Le serveur ne répond pas. Réessayez dans un instant.",
       server: "Le serveur a rencontré un problème. Réessayez dans un instant.",
+      upstream:
+        "Le serveur de messagerie ne répond pas correctement. Réessayez dans un instant.",
+      not_implemented:
+        "Cette fonction n'est pas encore disponible sur ce serveur.",
       load_title: "Impossible de charger les données",
       retry: "Réessayer",
       render_title: "Cet écran a rencontré un problème",

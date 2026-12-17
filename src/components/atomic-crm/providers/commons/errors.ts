@@ -15,6 +15,7 @@ const STATUS_KEYS: Record<number, string> = {
   413: "crm.errors.too_large",
   422: "crm.errors.invalid_request",
   429: "crm.errors.too_many_requests",
+  501: "crm.errors.not_implemented",
   502: "crm.errors.unavailable",
   503: "crm.errors.unavailable",
   504: "crm.errors.unavailable",
@@ -24,6 +25,23 @@ const STATUS_KEYS: Record<number, string> = {
 export const errorKeyForStatus = (status: number): string =>
   STATUS_KEYS[status] ??
   (status >= 500 ? "crm.errors.server" : "crm.errors.generic");
+
+// Stable causes the server names in `body.code` when the mail server it relies
+// on fails; each gets its own sentence instead of the generic status one.
+const UPSTREAM_CODES = new Set([
+  "unreachable",
+  "timeout",
+  "not_configured",
+  "config",
+  "key_refused",
+]);
+
+const upstreamKeyOf = (error: unknown): string | undefined => {
+  const code = (error as { body?: { code?: unknown } } | null)?.body?.code;
+  return typeof code === "string" && UPSTREAM_CODES.has(code)
+    ? "crm.errors.upstream"
+    : undefined;
+};
 
 // Validation messages the server sends (zod rules of `server/src`), matched on
 // their English text and shown in French. An unknown text never reaches the
@@ -64,6 +82,8 @@ const messageOf = (error: unknown): string =>
 /** The catalogue key that describes a failed call. */
 export const errorKey = (error: unknown): string => {
   const message = messageOf(error);
+  const upstream = upstreamKeyOf(error);
+  if (upstream) return upstream;
   const key = (error as { key?: unknown } | null)?.key;
   if (typeof key === "string" && key.startsWith(ERROR_KEY_PREFIX)) return key;
   if (message.startsWith(ERROR_KEY_PREFIX)) return message;

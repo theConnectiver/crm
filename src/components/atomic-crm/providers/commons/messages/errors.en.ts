@@ -13,6 +13,9 @@ export default {
       too_many_requests: "Too many requests. Wait a moment, then try again.",
       unavailable: "The server does not answer. Try again in a moment.",
       server: "The server ran into a problem. Try again in a moment.",
+      upstream:
+        "The mail server does not respond properly. Try again in a moment.",
+      not_implemented: "This feature is not available on this server yet.",
       load_title: "Cannot load the data",
       retry: "Try again",
       render_title: "This screen ran into a problem",

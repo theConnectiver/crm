@@ -6,10 +6,13 @@ import { JmapMethodError } from "./stalwart/errors.ts";
 /** An error whose status and message are safe to show to the client. */
 export class HttpError extends Error {
   readonly statusCode: number;
-  constructor(statusCode: number, message: string) {
+  /** A stable machine-readable cause the client maps to its own sentence. */
+  readonly code?: string;
+  constructor(statusCode: number, message: string, code?: string) {
     super(message);
     this.name = "HttpError";
     this.statusCode = statusCode;
+    this.code = code;
   }
 }
 
@@ -27,6 +30,7 @@ export const errorBodySchema = z.object({
   statusCode: z.number().int(),
   error: z.string(),
   message: z.string(),
+  code: z.string().optional(),
 });
 
 const REASONS: Record<number, string> = {
@@ -87,9 +91,11 @@ export function registerErrorHandler(app: FastifyInstance): void {
   app.setErrorHandler((error, request, reply) => {
     let status = 500;
     let message = "Internal Server Error";
+    let code: string | undefined;
     if (error instanceof HttpError) {
       status = error.statusCode;
       message = error.message;
+      code = error.code;
     } else if (isAccountNotFound(error)) {
       // The super-admin named a Stalwart account that does not exist.
       status = 404;
@@ -121,6 +127,7 @@ export function registerErrorHandler(app: FastifyInstance): void {
       statusCode: status,
       error: REASONS[status] ?? "Error",
       message,
+      ...(code ? { code } : {}),
     });
   });
 
