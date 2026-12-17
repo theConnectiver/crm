@@ -19,6 +19,7 @@ import {
 import { cn } from "@/lib/utils";
 
 import { useIsSuperAdmin } from "../admin/useIsSuperAdmin";
+import { useCanRead } from "./useCanRead";
 import { usePendingCount } from "../approvals/usePendingCount";
 import { IMPORT_PATH, PROFILE_PATH } from "../root/paths";
 import { ActionGlyph } from "../misc/IconAction";
@@ -43,9 +44,10 @@ export const Sidebar = () => {
   const translate = useTranslate();
   const { pathname } = useLocation();
   const isSuperAdmin = useIsSuperAdmin();
+  const canRead = useCanRead();
   const { data: identity } = useGetIdentity();
   const account = accountIdentity(identity);
-  const items = visibleNavItems(isSuperAdmin);
+  const items = visibleNavItems(isSuperAdmin, canRead);
   const active = activeNavItem(pathname);
   const itemsOf = (group: NavGroupId) =>
     items.filter((entry) => entry.group === group);

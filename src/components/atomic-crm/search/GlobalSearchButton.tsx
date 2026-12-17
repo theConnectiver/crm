@@ -72,6 +72,7 @@ import {
 } from "./messagingSearch";
 import { usePaletteShortcut } from "./usePaletteShortcut";
 import { useIsSuperAdmin } from "../admin/useIsSuperAdmin";
+import { useCanRead } from "../layout/useCanRead";
 import { paletteActions, type PaletteAction } from "../layout/paletteActions";
 import { paletteDestinations } from "../layout/paletteDestinations";
 import { TaskCreateSheet } from "../tasks/TaskCreateSheet";
@@ -389,8 +390,12 @@ const GoToGroup = ({
 }) => {
   const translate = useTranslate();
   const isSuperAdmin = useIsSuperAdmin();
-  const destinations = paletteDestinations(query, isSuperAdmin, (key) =>
-    translate(key),
+  const canRead = useCanRead();
+  const destinations = paletteDestinations(
+    query,
+    isSuperAdmin,
+    (key) => translate(key),
+    canRead,
   );
   if (destinations.length === 0) {
     return null;

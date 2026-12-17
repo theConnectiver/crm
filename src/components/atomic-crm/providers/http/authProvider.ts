@@ -19,7 +19,8 @@ export const createHttpAuthProvider = ({
   fetchImpl?: FetchLike;
 } = {}): AuthProvider => {
   const http = createHttpClient({ baseUrl, fetchImpl });
-  const getSession = () => http.request<{ email: string }>("/auth/session");
+  const getSession = () =>
+    http.request<{ email: string; readable?: string[] }>("/auth/session");
 
   return {
     login: async ({
@@ -65,7 +66,19 @@ export const createHttpAuthProvider = ({
       const { data } = await getSession();
       return { id: data.email, fullName: data.email };
     },
-    // The single user is the owner: administrator.
-    canAccess: async (params) => canAccess("admin", params),
+    // Entities the role may read; the server stays the authority (403).
+    getPermissions: async () => {
+      const { data } = await getSession();
+      return { readable: data.readable };
+    },
+    canAccess: async (params) => {
+      if (params.action === "list" || params.action === "show") {
+        const { data } = await getSession();
+        if (data.readable && !data.readable.includes(params.resource)) {
+          return false;
+        }
+      }
+      return canAccess("admin", params);
+    },
   };
 };

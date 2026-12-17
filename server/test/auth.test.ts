@@ -140,3 +140,24 @@ describe("session lifetime", () => {
     expect(res.statusCode).toBe(401);
   });
 });
+
+describe("GET /auth/session rights", () => {
+  it("lists only the entities the role may read", async () => {
+    const cookie = login();
+    db.prepare(
+      "insert into roles (name, permissions, created_at) values ('r', ?, 0)",
+    ).run(JSON.stringify({ contacts: { read: "all" } }));
+    db.prepare(
+      "update users set role_id = (select id from roles where name = 'r') where email = 'a@b.c'",
+    ).run();
+    const res = await app.inject({
+      method: "GET",
+      url: "/auth/session",
+      headers: { cookie },
+    });
+    expect(res.json()).toEqual({
+      email: "a@b.c",
+      readable: ["contacts", "contacts_summary"],
+    });
+  });
+});

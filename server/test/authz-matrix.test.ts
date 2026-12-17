@@ -127,8 +127,23 @@ describe("authorization matrix", () => {
     const { app, a, b } = await setup();
     const as = (who: { headers: { cookie: string } }) =>
       app.inject({ url: "/auth/session", headers: who.headers });
-    expect((await as(a)).json()).toEqual({ email: a.email });
-    expect((await as(b)).json()).toEqual({ email: b.email });
+    const readable = [
+      "companies",
+      "contacts",
+      "contact_notes",
+      "deals",
+      "deal_notes",
+      "tags",
+      "tasks",
+      "organizations",
+      "users",
+      "contact_notes_summary",
+      "deal_notes_summary",
+      "companies_summary",
+      "contacts_summary",
+    ];
+    expect((await as(a)).json()).toEqual({ email: a.email, readable });
+    expect((await as(b)).json()).toEqual({ email: b.email, readable });
     // A signs out: B's session is untouched.
     const out = await app.inject({
       method: "POST",
