@@ -30,6 +30,7 @@ export default {
         empty_title: "Rien d'urgent pour l'instant.",
         empty_hint: "Aucune tâche en retard ni prévue aujourd'hui.",
         empty_action: "Voir toutes les tâches",
+        view_all: "Voir tout",
       },
       no_activity: "Aucune activité récente.",
       latest_activity: "Dernière activité",

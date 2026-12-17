@@ -30,6 +30,7 @@ export default {
         empty_title: "Nothing urgent for now.",
         empty_hint: "No overdue task and none planned for today.",
         empty_action: "See all tasks",
+        view_all: "View all",
       },
       no_activity: "No recent activity.",
       latest_activity: "Latest activity",

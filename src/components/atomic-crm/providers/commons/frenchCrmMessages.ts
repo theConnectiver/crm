@@ -645,6 +645,8 @@ export const frenchCrmMessages = {
       details: "Détails",
       last_activity_with_date: "dernière activité %{date}",
       load_more: "Charger plus",
+      showing_of: "%{shown} affichés sur %{total}",
+      view_all: "Tout voir",
       misc: "Divers",
       past: "Passé",
       read_more: "En savoir plus",
