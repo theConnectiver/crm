@@ -111,7 +111,9 @@ describe("EditSheet", () => {
     await expect
       .element(screen.getByRole("dialog", { name: "Edit contact" }))
       .toBeVisible();
-    await expect.element(screen.getByTestId("location")).toHaveTextContent("/contacts");
+    await expect
+      .element(screen.getByTestId("location"))
+      .toHaveTextContent("/contacts");
   });
 
   it("closes with Escape and gives the focus back to the trigger", async () => {
@@ -167,7 +169,9 @@ describe("EditSheet", () => {
       .not.toBeInTheDocument();
 
     await screen.getByRole("button", { name: "Open edit sheet" }).click();
-    await expect.element(screen.getByLabelText("First name")).toHaveValue("Grace");
+    await expect
+      .element(screen.getByLabelText("First name"))
+      .toHaveValue("Grace");
   });
 
   it("keeps the sheet open and shows the error when the save fails", async () => {
@@ -182,13 +186,12 @@ describe("EditSheet", () => {
     );
 
     await screen.getByRole("button", { name: "Open edit sheet" }).click();
-    await screen.getByLabelText("First name").fill("Grace");
-    await screen.getByRole("button", { name: "Save" }).click();
+    const sheet = screen.getByRole("dialog", { name: "Edit contact" });
+    await sheet.getByLabelText("First name").fill("Grace");
+    await sheet.getByRole("button", { name: "Save" }).click();
 
-    await expect.element(screen.getByRole("alert")).toHaveTextContent("Save failed");
-    await expect
-      .element(screen.getByRole("dialog", { name: "Edit contact" }))
-      .toBeVisible();
+    await expect.element(sheet.getByRole("alert")).toHaveTextContent("Save failed");
+    await expect.element(sheet).toBeVisible();
   });
 });
 
