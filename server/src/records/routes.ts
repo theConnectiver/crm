@@ -14,6 +14,7 @@ import { stalwartAs } from "../stalwart/admin/index.ts";
 import type { Db } from "../db/open.ts";
 import { HttpError, errorBodySchema } from "../errors.ts";
 import { ENTITY_NAMES, entityOf } from "./entities.ts";
+import { requireParentsInScope } from "./fkScope.ts";
 import {
   createRecord,
   deleteRecord,
@@ -100,11 +101,10 @@ function requireInScope(
 ): void {
   const owners = scopeOf(request, entityName, op);
   if (owners === null) return;
-  if (id !== null) {
-    const current = fetchRow(db, entityOf(entityName), id);
-    if (!current || !ownerInScope(current, owners)) {
-      throw new HttpError(404, "Record not found");
-    }
+  const current =
+    id === null ? undefined : fetchRow(db, entityOf(entityName), id);
+  if (id !== null && (!current || !ownerInScope(current, owners))) {
+    throw new HttpError(404, "Record not found");
   }
   const owner = (payload as { owner_id?: unknown } | null)?.owner_id;
   if (
@@ -113,6 +113,13 @@ function requireInScope(
   ) {
     throw new HttpError(403, "owner_id: outside what your role allows");
   }
+  requireParentsInScope(
+    db,
+    entityName,
+    payload,
+    (parent) => request.access?.grant(parent, "read")?.ownerIds,
+    current,
+  );
 }
 
 const entity = z
