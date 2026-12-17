@@ -1,3 +1,9 @@
+import {
+  isPresetMarkerKey,
+  presetMarkerKey,
+  resolveLastSeen,
+  tokenizeLastSeen,
+} from "./lastSeenPresets";
 import type { DraggableProvidedDraggableProps } from "@hello-pangea/dnd";
 import type { CSSProperties } from "react";
 import type { Contact, Ownership } from "../types";
@@ -208,30 +214,47 @@ export interface GridState {
 /** A saved view keeps text only: other filter values are stored as JSON. */
 export function encodeFilters(
   filters: Record<string, unknown>,
+  now = new Date(),
 ): Record<string, string> {
   return Object.fromEntries(
     Object.entries(filters)
-      .filter(([, value]) => value !== undefined && value !== null)
-      .map(([key, value]) => [
-        key,
-        typeof value === "string" ? value : JSON.stringify(value),
-      ]),
+      .filter(
+        ([key, value]) =>
+          value !== undefined && value !== null && !isPresetMarkerKey(key),
+      )
+      .map(([key, raw]) => {
+        const value = tokenizeLastSeen(
+          key,
+          raw,
+          filters[presetMarkerKey(key)],
+          now,
+        );
+        return [key, typeof value === "string" ? value : JSON.stringify(value)];
+      }),
   );
 }
 
 export function decodeFilters(
   filters: Record<string, string>,
+  now = new Date(),
 ): Record<string, unknown> {
   return Object.fromEntries(
-    Object.entries(filters).map(([key, value]) => {
+    Object.entries(filters).flatMap(([key, value]) => {
+      const resolved = resolveLastSeen(key, value, now);
+      if (resolved !== value) {
+        return [
+          [key, resolved],
+          [presetMarkerKey(key), value],
+        ];
+      }
       if (/^[[{]/.test(value) || /^-?\d+(\.\d+)?$/.test(value)) {
         try {
-          return [key, JSON.parse(value)];
+          return [[key, JSON.parse(value)]];
         } catch {
-          return [key, value];
+          return [[key, value]];
         }
       }
-      return [key, value];
+      return [[key, value]];
     }),
   );
 }
