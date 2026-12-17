@@ -6,7 +6,7 @@ import { buildContact, StoryWrapper } from "@/test/StoryWrapper";
 import { TaskCreateSheet } from "./TaskCreateSheet";
 
 describe("TaskCreateSheet", () => {
-  it("creates a task for a selected contact and updates last_seen", async () => {
+  it("creates a task for a selected contact without touching last_seen", async () => {
     let dataProvider: DataProvider | null = null;
     const DataProviderListener = () => {
       dataProvider = useDataProvider();
@@ -106,16 +106,11 @@ describe("TaskCreateSheet", () => {
     expect(hoursAhead).toBeLessThan(26);
     expect(tasks.data).toHaveLength(2);
 
-    await expect
-      .poll(async () => {
-        const { data } = await dataProvider!.getOne("contacts", { id: 2 });
-        return data.last_seen;
-      })
-      .not.toBe(originalLastSeen);
     const updatedContact = await dataProvider!.getOne("contacts", {
       id: 2,
     });
     expect(updatedContact.data.nb_tasks).toBe(1);
+    expect(updatedContact.data.last_seen).toBe(originalLastSeen);
   });
 
   it("draws the focus outline of the description on its field surface only, never around the label too", async () => {
