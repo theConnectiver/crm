@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { useShortcut } from "@/hooks/useShortcuts"
 import { mergeProps } from "@base-ui/react/merge-props"
 import { useRender } from "@base-ui/react/use-render"
 import { cva, type VariantProps } from "class-variance-authority"
@@ -94,21 +95,16 @@ function SidebarProvider({
     return isMobile ? setOpenMobile((open) => !open) : setOpen((open) => !open)
   }, [isMobile, setOpen, setOpenMobile])
 
-  // Adds a keyboard shortcut to toggle the sidebar.
-  React.useEffect(() => {
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (
-        event.key === SIDEBAR_KEYBOARD_SHORTCUT &&
-        (event.metaKey || event.ctrlKey)
-      ) {
-        event.preventDefault()
-        toggleSidebar()
-      }
-    }
-
-    window.addEventListener("keydown", handleKeyDown)
-    return () => window.removeEventListener("keydown", handleKeyDown)
-  }, [toggleSidebar])
+  // Ctrl/Cmd+B toggles the sidebar, registered in the shared shortcut engine.
+  useShortcut({
+    id: "toggle-sidebar",
+    group: "global",
+    labelKey: "crm.shell.shortcuts.toggle_sidebar",
+    combos: [["Mod", SIDEBAR_KEYBOARD_SHORTCUT]],
+    handler: toggleSidebar,
+    allowInEditable: true,
+    allowInDialog: true,
+  })
 
   // We add a state so that we can do data-state="expanded" or "collapsed".
   // This makes it easier to style the sidebar with Tailwind classes.
