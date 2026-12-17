@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useLocaleState, useTranslate } from "ra-core";
 import { Fragment, useState } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Avatar } from "../../contactsModule/Avatar";
+import { InitialsAvatar as Avatar } from "../../contacts/InitialsAvatar";
 import { ActionGlyph, IconAction } from "../../misc/IconAction";
 import { PersonLink } from "../../misc/PersonLink";
 import { SenderActions } from "./SenderActions";

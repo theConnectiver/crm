@@ -7,11 +7,11 @@ import {
 } from "@playwright/test";
 import { baseUrl, freshAddress, sessionCookies } from "./support.ts";
 
-// The address book screen (L22 D53-D54), through the page signed in as the
-// super-admin: it loads clean with one level-one heading, the search field is
-// at least 44 px high and carries a single focus outline on its container, at
-// 1440, 390 and 360 px. Listing and editing cards is proven in the component
-// tests of contactsModule/ (this stack's Stalwart fixture has no address book).
+// The contact list, through the page signed in as the super-admin: it loads
+// clean with one level-one heading and no sideways scroll at 1440, 390 and
+// 360 px, and the former /address-book address lands on it. The senders view
+// is proven in the component tests of contacts/ (this stack's Stalwart fixture
+// has no address book).
 
 async function rootContext(
   browser: Browser,
@@ -71,33 +71,17 @@ for (const viewport of [
   { width: 390, height: 844 },
   { width: 360, height: 780 },
 ]) {
-  test(`the address book loads cleanly and shows its search focus at ${viewport.width} px`, async ({
+  test(`the contact list loads cleanly at ${viewport.width} px`, async ({
     browser,
   }) => {
     const ctx = await rootContext(browser, viewport);
     const view = await ctx.newPage();
     const problems = watchLoad(view);
-
-    await view.goto("/#/address-book");
+    await view.goto("/#/contacts");
     await expect(
       view.getByRole("heading", { name: "Contacts", level: 1 }),
     ).toBeVisible();
     await expect(view.getByRole("heading", { level: 1 })).toHaveCount(1);
-    const search = view.getByRole("searchbox", {
-      name: "Rechercher un contact",
-    });
-    await expect(search).toBeVisible();
-
-    const field = search.locator("xpath=..");
-    const box = await field.boundingBox();
-    expect(box!.height).toBeGreaterThanOrEqual(44);
-
-    await search.focus();
-    await expect(field).toHaveCSS("box-shadow", /rgb/);
-    await expect(search).toHaveCSS("outline-style", "none");
-
-    await search.fill("zzzz-no-such-contact");
-    await expect(view.getByRole("status")).toBeVisible();
     await view.waitForLoadState("networkidle");
 
     expect(problems).toEqual({
@@ -113,3 +97,16 @@ for (const viewport of [
     await ctx.close();
   });
 }
+
+test("the former address book address lands on the contact list", async ({
+  browser,
+}) => {
+  const ctx = await rootContext(browser, { width: 1440, height: 900 });
+  const view = await ctx.newPage();
+  await view.goto("/#/address-book");
+  await expect(view).toHaveURL(/#\/contacts/);
+  await expect(
+    view.getByRole("heading", { name: "Contacts", level: 1 }),
+  ).toBeVisible();
+  await ctx.close();
+});

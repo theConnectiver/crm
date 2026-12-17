@@ -5,7 +5,7 @@ import { StoryWrapper, buildContact } from "@/test/StoryWrapper";
 import type { Db } from "../providers/fakerest/dataGenerator/types";
 import type { MailApi } from "../mail/mailbox-switch/mailApi";
 import { splitSenderName } from "./contactName";
-import { ContactsModule } from "./ContactsModule";
+import { ContactsViews } from "./ContactsViews";
 
 const data = {
   users: [],
@@ -62,26 +62,31 @@ const mailApi = (): MailApi =>
 const Module = ({
   api,
   dataProvider,
+  entry = "/",
 }: {
   api: MailApi;
+  entry?: string;
   dataProvider?: Parameters<typeof StoryWrapper>[0]["dataProvider"];
 }) => (
   <StoryWrapper
     data={data}
+    initialEntries={[entry]}
     dataProvider={dataProvider}
     authProvider={{
       getIdentity: async () => ({ id: "me@example.test", fullName: "Me" }),
     }}
   >
-    <ContactsModule mailApi={api} />
+    <ContactsViews mailApi={api}>
+      <h1>Contacts list</h1>
+    </ContactsViews>
   </StoryWrapper>
 );
 
-describe("Contacts module, senders without a card", () => {
+describe("Contacts, senders without a card view", () => {
   it("lists each Inbox sender that has no card once, and counts them", async () => {
     const screen = await render(<Module api={mailApi()} />);
 
-    await page.getByRole("tab", { name: /Senders without a card/ }).click();
+    await page.getByRole("link", { name: /Senders without a card/ }).click();
 
     const list = screen.getByRole("list", { name: "Senders without a card" });
     await expect.element(list).toBeVisible();
@@ -91,8 +96,25 @@ describe("Contacts module, senders without a card", () => {
       .element(list.getByText("ada@analytical.example"))
       .not.toBeInTheDocument();
     await expect
-      .element(screen.getByRole("tab", { name: /Senders without a card 2/ }))
+      .element(screen.getByRole("link", { name: /Senders without a card 2/ }))
       .toBeVisible();
+  });
+
+  it("opens straight on the senders when the address says so", async () => {
+    const screen = await render(
+      <Module api={mailApi()} entry="/?view=senders" />,
+    );
+
+    await expect
+      .element(
+        screen
+          .getByRole("list", { name: "Senders without a card" })
+          .getByText("grace@navy.example"),
+      )
+      .toBeVisible();
+    await expect
+      .element(screen.getByRole("heading", { name: "Contacts list" }))
+      .not.toBeInTheDocument();
   });
 
   it("creates the card from a sender and removes the sender from the list", async () => {
@@ -100,7 +122,7 @@ describe("Contacts module, senders without a card", () => {
     const screen = await render(
       <Module api={mailApi()} dataProvider={{ create }} />,
     );
-    await page.getByRole("tab", { name: /Senders without a card/ }).click();
+    await page.getByRole("link", { name: /Senders without a card/ }).click();
 
     await page
       .getByRole("button", { name: "Add Grace Brewster Hopper" })
@@ -134,7 +156,7 @@ describe("Contacts module, senders without a card", () => {
     await render(
       <Module api={mailApi()} dataProvider={{ create: create as never }} />,
     );
-    await page.getByRole("tab", { name: /Senders without a card/ }).click();
+    await page.getByRole("link", { name: /Senders without a card/ }).click();
     const add = page.getByRole("button", { name: "Add Grace Brewster Hopper" });
 
     await add.click();
@@ -166,7 +188,7 @@ describe("Contacts module, senders without a card", () => {
     await render(<Module api={mailApi()} dataProvider={{ create, getList }} />);
 
     // 1500 cards: the loaded page is not enough, so filed senders are looked up.
-    await page.getByRole("tab", { name: /Senders without a card/ }).click();
+    await page.getByRole("link", { name: /Senders without a card/ }).click();
     const noreply = page.getByRole("button", {
       name: "Add noreply@shop.example",
     });
@@ -190,7 +212,7 @@ describe("Contacts module, senders without a card", () => {
         : { data: data.contacts as any[], total: 1 },
     );
     await render(<Module api={mailApi()} dataProvider={{ create, getList }} />);
-    await page.getByRole("tab", { name: /Senders without a card/ }).click();
+    await page.getByRole("link", { name: /Senders without a card/ }).click();
 
     await page
       .getByRole("button", { name: "Add Grace Brewster Hopper" })
@@ -202,7 +224,7 @@ describe("Contacts module, senders without a card", () => {
     expect(create).not.toHaveBeenCalled();
   });
 
-  it("does not draw the tab when the mailbox cannot be read", async () => {
+  it("does not draw the senders link when the mailbox cannot be read", async () => {
     const api = {
       ...mailApi(),
       listAccounts: async () => {
@@ -211,9 +233,11 @@ describe("Contacts module, senders without a card", () => {
     } as unknown as MailApi;
     const screen = await render(<Module api={api} />);
 
-    await expect.element(screen.getByText("Ada Lovelace")).toBeVisible();
     await expect
-      .element(screen.getByRole("tab", { name: /Senders without a card/ }))
+      .element(screen.getByRole("heading", { name: "Contacts list" }))
+      .toBeVisible();
+    await expect
+      .element(screen.getByRole("link", { name: /Senders without a card/ }))
       .not.toBeInTheDocument();
   });
 
@@ -227,7 +251,7 @@ describe("Contacts module, senders without a card", () => {
       }),
     } as unknown as MailApi;
     const screen = await render(<Module api={api} />);
-    await page.getByRole("tab", { name: /Senders without a card/ }).click();
+    await page.getByRole("link", { name: /Senders without a card/ }).click();
 
     await expect
       .element(screen.getByText("Every sender has a card."))
@@ -243,24 +267,5 @@ describe("splitSenderName", () => {
     expect(
       splitSenderName({ name: null, email: "noreply@shop.example" }),
     ).toEqual({ first_name: "", last_name: "noreply" });
-  });
-});
-
-describe("Contacts module, link with the CRM record", () => {
-  it("saves the edited card as contacts/1 while the CRM record link targets contacts/1", async () => {
-    const update = vi.fn().mockResolvedValue({ data: { id: 1 } });
-    const screen = await render(
-      <Module api={mailApi()} dataProvider={{ update }} />,
-    );
-    await page.getByRole("button", { name: /Ada Lovelace/ }).click();
-    await page.getByRole("textbox", { name: "First name" }).fill("Augusta");
-    await page.getByRole("button", { name: "Save" }).click();
-
-    await expect.poll(() => update.mock.calls.length).toBe(1);
-    expect(update.mock.calls[0]![0]).toBe("contacts");
-    expect(update.mock.calls[0]![1].id).toBe(1);
-    await expect
-      .element(screen.getByRole("link", { name: "Open the CRM record" }))
-      .toHaveAttribute("href", "/contacts/1/show");
   });
 });

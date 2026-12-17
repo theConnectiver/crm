@@ -6,9 +6,9 @@ import {
   type DataProvider,
 } from "ra-core";
 import { useQueryClient } from "@tanstack/react-query";
-import { MailCheck } from "lucide-react";
+import { Inbox } from "lucide-react";
 import { EmptyState } from "../misc/EmptyState";
-import { Avatar } from "./Avatar";
+import { InitialsAvatar as Avatar } from "./InitialsAvatar";
 import { splitSenderName } from "./contactName";
 import { contactExistsForEmail } from "./contactLookup";
 import type { Sender } from "./useUnknownSenders";
@@ -62,7 +62,7 @@ export const SendersList = ({ senders }: { senders: Sender[] }) => {
     return (
       <div role="status">
         <EmptyState
-          icon={MailCheck}
+          icon={Inbox}
           title={translate("crm.contacts_module.senders_empty")}
         />
       </div>

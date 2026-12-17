@@ -69,7 +69,7 @@ Courrier, Agenda, Contacts, Appareils, Domaines et comptes, Antispam et système
 |---|---|---|
 | Courrier (Main) | `/mail` | Folder administration moves into a per-folder menu; folder names come from the JMAP role (Réception, Envoyés, Brouillons, Corbeille, Pourriel) |
 | Agenda | `/calendar` | "Mes agendas" with colours; month, list, week and day as tabs; short localized time zone list |
-| Contacts | `/address-book` | Books and vCard or CSV import only once the server function exists (parcel CT2) |
+| Contacts | `/contacts` | Books and vCard or CSV import only once the server function exists (parcel CT2) |
 | Appareils | `/devices` | Tabs; the ICS subscription (`/calendar-feed`) becomes a tab |
 | Serveur, domaines et comptes | `/administration` | Tabs Vue d'ensemble, MX, SPF, DKIM, DMARC, MTA-STS, TLS-RPT; services, accounts, aliases, lists, queues |
 | Serveur, antispam et système | `/system` | DMARC and TLS reports, thresholds, allow and block lists, learning, logs, backups, certificates |
