@@ -31,7 +31,7 @@ import {
 import { ArrowDownAZ, ArrowUpZA } from "lucide-react";
 import get from "lodash/get";
 import { cn } from "@/lib/utils";
-import { EmptyState } from "@/components/ui/empty-state";
+import { EmptyState } from "@/components/atomic-crm/misc/EmptyState";
 import {
   Table,
   TableBody,
@@ -288,9 +288,9 @@ const isPromise = (value: any): value is Promise<any> =>
 const DataTableEmpty = () => {
   const translate = useTranslate();
   return (
-    <EmptyState>
-      {translate("ra.navigation.no_results", { _: "Aucun résultat." })}
-    </EmptyState>
+    <EmptyState
+      title={translate("ra.navigation.no_results", { _: "Aucun résultat." })}
+    />
   );
 };
 

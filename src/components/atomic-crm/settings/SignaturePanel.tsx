@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-import { EmptyState } from "@/components/ui/empty-state";
+import { EmptyState } from "../misc/EmptyState";
 import {
   Select,
   SelectContent,
@@ -79,7 +79,7 @@ export const SignaturePanel = ({
   };
 
   if (identities?.length === 0) {
-    return <EmptyState>{t("signature.none")}</EmptyState>;
+    return <EmptyState title={t("signature.none")} />;
   }
 
   return (

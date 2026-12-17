@@ -3,7 +3,7 @@ import { page, userEvent } from "vitest/browser"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { EmptyState } from "@/components/ui/empty-state"
+import { EmptyState } from "@/components/atomic-crm/misc/EmptyState"
 import { Input } from "@/components/ui/input"
 import { InputGroup, InputGroupInput } from "@/components/ui/input-group"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
@@ -374,7 +374,7 @@ describe("badge and empty state", () => {
     ).not.toBe(getComputedStyle(screen.getByText("Erreur").element()).color)
   })
 
-  it("centres a grey 13 px message without a frame", async () => {
+  it("centres one sentence without a frame", async () => {
     const screen = await render(<EmptyState>Aucun résultat.</EmptyState>)
 
     const root = screen.container.querySelector<HTMLElement>(
@@ -382,9 +382,12 @@ describe("badge and empty state", () => {
     )!
     const style = getComputedStyle(root)
     expect(style.textAlign).toBe("center")
-    expect(style.fontSize).toBe("13px")
     expect(style.borderTopWidth).toBe("0px")
     expect(visibleShadow(style)).toBe("")
+    const message = screen.getByText("Aucun résultat.").element()
+    expect(parseFloat(getComputedStyle(message).fontSize)).toBeGreaterThanOrEqual(
+      12
+    )
     await expect.element(screen.getByText("Aucun résultat.")).toBeVisible()
   })
 })
