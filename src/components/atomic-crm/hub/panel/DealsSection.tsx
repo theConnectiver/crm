@@ -7,7 +7,10 @@ import { findDealLabel } from "../../deals/dealUtils";
 import { useDealStages } from "../../deals/useDealPipeline";
 import { IconActionLink } from "../../misc/IconAction";
 import type { Contact, Deal } from "../../types";
-import { PanelEmpty, PanelSection, PanelSkeleton } from "./PanelSection";
+import { EmptyState } from "../../misc/EmptyState";
+import { ErrorState } from "../../misc/ErrorState";
+import { LoadingState } from "../../misc/LoadingState";
+import { PanelSection, PANEL_LOADING_HEIGHT } from "./PanelSection";
 
 /**
  * The open deals of the contact, each with its stage. The "+" icon opens the
@@ -17,7 +20,12 @@ export const DealsSection = () => {
   const record = useRecordContext<Contact>();
   const translate = useTranslate();
   const { stages } = useDealStages();
-  const { data: deals, isPending } = useGetList<Deal>(
+  const {
+    data: deals,
+    isPending,
+    error,
+    refetch,
+  } = useGetList<Deal>(
     "deals",
     {
       pagination: { page: 1, perPage: 100 },
@@ -27,7 +35,8 @@ export const DealsSection = () => {
     { enabled: !!record },
   );
   if (!record) return null;
-  if (isPending) return <PanelSkeleton />;
+  if (isPending) return <LoadingState height={PANEL_LOADING_HEIGHT} />;
+  if (error) return <ErrorState error={error} onRetry={() => void refetch()} />;
   const open = (deals ?? []).filter(
     (deal) => !deal.archived_at && !CLOSED_STAGES.includes(deal.stage),
   );
@@ -44,7 +53,9 @@ export const DealsSection = () => {
       }
     >
       {open.length === 0 ? (
-        <PanelEmpty icon={ListTree} text={translate("crm.hub.deals_empty")} />
+        <EmptyState icon={ListTree} headingLevel={3} className="py-6">
+          {translate("crm.hub.deals_empty")}
+        </EmptyState>
       ) : (
         <ul className="flex flex-col">
           {open.map((deal) => (
