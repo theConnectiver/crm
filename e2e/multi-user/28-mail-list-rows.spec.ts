@@ -47,8 +47,7 @@ async function sessionContext(
 const rowBox = (page: Page) =>
   page.getByRole("checkbox", { name: new RegExp(SUBJECT) });
 const bar = (page: Page) => page.getByText(/^\d+ sélectionnés?$/);
-const skeleton = (page: Page) =>
-  page.locator('[data-slot="message-list-skeleton"]');
+const skeleton = (page: Page) => page.locator('[data-slot="loading-state"]');
 
 for (const viewport of viewports) {
   const phone = viewport.width < 760;

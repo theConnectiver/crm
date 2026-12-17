@@ -180,9 +180,7 @@ export const AssistantPage = ({
           {problem}
         </p>
       )}
-      {tasks === undefined && (
-        <RowsSkeleton label={translate("crm.errors.loading")} />
-      )}
+      {tasks === undefined && <RowsSkeleton />}
       {tasks?.length === 0 && enabled && (
         <EmptyState icon={BrainCircuit} title={t("empty")} />
       )}

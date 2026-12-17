@@ -1,10 +1,7 @@
-import { useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslate } from "ra-core";
 import { useNavigate } from "react-router";
-import { toast } from "sonner";
 
 import { PageShell } from "../layout/PageShell";
-import { NOTIFICATIONS_KEY } from "../hub/events/useHubEvents";
 import { EmptyState } from "../misc/EmptyState";
 import { ErrorState } from "../misc/ErrorState";
 import { IconAction } from "../misc/IconAction";
@@ -15,7 +12,11 @@ import {
   type AppNotification,
   type NotificationsApi,
 } from "./notificationsApi";
-import { notificationsApi, useLiveNotifications } from "./useNotifications";
+import {
+  notificationsApi,
+  useLiveNotifications,
+  useNotificationActions,
+} from "./useNotifications";
 
 const Row = ({
   item,
@@ -78,19 +79,9 @@ export const NotificationsPage = ({
 }) => {
   const translate = useTranslate();
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
   const { data, error, refetch } = useLiveNotifications(api);
-
-  const apply = async (run: () => Promise<unknown>) => {
-    try {
-      await run();
-      await queryClient.invalidateQueries({ queryKey: NOTIFICATIONS_KEY });
-    } catch {
-      toast.error(translate("crm.errors.generic"));
-    }
-  };
-  const markRead = (item: AppNotification) =>
-    apply(() => api.markRead(item.id));
+  const actions = useNotificationActions(api);
+  const markRead = (item: AppNotification) => actions.markRead(item.id);
   const open = (item: AppNotification) => {
     if (!item.read) void markRead(item);
     void navigate(safeTarget(item.url));
@@ -107,7 +98,7 @@ export const NotificationsPage = ({
               action="markAllRead"
               label={translate("crm.notifications.mark_all_read")}
               className="size-10 shrink-0 max-md:size-11"
-              onClick={() => void apply(() => api.markAllRead())}
+              onClick={() => void actions.markAllRead()}
             />
           ) : null
         }
@@ -116,7 +107,7 @@ export const NotificationsPage = ({
         {error ? (
           <ErrorState error={error} onRetry={() => void refetch()} />
         ) : data === undefined ? (
-          <RowsSkeleton label={translate("crm.errors.loading")} />
+          <RowsSkeleton />
         ) : data.items.length === 0 ? (
           <EmptyState
             icon={Bell}

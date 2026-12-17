@@ -1,4 +1,6 @@
 import { Globe } from "lucide-react";
+import { LoadingState } from "../misc/LoadingState";
+import { EmptyState } from "../misc/EmptyState";
 import { useTranslate } from "ra-core";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -16,10 +18,10 @@ import {
   FieldBlock,
   RequiredHint,
   TextField,
-  ServerEmpty,
   InitialChip,
   TILE,
-  RowsSkeleton,
+  SERVER_LIST_LOADING_HEIGHT,
+  SERVER_ROW_HEIGHT,
 } from "./serverUi";
 import { KEYS } from "./useServerData";
 import { ErrorState } from "../misc/ErrorState";
@@ -196,11 +198,14 @@ export const DomainsTab = ({
             onRetry={() => void domains.refetch()}
           />
         ) : null}
-        {domains.isLoading ? <RowsSkeleton /> : null}
+        {domains.isLoading ? (
+          <LoadingState height={SERVER_LIST_LOADING_HEIGHT} />
+        ) : null}
         {domains.data && list.length === 0 ? (
-          <ServerEmpty icon={Globe}>
-            {translate("crm.admin.domains.empty")}
-          </ServerEmpty>
+          <EmptyState
+            icon={Globe}
+            title={translate("crm.admin.domains.empty")}
+          />
         ) : null}
         <ul className="flex flex-col gap-1">
           {list.map((domain) => (
@@ -209,7 +214,8 @@ export const DomainsTab = ({
                 type="button"
                 aria-pressed={domain.id === current?.id}
                 onClick={() => onSelect(domain.id)}
-                className="flex min-h-14 w-full items-center gap-3 rounded-xl px-2 text-left text-sm outline-none motion-safe:transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring aria-pressed:bg-muted aria-pressed:font-medium"
+                style={{ minHeight: SERVER_ROW_HEIGHT }}
+                className="flex w-full items-center gap-3 rounded-xl px-2 text-left text-sm outline-none motion-safe:transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring aria-pressed:bg-muted aria-pressed:font-medium"
               >
                 <InitialChip name={domain.name} />
                 <span className="min-w-0 flex-1 break-all">{domain.name}</span>

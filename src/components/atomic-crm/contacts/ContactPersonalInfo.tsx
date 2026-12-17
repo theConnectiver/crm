@@ -1,5 +1,10 @@
 import { useState } from "react";
-import { useRecordContext, useTranslate, WithRecord } from "ra-core";
+import {
+  useRecordContext,
+  useTranslate,
+  WithRecord,
+  type Identifier,
+} from "ra-core";
 import { ArrayField } from "@/components/admin/array-field";
 import { SingleFieldList } from "@/components/admin/single-field-list";
 import { EmailField } from "@/components/admin/email-field";
@@ -74,7 +79,7 @@ export const ContactPersonalInfo = ({
       ) : (
         <ArrayField source="phone_jsonb">
           <SingleFieldList className="flex-col gap-y-0">
-            <PhoneRow />
+            <PhoneRow contactId={record.id} />
           </SingleFieldList>
         </ArrayField>
       )}
@@ -145,7 +150,7 @@ export const toTelHref = (number: string) =>
     .replace(/\s*(?:x|ext\.?)\s*(\d+)\s*$/i, ",$1")
     .replace(/[^\d+,]/g, "")}`;
 
-const PhoneRow = () => {
+const PhoneRow = ({ contactId }: { contactId: Identifier }) => {
   const record = useRecordContext<{ number: string }>();
 
   if (!record) return null;
@@ -157,6 +162,7 @@ const PhoneRow = () => {
         <a
           className="underline hover:no-underline"
           href={toTelHref(record.number)}
+          data-call={contactId}
         >
           {record.number}
         </a>

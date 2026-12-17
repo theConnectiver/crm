@@ -66,15 +66,19 @@ describe("toIsoDate", () => {
     expect(toIsoDate("2026-12-31")).toBe("2026-12-31T00:00:00.000Z");
   });
 
-  it("returns undefined for a cell that is not a plain YYYY-MM-DD date", () => {
+  it("returns undefined for an empty or unreadable cell", () => {
     expect(toIsoDate(null)).toBeUndefined();
     expect(toIsoDate("next quarter")).toBeUndefined();
-    // Ambiguous or locale-dependent formats are refused rather than guessed
+    // Month-first is never read: 09/30/2026 has no month 30
     expect(toIsoDate("09/30/2026")).toBeUndefined();
-    expect(toIsoDate("30/09/2026")).toBeUndefined();
-    // An impossible day rolls over to the next month rather than failing
+    // An impossible day is refused rather than rolled over to the next month
     expect(toIsoDate("2026-02-31")).toBeUndefined();
     expect(toIsoDate("2026-13-01")).toBeUndefined();
+  });
+
+  it("reads a day-first date, 09/10/2026 being 9 October", () => {
+    expect(toIsoDate("30/09/2026")).toBe("2026-09-30T00:00:00.000Z");
+    expect(toIsoDate("09/10/2026")).toBe("2026-10-09T00:00:00.000Z");
   });
 });
 
