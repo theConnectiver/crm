@@ -34,17 +34,7 @@ const Value = ({ name, value }: { name: VitalName; value: number | null }) => {
   if (value === null) {
     return <span className="text-muted-foreground">–</span>;
   }
-  return (
-    <span
-      className={
-        value > VITALS_BUDGETS[name]
-          ? "font-medium text-error tabular-nums"
-          : "tabular-nums"
-      }
-    >
-      {display(name, value)}
-    </span>
-  );
+  return <span className="tabular-nums">{display(name, value)}</span>;
 };
 
 const State = ({ row }: { row: VitalsSummary }) => {

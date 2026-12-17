@@ -147,14 +147,16 @@ type VitalsDocument = {
   removeEventListener: (type: string, listener: () => void) => void;
 };
 
+type Beacon = (url: string, data?: BodyInit | null) => boolean;
+type FetchImpl = (
+  input: RequestInfo | URL,
+  init?: RequestInit,
+) => Promise<Response>;
+
 export type SendVitalsOptions = {
   url?: string;
-  beacon?:
-    | ((url: string, data?: BodyInit | null) => boolean)
-    | null;
-  fetchImpl?:
-    | ((input: RequestInfo | URL, init?: RequestInit) => Promise<Response>)
-    | null;
+  beacon?: Beacon | null;
+  fetchImpl?: FetchImpl | null;
 };
 
 /**
