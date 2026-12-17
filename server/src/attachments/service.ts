@@ -1,5 +1,7 @@
 import { writeAudit } from "../audit.ts";
+import type { Access } from "../auth/roles.ts";
 import type { Db } from "../db/open.ts";
+import { ownerInScope } from "../records/service.ts";
 import { FILE_ID, removeFile } from "./files.ts";
 
 /**
@@ -47,6 +49,34 @@ export function isReferenced(db: Db, fileId: string): boolean {
         )
         .get(fileId) !== undefined,
   );
+}
+
+/** Entity whose read right covers each referencing table. */
+const READ_ENTITY: Record<string, string> = {
+  contact_refs: "contacts",
+  sales: "users",
+};
+
+/**
+ * True when the caller can read at least one record that references the file.
+ * Without an access (no role to apply) any referencing record counts; a file
+ * no record references is never readable.
+ */
+export function canReadAttachment(
+  db: Db,
+  access: Access | undefined,
+  fileId: string,
+): boolean {
+  return REFERENCING_COLUMNS.some(([table, column]) => {
+    const grant = access
+      ? access.grant(READ_ENTITY[table] ?? table, "read")
+      : { ownerIds: null };
+    if (!grant) return false;
+    const rows = db
+      .prepare(`select * from "${table}" where instr("${column}", ?) > 0`)
+      .all(fileId) as Record<string, unknown>[];
+    return rows.some((row) => ownerInScope(row, grant.ownerIds));
+  });
 }
 
 /** The identifiers of known attachments mentioned anywhere in `value`. */

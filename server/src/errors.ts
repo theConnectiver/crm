@@ -116,6 +116,16 @@ export function registerErrorHandler(app: FastifyInstance): void {
       message = error.validation
         .map((issue) => `${issue.instancePath || "/"}: ${issue.message}`)
         .join("; ");
+      // Out-of-range quote line numbers carry a code the client translates.
+      if (
+        error.validation.some((i) =>
+          /^\/lines\/\d+\/(quantity|unitPriceCents|discountPercent)$/.test(
+            i.instancePath,
+          ),
+        )
+      ) {
+        extra = { code: "quote_line_invalid" };
+      }
     } else if (
       typeof (error as { statusCode?: unknown }).statusCode === "number" &&
       (error as { statusCode: number }).statusCode < 500 &&

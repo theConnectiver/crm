@@ -41,6 +41,12 @@ export default {
         "Delete quote %{number} (%{amount} incl. VAT)? This cannot be undone.",
       delete_confirm_action: "Delete",
       delete_error: "The quote could not be deleted.",
+      save_error: "The quote could not be saved.",
+      errors: {
+        quantity: "Quantity must be above 0.",
+        unit_price: "Price cannot be negative.",
+        discount: "Discount must be between 0 and 100 %.",
+      },
     },
   },
 };
