@@ -80,7 +80,6 @@ const Wrapped = ({ children }: { children: ReactNode }) => (
 const SPEC_ROUTES = [
   "/mail",
   "/calendar",
-  "/address-book",
   "/devices",
   "/administration",
   "/system",
@@ -103,7 +102,7 @@ const PREVIOUS_ROUTES = [
   "/mail",
   "/conversations",
   "/calendar",
-  "/address-book",
+  "/contacts",
   "/devices",
   "/companies",
   "/deals",
@@ -231,7 +230,7 @@ describe("Sidebar", () => {
           .getByRole("group", { name: "Sales" })
           .getByRole("link", { name: "Contacts" }),
       )
-      .toHaveAttribute("href", "/address-book");
+      .toHaveAttribute("href", "/contacts");
   });
 
   it("shows Settings as an expanded footer button on the settings screen", async () => {
@@ -421,7 +420,7 @@ describe("mobile shell", () => {
   const DESTINATIONS = [
     ["Mail", "/mail"],
     ["Calendar", "/calendar"],
-    ["Contacts", "/address-book"],
+    ["Contacts", "/contacts"],
     ["Devices", "/devices"],
     ["Companies", "/companies"],
     ["Deals", "/deals"],

@@ -345,7 +345,7 @@ Forbidden, added: copying the mockup HTML into the repository; a control, tab or
 
 ### 13.8 Default decisions (modifiable by the owner)
 
-- CRM contact records (list, show, edit, ownership) are reached from the Contacts entry of the Messaging group; the address-book module and the CRM records show the same card (O17).
+- CRM contact records (list, show, edit, ownership) are reached from the Contacts entry of the Messaging group; unknown mail senders are a view of the same list (`/contacts?view=senders`).
 - Books and vCard or CSV import in Contacts are drawn only once CT2 exists; until then no inert control is shown.
 - "Passkeys" are dropped; the Sessions block of Réglages lists the CRM sessions of the signed-in user, with revoke.
 - The GitHub `check` workflow no longer runs on every pull request: its root and server jobs move to CircleCI; GitHub keeps only the heavy lane.

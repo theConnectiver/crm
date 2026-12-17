@@ -218,6 +218,11 @@ const TEXT_CONTROL_EXCEPTIONS: {
     why: "the title of the screen, a link to the contact",
   },
   {
+    file: "contacts/ContactsViews.tsx",
+    contains: "className={tabClass}",
+    why: "the two views of the contact list, tabs that name a view, not actions",
+  },
+  {
     file: "layout/Sidebar.tsx",
     contains: "data-nav-id",
     why: "navigation entry (icon and name), not an action",
