@@ -2,7 +2,7 @@
 import { QueryClient } from "@tanstack/react-query";
 import { memoryStore, type AuthProvider, type I18nProvider } from "ra-core";
 import { useEffect, useMemo, type ReactNode } from "react";
-import { MemoryRouter } from "react-router";
+import { createMemoryRouter, MemoryRouter, RouterProvider } from "react-router";
 import cloneDeep from "lodash/cloneDeep";
 import { toast } from "sonner";
 import { Notification } from "@/components/admin/notification";
@@ -135,6 +135,7 @@ export const StoryWrapper = ({
   dataProvider: dataProviderOverrides,
   i18nProvider = testI18nProvider,
   initialEntries,
+  dataRouter = false,
   layoutChildren,
   noRetry = false,
   silent = import.meta.env.MODE === "test",
@@ -145,6 +146,8 @@ export const StoryWrapper = ({
   dataProvider?: Partial<ReturnType<typeof createDataProvider>>;
   i18nProvider?: I18nProvider;
   initialEntries?: string[];
+  /** Use a data router, required for navigation blocking (warnWhenUnsavedChanges). */
+  dataRouter?: boolean;
   /** Rendered by the app layout on every route, unlike `children` (dashboard only). */
   layoutChildren?: ReactNode;
   /** Fail queries at once instead of retrying them (react-query waits seconds between tries). */
@@ -184,23 +187,34 @@ export const StoryWrapper = ({
     };
   }, []);
 
-  return (
-    <MemoryRouter initialEntries={initialEntries}>
-      <CRM
-        authProvider={authProvider}
-        dataProvider={dataProvider}
-        i18nProvider={i18nProvider}
-        dashboard={() => <>{children}</>}
-        store={store}
-        {...(queryClient ? { queryClient } : {})}
-        layout={({ children }) => (
-          <DataImportProvider>
-            {children}
-            {layoutChildren}
-            <Notification />
-          </DataImportProvider>
-        )}
-      />
-    </MemoryRouter>
+  const crm = (
+    <CRM
+      authProvider={authProvider}
+      dataProvider={dataProvider}
+      i18nProvider={i18nProvider}
+      dashboard={() => <>{children}</>}
+      store={store}
+      {...(queryClient ? { queryClient } : {})}
+      layout={({ children }) => (
+        <DataImportProvider>
+          {children}
+          {layoutChildren}
+          <Notification />
+        </DataImportProvider>
+      )}
+    />
+  );
+  const router = useMemo(
+    () =>
+      dataRouter
+        ? createMemoryRouter([{ path: "*", element: crm }], { initialEntries })
+        : null,
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
+  return router ? (
+    <RouterProvider router={router} />
+  ) : (
+    <MemoryRouter initialEntries={initialEntries}>{crm}</MemoryRouter>
   );
 };
