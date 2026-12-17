@@ -644,6 +644,7 @@ export const englishCrmMessages = {
       },
     },
     common: {
+      breadcrumb: "Breadcrumb",
       account_manager: "Account manager",
       activity: "Activity",
       added: "added",

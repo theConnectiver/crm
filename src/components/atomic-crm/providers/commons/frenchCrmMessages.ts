@@ -653,6 +653,7 @@ export const frenchCrmMessages = {
       },
     },
     common: {
+      breadcrumb: "Fil d'Ariane",
       account_manager: "Responsable",
       activity: "Activité",
       added: "ajoutée",

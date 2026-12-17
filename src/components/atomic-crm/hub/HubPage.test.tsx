@@ -441,7 +441,8 @@ describe("HubPage", () => {
           el.textContent === "Ada Lovelace" &&
           el.getClientRects().length > 0 &&
           getComputedStyle(el).visibility !== "hidden" &&
-          !el.closest(".sr-only"),
+          !el.closest(".sr-only") &&
+          !el.closest("nav"),
       );
       expect(visibleNames).toHaveLength(1);
       expect(visibleNames[0].closest("h1")).not.toBeNull();
@@ -480,7 +481,6 @@ describe("HubPage", () => {
       const screen = await render(<Phone />);
 
       for (const name of [
-        "Go Back",
         "Write",
         "Schedule",
         "New task",
@@ -629,7 +629,7 @@ describe("HubPage", () => {
       expect(screen.getByRole("tab").query()).toBeNull();
     });
 
-    it("draws a 64 px header with a 40 px avatar and the five actions plus an overflow", async () => {
+    it("draws the shared header with a 40 px avatar and the five actions plus an overflow", async () => {
       mockIsMobile.mockReturnValue(false);
       const screen = await render(
         <StoryWrapper data={data}>
@@ -645,7 +645,6 @@ describe("HubPage", () => {
       const header = screen.container.querySelector(
         '[data-slot="hub-header"]',
       ) as HTMLElement;
-      expect(header.firstElementChild!.getBoundingClientRect().height).toBe(64);
       const avatar = header.querySelector(
         '[data-slot="avatar"]',
       ) as HTMLElement;
