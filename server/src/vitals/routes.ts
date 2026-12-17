@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { applyPolicy } from "../auth/policy.ts";
 import type { Db } from "../db/open.ts";
@@ -82,11 +83,14 @@ export async function vitalsRoutes(
 ): Promise<void> {
   const { db, now = Date.now } = deps;
   applyPolicy(app, "session");
+  const r = app.withTypeProvider<ZodTypeProvider>();
+  const tags = ["vitals"];
 
-  app.post(
+  r.post(
     "/api/vitals",
     {
       schema: {
+        tags,
         summary: "Store the Web Vitals of one page view",
         body: batchSchema,
         response: {
@@ -110,11 +114,12 @@ export async function vitalsRoutes(
     },
   );
 
-  app.get(
+  r.get(
     "/api/admin/vitals",
     {
       config: { policy: "super-admin-session" },
       schema: {
+        tags,
         summary: "p75 of INP, LCP and CLS per screen over the last 7 days",
         response: {
           200: z.array(summarySchema),
