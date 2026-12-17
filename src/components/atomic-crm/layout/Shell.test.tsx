@@ -98,17 +98,59 @@ const SPEC_ROUTES = [
   "/contacts",
 ];
 
+// Every route the sidebar and the Plus sheet offered before the regrouping.
+const PREVIOUS_ROUTES = [
+  "/mail",
+  "/conversations",
+  "/calendar",
+  "/address-book",
+  "/devices",
+  "/companies",
+  "/deals",
+  "/reports",
+  "/tasks",
+  "/sequences",
+  "/tags",
+  "/objects",
+  "/administration",
+  "/system",
+  "/approvals",
+  "/assistant",
+  "/activity-log",
+  "/ai-access",
+  "/settings",
+];
+
 describe("shell navigation model", () => {
-  it("lists the four groups of the spec, with the CRM tags as Etiquettes", () => {
+  it("lists the everyday groups first and the settings footer last", () => {
     expect([...new Set(NAV_ITEMS.map((entry) => entry.group))]).toEqual([
-      "messaging",
-      "crm",
-      "server",
-      "tools",
+      "today",
+      "exchanges",
+      "sales",
+      "reporting",
+      "settings",
     ]);
-    expect(NAV_ITEMS.map((entry) => entry.to)).toContain("/tags");
-    expect(NAV_ITEMS.map((entry) => entry.to)).toContain("/objects");
     expect(NAV_ITEMS.map((entry) => entry.to)).not.toContain("/sales");
+  });
+
+  it("keeps every route reachable before the regrouping in the navigation", () => {
+    const destinations = NAV_ITEMS.map((entry) => entry.to);
+    for (const route of PREVIOUS_ROUTES) {
+      expect(destinations).toContain(route);
+    }
+  });
+
+  it("folds the server and AI access entries into the settings footer", () => {
+    const serverEntries = NAV_ITEMS.filter((entry) => entry.superAdminOnly);
+    expect(serverEntries.map((entry) => entry.to)).toEqual([
+      "/activity-log",
+      "/administration",
+      "/system",
+      "/ai-access",
+    ]);
+    for (const entry of serverEntries) {
+      expect(entry.group).toBe("settings");
+    }
   });
 
   it("has no two entries pointing at the same route", () => {
@@ -142,53 +184,135 @@ describe("shell navigation model", () => {
 });
 
 describe("Sidebar", () => {
-  const Screen = ({ email }: { email: string }) => (
+  const Screen = ({
+    email,
+    path = "/settings",
+  }: {
+    email: string;
+    path?: string;
+  }) => (
     <Wrapped>
-      <App email={email} path="/settings" />
+      <App email={email} path={path} />
     </Wrapped>
   );
 
-  it("shows the four groups, with Server and AI access, to the super-admin", async () => {
+  /** The labels of the links inside a sidebar group, in display order. */
+  const linkNamesOf = (group: HTMLElement) =>
+    [...group.querySelectorAll("a")].map((link) => link.textContent?.trim());
+
+  /** A sidebar group, once the page has rendered it. */
+  const groupNamed = async (
+    screen: Awaited<ReturnType<typeof render>>,
+    name: string,
+  ) => {
+    const group = screen.getByRole("group", { name });
+    await expect.element(group).toBeVisible();
+    return group.element() as HTMLElement;
+  };
+
+  it("shows the everyday groups in order, each with its entries", async () => {
     const screen = await render(<Screen email="root@example.test" />);
-    for (const name of [
-      "Messaging",
-      "CRM",
-      "Server",
-      "Tools",
-      "Domains and accounts",
-      "Antispam and system",
-      "AI access",
-      "Tags",
-    ]) {
-      await expect
-        .element(screen.getByText(name, { exact: true }).first())
-        .toBeVisible();
+    const expected = {
+      Today: ["Cockpit", "Tasks", "Calendar", "To approve"],
+      Exchanges: ["Mail", "Conversations", "Assistant"],
+      Sales: ["Contacts", "Companies", "Deals", "Sequences", "Tags"],
+      Reporting: ["Reports", "Personal objects"],
+    };
+    for (const [name, links] of Object.entries(expected)) {
+      expect(linkNamesOf(await groupNamed(screen, name))).toEqual(links);
     }
   });
 
-  it("hides the Server group and AI access from a user", async () => {
-    const screen = await render(<Screen email="bob@example.test" />);
+  it("links Contacts to the address book", async () => {
+    const screen = await render(<Screen email="root@example.test" />);
     await expect
-      .element(screen.getByRole("link", { name: "Tasks" }))
+      .element(
+        screen
+          .getByRole("group", { name: "Sales" })
+          .getByRole("link", { name: "Contacts" }),
+      )
+      .toHaveAttribute("href", "/address-book");
+  });
+
+  it("shows Settings as an expanded footer button on the settings screen", async () => {
+    const screen = await render(<Screen email="root@example.test" />);
+    const toggle = screen.getByRole("button", { name: "Settings" });
+    await expect.element(toggle).toHaveAttribute("aria-expanded", "true");
+    await expect
+      .element(screen.getByRole("link", { name: "Devices" }))
       .toBeVisible();
+  });
+
+  it("collapses the footer on click and hides its entries", async () => {
+    const screen = await render(<Screen email="root@example.test" />);
+    const toggle = screen.getByRole("button", { name: "Settings" });
+    await toggle.click();
+    await expect.element(toggle).toHaveAttribute("aria-expanded", "false");
+    await expect
+      .element(screen.getByRole("link", { name: "Devices" }))
+      .not.toBeInTheDocument();
+    await toggle.click();
+    await expect.element(toggle).toHaveAttribute("aria-expanded", "true");
+  });
+
+  it("starts the footer collapsed on a screen outside it", async () => {
+    const screen = await render(
+      <Screen email="root@example.test" path="/mail" />,
+    );
+    await expect
+      .element(screen.getByRole("button", { name: "Settings" }))
+      .toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("lists the server entries in the footer to the super-admin", async () => {
+    const screen = await render(<Screen email="root@example.test" />);
+    // The role loads after the first paint: wait for the server entries.
+    await expect
+      .element(screen.getByRole("link", { name: "AI access" }))
+      .toBeVisible();
+    const footer = await groupNamed(screen, "Settings");
+    expect(linkNamesOf(footer)).toEqual([
+      "Devices",
+      "Activity",
+      "Domains and accounts",
+      "Antispam and system",
+      "AI access",
+      "Settings",
+    ]);
+  });
+
+  it("hides the server entries from a user, who keeps Devices and Settings", async () => {
+    const screen = await render(<Screen email="bob@example.test" />);
+    const footer = await groupNamed(screen, "Settings");
+    expect(linkNamesOf(footer)).toEqual(["Devices", "Settings"]);
     for (const name of [
       "Domains and accounts",
       "Antispam and system",
       "AI access",
+      "Activity",
     ]) {
       await expect
         .element(screen.getByRole("link", { name }))
         .not.toBeInTheDocument();
     }
-    await expect
-      .element(screen.getByText("Server", { exact: true }))
-      .not.toBeInTheDocument();
   });
 
   it("marks the open screen as the current page", async () => {
     const screen = await render(<Screen email="root@example.test" />);
     await expect
       .element(screen.getByRole("link", { name: "Settings" }))
+      .toHaveAttribute("aria-current", "page");
+  });
+
+  it("marks only the home entry on the home page", async () => {
+    const screen = await render(
+      <Screen email="root@example.test" path="/mail" />,
+    );
+    await expect
+      .element(screen.getByRole("link", { name: "Cockpit" }))
+      .not.toHaveAttribute("aria-current");
+    await expect
+      .element(screen.getByRole("link", { name: "Mail" }))
       .toHaveAttribute("aria-current", "page");
   });
 });
@@ -301,7 +425,9 @@ describe("mobile shell", () => {
     ["Devices", "/devices"],
     ["Companies", "/companies"],
     ["Deals", "/deals"],
-    ["Forecast", "/reports"],
+    ["Reports", "/reports"],
+    ["Cockpit", "/"],
+    ["Personal objects", "/objects"],
     ["Tasks", "/tasks"],
     ["Sequences", "/sequences"],
     ["Tags", "/tags"],
@@ -323,17 +449,17 @@ describe("mobile shell", () => {
         .getByRole("navigation", { name: "Main navigation" })
         .element();
       await expect
-        .element(screen.getByRole("link", { name: "Calendar" }))
+        .element(screen.getByRole("link", { name: "Mail" }))
         .toBeVisible();
       const barBox = bar.getBoundingClientRect();
       expect(barBox.height).toBe(56);
       expect(Math.round(barBox.bottom)).toBe(height);
       const tabs = [...bar.querySelectorAll("a, button")];
       expect(tabs.map((tab) => tab.textContent?.trim())).toEqual([
+        "Cockpit",
         "Mail",
-        "Calendar",
         "Contacts",
-        "CRM",
+        "Deals",
         "More",
       ]);
 
@@ -413,9 +539,17 @@ describe("mobile shell", () => {
         Math.min(...rows.map((row) => row.getBoundingClientRect().height)),
       )
       .toBeGreaterThanOrEqual(44);
-    for (const group of ["Messaging", "CRM", "Server", "Tools"]) {
+    for (const group of [
+      "Today",
+      "Exchanges",
+      "Sales",
+      "Reporting",
+      "Settings",
+    ]) {
       await expect
-        .element(screen.getByRole("dialog").getByText(group, { exact: true }))
+        .element(
+          screen.getByRole("dialog").getByText(group, { exact: true }).first(),
+        )
         .toBeVisible();
     }
   });
@@ -445,7 +579,7 @@ describe("mobile shell", () => {
       <App email="root@example.test" path="/deals" />,
     );
     await expect
-      .element(screen.getByRole("link", { name: "CRM" }))
+      .element(screen.getByRole("link", { name: "Deals" }))
       .toHaveAttribute("aria-current", "page");
     await expect
       .element(screen.getByRole("button", { name: "More" }))

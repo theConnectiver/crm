@@ -1,5 +1,6 @@
-import { LogOut, User, Import } from "lucide-react";
+import { ChevronDown, LogOut, User, Import } from "lucide-react";
 import { useGetIdentity, useLogout, useTranslate } from "ra-core";
+import { useId, useState } from "react";
 import { Link, useLocation } from "react-router";
 import { CosmoMark } from "./CosmoMark";
 
@@ -25,9 +26,11 @@ import { IosInstallSheet } from "../pwa/InstallApp";
 import { useInstallEntry } from "../pwa/useInstallEntry";
 import { accountIdentity } from "./accountIdentity";
 import {
-  NAV_GROUPS,
+  FOOTER_NAV_GROUP,
+  MAIN_NAV_GROUPS,
   activeNavItem,
   visibleNavItems,
+  type NavGroupId,
   type NavItem,
 } from "./navModel";
 
@@ -43,6 +46,8 @@ export const Sidebar = () => {
   const account = accountIdentity(identity);
   const items = visibleNavItems(isSuperAdmin);
   const active = activeNavItem(pathname);
+  const itemsOf = (group: NavGroupId) =>
+    items.filter((entry) => entry.group === group);
 
   return (
     <aside
@@ -62,7 +67,7 @@ export const Sidebar = () => {
           <CosmoMark className="w-6" />
         </span>
         <span className="flex min-w-0 flex-col">
-          <span className="text-[15px] font-semibold leading-tight tracking-tight">
+          <span className="text-base font-semibold leading-tight tracking-tight">
             {translate("crm.shell.brand")}
           </span>
           {account.domain ? (
@@ -77,24 +82,20 @@ export const Sidebar = () => {
         aria-label={translate("crm.shell.navigation")}
         className="flex min-w-0 flex-1 flex-col gap-0.5 overflow-y-auto px-2"
       >
-        {NAV_GROUPS.map((group) => {
-          const groupItems = items.filter((entry) => entry.group === group);
-          if (groupItems.length === 0) return null;
-          return (
-            <div key={group} className="flex flex-col gap-0.5">
-              <p className="px-3 pt-5 pb-1.5 text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground">
-                {translate(`crm.shell.groups.${group}`)}
-              </p>
-              {groupItems.map((entry) => (
-                <SidebarLink
-                  key={entry.id}
-                  entry={entry}
-                  isActive={active?.id === entry.id}
-                />
-              ))}
-            </div>
-          );
-        })}
+        {MAIN_NAV_GROUPS.map((group) => (
+          <NavSection
+            key={group}
+            group={group}
+            entries={itemsOf(group)}
+            activeId={active?.id}
+          />
+        ))}
+        <div className="mt-auto pt-2">
+          <FooterGroup
+            entries={itemsOf(FOOTER_NAV_GROUP)}
+            activeId={active?.id}
+          />
+        </div>
       </nav>
 
       <div className="m-2 rounded-xl border border-sidebar-border bg-card p-1 shadow-xs">
@@ -105,6 +106,97 @@ export const Sidebar = () => {
         />
       </div>
     </aside>
+  );
+};
+
+const NavSection = ({
+  group,
+  entries,
+  activeId,
+}: {
+  group: NavGroupId;
+  entries: NavItem[];
+  activeId?: string;
+}) => {
+  const translate = useTranslate();
+  const headingId = useId();
+  if (entries.length === 0) return null;
+  return (
+    <div
+      role="group"
+      aria-labelledby={headingId}
+      className="flex flex-col gap-0.5"
+    >
+      <p
+        id={headingId}
+        className="px-3 pt-5 pb-1.5 text-xs font-medium uppercase tracking-[0.08em] text-muted-foreground"
+      >
+        {translate(`crm.shell.groups.${group}`)}
+      </p>
+      {entries.map((entry) => (
+        <SidebarLink
+          key={entry.id}
+          entry={entry}
+          isActive={activeId === entry.id}
+        />
+      ))}
+    </div>
+  );
+};
+
+/**
+ * The collapsible footer: settings and the server screens. Open by default
+ * only when the open screen is one of its entries.
+ */
+const FooterGroup = ({
+  entries,
+  activeId,
+}: {
+  entries: NavItem[];
+  activeId?: string;
+}) => {
+  const translate = useTranslate();
+  const buttonId = useId();
+  const [open, setOpen] = useState(() =>
+    entries.some((entry) => entry.id === activeId),
+  );
+  if (entries.length === 0) return null;
+  return (
+    <div className="flex flex-col gap-0.5">
+      <button
+        type="button"
+        id={buttonId}
+        aria-expanded={open}
+        aria-controls={`${buttonId}-panel`}
+        onClick={() => setOpen((value) => !value)}
+        className="mx-1 flex h-10 items-center gap-2 rounded-lg px-3 text-xs font-medium uppercase tracking-[0.08em] text-muted-foreground outline-0 hover:bg-sidebar-accent/60 hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+      >
+        <ChevronDown
+          aria-hidden="true"
+          className={cn(
+            "size-4 shrink-0 transition-transform",
+            !open && "-rotate-90",
+          )}
+        />
+        {translate(`crm.shell.groups.${FOOTER_NAV_GROUP}`)}
+      </button>
+      {open ? (
+        <div
+          id={`${buttonId}-panel`}
+          role="group"
+          aria-labelledby={buttonId}
+          className="flex flex-col gap-0.5"
+        >
+          {entries.map((entry) => (
+            <SidebarLink
+              key={entry.id}
+              entry={entry}
+              isActive={activeId === entry.id}
+            />
+          ))}
+        </div>
+      ) : null}
+    </div>
   );
 };
 

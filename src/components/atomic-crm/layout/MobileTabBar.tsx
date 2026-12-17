@@ -24,8 +24,8 @@ const TAB_CLASS =
   "flex h-14 min-w-11 flex-1 flex-col items-center justify-center gap-0.5 rounded-md text-xs font-medium text-muted-foreground no-underline outline-0 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring aria-[current=page]:text-foreground aria-[current=page]:font-semibold";
 
 /**
- * The phone navigation: a 56 px bar fixed to the bottom with Messagerie, Agenda,
- * Contacts, CRM and Plus. Plus opens a sheet with every destination, grouped
+ * The phone navigation: a 56 px bar fixed to the bottom with Cockpit, Mail,
+ * Contacts, Deals and Plus. Plus opens a sheet with every destination, grouped
  * as in the sidebar, so each one is two taps away. The tab that holds the open
  * screen is marked, Plus included when the screen has no tab of its own.
  */
