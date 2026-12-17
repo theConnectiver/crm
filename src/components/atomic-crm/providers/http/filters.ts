@@ -1,5 +1,7 @@
 import { HttpError } from "ra-core";
 
+import { isPresetMarkerKey } from "../../contacts/lastSeenPresets";
+
 type Filter = Record<string, unknown>;
 
 const NOT_AVAILABLE_OPERATORS = new Set(["cd", "ov"]);
@@ -16,7 +18,7 @@ const NOT_AVAILABLE_OPERATORS = new Set(["cd", "ov"]);
 export const filterToParams = (filter: Filter = {}): [string, string][] => {
   const params: [string, string][] = [];
   for (const [key, value] of Object.entries(filter)) {
-    if (value === undefined) continue;
+    if (value === undefined || isPresetMarkerKey(key)) continue;
     if (key.startsWith("@")) {
       throw new HttpError(
         `Not available yet: the records API has no ${key} filter group`,
