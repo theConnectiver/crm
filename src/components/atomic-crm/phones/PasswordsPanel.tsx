@@ -141,9 +141,7 @@ export const PasswordsPanel = ({ api, devices, act }: Props) => {
             />
           )}
         </div>
-        {devices === undefined && (
-          <RowsSkeleton label={translate("crm.errors.loading")} />
-        )}
+        {devices === undefined && <RowsSkeleton />}
         {devices?.length === 0 && (
           <InviteState
             icon={KeySquare}

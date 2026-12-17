@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 
 import { EmptyState } from "../misc/EmptyState";
+import { ErrorState } from "../misc/ErrorState";
 import {
   Select,
   SelectContent,
@@ -37,10 +38,13 @@ export const SignaturePanel = ({
   const [identityId, setIdentityId] = useState("");
   const [text, setText] = useState("");
   const [state, setState] = useState("idle");
+  const [loadError, setLoadError] = useState<unknown>(null);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let live = true;
     setIdentities(undefined);
+    setLoadError(null);
     api
       .identities(accountId)
       .then((list) => {
@@ -50,11 +54,11 @@ export const SignaturePanel = ({
         setText(htmlToPlain(list[0]?.signatureHtml ?? ""));
         setState("idle");
       })
-      .catch(() => live && setState("failed"));
+      .catch((error) => live && setLoadError(error ?? new Error("failed")));
     return () => {
       live = false;
     };
-  }, [api, accountId]);
+  }, [api, accountId, attempt]);
 
   const pick = (identity: SettingsIdentity) => {
     setIdentityId(identity.id);
@@ -78,6 +82,11 @@ export const SignaturePanel = ({
     }
   };
 
+  if (loadError) {
+    return (
+      <ErrorState error={loadError} onRetry={() => setAttempt((n) => n + 1)} />
+    );
+  }
   if (identities?.length === 0) {
     return <EmptyState title={t("signature.none")} />;
   }

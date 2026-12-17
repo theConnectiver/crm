@@ -112,9 +112,7 @@ export const SequencesPage = ({ api = defaultApi }: { api?: SequencesApi }) => {
           <ErrorState error={failure.error} onRetry={() => void load()} />
         ) : (
           <>
-            {items === undefined && (
-              <RowsSkeleton label={translate("crm.errors.loading")} />
-            )}
+            {items === undefined && <RowsSkeleton />}
             {items?.length === 0 && !draft && (
               <EmptyState
                 icon={Route}

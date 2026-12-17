@@ -258,6 +258,42 @@ describe("DataImportButton", () => {
     expect(deals[0].expected_closing_date).toBeUndefined();
   });
 
+  it("stores a day-first closing date on the day the CSV names", async () => {
+    const { dataProvider, screen } = await renderImport(useDealImport, [
+      { name: "French", expected_closing_date: "09/10/2026" },
+    ]);
+
+    await screen.getByRole("button", { name: "run import" }).click();
+    await expect.element(screen.getByText("imported")).toBeVisible();
+
+    const { data: deals } = await listAll(dataProvider, "deals");
+    expect(deals[0].expected_closing_date).toBe("2026-10-09");
+  });
+
+  it("refuses a deal whose closing date is invalid instead of dropping the date", async () => {
+    const consoleError = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => {});
+    const { dataProvider, screen } = await renderImport(useDealImport, [
+      { name: "Bad date", expected_closing_date: "31/02/2026" },
+    ]);
+
+    await screen.getByRole("button", { name: "run import" }).click();
+    await expect.poll(() => consoleError.mock.calls.length).toBeGreaterThan(0);
+
+    const { data: deals } = await listAll(dataProvider, "deals");
+    expect(deals).toHaveLength(0);
+    expect(consoleError).toHaveBeenCalledWith(
+      "Failed to import a row",
+      expect.objectContaining({
+        column: "expected_closing_date",
+        value: "31/02/2026",
+        code: "invalid_date",
+      }),
+    );
+    consoleError.mockRestore();
+  });
+
   it("appends imported deals below the deals already in their stage", async () => {
     const { dataProvider, screen } = await renderImport(
       useDealImport,

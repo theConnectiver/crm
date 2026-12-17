@@ -1,9 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { useLocaleState, useTranslate } from "ra-core";
 import { Fragment, useState } from "react";
-import { Skeleton } from "@/components/ui/skeleton";
 import { InitialsAvatar as Avatar } from "../../contacts/InitialsAvatar";
+import { ErrorState } from "../../misc/ErrorState";
 import { ActionGlyph, IconAction } from "../../misc/IconAction";
+import { LoadingState } from "../../misc/LoadingState";
 import { PersonLink } from "../../misc/PersonLink";
 import { SenderActions } from "./SenderActions";
 import { ReaderCards } from "./cards/ReaderCards";
@@ -33,6 +34,9 @@ const size = (bytes: number) =>
     : bytes < 1024 * 1024
       ? `${Math.round(bytes / 1024)} Ko`
       : `${(bytes / 1024 / 1024).toFixed(1)} Mo`;
+
+/** Header (title, sender line) plus the first screen of the body. */
+const READER_LOADING_HEIGHT = 320;
 
 /**
  * One message, read safely: the server sends a sanitized document that is shown
@@ -73,25 +77,16 @@ export const MessageReader = ({
   });
 
   if (content.isError) {
-    return <p role="alert">{translate("crm.mail_reader.error")}</p>;
-  }
-  const message = content.data;
-  if (!message) {
     return (
-      <div role="status" aria-busy="true" className="flex flex-col gap-4">
-        <span className="sr-only">{translate("crm.mail_reader.loading")}</span>
-        <Skeleton className="h-7 w-2/3" />
-        <div className="flex items-center gap-3">
-          <Skeleton className="size-10 rounded-full" />
-          <div className="flex flex-1 flex-col gap-2">
-            <Skeleton className="h-3.5 w-1/3" />
-            <Skeleton className="h-3 w-1/2" />
-          </div>
-        </div>
-        <Skeleton className="h-40 w-full" />
-      </div>
+      <ErrorState
+        error={content.error}
+        message={translate("crm.mail_reader.error")}
+        onRetry={() => void content.refetch()}
+      />
     );
   }
+  const message = content.data;
+  if (!message) return <LoadingState height={READER_LOADING_HEIGHT} />;
 
   const date = message.receivedAt
     ? new Intl.DateTimeFormat(locale, {
