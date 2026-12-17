@@ -191,6 +191,10 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/system/VitalsPanel.tsx",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/system/ThresholdsSection.tsx",
           "type": "registry:component"
         },
@@ -343,6 +347,10 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/search/usePaletteShortcut.ts",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/search/searchModel.ts",
           "type": "registry:component"
         },
@@ -380,6 +388,10 @@
         },
         {
           "path": "src/components/atomic-crm/root/config.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/root/chunkReload.ts",
           "type": "registry:component"
         },
         {
@@ -1031,6 +1043,10 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/misc/notifyUndoable.ts",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/misc/localImageSrc.ts",
           "type": "registry:component"
         },
@@ -1068,6 +1084,10 @@
         },
         {
           "path": "src/components/atomic-crm/misc/Markdown.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/misc/LoadingState.tsx",
           "type": "registry:component"
         },
         {
@@ -1383,6 +1403,10 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/layout/paletteActions.ts",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/layout/navModel.ts",
           "type": "registry:component"
         },
@@ -1403,6 +1427,14 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/layout/ScreenErrorBoundary.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/layout/RootErrorBoundary.tsx",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/layout/ResponsiveScreens.tsx",
           "type": "registry:component"
         },
@@ -1412,6 +1444,10 @@
         },
         {
           "path": "src/components/atomic-crm/layout/PageShell.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/layout/PageHeader.tsx",
           "type": "registry:component"
         },
         {
@@ -1647,6 +1683,10 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/deals/useDealColumns.ts",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/deals/stages.ts",
           "type": "registry:component"
         },
@@ -1676,6 +1716,10 @@
         },
         {
           "path": "src/components/atomic-crm/deals/boardStage.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/deals/MailDealDialog.tsx",
           "type": "registry:component"
         },
         {
@@ -1803,19 +1847,19 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/dashboard/useDealsToAct.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/dashboard/cockpitTasks.ts",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/dashboard/WelcomePanel.tsx",
           "type": "registry:component"
         },
         {
           "path": "src/components/atomic-crm/dashboard/TasksList.tsx",
-          "type": "registry:component"
-        },
-        {
-          "path": "src/components/atomic-crm/dashboard/SummaryCards.tsx",
-          "type": "registry:component"
-        },
-        {
-          "path": "src/components/atomic-crm/dashboard/NextTasks.tsx",
           "type": "registry:component"
         },
         {
@@ -1831,43 +1875,19 @@
           "type": "registry:component"
         },
         {
-          "path": "src/components/atomic-crm/contactsModule/useUnknownSenders.ts",
+          "path": "src/components/atomic-crm/dashboard/CockpitTaskRow.tsx",
           "type": "registry:component"
         },
         {
-          "path": "src/components/atomic-crm/contactsModule/route.ts",
+          "path": "src/components/atomic-crm/dashboard/CockpitDeals.tsx",
           "type": "registry:component"
         },
         {
-          "path": "src/components/atomic-crm/contactsModule/contactName.ts",
+          "path": "src/components/atomic-crm/dashboard/Cockpit.tsx",
           "type": "registry:component"
         },
         {
-          "path": "src/components/atomic-crm/contactsModule/contactLookup.ts",
-          "type": "registry:component"
-        },
-        {
-          "path": "src/components/atomic-crm/contactsModule/SendersList.tsx",
-          "type": "registry:component"
-        },
-        {
-          "path": "src/components/atomic-crm/contactsModule/FieldRow.tsx",
-          "type": "registry:component"
-        },
-        {
-          "path": "src/components/atomic-crm/contactsModule/ContactsModulePage.tsx",
-          "type": "registry:component"
-        },
-        {
-          "path": "src/components/atomic-crm/contactsModule/ContactsModule.tsx",
-          "type": "registry:component"
-        },
-        {
-          "path": "src/components/atomic-crm/contactsModule/ContactCard.tsx",
-          "type": "registry:component"
-        },
-        {
-          "path": "src/components/atomic-crm/contactsModule/Avatar.tsx",
+          "path": "src/components/atomic-crm/contacts/useUnknownSenders.ts",
           "type": "registry:component"
         },
         {
@@ -1903,7 +1923,15 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/contacts/contactName.ts",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/contacts/contactModel.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/contacts/contactLookup.ts",
           "type": "registry:component"
         },
         {
@@ -1919,7 +1947,15 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/contacts/SendersList.tsx",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/contacts/MobileCompanyLink.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/contacts/InitialsAvatar.tsx",
           "type": "registry:component"
         },
         {
@@ -1936,6 +1972,10 @@
         },
         {
           "path": "src/components/atomic-crm/contacts/DefaultOwner.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/contacts/ContactsViews.tsx",
           "type": "registry:component"
         },
         {
@@ -2028,6 +2068,10 @@
         },
         {
           "path": "src/components/atomic-crm/contacts/AutocompleteContactInput.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/contacts/AddressBookRedirect.tsx",
           "type": "registry:component"
         },
         {
@@ -2539,7 +2583,23 @@
           "type": "registry:hook"
         },
         {
+          "path": "src/lib/vitals.ts",
+          "type": "registry:lib"
+        },
+        {
+          "path": "src/lib/vitals.test.ts",
+          "type": "registry:lib"
+        },
+        {
           "path": "src/lib/toSlug.ts",
+          "type": "registry:lib"
+        },
+        {
+          "path": "src/lib/perfBudget.ts",
+          "type": "registry:lib"
+        },
+        {
+          "path": "src/lib/perfBudget.test.ts",
           "type": "registry:lib"
         },
         {
