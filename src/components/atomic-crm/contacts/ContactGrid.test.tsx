@@ -176,7 +176,7 @@ describe("contact grid columns", () => {
     const screen = await render(<Grid />);
     await expect
       .poll(() => headers(screen.container))
-      .toEqual(expect.arrayContaining(["Name", "Job title", "Organization"]));
+      .toEqual(expect.arrayContaining(["Name", "Job title", "Company"]));
 
     await screen.getByRole("button", { name: "Columns" }).click();
     await screen.getByRole("checkbox", { name: "Job title" }).click();

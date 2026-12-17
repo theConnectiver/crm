@@ -17,6 +17,7 @@ export type ContactGridColumnKey =
   | "first_name"
   | "last_name"
   | "title"
+  | "company"
   | "organization"
   | "owner"
   | "last_seen";
@@ -46,6 +47,7 @@ export const GRID_COLUMNS: readonly ContactGridColumn[] = [
     labelKey: "crm.contact_grid.columns.title",
     editField: "title",
   },
+  { key: "company", labelKey: "crm.contact_grid.columns.company" },
   { key: "organization", labelKey: "crm.ownership.organization" },
   { key: "owner", labelKey: "crm.contact_records.account_manager" },
   { key: "last_seen", labelKey: "resources.contacts.fields.last_seen" },
@@ -54,6 +56,7 @@ export const GRID_COLUMNS: readonly ContactGridColumn[] = [
 export const DEFAULT_GRID_COLUMNS: ContactGridColumnKey[] = [
   "name",
   "title",
+  "company",
   "organization",
   "owner",
   "last_seen",
@@ -68,6 +71,8 @@ export const isReadOnlyCellEmpty = (
   switch (column.key) {
     case "organization":
       return !ownership.organization_name;
+    case "company":
+      return contact.company_id == null || !contact.company_name;
     case "owner":
       return !ownership.owner_email;
     case "last_seen":
@@ -92,6 +97,7 @@ export const DEFAULT_COLUMN_WIDTHS: Record<ContactGridColumnKey, number> = {
   first_name: 140,
   last_name: 140,
   title: 180,
+  company: 180,
   organization: 180,
   owner: 180,
   last_seen: 140,
@@ -103,6 +109,7 @@ export const GRID_SORT_FIELDS: Record<ContactGridColumnKey, string> = {
   first_name: "first_name",
   last_name: "last_name",
   title: "title",
+  company: "company_name",
   organization: "organization_name",
   owner: "owner_email",
   last_seen: "last_seen",

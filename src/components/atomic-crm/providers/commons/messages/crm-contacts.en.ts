@@ -29,6 +29,7 @@ export default {
       save_error: "The change was not saved.",
       edit_cell: "Edit %{column}: %{value}",
       columns: {
+        company: "Company",
         first_name: "First name",
         last_name: "Last name",
         title: "Job title",

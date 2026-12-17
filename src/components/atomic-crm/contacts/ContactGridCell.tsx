@@ -97,6 +97,17 @@ export const ContactGridCell = ({
               : emptyCell)}
         </>
       );
+    case "company":
+      return contact.company_id != null && contact.company_name ? (
+        <Link
+          to={`/companies/${contact.company_id}/show`}
+          className="text-foreground hover:underline"
+        >
+          {contact.company_name}
+        </Link>
+      ) : (
+        emptyCell
+      );
     case "owner":
       return <>{ownership.owner_email ?? emptyCell}</>;
     default:
