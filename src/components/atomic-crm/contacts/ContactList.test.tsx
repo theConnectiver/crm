@@ -2,6 +2,14 @@ import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
 
 import {
+  ListContextProvider,
+  ResourceContextProvider,
+  type ListControllerResult,
+} from "ra-core";
+import { ContactListContentMobile } from "./ContactListContent";
+
+import { StoryWrapper, buildContact } from "@/test/StoryWrapper";
+import {
   AdminAccountManagerFilter,
   DesktopEmpty,
   DesktopEmptyWithImportPage,
@@ -16,6 +24,11 @@ import {
   MobileSuccess,
   MobileWithNameSearch,
 } from "./ContactList.mobile.stories";
+
+const successContacts = [
+  buildContact({ first_name: "Ada", id: 1, last_name: "Lovelace" }),
+  buildContact({ first_name: "Grace", id: 2, last_name: "Hopper" }),
+];
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -91,6 +104,36 @@ describe("ContactList", () => {
     await expect
       .element(screen.getByText("Error loading contacts"))
       .toBeVisible();
+  });
+
+  it("shows the error state with a retry, not the stale cards, when a refetch fails after contacts were listed", async () => {
+    const refetch = vi.fn();
+    const screen = await render(
+      <StoryWrapper>
+        <ResourceContextProvider value="contacts">
+          <ListContextProvider
+            value={
+              {
+                data: successContacts,
+                error: new Error("Refetch failed"),
+                isPending: false,
+                refetch,
+                selectedIds: [],
+                total: 2,
+              } as unknown as ListControllerResult
+            }
+          >
+            <ContactListContentMobile />
+          </ListContextProvider>
+        </ResourceContextProvider>
+      </StoryWrapper>,
+    );
+
+    await expect.element(screen.getByRole("alert")).toBeVisible();
+    await expect
+      .element(screen.getByRole("alert").getByRole("button"))
+      .toBeVisible();
+    expect(screen.getByText("Ada Lovelace").elements()).toHaveLength(0);
   });
 
   it("shows the bulk tag button only after selecting contacts", async () => {
