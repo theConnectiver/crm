@@ -11,12 +11,19 @@ import { type MouseEvent, useCallback, useRef, useState } from "react";
 import { Link } from "react-router";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Skeleton } from "@/components/ui/skeleton";
+import { EditSheet } from "../misc/EditSheet";
 import { IconAction } from "../misc/IconAction";
 
 import { Status } from "../misc/Status";
 import type { Contact } from "../types";
 import { Avatar } from "./Avatar";
 import { ContactGridCell } from "./ContactGridCell";
+import { ContactInputs } from "./ContactInputs";
+import {
+  cleanupContactForEdit,
+  defaultEmailJsonb,
+  defaultPhoneJsonb,
+} from "./contactModel";
 import { ContactGridHeader } from "./ContactGridHeader";
 import {
   gridTableWidth,

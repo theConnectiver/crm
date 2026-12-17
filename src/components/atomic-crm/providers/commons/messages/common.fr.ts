@@ -45,5 +45,17 @@ export default {
       previous: "Précédent",
       next: "Suivant",
     },
+    edit_sheet: {
+      contact_title: "Modifier le contact",
+      deal_title: "Modifier l'affaire",
+      edit_contact: "Modifier le contact %{name}",
+      edit_deal: "Modifier l'affaire %{name}",
+      unsaved_title: "Modifications non enregistrées",
+      unsaved_message:
+        "Vos changements ne sont pas enregistrés. Quitter cette feuille ?",
+      cancel: "Annuler",
+      discard: "Quitter sans enregistrer",
+      save_error: "L'enregistrement a échoué. Réessayez.",
+    },
   },
 };
