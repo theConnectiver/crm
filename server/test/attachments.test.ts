@@ -314,6 +314,90 @@ describe("authorization", () => {
     }
   });
 
+  it("scopes owner and avatar downloads to the caller's role", async () => {
+    const bare = await makeBareApp();
+    try {
+      const { token } = bare.app.tokens.create("w", "write");
+      const store = async () =>
+        (
+          await bare.app.inject({
+            method: "POST",
+            url: "/api/attachments",
+            headers: {
+              authorization: `Bearer ${token}`,
+              "content-type": "application/pdf",
+            },
+            payload: randomBytes(50) as never,
+          })
+        ).json() as Meta;
+      const mine = await store();
+      const theirs = await store();
+      const contactAvatar = await store();
+      const salesAvatar = await store();
+      const json = (m: Meta) => JSON.stringify({ src: m.src, path: m.id });
+      const user = (email: string, account: string, perms: object) => {
+        const roleId = Number(
+          bare.db
+            .prepare(
+              "insert into roles (name, permissions, created_at) values (?, ?, 0)",
+            )
+            .run(account, JSON.stringify(perms)).lastInsertRowid,
+        );
+        return Number(
+          bare.db
+            .prepare(
+              "insert into users (stalwart_account_id, email, role, role_id, created_at) values (?, ?, 'user', ?, 0)",
+            )
+            .run(account, email, roleId).lastInsertRowid,
+        );
+      };
+      const ownerId = user("o@example.test", "acc-o", {
+        contact_notes: { read: "all" },
+        companies: { read: "own" },
+        contacts: { read: "own" },
+      });
+      const otherId = user("x@example.test", "acc-x", {
+        contact_notes: { read: "all" },
+        companies: { read: "own" },
+      });
+      const insertCompany = bare.db.prepare(
+        "insert into companies (name, logo, owner_id) values (?, ?, ?)",
+      );
+      insertCompany.run("Mine", json(mine), ownerId);
+      insertCompany.run("Theirs", json(theirs), otherId);
+      bare.db
+        .prepare(
+          "insert into contact_refs (stalwart_id, avatar, owner_id) values ('s1', ?, ?)",
+        )
+        .run(json(contactAvatar), ownerId);
+      bare.db
+        .prepare("update sales set avatar = ? where id = 1")
+        .run(json(salesAvatar));
+      await bare.app.ready();
+      const as = (account: string, email: string) => ({
+        cookie: `${SESSION_COOKIE}=${bare.app.sessions.create({ subject: account, email })}`,
+      });
+      const status = async (m: Meta, who: ReturnType<typeof as>) =>
+        (await bare.app.inject({ method: "GET", url: m.src, headers: who }))
+          .statusCode;
+      const owner = as("acc-o", "o@example.test");
+      const other = as("acc-x", "x@example.test");
+
+      // Owner check: own rows are served, another user's rows are not.
+      expect(await status(mine, owner)).toBe(200);
+      expect(await status(theirs, owner)).toBe(404);
+      expect(await status(mine, other)).toBe(404);
+      expect(await status(theirs, other)).toBe(200);
+      // Avatar path: gated by the contacts / users read right, not companies.
+      expect(await status(contactAvatar, owner)).toBe(200);
+      expect(await status(contactAvatar, other)).toBe(404);
+      expect(await status(salesAvatar, owner)).toBe(404);
+    } finally {
+      await bare.app.close();
+      bare.db.close();
+    }
+  });
+
   it("refuses an anonymous download", async () => {
     const meta = await uploaded();
     const res = await app.inject({
