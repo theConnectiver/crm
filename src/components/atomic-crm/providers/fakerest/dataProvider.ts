@@ -230,6 +230,7 @@ export const createDataProvider = ({
         password,
       };
     },
+    canManageUsers: true,
     salesCreate: async ({ ...data }: SalesFormData): Promise<Sale> => {
       const response = await dataProvider.create("sales", {
         data: {
