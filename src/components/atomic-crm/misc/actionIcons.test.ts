@@ -199,6 +199,33 @@ const TEXT_CONTROL_EXCEPTIONS: {
     contains: "crm.edit_sheet.discard",
     why: "discard confirmation: text names the choice",
   },
+  // Tag deletion dialog: both choices are text, so the user reads the consequence.
+  {
+    file: "tags/DeleteTagDialog.tsx",
+    contains: "ra.action.cancel",
+    why: "delete confirmation: text names the choice",
+  },
+  {
+    file: "tags/DeleteTagDialog.tsx",
+    contains: "resources.tags.confirm_delete_action",
+    why: "delete confirmation: text names the choice",
+  },
+  // "View all" links: a destination (the full list), not an action.
+  {
+    file: "dashboard/Cockpit.tsx",
+    contains: "crm.home.cockpit.view_all",
+    why: "link to the full list of tasks",
+  },
+  {
+    file: "dashboard/CockpitDeals.tsx",
+    contains: "crm.home.cockpit.view_all",
+    why: "link to the full list of deals",
+  },
+  {
+    file: "tasks/TasksListByDueDate.tsx",
+    contains: "crm.common.view_all",
+    why: "link to the full list of tasks",
+  },
   // Breadcrumbs and navigation: a place name is a destination, not an action.
   { file: "admin/create.tsx", contains: "listLabel", why: "breadcrumb link" },
   {

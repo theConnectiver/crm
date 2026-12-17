@@ -427,8 +427,9 @@ describe("ContactList", () => {
   });
 });
 
+// Row checkboxes only: the table header carries its own "Select all" checkbox.
 const getSelectionCheckboxes = (container: HTMLElement) =>
-  Array.from(container.querySelectorAll('[data-slot="checkbox"]')).map(
+  Array.from(container.querySelectorAll('tbody [data-slot="checkbox"]')).map(
     (element) => element as HTMLElement,
   );
 
