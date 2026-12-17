@@ -61,8 +61,11 @@ async function setup() {
         .run(`r${Math.random()}`, JSON.stringify(permissions)).lastInsertRowid,
     );
   const contact = Number(
-    db.prepare("insert into contact_refs (stalwart_id) values ('c1')").run()
-      .lastInsertRowid,
+    db
+      .prepare(
+        "insert into contact_refs (stalwart_id, owner_id) values ('c1', ?)",
+      )
+      .run(a.id).lastInsertRowid,
   );
   const task = (owner: number) =>
     Number(
