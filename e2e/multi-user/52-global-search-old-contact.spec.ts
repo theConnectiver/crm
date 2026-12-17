@@ -30,6 +30,7 @@ test("finds an old contact despite many newer notes mentioning them", async ({
   const context = await signedInContext(browser, "a");
   const page = await context.newPage();
   await page.goto("/#/");
+  await expect(page.getByText("Dernière activité")).toBeVisible();
   await page.getByRole("button", { name: "Rechercher", exact: true }).click();
   await page.getByPlaceholder("Rechercher dans Cosmo").fill(word);
 

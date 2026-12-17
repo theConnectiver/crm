@@ -29,6 +29,7 @@ test("creates the missing contact without leaving the deal form", async ({
   const context = await signedInContext(browser, "a");
   const page = await context.newPage();
   await page.goto("/#/deals/create");
+  await expect(page).toHaveTitle(/COSMO CRM/);
 
   // "Lié à" keeps this scoped to the deal form once the contact sheet opens
   const dealForm = page.getByRole("dialog").filter({ hasText: "Lié à" });

@@ -70,7 +70,9 @@ test("a non-admin user filters on their own records with Moi", async ({
     .fill(tag);
   await expect(page.getByText(`Grace ${graceLast}`)).toBeVisible();
 
-  await page.getByRole("button", { name: "Moi", exact: true }).click();
+  const me = page.getByRole("button", { name: "Moi", exact: true });
+  await expect(me).toBeVisible();
+  await me.click();
   await expect(page.getByText(`Grace ${graceLast}`)).toBeVisible();
   await expect(page.getByText(`Ada ${adaLast}`)).toBeHidden();
   await context.close();

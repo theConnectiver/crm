@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { actors, unique } from "./support.ts";
-import { signedInContext } from "./ui.ts";
+import { mainNav, signedInContext } from "./ui.ts";
 
 // Ported from e2e/bulkContactTags.spec.ts: a tag created from the bulk dialog
 // lands on every selected contact. Desktop only, as before.
@@ -27,6 +27,10 @@ test("user adds a tag to several contacts", async ({ browser }) => {
   const context = await signedInContext(browser, "a");
   const page = await context.newPage();
   await page.goto("/#/contacts");
+  await expect(page).toHaveTitle(/COSMO CRM/);
+  await expect(
+    mainNav(page).getByRole("link", { name: "Contacts" }),
+  ).toBeVisible();
   await page
     .getByRole("searchbox", { name: "Rechercher un contact" })
     .fill(tag);
@@ -36,9 +40,7 @@ test("user adds a tag to several contacts", async ({ browser }) => {
   await page
     .getByRole("checkbox", { name: `Sélectionner Ada ${lastNames[0]}` })
     .click();
-  await page
-    .getByRole("checkbox", { name: `Sélectionner Grace ${lastNames[1]}` })
-    .click();
+  await page.getByRole("button", { name: /tout sélectionner/i }).click();
 
   await page.getByRole("button", { name: "Étiqueter" }).click();
   await page
