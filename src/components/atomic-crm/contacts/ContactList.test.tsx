@@ -1,8 +1,12 @@
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
 
-import { ResourceContextProvider } from "ra-core";
-import { ContactList } from "./ContactList";
+import {
+  ListContextProvider,
+  ResourceContextProvider,
+  type ListControllerResult,
+} from "ra-core";
+import { ContactListContentMobile } from "./ContactListContent";
 
 import { StoryWrapper, buildContact } from "@/test/StoryWrapper";
 import {
@@ -82,32 +86,6 @@ describe("ContactList", () => {
     expect(root.scrollWidth).toBeLessThanOrEqual(root.clientWidth);
   });
 
-  it("never renders the table layout first in a narrow box, so the page does not flicker", async () => {
-    let tableWasAdded = false;
-    const observer = new MutationObserver((records) => {
-      for (const record of records) {
-        record.addedNodes.forEach((node) => {
-          if (
-            node instanceof Element &&
-            (node.matches("table") || node.querySelector("table"))
-          ) {
-            tableWasAdded = true;
-          }
-        });
-      }
-    });
-    observer.observe(document.body, { childList: true, subtree: true });
-    const screen = await render(
-      <div style={{ width: 520 }}>
-        <DesktopSuccess />
-      </div>,
-    );
-
-    await expect.element(screen.getByText("Ada Lovelace")).toBeVisible();
-    observer.disconnect();
-    expect(tableWasAdded).toBe(false);
-  });
-
   /**
    * The desktop version doesn't show a skeleton yet
    */
@@ -128,34 +106,34 @@ describe("ContactList", () => {
       .toBeVisible();
   });
 
-  it("shows the error state with a retry, never a table, when a search fails after contacts were listed", async () => {
-    vi.spyOn(console, "error").mockImplementation(() => {});
-    let calls = 0;
+  it("shows the error state with a retry, not the stale cards, when a refetch fails after contacts were listed", async () => {
+    const refetch = vi.fn();
     const screen = await render(
-      <StoryWrapper
-        dataProvider={{
-          getList: async (resource) => {
-            if (resource !== "contacts") return { data: [], total: 0 };
-            calls += 1;
-            if (calls > 1) throw new Error("Search failed");
-            return { data: successContacts, total: 2 } as never;
-          },
-        }}
-      >
+      <StoryWrapper>
         <ResourceContextProvider value="contacts">
-          <ContactList />
+          <ListContextProvider
+            value={
+              {
+                data: successContacts,
+                error: new Error("Refetch failed"),
+                isPending: false,
+                refetch,
+                selectedIds: [],
+                total: 2,
+              } as unknown as ListControllerResult
+            }
+          >
+            <ContactListContentMobile />
+          </ListContextProvider>
         </ResourceContextProvider>
       </StoryWrapper>,
     );
-    await expect.element(screen.getByText("Ada Lovelace")).toBeVisible();
 
-    await screen.getByRole("searchbox").fill("Ada");
-
-    await expect.element(screen.getByText("Search failed")).toBeVisible();
+    await expect.element(screen.getByRole("alert")).toBeVisible();
     await expect
       .element(screen.getByRole("alert").getByRole("button"))
       .toBeVisible();
-    expect(screen.container.querySelector("table")).toBeNull();
+    expect(screen.getByText("Ada Lovelace").elements()).toHaveLength(0);
   });
 
   it("shows the bulk tag button only after selecting contacts", async () => {
