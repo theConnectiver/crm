@@ -9,6 +9,8 @@ import { EmptyState } from "../misc/EmptyState";
 import { ErrorState } from "../misc/ErrorState";
 import { LoadingState } from "../misc/LoadingState";
 import type { Contact, Task } from "../types";
+import { CockpitAgenda } from "./CockpitAgenda";
+import { useTodayAgenda } from "./useTodayAgenda";
 import { CockpitDeals } from "./CockpitDeals";
 import { useDealsToAct } from "./useDealsToAct";
 import { CockpitTaskRow, type CockpitGroup } from "./CockpitTaskRow";
@@ -88,10 +90,17 @@ export const Cockpit = ({
     [open.tasks],
   );
   const shown = [...overdue, ...today];
+  const agenda = useTodayAgenda(open.tasks);
+  const contactIds = [
+    ...new Set([
+      ...shown.map((task) => task.contact_id),
+      ...agenda.items.map((item) => item.contactId),
+    ]),
+  ].filter((id) => id != null);
   const { data: contacts } = useGetMany<Contact>(
     "contacts",
-    { ids: shown.map((task) => task.contact_id) },
-    { enabled: shown.length > 0 },
+    { ids: contactIds },
+    { enabled: contactIds.length > 0 },
   );
 
   if (open.error != null) {
@@ -161,6 +170,7 @@ export const Cockpit = ({
         contacts={contacts}
         onAnnounce={setAnnouncement}
       />
+      <CockpitAgenda agenda={agenda} contacts={contacts ?? []} />
       {dealsToAct.error != null ? (
         <ErrorState error={dealsToAct.error} onRetry={dealsToAct.refetch} />
       ) : (

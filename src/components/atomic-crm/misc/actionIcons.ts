@@ -64,6 +64,7 @@ import {
   PenLine,
   Paperclip,
   PhoneCall,
+  Navigation,
   Quote,
   RefreshCw,
   Reply,
@@ -331,6 +332,7 @@ export const ACTION_ICONS = {
   clearDate: CalendarOff,
   // Contact hub (HUB-15)
   call: PhoneCall,
+  directions: Navigation,
   openHub: ContactRound,
   // Contact hub timeline (HUB-16)
   showQuoted: MessageSquareQuote,
