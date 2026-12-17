@@ -74,7 +74,10 @@ export const DealColumn = ({
           >
             {total}
           </span>
-          <span>{formatDealAmount(totalAmount, currency, locale)}</span>
+          {/* The amount sums the loaded cards only: shown once they are all loaded, so it never reads as the total of the count. */}
+          {hasMore ? null : (
+            <span>{formatDealAmount(totalAmount, currency, locale)}</span>
+          )}
         </p>
         <IconActionLink
           action="add"
