@@ -274,7 +274,7 @@ export const ContactListContentMobile = () => {
     );
   }
 
-  if (error && !contacts) {
+  if (error) {
     return <ErrorState error={error} onRetry={() => void refetch()} />;
   }
 
