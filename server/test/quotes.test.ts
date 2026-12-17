@@ -173,6 +173,31 @@ describe("quotes API", () => {
     expect(bad.statusCode).toBe(400);
   });
 
+  it.each([
+    ["quantity", 0],
+    ["quantity", -3],
+    ["unitPriceCents", -1],
+    ["discountPercent", -5],
+    ["discountPercent", 101],
+  ])(
+    "rejects %s = %s with a 400 and a translatable code",
+    async (field, value) => {
+      const { app, headers, dealId } = await setup();
+      const res = await app.inject({
+        method: "POST",
+        url: "/api/quotes",
+        headers,
+        payload: {
+          dealId,
+          issuedOn: "2026-03-01",
+          lines: [{ ...lines[0], [field]: value }],
+        },
+      });
+      expect(res.statusCode).toBe(400);
+      expect(res.json().code).toBe("quote_line_invalid");
+    },
+  );
+
   it("refuses an anonymous caller", async () => {
     const { app } = await setup();
     const res = await app.inject({ method: "GET", url: "/api/quotes" });

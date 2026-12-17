@@ -27,6 +27,21 @@ const field =
   "h-10 rounded-md border border-border bg-background px-2 text-sm max-md:h-11";
 
 /** The quotes of a deal, with the editor (lines from the catalogue or free) and the PDF link. */
+/** Keys of the fields of a line the server would refuse (quantity > 0, price >= 0, discount 0-100). */
+const lineErrors = (l: QuoteLine): string[] => {
+  const errors: string[] = [];
+  if (!Number.isFinite(l.quantity) || l.quantity <= 0) errors.push("quantity");
+  if (!Number.isFinite(l.unitPriceCents) || l.unitPriceCents < 0)
+    errors.push("unit_price");
+  if (
+    !Number.isFinite(l.discountPercent) ||
+    l.discountPercent < 0 ||
+    l.discountPercent > 100
+  )
+    errors.push("discount");
+  return errors;
+};
+
 export const DealQuotes = ({
   dealId,
   api = defaultApi,
@@ -41,6 +56,7 @@ export const DealQuotes = ({
   const [quotes, setQuotes] = useState<Quote[] | null>(null);
   const [products, setProducts] = useState<Product[]>([]);
   const [failed, setFailed] = useState(false);
+  const [showErrors, setShowErrors] = useState(false);
   const [draft, setDraft] = useState<{ id?: number; input: QuoteInput } | null>(
     null,
   );
@@ -80,10 +96,20 @@ export const DealQuotes = ({
     if (!draft) return;
     const lines = draft.input.lines.filter((l) => l.label.trim() !== "");
     if (lines.length === 0) return;
+    if (lines.some((l) => lineErrors(l).length > 0)) {
+      setShowErrors(true);
+      return;
+    }
     const input = { ...draft.input, lines };
-    if (draft.id) await api.update(draft.id, input);
-    else await api.create(input);
+    try {
+      if (draft.id) await api.update(draft.id, input);
+      else await api.create(input);
+    } catch {
+      notify("crm.quotes.save_error", { type: "error" });
+      return;
+    }
     setDraft(null);
+    setShowErrors(false);
     load();
   };
   const remove = async () => {
@@ -340,6 +366,11 @@ export const DealQuotes = ({
                     patchLine(i, { quantity: Number(e.target.value) })
                   }
                 />
+                {showErrors && lineErrors(l).includes("quantity") && (
+                  <span role="alert" className="text-destructive">
+                    {translate("crm.quotes.errors.quantity")}
+                  </span>
+                )}
               </label>
               <label className="flex w-28 flex-col gap-1 text-xs">
                 {translate("crm.quotes.fields.unit_price")}
@@ -355,6 +386,11 @@ export const DealQuotes = ({
                     })
                   }
                 />
+                {showErrors && lineErrors(l).includes("unit_price") && (
+                  <span role="alert" className="text-destructive">
+                    {translate("crm.quotes.errors.unit_price")}
+                  </span>
+                )}
               </label>
               <label className="flex w-20 flex-col gap-1 text-xs">
                 {translate("crm.quotes.fields.vat_rate")}
@@ -383,6 +419,11 @@ export const DealQuotes = ({
                     patchLine(i, { discountPercent: Number(e.target.value) })
                   }
                 />
+                {showErrors && lineErrors(l).includes("discount") && (
+                  <span role="alert" className="text-destructive">
+                    {translate("crm.quotes.errors.discount")}
+                  </span>
+                )}
               </label>
               <IconAction
                 action="save"
