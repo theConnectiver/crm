@@ -36,6 +36,11 @@ export default {
       total_vat: "TVA %{rate} %",
       total_ttc: "Total TTC",
       load_error: "Les devis n'ont pas pu être chargés.",
+      delete_confirm_title: "Supprimer ce devis ?",
+      delete_confirm:
+        "Supprimer le devis %{number} (%{amount} TTC) ? Cette action est irréversible.",
+      delete_confirm_action: "Supprimer",
+      delete_error: "Le devis n'a pas pu être supprimé.",
     },
   },
 };
