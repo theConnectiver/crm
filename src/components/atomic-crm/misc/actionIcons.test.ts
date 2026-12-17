@@ -224,6 +224,11 @@ const TEXT_CONTROL_EXCEPTIONS: {
   },
   {
     file: "layout/Sidebar.tsx",
+    contains: "setOpen((value) => !value)",
+    why: "disclosure heading of a navigation group (aria-expanded): its text names the group, it is not an action",
+  },
+  {
+    file: "layout/Sidebar.tsx",
     contains: 'to="/"',
     why: "brand link to the home page, not an action",
   },
