@@ -127,7 +127,9 @@ export const mergeContacts = async (
         winnerContact.has_newsletter ?? loserContact.has_newsletter,
       first_seen: winnerContact.first_seen ?? loserContact.first_seen,
       last_seen:
-        winnerContact.last_seen > loserContact.last_seen
+        loserContact.last_seen == null ||
+        (winnerContact.last_seen != null &&
+          winnerContact.last_seen > loserContact.last_seen)
           ? winnerContact.last_seen
           : loserContact.last_seen,
       sales_id: winnerContact.sales_id ?? loserContact.sales_id,
