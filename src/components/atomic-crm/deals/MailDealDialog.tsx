@@ -1,7 +1,6 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useDataProvider, useTranslate } from "ra-core";
-import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -11,10 +10,11 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { IconAction } from "../misc/IconAction";
 import { Checkbox } from "../mail/Checkbox";
 import type { MailLinksApi } from "../mail/links/mailLinksApi";
 import { createReaderApi, type ReaderApi } from "../mail/reader/readerApi";
-import { contactExistsForEmail } from "../contactsModule/contactLookup";
+import { contactExistsForEmail } from "../contacts/contactLookup";
 import { dealNameFromSubject } from "./mailDeal";
 import { useMailDeal, type MailRef } from "./useMailDeal";
 
@@ -143,16 +143,19 @@ export const MailDealDialog = ({
             </p>
           )}
           <DialogFooter>
-            <Button
-              type="button"
+            <IconAction
+              action="cancel"
               variant="outline"
+              label={translate("crm.mail.folder_menu.cancel")}
               onClick={() => onOpenChange(false)}
-            >
-              {translate("crm.mail.folder_menu.cancel")}
-            </Button>
-            <Button type="submit" disabled={pending || !title.trim()}>
-              {translate("resources.deals.action.create")}
-            </Button>
+            />
+            <IconAction
+              action="confirm"
+              type="submit"
+              variant="default"
+              label={translate("resources.deals.action.create")}
+              disabled={pending || !title.trim()}
+            />
           </DialogFooter>
         </form>
       </DialogContent>

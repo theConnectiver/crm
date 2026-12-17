@@ -81,23 +81,28 @@ describe("contact grid header", () => {
     await expect.poll(() => firstRow(screen.container)).toContain("Grace");
   });
 
-  it("moves a column to the right when its header is dragged one place", async () => {
+  it("sorts on Space without lifting the column, since the column menu reorders by keyboard", async () => {
     const screen = await render(<Grid />);
-    await expect
-      .poll(() => labels(screen.container).slice(0, 3))
-      .toEqual(["Name", "Job title", "Organization"]);
-
-    const handle = screen
-      .getByRole("button", { name: "Sort by Job title" })
-      .element() as HTMLElement;
-    handle.focus();
+    const sortButton = screen.getByRole("button", {
+      name: "Sort by Job title",
+    });
+    await expect.element(sortButton).toBeInTheDocument();
+    (sortButton.element() as HTMLElement).focus();
     await userEvent.keyboard(" ");
+
+    await expect
+      .poll(
+        () =>
+          screen.container.querySelector('th[aria-sort="ascending"]')
+            ?.textContent,
+      )
+      .toContain("Job title");
     await userEvent.keyboard("{ArrowRight}");
-    await userEvent.keyboard(" ");
-
-    await expect
-      .poll(() => labels(screen.container).slice(0, 3))
-      .toEqual(["Name", "Organization", "Job title"]);
+    expect(labels(screen.container).slice(0, 3)).toEqual([
+      "Name",
+      "Job title",
+      "Organization",
+    ]);
   });
 
   it("widens a column when its right edge is dragged to the right", async () => {

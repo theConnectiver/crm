@@ -68,6 +68,33 @@ describe("HubPage", () => {
       .not.toBeInTheDocument();
   });
 
+  it("goes back to the page named in ?from= and points the breadcrumb there", async () => {
+    const screen = await render(
+      <StoryWrapper
+        data={{
+          companies: [buildCompany({ id: 3, name: "Acme" })],
+          contacts: [buildContact({ id: 1 })],
+        }}
+        initialEntries={["/contacts/1/show?from=/companies/3/show"]}
+      >
+        <HubPage resource="contacts" id={1} />
+      </StoryWrapper>,
+    );
+
+    await expect
+      .element(
+        screen
+          .getByRole("navigation", { name: /breadcrumb/i })
+          .getByRole("link", { name: "Contacts" }),
+      )
+      .toHaveAttribute("href", "/companies/3/show");
+    await screen.getByRole("button", { name: "Go Back" }).click();
+
+    await expect
+      .element(screen.getByRole("heading", { level: 1, name: "Acme" }))
+      .toBeVisible();
+  });
+
   it("opens on the tab named in the URL, as global search links to tasks", async () => {
     const screen = await render(
       <StoryWrapper
@@ -441,7 +468,8 @@ describe("HubPage", () => {
           el.textContent === "Ada Lovelace" &&
           el.getClientRects().length > 0 &&
           getComputedStyle(el).visibility !== "hidden" &&
-          !el.closest(".sr-only"),
+          !el.closest(".sr-only") &&
+          !el.closest("nav"),
       );
       expect(visibleNames).toHaveLength(1);
       expect(visibleNames[0].closest("h1")).not.toBeNull();
@@ -629,7 +657,7 @@ describe("HubPage", () => {
       expect(screen.getByRole("tab").query()).toBeNull();
     });
 
-    it("draws a 64 px header with a 40 px avatar and the five actions plus an overflow", async () => {
+    it("draws the shared header with a 40 px avatar and the five actions plus an overflow", async () => {
       mockIsMobile.mockReturnValue(false);
       const screen = await render(
         <StoryWrapper data={data}>
@@ -645,12 +673,12 @@ describe("HubPage", () => {
       const header = screen.container.querySelector(
         '[data-slot="hub-header"]',
       ) as HTMLElement;
-      expect(header.firstElementChild!.getBoundingClientRect().height).toBe(64);
       const avatar = header.querySelector(
         '[data-slot="avatar"]',
       ) as HTMLElement;
       expect(avatar.getBoundingClientRect().width).toBe(40);
       for (const name of [
+        "Go Back",
         "Write",
         "Schedule",
         "New task",

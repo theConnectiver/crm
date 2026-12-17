@@ -22,6 +22,8 @@ import {
   CalendarCheck2,
   CalendarMinus,
   CalendarOff,
+  CalendarRange,
+  CircleCheckBig,
   CircleChevronLeft,
   CircleChevronRight,
   ChevronLeft,
@@ -89,6 +91,7 @@ import {
   CircleMinus,
   CirclePlay,
   Columns3,
+  Rows3,
   ContactRound,
   Eye,
   FileDown,
@@ -276,6 +279,7 @@ export const ACTION_ICONS = {
   clearSelection: SquareX,
   sort: ArrowUpDown,
   columns: Columns3,
+  density: Rows3,
   addFilter: ListFilterPlus,
   applyFilter: Funnel,
   saveQuery: Bookmark,
@@ -343,6 +347,8 @@ export const ACTION_ICONS = {
   pin: Pin,
   unpin: PinOff,
   snooze: AlarmClock,
+  taskDone: CircleCheckBig,
+  postponeWeek: CalendarRange,
   wake: AlarmClockOff,
 } as const satisfies Record<string, LucideIcon>;
 

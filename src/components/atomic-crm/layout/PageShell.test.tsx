@@ -26,7 +26,7 @@ describe("PageShell", () => {
     });
   }
 
-  it("caps the content at 1120 px and a form at 720 px", async () => {
+  it("caps the content at --content-max (1280 px) and a form at 720 px", async () => {
     await page.viewport(1440, 900);
     await render(
       <>
@@ -40,7 +40,7 @@ describe("PageShell", () => {
     );
     const shells = [...document.querySelectorAll('[data-slot="page-shell"]')];
     expect(shells.map((el) => el.getBoundingClientRect().width)).toEqual([
-      1120, 720,
+      1280, 720,
     ]);
   });
 });

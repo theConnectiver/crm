@@ -580,7 +580,9 @@ describe("Deals board", () => {
     await expect.poll(() => reindexed.mock.calls.length).toBe(1);
     await expect.element(screen.getByRole("dialog")).toBeVisible();
     await expect
-      .element(screen.getByRole("dialog").getByText("Alpha"))
+      .element(
+        screen.getByRole("dialog").getByRole("heading", { name: "Alpha" }),
+      )
       .toBeVisible();
   });
 
