@@ -68,6 +68,14 @@ export const DealArchivedList = () => {
           <DialogTitle className="text-[22px] font-semibold">
             {translate("resources.deals.archived.list_title")}
           </DialogTitle>
+          {archivedLists.length < total && (
+            <p role="status" className="text-xs text-muted-foreground">
+              {translate("crm.common.showing_of", {
+                shown: archivedLists.length,
+                total,
+              })}
+            </p>
+          )}
           <div className="flex flex-col gap-6">
             {Object.entries(archivedListsByDate).map(([date, deals]) => (
               <section key={date} className="flex flex-col">

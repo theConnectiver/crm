@@ -56,18 +56,45 @@ const eventTomorrow: CalendarEvent = {
 };
 
 // The in-memory provider does not know the `field@operator` filters of the
-// records API: drop them, the screen filters the rows again itself.
+// records API: apply the few the cockpit sends here, so totals match the server's.
+const matchesOperators = (
+  row: Record<string, unknown>,
+  filter: Record<string, unknown>,
+) =>
+  Object.entries(filter).every(([key, value]) => {
+    const [field, op] = key.split("@");
+    if (op === "is") return (row[field] ?? null) === value;
+    if (op === "lt")
+      return row[field] != null && String(row[field]) < String(value);
+    if (op === "neq") return row[field] !== value;
+    if (op === "nin")
+      return !String(value)
+        .slice(1, -1)
+        .split(",")
+        .includes(String(row[field]));
+    return true;
+  });
+
 const withoutOperators = (provider: DataProvider): DataProvider => ({
   ...provider,
-  getList: (resource, params) =>
-    provider.getList(resource, {
+  getList: async (resource, params) => {
+    const plain = Object.fromEntries(
+      Object.entries(params.filter ?? {}).filter(([key]) => !key.includes("@")),
+    );
+    const all = await provider.getList(resource, {
       ...params,
-      filter: Object.fromEntries(
-        Object.entries(params.filter ?? {}).filter(
-          ([key]) => !key.includes("@"),
-        ),
-      ),
-    }),
+      pagination: { page: 1, perPage: 100_000 },
+      filter: plain,
+    });
+    const rows = all.data.filter((row) =>
+      matchesOperators(row, params.filter ?? {}),
+    );
+    const { page, perPage } = params.pagination ?? { page: 1, perPage: 25 };
+    return {
+      data: rows.slice((page - 1) * perPage, page * perPage),
+      total: rows.length,
+    };
+  },
 });
 
 type Task = {
@@ -382,8 +409,8 @@ describe("Cockpit: one load per resource", () => {
     const taskLists = calls.filter(
       ([method, resource]) => method === "getList" && resource === "tasks",
     );
-    // the list itself, plus a one-row probe telling a quiet day from an empty account
-    expect(taskLists).toHaveLength(2);
+    // the list itself, plus two one-row probes: the true overdue total, and quiet day vs empty account
+    expect(taskLists).toHaveLength(3);
     const [, , list] = taskLists.find(
       ([, , p]) => p?.pagination?.perPage !== 1,
     )!;
@@ -408,11 +435,60 @@ describe("Cockpit: one load per resource", () => {
     expect(filters.some((f) => "expected_closing_date@lt" in f)).toBe(true);
     expect(filters.some((f) => "expected_closing_date@is" in f)).toBe(true);
     for (const f of filters) {
-      expect(f).toHaveProperty("stage@neq");
+      expect(f).toHaveProperty("stage@nin");
       expect(f).toHaveProperty("archived_at@is");
     }
     for (const [, , p] of dealLists) {
       expect(p?.pagination?.perPage).toBeLessThanOrEqual(20);
     }
+  });
+
+  it("shows the real counts and a 'Voir tout' link when more tasks and deals exist than the lists hold", async () => {
+    const overdueTasks = Array.from({ length: 60 }, (_, i) =>
+      task(i + 1, `Tâche ${i + 1}`, yesterday),
+    );
+    const lateDeals = Array.from({ length: 8 }, (_, i) => ({
+      id: i + 1,
+      name: `Affaire ${i + 1}`,
+      stage: "opportunity",
+      archived_at: null,
+      expected_closing_date: threeDaysAgo,
+    }));
+    const screen = await renderCockpit({
+      tasks: overdueTasks,
+      deals: lateDeals,
+    });
+
+    const overdue = screen.getByRole("region", { name: "En retard (60)" });
+    await expect.element(overdue).toBeVisible();
+    await expect
+      .element(overdue.getByRole("link", { name: "Voir tout" }))
+      .toHaveAttribute("href", "/tasks");
+    const deals = screen.getByRole("region", {
+      name: "Affaires à relancer (8)",
+    });
+    await expect
+      .element(deals.getByRole("link", { name: "Voir tout" }))
+      .toHaveAttribute("href", "/deals");
+  });
+
+  it("counts deals to act on from the server totals when they exceed the page loaded", async () => {
+    const deal = (id: number, closing: string | null) => ({
+      id,
+      name: `Affaire ${id}`,
+      stage: "opportunity",
+      archived_at: null,
+      expected_closing_date: closing,
+    });
+    // 25 overdue (more than one page of 20) + 3 undated: the true count is 28.
+    const deals = [
+      ...Array.from({ length: 25 }, (_, i) => deal(i + 1, threeDaysAgo)),
+      ...Array.from({ length: 3 }, (_, i) => deal(100 + i, null)),
+    ];
+    const screen = await renderCockpit({ deals });
+
+    await expect
+      .element(screen.getByRole("region", { name: "Affaires à relancer (28)" }))
+      .toBeVisible();
   });
 });

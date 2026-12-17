@@ -108,7 +108,9 @@ export const useDealColumns = (stages: DealStage[]) => {
       const stageTotal = pages[0]?.result.data?.total ?? 0;
       const extra = stageIndex === 0 ? strays : [];
       const deals = [...stageDeals, ...extra];
-      const total = stageTotal + extra.length;
+      // The strays' server total, not only the ones loaded.
+      const total =
+        stageTotal + (stageIndex === 0 ? (strayResult.data?.total ?? 0) : 0);
       const last = pages[pages.length - 1]?.result;
       byStage[stage.value] = {
         deals,

@@ -2,6 +2,7 @@ import { CoreAdminContext, memoryStore } from "ra-core";
 import { afterEach, beforeEach, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
+import { Toaster } from "@/components/ui/sonner";
 
 import { i18nProvider } from "../providers/commons/i18nProvider";
 import { NotificationsPanel } from "./NotificationsPanel";
@@ -106,6 +107,7 @@ const renderPanel = (api: SettingsApi) =>
   render(
     <CoreAdminContext i18nProvider={i18nProvider} store={memoryStore()}>
       <NotificationsPanel api={api} />
+      <Toaster />
     </CoreAdminContext>,
   );
 
@@ -114,6 +116,8 @@ describe("notifications panel", () => {
     window.matchMedia = ((query: string) => ({
       matches: false,
       media: query,
+      addListener: () => {},
+      removeListener: () => {},
     })) as never;
   });
   beforeEach(() => localStorage.clear());
@@ -198,6 +202,21 @@ describe("notifications panel", () => {
       .element(page.getByRole("switch", { name: /cet appareil/ }))
       .not.toBeChecked();
     expect(api.subscribePush).not.toHaveBeenCalled();
+  });
+
+  it("says so when this device's push state cannot be read", async () => {
+    const { pushManager } = stubBrowser({
+      subscribed: true,
+      permission: "granted",
+    });
+    pushManager.getSubscription = async () => {
+      throw new Error("service worker down");
+    };
+    await renderPanel(memoryApi());
+
+    await expect
+      .element(page.getByText("La demande a échoué. Réessayez."))
+      .toBeVisible();
   });
 
   it("shows the on state and turns this device off", async () => {
