@@ -233,9 +233,14 @@ const TEXT_CONTROL_EXCEPTIONS: {
     why: "brand link to the home page, not an action",
   },
   {
-    file: "dashboard/SummaryCards.tsx",
-    contains: "cn(SURFACE, LINK)",
-    why: "navigation card (label and count) opening the screen it counts, not an action",
+    file: "dashboard/Cockpit.tsx",
+    contains: "calendar?date=",
+    why: "navigation row of the cockpit (label and count) opening the screen it counts, not an action",
+  },
+  {
+    file: "dashboard/Cockpit.tsx",
+    contains: 'to="/mail"',
+    why: "navigation row of the cockpit (label and count) opening the screen it counts, not an action",
   },
   {
     file: "layout/MobileTabBar.tsx",
