@@ -50,6 +50,9 @@ test("user adds a tag to several contacts", async ({ browser }) => {
   await page.getByRole("button", { name: "Enregistrer" }).click();
 
   await expect(page.getByText("Étiquette ajoutée à 2 contacts")).toBeVisible();
+  // Optimistic UI: dismissing the toast fires the request behind it.
+  await page.getByLabel("Fermer la notification").first().click();
+  await page.waitForLoadState("networkidle");
   for (const [first, last] of [
     ["Grace", lastNames[1]],
     ["Ada", lastNames[0]],
