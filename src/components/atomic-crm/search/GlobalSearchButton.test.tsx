@@ -1,18 +1,12 @@
 import { page, userEvent } from "vitest/browser";
-import { type ComponentProps, useEffect } from "react";
-import { useStore } from "ra-core";
-import { beforeEach, describe, expect, it } from "vitest";
+import { type ComponentProps } from "react";
+import { useLocation } from "react-router";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { onlineManager } from "@tanstack/react-query";
 
 import { StoryWrapper, buildContact } from "@/test/StoryWrapper";
 
-import { HubPage } from "../hub/HubPage";
-import {
-  RECENT_CONTACTS_STORE_KEY,
-  RECENT_PERIOD,
-  type RecentContactView,
-} from "../contacts/useRecentContacts";
 import { GlobalSearchButton, GlobalSearchDialog } from "./GlobalSearchButton";
 
 const PLACEHOLDER = "Search Cosmo";

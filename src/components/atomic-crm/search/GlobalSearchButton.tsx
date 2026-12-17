@@ -6,7 +6,13 @@ import {
   useGetIdentity,
   useTranslate,
 } from "ra-core";
-import { type RefObject, useMemo, useRef, useState } from "react";
+import {
+  type ReactNode,
+  type RefObject,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { flushSync } from "react-dom";
 import { useLocation, useNavigate } from "react-router";
 
@@ -416,6 +422,8 @@ export const GlobalSearchDialog = ({
   const translate = useTranslate();
   const navigate = useNavigate();
   const location = useLocation();
+  const { data: identity } = useGetIdentity();
+  const userId = identity?.id;
   const from = `${location.pathname}${location.search}`;
   const isMobile = useIsMobile();
   const [query, setQuery] = useState("");
@@ -454,13 +462,33 @@ export const GlobalSearchDialog = ({
     onOpenChange(nextOpen);
   };
 
-  const handleSelect = (url: string) => {
+  const handleSelect = (url: string, result?: SearchResult) => {
+    if (result) {
+      addRecentSearchRecord(userId, {
+        key: `${result.resource}.${result.record_id}`,
+        url,
+        title: result.title ?? "",
+        subtitle: result.subtitle ?? undefined,
+      });
+    }
     handleOpenChange(false);
     navigate(url);
   };
 
+  const handleRecentSelect = (record: RecentSearchRecord) => {
+    addRecentSearchRecord(userId, {
+      key: record.key,
+      url: record.url,
+      title: record.title,
+      subtitle: record.subtitle,
+    });
+    handleSelect(record.url);
+  };
+
   const isTooShort = debouncedQuery.length < MIN_SEARCH_LENGTH;
   const terms = useMemo(() => getSearchTerms(debouncedQuery), [debouncedQuery]);
+  const recentRecords =
+    query.trim() === "" ? getRecentSearchRecords(userId) : [];
 
   const hint = (
     <div className="px-4 py-6 text-center text-sm text-muted-foreground">
@@ -536,9 +564,14 @@ export const GlobalSearchDialog = ({
             : undefined
         }
       >
+        <ActionsGroup query={query} onSelect={handleSelect} />
         <GoToGroup query={query} onSelect={handleSelect} />
         {query.trim() === "" ? (
-          <RecentContactsGroup onSelect={handleSelect} fallback={hint} />
+          <RecentRecordsGroup
+            records={recentRecords}
+            onSelect={handleRecentSelect}
+            fallback={hint}
+          />
         ) : isTooShort ? (
           hint
         ) : error ? (
@@ -599,7 +632,7 @@ export const GlobalSearchDialog = ({
                       <CommandItem
                         key={`${result.resource}.${result.record_id}`}
                         value={`${result.resource}.${result.record_id}`}
-                        onSelect={() => handleSelect(url)}
+                        onSelect={() => handleSelect(url, result)}
                         className="items-start text-base"
                       >
                         <Icon className="mt-0.5 shrink-0" />
