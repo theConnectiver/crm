@@ -101,4 +101,40 @@ describe("custom object records need the objects right", () => {
       ).statusCode,
     ).toBeLessThan(300);
   });
+
+  it("lets write access create and update but not delete or read without read", async () => {
+    const t = await setup();
+    t.giveRole({ objects: { write: "all" } });
+    const base = "/api/objects/contract/records";
+    const created = await t.call(t.a, "POST", base, { data: { name: "n" } });
+    expect(created.statusCode).toBeLessThan(300);
+    const patched = await t.call(t.a, "PATCH", `${base}/${t.recordId}`, {
+      data: { name: "y" },
+    });
+    expect(patched.statusCode).toBeLessThan(300);
+    expect((await t.call(t.a, "GET", base)).statusCode).toBe(403);
+    expect(
+      (await t.call(t.a, "DELETE", `${base}/${t.recordId}`)).statusCode,
+    ).toBe(403);
+  });
+
+  it("lets delete access delete but not read, create or update", async () => {
+    const t = await setup();
+    t.giveRole({ objects: { delete: "all" } });
+    const base = "/api/objects/contract/records";
+    expect((await t.call(t.a, "GET", base)).statusCode).toBe(403);
+    expect(
+      (await t.call(t.a, "POST", base, { data: { name: "n" } })).statusCode,
+    ).toBe(403);
+    expect(
+      (
+        await t.call(t.a, "PATCH", `${base}/${t.recordId}`, {
+          data: { name: "y" },
+        })
+      ).statusCode,
+    ).toBe(403);
+    expect(
+      (await t.call(t.a, "DELETE", `${base}/${t.recordId}`)).statusCode,
+    ).toBeLessThan(300);
+  });
 });
