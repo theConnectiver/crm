@@ -30,6 +30,7 @@ const screens = import.meta.glob(
     "!../misc/IconAction.tsx",
     "!../misc/actionIcons.ts",
     "!../**/*.test.tsx",
+    "!../../admin/**/*.test.tsx",
   ],
   { query: "?raw", import: "default", eager: true },
 ) as Record<string, string>;
@@ -453,5 +454,118 @@ describe("no action drawn as a text button", () => {
     expect(
       textControls("x.tsx", `const a = <Button><Icon /></Button>;`),
     ).toHaveLength(0);
+  });
+});
+
+// UX-IconActions-1: "1 action = 1 button = 1 icon". A control drawn with no
+// content (no text, no element) is an action with no icon at all. A control
+// passed through a `render` prop draws the element of that prop, so its content
+// is the content of the owner (or the rendered element itself, e.g. an IconAction).
+const renderedElement = (
+  element: ts.JsxOpeningLikeElement,
+): ts.JsxElement | ts.JsxSelfClosingElement | undefined => {
+  const attribute = element.attributes.properties.find(
+    (prop): prop is ts.JsxAttribute =>
+      ts.isJsxAttribute(prop) && prop.name.getText() === "render",
+  );
+  const value = attribute?.initializer;
+  if (!value || !ts.isJsxExpression(value) || !value.expression)
+    return undefined;
+  const expression = value.expression;
+  return ts.isJsxElement(expression) || ts.isJsxSelfClosingElement(expression)
+    ? expression
+    : undefined;
+};
+
+/** True for the element handed to a `render` prop (its owner judges it). */
+const isRenderedChild = (node: ts.Node): boolean =>
+  ts.isJsxExpression(node.parent) &&
+  ts.isJsxAttribute(node.parent.parent) &&
+  node.parent.parent.name.getText() === "render";
+
+const iconlessControls = (path: string, source: string): string[] => {
+  const file = ts.createSourceFile(
+    path,
+    source,
+    ts.ScriptTarget.Latest,
+    true,
+    ts.ScriptKind.TSX,
+  );
+  const carriesContent = (node: ts.Node): boolean =>
+    ts.isJsxElement(node) ||
+    ts.isJsxSelfClosingElement(node) ||
+    ts.isJsxFragment(node) ||
+    (ts.isJsxExpression(node) && node.expression !== undefined) ||
+    (ts.isJsxText(node) && node.text.trim() !== "");
+  const tagOf = (node: ts.JsxElement | ts.JsxSelfClosingElement): string =>
+    ts.isJsxElement(node)
+      ? node.openingElement.tagName.getText(file)
+      : node.tagName.getText(file);
+  const hasContent = (
+    node: ts.JsxElement | ts.JsxSelfClosingElement,
+  ): boolean => ts.isJsxElement(node) && node.children.some(carriesContent);
+  const found: string[] = [];
+  const visit = (node: ts.Node) => {
+    if (ts.isJsxElement(node) || ts.isJsxSelfClosingElement(node)) {
+      const opening = ts.isJsxElement(node) ? node.openingElement : node;
+      const rendered = renderedElement(opening);
+      if (rendered) {
+        // The rendered control is judged with its owner; a rendered component
+        // (IconAction, a row, ...) carries its own icon.
+        if (
+          CONTROL_TAGS.has(tagOf(rendered)) &&
+          !hasContent(node) &&
+          !hasContent(rendered)
+        )
+          found.push(rendered.getText(file));
+      } else if (
+        !isRenderedChild(node) &&
+        CONTROL_TAGS.has(tagOf(node)) &&
+        !hasContent(node)
+      ) {
+        found.push(node.getText(file));
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(file);
+  return found;
+};
+
+describe("every control drawn without text carries an icon", () => {
+  it("finds no empty button or link-button in the converted screens", () => {
+    const offenders = Object.entries(screens).flatMap(([path, source]) =>
+      iconlessControls(path, source).map(
+        (element) => `${path}: ${element.replace(/\s+/g, " ").slice(0, 150)}`,
+      ),
+    );
+    expect(offenders).toEqual([]);
+  });
+
+  it("catches an empty button and accepts one holding an icon (guards the scanner itself)", () => {
+    expect(
+      iconlessControls("x.tsx", `const a = <Button aria-label="x" />;`),
+    ).toHaveLength(1);
+    expect(
+      iconlessControls("x.tsx", `const a = <Button aria-label="x"></Button>;`),
+    ).toHaveLength(1);
+    expect(
+      iconlessControls(
+        "x.tsx",
+        `const a = <Button aria-label="x"><Icon /></Button>;`,
+      ),
+    ).toHaveLength(0);
+    expect(
+      iconlessControls(
+        "x.tsx",
+        `const a = <Trigger render={<Button aria-label="x" />}><Icon /></Trigger>;`,
+      ),
+    ).toHaveLength(0);
+    expect(
+      iconlessControls(
+        "x.tsx",
+        `const a = <Trigger render={<Button aria-label="x" />} />;`,
+      ),
+    ).toHaveLength(1);
   });
 });
