@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
-import { RecordContextProvider } from "ra-core";
+import { ListContextProvider, RecordContextProvider } from "ra-core";
 
 import { buildContact, StoryWrapper } from "@/test/StoryWrapper";
 import { tagPalette } from "../tags/colors";
 import { TagsList } from "./TagsList";
+import { BulkTagButton } from "./BulkTagButton";
 import { TagsListEdit } from "./TagsListEdit";
 
 const channel = (value: number) => {
@@ -70,6 +71,29 @@ describe("tag badges on every palette colour", () => {
     );
 
     await screen.getByRole("button", { name: "Add tag" }).click();
+    await expect.element(page.getByText("Tag 1")).toBeVisible();
+    tags.forEach((tag) => expectReadable(tag.name));
+  });
+
+  it("keeps the bulk tag dialog badges readable", async () => {
+    await page.viewport(1440, 900);
+    const contact = buildContact({ id: 1, tags: [] });
+    const screen = await render(
+      <StoryWrapper data={{ contacts: [contact], tags } as never}>
+        <ListContextProvider
+          value={
+            {
+              selectedIds: [contact.id],
+              onUnselectItems: () => {},
+            } as never
+          }
+        >
+          <BulkTagButton />
+        </ListContextProvider>
+      </StoryWrapper>,
+    );
+
+    await screen.getByRole("button", { name: /^tag$/i }).click();
     await expect.element(page.getByText("Tag 1")).toBeVisible();
     tags.forEach((tag) => expectReadable(tag.name));
   });
