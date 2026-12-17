@@ -7,6 +7,11 @@ import { ContactListContent } from "./ContactListContent";
 const tags = [
   { id: 1, name: "VIP", color: "#fca5a5" },
   { id: 2, name: "Prospect", color: "#93c5fd" },
+  { id: 3, name: "Lead", color: "#86efac" },
+  { id: 4, name: "Partner", color: "#fde68a" },
+  { id: 5, name: "Client", color: "#c4b5fd" },
+  { id: 6, name: "Churned", color: "#d1d5db" },
+  { id: 7, name: "Press", color: "#fdba74" },
 ];
 const contacts = Array.from({ length: 25 }, (_, index) =>
   buildContact({
@@ -15,7 +20,8 @@ const contacts = Array.from({ length: 25 }, (_, index) =>
     last_name: `Last${index + 1}`,
     company_id: 100 + index,
     company_name: `Company${index + 1}`,
-    tags: [1, 2],
+    // Distinct tag-id sets per row so per-row fetches cannot be deduped
+    tags: [1, (index % 5) + 3],
   }),
 );
 
