@@ -84,6 +84,7 @@ export const HubHeader = ({
           action="call"
           label={translate("crm.hub.actions.call")}
           href={toTelHref(phone)}
+          data-call={record.id}
         />
       ) : (
         <IconAction
