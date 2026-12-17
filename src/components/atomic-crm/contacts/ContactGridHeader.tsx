@@ -124,7 +124,9 @@ const HeaderCell = ({
               snapshot.isDragging && "rounded-lg bg-brand-soft shadow-sm",
             )}
           >
-            <span className="min-w-0 truncate">{label}</span>
+            <span className="min-w-0 truncate" title={label}>
+              {label}
+            </span>
             {order ? (
               <ActionGlyph
                 action={order === "ASC" ? "moveUp" : "moveDown"}

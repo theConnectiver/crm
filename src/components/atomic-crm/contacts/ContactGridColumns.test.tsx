@@ -234,6 +234,46 @@ describe("contact grid header", () => {
   });
 });
 
+describe("contact grid width", () => {
+  const table = (container: HTMLElement) =>
+    container.querySelector("table") as HTMLElement;
+
+  it("fills a container wider than the sum of the columns", async () => {
+    const screen = await render(
+      <div style={{ width: 3000 }}>
+        <Grid />
+      </div>,
+    );
+    await expect.element(screen.getByRole("table")).toBeInTheDocument();
+
+    await expect
+      .poll(() => table(screen.container).getBoundingClientRect().width)
+      .toBeGreaterThan(2000);
+  });
+
+  it("keeps a horizontal scroll when the columns are wider than the container", async () => {
+    const screen = await render(
+      <div style={{ width: 1000 }}>
+        <Grid />
+      </div>,
+    );
+    await expect.element(screen.getByRole("table")).toBeInTheDocument();
+    const scroller = table(screen.container).parentElement as HTMLElement;
+
+    await expect
+      .poll(() => scroller.scrollWidth)
+      .toBeGreaterThan(scroller.clientWidth);
+  });
+
+  it("shows the full header label as a tooltip", async () => {
+    const screen = await render(<Grid />);
+    const header = screen.getByRole("button", { name: "Sort by Job title" });
+    await expect.element(header).toBeInTheDocument();
+
+    expect(header.element().querySelector("span")?.title).toBe("Job title");
+  });
+});
+
 describe("contact grid column chooser", () => {
   it("has no up and down buttons and moves a column that is dragged", async () => {
     const screen = await render(<Grid />);
