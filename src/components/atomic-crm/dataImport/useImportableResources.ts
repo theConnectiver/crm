@@ -32,7 +32,8 @@ export function useImportableResources(): ImportableResource[] {
       textColumns: ["phone_work", "phone_home", "phone_other"],
       // The contact importer predates the shared ImportRow type and declares
       // its own all-string schema; it reads the same parsed cells.
-      processBatch: (batch) => processContacts(batch as ContactImportSchema[]),
+      processBatch: (batch, report) =>
+        processContacts(batch as ContactImportSchema[], report),
     },
     {
       name: "companies",

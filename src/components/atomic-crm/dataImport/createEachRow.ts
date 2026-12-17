@@ -1,3 +1,6 @@
+import { ImportDateError } from "./parseDate";
+import type { ImportRowError, ReportImportError } from "./types";
+
 /**
  * Creates one record per row and reports how many actually landed.
  *
@@ -9,13 +12,24 @@
  */
 export const createEachRow = async (
   creates: Promise<unknown>[],
+  report?: ReportImportError,
 ): Promise<number> => {
   const results = await Promise.allSettled(creates);
-  const rejected = results.filter(
-    (result): result is PromiseRejectedResult => result.status === "rejected",
-  );
-  for (const { reason } of rejected) {
-    console.error("Failed to import a row", reason);
-  }
-  return results.length - rejected.length;
+  let rejectedCount = 0;
+  results.forEach((result, index) => {
+    if (result.status !== "rejected") return;
+    rejectedCount += 1;
+    console.error("Failed to import a row", result.reason);
+    report?.(toRowError(index + 1, result.reason));
+  });
+  return results.length - rejectedCount;
 };
+
+const toRowError = (row: number, reason: unknown): ImportRowError =>
+  reason instanceof ImportDateError
+    ? { row, column: reason.column, value: reason.value, code: reason.code }
+    : {
+        row,
+        code: "rejected",
+        message: reason instanceof Error ? reason.message : String(reason),
+      };

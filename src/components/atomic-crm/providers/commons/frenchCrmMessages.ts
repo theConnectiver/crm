@@ -688,6 +688,27 @@ export const frenchCrmMessages = {
       in_progress: "Import en cours…",
       progress:
         "%{importCount} / %{rowCount} enregistrements importés, avec %{errorCount} erreurs.",
+      reason: {
+        invalid_date: "Date inexistante",
+        invalid_format:
+          "Format de date illisible (utilisez JJ/MM/AAAA ou AAAA-MM-JJ)",
+        parse: "Ligne CSV illisible",
+        rejected: "Refusée",
+      },
+      report: {
+        close: "Fermer",
+        column_column: "Colonne",
+        column_reason: "Motif",
+        column_row: "Ligne",
+        column_value: "Valeur",
+        download: "Télécharger les lignes en erreur (CSV)",
+        file: "Fichier",
+        more: "…et %{count} autres non listées",
+        row: "Ligne %{row}",
+        summary:
+          "%{importCount} enregistrements importés, %{errorCount} lignes en erreur.",
+        title: "Certaines lignes n'ont pas été importées",
+      },
       remaining_time: "Temps restant estimé :",
       resource: "Ressource",
       sample_download: "Télécharger un exemple CSV",
