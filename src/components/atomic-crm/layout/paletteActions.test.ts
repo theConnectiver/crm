@@ -4,9 +4,7 @@ import { PALETTE_ACTIONS, paletteActions } from "./paletteActions";
 
 describe("paletteActions", () => {
   it("offers the creation shortcuts on their create routes", () => {
-    expect(
-      PALETTE_ACTIONS.map(({ id, to }) => [id, to]),
-    ).toEqual([
+    expect(PALETTE_ACTIONS.map(({ id, to }) => [id, to])).toEqual([
       ["new_contact", "/contacts/create"],
       ["new_deal", "/deals/create"],
       ["new_task", "/tasks/create"],
@@ -26,9 +24,9 @@ describe("paletteActions", () => {
     expect(paletteActions("ECRIRE", labelOf).map(({ id }) => id)).toEqual([
       "write_mail",
     ]);
-    expect(paletteActions("nouvelle tache", labelOf).map(({ id }) => id)).toEqual([
-      "new_task",
-    ]);
+    expect(
+      paletteActions("nouvelle tache", labelOf).map(({ id }) => id),
+    ).toEqual(["new_task"]);
     expect(paletteActions("", labelOf)).toHaveLength(4);
   });
 });

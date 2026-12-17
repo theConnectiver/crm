@@ -1,9 +1,4 @@
-import {
-  CircleDollarSign,
-  ListTodo,
-  Mail,
-  UserPlus,
-} from "lucide-react";
+import { CircleDollarSign, ListTodo, Mail, UserPlus } from "lucide-react";
 import type { ComponentType } from "react";
 
 export type PaletteAction = {
