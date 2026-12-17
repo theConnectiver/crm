@@ -1,8 +1,9 @@
 import { useGetIdentity, useTranslate } from "ra-core";
 import { useState } from "react";
-import { useLocation } from "react-router";
+import { useLocation, useNavigate } from "react-router";
 
 import { useIsMobile } from "@/hooks/use-mobile";
+import { useShortcut } from "@/hooks/useShortcuts";
 import { IconAction, IconActionLink } from "../misc/IconAction";
 import { GlobalSearchButton } from "../search/GlobalSearchButton";
 import { TagCreateModal } from "../tags/TagCreateModal";
@@ -25,6 +26,21 @@ export const TopBar = () => {
   const [taskOpen, setTaskOpen] = useState(false);
   const [tagOpen, setTagOpen] = useState(false);
   const isMobile = useIsMobile();
+  const navigate = useNavigate();
+
+  // N runs the screen's primary action, the same as its top-bar button.
+  useShortcut({
+    id: "create",
+    group: "screen",
+    labelKey: action?.labelKey ?? "crm.shell.new_contact",
+    combos: [["n"]],
+    enabled: action !== null,
+    handler: () => {
+      if (action?.kind === "link") navigate(action.to);
+      else if (action?.kind === "new-task") setTaskOpen(true);
+      else if (action?.kind === "new-tag") setTagOpen(true);
+    },
+  });
   const { data: identity } = useGetIdentity();
   const account = accountIdentity(identity);
   const entry = activeNavItem(pathname);
