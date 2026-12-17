@@ -1,14 +1,17 @@
 import { useState } from "react";
 import { useTranslate } from "ra-core";
 import { CheckCheck } from "lucide-react";
-import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "../misc/EmptyState";
+import { LoadingState } from "../misc/LoadingState";
 
 import { Chip, Chips } from "@/components/ui/segmented";
 import { TasksListByDueDate } from "./TasksListByDueDate";
 
 const ACTIVE =
   "aria-pressed:bg-brand-soft aria-pressed:text-brand-strong aria-pressed:font-medium";
+
+// Height reserved while the tasks load: a group title and four rows.
+const TASKS_LOADING_HEIGHT = 224;
 
 type Scope = "mine" | "all";
 
@@ -51,23 +54,7 @@ export const TasksListContent = ({
       )}
       <TasksListByDueDate
         mine={ownerChips ? scope === "mine" : mine}
-        pendingPlaceholder={
-          <div
-            role="status"
-            aria-busy="true"
-            data-slot="tasks-skeleton"
-            className="overflow-hidden rounded-2xl border border-border/60 bg-card p-4 shadow-xs"
-          >
-            <span className="sr-only">{translate("crm.errors.loading")}</span>
-            <Skeleton className="mb-4 h-4 w-24" />
-            {[0, 1, 2, 3].map((row) => (
-              <div key={row} className="flex items-center gap-3 py-3">
-                <Skeleton className="size-5 rounded-md" />
-                <Skeleton className="h-4 flex-1" />
-              </div>
-            ))}
-          </div>
-        }
+        pendingPlaceholder={<LoadingState height={TASKS_LOADING_HEIGHT} />}
         emptyPlaceholder={
           <div className="rounded-2xl border border-border/60 bg-card shadow-xs">
             <EmptyState

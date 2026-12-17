@@ -6,9 +6,10 @@ import {
   useListContext,
   useTranslate,
 } from "ra-core";
-import { SearchX } from "lucide-react";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Building2, SearchX } from "lucide-react";
+import { CreateButton } from "@/components/admin/create-button";
 import { EmptyState } from "../misc/EmptyState";
+import { LoadingState } from "../misc/LoadingState";
 import { ListErrorState } from "../misc/ErrorState";
 import { useUndoableDelete } from "../misc/undoableDelete";
 import type { Company } from "../types";
@@ -17,12 +18,14 @@ import { ExportButton } from "@/components/admin/export-button";
 import { ListPagination } from "@/components/admin/list-pagination";
 
 import { DataImportButton } from "../dataImport/DataImportButton";
-import { CompanyEmpty } from "./CompanyEmpty";
 import { CompanyListFilter } from "./CompanyListFilter";
 import { CompanyTable } from "./CompanyTable";
 
 // The whole 200-row fixture fits one page; the API caps a page at 1000.
 const PER_PAGE = 200;
+
+// Height reserved while the first page loads: the title bar and about six rows.
+const LIST_LOADING_HEIGHT = 480;
 
 export const CompanyList = () => {
   const { identity } = useGetIdentity();
@@ -73,9 +76,18 @@ const CompanyListLayout = () => {
   const hiddenCount = (data ?? []).filter((c) => isHidden(c.id)).length;
   const shownTotal = Math.max((total ?? 0) - hiddenCount, 0);
 
-  if (isPending) return <CompanyListSkeleton />;
+  if (isPending) return <LoadingState height={LIST_LOADING_HEIGHT} />;
   if (error) return <ListErrorState />;
-  if (!data?.length && !hasFilters) return <CompanyEmpty />;
+  if (!data?.length && !hasFilters)
+    return (
+      <EmptyState
+        icon={Building2}
+        title={translate("resources.companies.empty.title")}
+        headingLevel={1}
+        hint={translate("resources.companies.empty.description")}
+        actionNode={<CreateButton label="resources.companies.action.create" />}
+      />
+    );
 
   return (
     <section className="flex flex-col gap-5 pb-2">
@@ -108,27 +120,3 @@ const CompanyListLayout = () => {
     </section>
   );
 };
-
-const CompanyListSkeleton = () => (
-  <section
-    className="flex flex-col gap-5 pb-2"
-    aria-busy="true"
-    data-slot="company-list-skeleton"
-  >
-    <Skeleton className="h-9 w-48" />
-    <div className="overflow-hidden rounded-2xl border border-border/60 bg-card shadow-xs">
-      {Array.from({ length: 6 }, (_, i) => (
-        <div
-          key={i}
-          className="flex items-center gap-3 border-b border-border/60 px-4 py-3 last:border-b-0"
-        >
-          <Skeleton className="size-10 rounded-xl" />
-          <div className="flex flex-1 flex-col gap-2">
-            <Skeleton className="h-4 w-40" />
-            <Skeleton className="h-3 w-28" />
-          </div>
-        </div>
-      ))}
-    </div>
-  </section>
-);
