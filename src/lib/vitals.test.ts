@@ -127,7 +127,7 @@ describe("vitals reporter", () => {
       return {
         listeners,
         addEventListener(type: string, listener: () => void) {
-          const set = listeners.get(type) ?? new Set();
+          const set = listeners.get(type) ?? new Set<() => void>();
           set.add(listener);
           listeners.set(type, set);
         },
