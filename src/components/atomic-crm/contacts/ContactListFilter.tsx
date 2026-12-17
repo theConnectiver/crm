@@ -126,11 +126,11 @@ export const ContactListFilterSummary = () => {
   }
 
   return (
-    <div className="flex flex-wrap items-start mb-4 gap-1">
+    <div className="flex min-w-0 max-w-full flex-wrap items-start mb-4 gap-1">
       {getLastSeenPresets().map((preset) => (
         <ActiveFilterButton
           key={preset.label}
-          className="w-auto justify-between h-8"
+          className="w-auto justify-between h-8 min-w-0 max-w-full"
           label={preset.label}
           value={preset.value}
         />
@@ -139,7 +139,7 @@ export const ContactListFilterSummary = () => {
       {noteStatuses.map((status) => (
         <ActiveFilterButton
           key={status.value}
-          className="w-auto justify-between h-8"
+          className="w-auto justify-between h-8 min-w-0 max-w-full"
           label={
             <span>
               <Status status={status.value} />
@@ -152,7 +152,7 @@ export const ContactListFilterSummary = () => {
       {data &&
         data.map((record) => (
           <ActiveFilterButton
-            className="w-auto justify-between h-8"
+            className="w-auto justify-between h-8 min-w-0 max-w-full"
             key={record.id}
             label={<TagFilterBadge name={record.name} color={record.color} />}
             value={{ "tags@cs": `{${record.id}}` }}
@@ -160,13 +160,13 @@ export const ContactListFilterSummary = () => {
         ))}
 
       <ActiveFilterButton
-        className="w-auto justify-between h-8"
+        className="w-auto justify-between h-8 min-w-0 max-w-full"
         label="resources.tasks.filters.with_pending"
         value={{ "nb_tasks@gt": 0 }}
       />
 
       <ActiveFilterButton
-        className="w-auto justify-between h-8"
+        className="w-auto justify-between h-8 min-w-0 max-w-full"
         label="resources.contacts.filters.managed_by_me"
         value={{ owner_id: me?.id }}
       />

@@ -40,13 +40,22 @@ export const ActiveFilterButton = ({
       onClick={handleClick}
       className={cn(
         "cursor-pointer",
-        "flex flex-row items-center justify-between gap-2 px-2 w-full h-8",
+        "flex flex-row items-center justify-between gap-2 px-2 w-full h-8 min-w-0 max-w-full",
         className,
       )}
       size={size}
     >
-      {typeof label === "string" ? translate(label, { _: label }) : label}
-      <ActionGlyph action="declineInvitation" className="opacity-50" />
+      {typeof label === "string" ? (
+        <span
+          className="min-w-0 truncate"
+          title={translate(label, { _: label })}
+        >
+          {translate(label, { _: label })}
+        </span>
+      ) : (
+        <span className="min-w-0 truncate">{label}</span>
+      )}
+      <ActionGlyph action="declineInvitation" className="shrink-0 opacity-50" />
     </Button>
   ) : null;
 };
