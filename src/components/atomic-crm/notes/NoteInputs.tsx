@@ -193,7 +193,7 @@ export const NoteInputs = ({
 const optionRenderer = (choice: any) => {
   return (
     <div>
-      <Status status={choice.value} /> {choice.name}
+      <Status status={choice.value} />
     </div>
   );
 };
