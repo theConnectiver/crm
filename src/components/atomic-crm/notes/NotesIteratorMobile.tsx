@@ -1,10 +1,9 @@
 import type { Identifier } from "ra-core";
-import { useListContext, useTimeout, useTranslate } from "ra-core";
+import { useListContext, useTranslate } from "ra-core";
 import { useLayoutEffect } from "react";
 import { Link } from "react-router";
-import { IconAction } from "../misc/IconAction";
-import { Separator } from "@/components/ui/separator";
-import { Skeleton } from "@/components/ui/skeleton";
+import { ErrorState } from "../misc/ErrorState";
+import { LoadingState } from "../misc/LoadingState";
 
 import { RelativeDate } from "../misc/RelativeDate";
 import { Status } from "../misc/Status";
@@ -15,6 +14,8 @@ import { InfinitePagination } from "../misc/InfinitePagination";
 // Opening a note leaves the contact page, and coming back renders it anew at
 // the top: remember where the list was so the user lands back on the note.
 const scrollPositions = new Map<Identifier, number>();
+
+const NOTES_LOADING_HEIGHT = 160;
 
 export const NotesIteratorMobile = ({
   contactId,
@@ -29,8 +30,6 @@ export const NotesIteratorMobile = ({
     isPending,
     refetch,
   } = useListContext<ContactNote>();
-  const translate = useTranslate();
-  const oneSecondHasPassed = useTimeout(1000);
 
   useLayoutEffect(() => {
     const scrollY = scrollPositions.get(contactId);
@@ -39,44 +38,9 @@ export const NotesIteratorMobile = ({
     window.scrollTo(0, scrollY);
   }, [contactId, isPending]);
 
-  if (isPending) {
-    if (!oneSecondHasPassed) {
-      return null;
-    }
-    return (
-      <div>
-        {Array.from({ length: 3 }).map((_, index) => (
-          <div className="space-y-2 mt-1" key={index}>
-            <div className="flex flex-row space-x-2 items-center">
-              <Skeleton className="w-full h-4" />
-            </div>
-            <Skeleton className="w-full h-12" />
-            <Separator />
-          </div>
-        ))}
-      </div>
-    );
-  }
+  if (isPending) return <LoadingState height={NOTES_LOADING_HEIGHT} />;
   if (error && !data?.length) {
-    return (
-      <div className="p-4">
-        <div className="text-center text-muted-foreground mb-4">
-          {translate("resources.notes.list.error_loading", {
-            _: "Error loading notes",
-          })}
-        </div>
-        <div className="text-center mt-2">
-          <IconAction
-            action="retry"
-            variant="outline"
-            label={translate("crm.common.retry")}
-            onClick={() => {
-              refetch();
-            }}
-          />
-        </div>
-      </div>
-    );
+    return <ErrorState error={error} onRetry={() => void refetch()} />;
   }
 
   return (

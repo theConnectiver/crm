@@ -1,4 +1,4 @@
-import { ChevronDown, LogOut, User, Import } from "lucide-react";
+import { ChevronDown, Keyboard, LogOut, User, Import } from "lucide-react";
 import { useGetIdentity, useLogout, useTranslate } from "ra-core";
 import { useId, useState } from "react";
 import { Link, useLocation } from "react-router";
@@ -25,6 +25,7 @@ import { ActionGlyph } from "../misc/IconAction";
 import { IosInstallSheet } from "../pwa/InstallApp";
 import { useInstallEntry } from "../pwa/useInstallEntry";
 import { accountIdentity } from "./accountIdentity";
+import { openShortcutsHelp } from "./shortcutsHelpEvent";
 import {
   FOOTER_NAV_GROUP,
   MAIN_NAV_GROUPS,
@@ -320,6 +321,13 @@ export const AccountMenu = ({
               {translate("crm.install.title")}
             </DropdownMenuItem>
           )}
+          <DropdownMenuItem
+            onClick={openShortcutsHelp}
+            className={cn(ITEM_CLASS, "cursor-pointer")}
+          >
+            <Keyboard />
+            {translate("crm.shell.shortcuts.title")}
+          </DropdownMenuItem>
           <DropdownMenuItem
             onClick={() => logout()}
             className={cn(ITEM_CLASS, "cursor-pointer")}

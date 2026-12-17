@@ -3,14 +3,17 @@ import { Tag as TagIcon } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
 
-import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "../misc/EmptyState";
+import { ErrorState } from "../misc/ErrorState";
+import { LoadingState } from "../misc/LoadingState";
 import { IconAction } from "../misc/IconAction";
 
 import type { Contact, Tag } from "../types";
 import { TagEditModal } from "./TagEditModal";
 import { TagLabel } from "./TagLabel";
 import { useTags } from "./useTags";
+
+const TAGS_LOADING_HEIGHT = 144;
 
 /**
  * "N contacts" for one tag, read from the total of the API (one row asked, the
@@ -47,7 +50,7 @@ const TagUsage = ({ tag }: { tag: Tag }) => {
 export const TagsPage = () => {
   const translate = useTranslate();
   const notify = useNotify();
-  const { data: tags = [], isPending } = useTags();
+  const { data: tags = [], isPending, error, refetch } = useTags();
   const [editing, setEditing] = useState<Tag | null>(null);
   const [deleteOne] = useDelete<Tag>();
 
@@ -69,18 +72,12 @@ export const TagsPage = () => {
         {translate("crm.shell.items.tags")}
       </h1>
       {isPending ? (
-        <div
-          role="status"
-          aria-busy="true"
-          className="mt-4 flex flex-col gap-3 rounded-2xl border border-border/60 bg-card p-4 shadow-xs"
-        >
-          <span className="sr-only">{translate("crm.errors.loading")}</span>
-          {[0, 1, 2].map((row) => (
-            <Skeleton key={row} className="h-8 w-full" />
-          ))}
-        </div>
+        <LoadingState height={TAGS_LOADING_HEIGHT} className="mt-4" />
       ) : null}
-      {isPending ? null : tags.length === 0 ? (
+      {error ? (
+        <ErrorState error={error} onRetry={() => void refetch()} />
+      ) : null}
+      {isPending || error ? null : tags.length === 0 ? (
         <div className="mt-4 rounded-2xl border border-border/60 bg-card shadow-xs">
           <EmptyState
             icon={TagIcon}
