@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { Link } from "react-router";
 import { ErrorState } from "../misc/ErrorState";
 import { type Identifier, useGetList, useTimeout, useTranslate } from "ra-core";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -34,6 +35,7 @@ export const TasksListByDueDate = ({
 
   const {
     data: tasks,
+    total,
     isPending,
     error,
     refetch,
@@ -113,8 +115,29 @@ export const TasksListByDueDate = ({
     return emptyPlaceholder ?? null;
   }
 
+  // The server holds more tasks than one page: say so, with the true total.
+  const isTruncated = total != null && tasks != null && tasks.length < total;
+
   return (
     <div className="flex flex-col gap-4">
+      {isTruncated && (
+        <p
+          role="status"
+          className="flex items-center justify-between gap-2 text-xs text-muted-foreground"
+        >
+          <span>
+            {translate("crm.common.showing_of", {
+              shown: tasks.length,
+              total,
+            })}
+          </span>
+          {filterByContact != null && (
+            <Link className="font-medium underline" to="/tasks">
+              {translate("crm.common.view_all")}
+            </Link>
+          )}
+        </p>
+      )}
       <TaskListFilter
         tasks={overdueTasks}
         title={translate("resources.tasks.filters.overdue")}

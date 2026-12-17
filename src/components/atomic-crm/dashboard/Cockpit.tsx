@@ -34,24 +34,28 @@ const TaskGroup = ({
   heading,
   group,
   tasks,
+  total,
   contacts,
   onAnnounce,
 }: {
   heading: string;
   group: CockpitGroup;
   tasks: Task[];
+  /** True count from the server; the loaded tasks are capped. */
+  total: number;
   contacts: Contact[] | undefined;
   onAnnounce: (message: string) => void;
 }) => {
   const headingId = useId();
-  if (tasks.length === 0) return null;
+  const translate = useTranslate();
+  if (tasks.length === 0 && total === 0) return null;
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-1">
       <h3
         id={headingId}
         className="px-3 text-sm font-medium text-muted-foreground"
       >
-        {heading} ({tasks.length})
+        {heading} ({Math.max(total, tasks.length)})
       </h3>
       <ul className="flex flex-col">
         {tasks.map((task) => (
@@ -64,6 +68,11 @@ const TaskGroup = ({
           />
         ))}
       </ul>
+      {total > tasks.length ? (
+        <Link to="/tasks" className="px-3 text-sm underline">
+          {translate("crm.home.cockpit.view_all")}
+        </Link>
+      ) : null}
     </section>
   );
 };
@@ -160,6 +169,7 @@ export const Cockpit = ({
         heading={translate("crm.home.cockpit.overdue")}
         group="overdue"
         tasks={overdue}
+        total={open.isComplete ? overdue.length : open.overdueTotal}
         contacts={contacts}
         onAnnounce={setAnnouncement}
       />
@@ -167,6 +177,7 @@ export const Cockpit = ({
         heading={translate("crm.home.cockpit.today")}
         group="today"
         tasks={today}
+        total={open.isComplete ? today.length : open.todayTotal}
         contacts={contacts}
         onAnnounce={setAnnouncement}
       />
@@ -174,7 +185,7 @@ export const Cockpit = ({
       {dealsToAct.error != null ? (
         <ErrorState error={dealsToAct.error} onRetry={dealsToAct.refetch} />
       ) : (
-        <CockpitDeals items={dealsToAct.deals} />
+        <CockpitDeals items={dealsToAct.deals} total={dealsToAct.total} />
       )}
       {isEmptyAccount ? <WelcomePanel /> : null}
       <ul className="flex flex-col gap-1 border-t border-border/60 pt-3 sm:flex-row sm:gap-4">
