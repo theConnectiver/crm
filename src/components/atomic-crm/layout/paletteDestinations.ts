@@ -16,14 +16,14 @@ const EXTRA_DESTINATIONS: readonly NavItem[] = [
     labelKey: "crm.shell.home",
     to: "/",
     icon: Home,
-    group: "crm",
+    group: "sales",
   },
   {
     id: "crm_contacts",
     labelKey: "crm.shell.crm_contacts",
     to: "/contacts",
     icon: Users,
-    group: "crm",
+    group: "sales",
   },
 ];
 
