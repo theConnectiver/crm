@@ -93,6 +93,39 @@ describe("contact grid company column", () => {
   });
 });
 
+describe("contact grid company sort", () => {
+  it("sorts the rows by company name when the company header is clicked", async () => {
+    // Arrange: the default order (Ada first) differs from the company-name order
+    const rows = [
+      {
+        ...buildContact({ id: 1, first_name: "Ada", last_name: "Lovelace" }),
+        company_id: 1,
+        company_name: "Zeta",
+      },
+      {
+        ...buildContact({ id: 2, first_name: "Grace", last_name: "Hopper" }),
+        company_id: 2,
+        company_name: "Alpha",
+      },
+    ];
+    const screen = await render(
+      <StoryWrapper data={{ contacts: rows }}>
+        <ContactViewsApiContext.Provider value={viewsApi}>
+          <ResourceContextProvider value="contacts">
+            <ContactList />
+          </ResourceContextProvider>
+        </ContactViewsApiContext.Provider>
+      </StoryWrapper>,
+    );
+
+    // Act
+    await screen.getByRole("button", { name: "Sort by Company" }).click();
+
+    // Assert
+    await expect.poll(() => firstRow(screen.container)).toContain("Grace");
+  });
+});
+
 describe("contact grid header", () => {
   it("sorts the rows when a header is clicked and reverses them on a second click", async () => {
     const screen = await render(<Grid />);
