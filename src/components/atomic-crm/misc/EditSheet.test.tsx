@@ -3,7 +3,7 @@ import { ResourceContextProvider } from "ra-core";
 import { useLocation } from "react-router";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 
 import { TextInput } from "@/components/admin/text-input";
 import {
@@ -190,7 +190,9 @@ describe("EditSheet", () => {
     await sheet.getByLabelText("First name").fill("Grace");
     await sheet.getByRole("button", { name: "Save" }).click();
 
-    await expect.element(sheet.getByRole("alert")).toHaveTextContent("Save failed");
+    await expect
+      .element(sheet.getByRole("alert"))
+      .toHaveTextContent("Save failed");
     await expect.element(sheet).toBeVisible();
   });
 });
@@ -211,7 +213,9 @@ describe("EditSheet from the contact list", () => {
 
     await expect.element(sheet).not.toBeInTheDocument();
     await expect.element(screen.getByText("Grace Lovelace")).toBeVisible();
-    await expect.element(screen.getByTestId("location")).toHaveTextContent("/contacts");
+    await expect
+      .element(screen.getByTestId("location"))
+      .toHaveTextContent("/contacts");
   });
 });
 
@@ -226,6 +230,8 @@ describe("EditSheet from the deal list", () => {
     await expect
       .element(screen.getByRole("dialog", { name: "Edit deal" }))
       .toBeVisible();
-    await expect.element(screen.getByTestId("location")).toHaveTextContent("/deals");
+    await expect
+      .element(screen.getByTestId("location"))
+      .toHaveTextContent("/deals");
   });
 });
