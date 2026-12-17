@@ -222,6 +222,26 @@ describe("getList", () => {
     });
   });
 
+  it("should transform '@nin'", async () => {
+    const getList = vi.fn();
+    const mockDataProvider = {
+      getList,
+    } as unknown as DataProvider;
+
+    getList.mockResolvedValueOnce([{ id: 1 }]);
+
+    const { getList: getListAdapter } =
+      withSupabaseFilterAdapter(mockDataProvider);
+
+    await expect(
+      getListAdapter("resource", { filter: { "stage@nin": "(a,b)" } }),
+    ).resolves.toEqual([{ id: 1 }]);
+
+    expect(getList).toHaveBeenCalledWith("resource", {
+      filter: { stage_neq_any: ["a", "b"] },
+    });
+  });
+
   it("should transform '@cs'", async () => {
     const getList = vi.fn();
     const mockDataProvider = {

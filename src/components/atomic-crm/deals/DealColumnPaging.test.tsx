@@ -104,13 +104,13 @@ type ListCall = { stage: unknown; page: number; perPage: number };
 type UpdateCall = { id: unknown; data: Record<string, unknown> };
 
 // The board with a spy on every list and update request the page makes.
-const renderBoard = async (deals: Deal[]) => {
+const renderBoard = async (deals: Deal[], companies = [buildCompany()]) => {
   const listCalls: ListCall[] = [];
   const updateCalls: UpdateCall[] = [];
   const base = createDataProvider({
     db: createCrmDb(
       cloneDeep({
-        companies: [buildCompany()],
+        companies,
         deals,
         users: [{ id: 1, email: "jane@example.test", role: "super-admin" }],
       }),
@@ -253,5 +253,77 @@ describe("Deal board column paging", () => {
       id: 1,
       data: { index: 0, stage: "signed" },
     });
+  });
+
+  it("saves the index of a card dropped between two cards of a non-empty column", async () => {
+    // Arrange
+    const signed = [101, 102, 103].map((id, i) =>
+      buildDeal({
+        id,
+        index: i,
+        name: `Signed ${i + 1}`,
+        stage: "signed",
+      }),
+    );
+    const { screen, updateCalls } = await renderBoard([
+      ...leadDeals(3),
+      ...signed,
+    ]);
+    const piste = await columnOf(screen, "Piste");
+    const card = piste.querySelector<HTMLElement>(
+      '[data-rfd-draggable-id="1"]',
+    )!;
+    await expect.poll(() => cardsIn(piste).length).toBe(3);
+
+    // Act: lift, move to the next column, one card down, drop.
+    card.focus();
+    await userEvent.keyboard(" ");
+    await userEvent.keyboard("{ArrowRight}");
+    await userEvent.keyboard("{ArrowDown}");
+    await userEvent.keyboard(" ");
+
+    // Assert: the card sits right after "Signed 1" and before "Signed 2".
+    await expect.poll(() => updateCalls.length).toBeGreaterThan(0);
+    const moved = updateCalls.find((call) => call.id === 1)!;
+    expect(moved.data.stage).toBe("signed");
+    expect(moved.data.index).toBe(1);
+  });
+
+  it("shows a deal whose stage is not a column in the first column", async () => {
+    // Arrange
+    const deals = [
+      ...leadDeals(2),
+      buildDeal({ id: 900, index: 5, name: "Lead Stray", stage: "ghost" }),
+    ];
+
+    // Act
+    const { screen } = await renderBoard(deals);
+
+    // Assert
+    const column = await columnOf(screen, "Piste");
+    await expect
+      .element(
+        screen.getByRole("region", { name: "Piste" }).getByText("Lead Stray"),
+      )
+      .toBeVisible();
+    await expect.poll(() => cardsIn(column).length).toBe(3);
+  });
+
+  it("offers the company chip of a deal that is not loaded yet", async () => {
+    // Arrange: the only deal of Globex sits past the first page of its column.
+    const deals = leadDeals(40).map((deal) =>
+      deal.id === 40 ? { ...deal, company_id: 2 } : deal,
+    );
+
+    // Act
+    const { screen } = await renderBoard(deals, [
+      buildCompany({ id: 1, name: "Acme", nb_deals: 39 }),
+      buildCompany({ id: 2, name: "Globex", nb_deals: 1 }),
+    ]);
+
+    // Assert
+    await expect
+      .element(screen.getByRole("button", { name: "Globex" }))
+      .toBeVisible();
   });
 });

@@ -1,4 +1,4 @@
-import { useQueries } from "@tanstack/react-query";
+import { useQueries, useQuery } from "@tanstack/react-query";
 import { useDataProvider, useListContext } from "ra-core";
 import { useCallback, useMemo, useState } from "react";
 
@@ -47,6 +47,29 @@ export const useDealColumns = (stages: DealStage[]) => {
     })),
   );
 
+  // Deals whose stage is not a column go to the first column, as before: one
+  // query for all of them (there are normally none).
+  const strayFilter = {
+    ...filterValues,
+    "stage@nin": `(${stages.map((stage) => stage.value).join(",")})`,
+    "archived_at@is": null,
+  };
+  const strayPagination = { page: 1, perPage: 1000 };
+  const strayResult = useQuery({
+    queryKey: [
+      "deals",
+      "getList",
+      { pagination: strayPagination, sort: SORT, filter: strayFilter },
+    ],
+    queryFn: () =>
+      dataProvider.getList<Deal>("deals", {
+        pagination: strayPagination,
+        sort: SORT,
+        filter: strayFilter,
+      }),
+    enabled: stages.length > 0,
+  });
+
   const results = useQueries({
     queries: plan.map(({ stage, page }) => {
       const pagination = { page, perPage: DEAL_COLUMN_PAGE_SIZE };
@@ -67,6 +90,7 @@ export const useDealColumns = (stages: DealStage[]) => {
   // local order between two server answers.
   const version = [
     stages.map((stage) => stage.value).join(","),
+    `stray/${strayResult.status}/${strayResult.dataUpdatedAt}`,
     ...plan.map(
       (entry, i) =>
         `${entry.stage}/${entry.page}/${results[i].status}/${results[i].dataUpdatedAt}`,
@@ -75,18 +99,22 @@ export const useDealColumns = (stages: DealStage[]) => {
 
   const columns = useMemo(() => {
     const byStage: Record<string, DealColumnData> = {};
-    for (const stage of stages) {
+    const strays = strayResult.data?.data ?? [];
+    for (const [stageIndex, stage] of stages.entries()) {
       const pages = plan
         .map((entry, i) => ({ entry, result: results[i] }))
         .filter(({ entry }) => entry.stage === stage.value);
-      const deals = pages.flatMap(({ result }) => result.data?.data ?? []);
-      const total = pages[0]?.result.data?.total ?? 0;
+      const stageDeals = pages.flatMap(({ result }) => result.data?.data ?? []);
+      const stageTotal = pages[0]?.result.data?.total ?? 0;
+      const extra = stageIndex === 0 ? strays : [];
+      const deals = [...stageDeals, ...extra];
+      const total = stageTotal + extra.length;
       const last = pages[pages.length - 1]?.result;
       byStage[stage.value] = {
         deals,
         total,
         isPending: pages[0]?.result.isPending ?? true,
-        hasMore: deals.length < total,
+        hasMore: stageDeals.length < stageTotal,
         isLoadingMore: pages.length > 1 && (last?.isPending ?? false),
       };
     }
@@ -112,9 +140,16 @@ export const useDealColumns = (stages: DealStage[]) => {
         sort: SORT,
         filter: columnFilter(filterValues, stage),
       });
-      return data;
+      // The first column also holds the stray deals, ordered by index.
+      const withStrays =
+        stage === stages[0]?.value
+          ? [...data, ...(strayResult.data?.data ?? [])].sort(
+              (a, b) => a.index - b.index,
+            )
+          : data;
+      return withStrays;
     },
-    [columns, dataProvider, filterValues],
+    [columns, dataProvider, filterValues, stages, strayResult.data],
   );
 
   const loadedDeals = useMemo(

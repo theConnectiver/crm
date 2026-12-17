@@ -30,6 +30,7 @@ const OPERATORS = new Set([
   ...Object.keys(COMPARISONS),
   ...TEXT_ONLY_OPS,
   "in",
+  "nin",
   "is",
   "cs",
 ]);
@@ -136,18 +137,18 @@ function buildFilter(
     if (raw === "notnull") return { sql: `${col} is not null`, params: [] };
     throw new HttpError(400, `Operator is takes null or notnull`);
   }
-  if (op === "in") {
+  if (op === "in" || op === "nin") {
     const inner =
       raw.startsWith("(") && raw.endsWith(")") ? raw.slice(1, -1) : raw;
     const items = inner.split(",");
     if (inner === "" || items.length > MAX_IN_VALUES) {
       throw new HttpError(
         400,
-        `Operator in takes 1 to ${MAX_IN_VALUES} values`,
+        `Operator ${op} takes 1 to ${MAX_IN_VALUES} values`,
       );
     }
     return {
-      sql: `${col} in (${items.map(() => "?").join(", ")})`,
+      sql: `${col} ${op === "in" ? "in" : "not in"} (${items.map(() => "?").join(", ")})`,
       params: items.map((item) => typedValue(column, item, field)),
     };
   }
