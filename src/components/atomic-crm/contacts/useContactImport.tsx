@@ -3,6 +3,7 @@ import { useCallback, useMemo } from "react";
 
 import type { Tag } from "../types";
 import { createEachRow } from "../dataImport/createEachRow";
+import { ImportDateError, parseImportDate } from "../dataImport/parseDate";
 import { fetchRecordsWithCache } from "../dataImport/fetchRecordsWithCache";
 import { useCompanyResolver } from "../dataImport/useCompanyResolver";
 
@@ -66,26 +67,39 @@ export function useContactImport() {
 
       return createEachRow(
         batch.map(
-          ({
-            first_name,
-            last_name,
-            gender,
-            title,
-            email_work,
-            email_home,
-            email_other,
-            phone_work,
-            phone_home,
-            phone_other,
-            background,
-            first_seen,
-            last_seen,
-            has_newsletter,
-            status,
-            company: companyName,
-            tags: tagNames,
-            linkedin_url,
-          }) => {
+          async (
+            {
+              first_name,
+              last_name,
+              gender,
+              title,
+              email_work,
+              email_home,
+              email_other,
+              phone_work,
+              phone_home,
+              phone_other,
+              background,
+              first_seen,
+              last_seen,
+              has_newsletter,
+              status,
+              company: companyName,
+              tags: tagNames,
+              linkedin_url,
+            },
+            index,
+          ) => {
+            const seen = (column: string, value: string | undefined) => {
+              const text = value?.trim();
+              if (!text) return today;
+              const parsed = parseImportDate(text);
+              if (!parsed.ok) {
+                throw new ImportDateError(index + 1, column, text, parsed.code);
+              }
+              return parsed.iso;
+            };
+
             const email_jsonb = [
               { email: email_work, type: "Work" },
               { email: email_home, type: "Home" },
@@ -112,12 +126,8 @@ export function useContactImport() {
                 email_jsonb,
                 phone_jsonb,
                 background,
-                first_seen: first_seen
-                  ? new Date(first_seen).toISOString()
-                  : today,
-                last_seen: last_seen
-                  ? new Date(last_seen).toISOString()
-                  : today,
+                first_seen: seen("first_seen", first_seen),
+                last_seen: seen("last_seen", last_seen),
                 has_newsletter: parseBoolean(has_newsletter),
                 status,
                 company_id: company?.id,

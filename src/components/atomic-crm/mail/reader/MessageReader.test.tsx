@@ -277,7 +277,9 @@ describe("message reader", () => {
     );
     await expect
       .element(page.getByRole("alert"))
-      .toHaveTextContent("This message cannot be displayed.");
+      .toHaveTextContent(
+        "Cannot load the dataThis message cannot be displayed.",
+      );
   });
 });
 
@@ -454,5 +456,58 @@ describe("thread view", () => {
       await expect.element(button()).not.toBeInTheDocument();
       expect(create).toHaveBeenCalledTimes(1);
     });
+  });
+
+  it("shows Try again on failure and fetches the message again", async () => {
+    // Arrange
+    let calls = 0;
+    const api = {
+      getContent: async () => {
+        calls += 1;
+        if (calls === 1) throw new Error("403");
+        return { ...base, subject: "Recovered" };
+      },
+    } as unknown as ReaderApi;
+    await render(
+      <QueryClientProvider
+        client={
+          new QueryClient({ defaultOptions: { queries: { retry: false } } })
+        }
+      >
+        <MemoryRouter>
+          <I18nContextProvider value={testI18nProvider}>
+            <MessageReader accountId="acc-b" messageId="m1" api={api} />
+          </I18nContextProvider>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    await expect.element(page.getByRole("alert")).toBeVisible();
+
+    // Act
+    await page.getByRole("button", { name: "Try again" }).click();
+
+    // Assert
+    await expect
+      .element(page.getByRole("article", { name: "Recovered" }))
+      .toBeVisible();
+  });
+
+  it("reserves the reader area at once and draws the skeleton only after 150 ms", async () => {
+    // Arrange: a request that never answers
+    const api = {
+      getContent: () => new Promise(() => {}),
+    } as unknown as ReaderApi;
+    await render(
+      wrap(<MessageReader accountId="acc-b" messageId="m1" api={api} />),
+    );
+    const root = () =>
+      document.querySelector<HTMLElement>('[data-slot="loading-state"]')!;
+
+    // Assert
+    expect(root().style.height).toBe("320px");
+    expect(root().querySelector('[data-slot="skeleton"]')).toBeNull();
+    await expect
+      .poll(() => root().querySelector('[data-slot="skeleton"]'))
+      .not.toBeNull();
   });
 });

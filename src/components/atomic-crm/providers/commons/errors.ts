@@ -87,6 +87,14 @@ export const errorKey = (error: unknown): string => {
   const key = (error as { key?: unknown } | null)?.key;
   if (typeof key === "string" && key.startsWith(ERROR_KEY_PREFIX)) return key;
   if (message.startsWith(ERROR_KEY_PREFIX)) return message;
+  const body = (error as { body?: unknown } | null)?.body;
+  if (
+    typeof body === "object" &&
+    body !== null &&
+    (body as { code?: unknown }).code === "DELETE_BLOCKED_FOREIGN_CHILDREN"
+  ) {
+    return "crm.errors.delete_blocked_foreign_children";
+  }
   const status = statusOf(error);
   if (status === undefined) {
     // fetch rejects with a TypeError when the network is down.

@@ -132,6 +132,10 @@ describe("Mail list pane states", () => {
     await expect
       .element(page.getByText("This folder is empty."))
       .not.toBeInTheDocument();
+    const slot = document.querySelector('[data-slot="loading-state"]');
+    expect(slot).not.toBeNull();
+    expect(slot?.getAttribute("role")).toBe("status");
+    expect((slot as HTMLElement).style.height).toBe("432px");
   });
 
   it("shows the error state with a Try again action that loads the mail data again", async () => {

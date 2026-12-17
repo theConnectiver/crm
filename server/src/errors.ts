@@ -6,13 +6,21 @@ import { JmapMethodError } from "./stalwart/errors.ts";
 /** An error whose status and message are safe to show to the client. */
 export class HttpError extends Error {
   readonly statusCode: number;
-  /** A stable machine-readable cause the client maps to its own sentence. */
+  /** Stable machine-readable code, for clients that translate the message. */
   readonly code?: string;
-  constructor(statusCode: number, message: string, code?: string) {
+  readonly count?: number;
+  /** `extra` is either a bare code or `{ code, count }`. */
+  constructor(
+    statusCode: number,
+    message: string,
+    extra: string | { code?: string; count?: number } = {},
+  ) {
     super(message);
     this.name = "HttpError";
     this.statusCode = statusCode;
-    this.code = code;
+    const parsed = typeof extra === "string" ? { code: extra } : extra;
+    this.code = parsed.code;
+    this.count = parsed.count;
   }
 }
 
@@ -31,6 +39,7 @@ export const errorBodySchema = z.object({
   error: z.string(),
   message: z.string(),
   code: z.string().optional(),
+  count: z.number().int().optional(),
 });
 
 const REASONS: Record<number, string> = {
@@ -91,11 +100,13 @@ export function registerErrorHandler(app: FastifyInstance): void {
   app.setErrorHandler((error, request, reply) => {
     let status = 500;
     let message = "Internal Server Error";
-    let code: string | undefined;
+    let extra: { code?: string; count?: number } = {};
     if (error instanceof HttpError) {
       status = error.statusCode;
       message = error.message;
-      code = error.code;
+      if (error.code !== undefined) {
+        extra = { code: error.code, count: error.count };
+      }
     } else if (isAccountNotFound(error)) {
       // The super-admin named a Stalwart account that does not exist.
       status = 404;
@@ -127,7 +138,7 @@ export function registerErrorHandler(app: FastifyInstance): void {
       statusCode: status,
       error: REASONS[status] ?? "Error",
       message,
-      ...(code ? { code } : {}),
+      ...extra,
     });
   });
 

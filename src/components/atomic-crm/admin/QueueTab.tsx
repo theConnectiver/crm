@@ -1,4 +1,5 @@
 import { Inbox } from "lucide-react";
+import { EmptyState } from "../misc/EmptyState";
 import { useTranslate } from "ra-core";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -15,13 +16,7 @@ import {
 
 import { useServerApi, type QueueItem, type QueueState } from "./serverApi";
 import { formatDateTime } from "./serverFormat";
-import {
-  ErrorLine,
-  STACKED_TABLE,
-  TextField,
-  SelectField,
-  ServerEmpty,
-} from "./serverUi";
+import { ErrorLine, STACKED_TABLE, TextField, SelectField } from "./serverUi";
 import { KEYS } from "./useServerData";
 import { IconAction } from "../misc/IconAction";
 import { useUndoableDelete } from "../misc/undoableDelete";
@@ -188,9 +183,7 @@ export const QueueTab = () => {
         </p>
       ) : null}
       {items?.length === 0 ? (
-        <ServerEmpty icon={Inbox}>
-          {translate("crm.server.queue.empty")}
-        </ServerEmpty>
+        <EmptyState icon={Inbox} title={translate("crm.server.queue.empty")} />
       ) : (
         <Table className={STACKED_TABLE}>
           <TableHeader>

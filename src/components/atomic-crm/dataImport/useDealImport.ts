@@ -8,10 +8,10 @@ import {
   toConfiguredValue,
   toConfiguredValues,
   toInteger,
-  toIsoDate,
   toText,
 } from "./parseCell";
 import type { ImportCell, ImportRow, ProcessImportBatch } from "./types";
+import { ImportDateError, parseImportDate } from "./parseDate";
 import { validateClosingDate } from "../deals/dealUtils";
 
 /**
@@ -20,9 +20,24 @@ import { validateClosingDate } from "../deals/dealUtils";
  * Kept as a plain YYYY-MM-DD date: FakeRest stores the value as is, and the deal
  * page only displays that format.
  */
-const toClosingDate = (cell: ImportCell): string | undefined => {
-  const date = toIsoDate(cell)?.slice(0, 10);
-  return date && !validateClosingDate(date) ? date : undefined;
+const toClosingDate = (
+  cell: ImportCell,
+  rowNumber: number,
+): string | undefined => {
+  const text = toText(cell);
+  if (text === undefined) return undefined;
+  const parsed = parseImportDate(text);
+  // An unreadable date fails its row rather than silently losing the date
+  if (!parsed.ok) {
+    throw new ImportDateError(
+      rowNumber,
+      "expected_closing_date",
+      text,
+      parsed.code,
+    );
+  }
+  const date = parsed.iso.slice(0, 10);
+  return !validateClosingDate(date) ? date : undefined;
 };
 
 /** One CSV row, with the values needed before its deal can be created. */
@@ -65,7 +80,7 @@ export function useDealImport(): ProcessImportBatch {
 
       const now = new Date().toISOString();
       return createEachRow(
-        rows.map(({ row, companyName, stage }) =>
+        rows.map(async ({ row, companyName, stage }, index) =>
           dataProvider.create("deals", {
             data: {
               name: toText(row.name),
@@ -78,7 +93,10 @@ export function useDealImport(): ProcessImportBatch {
               description: toText(row.description),
               // amount lands in a bigint column, which rejects "4500.50"
               amount: toInteger(row.amount),
-              expected_closing_date: toClosingDate(row.expected_closing_date),
+              expected_closing_date: toClosingDate(
+                row.expected_closing_date,
+                index + 1,
+              ),
               sales_id: identity?.id,
               index: indexes.get(row) ?? 0,
               created_at: now,
