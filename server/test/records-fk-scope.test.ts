@@ -201,3 +201,43 @@ describe("foreign keys stay inside the caller's scope", () => {
     expect(res.statusCode).toBe(201);
   });
 });
+
+describe("parent links follow the parent's READ scope", () => {
+  const roleWith = (db: Db, userId: number, permissions: object): void => {
+    const id = Number(
+      db
+        .prepare(
+          "insert into roles (name, permissions, created_at) values ('mixed', ?, 0)",
+        )
+        .run(JSON.stringify(permissions)).lastInsertRowid,
+    );
+    db.prepare("update users set role_id = ? where id = ?").run(id, userId);
+  };
+
+  it("links a note to a contact the caller can read but not write", async () => {
+    const { db, a, theirs, post } = await setup();
+    roleWith(db, a.id, {
+      "*": { read: "own", write: "own", delete: "own" },
+      contacts: { read: "all", write: "own" },
+    });
+    const res = await post(a, "/api/contact_notes", {
+      contact_id: theirs.contact,
+      text: "x",
+    });
+    expect(res.statusCode).toBe(201);
+  });
+
+  it("answers 404 when the caller cannot read the parent, even if it can write it", async () => {
+    const { db, a, theirs, post, count } = await setup();
+    roleWith(db, a.id, {
+      "*": { read: "own", write: "own", delete: "own" },
+      contacts: { write: "all" },
+    });
+    const res = await post(a, "/api/contact_notes", {
+      contact_id: theirs.contact,
+      text: "x",
+    });
+    expect(res.statusCode).toBe(404);
+    expect(count("contact_notes")).toBe(0);
+  });
+});

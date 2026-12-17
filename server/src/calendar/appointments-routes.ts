@@ -229,8 +229,10 @@ export async function appointmentRoutes(
           ["contacts", "contact_refs", contactId],
           ["deals", "deals", dealId],
         ] as const) {
-          const owners = request.access?.grant(entity, "read")?.ownerIds;
-          if (owners && id != null) requireParentInScope(db, table, id, owners);
+          if (!request.access || id == null) continue;
+          const grant = request.access.grant(entity, "read");
+          if (grant?.ownerIds === null) continue;
+          requireParentInScope(db, table, id, grant?.ownerIds ?? []);
         }
         const created = await appointments(request).create(
           request.params.accountId,

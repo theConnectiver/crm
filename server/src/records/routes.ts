@@ -113,7 +113,13 @@ function requireInScope(
   ) {
     throw new HttpError(403, "owner_id: outside what your role allows");
   }
-  requireParentsInScope(db, entityName, payload, owners, current);
+  requireParentsInScope(
+    db,
+    entityName,
+    payload,
+    (parent) => request.access?.grant(parent, "read")?.ownerIds,
+    current,
+  );
 }
 
 const entity = z
