@@ -37,6 +37,7 @@ import { assistantReviewRoutes } from "./assistant/review.ts";
 import { assistantConfigRoutes } from "./settings/assistant.ts";
 import { settingsRoutes } from "./settings/index.ts";
 import { systemAdminRoutes } from "./admin/system.ts";
+import { vitalsRoutes } from "./vitals/routes.ts";
 import { attachmentsRoutes } from "./attachments/routes.ts";
 import { removePartialUploads } from "./attachments/files.ts";
 import { recordsRoutes } from "./records/routes.ts";
