@@ -211,6 +211,30 @@ describe("Deal board column paging", () => {
     expect(names[59]).toBe("Lead 0060");
   });
 
+  it("shows the column amount only once every card of the column is loaded, and it is their sum", async () => {
+    // Arrange: 60 cards of 1000 each, 25 per page.
+    const { screen } = await renderBoard(leadDeals(60));
+    const column = await columnOf(screen, "Piste");
+    const header = column.querySelector("header")!;
+    const amountSymbol = /[€$£]|EUR|USD/;
+    await expect.poll(() => cardsIn(column).length).toBe(25);
+
+    // Assert: with cards still to load, the header shows the count but no amount.
+    expect(header.textContent).toContain("60");
+    expect(header.textContent).not.toMatch(amountSymbol);
+
+    // Act: load the remaining pages.
+    scrollToEnd(column);
+    await expect.poll(() => cardsIn(column).length).toBe(50);
+    expect(header.textContent).not.toMatch(amountSymbol);
+    scrollToEnd(column);
+    await expect.poll(() => cardsIn(column).length).toBe(60);
+
+    // Assert: the amount appears and equals the sum of the 60 cards (60 000).
+    await expect.poll(() => header.textContent).toMatch(amountSymbol);
+    expect(header.textContent!.replace(/\s/g, "")).toMatch(/60(\.0+)?(k|K)/);
+  });
+
   it("makes no extra request for a column with fewer cards than a page", async () => {
     // Arrange
     const { screen, listCalls } = await renderBoard(leadDeals(3));
