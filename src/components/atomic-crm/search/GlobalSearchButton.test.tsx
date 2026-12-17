@@ -723,7 +723,6 @@ describe("GlobalSearchButton creation actions", () => {
   it.each([
     ["New contact", "/contacts/create"],
     ["New deal", "/deals/create"],
-    ["New task", "/tasks/create"],
     ["Write an email", "/mail?compose=new"],
   ])("opens %s on its create route", async (label, path) => {
     const screen = await render(
@@ -739,6 +738,23 @@ describe("GlobalSearchButton creation actions", () => {
     await expect
       .element(screen.getByTestId("location"))
       .toHaveTextContent(path);
+  });
+
+  it("opens the task create sheet", async () => {
+    const screen = await render(
+      <StoryWrapper data={data}>
+        <GlobalSearchButton />
+        <LocationProbe />
+      </StoryWrapper>,
+    );
+
+    await page.getByRole("button", { name: "Search", exact: true }).click();
+    await screen.getByRole("option", { name: "New task" }).click();
+
+    await expect.element(screen.getByText("Create Task")).toBeVisible();
+    await expect
+      .element(screen.getByTestId("location"))
+      .toHaveTextContent("/");
   });
 });
 

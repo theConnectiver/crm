@@ -72,8 +72,12 @@ import {
 } from "./messagingSearch";
 import { usePaletteShortcut } from "./usePaletteShortcut";
 import { useIsSuperAdmin } from "../admin/useIsSuperAdmin";
-import { paletteActions } from "../layout/paletteActions";
+import {
+  paletteActions,
+  type PaletteAction,
+} from "../layout/paletteActions";
 import { paletteDestinations } from "../layout/paletteDestinations";
+import { TaskCreateSheet } from "../tasks/TaskCreateSheet";
 
 /**
  * Opens the global search dialog. `variant="icon"` renders the compact
@@ -303,7 +307,7 @@ const ActionsGroup = ({
   onSelect,
 }: {
   query: string;
-  onSelect: (url: string) => void;
+  onSelect: (action: PaletteAction) => void;
 }) => {
   const translate = useTranslate();
   const actions = paletteActions(query, (key) => translate(key));
@@ -315,17 +319,20 @@ const ActionsGroup = ({
       heading={translate("crm.shell.actions")}
       className="[&_[cmdk-group-heading]]:text-sm"
     >
-      {actions.map(({ id, labelKey, to, icon: Icon }) => (
-        <CommandItem
-          key={id}
-          value={`action.${id}`}
-          onSelect={() => onSelect(to)}
-          className="text-base"
-        >
-          <Icon className="shrink-0" />
-          {translate(labelKey)}
-        </CommandItem>
-      ))}
+      {actions.map((action) => {
+        const { id, labelKey, icon: Icon } = action;
+        return (
+          <CommandItem
+            key={id}
+            value={`action.${id}`}
+            onSelect={() => onSelect(action)}
+            className="text-base"
+          >
+            <Icon className="shrink-0" />
+            {translate(labelKey)}
+          </CommandItem>
+        );
+      })}
     </CommandGroup>
   );
 };
@@ -429,6 +436,7 @@ export const GlobalSearchDialog = ({
   const isMobile = useIsMobile();
   const [query, setQuery] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
+  const [taskOpen, setTaskOpen] = useState(false);
   const [recentRecords, setRecentRecords] = useState<RecentSearchRecord[]>([]);
   const [expandedGroups, setExpandedGroups] = useState<
     ReadonlySet<SearchResourceDescriptor["name"]>
@@ -490,6 +498,16 @@ export const GlobalSearchDialog = ({
     }
     handleOpenChange(false);
     navigate(url);
+  };
+
+  const handleActionSelect = (action: PaletteAction) => {
+    // Tasks have no create route: the top bar opens their sheet, so do the same.
+    if (action.id === "new_task") {
+      handleOpenChange(false);
+      setTaskOpen(true);
+      return;
+    }
+    handleSelect(action.to);
   };
 
   const handleRecentSelect = (record: RecentSearchRecord) => {
@@ -579,7 +597,7 @@ export const GlobalSearchDialog = ({
             : undefined
         }
       >
-        <ActionsGroup query={query} onSelect={handleSelect} />
+        <ActionsGroup query={query} onSelect={handleActionSelect} />
         <GoToGroup query={query} onSelect={handleSelect} />
         {query.trim() === "" ? (
           <RecentRecordsGroup
@@ -708,43 +726,49 @@ export const GlobalSearchDialog = ({
   // list above the keyboard and stops drags from scrolling the page behind it.
   if (isMobile) {
     return (
-      <Drawer open={open} onOpenChange={handleOpenChange}>
-        <DrawerVirtualKeyboardProvider>
-          <DrawerContent
-            // openDialog focuses the input, during the tap
-            initialFocus={false}
-            className="h-dvh max-h-none data-[swipe-direction=down]:rounded-t-none pb-[max(var(--drawer-keyboard-inset),env(safe-area-inset-bottom))]"
-          >
-            <DrawerTitle className="sr-only">
-              {translate("crm.search.title")}
-            </DrawerTitle>
-            <DrawerDescription className="sr-only">
-              {translate("crm.search.placeholder")}
-            </DrawerDescription>
-            {command}
-          </DrawerContent>
-        </DrawerVirtualKeyboardProvider>
-      </Drawer>
+      <>
+        <Drawer open={open} onOpenChange={handleOpenChange}>
+          <DrawerVirtualKeyboardProvider>
+            <DrawerContent
+              // openDialog focuses the input, during the tap
+              initialFocus={false}
+              className="h-dvh max-h-none data-[swipe-direction=down]:rounded-t-none pb-[max(var(--drawer-keyboard-inset),env(safe-area-inset-bottom))]"
+            >
+              <DrawerTitle className="sr-only">
+                {translate("crm.search.title")}
+              </DrawerTitle>
+              <DrawerDescription className="sr-only">
+                {translate("crm.search.placeholder")}
+              </DrawerDescription>
+              {command}
+            </DrawerContent>
+          </DrawerVirtualKeyboardProvider>
+        </Drawer>
+        <TaskCreateSheet open={taskOpen} onOpenChange={setTaskOpen} />
+      </>
     );
   }
 
   return (
-    <Dialog open={open} onOpenChange={handleOpenChange}>
-      {/* Pinned near the top so the box grows downwards as results arrive
-          instead of re-centering on every keystroke. */}
-      <DialogContent
-        showCloseButton={false}
-        className="overflow-hidden p-0 top-[12vh] translate-y-0 sm:max-w-xl"
-      >
-        {/* inside the content, so nothing renders while the dialog is closed */}
-        <DialogHeader className="sr-only">
-          <DialogTitle>{translate("crm.search.title")}</DialogTitle>
-          <DialogDescription>
-            {translate("crm.search.placeholder")}
-          </DialogDescription>
-        </DialogHeader>
-        {command}
-      </DialogContent>
-    </Dialog>
+    <>
+      <Dialog open={open} onOpenChange={handleOpenChange}>
+        {/* Pinned near the top so the box grows downwards as results arrive
+            instead of re-centering on every keystroke. */}
+        <DialogContent
+          showCloseButton={false}
+          className="overflow-hidden p-0 top-[12vh] translate-y-0 sm:max-w-xl"
+        >
+          {/* inside the content, so nothing renders while the dialog is closed */}
+          <DialogHeader className="sr-only">
+            <DialogTitle>{translate("crm.search.title")}</DialogTitle>
+            <DialogDescription>
+              {translate("crm.search.placeholder")}
+            </DialogDescription>
+          </DialogHeader>
+          {command}
+        </DialogContent>
+      </Dialog>
+      <TaskCreateSheet open={taskOpen} onOpenChange={setTaskOpen} />
+    </>
   );
 };
