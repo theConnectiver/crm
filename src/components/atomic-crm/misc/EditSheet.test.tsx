@@ -137,7 +137,7 @@ describe("EditSheet", () => {
     const screen = await render(<SheetHarness />);
 
     await screen.getByRole("button", { name: "Open edit sheet" }).click();
-    await screen.getByLabelText("First name").fill("Grace");
+    await screen.getByLabelText(/first name/i).fill("Grace");
     await screen.getByRole("button", { name: "Close" }).click();
 
     await expect
@@ -161,7 +161,7 @@ describe("EditSheet", () => {
     const screen = await render(<SheetHarness />);
 
     await screen.getByRole("button", { name: "Open edit sheet" }).click();
-    await screen.getByLabelText("First name").fill("Grace");
+    await screen.getByLabelText(/first name/i).fill("Grace");
     await screen.getByRole("button", { name: "Save" }).click();
 
     await expect
@@ -170,7 +170,7 @@ describe("EditSheet", () => {
 
     await screen.getByRole("button", { name: "Open edit sheet" }).click();
     await expect
-      .element(screen.getByLabelText("First name"))
+      .element(screen.getByLabelText(/first name/i))
       .toHaveValue("Grace");
   });
 
@@ -187,7 +187,7 @@ describe("EditSheet", () => {
 
     await screen.getByRole("button", { name: "Open edit sheet" }).click();
     const sheet = screen.getByRole("dialog", { name: "Edit contact" });
-    await sheet.getByLabelText("First name").fill("Grace");
+    await sheet.getByLabelText(/first name/i).fill("Grace");
     await sheet.getByRole("button", { name: "Save" }).click();
 
     await expect
@@ -208,7 +208,7 @@ describe("EditSheet from the contact list", () => {
 
     const sheet = screen.getByRole("dialog", { name: "Edit contact" });
     await expect.element(sheet).toBeVisible();
-    await sheet.getByLabelText("First name").fill("Grace");
+    await sheet.getByLabelText(/first name/i).fill("Grace");
     await sheet.getByRole("button", { name: "Save" }).click();
 
     await expect.element(sheet).not.toBeInTheDocument();

@@ -52,7 +52,7 @@ export default {
       edit_deal: "Modifier l'affaire %{name}",
       unsaved_title: "Modifications non enregistrées",
       unsaved_message:
-        "Vos changements ne sont pas enregistrés. Quitter cette feuille ?",
+        "Vos changements ne sont pas enregistrés. Quitter cette feuille\u00A0?",
       cancel: "Annuler",
       discard: "Quitter sans enregistrer",
       save_error: "L'enregistrement a échoué. Réessayez.",
