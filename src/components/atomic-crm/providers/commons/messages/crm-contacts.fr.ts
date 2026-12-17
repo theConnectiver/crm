@@ -29,6 +29,7 @@ export default {
       save_error: "La modification n’a pas été enregistrée.",
       edit_cell: "Modifier %{column} : %{value}",
       columns: {
+        company: "Entreprise",
         first_name: "Prénom",
         last_name: "Nom de famille",
         title: "Fonction",

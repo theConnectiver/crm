@@ -107,4 +107,42 @@ describe("DealQuotes", () => {
       expect(api.remove).not.toHaveBeenCalled();
     });
   });
+
+  describe("saving a quote", () => {
+    const editing = async (create: () => Promise<Quote>) => {
+      const api = {
+        ...apiWith([]),
+        create: vi.fn(create),
+      } as unknown as QuotesApi;
+      const screen = await view(api);
+      await screen.getByRole("button", { name: "Nouveau devis" }).click();
+      await screen.getByLabelText("Désignation").fill("Conseil");
+      return { api, screen };
+    };
+
+    it("shows an inline error and does not call the API when the quantity is zero", async () => {
+      const { api, screen } = await editing(async () => quote);
+      await screen.getByLabelText("Quantité").fill("0");
+      await screen
+        .getByRole("button", { name: "Enregistrer le devis" })
+        .click();
+      await expect
+        .element(screen.getByText("La quantité doit être supérieure à 0."))
+        .toBeVisible();
+      expect(api.create).not.toHaveBeenCalled();
+    });
+
+    it("shows an error notification and keeps the editor open when the server refuses", async () => {
+      const { screen } = await editing(async () => {
+        throw new Error("400");
+      });
+      await screen
+        .getByRole("button", { name: "Enregistrer le devis" })
+        .click();
+      await expect
+        .element(screen.getByText("Le devis n'a pas pu être enregistré."))
+        .toBeVisible();
+      await expect.element(screen.getByLabelText("Désignation")).toBeVisible();
+    });
+  });
 });

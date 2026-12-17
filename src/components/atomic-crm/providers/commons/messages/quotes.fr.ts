@@ -41,6 +41,12 @@ export default {
         "Supprimer le devis %{number} (%{amount} TTC) ? Cette action est irréversible.",
       delete_confirm_action: "Supprimer",
       delete_error: "Le devis n'a pas pu être supprimé.",
+      save_error: "Le devis n'a pas pu être enregistré.",
+      errors: {
+        quantity: "La quantité doit être supérieure à 0.",
+        unit_price: "Le prix ne peut pas être négatif.",
+        discount: "La remise doit être comprise entre 0 et 100 %.",
+      },
     },
   },
 };

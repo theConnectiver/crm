@@ -1,5 +1,10 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 
+import type { ImportRowError, ReportImportError } from "../dataImport/types";
+
+/** Failed rows kept for the report; `errorCount` still counts them all. */
+export const MAX_IMPORT_ERRORS = 500;
+
 export type ImportState =
   | {
       state: "idle";
@@ -13,6 +18,8 @@ export type ImportState =
       rowCount: number;
       importCount: number;
       errorCount: number;
+      /** The first MAX_IMPORT_ERRORS failed rows, with their reason */
+      errors: ImportRowError[];
 
       // The remaining time in milliseconds
       remainingTime: number | null;
@@ -31,7 +38,7 @@ type usePapaParseProps<T> = {
   textColumns?: string[];
 
   // processBatch returns the number of imported items
-  processBatch(batch: T[]): Promise<number>;
+  processBatch(batch: T[], report: ReportImportError): Promise<number>;
 };
 
 export function usePapaParse<T>({
@@ -74,6 +81,13 @@ export function usePapaParse<T>({
                 state: "running",
                 rowCount: results.data.length,
                 errorCount: results.errors.length,
+                errors: results.errors
+                  .slice(0, MAX_IMPORT_ERRORS)
+                  .map(({ row, message }) => ({
+                    row: row === undefined ? 0 : row + 1,
+                    code: "parse",
+                    message,
+                  })),
                 importCount: 0,
                 remainingTime: null,
               });
@@ -85,12 +99,15 @@ export function usePapaParse<T>({
                 }
 
                 const batch = results.data.slice(i, i + batchSize);
+                let batchErrors: ImportRowError[] = [];
                 try {
                   const start = Date.now();
                   // A batch reports how many of its rows the backend accepted, so
                   // the rows it refused count as errors while the records that did
                   // land are not reported as failures.
-                  const created = await processBatch(batch);
+                  const created = await processBatch(batch, (error) =>
+                    batchErrors.push({ ...error, row: i + error.row }),
+                  );
                   totalTime += Date.now() - start;
 
                   const meanTime = totalTime / (i + batch.length);
@@ -103,6 +120,7 @@ export function usePapaParse<T>({
                         ...previous,
                         importCount,
                         errorCount,
+                        errors: appendErrors(previous.errors, batchErrors),
                         remainingTime:
                           meanTime *
                           (results.data.length - importCount - errorCount),
@@ -112,11 +130,18 @@ export function usePapaParse<T>({
                   });
                 } catch (error) {
                   console.error("Failed to import batch", error);
+                  batchErrors = batch.map((_, index) => ({
+                    row: i + index + 1,
+                    code: "rejected",
+                    message:
+                      error instanceof Error ? error.message : String(error),
+                  }));
                   setImporter((previous) =>
                     previous.state === "running"
                       ? {
                           ...previous,
                           errorCount: previous.errorCount + batch.length,
+                          errors: appendErrors(previous.errors, batchErrors),
                         }
                       : previous,
                   );
@@ -166,3 +191,8 @@ export function usePapaParse<T>({
     [importer, parseCsv, reset],
   );
 }
+
+const appendErrors = (kept: ImportRowError[], added: ImportRowError[]) =>
+  kept.length >= MAX_IMPORT_ERRORS
+    ? kept
+    : [...kept, ...added].slice(0, MAX_IMPORT_ERRORS);
