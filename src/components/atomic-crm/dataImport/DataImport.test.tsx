@@ -348,6 +348,29 @@ describe("data import", () => {
     expect(createdCount).toBe(3);
   });
 
+  it("numbers refused rows by their place in the whole file, not in their batch", async () => {
+    isRowRejected = (data) => data?.first_name === "Bad";
+    createDelay = 0;
+    const screen = await render(<ImportHarness />);
+
+    // Batches hold 10 rows: rows 12 and 25 sit in the second and third batch
+    const rows = Array.from({ length: 25 }, (_, index) =>
+      index + 1 === 12 || index + 1 === 25 ? "Bad,Row" : `Ada${index},Row`,
+    );
+    await selectCsvFile(["first_name,last_name", ...rows].join("\n"));
+    await expect.element(importButton(screen)).toBeEnabled();
+    await importButton(screen).click();
+
+    await expect
+      .element(screen.getByText("23 records imported, 2 rows failed."))
+      .toBeInTheDocument();
+    const items = Array.from(document.querySelectorAll("[role=dialog] li"));
+    expect(items.map((item) => item.textContent)).toEqual([
+      "Row 12 — Refused (The backend refused this row)",
+      "Row 25 — Refused (The backend refused this row)",
+    ]);
+  });
+
   it("caps the listed errors at 500 and says how many more there are", async () => {
     isRowRejected = () => true;
     createDelay = 0;
