@@ -62,7 +62,7 @@ describe("keyboard shortcuts", () => {
   it("goes to the contacts with g then c", async () => {
     await renderScreen();
     await userEvent.keyboard("gc");
-    await expect.element(where()).toHaveTextContent("/address-book");
+    await expect.element(where()).toHaveTextContent("/contacts");
   });
 
   it("does nothing when gc is typed in a field", async () => {
@@ -129,7 +129,7 @@ describe("keyboard shortcuts", () => {
   it("opens contact creation with n on the contact list reached by g c", async () => {
     await renderWithTopBar();
     await userEvent.keyboard("gc");
-    await expect.element(where()).toHaveTextContent("/address-book");
+    await expect.element(where()).toHaveTextContent("/contacts");
     await userEvent.keyboard("n");
     await expect.element(where()).toHaveTextContent("/contacts/create");
   });
