@@ -50,6 +50,8 @@ export default {
         time_zone: "Fuseau horaire",
         calendar: "Agenda",
         calendar_default: "Agenda par défaut",
+        calendars_error:
+          "Impossible de charger vos agendas. Seul l'agenda par défaut est disponible.",
         calendar_locked: "Un événement existant ne peut pas changer d'agenda.",
         location: "Lieu",
         invitees: "Invités",

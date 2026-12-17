@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { useGetList, useTranslate } from "ra-core";
+import { useGetList, useNotify, useTranslate } from "ra-core";
 import { Link } from "react-router";
 import { IconAction } from "../../misc/IconAction";
 import { DateTimeField } from "@/components/ui/date-time-field";
@@ -147,6 +147,7 @@ export const AppointmentEditor = ({
   composeApi?: Pick<ComposeApi, "suggest">;
 }) => {
   const translate = useTranslate();
+  const notify = useNotify();
   const text = (key: string, params?: object) =>
     translate(`crm.calendar.editor.${key}`, params);
   const calendarApi = useCalendarApi();
@@ -166,7 +167,8 @@ export const AppointmentEditor = ({
     filter: { "archived_at@is": null },
   });
 
-  // The organizer's calendars. A failure leaves only "Agenda par défaut".
+  // The organizer's calendars. A failure leaves only "Agenda par défaut" and
+  // tells the user why the list is short.
   useEffect(() => {
     let live = true;
     Promise.resolve()
@@ -174,11 +176,14 @@ export const AppointmentEditor = ({
       .then((found) => {
         if (live) setCalendars(found);
       })
-      .catch(() => undefined);
+      .catch(() => {
+        if (live)
+          notify("crm.calendar.editor.calendars_error", { type: "error" });
+      });
     return () => {
       live = false;
     };
-  }, [calendarApi, accountId]);
+  }, [calendarApi, accountId, notify]);
 
   const search = useCallback(
     async (q: string) => {

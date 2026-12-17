@@ -50,6 +50,8 @@ export default {
         time_zone: "Time zone",
         calendar: "Calendar",
         calendar_default: "Default calendar",
+        calendars_error:
+          "Could not load your calendars. Only the default calendar is available.",
         calendar_locked: "An existing event cannot move to another calendar.",
         location: "Location",
         invitees: "Invitees",
