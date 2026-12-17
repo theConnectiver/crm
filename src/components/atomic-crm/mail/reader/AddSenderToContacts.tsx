@@ -8,8 +8,8 @@ import {
 import { useRef, useState } from "react";
 import { IconAction } from "../../misc/IconAction";
 import { paneControlFocus } from "../paneFocus";
-import { contactExistsForEmail } from "../../contactsModule/contactLookup";
-import { splitSenderName } from "../../contactsModule/contactName";
+import { contactExistsForEmail } from "../../contacts/contactLookup";
+import { splitSenderName } from "../../contacts/contactName";
 import type { ReaderAddress } from "./readerApi";
 
 /**

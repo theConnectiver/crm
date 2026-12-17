@@ -1,11 +1,10 @@
 import { SearchX } from "lucide-react";
 import { Translate, useAuthenticated, useTranslate } from "ra-core";
 import { Link } from "react-router";
-import { CONTACTS_MODULE_PATH } from "@/components/atomic-crm/contactsModule/route";
 import { Loading } from "@/components/admin/loading";
 
 const LINKS = [
-  { key: "contacts", to: CONTACTS_MODULE_PATH },
+  { key: "contacts", to: "/contacts" },
   { key: "deals", to: "/deals" },
   { key: "home", to: "/" },
 ] as const;

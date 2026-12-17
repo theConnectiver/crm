@@ -218,6 +218,11 @@ const TEXT_CONTROL_EXCEPTIONS: {
     why: "the title of the screen, a link to the contact",
   },
   {
+    file: "contacts/ContactsViews.tsx",
+    contains: "className={tabClass}",
+    why: "the two views of the contact list, tabs that name a view, not actions",
+  },
+  {
     file: "layout/Sidebar.tsx",
     contains: "data-nav-id",
     why: "navigation entry (icon and name), not an action",
@@ -228,9 +233,14 @@ const TEXT_CONTROL_EXCEPTIONS: {
     why: "brand link to the home page, not an action",
   },
   {
-    file: "dashboard/SummaryCards.tsx",
-    contains: "cn(SURFACE, LINK)",
-    why: "navigation card (label and count) opening the screen it counts, not an action",
+    file: "dashboard/Cockpit.tsx",
+    contains: "calendar?date=",
+    why: "navigation row of the cockpit (label and count) opening the screen it counts, not an action",
+  },
+  {
+    file: "dashboard/Cockpit.tsx",
+    contains: 'to="/mail"',
+    why: "navigation row of the cockpit (label and count) opening the screen it counts, not an action",
   },
   {
     file: "layout/MobileTabBar.tsx",

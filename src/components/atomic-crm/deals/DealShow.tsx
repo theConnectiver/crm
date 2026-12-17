@@ -20,6 +20,7 @@ import { IconAction } from "../misc/IconAction";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { TextField } from "@/components/admin/text-field";
 
+import { PageHeader } from "../layout/PageHeader";
 import { CompanyAvatar } from "../companies/CompanyAvatar";
 import { NoteCreate } from "../notes/NoteCreate";
 import { NotesIterator } from "../notes/NotesIterator";
@@ -89,8 +90,18 @@ const DealShowContent = () => {
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex flex-wrap items-center justify-between gap-2 pr-14">
-        <div className="flex min-w-0 items-center gap-3 max-md:[&_a]:inline-flex max-md:[&_a]:min-h-[44px] max-md:[&_a]:min-w-[44px] max-md:[&_a]:items-center max-md:[&_a]:justify-center">
+      <PageHeader
+        className="pr-14"
+        heading={DialogTitle}
+        crumbs={[
+          {
+            label: translate("resources.deals.name", { smart_count: 2 }),
+            to: "/deals",
+          },
+          { label: record.name },
+        ]}
+        title={record.name}
+        leading={
           <ReferenceField
             source="company_id"
             reference="companies"
@@ -99,34 +110,33 @@ const DealShowContent = () => {
           >
             <CompanyAvatar />
           </ReferenceField>
-          <div className="flex min-w-0 flex-col gap-0.5">
-            <DialogTitle className="min-w-0 text-[22px] leading-7 font-semibold tracking-tight">
-              {record.name}
-            </DialogTitle>
-            <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-              <span className="font-semibold text-foreground tabular-nums">
-                {formatDealAmount(record.amount, currency, locale)}
-              </span>
-              <span className="rounded-full bg-brand-soft px-2 py-0.5 text-xs font-medium text-brand-strong">
-                {findDealLabel(stages, record.stage) ?? record.stage}
-              </span>
-            </p>
+        }
+        meta={
+          <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+            <span className="font-semibold text-foreground tabular-nums">
+              {formatDealAmount(record.amount, currency, locale)}
+            </span>
+            <span className="rounded-full bg-brand-soft px-2 py-0.5 text-xs font-medium text-brand-strong">
+              {findDealLabel(stages, record.stage) ?? record.stage}
+            </span>
+          </p>
+        }
+        actions={
+          <div className="flex gap-2 max-md:[&_a]:min-h-[44px] max-md:[&_button]:min-h-[44px]">
+            {record.archived_at ? (
+              <>
+                <UnarchiveButton record={record} />
+                <DeleteButton />
+              </>
+            ) : (
+              <>
+                <ArchiveButton record={record} />
+                <EditButton />
+              </>
+            )}
           </div>
-        </div>
-        <div className="flex gap-2 max-md:[&_a]:min-h-[44px] max-md:[&_button]:min-h-[44px]">
-          {record.archived_at ? (
-            <>
-              <UnarchiveButton record={record} />
-              <DeleteButton />
-            </>
-          ) : (
-            <>
-              <ArchiveButton record={record} />
-              <EditButton />
-            </>
-          )}
-        </div>
-      </div>
+        }
+      />
 
       {record.archived_at ? (
         <p className="text-sm font-semibold text-muted-foreground">

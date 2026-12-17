@@ -1,7 +1,7 @@
 import { initials } from "./contactName";
 
 /** Round initials badge; decorative, the name is always written beside it. */
-export const Avatar = ({
+export const InitialsAvatar = ({
   name,
   size = 32,
 }: {

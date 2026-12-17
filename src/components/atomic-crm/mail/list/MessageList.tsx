@@ -2,7 +2,7 @@ import { File } from "lucide-react";
 import { Checkbox } from "../Checkbox";
 import { useLocale, useTranslate } from "ra-core";
 import { Badge } from "@/components/ui/badge";
-import { Avatar } from "../../contactsModule/Avatar";
+import { InitialsAvatar as Avatar } from "../../contacts/InitialsAvatar";
 import { IconAction } from "../../misc/IconAction";
 import { PersonLink } from "../../misc/PersonLink";
 import { startMailDrag } from "../dragPayload";

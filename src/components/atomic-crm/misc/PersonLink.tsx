@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { Link, useLocation } from "react-router";
 
 import { cn } from "@/lib/utils";
-import { findContactIdByEmail } from "../contactsModule/contactLookup";
+import { findContactIdByEmail } from "../contacts/contactLookup";
 import { IconActionLink } from "./IconAction";
 
 const STALE_MS = 5 * 60 * 1000;
