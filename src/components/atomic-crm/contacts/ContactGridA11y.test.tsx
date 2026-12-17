@@ -96,6 +96,46 @@ describe("contact grid keyboard", () => {
       .toBeInTheDocument();
   });
 
+  it("selects every row with Space on the header checkbox and clears them again", async () => {
+    const screen = await render(<Grid />);
+    const all = screen.getByRole("checkbox", { name: "Select all" });
+    await expect.element(all).toBeInTheDocument();
+    (all.element() as HTMLElement).focus();
+
+    await userEvent.keyboard(" ");
+    await expect
+      .element(screen.getByRole("checkbox", { name: "Select Ada Lovelace" }))
+      .toBeChecked();
+    await expect
+      .element(screen.getByRole("checkbox", { name: "Select Grace Hopper" }))
+      .toBeChecked();
+
+    await userEvent.keyboard(" ");
+    await expect
+      .element(screen.getByRole("checkbox", { name: "Select Ada Lovelace" }))
+      .not.toBeChecked();
+  });
+
+  it("resizes a column with the arrow keys from its focused edge", async () => {
+    const screen = await render(<Grid />);
+    const edge = screen.getByRole("separator", {
+      name: "Resize column Job title",
+    });
+    await expect.element(edge).toBeInTheDocument();
+    const element = edge.element() as HTMLElement;
+    const before = Number(element.getAttribute("aria-valuenow"));
+    element.focus();
+
+    await userEvent.keyboard("{ArrowRight}");
+    await expect
+      .poll(() => Number(element.getAttribute("aria-valuenow")))
+      .toBeGreaterThan(before);
+    await userEvent.keyboard("{ArrowLeft}{ArrowLeft}");
+    await expect
+      .poll(() => Number(element.getAttribute("aria-valuenow")))
+      .toBeLessThan(before);
+  });
+
   it("removes a column when its box is unchecked from the keyboard", async () => {
     const screen = await render(<Grid />);
     await screen.getByRole("button", { name: "Columns" }).click();

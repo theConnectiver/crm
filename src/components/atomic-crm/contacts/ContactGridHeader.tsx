@@ -1,11 +1,14 @@
 import { Draggable, Droppable } from "@hello-pangea/dnd";
 import { useListContext, useTranslate } from "ra-core";
 import { useRef } from "react";
+import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
 import { ActionGlyph } from "../misc/IconAction";
 import { ColumnDragContext } from "./ColumnDragContext";
 import {
   GRID_SORT_FIELDS,
+  MAX_COLUMN_WIDTH,
+  MIN_COLUMN_WIDTH,
   SELECT_COLUMN_WIDTH,
   lockAxis,
   type ContactGridColumn,
@@ -13,9 +16,12 @@ import {
 } from "./contactGrid";
 import { useGridColumnKeys } from "./useGridColumns";
 
+/** Width in px that one arrow key press adds to or removes from a column. */
+const RESIZE_KEY_STEP = 16;
+
 /**
  * The right edge of a header: a press and a move (mouse or finger) resizes the
- * column. The pointer is captured, so the move keeps working outside the edge.
+ * column, and so do the left and right arrow keys once it has focus. The pointer is captured, so the move keeps working outside the edge.
  */
 const ResizeHandle = ({
   label,
@@ -33,6 +39,22 @@ const ResizeHandle = ({
       role="separator"
       aria-orientation="vertical"
       aria-label={translate("crm.contact_grid.resize", { column: label })}
+      aria-valuenow={width}
+      aria-valuemin={MIN_COLUMN_WIDTH}
+      aria-valuemax={MAX_COLUMN_WIDTH}
+      tabIndex={0}
+      onKeyDown={(event) => {
+        const delta =
+          event.key === "ArrowRight"
+            ? RESIZE_KEY_STEP
+            : event.key === "ArrowLeft"
+              ? -RESIZE_KEY_STEP
+              : 0;
+        if (delta) {
+          event.preventDefault();
+          onResize(width + delta);
+        }
+      }}
       onPointerDown={(event) => {
         event.currentTarget.setPointerCapture(event.pointerId);
         start.current = { x: event.clientX, width };
@@ -48,7 +70,7 @@ const ResizeHandle = ({
       onPointerCancel={() => {
         start.current = null;
       }}
-      className="absolute inset-y-0 right-0 z-10 w-2 cursor-col-resize touch-none after:absolute after:inset-y-2 after:right-0 after:w-px after:bg-border hover:after:bg-foreground/40 pointer-coarse:w-4"
+      className="absolute inset-y-0 right-0 z-10 w-2 cursor-col-resize touch-none after:absolute after:inset-y-2 after:right-0 after:w-px after:bg-border hover:after:bg-foreground/40 focus-visible:outline-2 focus-visible:outline-ring pointer-coarse:w-4"
     />
   );
 };
@@ -132,7 +154,8 @@ export const ContactGridHeader = ({
   onResize: (key: ContactGridColumnKey, width: number) => void;
 }) => {
   const translate = useTranslate();
-  const { sort, setSort } = useListContext();
+  const { sort, setSort, data, selectedIds, onSelect, onUnselectItems } =
+    useListContext();
   const [, setKeys] = useGridColumnKeys();
   const keys = columns.map((column) => column.key);
 
@@ -143,6 +166,10 @@ export const ContactGridHeader = ({
       order: sort?.field === field && sort.order === "ASC" ? "DESC" : "ASC",
     });
   };
+
+  const rowIds = (data ?? []).map((record) => record.id);
+  const allSelected =
+    rowIds.length > 0 && rowIds.every((id) => selectedIds.includes(id));
 
   return (
     <thead>
@@ -159,9 +186,15 @@ export const ContactGridHeader = ({
                 className="p-0"
                 style={{ width: SELECT_COLUMN_WIDTH }}
               >
-                <span className="sr-only">
-                  {translate("crm.contact_records.select_column")}
-                </span>
+                <div className="flex items-center justify-center">
+                  <Checkbox
+                    aria-label={translate("crm.contact_records.select_all")}
+                    checked={allSelected}
+                    onCheckedChange={(checked) =>
+                      checked ? onSelect(rowIds) : onUnselectItems()
+                    }
+                  />
+                </div>
               </th>
               {columns.map((column, index) => (
                 <HeaderCell
