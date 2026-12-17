@@ -29,14 +29,14 @@ describe("LoadingState", () => {
     )!;
 
     // Act: not yet 150 ms.
-    vi.advanceTimersByTime(149);
+    await vi.advanceTimersByTimeAsync(149);
 
     // Assert
     expect(root.style.height).toBe("240px");
     expect(skeleton()).toBeNull();
 
     // Act: the threshold is crossed.
-    vi.advanceTimersByTime(1);
+    await vi.advanceTimersByTimeAsync(1);
 
     // Assert
     expect(skeleton()).not.toBeNull();
