@@ -58,6 +58,7 @@ export default {
         description:
           "Shortcuts work when you are not typing in a field and no dialog is open.",
         close: "Close",
+        single_key: "Single-key shortcuts",
         then: "then",
         or: "or",
         groups: {

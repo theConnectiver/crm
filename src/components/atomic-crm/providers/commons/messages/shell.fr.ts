@@ -58,6 +58,7 @@ export default {
         description:
           "Les raccourcis fonctionnent hors d'un champ de saisie et quand aucune fenêtre n'est ouverte.",
         close: "Fermer",
+        single_key: "Raccourcis à une touche",
         then: "puis",
         or: "ou",
         groups: {

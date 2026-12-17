@@ -37,6 +37,18 @@ let snapshot: readonly Entry[] = [];
 let pending: { steps: string[]; timer: ReturnType<typeof setTimeout> } | null =
   null;
 
+let singleKeyEnabled = true;
+
+/**
+ * WCAG 2.1.4: single-character shortcuts can be turned off. Modifier combos
+ * (Ctrl/Cmd+K, Ctrl/Cmd+B) are not affected.
+ */
+export const setSingleKeyShortcutsEnabled = (enabled: boolean) => {
+  singleKeyEnabled = enabled;
+  if (!enabled) clearPending();
+  publish();
+};
+
 const MODIFIER_KEYS = new Set([
   "Shift",
   "Control",
@@ -94,6 +106,7 @@ const onKeyDown = (event: KeyboardEvent) => {
   const combos = snapshot
     .filter((entry) => !dialog || entry.allowInDialog)
     .flatMap((entry) => entry.combos.map((combo) => ({ entry, combo })))
+    .filter(({ combo }) => singleKeyEnabled || combo[0] === "Mod")
     .filter(
       ({ entry, combo }) =>
         !editable || (combo[0] === "Mod" && entry.allowInEditable),

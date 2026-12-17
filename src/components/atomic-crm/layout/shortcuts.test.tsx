@@ -9,6 +9,7 @@ import { SEQUENCE_TIMEOUT_MS } from "@/hooks/useShortcuts";
 import { GlobalSearchButton } from "../search/GlobalSearchButton";
 import { SidebarProvider, useSidebar } from "@/components/ui/sidebar";
 import { useMailDealShortcut } from "../deals/useMailDeal";
+import { TopBar } from "./TopBar";
 import { ShortcutsHelp } from "./ShortcutsHelp";
 import { useNavigationShortcuts } from "./useNavigationShortcuts";
 
@@ -33,6 +34,27 @@ const renderScreen = () =>
       <p>Page</p>
     </StoryWrapper>,
   );
+
+const TopBarScreen = () => {
+  useNavigationShortcuts();
+  return (
+    <>
+      <Where />
+      <input aria-label="Field" />
+      <TopBar />
+      <ShortcutsHelp />
+    </>
+  );
+};
+
+const renderWithTopBar = async () => {
+  await page.viewport(1280, 800);
+  return render(
+    <StoryWrapper data={{}} layoutChildren={<TopBarScreen />}>
+      <p>Page</p>
+    </StoryWrapper>,
+  );
+};
 
 const where = () => page.getByTestId("where");
 
@@ -102,6 +124,42 @@ describe("keyboard shortcuts", () => {
       .not.toBeInTheDocument();
     await userEvent.keyboard("/");
     await expect.element(page.getByPlaceholder("Search Cosmo")).toBeVisible();
+  });
+
+  it("opens contact creation with n on the contact list reached by g c", async () => {
+    await renderWithTopBar();
+    await userEvent.keyboard("gc");
+    await expect.element(where()).toHaveTextContent("/address-book");
+    await userEvent.keyboard("n");
+    await expect.element(where()).toHaveTextContent("/contacts/create");
+  });
+
+  it("does not open the help dialog when ? is typed in a field", async () => {
+    await renderScreen();
+    await userEvent.click(page.getByLabelText("Field"));
+    await userEvent.keyboard("?");
+    await expect.element(page.getByLabelText("Field")).toHaveValue("?");
+    await expect
+      .element(page.getByRole("dialog", { name: "Keyboard shortcuts" }))
+      .not.toBeInTheDocument();
+  });
+
+  it("stops single-key shortcuts when turned off but keeps Ctrl+K", async () => {
+    await renderWithTopBar();
+    await userEvent.keyboard("?");
+    const toggle = page.getByRole("switch", { name: "Single-key shortcuts" });
+    await userEvent.click(toggle);
+    await expect.element(toggle).not.toBeChecked();
+    await userEvent.keyboard("{Escape}");
+    await expect
+      .element(page.getByRole("dialog", { name: "Keyboard shortcuts" }))
+      .not.toBeInTheDocument();
+    await userEvent.click(document.body);
+    await userEvent.keyboard("gcn");
+    // Keys are handled in order: once the palette is open, g c n were ignored.
+    await userEvent.keyboard("{Control>}k{/Control}");
+    await expect.element(page.getByPlaceholder("Search Cosmo")).toBeVisible();
+    expect(where().element().textContent).toBe("/");
   });
 });
 

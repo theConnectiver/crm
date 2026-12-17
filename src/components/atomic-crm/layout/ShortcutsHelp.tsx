@@ -1,7 +1,8 @@
-import { useState } from "react";
-import { useTranslate } from "ra-core";
+import { useEffect, useState } from "react";
+import { useStore, useTranslate } from "ra-core";
 
 import {
+  setSingleKeyShortcutsEnabled,
   useRegisteredShortcuts,
   useShortcut,
   type ShortcutGroup,
@@ -13,6 +14,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Switch } from "@/components/ui/switch";
 import { Kbd } from "@/components/ui/kbd";
 
 const GROUP_ORDER: readonly ShortcutGroup[] = [
@@ -39,6 +41,12 @@ export const ShortcutsHelp = () => {
   const translate = useTranslate();
   const [open, setOpen] = useState(false);
   const shortcuts = useRegisteredShortcuts();
+  const [singleKey, setSingleKey] = useStore("shortcuts.singleKey", true);
+
+  useEffect(() => {
+    setSingleKeyShortcutsEnabled(singleKey);
+    return () => setSingleKeyShortcutsEnabled(true);
+  }, [singleKey]);
 
   useShortcut({
     id: "shortcuts-help",
@@ -57,6 +65,13 @@ export const ShortcutsHelp = () => {
             {translate("crm.shell.shortcuts.description")}
           </DialogDescription>
         </DialogHeader>
+        <label className="flex items-center justify-between gap-4 text-sm">
+          <span>{translate("crm.shell.shortcuts.single_key")}</span>
+          <Switch
+            checked={singleKey}
+            onCheckedChange={(checked) => setSingleKey(checked)}
+          />
+        </label>
         {GROUP_ORDER.map((group) => {
           const rows = shortcuts.filter((entry) => entry.group === group);
           if (rows.length === 0) return null;

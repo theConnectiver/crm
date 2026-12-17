@@ -14,6 +14,7 @@ export const primaryActionFor = (pathname: string): PrimaryAction | null => {
   switch (path) {
     case "/":
     case "/contacts":
+    case "/address-book":
       return {
         kind: "link",
         icon: "newContact",
