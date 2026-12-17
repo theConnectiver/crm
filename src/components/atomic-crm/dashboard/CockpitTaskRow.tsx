@@ -1,8 +1,7 @@
 import { AlertTriangle, Clock } from "lucide-react";
 import { useTranslate, useUpdate } from "ra-core";
-import { Link } from "react-router";
 
-import { Button } from "@/components/ui/button";
+import { IconAction, IconActionLink } from "../misc/IconAction";
 import { postponedDueDate } from "./cockpitTasks";
 import type { Contact, Task } from "../types";
 
@@ -13,7 +12,7 @@ const shortDate = (iso: string) =>
   new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
 
 /**
- * One task of the cockpit with its four actions. Status is carried by the
+ * One task of the cockpit with its four icon actions. Status is carried by the
  * icon and the label, not only by colour. `onAnnounce` feeds the live region
  * of the cockpit after a change.
  */
@@ -83,8 +82,8 @@ export const CockpitTaskRow = ({
           <span
             className={
               isOverdueGroup
-                ? "inline-flex items-center gap-1 rounded-full bg-error/10 px-2 py-0.5 text-xs font-medium text-error"
-                : "inline-flex items-center gap-1 rounded-full bg-warning/15 px-2 py-0.5 text-xs font-medium text-warning"
+                ? "inline-flex items-center gap-1 rounded-full bg-error-soft px-2 py-0.5 text-xs font-medium text-error"
+                : "inline-flex items-center gap-1 rounded-full bg-warning-soft px-2 py-0.5 text-xs font-medium text-warning"
             }
           >
             <StatusIcon aria-hidden="true" className="size-3.5" />
@@ -99,46 +98,32 @@ export const CockpitTaskRow = ({
           </span>
         ) : null}
       </div>
-      <div className="flex flex-wrap items-center gap-2">
-        <Button
-          type="button"
-          size="sm"
+      <div className="flex items-center gap-1">
+        <IconAction
+          action="taskDone"
+          label={`${translate("crm.home.cockpit.done")} : ${task.text}`}
           disabled={isPending}
-          aria-label={`${translate("crm.home.cockpit.done")} : ${task.text}`}
+          variant="outline"
           onClick={markDone}
-          className="h-8 bg-brand text-brand-foreground hover:bg-brand-strong"
-        >
-          {translate("crm.home.cockpit.done")}
-        </Button>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
+          className="text-brand-strong"
+        />
+        <IconAction
+          action="snooze"
+          label={`${translate("crm.home.cockpit.postpone_day")} : ${task.text}`}
           disabled={isPending}
-          aria-label={`${translate("crm.home.cockpit.postpone_day")} : ${task.text}`}
           onClick={() => postpone(1)}
-          className="h-8"
-        >
-          {translate("crm.home.cockpit.postpone_day")}
-        </Button>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
+        />
+        <IconAction
+          action="postponeWeek"
+          label={`${translate("crm.home.cockpit.postpone_week")} : ${task.text}`}
           disabled={isPending}
-          aria-label={`${translate("crm.home.cockpit.postpone_week")} : ${task.text}`}
           onClick={() => postpone(7)}
-          className="h-8"
-        >
-          {translate("crm.home.cockpit.postpone_week")}
-        </Button>
-        <Link
+        />
+        <IconActionLink
+          action="open"
+          label={`${translate("crm.home.cockpit.open")} : ${task.text}`}
           to={`/contacts/${task.contact_id}/show`}
-          aria-label={`${translate("crm.home.cockpit.open")} : ${task.text}`}
-          className="inline-flex h-8 items-center rounded-md px-3 text-sm font-medium text-brand-strong outline-0 hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-        >
-          {translate("crm.home.cockpit.open")}
-        </Link>
+        />
       </div>
     </li>
   );

@@ -92,14 +92,23 @@ const task = (id: number, text: string, due: string | null): Task => ({
 
 type Options = {
   tasks?: Task[];
+  deals?: Record<string, unknown>[];
   events?: CalendarEvent[];
   mailboxes?: Mailbox[];
   /** Spies the data provider: called with the method and the resource of each request. */
-  onRequest?: (method: "getList" | "getMany", resource: string) => void;
+  onRequest?: (
+    method: "getList" | "getMany",
+    resource: string,
+    params?: {
+      pagination?: { perPage: number };
+      filter?: Record<string, unknown>;
+    },
+  ) => void;
 };
 
 const renderCockpit = ({
   tasks = [],
+  deals = [],
   events = [],
   mailboxes = [],
   onRequest,
@@ -116,7 +125,7 @@ const renderCockpit = ({
   const base = withoutOperators(
     fakeDataProvider({
       tasks,
-      deals: [],
+      deals,
       contacts: [{ id: 1, first_name: "Alice", last_name: "Martin" }],
       users: [
         { id: 1, email: "me@example.test", role: "user" },
@@ -128,7 +137,7 @@ const renderCockpit = ({
   const dataProvider: DataProvider = {
     ...base,
     getList: (resource, params) => {
-      onRequest?.("getList", resource);
+      onRequest?.("getList", resource, params);
       return base.getList(resource, params);
     },
     getMany: (resource, params) => {
@@ -319,10 +328,45 @@ describe("Cockpit: nothing due", () => {
   });
 });
 
+describe("Cockpit: deals needing action", () => {
+  it("lists open deals whose closing date is past or missing, one click from the deal, and leaves closed ones out", async () => {
+    const deal = (
+      id: number,
+      name: string,
+      stage: string,
+      date: string | null,
+    ) => ({
+      id,
+      name,
+      stage,
+      expected_closing_date: date,
+      archived_at: null,
+    });
+    const screen = await renderCockpit({
+      deals: [
+        deal(1, "Contrat Alpha", "opportunity", threeDaysAgo),
+        deal(2, "Devis Beta", "lead", null),
+        deal(3, "Vieille affaire", "lost", null),
+      ],
+    });
+    await expect
+      .element(screen.getByRole("region", { name: "Affaires à relancer (2)" }))
+      .toBeVisible();
+    await expect
+      .element(screen.getByRole("link", { name: "Ouvrir : Contrat Alpha" }))
+      .toHaveAttribute("href", "/deals/1/show");
+    await expect
+      .element(screen.getByText("Sans date de clôture"))
+      .toBeVisible();
+    await expect
+      .element(screen.getByText("Vieille affaire"))
+      .not.toBeInTheDocument();
+  });
+});
+
 describe("Cockpit: one load per resource", () => {
-  it("requests the open tasks once and their contacts once on open", async () => {
-    const onRequest =
-      vi.fn<(method: "getList" | "getMany", resource: string) => void>();
+  it("asks the server for a small page of tasks due today or earlier, and their contacts once", async () => {
+    const onRequest = vi.fn<NonNullable<Options["onRequest"]>>();
     const screen = await renderCockpit({
       tasks: [
         task(1, "Relancer Dupont", yesterday),
@@ -335,9 +379,16 @@ describe("Cockpit: one load per resource", () => {
       .toBeVisible();
 
     const calls = onRequest.mock.calls;
-    expect(calls.filter(([, resource]) => resource === "tasks")).toHaveLength(
-      1,
+    const taskLists = calls.filter(
+      ([method, resource]) => method === "getList" && resource === "tasks",
     );
+    // the list itself, plus a one-row probe telling a quiet day from an empty account
+    expect(taskLists).toHaveLength(2);
+    const [, , list] = taskLists.find(
+      ([, , p]) => p?.pagination?.perPage !== 1,
+    )!;
+    expect(list?.pagination?.perPage).toBeLessThanOrEqual(50);
+    expect(list?.filter).toHaveProperty("due_date@lt");
     expect(
       calls.filter(
         ([method, resource]) => method === "getMany" && resource === "contacts",

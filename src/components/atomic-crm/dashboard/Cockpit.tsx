@@ -2,16 +2,21 @@ import { CalendarDays, Inbox, ListTodo } from "lucide-react";
 import { useGetMany, useTranslate } from "ra-core";
 import { useId, useMemo, useState } from "react";
 import { Link } from "react-router";
+import { startOfToday } from "date-fns";
 
+import { IconActionLink } from "../misc/IconAction";
 import { EmptyState } from "../misc/EmptyState";
 import { ErrorState } from "../misc/ErrorState";
 import { LoadingState } from "../misc/LoadingState";
 import type { Contact, Task } from "../types";
+import { CockpitDeals } from "./CockpitDeals";
+import { useDealsToAct } from "./useDealsToAct";
 import { CockpitTaskRow, type CockpitGroup } from "./CockpitTaskRow";
 import { splitCockpitTasks } from "./cockpitTasks";
 import { WelcomePanel } from "./WelcomePanel";
 import {
   defaultMailApi,
+  useHasOpenTasks,
   useOpenTasks,
   useTodayEvents,
   useUnreadMail,
@@ -73,6 +78,8 @@ export const Cockpit = ({
 }) => {
   const translate = useTranslate();
   const open = useOpenTasks();
+  const dealsToAct = useDealsToAct(startOfToday().toISOString());
+  const anyTask = useHasOpenTasks();
   const events = useTodayEvents();
   const mail = useUnreadMail(mailApi);
   const [announcement, setAnnouncement] = useState("");
@@ -101,7 +108,10 @@ export const Cockpit = ({
     return <LoadingState height={240} />;
   }
   const isEmptyAccount =
-    open.tasks.length === 0 &&
+    !anyTask.isPending &&
+    !anyTask.has &&
+    !dealsToAct.isPending &&
+    dealsToAct.deals.length === 0 &&
     !events.isPending &&
     events.count === 0 &&
     !mail.isPending &&
@@ -119,19 +129,21 @@ export const Cockpit = ({
       <p role="status" aria-live="polite" className="sr-only">
         {announcement}
       </p>
-      {shown.length === 0 && !isEmptyAccount ? (
+      {shown.length === 0 &&
+      dealsToAct.deals.length === 0 &&
+      !isEmptyAccount ? (
         <EmptyState
           icon={ListTodo}
           headingLevel={3}
           title={translate("crm.home.cockpit.empty_title")}
           hint={translate("crm.home.cockpit.empty_hint")}
           actionNode={
-            <Link
+            <IconActionLink
+              action="viewAllTasks"
+              variant="outline"
+              label={translate("crm.home.cockpit.empty_action")}
               to="/tasks"
-              className="inline-flex h-8 items-center rounded-md border border-border px-3 text-sm font-medium outline-0 hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-            >
-              {translate("crm.home.cockpit.empty_action")}
-            </Link>
+            />
           }
         />
       ) : null}
@@ -149,6 +161,11 @@ export const Cockpit = ({
         contacts={contacts}
         onAnnounce={setAnnouncement}
       />
+      {dealsToAct.error != null ? (
+        <ErrorState error={dealsToAct.error} onRetry={dealsToAct.refetch} />
+      ) : (
+        <CockpitDeals items={dealsToAct.deals} />
+      )}
       {isEmptyAccount ? <WelcomePanel /> : null}
       <ul className="flex flex-col gap-1 border-t border-border/60 pt-3 sm:flex-row sm:gap-4">
         <li className="sm:flex-1">

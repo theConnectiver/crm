@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { addDays as addDaysDate, startOfToday } from "date-fns";
 import { useGetIdentity, useGetList } from "ra-core";
 
 import { useCalendarApi } from "../calendar/views/calendarApi";
@@ -23,8 +24,8 @@ export const defaultMailApi: HomeMailApi = createMailApi();
 /** Stages that end a deal: the server's own list of closed stages. */
 export const CLOSED_STAGES = ["won", "lost"];
 
-// The records API caps a page at 1000, as the deals board does.
-const PAGE_CAP = 1000;
+// A small page: the cockpit shows what is late or due today, not the whole backlog.
+const TASKS_PAGE = 50;
 
 /** A count for the start page: a loading flag, an error with its retry and the number. */
 export type Tally = {
@@ -109,15 +110,19 @@ export const useTodayEvents = (): Tally & { today: string } => {
   };
 };
 
-/** The signed-in user's open tasks (no done date), soonest due first: one load for the whole cockpit. */
+/** The signed-in user's open tasks due today or earlier, soonest due first: one small server-filtered load for the whole cockpit. */
 export const useOpenTasks = () => {
   const myId = useMyUserId();
   const { data, isPending, error, refetch } = useGetList<Task>(
     "tasks",
     {
-      pagination: { page: 1, perPage: PAGE_CAP },
+      pagination: { page: 1, perPage: TASKS_PAGE },
       sort: { field: "due_date", order: "ASC" },
-      filter: { owner_id: myId, "done_date@is": null },
+      filter: {
+        owner_id: myId,
+        "done_date@is": null,
+        "due_date@lt": addDaysDate(startOfToday(), 1).toISOString(),
+      },
     },
     { enabled: myId != null },
   );
@@ -127,4 +132,19 @@ export const useOpenTasks = () => {
     error,
     refetch: () => void refetch(),
   };
+};
+
+/** Whether the signed-in user has any open task at all (a one-row query), to tell a quiet day from an empty account. */
+export const useHasOpenTasks = () => {
+  const myId = useMyUserId();
+  const { total, isPending } = useGetList<Task>(
+    "tasks",
+    {
+      pagination: { page: 1, perPage: 1 },
+      sort: { field: "due_date", order: "ASC" },
+      filter: { owner_id: myId, "done_date@is": null },
+    },
+    { enabled: myId != null },
+  );
+  return { isPending: myId == null || isPending, has: (total ?? 0) > 0 };
 };
