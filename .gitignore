@@ -32,7 +32,6 @@ supabase/.temp
 .supabase-e2e/
 
 dist/
-dist-demo/
 /lib/
 .env
 *storybook.log
