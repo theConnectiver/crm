@@ -26,10 +26,13 @@ install-claude-plugins:
 install-lsp:
 	npm install -g typescript-language-server
 
-start-supabase: ## start supabase locally
+local-secrets: ## generate the git-ignored local secret files if missing
+	node scripts/localSecrets.ts
+
+start-supabase: local-secrets ## start supabase locally
 	npx supabase start
 
-start-supabase-functions: ## start the supabase Functions watcher
+start-supabase-functions: local-secrets ## start the supabase Functions watcher
 	npx supabase functions serve
 
 supabase-migrate-database: ## apply the migrations to the database
@@ -60,7 +63,7 @@ stop-supabase: ## stop local supabase
 
 stop: stop-supabase ## stop the stack locally
 
-start-supabase-e2e: ## start a separate supabase instance for e2e (fresh DB every run)
+start-supabase-e2e: local-secrets ## start a separate supabase instance for e2e (fresh DB every run)
 	@npx supabase stop --workdir .supabase-e2e --no-backup 2>/dev/null || true
 	rm -rf .supabase-e2e/supabase
 	mkdir -p .supabase-e2e/supabase
@@ -94,7 +97,7 @@ build-config: ## write dist/config.js from the VITE_* environment variables, or 
 
 build-e2e: build config-e2e ## build the app and point it to the e2e supabase instance
 
-config-e2e: ## point the built app (dist/config.js) to the e2e supabase instance
+config-e2e: local-secrets ## point the built app (dist/config.js) to the e2e supabase instance
 	node --env-file=.env.e2e scripts/renderRuntimeConfig.ts dist/config.js
 
 build-demo: ## build the app in demo mode
