@@ -23,7 +23,11 @@ export default {
       title: "Importer des données",
       subtitle:
         "Déposez un fichier CSV ou JSON : un aperçu s'affiche avant l'import.",
+      subtitle_csv:
+        "Déposez un fichier CSV : un aperçu s'affiche avant l'import.",
       idle: {
+        description_csv:
+          "Un fichier CSV importe des contacts, des entreprises ou des affaires.",
         description_1:
           "Un fichier CSV importe des contacts, des entreprises ou des affaires ; un fichier JSON importe l'équipe, les entreprises, les contacts, les notes et les tâches.",
         description_2: "Modèle de fichier JSON :",

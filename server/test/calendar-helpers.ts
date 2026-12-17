@@ -6,7 +6,7 @@ import {
   startFakeCalendarServer,
   type FakeCalendarServer,
 } from "./fixtures/jmap-calendar-server.ts";
-import { testConfig } from "./helpers.ts";
+import { testConfig, grantFullRightsByDefault } from "./helpers.ts";
 
 /** Same-origin headers: mutations that ride on a cookie must look like the site's own. */
 export const SAME_SITE = {
@@ -49,6 +49,7 @@ export async function makeCalendarApp(
   });
   const db = openDatabase(config.databasePath);
   migrate(db);
+  grantFullRightsByDefault(db);
   const app = await buildApp({
     config,
     db,

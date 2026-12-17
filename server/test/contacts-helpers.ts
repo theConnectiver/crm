@@ -8,7 +8,7 @@ import {
   startFakeJmapServer,
   type FakeJmapOptions,
 } from "./fixtures/jmap-server.ts";
-import { testConfig } from "./helpers.ts";
+import { testConfig, grantFullRightsByDefault } from "./helpers.ts";
 
 export const ADMIN_KEY = "adm-key-contacts-test.secret/=";
 export const SHARED_BOOK = "ab2";
@@ -45,6 +45,7 @@ export async function makeContactsApp(
   });
   const db = openDatabase(config.databasePath);
   migrate(db);
+  grantFullRightsByDefault(db);
   const app = await buildApp({
     config,
     db,

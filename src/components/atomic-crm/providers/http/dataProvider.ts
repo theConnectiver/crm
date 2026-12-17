@@ -420,6 +420,7 @@ export const createHttpDataProvider = ({
     async getConfiguration(): Promise<ConfigurationContextValue> {
       return {} as ConfigurationContextValue;
     },
+    canManageUsers: false,
     updateConfiguration: notAvailable("saving the configuration (S2/U4)"),
     signUp: notAvailable("sign-up (the owner logs in through Stalwart)"),
     salesCreate: notAvailable("user management (removed with Supabase, U2)"),

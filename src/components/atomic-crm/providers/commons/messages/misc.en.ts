@@ -21,7 +21,9 @@ export default {
     import: {
       title: "Import data",
       subtitle: "Drop a CSV or JSON file: a preview shows before the import.",
+      subtitle_csv: "Drop a CSV file: a preview shows before the import.",
       idle: {
+        description_csv: "A CSV file imports contacts, companies or deals.",
         description_1:
           "A CSV file imports contacts, companies or deals; a JSON file imports the team, companies, contacts, notes and tasks.",
         description_2: "JSON file template:",

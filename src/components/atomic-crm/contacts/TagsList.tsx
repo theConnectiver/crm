@@ -2,6 +2,7 @@ import { useRecordContext } from "ra-core";
 import { ReferenceArrayField } from "@/components/admin/reference-array-field";
 import { SingleFieldList } from "@/components/admin/single-field-list";
 import { Badge } from "@/components/ui/badge";
+import { getTagTextColor } from "../tags/colors";
 import { cn } from "@/lib/utils";
 
 const ColoredBadge = (props: any) => {
@@ -10,9 +11,13 @@ const ColoredBadge = (props: any) => {
   return (
     <Badge
       {...props}
-      style={{ backgroundColor: record.color, border: 0 }}
+      style={{
+        backgroundColor: record.color,
+        color: getTagTextColor(record.color),
+        border: 0,
+      }}
       variant="outline"
-      className={cn("text-black font-normal", props.className)}
+      className={cn("font-normal", props.className)}
     >
       {record.name}
     </Badge>

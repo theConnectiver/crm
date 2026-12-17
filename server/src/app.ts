@@ -232,7 +232,7 @@ export async function buildApp({
 
   registerSecurity(app, { config, db, now, rateLimits });
   // CAL-5: one bus for the SSE channel and the notification center.
-  const eventBus = createEventBus();
+  const eventBus = createEventBus(undefined, { warn: (m) => app.log.warn(m) });
   const notifications = createNotificationStore(db, now);
   const pushSender = createPushSender({
     db,
