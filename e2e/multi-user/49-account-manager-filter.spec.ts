@@ -77,3 +77,24 @@ test("a non-admin user filters on their own records with Moi", async ({
   await expect(page.getByText(`Ada ${adaLast}`)).toBeHidden();
   await context.close();
 });
+
+// OWN-1: owner filter lists every user to non-admins; re-enable when fixed
+test.fixme("a non-admin user gets no account manager list", async ({
+  browser,
+}) => {
+  const context = await signedInContext(browser, "a");
+  const page = await context.newPage();
+  await page.goto("/#/contacts");
+  await page
+    .getByRole("searchbox", { name: "Rechercher un contact" })
+    .fill(tag);
+  await expect(page.getByText(`Grace ${graceLast}`)).toBeVisible();
+
+  await expect(
+    page.getByRole("button", { name: "Moi", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: account("root").email }),
+  ).toBeHidden();
+  await context.close();
+});
