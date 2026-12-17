@@ -567,13 +567,29 @@ describe("GlobalSearchDialog recent records", () => {
       .not.toBeInTheDocument();
   });
 
-  it("lists the records opened from the search, latest first", async () => {
-    const screen = await render(<Dialog />);
+  // The palette lives in the layout, as in the app: it survives the navigation
+  // a chosen result triggers, so the recent records are read on the next open.
+  const renderInLayout = () =>
+    render(
+      <StoryWrapper data={data} layoutChildren={<GlobalSearchButton />}>
+        <div />
+      </StoryWrapper>,
+    );
 
+  const openPalette = async (
+    screen: Awaited<ReturnType<typeof renderInLayout>>,
+  ) => screen.getByRole("button", { name: "Search", exact: true }).click();
+
+  it("lists the records opened from the search, latest first", async () => {
+    const screen = await renderInLayout();
+
+    await openPalette(screen);
     await screen.getByPlaceholder(PLACEHOLDER).fill("Boulangerie");
     await screen.getByRole("option", { name: /Boulangerie Martin/ }).click();
+    await openPalette(screen);
     await screen.getByPlaceholder(PLACEHOLDER).fill("Ada");
     await screen.getByRole("option", { name: /Ada Lovelace/ }).click();
+    await openPalette(screen);
 
     const group = screen.getByRole("group", RECENT_GROUP);
     await expect.element(group.getByText("Ada Lovelace")).toBeVisible();
@@ -589,10 +605,12 @@ describe("GlobalSearchDialog recent records", () => {
   });
 
   it("replaces them with search results once the user types", async () => {
-    const screen = await render(<Dialog />);
+    const screen = await renderInLayout();
 
+    await openPalette(screen);
     await screen.getByPlaceholder(PLACEHOLDER).fill("Boulangerie");
     await screen.getByRole("option", { name: /Boulangerie Martin/ }).click();
+    await openPalette(screen);
     await expect.element(screen.getByRole("group", RECENT_GROUP)).toBeVisible();
 
     await screen.getByPlaceholder(PLACEHOLDER).fill("Ada");
@@ -702,9 +720,7 @@ describe("GlobalSearchButton: keyboard and focus", () => {
 
     await opener.hover();
 
-    await expect
-      .element(page.getByText("Search (Ctrl+K or ⌘K)"))
-      .toBeVisible();
+    await expect.element(page.getByText("Search (Ctrl+K or ⌘K)")).toBeVisible();
   });
 });
 
@@ -726,9 +742,8 @@ describe("GlobalSearchButton creation actions", () => {
     ["Write an email", "/mail?compose=new"],
   ])("opens %s on its create route", async (label, path) => {
     const screen = await render(
-      <StoryWrapper data={data}>
+      <StoryWrapper data={data} layoutChildren={<LocationProbe />}>
         <GlobalSearchButton />
-        <LocationProbe />
       </StoryWrapper>,
     );
 
@@ -742,19 +757,18 @@ describe("GlobalSearchButton creation actions", () => {
 
   it("opens the task create sheet", async () => {
     const screen = await render(
-      <StoryWrapper data={data}>
+      <StoryWrapper data={data} layoutChildren={<LocationProbe />}>
         <GlobalSearchButton />
-        <LocationProbe />
       </StoryWrapper>,
     );
 
     await page.getByRole("button", { name: "Search", exact: true }).click();
     await screen.getByRole("option", { name: "New task" }).click();
 
-    await expect.element(screen.getByText("Create Task")).toBeVisible();
     await expect
-      .element(screen.getByTestId("location"))
-      .toHaveTextContent("/");
+      .element(screen.getByText("Create task", { exact: true }))
+      .toBeVisible();
+    await expect.element(screen.getByTestId("location")).toHaveTextContent("/");
   });
 });
 

@@ -372,9 +372,7 @@ describe("recent search records", () => {
       title: "Contact 3",
     });
 
-    expect(
-      getRecentSearchRecords(1).map((record) => record.key),
-    ).toEqual([
+    expect(getRecentSearchRecords(1).map((record) => record.key)).toEqual([
       "contacts.3",
       "contacts.6",
       "contacts.5",
