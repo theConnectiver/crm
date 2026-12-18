@@ -4,6 +4,7 @@ import { useState, type ReactNode } from "react";
 import type { MailAccount, Mailbox } from "../mailbox-switch/mailApi";
 import { IconAction } from "../../misc/IconAction";
 import { paneControlFocus } from "../paneFocus";
+import type { MailDragPayload } from "../dragPayload";
 import { FolderTree } from "./FolderTree";
 import { flattenFolders } from "./folderTree";
 
@@ -47,6 +48,7 @@ export const AccountsNav = ({
   unifiedUnread,
   sectionActions,
   folderMenu,
+  onDropMail,
   error,
 }: {
   accounts: MailAccount[];
@@ -62,6 +64,12 @@ export const AccountsNav = ({
   unifiedUnread: number;
   sectionActions?: (accountId: string) => ReactNode;
   folderMenu?: (accountId: string, folder: Mailbox) => ReactNode;
+  /** A dragged mail landed on a folder of an account. */
+  onDropMail?: (
+    accountId: string,
+    folder: Mailbox,
+    payload: MailDragPayload,
+  ) => void;
   error: string | null;
 }) => {
   const translate = useTranslate();
@@ -158,6 +166,10 @@ export const AccountsNav = ({
                 }
                 onSelect={(id) => onSelect(account.accountId, id)}
                 menu={(f) => folderMenu?.(account.accountId, f)}
+                onDropMail={
+                  onDropMail &&
+                  ((f, payload) => onDropMail(account.accountId, f, payload))
+                }
               />
             ) : null}
           </section>

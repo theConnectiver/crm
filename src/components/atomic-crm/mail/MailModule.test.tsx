@@ -64,6 +64,7 @@ const message = (
 function fakeApi(initial: MailMessage[]) {
   let boxes: Mailbox[] = [
     folder("inbox", "Inbox", "inbox", 1),
+    folder("archive", "Archive", "archive", 2),
     folder("clients", "Clients", null, 5),
     folder("trash", "Trash", "trash", 4),
     folder("junk", "Junk", "junk", 3),
@@ -405,6 +406,40 @@ describe("Mail module", () => {
       .toBeVisible();
     await expect
       .element(screen.getByRole("button", { name: /Clients.*1 unread of 1/ }))
+      .toBeVisible();
+  });
+
+  it("archives a message dragged from the list onto the Archive folder", async () => {
+    const screen = await render(
+      <Module api={fakeApi([message("m1", "Quote", "inbox")])} />,
+    );
+    await expect.element(screen.getByText("Preview of Quote")).toBeVisible();
+    const transfer = new DataTransfer();
+    page
+      .getByRole("listitem")
+      .filter({ hasText: "Quote" })
+      .element()
+      .dispatchEvent(
+        new DragEvent("dragstart", { bubbles: true, dataTransfer: transfer }),
+      );
+
+    page
+      .getByRole("button", { name: /Archive/ })
+      .first()
+      .element()
+      .dispatchEvent(
+        new DragEvent("drop", {
+          bubbles: true,
+          cancelable: true,
+          dataTransfer: transfer,
+        }),
+      );
+
+    await expect
+      .element(screen.getByText("This folder is empty."))
+      .toBeVisible();
+    await expect
+      .element(screen.getByRole("button", { name: /Archive.*1 unread of 1/ }))
       .toBeVisible();
   });
 

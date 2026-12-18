@@ -73,6 +73,10 @@ export default {
         junk: "Junk",
         clear_selection: "Clear the selection",
       },
+      drop: {
+        other_account: "Cannot move the message to another mailbox",
+        failed: "Could not move the messages",
+      },
       undo: {
         failed: "Cannot undo: the message could not be put back in its folder",
         archived:

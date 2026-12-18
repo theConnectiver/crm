@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { InitialsAvatar as Avatar } from "../../contacts/InitialsAvatar";
 import { IconAction } from "../../misc/IconAction";
 import { PersonLink } from "../../misc/PersonLink";
-import { startMailDrag } from "../dragPayload";
+import { writeMailDrag } from "../dragPayload";
 import { paneControlFocus } from "../paneFocus";
 import type { MailMessage } from "../mailbox-switch/mailApi";
 
@@ -120,12 +120,22 @@ export const MessageList = ({
               draggable={accountOf || accountId ? true : undefined}
               onDragStart={
                 accountOf || accountId
-                  ? (event) =>
-                      startMailDrag(event, accountOf?.(m.id) ?? accountId!, {
-                        id: m.id,
-                        threadId: m.threadId,
-                        subject: m.subject,
-                      })
+                  ? (event) => {
+                      // A row of the selection drags the whole selection.
+                      const group =
+                        selected.has(m.id) && selected.size > 1
+                          ? messages.filter((x) => selected.has(x.id))
+                          : [m];
+                      writeMailDrag(event.dataTransfer, {
+                        v: 1,
+                        accountId: accountOf?.(m.id) ?? accountId!,
+                        messages: group.map((x) => ({
+                          id: x.id,
+                          threadId: x.threadId,
+                          subject: x.subject,
+                        })),
+                      });
+                    }
                   : undefined
               }
             >
