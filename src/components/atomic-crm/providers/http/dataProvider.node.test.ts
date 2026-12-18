@@ -47,6 +47,72 @@ describe("HTTP data provider against the records API", () => {
     ).rejects.toMatchObject({ status: 404 });
   });
 
+  describe("update requests", () => {
+    // A provider whose fetch records the methods it sends, over the same server.
+    const patches: string[] = [];
+    const recording = () =>
+      createHttpDataProvider({
+        baseUrl: server.baseUrl,
+        fetchImpl: ((input: unknown, init?: { method?: string }) => {
+          if (init?.method === "PATCH") patches.push(String(input));
+          return server.fetchImpl(input as never, init as never);
+        }) as typeof server.fetchImpl,
+      });
+
+    it("sends no request and returns the record when nothing changed", async () => {
+      patches.length = 0;
+      const recorded = recording();
+      const { data: made } = await provider.create("companies", {
+        data: { name: "Unchanged", city: "Paris" },
+      });
+      const { data: one } = await provider.getOne("companies", { id: made.id });
+
+      const { data } = await recorded.update("companies", {
+        id: made.id,
+        data: { ...one },
+        previousData: one,
+      });
+
+      expect(patches).toEqual([]);
+      expect(data).toEqual(one);
+    });
+
+    it("sends the field when it is cleared to null", async () => {
+      patches.length = 0;
+      const recorded = recording();
+      const { data: made } = await provider.create("companies", {
+        data: { name: "Cleared", city: "Paris" },
+      });
+      const { data: one } = await provider.getOne("companies", { id: made.id });
+
+      const { data } = await recorded.update("companies", {
+        id: made.id,
+        data: { ...one, city: null },
+        previousData: one,
+      });
+
+      expect(patches).toHaveLength(1);
+      expect(data.city).toBeNull();
+    });
+
+    it("sends the request when there is no previous record to compare", async () => {
+      patches.length = 0;
+      const recorded = recording();
+      const { data: made } = await provider.create("companies", {
+        data: { name: "No previous", city: "Paris" },
+      });
+
+      const { data } = await recorded.update("companies", {
+        id: made.id,
+        data: { city: "Nice" },
+        previousData: undefined as never,
+      });
+
+      expect(patches).toHaveLength(1);
+      expect(data.city).toBe("Nice");
+    });
+  });
+
   it("pages and sorts a list and reads the total from Content-Range", async () => {
     for (const name of ["Delta", "Alpha", "Charlie", "Bravo", "Echo"]) {
       await provider.create("tags", { data: { name, color: "red" } });
