@@ -69,7 +69,9 @@ for (const [width, height] of viewports) {
     await page.setViewportSize({ width, height });
     await page.goto(`/#/deals/${dealId}/show`);
     const dialog = page.getByRole("dialog");
-    await expect(dialog.getByText(dealName)).toBeVisible();
+    await expect(dialog.locator("[data-page-header-title]")).toHaveText(
+      dealName,
+    );
 
     await expect(dialog.getByText("5 mars 2030")).toBeVisible();
     await expect(dialog.getByText("Date invalide")).toHaveCount(0);

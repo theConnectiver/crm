@@ -99,10 +99,10 @@ for (const [width, height] of [
     expect(bar?.height).toBe(56);
     expect((bar?.y ?? 0) + (bar?.height ?? 0)).toBe(height);
     await expect(nav.locator("a, button")).toHaveText([
+      "Cockpit",
       "Messagerie",
-      "Agenda",
       "Contacts",
-      "CRM",
+      "Affaires",
       "Plus",
     ]);
     // One top bar of 52 px, and the first content right under it.

@@ -212,7 +212,9 @@ test("a deal is edited from its record", async () => {
   const name = unique("Modifiable");
   const deal = await makeDeal(name, "opportunity");
   await page.goto(`/#/deals/${deal.id}/show`);
-  await expect(page.getByRole("dialog").getByText(name)).toBeVisible();
+  await expect(
+    page.getByRole("dialog").locator("[data-page-header-title]"),
+  ).toHaveText(name);
   await page.getByRole("link", { name: "Éditer" }).click();
   await page
     .getByLabel("Nom", { exact: false })
@@ -221,8 +223,8 @@ test("a deal is edited from its record", async () => {
   await page.getByRole("button", { name: "Enregistrer" }).click();
 
   await expect(
-    page.getByRole("dialog").getByText(`${name} modifiée`),
-  ).toBeVisible();
+    page.getByRole("dialog").locator("[data-page-header-title]"),
+  ).toHaveText(`${name} modifiée`);
   const after = (await people.root.get(`/api/deals/${deal.id}`)).json<Deal>();
   expect(after.name).toBe(`${name} modifiée`);
 });
