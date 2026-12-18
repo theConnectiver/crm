@@ -92,9 +92,12 @@ const WHITE = "#ffffff";
 
 /**
  * Black or white, whichever contrasts most with the background. The worst case
- * is 4.58:1, above the WCAG AA 4.5:1 floor, for any background colour.
+ * is 4.58:1, above the WCAG AA 4.5:1 floor, for any background colour. A
+ * missing or empty colour is read as the default tag colour.
  */
-export const getTagTextColor = (background: string): string =>
-  contrastRatio(BLACK, background) >= contrastRatio(WHITE, background)
+export const getTagTextColor = (background?: string | null): string => {
+  const base = background?.trim() || DEFAULT_TAG_COLOR;
+  return contrastRatio(BLACK, base) >= contrastRatio(WHITE, base)
     ? BLACK
     : WHITE;
+};
