@@ -1,4 +1,3 @@
-import { createECDH } from "node:crypto";
 import { afterEach, describe, expect, it } from "vitest";
 import type { FastifyInstance } from "fastify";
 import { buildApp } from "../src/app.ts";
@@ -11,15 +10,9 @@ import {
   startFakeCalendarServer,
   type FakeCalendarServer,
 } from "./fixtures/jmap-calendar-server.ts";
-import { testConfig } from "./helpers.ts";
+import { testConfig, vapidPair } from "./helpers.ts";
 
-const ecdh = createECDH("prime256v1");
-ecdh.generateKeys();
-const VAPID = {
-  VAPID_PUBLIC_KEY: ecdh.getPublicKey().toString("base64url"),
-  VAPID_PRIVATE_KEY: ecdh.getPrivateKey().toString("base64url"),
-  VAPID_SUBJECT: "mailto:ops@example.test",
-};
+const VAPID = vapidPair();
 
 let current:
   { app: FastifyInstance; db: Db; server: FakeCalendarServer } | undefined;
