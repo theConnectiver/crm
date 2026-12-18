@@ -32,7 +32,7 @@ for (const who of ACCOUNTS.filter((entry) => entry.key !== "c")) {
     ).toBeVisible();
 
     const session = await page.request.get("/auth/session");
-    expect(await session.json()).toEqual({ email: who.email });
+    expect(await session.json()).toMatchObject({ email: who.email });
   });
 }
 

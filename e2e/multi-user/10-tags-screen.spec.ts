@@ -135,7 +135,7 @@ test("a tag is created, renamed, recoloured, then deleted", async ({
 
   await page.getByRole("button", { name: "Nouvelle étiquette" }).click();
   await page.getByLabel("Nom de l'étiquette").fill(name);
-  await page.getByRole("button", { name: "Couleur 2" }).click();
+  await page.getByRole("button", { name: "Couleur 2", exact: true }).click();
   await page.getByRole("button", { name: "Enregistrer" }).click();
   // The dialog's live preview repeats the name: wait for it to close.
   await expect(page.getByRole("dialog")).toHaveCount(0);
@@ -147,7 +147,7 @@ test("a tag is created, renamed, recoloured, then deleted", async ({
     .getByRole("button", { name: `Modifier l'étiquette ${name}` })
     .click();
   await page.getByLabel("Nom de l'étiquette").fill(`${name} bis`);
-  await page.getByRole("button", { name: "Couleur 9" }).click();
+  await page.getByRole("button", { name: "Couleur 9", exact: true }).click();
   await page.getByRole("button", { name: "Enregistrer" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByText(`${name} bis`, { exact: true })).toBeVisible();
@@ -222,7 +222,7 @@ test("the tag form previews the chip live, in French", async ({ browser }) => {
   await page.getByLabel("Nom de l'étiquette").fill("Prospect chaud");
   await expect(preview).toHaveText("Prospect chaud");
 
-  await page.getByRole("button", { name: "Couleur 4" }).click();
+  await page.getByRole("button", { name: "Couleur 4", exact: true }).click();
   await expect(preview).toHaveCSS("background-color", "rgb(250, 210, 225)");
 
   await page.keyboard.press("Escape");
