@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 import { useTranslate } from "ra-core";
+import { IconAction } from "../../misc/IconAction";
 import { splitHtmlQuote } from "./quoteSplit";
 
 /**
@@ -55,22 +56,21 @@ export const BubbleBody = ({
         />
       </div>
       {hasQuote ? (
-        <button
-          type="button"
-          aria-expanded={showQuote}
-          onClick={() => setShowQuote((now) => !now)}
-          className={`min-h-11 self-start rounded-md px-2 text-xs underline outline-none focus-visible:outline-2 focus-visible:outline-offset-2 md:min-h-6 ${
-            own
-              ? "focus-visible:outline-brand-foreground"
-              : "focus-visible:outline-ring"
-          }`}
-        >
-          {translate(
+        <IconAction
+          action="showQuoted"
+          label={translate(
             showQuote
               ? "crm.mail_reader.hide_quote"
               : "crm.mail_reader.show_quote",
           )}
-        </button>
+          aria-expanded={showQuote}
+          onClick={() => setShowQuote((now) => !now)}
+          className={`self-start focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:ring-0 ${
+            own
+              ? "focus-visible:outline-brand-foreground"
+              : "focus-visible:outline-ring"
+          }`}
+        />
       ) : null}
     </div>
   );
