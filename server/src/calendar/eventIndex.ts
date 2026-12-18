@@ -40,6 +40,7 @@ export type TimelineEvent = {
   /** Another user's event shows no status, like no title. */
   status: "confirmed" | "tentative" | null;
   ownerEmail: string;
+  ownerId: number;
 };
 
 export type EventIndexState = {
@@ -248,6 +249,7 @@ export function eventScope(db: Db) {
           title: mine ? r.title : null,
           status: mine ? r.status : null,
           ownerEmail: r.email,
+          ownerId: r.user_id,
         };
       });
     },

@@ -186,7 +186,7 @@ export function contactTimeline(
         mine: e.mine,
         title: e.title,
         status: e.status,
-        ownerEmail: e.ownerEmail,
+        ownerEmail: emailOf({ owner_id: e.ownerId, owner_email: e.ownerEmail }),
       });
     }
   }

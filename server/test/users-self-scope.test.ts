@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it } from "vitest";
 import type { FastifyInstance } from "fastify";
 import { SESSION_COOKIE } from "../src/auth/session.ts";
+import { eventScope } from "../src/calendar/eventIndex.ts";
+import { rebuildAddresses } from "../src/contacts/addresses.ts";
 import type { Db } from "../src/db/open.ts";
 import { makeBareApp } from "./helpers.ts";
 
@@ -146,5 +148,47 @@ describe("owner_email follows the users read scope", () => {
     expect(
       Object.fromEntries(items.map((i) => [i.text, i.ownerEmail])),
     ).toEqual({ mine: other.email, theirs: null });
+  });
+});
+
+describe("contact timeline event owner e-mail follows the users read scope", () => {
+  it("gives null for another user's event, the own e-mail for its own, superadmin sees both", async () => {
+    const { app, db, root, member, other } = await setup();
+    const json = JSON.stringify([{ email: "pat@example.test" }]);
+    const contactId = Number(
+      db
+        .prepare(
+          "insert into contact_refs (stalwart_id, first_name, email_jsonb) values ('s1', 'C', ?)",
+        )
+        .run(json).lastInsertRowid,
+    );
+    rebuildAddresses(db, contactId, json);
+    const event = (uid: string, start: number) => ({
+      uid,
+      jmapId: null,
+      start,
+      end: start + 100,
+      title: uid,
+      organizer: "o@example.test",
+      attendees: ["pat@example.test"],
+    });
+    eventScope(db).upsertEvents(member.id, [event("theirs", 1000)]);
+    eventScope(db).upsertEvents(other.id, [event("mine", 2000)]);
+    const owners = async (who: Persona) =>
+      (
+        (await get(app, who, `/api/contacts/${contactId}/timeline`)).json() as {
+          items: { kind: string; ts: number; ownerEmail: string | null }[];
+        }
+      ).items
+        .filter((i) => i.kind === "event")
+        .map((i) => [i.ts, i.ownerEmail]);
+    expect(await owners(other)).toEqual([
+      [2000, other.email],
+      [1000, null],
+    ]);
+    expect(await owners(root)).toEqual([
+      [2000, other.email],
+      [1000, member.email],
+    ]);
   });
 });
