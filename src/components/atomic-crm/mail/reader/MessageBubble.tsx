@@ -72,19 +72,19 @@ export const MessageBubble = ({
           type="button"
           aria-expanded={open}
           onClick={onToggle}
-          className="flex min-h-11 w-full items-center gap-2 text-left outline-none focus-visible:underline md:min-h-6"
+          className={`flex min-h-11 w-full items-center gap-2 rounded-md text-left outline-none focus-visible:underline focus-visible:outline-2 focus-visible:-outline-offset-2 md:min-h-6 ${
+            item.own
+              ? "focus-visible:outline-brand-foreground"
+              : "focus-visible:outline-ring"
+          }`}
         >
           <span className="min-w-0 flex-1">
             <span className="block truncate font-semibold">{name}</span>
-            <span
-              className={open ? "sr-only" : "block truncate text-xs opacity-80"}
-            >
+            <span className={open ? "sr-only" : "block truncate text-xs"}>
               {item.preview}
             </span>
           </span>
-          {time ? (
-            <time className="shrink-0 text-xs opacity-80">{time}</time>
-          ) : null}
+          {time ? <time className="shrink-0 text-xs">{time}</time> : null}
         </button>
         {open ? (
           <>
@@ -127,7 +127,9 @@ export const MessageBubble = ({
               </p>
             ) : null}
             <ReaderCards accountId={accountId} messageId={item.id} api={api} />
-            {message ? <BubbleBody document={message.document} /> : null}
+            {message ? (
+              <BubbleBody document={message.document} own={item.own} />
+            ) : null}
             <div
               role="toolbar"
               aria-label={translate("crm.mail_reader.message_actions")}

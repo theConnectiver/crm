@@ -10,7 +10,13 @@ export const BUBBLE_SANDBOX =
   "allow-same-origin allow-popups allow-popups-to-escape-sandbox";
 
 /** The body of one bubble: the new text, the quoted history folded behind a button. */
-export const BubbleBody = ({ document: html }: { document: string }) => {
+export const BubbleBody = ({
+  document: html,
+  own = false,
+}: {
+  document: string;
+  own?: boolean;
+}) => {
   const translate = useTranslate();
   const [showQuote, setShowQuote] = useState(false);
   const [size, setSize] = useState({ height: 120, width: 0 });
@@ -53,7 +59,11 @@ export const BubbleBody = ({ document: html }: { document: string }) => {
           type="button"
           aria-expanded={showQuote}
           onClick={() => setShowQuote((now) => !now)}
-          className="min-h-11 self-start rounded-md px-2 text-xs underline outline-none focus-visible:outline-2 focus-visible:outline-ring md:min-h-6"
+          className={`min-h-11 self-start rounded-md px-2 text-xs underline outline-none focus-visible:outline-2 focus-visible:outline-offset-2 md:min-h-6 ${
+            own
+              ? "focus-visible:outline-brand-foreground"
+              : "focus-visible:outline-ring"
+          }`}
         >
           {translate(
             showQuote
