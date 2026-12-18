@@ -10,9 +10,6 @@ OpenAPI surface. It is a fork of [Atomic CRM](https://github.com/marmelab/atomic
 The product definition is in [docs/PRD.md](./docs/PRD.md) and the work breakdown in
 [docs/MISSION.md](./docs/MISSION.md). Architecture decisions are in [adr/](./adr/).
 
-The migration away from the upstream Supabase stack is in progress: the backend
-sections below describe the code as it is until those parcels land.
-
 ## No telemetry, no third-party calls
 
 The application sends nothing to Marmelab or any other third party: the usage
@@ -23,13 +20,14 @@ request to another host.
 
 ## Development
 
-Requirements: Make, Node 24 LTS, Docker (still needed by Supabase until it is removed).
+Requirements: Make, Node 24 LTS. The backend is `server/` (Fastify, SQLite, login and mail through Stalwart); see [server/README.md](./server/README.md) and [docs/OPERATIONS.md](./docs/OPERATIONS.md).
 
 ```sh
 make install   # install dependencies
-make start     # start the stack and the Vite dev server
-make stop      # stop the stack
-make test      # unit tests
+make start-app # start the Vite dev server
+cd server && npm install && npm start   # install and start the backend
+make test      # unit tests (frontend)
+cd server && npm test   # backend tests
 make typecheck # TypeScript
 make lint      # ESLint and Prettier
 make build     # production bundle
