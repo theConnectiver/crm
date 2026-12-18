@@ -1,3 +1,4 @@
+import type { ReaderApi } from "../readerApi";
 import { AppointmentSuggestionCard } from "./AppointmentSuggestionCard";
 import { InvitationCard } from "./InvitationCard";
 
@@ -8,12 +9,18 @@ import { InvitationCard } from "./InvitationCard";
 export const ReaderCards = ({
   accountId,
   messageId,
+  api,
 }: {
   accountId: string;
   messageId: string;
+  api?: ReaderApi;
 }) => (
   <>
     <InvitationCard accountId={accountId} messageId={messageId} />
-    <AppointmentSuggestionCard accountId={accountId} messageId={messageId} />
+    <AppointmentSuggestionCard
+      accountId={accountId}
+      messageId={messageId}
+      readerApi={api}
+    />
   </>
 );

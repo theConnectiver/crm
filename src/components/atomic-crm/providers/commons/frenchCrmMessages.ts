@@ -432,6 +432,10 @@ export const frenchCrmMessages = {
       no_account: "Aucun agenda accessible",
     },
     mail_reader: {
+      show_quote: "Afficher l'historique cité",
+      hide_quote: "Masquer l'historique cité",
+      message_actions: "Actions du message",
+      conversation: "Conversation",
       loading: "Chargement du message…",
       error: "Impossible d'afficher ce message.",
       no_subject: "(sans objet)",
