@@ -90,7 +90,13 @@ test("the cockpit links open a screen that is not the not-found page", async () 
   }
 });
 
-test("an overdue task and a deal without closing date show up with a working open link", async () => {
+// The cockpit lists the oldest overdue tasks first, in a capped page, and at
+// most 5 deals (1f04f95): a record that must show up is dated far enough back
+// to sort first, however many records the earlier specs left behind.
+const LONG_AGO = () =>
+  new Date(Date.now() - 5 * 365 * 86_400_000).toISOString();
+
+test("an overdue task and an overdue deal show up with a working open link", async () => {
   const contact = await people.root.post("/api/contacts", {
     first_name: "Ada",
     last_name: unique("Home"),
@@ -102,7 +108,7 @@ test("an overdue task and a deal without closing date show up with a working ope
     contact_id: contact.json<{ id: number }>().id,
     type: "none",
     text: taskText,
-    due_date: new Date(Date.now() - 3 * 86_400_000).toISOString(),
+    due_date: LONG_AGO(),
   });
   expect(task.status).toBe(201);
   const dealName = unique("Affaire home-screen");
@@ -111,6 +117,7 @@ test("an overdue task and a deal without closing date show up with a working ope
     stage: "opportunity",
     amount: 1000,
     index: 0,
+    expected_closing_date: LONG_AGO(),
   });
   expect(deal.status).toBe(201);
 
@@ -138,13 +145,17 @@ test("marking an overdue task done removes it from the cockpit", async () => {
     contact_id: contact.json<{ id: number }>().id,
     type: "none",
     text: taskText,
-    due_date: new Date(Date.now() - 2 * 86_400_000).toISOString(),
+    due_date: LONG_AGO(),
   });
   expect(task.status).toBe(201);
   await page.goto("/#/");
-  await expect(page.getByText(taskText)).toBeVisible();
+  await expect(page.getByText(taskText, { exact: true })).toBeVisible();
   await page.getByRole("button", { name: `Fait : ${taskText}` }).click();
-  await expect(page.getByText(taskText)).toBeHidden();
+  // The row goes; the screen-reader announcement keeps the text, so match the row alone.
+  await expect(page.getByText(taskText, { exact: true })).toBeHidden();
+  await expect(
+    page.getByRole("button", { name: `Fait : ${taskText}` }),
+  ).toBeHidden();
 });
 
 // L22 shell (D36-D38): on a phone every link of the start page, the brand link
