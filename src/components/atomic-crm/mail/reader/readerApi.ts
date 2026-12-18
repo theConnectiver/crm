@@ -41,6 +41,10 @@ export type ThreadItem = {
 
 export type Thread = { threadId: string; items: ThreadItem[] };
 
+export type { SplitBody } from "./quoteSplit";
+/** A thread message flagged by `isOwn` (sent from one of our identities, Sent folder included). */
+export type ConversationItem = ThreadItem & { own: boolean };
+
 /** An appointment read in the text of a message (French, read in Europe/Paris). */
 export type SuggestedAppointment = {
   /** `2026-12-08T14:00:00+01:00`. */
