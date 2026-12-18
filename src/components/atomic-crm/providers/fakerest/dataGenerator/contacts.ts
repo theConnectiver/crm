@@ -71,7 +71,6 @@ export const generateContacts = (db: Db, size = 500): Required<Contact>[] => {
     company.nb_contacts = (company.nb_contacts ?? 0) + 1;
 
     const first_seen = randomDate(new Date(company.created_at)).toISOString();
-    const last_seen = first_seen;
 
     return {
       id,
@@ -87,7 +86,7 @@ export const generateContacts = (db: Db, size = 500): Required<Contact>[] => {
       acquisition: random.arrayElement(["inbound", "outbound"]),
       avatar,
       first_seen: first_seen,
-      last_seen: last_seen,
+      last_seen: null,
       has_newsletter: weightedBoolean(30),
       status: random.arrayElement(defaultNoteStatuses).value,
       tags: random

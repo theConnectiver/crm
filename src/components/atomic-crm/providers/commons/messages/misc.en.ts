@@ -72,7 +72,7 @@ export default {
           phone_other: "Other phone",
           gender: "Gender",
           background: "Notes",
-          first_seen: "First seen",
+          first_seen: "Created on",
           last_seen: "Last seen",
           has_newsletter: "Newsletter",
           status: "Status",

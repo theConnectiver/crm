@@ -67,7 +67,7 @@ describe("contact create (write-through)", () => {
     );
   });
 
-  it("dates a new contact now, and keeps the dates the caller gives", async () => {
+  it("dates a new contact now with no last activity, and keeps the dates the caller gives", async () => {
     const { app, a } = await setup();
     const before = Date.now();
     const bare = await app.inject({
@@ -79,7 +79,7 @@ describe("contact create (write-through)", () => {
     expect(bare.statusCode).toBe(201);
     const { first_seen, last_seen } = bare.json();
     expect(Date.parse(first_seen)).toBeGreaterThanOrEqual(before - 1000);
-    expect(last_seen).toBe(first_seen);
+    expect(last_seen).toBeNull();
 
     const dated = await app.inject({
       method: "POST",

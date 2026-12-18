@@ -103,7 +103,7 @@ export type Contact = {
   avatar?: Partial<RAFile>;
   linkedin_url?: string | null;
   first_seen: string;
-  last_seen: string;
+  last_seen: string | null;
   has_newsletter: boolean;
   tags: number[];
   gender: string;

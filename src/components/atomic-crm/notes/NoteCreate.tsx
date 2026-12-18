@@ -91,8 +91,6 @@ const NoteCreateButton = ({
     update(reference, {
       id: (record && record.id) as unknown as Identifier,
       data: {
-        last_seen:
-          reference === "contacts" ? new Date().toISOString() : undefined,
         status: data.status,
       },
       previousData: record,

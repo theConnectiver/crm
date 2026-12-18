@@ -23,7 +23,6 @@ export type ContactImportSchema = {
   background: string;
   avatar: string;
   first_seen: string;
-  last_seen: string;
   has_newsletter: string;
   status: string;
   tags: string;
@@ -82,7 +81,6 @@ export function useContactImport() {
               phone_other,
               background,
               first_seen,
-              last_seen,
               has_newsletter,
               status,
               company: companyName,
@@ -128,7 +126,6 @@ export function useContactImport() {
                 phone_jsonb,
                 background,
                 first_seen: seen("first_seen", first_seen),
-                last_seen: seen("last_seen", last_seen),
                 has_newsletter: parseBoolean(has_newsletter),
                 status,
                 company_id: company?.id,

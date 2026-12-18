@@ -28,6 +28,7 @@ import { Status } from "../misc/Status";
 import type { Contact } from "../types";
 import { Avatar } from "./Avatar";
 import { ContactGridCell } from "./ContactGridCell";
+import { PageTagsProvider } from "./TagsList";
 import { ContactInputs } from "./ContactInputs";
 import {
   cleanupContactForEdit,
@@ -108,37 +109,39 @@ export const ContactListContent = () => {
   }
 
   return (
-    <div className="overflow-x-auto">
-      <table
-        aria-label={translate("crm.contact_records.list_label")}
-        className="table-fixed text-sm"
-        style={{
-          width: "100%",
-          minWidth: gridTableWidth(
-            columns.map((column) => column.key),
-            widths,
-          ),
-        }}
-      >
-        <ContactGridHeader
-          columns={columns}
-          widths={widths}
-          onResize={setWidth}
-        />
-        <tbody>
-          {contacts.map((contact) => (
-            <RecordContextProvider key={contact.id} value={contact}>
-              <ContactRow
-                contact={contact}
-                columns={columns}
-                density={density}
-                handleToggleItem={handleToggleItem}
-              />
-            </RecordContextProvider>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <PageTagsProvider contacts={contacts}>
+      <div className="overflow-x-auto">
+        <table
+          aria-label={translate("crm.contact_records.list_label")}
+          className="table-fixed text-sm"
+          style={{
+            width: "100%",
+            minWidth: gridTableWidth(
+              columns.map((column) => column.key),
+              widths,
+            ),
+          }}
+        >
+          <ContactGridHeader
+            columns={columns}
+            widths={widths}
+            onResize={setWidth}
+          />
+          <tbody>
+            {contacts.map((contact) => (
+              <RecordContextProvider key={contact.id} value={contact}>
+                <ContactRow
+                  contact={contact}
+                  columns={columns}
+                  density={density}
+                  handleToggleItem={handleToggleItem}
+                />
+              </RecordContextProvider>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </PageTagsProvider>
   );
 };
 

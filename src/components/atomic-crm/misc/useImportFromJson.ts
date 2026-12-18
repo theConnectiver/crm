@@ -388,7 +388,6 @@ export const useImportFromJson = (): [
               : currentSale.id,
             tags: tagsIds,
             first_seen: dataToImport.created_at,
-            last_seen: dataToImport.updated_at,
           },
         });
         idsMaps.contacts[dataToImport.id] = data.id;

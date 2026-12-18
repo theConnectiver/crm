@@ -1,12 +1,10 @@
 import {
   CreateBase,
   Form,
-  useDataProvider,
   useGetRecordRepresentation,
   useNotify,
   useRecordContext,
   useTranslate,
-  useUpdate,
 } from "ra-core";
 import { useState } from "react";
 import { SaveButton } from "@/components/admin/form";
@@ -28,8 +26,6 @@ export const AddTask = ({
   selectContact?: boolean;
   display?: "chip" | "icon";
 }) => {
-  const dataProvider = useDataProvider();
-  const [update] = useUpdate();
   const notify = useNotify();
   const translate = useTranslate();
   const contact = useRecordContext();
@@ -43,19 +39,8 @@ export const AddTask = ({
   };
   const getContactRepresentation = useGetRecordRepresentation("contacts");
 
-  const handleSuccess = async (data: any) => {
+  const handleSuccess = () => {
     setOpen(false);
-    const contact = await dataProvider.getOne("contacts", {
-      id: data.contact_id,
-    });
-    if (!contact.data) return;
-
-    await update("contacts", {
-      id: contact.data.id,
-      data: { last_seen: new Date().toISOString() },
-      previousData: contact.data,
-    });
-
     notify("resources.tasks.added");
   };
 

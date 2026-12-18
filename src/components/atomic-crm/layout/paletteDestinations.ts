@@ -36,8 +36,12 @@ export const paletteDestinations = (
   typed: string,
   isSuperAdmin: boolean,
   labelOf: (key: string) => string = (key) => key,
+  canRead?: (entity: string) => boolean,
 ): NavItem[] => {
-  const all = [...visibleNavItems(isSuperAdmin), ...EXTRA_DESTINATIONS];
+  const all = [
+    ...visibleNavItems(isSuperAdmin, canRead),
+    ...EXTRA_DESTINATIONS,
+  ];
   const needle = normalize(typed.trim());
   if (needle === "") return all;
   return all.filter((entry) =>

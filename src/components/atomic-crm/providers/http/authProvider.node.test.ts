@@ -48,3 +48,31 @@ describe("HTTP auth provider against the session routes", () => {
     await expect(auth.logout({})).resolves.toBe("/login");
   });
 });
+
+describe("HTTP auth provider canAccess", () => {
+  const providerFor = (readable?: string[]) =>
+    createHttpAuthProvider({
+      baseUrl: "http://crm.test",
+      fetchImpl: async () =>
+        new Response(JSON.stringify({ email: "bob@example.test", readable }), {
+          headers: { "content-type": "application/json" },
+        }),
+    });
+
+  it("refuses list and show on an entity the session cannot read", async () => {
+    const auth = providerFor(["contacts"]);
+    await expect(
+      auth.canAccess!({ resource: "deals", action: "list" }),
+    ).resolves.toBe(false);
+    await expect(
+      auth.canAccess!({ resource: "deals", action: "show" }),
+    ).resolves.toBe(false);
+  });
+
+  it("allows list on a readable entity", async () => {
+    const auth = providerFor(["contacts"]);
+    await expect(
+      auth.canAccess!({ resource: "contacts", action: "list" }),
+    ).resolves.toBe(true);
+  });
+});

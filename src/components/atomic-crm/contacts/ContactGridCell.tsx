@@ -1,7 +1,5 @@
 import { useLocaleState, useTranslate } from "ra-core";
 import { Link } from "react-router";
-import { ReferenceField } from "@/components/admin/reference-field";
-import { TextField } from "@/components/admin/text-field";
 
 import { ownerDisplayName } from "../ownership/ownerDisplayName";
 import { Status } from "../misc/Status";
@@ -32,15 +30,7 @@ const NameCell = ({ contact }: { contact: Contact }) => {
                   title: contact.title,
                 })} `
               : contact.title}
-            {contact.company_id != null && (
-              <ReferenceField
-                source="company_id"
-                reference="companies"
-                link={false}
-              >
-                <TextField source="name" />
-              </ReferenceField>
-            )}
+            {contact.company_id != null && <>{contact.company_name}</>}
             {contact.nb_tasks
               ? ` - ${translate("crm.common.task_count", {
                   smart_count: contact.nb_tasks,

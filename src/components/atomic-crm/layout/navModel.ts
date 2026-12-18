@@ -36,6 +36,8 @@ export type NavItem = {
   group: NavGroupId;
   /** Shown to the super-admin only (the server refuses everyone else anyway). */
   superAdminOnly?: boolean;
+  /** Records entity the page lists: hidden when the role cannot read it. */
+  entity?: string;
 };
 
 const item = (
@@ -44,6 +46,7 @@ const item = (
   icon: NavItem["icon"],
   group: NavGroupId,
   superAdminOnly = false,
+  entity?: string,
 ): NavItem => ({
   id,
   labelKey: `crm.shell.items.${id}`,
@@ -51,23 +54,24 @@ const item = (
   icon,
   group,
   superAdminOnly,
+  entity,
 });
 
 /** The sidebar entries, in display order. The route set is the same on every screen width. */
 export const NAV_ITEMS: readonly NavItem[] = [
   item("cockpit", "/", LayoutDashboard, "today"),
-  item("tasks", "/tasks", ListTodo, "today"),
+  item("tasks", "/tasks", ListTodo, "today", false, "tasks"),
   item("calendar", "/calendar", CalendarDays, "today"),
   item("approvals", "/approvals", ClipboardCheck, "today"),
   item("mail", "/mail", Inbox, "exchanges"),
   item("conversations", "/conversations", MessageSquare, "exchanges"),
   item("assistant", "/assistant", BrainCircuit, "exchanges"),
-  item("address_book", "/contacts", Contact, "sales"),
-  item("companies", "/companies", Building2, "sales"),
-  item("deals", "/deals", DollarSign, "sales"),
+  item("address_book", "/contacts", Contact, "sales", false, "contacts"),
+  item("companies", "/companies", Building2, "sales", false, "companies"),
+  item("deals", "/deals", DollarSign, "sales", false, "deals"),
   item("sequences", "/sequences", Route, "sales"),
-  item("tags", "/tags", Tag, "sales"),
-  item("reports", "/reports", BarChart3, "reporting"),
+  item("tags", "/tags", Tag, "sales", false, "tags"),
+  item("reports", "/reports", BarChart3, "reporting", false, "deals"),
   item("objects", "/objects", Boxes, "reporting"),
   item("devices", "/devices", Smartphone, "settings"),
   item("activity", "/activity-log", History, "settings", true),
@@ -94,8 +98,15 @@ export const MAIN_NAV_GROUPS: readonly NavGroupId[] = NAV_GROUPS.filter(
 );
 
 /** Entries a person may see: the Server and AI access entries need the super-admin. */
-export const visibleNavItems = (isSuperAdmin: boolean): NavItem[] =>
-  NAV_ITEMS.filter((entry) => isSuperAdmin || !entry.superAdminOnly);
+export const visibleNavItems = (
+  isSuperAdmin: boolean,
+  canRead: (entity: string) => boolean = () => true,
+): NavItem[] =>
+  NAV_ITEMS.filter(
+    (entry) =>
+      (isSuperAdmin || !entry.superAdminOnly) &&
+      (!entry.entity || canRead(entry.entity)),
+  );
 
 /** The entry whose page contains `pathname`, if any. The home page only matches itself. */
 export const activeNavItem = (pathname: string): NavItem | undefined =>

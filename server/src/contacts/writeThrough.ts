@@ -235,7 +235,6 @@ export async function createContact(
   // A new contact is seen now unless the caller says otherwise.
   const seen = (deps.now?.() ?? new Date()).toISOString();
   local["first_seen"] ??= seen;
-  local["last_seen"] ??= seen;
   const org = companyName(db, local);
   if (org !== undefined) input.companyName = org;
 

@@ -10,7 +10,7 @@ export const generateContactNotes = (db: Db): ContactNote[] => {
     const contact = random.arrayElement(db.contacts);
     const date = randomDate(new Date(contact.first_seen));
     contact.last_seen =
-      date > new Date(contact.last_seen)
+      contact.last_seen == null || date > new Date(contact.last_seen)
         ? date.toISOString()
         : contact.last_seen;
     return {
