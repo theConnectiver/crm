@@ -65,7 +65,7 @@ Consumers (no edits if you keep the config keys): `layout/Header.tsx` + `dashboa
 
 ## Verification
 
-`make typecheck` catches only config-key typos. Then `make start` and check: header in **both themes**, **desktop + mobile**; the **login/signup** pages (dark bg); and if the title changed, the header `<h1>`, browser tab, and PWA name. A logo wrong in exactly one theme means both keys point at one asset, or the light/dark files are swapped.
+`make typecheck` catches only config-key typos. Then `make start-app` (and `cd server && npm start` for the API) and check: header in **both themes**, **desktop + mobile**; the **login/signup** pages (dark bg); and if the title changed, the header `<h1>`, browser tab, and PWA name. A logo wrong in exactly one theme means both keys point at one asset, or the light/dark files are swapped.
 
 - [ ] Both logo variants point at the correct light/dark assets (named by display mode, not color).
 - [ ] Logo renders in both themes, desktop + mobile, and on login/signup/confirmation.
