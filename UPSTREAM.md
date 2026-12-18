@@ -62,6 +62,8 @@ files is `fetch("http://localhost:54321")` in `.claude/scripts/apply-migrations.
 | `gen-stalwart.ts` | Added | Added by K1: generates the Stalwart administration types from the committed schema file; reads and writes local files only, no network |
 | `checkSwPrecache.ts` | Added | Added with the service worker injectManifest switch: checks the built `dist/sw.js` precache (no HTML, no `config.js`); reads local build output only, no network |
 
+| `designShots.ts` | Added | Starts a local server and takes design screenshots with Playwright against it; local processes and files only |
+| `localSecrets.ts` | Added | Generates the local-only secret files that are never committed (`supabase/signing_keys.json`, `supabase/functions/.env`, `.env.e2e`); local files only, no network |
 | `spike-v1.ts` | Kept | throwaway spike script of parcel V1, see docs/spikes/V1-internal-auth-access.md |
 | `ghpages-deploy.mjs` | Removed | Pushes a build to GitHub Pages: a deploy path to a third party that the project drops (PRD); `ghpages:deploy` script and `prod-deploy` target removed with it |
 | `supabase-remote-init.mjs` | Removed | Creates and links a remote Supabase project and writes tokens and keys to files; Supabase is removed (O3); `supabase:remote:init` script and make target removed with it |
@@ -71,6 +73,7 @@ files is `fetch("http://localhost:54321")` in `.claude/scripts/apply-migrations.
 | Item | Decision | Reason |
 |---|---|---|
 | `ensure-playwright-mcp.mjs` and its test | Removed | At every session start it ran `npm install` and `npx playwright install` in the background: unrequested network egress and package installation, against the pinned Playwright rule; also removed from `.claude/settings.json` |
+| `test-on-edit.mjs` | Kept | PostToolUse hook: runs the vitest files colocated with the edited file within a 60 s budget; local only, no network |
 | `bash-guard.mjs`, `circuit-breaker.mjs`, `block-docker-containers.mjs` (mentions Supabase, F2) | Kept | Deny-only guards on Bash; no network |
 | `block-migration-writes.mjs` (Supabase migrations, F2) | Kept | Deny-only guard on writes |
 | `block-orchestrator-merge.mjs`, `block-merger-without-review.mjs`, `block-promote-unmerged.mjs`, `block-wave-merger-promote.mjs`, `block-nested-orchestrator.mjs`, `block-duplicate-dispatch.mjs`, `enforce-dev-dispatch.mjs`, `force-foreground-orchestrator-dispatch.mjs`, `record-merger-stage.mjs` | Kept | Deny-only guards on agent dispatch and merge order; local state only |

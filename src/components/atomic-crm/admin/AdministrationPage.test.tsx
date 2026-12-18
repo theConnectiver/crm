@@ -140,6 +140,8 @@ describe("Administration module", () => {
     const screen = await render(
       <Screen email="root@example.test" api={fakeApi()} />,
     );
+    // The server entries sit in the Settings footer, collapsed outside it.
+    await page.getByRole("button", { name: "Settings" }).click();
     await expect
       .element(screen.getByRole("link", { name: "Domains and accounts" }))
       .toBeVisible();
