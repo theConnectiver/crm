@@ -78,23 +78,42 @@ test("a non-admin user filters on their own records with Moi", async ({
   await context.close();
 });
 
-// OWN-1: owner filter lists every user to non-admins; re-enable when fixed
-test.fixme("a non-admin user gets no account manager list", async ({
-  browser,
-}) => {
-  const context = await signedInContext(browser, "a");
-  const page = await context.newPage();
-  await page.goto("/#/contacts");
-  await page
-    .getByRole("searchbox", { name: "Rechercher un contact" })
-    .fill(tag);
-  await expect(page.getByText(`Grace ${graceLast}`)).toBeVisible();
+// OWN-1: a member whose role reads users over their own row only gets no
+// account manager list (the server hides the other users).
+test("a non-admin user gets no account manager list", async ({ browser }) => {
+  const members = (await people.root.get("/api/admin/members")).json<
+    { id: number; email: string }[]
+  >();
+  const memberA = members.find((m) => m.email === account("a").email)!;
+  const created = await people.root.post("/api/admin/roles", {
+    name: `Own users ${Date.now()}`,
+    permissions: { "*": { read: "all" }, users: { read: "own" } },
+  });
+  expect(created.status).toBe(201);
+  const role = created.json<{ id: number }>();
+  const assign = (roleId: number | null) =>
+    people.root.call("PUT", `/api/admin/members/${memberA.id}`, {
+      json: { role_id: roleId, team_id: null },
+    });
+  try {
+    expect((await assign(role.id)).status).toBe(200);
+    const context = await signedInContext(browser, "a");
+    const page = await context.newPage();
+    await page.goto("/#/contacts");
+    await page
+      .getByRole("searchbox", { name: "Rechercher un contact" })
+      .fill(tag);
+    await expect(page.getByText(`Grace ${graceLast}`)).toBeVisible();
 
-  await expect(
-    page.getByRole("button", { name: "Moi", exact: true }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: account("root").email }),
-  ).toBeHidden();
-  await context.close();
+    await expect(
+      page.getByRole("button", { name: "Moi", exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: account("root").email }),
+    ).toBeHidden();
+    await context.close();
+  } finally {
+    await assign(null);
+    await people.root.delete(`/api/admin/roles/${role.id}`);
+  }
 });

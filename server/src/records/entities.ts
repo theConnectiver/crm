@@ -32,6 +32,8 @@ export type Entity = {
   touch?: string;
   /** Text columns the `q` search parameter looks in. No list: `q` is refused. */
   search?: string[];
+  /** Column a role scope filters on, when it is not `owner_id` (users: their own id). */
+  ownerColumn?: string;
   children?: Child[];
 };
 
@@ -216,6 +218,7 @@ export const ENTITIES = {
   users: {
     table: "crm_users",
     readOnly: true,
+    ownerColumn: "id",
     columns: { id, email: text, role: text },
   },
   /** Notes with the author's email, for display. */
