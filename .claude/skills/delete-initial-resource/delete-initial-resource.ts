@@ -94,7 +94,6 @@ const dependentFiles: ResourceFiles = {
     "src/components/atomic-crm/dashboard/Dashboard.tsx",
     "src/components/atomic-crm/dashboard/MobileDashboard.tsx",
     "src/components/atomic-crm/dashboard/LatestNotes.tsx",
-    "src/components/atomic-crm/dashboard/TasksList.tsx",
     "src/components/atomic-crm/companies/CompanyShow.tsx",
     "src/components/atomic-crm/companies/CompanyCard.tsx",
     "src/components/atomic-crm/companies/CompanyList.tsx",
@@ -223,7 +222,6 @@ const dependentFiles: ResourceFiles = {
   ],
   tasks: [
     "src/components/atomic-crm/types.ts",
-    "src/components/atomic-crm/dashboard/TasksList.tsx",
     "src/components/atomic-crm/contacts/ContactTasksList.tsx",
     "src/components/atomic-crm/providers/fakerest/dataGenerator/tasks.ts",
     "src/components/atomic-crm/dashboard/Dashboard.tsx",
