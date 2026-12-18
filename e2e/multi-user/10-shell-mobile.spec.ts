@@ -99,10 +99,10 @@ for (const [width, height] of [
     expect(bar?.height).toBe(56);
     expect((bar?.y ?? 0) + (bar?.height ?? 0)).toBe(height);
     await expect(nav.locator("a, button")).toHaveText([
+      "Cockpit",
       "Messagerie",
-      "Agenda",
       "Contacts",
-      "CRM",
+      "Affaires",
       "Plus",
     ]);
     // One top bar of 52 px, and the first content right under it.
@@ -192,7 +192,8 @@ for (const [width, height] of [
       .evaluateAll((items) =>
         items.map((el) => (el as HTMLElement).offsetHeight),
       );
-    expect(heights).toHaveLength(3);
+    // Profile, import, keyboard shortcuts (e6b9c6f) and sign out.
+    expect(heights).toHaveLength(4);
     for (const h of heights) expect(h).toBeGreaterThanOrEqual(44);
     await page.keyboard.press("Escape");
 

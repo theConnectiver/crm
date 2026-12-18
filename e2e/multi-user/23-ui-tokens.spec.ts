@@ -98,6 +98,11 @@ for (const size of UI_WIDTHS) {
       await page
         .getByRole("button", { name: `Supprimer l'étiquette ${tag}` })
         .click();
+      // Deleting asks first (0403a166): confirm in the dialog.
+      await page
+        .getByRole("alertdialog")
+        .getByRole("button", { name: "Supprimer", exact: true })
+        .click();
       await expect(page.locator("[data-sonner-toast]").first()).toBeVisible();
       await expectEdgeAndShadow(page, "[data-sonner-toast]");
 

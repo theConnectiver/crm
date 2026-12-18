@@ -62,7 +62,14 @@ test("the import page has no English label and loads clean", async () => {
   await expect(
     page.getByRole("button", { name: "Importer", exact: true }),
   ).toBeVisible();
-  await expect(page.getByText("fichier d'exemple")).toBeVisible();
+  // The JSON import and its sample are hidden when the backend cannot create
+  // users (b1a119c): the screen explains the CSV import only.
+  await expect(
+    page.getByText(
+      "Un fichier CSV importe des contacts, des entreprises ou des affaires.",
+      { exact: true },
+    ),
+  ).toBeVisible();
   await page.waitForLoadState("networkidle");
   const text = await page.locator("body").innerText();
   for (const english of [

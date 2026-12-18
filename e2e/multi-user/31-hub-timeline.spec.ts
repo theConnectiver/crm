@@ -270,8 +270,9 @@ for (const width of [360, 390, 430]) {
         clientWidth: document.documentElement.clientWidth,
       };
     });
-    // Shell geometry: top bar 52 + header 108 + tab strip 44 + paddings = 220 px.
-    expect(probe.top).toBeLessThanOrEqual(224);
+    // Shell geometry (PageHeader, 0e85499 and 886ade7): top bar 52 + header
+    // (44 px crumb row, 44 px title row, meta) + tab strip 44 + paddings = 285 px.
+    expect(probe.top).toBeLessThanOrEqual(288);
     expect(probe.small).toEqual([]);
     expect(probe.scrollWidth).toBe(probe.clientWidth);
     await ctx.close();

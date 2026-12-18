@@ -212,7 +212,9 @@ test("a deal is edited from its record", async () => {
   const name = unique("Modifiable");
   const deal = await makeDeal(name, "opportunity");
   await page.goto(`/#/deals/${deal.id}/show`);
-  await expect(page.getByRole("dialog").getByText(name)).toBeVisible();
+  await expect(
+    page.getByRole("dialog").locator("[data-page-header-title]"),
+  ).toHaveText(name);
   await page.getByRole("link", { name: "Éditer" }).click();
   await page
     .getByLabel("Nom", { exact: false })
@@ -221,8 +223,8 @@ test("a deal is edited from its record", async () => {
   await page.getByRole("button", { name: "Enregistrer" }).click();
 
   await expect(
-    page.getByRole("dialog").getByText(`${name} modifiée`),
-  ).toBeVisible();
+    page.getByRole("dialog").locator("[data-page-header-title]"),
+  ).toHaveText(`${name} modifiée`);
   const after = (await people.root.get(`/api/deals/${deal.id}`)).json<Deal>();
   expect(after.name).toBe(`${name} modifiée`);
 });
@@ -331,6 +333,8 @@ const alignedWithName = () =>
 
 for (const width of [390, 360]) {
   test(`the main path works at ${width} px: board, move, create, edit`, async () => {
+    // The file shares one address: take a fresh request budget for this path.
+    await context.setExtraHTTPHeaders({ "x-forwarded-for": freshAddress() });
     await page.setViewportSize({ width, height: 780 });
     const name = unique("Mobile");
     const deal = await makeDeal(name, "opportunity");
@@ -432,7 +436,9 @@ for (const width of [390, 360]) {
 
     // Edit.
     await page.goto(`/#/deals/${deal.id}/show`);
-    await expect(page.getByRole("dialog").getByText(name)).toBeVisible();
+    await expect(
+      page.getByRole("dialog").locator("[data-page-header-title]"),
+    ).toHaveText(name);
     expect(await smallControls("[role=dialog]")).toEqual([]);
     await page.getByRole("link", { name: "Éditer" }).click();
     await expect(
@@ -446,8 +452,8 @@ for (const width of [390, 360]) {
     await page.getByLabel("Nom", { exact: false }).first().fill(`${name} bis`);
     await page.getByRole("button", { name: "Enregistrer" }).click();
     await expect(
-      page.getByRole("dialog").getByText(`${name} bis`),
-    ).toBeVisible();
+      page.getByRole("dialog").locator("[data-page-header-title]"),
+    ).toHaveText(`${name} bis`);
     expect(
       (await people.root.get(`/api/deals/${deal.id}`)).json<Deal>().name,
     ).toBe(`${name} bis`);

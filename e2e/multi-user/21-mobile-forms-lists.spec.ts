@@ -107,11 +107,12 @@ for (const width of [390, 360]) {
       const ctx = await phone(browser, width);
       const page = await ctx.newPage();
       await page.goto("/#/contacts");
-      await page
-        .getByRole("button", { name: /Modifier le contact .*/ })
-        .filter({ hasText: new RegExp(longLast) })
-        .first()
-        .click();
+      // The edit action is an icon: it is named by its aria-label (17837983).
+      const edit = page.getByRole("button", {
+        name: new RegExp(`^Modifier le contact .*${longLast}$`),
+      });
+      await expect(edit).toHaveCount(1);
+      await edit.click();
       const field = page.getByRole("textbox", { name: "Prénom" });
       await expect(field).toBeVisible();
       expect((await field.boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -167,6 +168,11 @@ for (const width of [390, 360]) {
       await page.goto("/#/tags");
       await page
         .getByRole("button", { name: `Supprimer l'étiquette ${tagName}` })
+        .click();
+      // Deleting asks first (0403a166): confirm in the dialog.
+      await page
+        .getByRole("alertdialog")
+        .getByRole("button", { name: "Supprimer", exact: true })
         .click();
       await expect(page.getByText("Étiquette supprimée")).toBeVisible();
       await expect(page.getByText(tagName, { exact: true })).toHaveCount(0);

@@ -49,6 +49,11 @@ async function deleteTagAndOpenToast(page: Page) {
   await page
     .getByRole("button", { name: `Supprimer l'étiquette ${tagName}` })
     .click();
+  // Deleting asks first (0403a166): confirm in the dialog.
+  await page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: "Supprimer", exact: true })
+    .click();
   await expect(page.getByText("Étiquette supprimée")).toBeVisible();
 }
 

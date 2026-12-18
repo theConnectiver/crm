@@ -274,6 +274,17 @@ describe("role enforcement on every route", () => {
 });
 
 describe("roles administration", () => {
+  it("accepts the own scope on users, which is scoped by id rather than owner_id", async () => {
+    const { app, root } = await setup();
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/admin/roles",
+      headers: root.headers,
+      payload: { name: "Own users", permissions: { users: { read: "own" } } },
+    });
+    expect(res.statusCode).toBe(201);
+  });
+
   it("creates a role, assigns it, and audits every change", async () => {
     const { app, db, root, a } = await setup();
     const created = await app.inject({

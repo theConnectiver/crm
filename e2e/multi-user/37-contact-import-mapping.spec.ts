@@ -66,6 +66,9 @@ async function mapRenamedColumns() {
 
 async function startImport(tag: string, email: string) {
   await page.goto("/#/import?resource=contacts");
+  // A second import in the same page: going to the same hash keeps the screen
+  // mounted with the previous file's state, so start from a fresh load.
+  await page.reload();
   await page.locator('input[type="file"]').setInputFiles({
     name: "contacts.csv",
     mimeType: "text/csv",

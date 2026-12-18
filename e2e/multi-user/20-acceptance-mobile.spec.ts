@@ -161,9 +161,20 @@ for (const width of [390, 360]) {
       await expect(
         page.getByRole("heading", { name: `${first} ${last}`, level: 1 }),
       ).toBeVisible();
-      // One visible title carries the name: the back bar does not repeat it.
+      // One title carries the name; the only other occurrence is the current
+      // crumb of the shared PageHeader (0e85499), not a second title.
+      await expect(
+        page.getByRole("heading", { name: `${first} ${last}` }),
+      ).toHaveCount(1);
       await expect(
         page.getByText(`${first} ${last}`, { exact: true }),
+      ).toHaveCount(2);
+      await expect(
+        page
+          .locator('[data-slot="breadcrumb-page"]')
+          .getByText(`${first} ${last}`, {
+            exact: true,
+          }),
       ).toHaveCount(1);
       if (process.env.MOB_SHOTS_DIR)
         await page.screenshot({
@@ -340,7 +351,9 @@ for (const width of [390, 360]) {
       const made = (await rows("/api/deals")).find((d) => d.name === deal)!;
 
       await page.goto(`/#/deals/${made.id}/show`);
-      await expect(page.getByRole("dialog").getByText(deal)).toBeVisible();
+      await expect(
+        page.getByRole("dialog").locator("[data-page-header-title]"),
+      ).toHaveText(deal);
       await page.getByRole("link", { name: "Éditer" }).click();
       await page
         .getByLabel("Nom", { exact: false })
@@ -348,8 +361,8 @@ for (const width of [390, 360]) {
         .fill(`${deal} bis`);
       await page.getByRole("button", { name: "Enregistrer" }).click();
       await expect(
-        page.getByRole("dialog").getByText(`${deal} bis`),
-      ).toBeVisible();
+        page.getByRole("dialog").locator("[data-page-header-title]"),
+      ).toHaveText(`${deal} bis`);
       expect(
         (await people.a.get(`/api/deals/${made.id}`)).json<Row>().name,
       ).toBe(`${deal} bis`);

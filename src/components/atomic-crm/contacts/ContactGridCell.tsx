@@ -92,7 +92,7 @@ export const ContactGridCell = ({
       return contact.company_id != null && contact.company_name ? (
         <Link
           to={`/companies/${contact.company_id}/show`}
-          className="text-foreground hover:underline"
+          className="inline-flex min-h-11 items-center text-foreground hover:underline"
         >
           {contact.company_name}
         </Link>

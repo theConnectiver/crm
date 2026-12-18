@@ -57,7 +57,7 @@ export const PageHeader = ({
             return (
               <BreadcrumbItem key={`${index}-${crumb.label}`}>
                 {isLast || !crumb.to ? (
-                  <BreadcrumbPage className="max-w-[40ch] truncate">
+                  <BreadcrumbPage className="max-w-[40ch] truncate max-md:inline-flex max-md:min-h-11 max-md:items-center">
                     {crumb.label}
                   </BreadcrumbPage>
                 ) : (
@@ -87,7 +87,7 @@ export const PageHeader = ({
                   <span
                     data-page-header-title=""
                     tabIndex={0}
-                    className="block truncate rounded-sm"
+                    className="block truncate rounded-sm max-md:py-2.5"
                   />
                 }
               >
