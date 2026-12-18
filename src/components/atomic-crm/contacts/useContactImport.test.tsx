@@ -48,7 +48,6 @@ describe("useContactImport", () => {
         phone_other: "",
         background: "",
         first_seen: "",
-        last_seen: "",
         has_newsletter: "",
         status: "",
         linkedin_url: "",
@@ -117,7 +116,7 @@ describe("useContactImport", () => {
       await importRows([row("09/10/2026", "30/09/2026")]);
 
       expect(created[0].first_seen).toBe("2026-10-09T00:00:00.000Z");
-      expect(created[0].last_seen).toBe("2026-09-30T00:00:00.000Z");
+      expect(created[0]).not.toHaveProperty("last_seen");
     });
 
     it("keeps an ISO date with a time", async () => {
