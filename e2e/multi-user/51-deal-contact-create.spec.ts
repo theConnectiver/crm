@@ -38,9 +38,11 @@ test("creates the missing contact without leaving the deal form", async ({
   await page.getByRole("option", { name: companyName }).click();
 
   // Grace is not in the contact list yet; contacts is the form's first autocomplete
-  const contactInput = dealForm.getByPlaceholder("Rechercher").first();
-  await contactInput.click();
-  await contactInput.fill(`Grace ${newLast}`);
+  // The field is a combobox trigger; its popover holds the search box.
+  await dealForm.getByRole("combobox", { name: "Contacts" }).click();
+  await page
+    .getByRole("searchbox", { name: "Rechercher" })
+    .fill(`Grace ${newLast}`);
   const create = page.getByRole("option", {
     name: `Créer Grace ${newLast}`,
   });
