@@ -1,15 +1,9 @@
 import { useLocaleState, useTranslate } from "ra-core";
-import {
-  Fragment,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useIdentities } from "../identities/useIdentities";
 import { isOwn } from "./conversation";
 import { groupByDay } from "./conversationDays";
+import { ReplyDock } from "./ReplyDock";
 import { MessageBubble } from "./MessageBubble";
 import type { ReaderApi, ThreadItem } from "./readerApi";
 
@@ -60,6 +54,7 @@ export const ConversationView = ({
       .map(name);
   }, [items]);
 
+  // A new message (e.g. the one just sent) scrolls the view down to it.
   useEffect(() => {
     end.current?.scrollIntoView?.({ block: "end" });
   }, [items.length]);
@@ -105,25 +100,22 @@ export const ConversationView = ({
             ) : null}
             <ol className="flex flex-col gap-3">
               {group.items.map((item) => (
-                <Fragment key={item.id}>
-                  <MessageBubble
-                    accountId={accountId}
-                    item={item}
-                    open={isOpen(item.id)}
-                    onToggle={() => toggle(item.id)}
-                    dealShortcut={item.id === shortcutOwner}
-                    api={api}
-                  />
-                  {reply?.messageId === item.id ? (
-                    <li className="border-t pt-3">{reply.node}</li>
-                  ) : null}
-                </Fragment>
+                <MessageBubble
+                  key={item.id}
+                  accountId={accountId}
+                  item={item}
+                  open={isOpen(item.id)}
+                  onToggle={() => toggle(item.id)}
+                  dealShortcut={item.id === shortcutOwner}
+                  api={api}
+                />
               ))}
             </ol>
           </div>
         ))}
         <div ref={end} />
       </div>
+      {reply ? <ReplyDock>{reply.node}</ReplyDock> : null}
     </section>
   );
 };

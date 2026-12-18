@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useTranslate } from "ra-core";
 import type { ReactNode } from "react";
 import { ConversationView } from "./ConversationView";
+import { ReplyDock } from "./ReplyDock";
 import { MessageReader } from "./MessageReader";
 import { createReaderApi, type ReaderApi } from "./readerApi";
 
@@ -53,7 +54,7 @@ export const ThreadView = ({
           api={api}
         />
         {reply?.messageId === items[0].id ? (
-          <div className="mt-3 border-t pt-3">{reply.node}</div>
+          <ReplyDock>{reply.node}</ReplyDock>
         ) : null}
       </>
     ) : null;
