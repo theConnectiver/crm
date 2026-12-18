@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { account, actors, adminCalls, freshAddress } from "./support.ts";
-import { mainNav, signInThroughPage } from "./ui.ts";
+import { mainNav, openSettingsGroup, signInThroughPage } from "./ui.ts";
 
 // Administration is the super-admin's alone: the page is hidden from the users
 // and every /api/admin route answers 403 before Stalwart is asked.
@@ -107,6 +107,7 @@ test("the super-admin sees the Administration entry and page", async ({
 }) => {
   await context.setExtraHTTPHeaders({ "x-forwarded-for": freshAddress() });
   await signInThroughPage(page, account("root"));
+  await openSettingsGroup(page);
   const entry = page.getByRole("link", {
     name: "Domaines et comptes",
     exact: true,

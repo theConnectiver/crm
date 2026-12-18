@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { account, actors, freshAddress } from "./support.ts";
-import { mainNav, signInThroughPage } from "./ui.ts";
+import { mainNav, openSettingsGroup, signInThroughPage } from "./ui.ts";
 
 // Teams and roles (CRM-7): the super-admin sets what a member may do; the
 // server enforces it on every route, for the session and for tokens alike.
@@ -55,6 +55,7 @@ test("the super-admin opens the Rôles tab of Administration", async ({
   await signInThroughPage(page, account("root"));
   // Sign-in ends on the start page: open Administration through the menu so
   // the post-login redirect cannot overwrite the address.
+  await openSettingsGroup(page);
   await mainNav(page)
     .getByRole("link", { name: "Domaines et comptes", exact: true })
     .click();
