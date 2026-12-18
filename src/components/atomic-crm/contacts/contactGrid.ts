@@ -100,7 +100,7 @@ export const DEFAULT_COLUMN_WIDTHS: Record<ContactGridColumnKey, number> = {
   company: 180,
   organization: 180,
   owner: 180,
-  last_seen: 140,
+  last_seen: 160,
 };
 
 /** The list sort field a header click asks for (the server sorts; the name column sorts by last name). */

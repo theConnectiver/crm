@@ -234,6 +234,64 @@ describe("contact grid header", () => {
   });
 });
 
+describe("contact grid width", () => {
+  const table = (container: HTMLElement) =>
+    container.querySelector("table") as HTMLElement;
+
+  it("fills a container wider than the sum of the columns", async () => {
+    const screen = await render(
+      <div style={{ width: 3000 }}>
+        <Grid />
+      </div>,
+    );
+    await expect.element(screen.getByRole("table")).toBeInTheDocument();
+
+    await expect
+      .poll(() => table(screen.container).getBoundingClientRect().width)
+      .toBeGreaterThan(2000);
+  });
+
+  it("keeps a horizontal scroll when the columns are wider than the container", async () => {
+    const screen = await render(
+      <div style={{ width: 1000 }}>
+        <Grid />
+      </div>,
+    );
+    await expect.element(screen.getByRole("table")).toBeInTheDocument();
+    const scroller = table(screen.container).parentElement as HTMLElement;
+
+    await expect
+      .poll(() => scroller.scrollWidth)
+      .toBeGreaterThan(scroller.clientWidth);
+  });
+
+  it("shows every header label in full at the 1280 px content width", async () => {
+    // Arrange
+    const screen = await render(
+      <div style={{ width: 1280 }}>
+        <Grid />
+      </div>,
+    );
+    await expect.element(screen.getByRole("table")).toBeInTheDocument();
+
+    // Act
+    const spans = Array.from(
+      screen.container.querySelectorAll<HTMLElement>(
+        "thead th[aria-sort] span",
+      ),
+    );
+
+    // Assert: no label is clipped or ellipsized
+    expect(spans.length).toBeGreaterThan(0);
+    for (const span of spans) {
+      expect(getComputedStyle(span).textOverflow).not.toBe("ellipsis");
+      expect(span.scrollWidth, span.textContent ?? "").toBeLessThanOrEqual(
+        span.clientWidth,
+      );
+    }
+  });
+});
+
 describe("contact grid column chooser", () => {
   it("has no up and down buttons and moves a column that is dragged", async () => {
     const screen = await render(<Grid />);

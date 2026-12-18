@@ -115,7 +115,8 @@ export const ContactListContent = () => {
           aria-label={translate("crm.contact_records.list_label")}
           className="table-fixed text-sm"
           style={{
-            width: gridTableWidth(
+            width: "100%",
+            minWidth: gridTableWidth(
               columns.map((column) => column.key),
               widths,
             ),
