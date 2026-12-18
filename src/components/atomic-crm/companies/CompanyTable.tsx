@@ -115,6 +115,12 @@ export const CompanyTable = ({ isHidden, onDelete }: CompanyTableProps) => {
     const size = sizes.find((s) => s.id === id);
     return size ? getTranslatedCompanySizeLabel(size, translate) : undefined;
   };
+  // A masked owner (id set, e-mail hidden) is not an unassigned company.
+  const ownerLabel = (company: Company & Ownership) =>
+    company.owner_email ??
+    (company.owner_id != null
+      ? translate("crm.ownership.owner_hidden")
+      : undefined);
   const head = (key: string) => translate(`crm.companies.columns.${key}`);
 
   return (
@@ -195,7 +201,7 @@ export const CompanyTable = ({ isHidden, onDelete }: CompanyTableProps) => {
                       {company.name}
                     </span>
                     <span className="block break-words text-xs text-muted-foreground @2xl:hidden">
-                      {[sectorLabel(company.sector), company.owner_email]
+                      {[sectorLabel(company.sector), ownerLabel(company)]
                         .filter(Boolean)
                         .join(" · ")}
                     </span>
@@ -228,7 +234,7 @@ export const CompanyTable = ({ isHidden, onDelete }: CompanyTableProps) => {
                 {sizeLabel(company.size)}
               </td>
               <td className={cn(col.owner, "px-3 text-muted-foreground")}>
-                {company.owner_email}
+                {ownerLabel(company)}
               </td>
               <td className={cn(col.counts, "px-3 text-right tabular-nums")}>
                 {company.nb_contacts ?? 0}

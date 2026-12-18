@@ -22,7 +22,9 @@ const AppointmentCardView = ({ item }: { item: OtherItem }) => {
   const when = formatWhen(item.ts, locale);
   const end = typeof item.end === "number" ? item.end : item.ts;
   const state = appointmentState(end, item.status, Date.now());
-  const owner = asText(item.ownerEmail) ?? "";
+  // The server masks the e-mail of an owner outside the caller's users scope.
+  const owner =
+    asText(item.ownerEmail) ?? translate("crm.ownership.owner_hidden");
   const title = asText(item.title) ?? "";
   const day = new Date(item.ts).toISOString().slice(0, 10);
   const text = mine

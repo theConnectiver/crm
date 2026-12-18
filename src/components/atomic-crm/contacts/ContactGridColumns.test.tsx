@@ -130,6 +130,52 @@ describe("contact grid owner column", () => {
   });
 });
 
+describe("contact grid masked owner", () => {
+  const ownerCell = async (extra: Record<string, unknown>) => {
+    const screen = await render(
+      <StoryWrapper
+        data={{
+          contacts: [
+            {
+              ...buildContact({
+                id: 1,
+                first_name: "Ada",
+                last_name: "Lovelace",
+              }),
+              ...extra,
+            },
+          ],
+        }}
+      >
+        <ContactViewsApiContext.Provider value={viewsApi}>
+          <ResourceContextProvider value="contacts">
+            <ContactList />
+          </ResourceContextProvider>
+        </ContactViewsApiContext.Provider>
+      </StoryWrapper>,
+    );
+    await expect
+      .element(screen.getByText("Lovelace", { exact: false }).first())
+      .toBeVisible();
+    const index = Array.from(
+      screen.container.querySelectorAll("thead th"),
+    ).findIndex((th) => th.textContent?.trim() === "Account manager");
+    return screen.container
+      .querySelector("tbody tr")
+      ?.querySelectorAll("td, th")[index]?.textContent;
+  };
+
+  it("shows a neutral label when the owner is set but its e-mail is hidden", async () => {
+    expect(await ownerCell({ owner_id: 7, owner_email: null })).toBe(
+      "Another user",
+    );
+  });
+
+  it("keeps an empty cell for a contact with no owner", async () => {
+    expect(await ownerCell({ owner_id: null, owner_email: null })).toBe("—");
+  });
+});
+
 describe("contact grid company sort", () => {
   it("sorts the rows by company name when the company header is clicked", async () => {
     // Arrange: company order (Alpha, Zeta) is the reverse of last-name order

@@ -92,6 +92,24 @@ describe("the appointment card of the hub timeline", () => {
   });
 });
 
+describe("the appointment card when the owner e-mail is masked", () => {
+  it("names a neutral owner instead of an empty one", async () => {
+    const screen = await renderCard(
+      eventItem({
+        id: "opaque",
+        mine: false,
+        title: null,
+        status: null,
+        ownerEmail: null,
+      }),
+    );
+
+    await expect
+      .element(screen.getByText("Appointment of Another user"))
+      .toBeVisible();
+  });
+});
+
 const invitation = {
   method: "REQUEST",
   uid: "u1",

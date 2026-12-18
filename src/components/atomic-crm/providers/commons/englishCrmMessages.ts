@@ -548,6 +548,7 @@ export const englishCrmMessages = {
       drafts: "Unassigned (no organization)",
       draft: "Unassigned",
       owned_by: "Owner: %{owner}",
+      owner_hidden: "Another user",
       create_item: "Create organization %{item}",
       create_label: "Type the organization name",
       create_error: "Could not create the organization",
