@@ -463,7 +463,7 @@ only `playwright trace screenshot`).
 ### C.4 e2e spec sanity (read-only)
 
 Execution happens once at end-of-feature, on the integrated `_session` worktree
-(`.claude/scripts/e2e-smoke.sh`, driven by the orchestrator); the per-ticket
+(the heavy CI lane, started by a person or the orchestrator); the per-ticket
 SubagentStop chain does NOT run e2e.
 Here you only verify the spec file exists when acceptance criteria require it and
 that it targets the right route/component. (Presence of a test for every new
