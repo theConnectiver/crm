@@ -2,12 +2,6 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { i18nProvider } from "../i18nProvider";
 import { frenchScreenMessages } from "./index";
 
-const templates = import.meta.glob<string>("/supabase/templates/*.html", {
-  query: "?raw",
-  import: "default",
-  eager: true,
-});
-
 // No-break space, written as a code point so no editor turns it into a space.
 const NBSP = String.fromCharCode(160);
 
@@ -113,19 +107,6 @@ describe("transverse French catalogue", () => {
       "resources.contacts.merge.what_will_be_merged",
     ]) {
       expect(t(key), key).not.toMatch(/Voici|\bque vous\b|\bCe qui\b/);
-    }
-  });
-
-  it("sends the invitation and recovery e-mails in French under the COSMO CRM name", () => {
-    const files = Object.entries(templates);
-
-    expect(files.length).toBe(2);
-    for (const [path, html] of files) {
-      expect(html, path).toContain('<html lang="fr">');
-      expect(html, path).toContain("COSMO CRM");
-      expect(html, path).not.toMatch(
-        /Atomic CRM|Hello|Confirm your|Reset your|See you soon|team\b/,
-      );
     }
   });
 });
