@@ -155,8 +155,9 @@ export function listRecords(
 ): { rows: RecordData[]; total: number; offset: number } {
   const entity = entityOf(entityName);
   const q = buildListQuery(entity, query);
-  if (ownerIds !== null && "owner_id" in entity.columns) {
-    const clause = `"owner_id" in (${ownerIds.map(() => "?").join(", ") || "null"})`;
+  const ownerColumn = entity.ownerColumn ?? "owner_id";
+  if (ownerIds !== null && ownerColumn in entity.columns) {
+    const clause = `"${ownerColumn}" in (${ownerIds.map(() => "?").join(", ") || "null"})`;
     q.where = q.where ? `${q.where} and ${clause}` : `where ${clause}`;
     q.params.push(...ownerIds);
   }
@@ -186,8 +187,9 @@ export function getRecord(
   id: number,
   ownerIds: readonly number[] | null = null,
 ): RecordData {
-  const record = fetchRow(db, entityOf(entityName), id);
-  if (!record || !ownerInScope(record, ownerIds)) {
+  const entity = entityOf(entityName);
+  const record = fetchRow(db, entity, id);
+  if (!record || !ownerInScope(record, ownerIds, entity.ownerColumn)) {
     throw new HttpError(404, "Record not found");
   }
   return record;
@@ -197,9 +199,10 @@ export function getRecord(
 export function ownerInScope(
   record: RecordData,
   ownerIds: readonly number[] | null,
+  column = "owner_id",
 ): boolean {
-  if (ownerIds === null || !("owner_id" in record)) return true;
-  const owner = record["owner_id"];
+  if (ownerIds === null || !(column in record)) return true;
+  const owner = record[column];
   return typeof owner === "number" && ownerIds.includes(owner);
 }
 
