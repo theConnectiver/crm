@@ -4,6 +4,7 @@ import { I18nContextProvider, ResourceContextProvider } from "ra-core";
 import { i18nProvider } from "../providers/commons/i18nProvider";
 
 import { buildCompany, StoryWrapper } from "@/test/StoryWrapper";
+import type { Ownership } from "../types";
 import { CompanyCreate } from "./CompanyCreate";
 import { CompanyList } from "./CompanyList";
 
@@ -281,5 +282,38 @@ describe("Companies screens", () => {
       .element(screen.getByRole("link", { name: /Acme/ }))
       .toBeVisible();
     expect(document.body.textContent).not.toContain("Rows per page");
+  });
+
+  it("tells a hidden owner from an unassigned company in the owner column", async () => {
+    const screen = await render(
+      <StoryWrapper
+        data={{
+          companies: [
+            {
+              ...buildCompany({ id: 1, name: "Acme" }),
+              ...({ owner_id: 7, owner_email: null } as Ownership),
+            },
+            {
+              ...buildCompany({ id: 2, name: "Globex" }),
+              ...({ owner_id: null, owner_email: null } as Ownership),
+            },
+          ],
+        }}
+      >
+        <ResourceContextProvider value="companies">
+          <CompanyList />
+        </ResourceContextProvider>
+      </StoryWrapper>,
+    );
+
+    await expect
+      .element(screen.getByRole("link", { name: /Acme/ }))
+      .toBeVisible();
+    const ownerCell = (name: string) =>
+      Array.from(screen.container.querySelectorAll("tbody tr"))
+        .find((row) => row.textContent?.includes(name))
+        ?.querySelectorAll("td")[3]?.textContent;
+    expect(ownerCell("Acme")).toBe("Another user");
+    expect(ownerCell("Globex")).toBe("");
   });
 });

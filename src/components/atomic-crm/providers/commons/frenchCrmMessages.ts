@@ -557,6 +557,7 @@ export const frenchCrmMessages = {
       drafts: "Non rattachés (sans organisation)",
       draft: "Non rattaché",
       owned_by: "Responsable : %{owner}",
+      owner_hidden: "Un autre utilisateur",
       create_item: "Créer l'organisation %{item}",
       create_label: "Saisissez le nom de l'organisation",
       create_error: "Impossible de créer l'organisation",

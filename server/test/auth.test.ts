@@ -157,7 +157,8 @@ describe("GET /auth/session rights", () => {
     });
     expect(res.json()).toEqual({
       email: "a@b.c",
-      readable: ["contacts", "contacts_summary"],
+      // users: every user reads its own row (OWN-2)
+      readable: ["contacts", "users", "contacts_summary"],
     });
   });
 });

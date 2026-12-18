@@ -17,6 +17,12 @@ import {
 } from "./timeline.ts";
 import { makeTimelineKeys } from "./timelineKeys.ts";
 
+/** Owners whose e-mail is readable: all (null), or the grant's, or the caller alone. */
+const ownersOf = (
+  grant: { ownerIds: number[] | null } | undefined,
+  userId: number,
+): number[] | null => (grant ? grant.ownerIds : [userId]);
+
 export const errors = {
   400: errorBodySchema,
   401: errorBodySchema,
@@ -50,7 +56,7 @@ export const itemSchema = z.discriminatedUnion("kind", [
     mine: z.boolean(),
     title: nullableText,
     status: z.enum(["confirmed", "tentative"]).nullable(),
-    ownerEmail: z.string(),
+    ownerEmail: nullableText,
   }),
   z.object({
     ...base,
@@ -159,6 +165,9 @@ export async function timelineRoutes(
           kinds: kinds && kinds.length > 0 ? kinds : (KINDS as readonly Kind[]),
           cursor: cursor ?? null,
           limit: limit ?? DEFAULT_LIMIT,
+          emailOwners: request.access
+            ? ownersOf(request.access.grant("users", "read"), user.id)
+            : null,
         }) as z.infer<typeof pageSchema>;
       } catch (e) {
         if (e instanceof RangeError)

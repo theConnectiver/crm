@@ -207,6 +207,7 @@ export async function recordsRoutes(
         request.params.entity,
         request.query as Record<string, string>,
         scopeOf(request, request.params.entity, "read"),
+        scopeOf(request, "users", "read"),
       );
       const range =
         rows.length === 0 ? "*" : `${offset}-${offset + rows.length - 1}`;
@@ -272,6 +273,7 @@ export async function recordsRoutes(
         request.params.entity,
         request.params.id,
         scopeOf(request, request.params.entity, "read"),
+        scopeOf(request, "users", "read"),
       ),
   );
 

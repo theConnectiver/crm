@@ -104,7 +104,9 @@ export const ContactGridCell = ({
         <>
           {ownership.owner_email
             ? ownerDisplayName({ email: ownership.owner_email })
-            : emptyCell}
+            : ownership.owner_id != null
+              ? translate("crm.ownership.owner_hidden")
+              : emptyCell}
         </>
       );
     default:

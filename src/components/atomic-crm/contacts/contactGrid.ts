@@ -74,7 +74,8 @@ export const isReadOnlyCellEmpty = (
     case "company":
       return contact.company_id == null || !contact.company_name;
     case "owner":
-      return !ownership.owner_email;
+      // A masked owner (id set, e-mail hidden) is still an owner.
+      return !ownership.owner_email && ownership.owner_id == null;
     case "last_seen":
       return !contact.last_seen;
     default:
