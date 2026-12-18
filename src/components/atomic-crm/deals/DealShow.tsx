@@ -106,7 +106,7 @@ const DealShowContent = () => {
             source="company_id"
             reference="companies"
             link="show"
-            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center"
+            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center [&_a]:inline-flex [&_a]:min-h-11 [&_a]:min-w-11 [&_a]:items-center [&_a]:justify-center"
           >
             <CompanyAvatar />
           </ReferenceField>

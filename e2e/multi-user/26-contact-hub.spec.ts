@@ -182,7 +182,9 @@ test("at 1440 px the thread sits beside a 320 px side zone behind a 1 px edge", 
       clientWidth: document.documentElement.clientWidth,
     };
   });
-  expect(layout).toMatchObject({ side: 320, edge: "1px", headerRow: 64 });
+  // The first child of the hub header is the shared PageHeader (0e85499): crumb
+  // row plus title row.
+  expect(layout).toMatchObject({ side: 320, edge: "1px", headerRow: 107 });
   expect(layout.scrollWidth).toBe(layout.clientWidth);
   await ctx.close();
 });
