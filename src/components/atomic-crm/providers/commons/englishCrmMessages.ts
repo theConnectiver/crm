@@ -425,6 +425,10 @@ export const englishCrmMessages = {
       no_account: "No calendar available",
     },
     mail_reader: {
+      show_quote: "Show quoted history",
+      hide_quote: "Hide quoted history",
+      message_actions: "Message actions",
+      conversation: "Conversation",
       loading: "Loading the message…",
       error: "This message cannot be displayed.",
       no_subject: "(no subject)",
