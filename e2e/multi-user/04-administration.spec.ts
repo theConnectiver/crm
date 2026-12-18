@@ -107,6 +107,12 @@ test("the super-admin sees the Administration entry and page", async ({
 }) => {
   await context.setExtraHTTPHeaders({ "x-forwarded-for": freshAddress() });
   await signInThroughPage(page, account("root"));
+  // The settings group of the menu is collapsed until its screen is open
+  // (f287528): open it to reach the entry.
+  await page
+    .getByRole("navigation", { name: "Navigation principale" })
+    .getByRole("button", { name: "Réglages", exact: true })
+    .click();
   const entry = page.getByRole("link", {
     name: "Domaines et comptes",
     exact: true,

@@ -150,10 +150,13 @@ async function checkScreen(
   });
 
   await page.goto(path);
-  await expect(
-    page.locator("main, form").first(),
-    `${label}: main visible`,
-  ).toBeVisible();
+  await expect(page.locator("main, form").first(), `${label}: main visible`)
+    .toBeVisible()
+    .catch((error: Error) => {
+      // Name the address and the errors seen, so a missing shell is diagnosable.
+      error.message += `\nurl=${page.url()}\nerrors=${problems.join(" | ")}`;
+      throw error;
+    });
   await page.waitForLoadState("networkidle");
   await expect(page.locator("html")).toHaveClass(
     scheme === "dark" ? /dark/ : /light/,
