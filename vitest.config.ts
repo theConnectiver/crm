@@ -9,12 +9,9 @@ import tailwindcss from "@tailwindcss/vite";
 //   - "provider":  HTTP data/auth provider tests against the real server app (Node).
 //   - "claude":    agent-harness hook tests, plain Node integration tests that spawn
 //                  the .claude/hooks/*.mjs hooks as subprocesses. No DOM, no browser.
-//   - "functions": Supabase Edge Function tests. Written for Deno with JSR imports;
-//                  Node-only here, with the jsr:/npm: specifiers aliased to their
-//                  installed npm equivalents. Aliases are scoped to this project.
 //   - "scripts":   tests of the Node build/deploy scripts in scripts/.
 // Run everything with `npm run test:unit:app`, or a single suite with
-// `npm run test:unit:claude` / `npm run test:unit:functions` (neither boots a browser).
+// `npm run test:unit:claude` (does not boot a browser).
 export default defineConfig({
   test: {
     projects: [
@@ -73,8 +70,6 @@ export default defineConfig({
           exclude: [
             "**/node_modules/**",
             "doc/**",
-            "supabase/**",
-            ".supabase-e2e/**",
             "e2e/**/*.spec.{ts,tsx}",
             // Harness hook tests are Node-only (they import node:fs / node:path
             // and spawn subprocesses); they run under the "claude" project below.
@@ -113,28 +108,6 @@ export default defineConfig({
           // so they need more headroom than the default 5s.
           testTimeout: 30000,
           hookTimeout: 30000,
-        },
-      },
-      {
-        // Map the Deno imports to the installed npm packages so Vitest can run
-        // these Deno-targeted tests in Node without a Deno runtime. These aliases
-        // only apply to this project.
-        resolve: {
-          alias: {
-            "jsr:@supabase/supabase-js@2": path.resolve(
-              __dirname,
-              "node_modules/@supabase/supabase-js",
-            ),
-            "npm:tldts": path.resolve(__dirname, "node_modules/tldts"),
-            "npm:pgsql-ast-parser@^12": "pgsql-ast-parser",
-          },
-        },
-        test: {
-          name: "functions",
-          globals: true,
-          environment: "node",
-          include: ["supabase/functions/**/*.test.ts"],
-          exclude: ["**/node_modules/**", ".supabase-e2e/**"],
         },
       },
       {
