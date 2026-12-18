@@ -192,7 +192,8 @@ for (const [width, height] of [
       .evaluateAll((items) =>
         items.map((el) => (el as HTMLElement).offsetHeight),
       );
-    expect(heights).toHaveLength(3);
+    // Profile, import, keyboard shortcuts (e6b9c6f) and sign out.
+    expect(heights).toHaveLength(4);
     for (const h of heights) expect(h).toBeGreaterThanOrEqual(44);
     await page.keyboard.press("Escape");
 

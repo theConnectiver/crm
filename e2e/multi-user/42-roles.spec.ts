@@ -52,6 +52,11 @@ test("the super-admin opens the Rôles tab of Administration", async ({
   await signInThroughPage(page, account("root"));
   // Sign-in ends on the start page: open Administration through the menu so
   // the post-login redirect cannot overwrite the address.
+  // The settings group of the menu is collapsed unless its screen is open
+  // (f287528): open it first.
+  await mainNav(page)
+    .getByRole("button", { name: "Réglages", exact: true })
+    .click();
   await mainNav(page)
     .getByRole("link", { name: "Domaines et comptes", exact: true })
     .click();

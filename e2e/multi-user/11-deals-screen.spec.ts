@@ -434,7 +434,9 @@ for (const width of [390, 360]) {
 
     // Edit.
     await page.goto(`/#/deals/${deal.id}/show`);
-    await expect(page.getByRole("dialog").getByText(name)).toBeVisible();
+    await expect(
+      page.getByRole("dialog").locator("[data-page-header-title]"),
+    ).toHaveText(name);
     expect(await smallControls("[role=dialog]")).toEqual([]);
     await page.getByRole("link", { name: "Éditer" }).click();
     await expect(
@@ -448,8 +450,8 @@ for (const width of [390, 360]) {
     await page.getByLabel("Nom", { exact: false }).first().fill(`${name} bis`);
     await page.getByRole("button", { name: "Enregistrer" }).click();
     await expect(
-      page.getByRole("dialog").getByText(`${name} bis`),
-    ).toBeVisible();
+      page.getByRole("dialog").locator("[data-page-header-title]"),
+    ).toHaveText(`${name} bis`);
     expect(
       (await people.root.get(`/api/deals/${deal.id}`)).json<Deal>().name,
     ).toBe(`${name} bis`);

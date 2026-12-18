@@ -340,7 +340,9 @@ for (const width of [390, 360]) {
       const made = (await rows("/api/deals")).find((d) => d.name === deal)!;
 
       await page.goto(`/#/deals/${made.id}/show`);
-      await expect(page.getByRole("dialog").getByText(deal)).toBeVisible();
+      await expect(
+        page.getByRole("dialog").locator("[data-page-header-title]"),
+      ).toHaveText(deal);
       await page.getByRole("link", { name: "Éditer" }).click();
       await page
         .getByLabel("Nom", { exact: false })
@@ -348,8 +350,8 @@ for (const width of [390, 360]) {
         .fill(`${deal} bis`);
       await page.getByRole("button", { name: "Enregistrer" }).click();
       await expect(
-        page.getByRole("dialog").getByText(`${deal} bis`),
-      ).toBeVisible();
+        page.getByRole("dialog").locator("[data-page-header-title]"),
+      ).toHaveText(`${deal} bis`);
       expect(
         (await people.a.get(`/api/deals/${made.id}`)).json<Row>().name,
       ).toBe(`${deal} bis`);
