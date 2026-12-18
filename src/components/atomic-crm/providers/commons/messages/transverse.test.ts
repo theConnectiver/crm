@@ -140,9 +140,26 @@ const GUARDED_SOURCES = import.meta.glob(
   { query: "?raw", import: "default", eager: true },
 ) as Record<string, string>;
 
+// Wrapper calls whose key is a template (`tabs.${value}`). Each one must be
+// declared here with every value it can take, or the guard fails loudly.
+const DYNAMIC_KEY_EXPANSIONS: Record<string, Record<string, string[]>> = {
+  "DevicesPage.tsx": { "tabs.${value}": ["guide", "passwords", "ics"] },
+  "AppointmentEditor.tsx": {
+    "errors.${parsed.error.key}": [
+      "title_required",
+      "dates_required",
+      "end_after_start",
+      "invalid_address",
+    ],
+  },
+};
+
 // Keys used by a file: `translate("full.key")` plus the local wrappers
 // `const t = (key, ...) => translate(`prefix.${key}`, ...)`.
-const usedKeys = (source: string): string[] => {
+const usedKeys = (file: string, source: string): string[] => {
+  const base = file.split("/").pop() ?? file;
+  const declared = DYNAMIC_KEY_EXPANSIONS[base] ?? {};
+  const seenDynamic = new Set<string>();
   const keys = [...source.matchAll(/translate\(\s*"([\w.]+)"/g)].map(
     (m) => m[1],
   );
@@ -151,9 +168,30 @@ const usedKeys = (source: string): string[] => {
   )) {
     const [, name, prefix] = wrapper;
     for (const call of source.matchAll(
-      new RegExp(`\\b${name}\\(\\s*"(\\w+)"`, "g"),
+      new RegExp(`\\b${name}\\(\\s*(["'\`])([^"'\`]+)\\1`, "g"),
     )) {
-      keys.push(`${prefix}${call[1]}`);
+      const key = call[2];
+      if (!key.includes("${")) {
+        keys.push(`${prefix}${key}`);
+        continue;
+      }
+      const values = declared[key];
+      if (!values) {
+        throw new Error(
+          `${file}: dynamic key \`${key}\` is not declared in DYNAMIC_KEY_EXPANSIONS`,
+        );
+      }
+      seenDynamic.add(key);
+      for (const value of values) {
+        keys.push(`${prefix}${key.replace(/\$\{[^}]*\}/, value)}`);
+      }
+    }
+  }
+  for (const key of Object.keys(declared)) {
+    if (!seenDynamic.has(key)) {
+      throw new Error(
+        `${file}: declared dynamic key \`${key}\` is no longer used; remove it from DYNAMIC_KEY_EXPANSIONS`,
+      );
     }
   }
   return [...new Set(keys)];
@@ -165,12 +203,23 @@ describe("inline fallback keys exist in both catalogues", () => {
     async (locale) => {
       // Arrange
       await i18nProvider.changeLocale(locale);
+      // The French catalogue falls back to English, so translate() cannot see
+      // a key missing in French: check the French sources directly.
+      const frenchKeys = new Set(
+        [frenchCrmMessages, frenchScreenMessages].flatMap((catalogue) =>
+          leaves(catalogue).map(([key]) => key),
+        ),
+      );
+      const isMissing = (key: string) =>
+        locale === "fr"
+          ? !frenchKeys.has(key)
+          : i18nProvider.translate(key) === key;
       const files = Object.entries(GUARDED_SOURCES);
 
       // Act
       const missing = files.flatMap(([file, source]) =>
-        usedKeys(source)
-          .filter((key) => i18nProvider.translate(key) === key)
+        usedKeys(file, source)
+          .filter(isMissing)
           .map((key) => `${file}: ${key}`),
       );
 
