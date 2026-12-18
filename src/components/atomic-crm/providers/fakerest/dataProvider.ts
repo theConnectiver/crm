@@ -34,7 +34,7 @@ import {
 } from "./authProvider";
 import generateData from "./dataGenerator";
 import type { Db } from "./dataGenerator/types";
-import { withSupabaseFilterAdapter } from "./internal/supabaseAdapter";
+import { withFilterAdapter } from "./internal/filterAdapter";
 
 const TASK_MARKED_AS_DONE = "TASK_MARKED_AS_DONE";
 const TASK_MARKED_AS_UNDONE = "TASK_MARKED_AS_UNDONE";
@@ -169,7 +169,7 @@ export const createDataProvider = ({
       if (resource === "activity_log") {
         const { filter = {}, pagination } = params;
         const all = await getActivityLog(
-          withSupabaseFilterAdapter(baseDataProvider),
+          withFilterAdapter(baseDataProvider),
           filter.company_id,
           filter.sales_id,
         );
@@ -300,7 +300,7 @@ export const createDataProvider = ({
       maxResults: number,
     ): Promise<SearchResult[]> => {
       return getSearchResults(
-        withSupabaseFilterAdapter(baseDataProvider),
+        withFilterAdapter(baseDataProvider),
         query,
         resources,
         maxResults,
@@ -383,7 +383,7 @@ export const createDataProvider = ({
   };
 
   const dataProvider = withLifecycleCallbacks(
-    withSupabaseFilterAdapter(dataProviderWithCustomMethod),
+    withFilterAdapter(dataProviderWithCustomMethod),
     [
       {
         resource: "configuration",

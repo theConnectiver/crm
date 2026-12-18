@@ -1,5 +1,5 @@
 import type { DataProvider } from "ra-core";
-import { withSupabaseFilterAdapter } from "./supabaseAdapter";
+import { withFilterAdapter } from "./filterAdapter";
 
 describe("getList", () => {
   it("should transform '@eq'", async () => {
@@ -10,8 +10,7 @@ describe("getList", () => {
 
     getList.mockResolvedValueOnce([{ id: 1 }]);
 
-    const { getList: getListAdapter } =
-      withSupabaseFilterAdapter(mockDataProvider);
+    const { getList: getListAdapter } = withFilterAdapter(mockDataProvider);
 
     await expect(
       getListAdapter("resource", { filter: { "a@id@eq": "1" } }),
@@ -30,8 +29,7 @@ describe("getList", () => {
 
     getList.mockResolvedValueOnce([{ id: 1 }]);
 
-    const { getList: getListAdapter } =
-      withSupabaseFilterAdapter(mockDataProvider);
+    const { getList: getListAdapter } = withFilterAdapter(mockDataProvider);
 
     await expect(
       getListAdapter("resource", { filter: { "a@id@neq": "1" } }),
@@ -50,8 +48,7 @@ describe("getList", () => {
 
     getList.mockResolvedValueOnce([{ id: 1 }]);
 
-    const { getList: getListAdapter } =
-      withSupabaseFilterAdapter(mockDataProvider);
+    const { getList: getListAdapter } = withFilterAdapter(mockDataProvider);
 
     await expect(
       getListAdapter("resource", { filter: { "a@id@eq": "1" } }),
@@ -70,8 +67,7 @@ describe("getList", () => {
 
     getList.mockResolvedValueOnce([{ id: 1 }]);
 
-    const { getList: getListAdapter } =
-      withSupabaseFilterAdapter(mockDataProvider);
+    const { getList: getListAdapter } = withFilterAdapter(mockDataProvider);
 
     await expect(
       getListAdapter("resource", { filter: { "a@id@neq": "1" } }),
@@ -90,8 +86,7 @@ describe("getList", () => {
 
     getList.mockResolvedValueOnce([{ id: 1 }]);
 
-    const { getList: getListAdapter } =
-      withSupabaseFilterAdapter(mockDataProvider);
+    const { getList: getListAdapter } = withFilterAdapter(mockDataProvider);
 
     await expect(
       getListAdapter("resource", { filter: { "id@is": null } }),
@@ -110,8 +105,7 @@ describe("getList", () => {
 
     getList.mockResolvedValueOnce([{ id: 1 }]);
 
-    const { getList: getListAdapter } =
-      withSupabaseFilterAdapter(mockDataProvider);
+    const { getList: getListAdapter } = withFilterAdapter(mockDataProvider);
 
     await expect(
       getListAdapter("resource", { filter: { "id@not.is": null } }),
@@ -130,8 +124,7 @@ describe("getList", () => {
 
     getList.mockResolvedValueOnce([{ id: 1 }]);
 
-    const { getList: getListAdapter } =
-      withSupabaseFilterAdapter(mockDataProvider);
+    const { getList: getListAdapter } = withFilterAdapter(mockDataProvider);
 
     await expect(
       getListAdapter("resource", { filter: { "a@id@lt": "1" } }),
@@ -150,8 +143,7 @@ describe("getList", () => {
 
     getList.mockResolvedValueOnce([{ id: 1 }]);
 
-    const { getList: getListAdapter } =
-      withSupabaseFilterAdapter(mockDataProvider);
+    const { getList: getListAdapter } = withFilterAdapter(mockDataProvider);
 
     await expect(
       getListAdapter("resource", { filter: { "a@id@lte": "1" } }),
@@ -170,8 +162,7 @@ describe("getList", () => {
 
     getList.mockResolvedValueOnce([{ id: 1 }]);
 
-    const { getList: getListAdapter } =
-      withSupabaseFilterAdapter(mockDataProvider);
+    const { getList: getListAdapter } = withFilterAdapter(mockDataProvider);
 
     await expect(
       getListAdapter("resource", { filter: { "a@id@gt": "1" } }),
@@ -190,8 +181,7 @@ describe("getList", () => {
 
     getList.mockResolvedValueOnce([{ id: 1 }]);
 
-    const { getList: getListAdapter } =
-      withSupabaseFilterAdapter(mockDataProvider);
+    const { getList: getListAdapter } = withFilterAdapter(mockDataProvider);
 
     await expect(
       getListAdapter("resource", { filter: { "a@id@gte": "1" } }),
@@ -210,8 +200,7 @@ describe("getList", () => {
 
     getList.mockResolvedValueOnce([{ id: 1 }]);
 
-    const { getList: getListAdapter } =
-      withSupabaseFilterAdapter(mockDataProvider);
+    const { getList: getListAdapter } = withFilterAdapter(mockDataProvider);
 
     await expect(
       getListAdapter("resource", { filter: { "id@in": "(1,2,a)" } }),
@@ -230,8 +219,7 @@ describe("getList", () => {
 
     getList.mockResolvedValueOnce([{ id: 1 }]);
 
-    const { getList: getListAdapter } =
-      withSupabaseFilterAdapter(mockDataProvider);
+    const { getList: getListAdapter } = withFilterAdapter(mockDataProvider);
 
     await expect(
       getListAdapter("resource", { filter: { "stage@nin": "(a,b)" } }),
@@ -250,8 +238,7 @@ describe("getList", () => {
 
     getList.mockResolvedValueOnce([{ id: 1 }]);
 
-    const { getList: getListAdapter } =
-      withSupabaseFilterAdapter(mockDataProvider);
+    const { getList: getListAdapter } = withFilterAdapter(mockDataProvider);
 
     await expect(
       getListAdapter("resource", { filter: { "tags@cs": "{1,2,a}" } }),
@@ -270,8 +257,7 @@ describe("getList", () => {
 
     getList.mockResolvedValueOnce([{ id: 1 }]);
 
-    const { getList: getListAdapter } =
-      withSupabaseFilterAdapter(mockDataProvider);
+    const { getList: getListAdapter } = withFilterAdapter(mockDataProvider);
 
     await expect(
       getListAdapter("resource", {
@@ -292,8 +278,7 @@ describe("getList", () => {
 
     getList.mockResolvedValueOnce([{ id: 1 }]);
 
-    const { getList: getListAdapter } =
-      withSupabaseFilterAdapter(mockDataProvider);
+    const { getList: getListAdapter } = withFilterAdapter(mockDataProvider);
 
     await expect(
       getListAdapter("resource", {
@@ -314,8 +299,7 @@ describe("getList", () => {
 
     getList.mockResolvedValueOnce([{ id: 1 }]);
 
-    const { getList: getListAdapter } =
-      withSupabaseFilterAdapter(mockDataProvider);
+    const { getList: getListAdapter } = withFilterAdapter(mockDataProvider);
 
     await expect(
       getListAdapter("resource", { filter: { id: 1 } }),
@@ -337,7 +321,7 @@ describe("getManyReference", () => {
     getManyReference.mockResolvedValueOnce([{ id: 1 }]);
 
     const { getManyReference: getManyReferenceAdapter } =
-      withSupabaseFilterAdapter(mockDataProvider);
+      withFilterAdapter(mockDataProvider);
 
     await expect(
       getManyReferenceAdapter("resource", {
@@ -367,7 +351,7 @@ describe("getManyReference", () => {
     getManyReference.mockResolvedValueOnce([{ id: 1 }]);
 
     const { getManyReference: getManyReferenceAdapter } =
-      withSupabaseFilterAdapter(mockDataProvider);
+      withFilterAdapter(mockDataProvider);
 
     await expect(
       getManyReferenceAdapter("resource", {
@@ -397,7 +381,7 @@ describe("getManyReference", () => {
     getManyReference.mockResolvedValueOnce([{ id: 1 }]);
 
     const { getManyReference: getManyReferenceAdapter } =
-      withSupabaseFilterAdapter(mockDataProvider);
+      withFilterAdapter(mockDataProvider);
 
     await expect(
       getManyReferenceAdapter("resource", {
@@ -427,7 +411,7 @@ describe("getManyReference", () => {
     getManyReference.mockResolvedValueOnce([{ id: 1 }]);
 
     const { getManyReference: getManyReferenceAdapter } =
-      withSupabaseFilterAdapter(mockDataProvider);
+      withFilterAdapter(mockDataProvider);
 
     await expect(
       getManyReferenceAdapter("resource", {
@@ -457,7 +441,7 @@ describe("getManyReference", () => {
     getManyReference.mockResolvedValueOnce([{ id: 1 }]);
 
     const { getManyReference: getManyReferenceAdapter } =
-      withSupabaseFilterAdapter(mockDataProvider);
+      withFilterAdapter(mockDataProvider);
 
     await expect(
       getManyReferenceAdapter("resource", {
@@ -487,7 +471,7 @@ describe("getManyReference", () => {
     getManyReference.mockResolvedValueOnce([{ id: 1 }]);
 
     const { getManyReference: getManyReferenceAdapter } =
-      withSupabaseFilterAdapter(mockDataProvider);
+      withFilterAdapter(mockDataProvider);
 
     await expect(
       getManyReferenceAdapter("resource", {
@@ -517,7 +501,7 @@ describe("getManyReference", () => {
     getManyReference.mockResolvedValueOnce([{ id: 1 }]);
 
     const { getManyReference: getManyReferenceAdapter } =
-      withSupabaseFilterAdapter(mockDataProvider);
+      withFilterAdapter(mockDataProvider);
 
     await expect(
       getManyReferenceAdapter("resource", {
@@ -547,7 +531,7 @@ describe("getManyReference", () => {
     getManyReference.mockResolvedValueOnce([{ id: 1 }]);
 
     const { getManyReference: getManyReferenceAdapter } =
-      withSupabaseFilterAdapter(mockDataProvider);
+      withFilterAdapter(mockDataProvider);
 
     await expect(
       getManyReferenceAdapter("resource", {
@@ -577,7 +561,7 @@ describe("getManyReference", () => {
     getManyReference.mockResolvedValueOnce([{ id: 1 }]);
 
     const { getManyReference: getManyReferenceAdapter } =
-      withSupabaseFilterAdapter(mockDataProvider);
+      withFilterAdapter(mockDataProvider);
 
     await expect(
       getManyReferenceAdapter("resource", {
@@ -607,7 +591,7 @@ describe("getManyReference", () => {
     getManyReference.mockResolvedValueOnce([{ id: 1 }]);
 
     const { getManyReference: getManyReferenceAdapter } =
-      withSupabaseFilterAdapter(mockDataProvider);
+      withFilterAdapter(mockDataProvider);
 
     await expect(
       getManyReferenceAdapter("resource", {
@@ -637,7 +621,7 @@ describe("getManyReference", () => {
     getManyReference.mockResolvedValueOnce([{ id: 1 }]);
 
     const { getManyReference: getManyReferenceAdapter } =
-      withSupabaseFilterAdapter(mockDataProvider);
+      withFilterAdapter(mockDataProvider);
 
     await expect(
       getManyReferenceAdapter("resource", {
@@ -667,7 +651,7 @@ describe("getManyReference", () => {
     getManyReference.mockResolvedValueOnce([{ id: 1 }]);
 
     const { getManyReference: getManyReferenceAdapter } =
-      withSupabaseFilterAdapter(mockDataProvider);
+      withFilterAdapter(mockDataProvider);
 
     await expect(
       getManyReferenceAdapter("resource", {
@@ -700,7 +684,7 @@ it("should remove summary suffix", async () => {
   const update = vi.fn();
   const updateMany = vi.fn();
 
-  const dataProvider: DataProvider = withSupabaseFilterAdapter({
+  const dataProvider: DataProvider = withFilterAdapter({
     getOne,
     getList,
     getMany,
