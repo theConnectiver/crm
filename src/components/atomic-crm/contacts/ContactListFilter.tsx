@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 
 import { FilterCategory } from "../filters/FilterCategory";
 import { Status } from "../misc/Status";
-import { getTagTextColor } from "../tags/colors";
+import { DEFAULT_TAG_COLOR, getTagTextColor } from "../tags/colors";
 import { TagLimitHint, TagSearchInput } from "../tags/TagSearch";
 import { useTagSearch } from "../tags/useTagSearch";
 import { useTags } from "../tags/useTags";
@@ -20,12 +20,15 @@ import { OrganizationFilter, OwnerFilter } from "../ownership/OwnershipFilters";
 import { ActionGlyph } from "../misc/IconAction";
 import { getLastSeenPresets } from "./lastSeenPresets";
 
-const TagFilterBadge = ({ name, color }: { name: string; color: string }) => (
+const TagFilterBadge = ({ name, color }: { name: string; color?: string }) => (
   <Badge
     variant="secondary"
     title={name}
     className="max-w-full min-w-0 shrink truncate text-sm md:text-xs font-normal cursor-pointer"
-    style={{ backgroundColor: color, color: getTagTextColor(color) }}
+    style={{
+      backgroundColor: color || DEFAULT_TAG_COLOR,
+      color: getTagTextColor(color),
+    }}
   >
     <span className="truncate">{name}</span>
   </Badge>

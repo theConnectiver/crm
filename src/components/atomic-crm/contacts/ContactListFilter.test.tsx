@@ -17,6 +17,29 @@ describe("ContactListFilter tag chips", () => {
     page.viewport(1440, 900);
   });
 
+  it("shows a tag that has no colour with its name instead of crashing", async () => {
+    const list = {
+      filterValues: {},
+      setFilters: () => {},
+    } as unknown as ListControllerResult;
+
+    await render(
+      <StoryWrapper
+        data={{
+          tags: [
+            { id: 1, name: "Sans couleur", color: null as unknown as string },
+          ],
+        }}
+      >
+        <ListContextProvider value={list}>
+          <ContactListFilter />
+        </ListContextProvider>
+      </StoryWrapper>,
+    );
+
+    await expect.element(page.getByTitle("Sans couleur")).toBeVisible();
+  });
+
   it("truncates a 60-character tag name inside the w-52 sidebar and keeps the full name as a tooltip", async () => {
     expect(LONG_TAG_NAME).toHaveLength(60);
 
