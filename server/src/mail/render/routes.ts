@@ -173,7 +173,18 @@ export async function readerRoutes(
       return viaStalwart(async () => {
         const ids = await getThreadEmailIds(admin, accountId, threadId);
         if (!ids) throw new HttpError(404, "Not found.");
-        const rows = await getEmails(admin, accountId, ids.slice(0, MAX_PAGE));
+        // Thread/get spans every mailbox (Sent included); fetch in pages so a
+        // long thread is never silently cut at MAX_PAGE.
+        const rows: Awaited<ReturnType<typeof getEmails>> = [];
+        for (let at = 0; at < ids.length; at += MAX_PAGE) {
+          rows.push(
+            ...(await getEmails(
+              admin,
+              accountId,
+              ids.slice(at, at + MAX_PAGE),
+            )),
+          );
+        }
         const items = rows
           .map((e) => ({
             id: str(e.id),

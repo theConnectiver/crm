@@ -209,8 +209,27 @@ function accounts() {
     },
     attachments: [],
   }));
+  // A long thread (past one JMAP page) whose last message sits in Sent.
+  const long = Array.from({ length: 205 }, (_, i) => ({
+    id: `a-long${i}`,
+    threadId: "t-long",
+    mailboxIds: (i === 204
+      ? { "a-sent": true }
+      : { "a-inbox": true }) as Record<string, boolean>,
+    keywords: {},
+    from: [{ name: null, email: i === 204 ? "a@example.test" : "x@y.test" }],
+    subject: "Long",
+    receivedAt: new Date(Date.UTC(2026, 10, 1, 0, 0, i)).toISOString(),
+    preview: "",
+    hasAttachment: false,
+    htmlBody: [],
+    textBody: [],
+    bodyValues: {},
+    attachments: [],
+  }));
   a.emails.push(
     ...hostile,
+    ...long,
     {
       id: "a-att",
       threadId: "t-att",
@@ -568,6 +587,17 @@ describe("thread", () => {
       "receivedAt",
       "subject",
     ]);
+  });
+
+  it("returns every message of a long thread, Sent included, without truncation", async () => {
+    const { app, a } = await setup();
+    const res = await app.inject({
+      url: "/api/mail/accounts/acc-a/threads/t-long",
+      headers: a,
+    });
+    const { items } = res.json();
+    expect(items).toHaveLength(205);
+    expect(items.at(-1).from[0].email).toBe("a@example.test");
   });
 
   it("answers 404 for an unknown thread and for another account's thread", async () => {
