@@ -179,6 +179,8 @@ for (const viewport of viewports) {
     expect(deal!.company_id).toBe(companyId);
     expect(await dealLinks(deal!.id)).toHaveLength(1);
 
+    // The dialog's own Annuler lingers during its close animation: wait it out.
+    await expect(page.getByRole("dialog")).toBeHidden();
     await page.getByRole("button", { name: "Annuler", exact: true }).click();
     await expect.poll(async () => (await dealsNamed(subject)).length).toBe(0);
     expect(await page.locator("body").innerText()).not.toMatch(
