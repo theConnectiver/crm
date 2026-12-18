@@ -4,6 +4,7 @@ import { useTranslate } from "ra-core";
 import type { ReactNode } from "react";
 import { MessageReader } from "./reader/MessageReader";
 import { createReaderApi, type ReaderApi } from "./reader/readerApi";
+import { ReplyDock } from "./reader/ReplyDock";
 import { ThreadView } from "./reader/ThreadView";
 
 const defaultApi = createReaderApi();
@@ -87,7 +88,7 @@ export const OpenMessage = ({
         messageId={messageId}
         api={api}
       />
-      {reply ? <div className="mt-3 border-t pt-3">{reply}</div> : null}
+      {reply ? <ReplyDock>{reply}</ReplyDock> : null}
     </>
   );
 };

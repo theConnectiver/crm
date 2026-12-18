@@ -14,18 +14,9 @@ import {
   type PushPayload,
   type Transport,
 } from "../src/push/sender.ts";
-import { makeBareApp, testConfig } from "./helpers.ts";
+import { makeBareApp, testConfig, vapidPair } from "./helpers.ts";
 
 const b64 = (bytes: Buffer) => bytes.toString("base64url");
-const vapidPair = () => {
-  const ecdh = createECDH("prime256v1");
-  ecdh.generateKeys();
-  return {
-    VAPID_PUBLIC_KEY: b64(ecdh.getPublicKey()),
-    VAPID_PRIVATE_KEY: b64(ecdh.getPrivateKey()),
-    VAPID_SUBJECT: "mailto:ops@example.test",
-  };
-};
 const vapid = vapidPair();
 
 const payload: PushPayload = {
