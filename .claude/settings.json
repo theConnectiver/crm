@@ -4,7 +4,6 @@
     "context7@claude-plugins-official": false,
     "playwright@claude-plugins-official": false,
     "security-guidance@claude-plugins-official": false,
-    "supabase@claude-plugins-official": false,
     "typescript-lsp@claude-plugins-official": true,
     "code-review@claude-plugins-official": false,
     "commit-commands@claude-plugins-official": false,
@@ -108,10 +107,6 @@
           {
             "type": "command",
             "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/restrict-documentator-write.mjs"
-          },
-          {
-            "type": "command",
-            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/block-migration-writes.mjs"
           }
         ]
       },

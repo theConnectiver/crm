@@ -11,7 +11,7 @@ Load only when you have a structural decision to record. Default behaviour for a
 
 Yes:
 - New pattern introduced into the codebase (not just used once — recurring).
-- New runtime dependency (npm package, new Supabase extension, external service).
+- New runtime dependency (npm package, new SQLite extension, external service).
 - Deliberate departure from an existing convention.
 - Non-obvious schema choice (denormalisation, computed column, soft-delete strategy).
 
@@ -25,7 +25,7 @@ No:
 Path: `<WORKTREE_PATH>/adr/ADR-<SESSION_SHORT_ID>-<TASK-XXX>-<slug>.md`
 
 - `<SESSION_SHORT_ID>` is your session id — the prefix of your `BRANCH_NAME` before the `/` (e.g. `BRANCH_NAME=58e4ec51/TASK-004` → `58e4ec51`). It scopes the ADR to this session.
-- `<TASK-XXX>` is the literal ticket id. Together with the session id it forms the namespace — there is no separate sequence number (e.g. `ADR-58e4ec51-TASK-004-supabase-rls-strategy.md`).
+- `<TASK-XXX>` is the literal ticket id. Together with the session id it forms the namespace — there is no separate sequence number (e.g. `ADR-58e4ec51-TASK-004-access-control-strategy.md`).
 - `<slug>` is kebab-case, ASCII, ≤ 40 chars.
 - One ADR per ticket is the common case. If the same ticket genuinely needs two ADRs, the distinct slugs keep them apart.
 

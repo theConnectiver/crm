@@ -3,7 +3,7 @@ import { ROWID_STRIDE } from "../search/ftsDocs.ts";
 import type { SqlValue } from "./query.ts";
 
 /**
- * Global search, ported from supabase/schemas/08_search.sql (global_search).
+ * Global search across the record tables.
  * Backed by the SQLite FTS5 table `search_fts` (migration 0041): accents are
  * folded and each word matches as a prefix of a token, not anywhere in it.
  * Kept from upstream: every word must match, each resource returns at most

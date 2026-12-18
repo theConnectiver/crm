@@ -1,6 +1,5 @@
 // Tests for block-docker-containers.mjs — blocks container launches (run/create/
-// start, compose up) for any caller including the main session, except when the
-// command references Supabase. Blocks are decision JSON on stdout with exit 0;
+// start, compose up) for any caller including the main session. Blocks are decision JSON on stdout with exit 0;
 // allowed commands produce no decision.
 
 import { mkdtempSync, rmSync } from "node:fs";
@@ -45,6 +44,8 @@ describe("block-docker-containers hook", () => {
       ["", "docker-compose up"],
       ["developer", "docker run hello-world"],
       ["", "echo hi && docker run busybox"],
+      ["", "docker run postgres:15"],
+      ["", "docker compose -f docker-compose.yml up -d"],
     ];
 
     test.each(blocked)("%s running '%s' → blocked", (agent, command) => {
@@ -54,14 +55,8 @@ describe("block-docker-containers hook", () => {
     });
   });
 
-  describe("Supabase containers → allowed", () => {
-    const allowed = [
-      ["", "docker run supabase/postgres:15"],
-      ["", "docker start supabase_db_atomic-crm"],
-      ["", "docker compose -f supabase/docker-compose.yml up -d"],
-      ["", "npx supabase start"],
-      ["", "make start"],
-    ];
+  describe("commands that launch no container → allowed", () => {
+    const allowed = [["", "make start-app"]];
 
     test.each(allowed)("%s running '%s' → allowed", (agent, command) => {
       const r = runHook(agent, command);

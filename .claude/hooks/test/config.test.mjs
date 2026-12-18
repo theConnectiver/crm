@@ -59,7 +59,7 @@ const VALID = {
     developer: { model: "sonnet", pipeline: true, debounce: true },
     planner: { model: "opus", pipeline: true, debounce: false },
   },
-  deploy: { adapter: "supabase", relevantGlobs: ["supabase/**"] },
+  deploy: { adapter: "sql", relevantGlobs: ["db/**"] },
 };
 
 afterEach(() => {
@@ -86,7 +86,7 @@ describe("config loader", () => {
   test("typed readers reflect the config", () => {
     const cfg = loadConfig(makeRepo(VALID));
     expect(isDeployEnabled(cfg)).toBe(true);
-    expect(deployGlobs(cfg)).toEqual(["supabase/**"]);
+    expect(deployGlobs(cfg)).toEqual(["db/**"]);
     expect(pipelineRoles(cfg).sort()).toEqual(["developer", "planner"]);
     expect(debounceRoles(cfg)).toEqual(["developer"]);
     expect(roleModel(cfg, "planner")).toBe("opus");
@@ -150,7 +150,7 @@ describe("config loader", () => {
     clearConfigCache();
     const cfg = loadConfig(REPO_ROOT);
     expect(cfg.name).toBe("atomic-crm");
-    // No deploy block: the Supabase deploy gate is gone (server/ + SQLite).
+    // No deploy block: the legacy deploy gate is gone (server/ + SQLite).
     expect(isDeployEnabled(cfg)).toBe(false);
     expect(roleModel(cfg, "quality-reviewer")).toBe("opus");
     expect(pipelineRoles(cfg)).toContain("test-writer");

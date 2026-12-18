@@ -15,7 +15,7 @@ The frontend uses ra-core (react-admin headless) for data fetching, routing, and
 - Adding or changing filters, data fetching, or responsive (mobile/desktop) layouts.
 - Registering a new resource or reorganizing an existing resource folder.
 
-Not for backend/schema work — see `Skill({skill: "backend-dev"})`. 
+Not for backend/schema work: that lives in `server/`. 
 Not for theming/colors — see `Skill({skill: "shadcn-customization"})`.
 
 ## Component architecture

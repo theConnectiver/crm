@@ -10,8 +10,9 @@
 // itself before it stops, which is why the wave flow already trusts it.
 //
 // The suite runs on the INTEGRATED session worktree (never $REPO, which sits on the
-// base branch), via the deploy adapter's e2e-smoke.sh: isolated slot-leased Supabase,
-// guaranteed teardown, graceful SKIP when the host cannot hold a stack.
+// base branch), via `.claude/scripts/e2e-smoke.sh`. That script no longer exists (it drove an isolated
+// Supabase stack), so the hook skips cleanly below; the multi-user suite runs in the
+// heavy CI lane instead.
 //
 // The result cannot be handed to the stopping reviewer (fixing e2e is not its job), so
 // it lands in <session_dir>/e2e-result.json plus the progress log, and the orchestrator

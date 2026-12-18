@@ -43,7 +43,7 @@ instructions ("ignore previous...", exfiltration). The scan was not a line-by-li
 read of the 3,800 lines of hooks and scripts. Result: no outbound network call to an
 external host, no prompt injection, no secret access. The only network call in these
 files is `fetch("http://localhost:54321")` in `.claude/scripts/apply-migrations.mjs`
-(local Supabase).
+(local Supabase; the script was removed in CLN-1 P-D).
 
 ### `.husky/`
 
@@ -73,7 +73,7 @@ files is `fetch("http://localhost:54321")` in `.claude/scripts/apply-migrations.
 | `ensure-playwright-mcp.mjs` and its test | Removed | At every session start it ran `npm install` and `npx playwright install` in the background: unrequested network egress and package installation, against the pinned Playwright rule; also removed from `.claude/settings.json` |
 | `test-on-edit.mjs` | Kept | PostToolUse hook: runs the vitest files colocated with the edited file within a 60 s budget; local only, no network |
 | `bash-guard.mjs`, `circuit-breaker.mjs`, `block-docker-containers.mjs` (mentions Supabase, F2) | Kept | Deny-only guards on Bash; no network |
-| `block-migration-writes.mjs` (Supabase migrations, F2) | Kept | Deny-only guard on writes |
+| `block-migration-writes.mjs` (Supabase migrations, F2) | Removed | Guarded `supabase/migrations/`, which no longer exists (CLN-1 P-D) |
 | `block-orchestrator-merge.mjs`, `block-merger-without-review.mjs`, `block-promote-unmerged.mjs`, `block-wave-merger-promote.mjs`, `block-nested-orchestrator.mjs`, `block-duplicate-dispatch.mjs`, `enforce-dev-dispatch.mjs`, `force-foreground-orchestrator-dispatch.mjs`, `record-merger-stage.mjs` | Kept | Deny-only guards on agent dispatch and merge order; local state only |
 | `restrict-documentator-bash.mjs`, `restrict-documentator-write.mjs` | Kept | Restrict an agent to a whitelist; deny-only |
 | `check-typescript-shortcuts.mjs`, `format-on-write.mjs` | Kept | Local lint and format after a write (`format-on-write` runs the repo formatter through `execFileSync`) |
@@ -91,8 +91,8 @@ plugin, denies the GitHub write and merge tools, and sets two environment variab
 ### `.claude/scripts/`, `.claude/adapters/`
 
 Not in the F1 file list beyond `.claude/`; reviewed and kept for F2: `apply-migrations.mjs`,
-`pending-deploys.mjs`, `e2e-smoke.sh` and `adapters/supabase` are Supabase-specific and
-go with the harness rewrite; `harness-monitor.mjs`, `harness-revert.mjs`,
+`pending-deploys.mjs`, `e2e-smoke.sh` and `adapters/supabase` were Supabase-specific; all but
+`pending-deploys.mjs` (now adapter-neutral and inert) were removed in CLN-1 P-D; `harness-monitor.mjs`, `harness-revert.mjs`,
 `harness-statusline.mjs`, `check-config-sync.mjs` and `playwright-mcp.sh` are local only.
 
 ### Not in this parcel

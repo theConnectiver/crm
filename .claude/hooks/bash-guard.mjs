@@ -191,9 +191,7 @@ if (violation) {
 }
 
 // File-write rules — gated subagents only: code-writing agents must use the
-// Write/Edit tools, never Bash redirection/in-place edits. Bash writes bypass the
-// Write|Edit-only block-migration-writes guard (a developer could otherwise write a migration in
-// bash).
+// Write/Edit tools, never Bash redirection/in-place edits.
 // The managed-launcher log dir (e.g. CRM Builder's /chat-service/logs) is a
 // launcher extension point: config.launcher.logsDir. A redirect into it is
 // exempt (agents legitimately append their logs there). When unset, only

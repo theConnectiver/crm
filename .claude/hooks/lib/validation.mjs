@@ -121,7 +121,7 @@ function runEslintScoped(cwd, base, command, extensions, tail) {
 const TAIL_LINES = { format: 15, typecheck: 20, lint: 30, unit: 40, e2e: 50 };
 
 // A step is skipped when its `condition` is not met. `pathExists` gates on a
-// path under the repo (e.g. the supabase/functions unit-fn gate); `modeNot`
+// path under the repo (e.g. the `server` typecheck and test steps); `modeNot`
 // skips when MODE equals the given value (no step uses it today, and MODE is set
 // only by a managed launcher, never by this repo's settings.json).
 function stepSkipped(ctx, step) {

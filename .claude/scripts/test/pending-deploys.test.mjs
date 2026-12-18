@@ -16,7 +16,7 @@ function git(cwd, ...args) {
   return execFileSync("git", args, { cwd }).toString();
 }
 
-// A repo with a Supabase deploy adapter configured (so the deploy gate is open),
+// A repo with a deploy adapter configured (so the deploy gate is open),
 // a declarative schema file, and the session topology branches.
 function setupRepo({ deploy = true } = {}) {
   const dir = mkdtempSync(join(tmpdir(), "pd-"));
@@ -24,19 +24,18 @@ function setupRepo({ deploy = true } = {}) {
   git(dir, "config", "user.email", "t@t.t");
   git(dir, "config", "user.name", "t");
   mkdirSync(join(dir, "src"), { recursive: true });
-  mkdirSync(join(dir, "supabase/schemas"), { recursive: true });
-  mkdirSync(join(dir, "supabase/migrations"), { recursive: true });
+  mkdirSync(join(dir, "db/schemas"), { recursive: true });
+  mkdirSync(join(dir, "db/migrations"), { recursive: true });
   writeFileSync(
     join(dir, "src/types.ts"),
     "export type Contact = { id: string };\n",
   );
   writeFileSync(
-    join(dir, "supabase/schemas/01_tables.sql"),
+    join(dir, "db/schemas/01_tables.sql"),
     "create table contacts (id uuid primary key);\n",
   );
   const config = { validation: { steps: [] }, roles: {} };
-  if (deploy)
-    config.deploy = { adapter: "supabase", relevantGlobs: ["supabase/**"] };
+  if (deploy) config.deploy = { adapter: "sql", relevantGlobs: ["db/**"] };
   writeFileSync(join(dir, "harness.config.json"), JSON.stringify(config));
   git(dir, "add", ".");
   git(dir, "commit", "-qm", "seed");
@@ -52,15 +51,15 @@ const run = (dir, ...args) =>
 
 describe("pending-deploys relevance", () => {
   test("globToRegexSource anchors and expands ** / *", () => {
-    expect(globToRegexSource("supabase/**")).toBe("^supabase/.*");
+    expect(globToRegexSource("db/**")).toBe("^db/.*");
     expect(globToRegexSource("**/types.ts")).toBe("^(?:.*/)?types\\.ts");
   });
 
   test("relevanceRegex matches configured paths, not others", () => {
-    const re = relevanceRegex(["supabase/**"]);
-    expect(re.test("supabase/schemas/01_tables.sql")).toBe(true);
+    const re = relevanceRegex(["db/**"]);
+    expect(re.test("db/schemas/01_tables.sql")).toBe(true);
     expect(re.test("src/types.ts")).toBe(false);
-    expect(relevanceRegex([]).test("supabase/schemas/x.sql")).toBe(false);
+    expect(relevanceRegex([]).test("db/schemas/x.sql")).toBe(false);
   });
 });
 
@@ -75,7 +74,7 @@ describe("pending-deploys", () => {
     const dir = setupRepo();
     git(dir, "checkout", "-q", "session/ab12cd34");
     writeFileSync(
-      join(dir, "supabase/schemas/01_tables.sql"),
+      join(dir, "db/schemas/01_tables.sql"),
       "create table contacts (id uuid primary key, priority int);\n",
     );
     git(dir, "add", ".");
@@ -103,7 +102,7 @@ describe("pending-deploys", () => {
     const dir = setupRepo({ deploy: false });
     git(dir, "checkout", "-q", "session/ab12cd34");
     writeFileSync(
-      join(dir, "supabase/schemas/01_tables.sql"),
+      join(dir, "db/schemas/01_tables.sql"),
       "create table contacts (id uuid primary key, x int);\n",
     );
     git(dir, "add", ".");
@@ -124,7 +123,7 @@ describe("pending-deploys", () => {
       JSON.stringify({
         validation: { steps: [] },
         roles: {},
-        deploy: { adapter: "supabase", relevantGlobs: ["supabase/**"] },
+        deploy: { adapter: "sql", relevantGlobs: ["db/**"] },
       }),
     );
     git(dir, "add", ".");

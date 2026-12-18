@@ -73,7 +73,6 @@
   "skills": {
     "developerMenu": [
       "frontend-dev",
-      "backend-dev",
       "shadcn-customization",
       "e2e-conventions",
       "playwright-testing",
