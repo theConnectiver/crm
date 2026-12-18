@@ -1,3 +1,4 @@
+import { createECDH, type ECDH } from "node:crypto";
 import type { Db } from "../src/db/open.ts";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -10,6 +11,25 @@ import { migrate } from "../src/db/migrate.ts";
 import { openDatabase } from "../src/db/open.ts";
 import type { RateLimitSettings } from "../src/security/index.ts";
 import type { Transport } from "../src/push/sender.ts";
+
+export const VAPID_SUBJECT = "mailto:ops@example.test";
+
+/** Left-pads a P-256 private scalar to 32 bytes (getPrivateKey drops leading zeros). */
+export function padPrivateKey(key: Buffer): Buffer {
+  return Buffer.concat([Buffer.alloc(32 - key.length), key]);
+}
+
+/** Valid VAPID env triple; `ecdh` is injectable so tests can force a short scalar. */
+export function vapidPair(ecdh: ECDH = createECDH("prime256v1")) {
+  ecdh.generateKeys();
+  return {
+    VAPID_PUBLIC_KEY: ecdh.getPublicKey().toString("base64url"),
+    VAPID_PRIVATE_KEY: padPrivateKey(ecdh.getPrivateKey()).toString(
+      "base64url",
+    ),
+    VAPID_SUBJECT,
+  };
+}
 
 export const SESSION_SECRET = "s3cret-session-value-0123456789abcdef";
 
