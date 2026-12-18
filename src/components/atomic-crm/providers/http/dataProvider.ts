@@ -317,15 +317,18 @@ export const createHttpDataProvider = ({
     if (resource === "configuration") {
       return notAvailable("saving the configuration (S2/U4)")();
     }
+    const changes = changedFields(
+      toWire(resource, await withUploads(data)),
+      previousData,
+    );
+    // Nothing changed: no request. An empty PATCH on a read-only entity such
+    // as contacts is refused with a 405 (a console error on every note added).
+    if (previousData && Object.keys(changes).length === 0) {
+      return { data: fromWire(resource, previousData) };
+    }
     const { data: updated } = await http.request<any>(
       `/api/${resource}/${id}`,
-      {
-        method: "PATCH",
-        json: changedFields(
-          toWire(resource, await withUploads(data)),
-          previousData,
-        ),
-      },
+      { method: "PATCH", json: changes },
     );
     return { data: fromWire(resource, updated) };
   };

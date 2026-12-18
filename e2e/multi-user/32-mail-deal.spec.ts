@@ -165,6 +165,11 @@ for (const viewport of viewports) {
     }
 
     await icon.click();
+    // The icon opens the one-field dialog (05b5310): confirm it.
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: "Créer une affaire", exact: true })
+      .click();
     await expect(
       page.getByText("Affaire créée à partir du courrier"),
     ).toBeVisible();
