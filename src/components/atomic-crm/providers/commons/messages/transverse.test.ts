@@ -127,3 +127,56 @@ describe("legacy French catalogue parity", () => {
     expect(missing).toEqual([]);
   });
 });
+
+// Screens whose inline `t(key, "English fallback")` calls are guarded. Extend
+// this list as the other screens are migrated (I18N-1c/d); there is no silent
+// exception for a folder that is not listed.
+const GUARDED_SOURCES = import.meta.glob(
+  [
+    "../../../phones/**/*.{ts,tsx}",
+    "../../../calendar/**/*.{ts,tsx}",
+    "!../../../**/*.test.{ts,tsx}",
+  ],
+  { query: "?raw", import: "default", eager: true },
+) as Record<string, string>;
+
+// Keys used by a file: `translate("full.key")` plus the local wrappers
+// `const t = (key, ...) => translate(`prefix.${key}`, ...)`.
+const usedKeys = (source: string): string[] => {
+  const keys = [...source.matchAll(/translate\(\s*"([\w.]+)"/g)].map(
+    (m) => m[1],
+  );
+  for (const wrapper of source.matchAll(
+    /const (\w+) = [^;]*?translate\(\s*`([\w.]*)\$\{key\}`/g,
+  )) {
+    const [, name, prefix] = wrapper;
+    for (const call of source.matchAll(
+      new RegExp(`\\b${name}\\(\\s*"(\\w+)"`, "g"),
+    )) {
+      keys.push(`${prefix}${call[1]}`);
+    }
+  }
+  return [...new Set(keys)];
+};
+
+describe("inline fallback keys exist in both catalogues", () => {
+  it.each(["fr", "en"])(
+    "has every guarded key in the %s catalogue",
+    async (locale) => {
+      // Arrange
+      await i18nProvider.changeLocale(locale);
+      const files = Object.entries(GUARDED_SOURCES);
+
+      // Act
+      const missing = files.flatMap(([file, source]) =>
+        usedKeys(source)
+          .filter((key) => i18nProvider.translate(key) === key)
+          .map((key) => `${file}: ${key}`),
+      );
+
+      // Assert
+      expect(files.length).toBeGreaterThan(5);
+      expect(missing).toEqual([]);
+    },
+  );
+});
