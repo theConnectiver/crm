@@ -1,4 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import { englishCrmMessages } from "../englishCrmMessages";
+import { frenchCrmMessages } from "../frenchCrmMessages";
 import { i18nProvider } from "../i18nProvider";
 import { frenchScreenMessages } from "./index";
 
@@ -108,5 +110,20 @@ describe("transverse French catalogue", () => {
     ]) {
       expect(t(key), key).not.toMatch(/Voici|\bque vous\b|\bCe qui\b/);
     }
+  });
+});
+
+describe("legacy French catalogue parity", () => {
+  it("has a French text for every key of the legacy English catalogue", () => {
+    // Arrange
+    const frenchKeys = new Set(leaves(frenchCrmMessages).map(([key]) => key));
+
+    // Act
+    const missing = leaves(englishCrmMessages)
+      .map(([key]) => key)
+      .filter((key) => !frenchKeys.has(key));
+
+    // Assert
+    expect(missing).toEqual([]);
   });
 });
