@@ -1,4 +1,6 @@
 import { MOVING_ACTIONS, originsOf, useMailUndo } from "./actions/useMailUndo";
+import { toast } from "sonner";
+import type { MailDragPayload } from "./dragPayload";
 import {
   keepPreviousData,
   useMutation,
@@ -436,6 +438,37 @@ export const MailModule = ({
       },
     );
   };
+  const dropMail = (
+    targetAccount: string,
+    folder: Mailbox,
+    payload: MailDragPayload,
+  ) => {
+    if (payload.accountId !== targetAccount) {
+      toast.error(translate("crm.mail.drop.other_account"));
+      return;
+    }
+    const origins = originsOf(
+      payload.messages.map((m) => m.id),
+      messages.data?.items,
+      folderId,
+    );
+    const ids = payload.messages
+      .map((m) => m.id)
+      .filter((id) => origins[id] !== folder.id);
+    if (ids.length === 0) return;
+    const action: MessageAction =
+      folder.role === "archive" ? "archive" : "move";
+    act.mutate(
+      { ids, action, mailboxId: action === "move" ? folder.id : undefined },
+      {
+        onSuccess: (result) => {
+          setSelected(new Set());
+          undo.offerUndo(action, result.updated, origins);
+        },
+        onError: () => toast.error(translate("crm.mail.drop.failed")),
+      },
+    );
+  };
   const actOnOpen = (
     action: MessageAction,
     leaves: boolean,
@@ -506,6 +539,7 @@ export const MailModule = ({
   const folderName = folder ? folderLabel(folder, translate, folders) : "";
   const folderPane = (
     <AccountsNav
+      onDropMail={dropMail}
       accounts={accounts.data ?? []}
       folders={foldersByAccount}
       folderStates={folderStates}

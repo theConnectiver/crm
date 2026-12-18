@@ -79,6 +79,10 @@ export default {
         junk: "Pourriel",
         clear_selection: "Tout désélectionner",
       },
+      drop: {
+        other_account: "Impossible de déplacer le message vers une autre boîte",
+        failed: "Impossible de déplacer les messages",
+      },
       undo: {
         failed:
           "Impossible d’annuler : le message n’a pas pu être remis dans son dossier",
