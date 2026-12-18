@@ -62,7 +62,6 @@ Consumers (no edits if you keep the config keys): `layout/Header.tsx` + `dashboa
 - Changing the title in `defaultConfiguration.ts` but not `index.html` and `manifest.json`.
 - A code change with no visible effect, with the `CRM.app.configuration` store left uncleared.
 - Hand-editing a subset of favicon/PWA sizes instead of regenerating the full set.
-- Touching the docs-site logo (`doc/`) when it wasn't requested.
 
 ## Verification
 
@@ -77,5 +76,3 @@ Consumers (no edits if you keep the config keys): `layout/Header.tsx` + `dashboa
 ## Favicon & app icons (optional)
 
 Only if asked. The current set is the Cosmo mark (`public/favicon.svg`, `public/favicon.ico`, `public/appIcon/*`). Referenced by `index.html` + `public/manifest.json`: `public/favicon.ico` and `public/appIcon/*.png` (34 sizes incl. `maskable_icon*`). Regenerate **every** size from one square source (`sharp` / `pwa-asset-generator`) or ask the user for the set — don't hand-edit a few. Confirm scope first; `theme_color`/`background_color` in `manifest.json` may also need updating.
-
-> The docs-site logo (`doc/astro.config.mjs` → `doc/public/logo_atomic_crm_*.svg`) is a separate Astro site — leave it unless asked.

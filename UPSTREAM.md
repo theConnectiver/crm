@@ -32,7 +32,7 @@ Left for later parcels, listed here so they are not forgotten:
 - Fake data generators (`providers/fakerest/dataGenerator/`) still contain `marmelab.com` image URLs. They only feed demo mode, unit tests and stories, and the avatar guard above stops them from loading. U2 drops demo mode.
 - Documentation links to `marmelab.com` in `src/components/admin/ready.tsx` and `error.tsx` are plain anchors (no request until clicked); revisited with the rebrand in U2.
 - `<img>` and fetch calls on user-stored sources do not go through `localImageSrc`: `image-field.tsx`, `ImageEditorField`, `AttachmentField`, `NoteAttachments` and `providers/supabase/dataProvider.ts`. They load whatever URL the user stored; to be guarded or moved to the local store in a later parcel.
-- `doc/` is upstream documentation and is not rewritten here.
+- `doc/` (upstream documentation site) was removed.
 
 ## Executable surface review
 

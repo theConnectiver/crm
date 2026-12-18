@@ -94,8 +94,6 @@ server/
 
 ### Key Architecture Patterns
 
-For more details, check out the doc/src/content/docs/developers/architecture-choices.mdx document.
-
 #### Mutable Dependencies
 
 The codebase includes mutable dependencies that should be modified directly if needed:
