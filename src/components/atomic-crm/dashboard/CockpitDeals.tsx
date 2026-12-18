@@ -68,7 +68,10 @@ export const CockpitDeals = ({
         })}
       </ul>
       {total > items.length ? (
-        <Link to="/deals" className="px-3 text-sm underline">
+        <Link
+          to="/deals"
+          className="inline-flex min-h-11 items-center px-3 text-sm underline"
+        >
           {translate("crm.home.cockpit.view_all")}
         </Link>
       ) : null}
