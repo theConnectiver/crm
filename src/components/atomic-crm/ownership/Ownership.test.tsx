@@ -87,4 +87,31 @@ describe("ownership in the contact list", () => {
       .element(screen.getByText("Ada Lovelace"))
       .not.toBeInTheDocument();
   });
+
+  it("offers only Me, not other users' e-mails, when the server returns just the caller's own row", async () => {
+    const own = {
+      ...data,
+      users: [{ id: 1, email: "alice@example.test", role: "user" }],
+    } as unknown as Partial<Db>;
+    const screen = await render(
+      <StoryWrapper
+        data={own}
+        authProvider={{
+          getIdentity: async () => ({ id: "alice@example.test" }),
+        }}
+      >
+        <ResourceContextProvider value="contacts">
+          <ContactList />
+        </ResourceContextProvider>
+      </StoryWrapper>,
+    );
+    await expect.element(screen.getByText("Ada Lovelace")).toBeVisible();
+
+    await expect
+      .element(page.getByRole("button", { name: "Me", exact: true }))
+      .toBeVisible();
+    await expect
+      .element(page.getByRole("button", { name: "bob@example.test" }))
+      .not.toBeInTheDocument();
+  });
 });
