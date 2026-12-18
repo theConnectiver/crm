@@ -16,7 +16,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 
 import { TagChip } from "../tags/TagChip";
-import { getTagTextColor } from "../tags/colors";
+import { getTagBackgroundColor, getTagTextColor } from "../tags/colors";
 import { TagCreateModal } from "../tags/TagCreateModal";
 import { TagLimitHint, TagSearchInput } from "../tags/TagSearch";
 import { useTagSearch } from "../tags/useTagSearch";
@@ -135,7 +135,7 @@ export const TagsListEdit = () => {
                   variant="secondary"
                   className="text-sm md:text-xs font-normal"
                   style={{
-                    backgroundColor: tag.color,
+                    backgroundColor: getTagBackgroundColor(tag.color),
                     color: getTagTextColor(tag.color),
                   }}
                 >

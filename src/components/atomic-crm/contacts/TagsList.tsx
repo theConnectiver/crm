@@ -3,7 +3,7 @@ import { RecordContextProvider, useGetMany, useRecordContext } from "ra-core";
 import { ReferenceArrayField } from "@/components/admin/reference-array-field";
 import { SingleFieldList } from "@/components/admin/single-field-list";
 import { Badge } from "@/components/ui/badge";
-import { getTagTextColor } from "../tags/colors";
+import { getTagBackgroundColor, getTagTextColor } from "../tags/colors";
 import { cn } from "@/lib/utils";
 
 const ColoredBadge = (props: any) => {
@@ -13,7 +13,7 @@ const ColoredBadge = (props: any) => {
     <Badge
       {...props}
       style={{
-        backgroundColor: record.color,
+        backgroundColor: getTagBackgroundColor(record.color),
         color: getTagTextColor(record.color),
         border: 0,
       }}

@@ -1,11 +1,11 @@
 import type { ComponentProps, ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
-import { getTagTextColor } from "./colors";
+import { getTagBackgroundColor, getTagTextColor } from "./colors";
 
 type TagLabelProps = Omit<ComponentProps<"span">, "children" | "color"> & {
   name: string;
-  color: string;
+  color?: string | null;
   children?: ReactNode;
 };
 
@@ -34,7 +34,7 @@ export function TagLabel({
       )}
       style={{
         ...style,
-        backgroundColor: color,
+        backgroundColor: getTagBackgroundColor(color),
         color: getTagTextColor(color),
       }}
     >

@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 
 import { FilterCategory } from "../filters/FilterCategory";
 import { Status } from "../misc/Status";
-import { DEFAULT_TAG_COLOR, getTagTextColor } from "../tags/colors";
+import { getTagBackgroundColor, getTagTextColor } from "../tags/colors";
 import { TagLimitHint, TagSearchInput } from "../tags/TagSearch";
 import { useTagSearch } from "../tags/useTagSearch";
 import { useTags } from "../tags/useTags";
@@ -26,7 +26,7 @@ const TagFilterBadge = ({ name, color }: { name: string; color?: string }) => (
     title={name}
     className="max-w-full min-w-0 shrink truncate text-sm md:text-xs font-normal cursor-pointer"
     style={{
-      backgroundColor: color || DEFAULT_TAG_COLOR,
+      backgroundColor: getTagBackgroundColor(color),
       color: getTagTextColor(color),
     }}
   >
