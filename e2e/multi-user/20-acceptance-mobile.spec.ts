@@ -161,9 +161,20 @@ for (const width of [390, 360]) {
       await expect(
         page.getByRole("heading", { name: `${first} ${last}`, level: 1 }),
       ).toBeVisible();
-      // One visible title carries the name: the back bar does not repeat it.
+      // One title carries the name; the only other occurrence is the current
+      // crumb of the shared PageHeader (0e85499), not a second title.
+      await expect(
+        page.getByRole("heading", { name: `${first} ${last}` }),
+      ).toHaveCount(1);
       await expect(
         page.getByText(`${first} ${last}`, { exact: true }),
+      ).toHaveCount(2);
+      await expect(
+        page
+          .locator('[data-slot="breadcrumb-page"]')
+          .getByText(`${first} ${last}`, {
+            exact: true,
+          }),
       ).toHaveCount(1);
       if (process.env.MOB_SHOTS_DIR)
         await page.screenshot({
