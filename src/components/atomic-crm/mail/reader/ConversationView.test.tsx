@@ -1,6 +1,7 @@
 import { render } from "vitest-browser-react";
 import { page, userEvent } from "vitest/browser";
 import { afterEach, vi } from "vitest";
+import type { ReactNode } from "react";
 import { StoryWrapper } from "@/test/StoryWrapper";
 import { ConversationView } from "./ConversationView";
 import type { MessageContent, ReaderApi, ThreadItem } from "./readerApi";
@@ -61,7 +62,7 @@ const api: ReaderApi = {
   clearOutcome: async () => {},
 };
 
-const show = async () => {
+const show = async (reply?: { messageId: string; node: ReactNode }) => {
   const realFetch = globalThis.fetch;
   vi.stubGlobal("fetch", (input: RequestInfo | URL, init?: RequestInit) =>
     String(input).includes("/identities")
@@ -73,7 +74,7 @@ const show = async () => {
   await page.viewport(900, 900);
   await render(
     <StoryWrapper data={{ contacts: [], deals: [], companies: [] }}>
-      <ConversationView accountId="acc" items={items} api={api} />
+      <ConversationView accountId="acc" items={items} api={api} reply={reply} />
     </StoryWrapper>,
   );
 };
@@ -125,5 +126,22 @@ describe("conversation view", () => {
       await userEvent.tab();
 
     await expect.element(task).toHaveFocus();
+  });
+
+  it("pins the reply area below the conversation, in view while the log scrolls", async () => {
+    await show({
+      messageId: "m3",
+      node: <textarea aria-label="Reply text" />,
+    });
+
+    const field = page.getByRole("textbox", { name: "Reply text" });
+    await expect.element(field).toBeVisible();
+    const dock = field.element().closest("[data-reply-dock]") as HTMLElement;
+    expect(getComputedStyle(dock).position).toBe("sticky");
+    const log = document.querySelector("[role='log']")!;
+    expect(
+      log.compareDocumentPosition(dock) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(log.contains(dock)).toBe(false);
   });
 });

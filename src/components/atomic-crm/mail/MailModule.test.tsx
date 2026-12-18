@@ -1200,6 +1200,24 @@ describe("Mail module", () => {
         .toHaveFocus();
     });
 
+    it("opens the reply in the area pinned below the conversation, and moves focus into it", async () => {
+      const screen = await render(
+        <Module api={inbox()} composeApi={fakeCompose().api} />,
+      );
+      await page.getByRole("button", { name: "Quote", exact: true }).click();
+
+      await page.getByRole("button", { name: "Reply", exact: true }).click();
+
+      const subject = screen.getByRole("textbox", { name: "Subject" });
+      await expect.element(subject).toHaveValue("Re: Quote");
+      const dock = subject.element().closest("[data-reply-dock]");
+      expect(dock).not.toBeNull();
+      expect(getComputedStyle(dock!).position).toBe("sticky");
+      await expect
+        .poll(() => dock!.contains(document.activeElement))
+        .toBe(true);
+    });
+
     it("returns focus to Reply when the reply is closed", async () => {
       const screen = await render(
         <Module api={inbox()} composeApi={fakeCompose().api} />,
