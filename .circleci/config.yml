@@ -255,13 +255,13 @@ jobs:
           command: docker compose build
           no_output_timeout: 30m
       - run:
-          name: Front is built for the CRM API, not Supabase
+          name: Front is built for the CRM API (http backend)
           command: |
             docker run --rm --entrypoint cat crm:local /app/dist/config.js > config.js
             cat config.js
             grep -q '"backend": "http"' config.js
             if grep -qi 'supabase' config.js; then
-              echo "config.js must not mention Supabase"
+              echo "config.js must not reference a removed backend (supabase)"
               exit 1
             fi
       - run:
