@@ -720,8 +720,12 @@ describe("Mail module", () => {
     const screen = await render(<Module api={api} />);
     await page.getByRole("button", { name: /^All inboxes/ }).click();
     await expect.element(screen.getByText("1 to 50 of 1200")).toBeVisible();
-    for (let i = 0; i < 20; i++)
+    for (let i = 1; i <= 20; i++) {
       await page.getByRole("button", { name: "Next" }).click();
+      await expect
+        .element(screen.getByText(`${i * 50 + 1} to ${i * 50 + 50} of 1200`))
+        .toBeVisible();
+    }
     await expect
       .element(screen.getByText("1001 to 1050 of 1200"))
       .toBeVisible();
