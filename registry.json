@@ -1807,10 +1807,6 @@
           "type": "registry:component"
         },
         {
-          "path": "src/components/atomic-crm/dashboard/TasksList.tsx",
-          "type": "registry:component"
-        },
-        {
           "path": "src/components/atomic-crm/dashboard/SummaryCards.tsx",
           "type": "registry:component"
         },
@@ -2533,10 +2529,6 @@
         {
           "path": "src/hooks/simple-form-iterator-context.tsx",
           "type": "registry:hook"
-        },
-        {
-          "path": "src/lib/toSlug.ts",
-          "type": "registry:lib"
         },
         {
           "path": "CHANGELOG.md",
