@@ -159,6 +159,11 @@ test("a tag is created, renamed, recoloured, then deleted", async ({
   await page
     .getByRole("button", { name: `Supprimer l'étiquette ${name} bis` })
     .click();
+  // Deleting asks first (0403a166): confirm in the dialog.
+  await page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: "Supprimer", exact: true })
+    .click();
   await expect(page.getByText(`${name} bis`, { exact: true })).toHaveCount(0);
   // the deletion is undoable: the request leaves when the notice closes
   await expect

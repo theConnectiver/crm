@@ -168,6 +168,11 @@ for (const width of [390, 360]) {
       await page
         .getByRole("button", { name: `Supprimer l'étiquette ${tagName}` })
         .click();
+      // Deleting asks first (0403a166): confirm in the dialog.
+      await page
+        .getByRole("alertdialog")
+        .getByRole("button", { name: "Supprimer", exact: true })
+        .click();
       await expect(page.getByText("Étiquette supprimée")).toBeVisible();
       await expect(page.getByText(tagName, { exact: true })).toHaveCount(0);
       await page.getByRole("button", { name: "Annuler" }).click();
