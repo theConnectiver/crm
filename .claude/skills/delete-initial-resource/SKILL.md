@@ -7,14 +7,12 @@ description: Remove one or more of the initial CRM resources (contacts, companie
 
 ## Overview
 
-Removes one or more of the five initial Atomic CRM resources (`contacts`, `companies`, `deals`, `tags`, `tasks`) and every reference to them. **Irreversible confirm the target(s) with the user first; rely on git to recover.** Exit criterion: `make typecheck && make lint` is clean and no live reference to the deleted resource(s) survives in `src/` or `supabase/`.
+Removes one or more of the five initial Atomic CRM resources (`contacts`, `companies`, `deals`, `tags`, `tasks`) and every reference to them. **Irreversible confirm the target(s) with the user first; rely on git to recover.** Exit criterion: `make typecheck && make lint` is clean and no live reference to the deleted resource(s) survives in `src/` or `server/`.
 
 ## When to Use
 
 - The user asks to delete, remove, or strip out one or several built-in CRM resources.
 - Not for *custom* entities added during setup only the five built-ins above.
-
-For the backend migration mechanics, see `Skill({skill: "backend-dev"})` and `Skill({skill: "writing-migrations"})`.
 
 ## Steps
 
@@ -53,14 +51,11 @@ A resource is rarely just a folder. The later shapes are invisible to a `\b<reso
 
 ## Backend (the script only touches frontend)
 
-See the `backend-dev` skill for the migration workflow. In `supabase/schemas/`:
+The backend is `server/` (Fastify + SQLite); schema lives in `server/migrations/`.
 
-- Drop/adjust the table + view, generate a migration (`npx supabase db diff --local -f remove_<resource>`); update `contacts_summary`/`companies_summary` if they aggregated it.
-- **`activity_log`** is a `UNION ALL` with the same column set per branch — remove the resource's columns from **every** branch (keep them aligned), delete its dedicated branch(es), and drop the matching snake→camel rename in the supabase `getList("activity_log")`.
-- `06_grants.sql` grants the table **and** its `<resource>_id_seq` (drop both). `05_policies.sql` has an RLS-enable line **and** `create policy` statements (drop both).
-- A resource used inside a SQL function (`merge_contacts`): drop those lines + the unused local var. Editing `02_functions.sql` regenerates the whole function (expected) — renumber leftover step comments.
-- **Orphan check:** deleting triggers can orphan helpers — but verify shared callers first (`get_domain_favicon` survives a `companies` delete because contact avatars also call it).
-- **Edge functions** are separate and easy to miss: `merge_contacts/`, `_shared/db.ts` (Kysely types), `postmark/` (inbound email), and `mcp/` (an AI subsystem whose depth varies per resource). When a surviving function loses a capability, **flag it to the user**.
+- Add a new numbered migration that drops the table and its views (never edit an applied migration); update `contacts_summary`/`companies_summary` if they aggregated it.
+- **`activity_log`** is a `UNION ALL` with the same column set per branch: remove the resource's columns from **every** branch (keep them aligned) and delete its dedicated branch(es), in a new migration.
+- Remove the resource's routes and record handlers under `server/src/`, plus any global search (`server/src/records/search.ts`) and MCP tool that reference it. When a surviving feature loses a capability, **flag it to the user**.
 
 ## Rationalizations
 
@@ -74,12 +69,12 @@ See the `backend-dev` skill for the migration workflow. In `supabase/schemas/`:
 
 ## Red Flags
 
-- Editing files inside `supabase/migrations/` (never — they are append-only history).
+- Editing an applied file in `server/migrations/` (never — they are append-only history).
 - A one-sided i18n key removal (English without French, or vice versa).
 - Relying on a single `\b<resource>\b` grep and skipping `nb_<resource>` / `company_name`.
-- Deleting a shared SQL helper or edge-function capability without checking surviving callers.
+- Deleting a shared SQL helper or server capability without checking surviving callers.
 - Deleting several resources but half-applying each file's "narrow the union" note.
-- Skipping the `db reset` check when Supabase is running.
+- Skipping the `server` test run (`cd server && npm test`).
 
 ## Verification
 
@@ -87,15 +82,15 @@ See the `backend-dev` skill for the migration workflow. In `supabase/schemas/`:
 make typecheck && make lint
 ```
 
-Resolve whatever `tsc` surfaces (the dependent-file list is a guide, not a guarantee). Then `grep -rniE "\b<resource>\b"` over `src/`+`supabase/`, plus **separate** greps for `nb_<resource>`, `company_name`, and config-prop names (`<resource>Types`, `companySectors`, `currency`). Watch for benign/substring false positives (each resource file lists its own); never edit `supabase/migrations/`.
+Resolve whatever `tsc` surfaces (the dependent-file list is a guide, not a guarantee). Then `grep -rniE "\b<resource>\b"` over `src/`+`server/`, plus **separate** greps for `nb_<resource>`, `company_name`, and config-prop names (`<resource>Types`, `companySectors`, `currency`). Watch for benign/substring false positives (each resource file lists its own); never edit an applied migration.
 
 - [ ] `make typecheck && make lint` is clean.
 - [ ] `\b<resource>\b`, `nb_<resource>`, `company_name`, and config-prop greps return only benign matches.
 - [ ] i18n keys removed from both catalogs, or neither.
-- [ ] Backend: table/view/policies/grants/sequences and any function references handled in `supabase/schemas/` (not `migrations/`).
-- [ ] If Supabase is running, `npx supabase db reset --local` replays cleanly.
-- [ ] Any lost edge-function capability flagged to the user.
+- [ ] Backend: table, views and any route or search references handled with a new migration in `server/migrations/`.
+- [ ] `cd server && npm test` passes.
+- [ ] Any lost server capability flagged to the user.
 
 **i18n is all-or-nothing:** `frenchCrmMessages.ts` is type-checked against the type derived from `englishCrmMessages.ts`, so remove a key from **both** catalogs or **neither** (a one-sided removal is a `tsc` error). Dead `resources.<x>.*` keys are harmless — flag rather than force. `frenchCrmMessages.ts` uses literal `…` escapes; if an exact-string `Edit` fails on a block spanning one, fall back to `sed -i '<from>,<to>d'`.
 
-If Supabase is running, `npx supabase db reset --local` replays the chain + `seed.sql` and catches a broken view/function/grant `db diff` misses (benign `index "…_pkey" does not exist` NOTICEs expected). On Node 24 (see `.nvmrc`), `make test` (vitest) is also available.
+`cd server && npm test` replays the migration chain and catches a broken view. On Node 24 (see `.nvmrc`), `make test` (vitest) is also available.

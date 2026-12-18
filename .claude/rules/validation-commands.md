@@ -22,8 +22,10 @@ guard, so they can never drift:
   `check` workflow. It fires on the `MODE: feature-review` stop, and only
   when that review APPROVED (it keys off the reviewer's own
   `FEATURE-quality-reviewer` flag, not a transcript read), then runs
-  `.claude/scripts/e2e-smoke.sh` on the integrated `_session` worktree with an
-  isolated slot-leased local backend. The outcome lands in
+  `.claude/scripts/e2e-smoke.sh` on the integrated `_session` worktree. That script
+  no longer exists (it drove an isolated Supabase stack), so the hook currently skips
+  with a log line and writes no result; the multi-user suite runs in the heavy CI
+  lane instead. When a script is added again, the outcome lands in
   `<session_dir>/e2e-result.json` for the orchestrator to read. **No agent launches
   the suite, the orchestrator included**, and `bash-guard` enforces that for every
   caller. A stale result from an earlier round is dropped as soon as a feature review
@@ -60,12 +62,10 @@ command string in a hook or in this file.
 
 ## Backend and CI
 
-The data layer is moving from Supabase to `server/` (Node, Fastify, SQLite in WAL
-mode). Validation reflects that:
+The data layer is `server/` (Node, Fastify, SQLite in WAL mode). Validation reflects that:
 
 - `validation.steps` runs `server-typecheck` and `server-test` (`cd server && npm
-  run typecheck` / `npm test`) when `server/` exists. The former `unit-fn` step for
-  `supabase/functions` is gone, and `harness.config.json` has no `deploy` block, so
+  run typecheck` / `npm test`) when `server/` exists. `harness.config.json` has no `deploy` block, so
   the deploy-time migration gate stays off.
 - CircleCI carries the light lane (`.circleci/config.yml`): lint, typecheck, the
   unit projects (`app`, `provider`, `claude`, `scripts`) and build for the root, then

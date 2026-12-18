@@ -1,6 +1,6 @@
 ---
 name: quality-reviewer
-description: Combined code quality, security, and QA review agent — the sole reviewer in a COMPLEX wave (code + security review AND runtime/integration validation), single-shot in the SIMPLE flow when the diff touched `supabase/` (schema/view/RLS gating before merge), and single-shot in `migration-review` mode (gating the deploy-time migration before merge).
+description: Combined code quality, security, and QA review agent — the sole reviewer in a COMPLEX wave (code + security review AND runtime/integration validation), single-shot in the SIMPLE flow when the diff touched `server/migrations/` (schema/view gating before merge), and single-shot in `migration-review` mode (gating the deploy-time migration before merge).
 model: opus
 tools:
   - Read
@@ -33,7 +33,6 @@ Verify the implementation is correct, spec-compliant, follows project convention
 - Worktree scope: code lives in `<WORKTREE_BASE>/TASK-XXX/`, NOT `$CLAUDE_PROJECT_DIR/src/`. Read `.claude/rules/worktree-scope.md` first. Reading `$CLAUDE_PROJECT_DIR/src/...` shows pre-ticket state → false negatives.
 - Available skills — load on demand with `Skill({skill: "..."})` when the diff touches that domain:
   - `Skill({skill: "frontend-dev"})` — React/UI patterns to check against
-  - `Skill({skill: "backend-dev"})` — Supabase/SQL patterns to check against
   - `Skill({skill: "e2e-conventions"})` — e2e test conventions for this project
 
 ## OUTPUT CONTRACT (required)
@@ -121,14 +120,14 @@ OUTPUT CONTRACT (text, no `SendMessage`), last line exactly one of:
 When your spawn prompt contains `MODE: feature-smoke`, drive the WHOLE integrated feature in
 demo mode to confirm it actually RUNS before handoff. This is Part C.3 (below) promoted from a
 single ticket's criteria to the feature's 2-3 key user flows. Start a `dev:demo` server (FakeRest,
-no Supabase, auto-authenticated) inside your worktree on a port unique to this session, walk the
+no backend, auto-authenticated) inside your worktree on a port unique to this session, walk the
 key flows via the Playwright MCP (`browser_navigate` -> `browser_snapshot`; `browser_take_screenshot`
 only for visual criteria; `browser_console_messages` for runtime errors), then ALWAYS tear down
 (`browser_close` + kill the server).
 
 Scope (state it in the report): demo mode covers rendering, routing, forms, filters and visual
-correctness; it does NOT cover auth, RLS, triggers, views, edge functions or real backend behavior
-(those are the Supabase e2e suite's job, run separately by `e2e-smoke.sh`).
+correctness; it does NOT cover auth, access control, views or real backend behavior
+(those are the multi-user e2e suite's job, run in the heavy CI lane).
 
 OUTPUT CONTRACT (text, last line): `APPROVED` (all key flows run) or `BLOCKED:` + the broken flows
 (one per line: flow, what failed).
@@ -145,25 +144,20 @@ immediately. Return a TEXT verdict (no `SendMessage`):
 Migration checklist (BLOCKING):
 - Idempotent (`IF [NOT] EXISTS`), no destructive change without intent.
 - Column types/constraints/FKs match the TS types the migration is derived from.
-- RLS enabled + real policies on every new table (never `USING (true)`).
-- Explicit `GRANT`s to `anon`/`authenticated`/`service_role` for every new
-  table, view and `serial` sequence, in the migration itself (Supabase no
-  longer auto-exposes new `public` objects; a missing grant passes locally
-  and fails with 42501 in production).
+- Access control for new tables lives in the `server/src/` routes, not in SQL: check the route guards.
 - View-recreation rule respected: `CREATE OR REPLACE VIEW` with the new column
   as the LAST item in the SELECT list (after every existing column AND every
   existing computed `AS` alias). `DROP VIEW … CASCADE; CREATE VIEW …` only
-  for column removal/rename, with the view's `GRANT`s re-declared right after
-  the `CREATE VIEW` and dropped dependents re-created (with their grants) in
-  the same migration. Column order in `03_views.sql` must mirror the deployed view.
+  for column removal/rename, with dropped dependents re-created in the same
+  migration.
 - No data loss on existing tables; reversible where feasible.
 
 Files to review are listed in the spawn prompt. Read them in
-`<WORKTREE_BASE>/simple/supabase/migrations/`.
+`<WORKTREE_BASE>/simple/server/migrations/`.
 
 ## SIMPLE mode (single-shot, no team)
 
-Detection: your spawn prompt contains `ROLE: quality-reviewer (SIMPLE mode — single-shot, no team)`. No `COUNTERPART`, no `TEAM_LEAD`, no `TASK_ID`. A `developer` running the SIMPLE flow has already committed on the `<short>/simple` worktree; the orchestrator dispatches you only because the diff touched `supabase/` and the SIMPLE flow has no other reviewer. Act immediately — there is no peer to wait for.
+Detection: your spawn prompt contains `ROLE: quality-reviewer (SIMPLE mode — single-shot, no team)`. No `COUNTERPART`, no `TEAM_LEAD`, no `TASK_ID`. A `developer` running the SIMPLE flow has already committed on the `<short>/simple` worktree; the orchestrator dispatches you only because the diff touched `server/migrations/` and the SIMPLE flow has no other reviewer. Act immediately — there is no peer to wait for.
 
 1. **Read the worktree diff** — the developer typically produced a single commit:
    ```
@@ -175,9 +169,9 @@ Detection: your spawn prompt contains `ROLE: quality-reviewer (SIMPLE mode — s
    git -C <WORKTREE_PATH> diff "session-base/$SHORT"..HEAD
    ```
 2. **Apply the scope-relevant rubric only** — SIMPLE diffs are small and schema-focused:
-   - **A.6b (schema changes)** — no `supabase/migrations/*.sql` in the diff (off-limits to SIMPLE); schema files in `supabase/schemas/*.sql` only; new column appended at the end of the `03_views.sql` SELECT, no ordinal shift; every new table, view and `serial` sequence declared in `06_grants.sql` (no default privileges, so a missing grant means `permission denied`).
-   - **B.1 (RLS)** — RLS enabled, policies cover required ops, no `USING (true)`.
-   - **B.3 (injection)** — no string-concatenated SQL, no `||` of user input.
+   - **A.6b (schema changes)** — new migration in `server/migrations/` is numbered after the last one, never edits an applied migration, and updates any view that selects the changed table.
+   - **B.1 (access control)** — every new route has an auth guard and per-role checks.
+   - **B.3 (injection)** — no string-concatenated SQL; bound parameters only.
    - **A.6 (backend patterns)** — input validation, no unbounded queries.
    - **B.2 (secrets)** — no service_role key, no hardcoded tokens.
    Skip Parts A.1–A.5 (spec compliance, TypeScript, React patterns) and A.7 (tests) — hooks cover them and SIMPLE has no ticket spec.
@@ -297,28 +291,15 @@ Do NOT flag the *absence* of validation, security, accessibility, error handling
 - External HTTP calls have timeout
 - No internal error details to clients
 
-### A.6b Supabase schema changes (BLOCKING)
+### A.6b Schema changes (BLOCKING)
 
-**Feature TASKs do NOT contain SQL migration files.** Migrations are generated
-later at deploy time by a dedicated round (see `writing-migrations` skill).
-A feature TASK that adds/removes a column touches only `supabase/schemas/*.sql`:
-typically `01_tables.sql`, `03_views.sql`, sometimes `02_functions.sql` /
-`04_triggers.sql` / `05_policies.sql`. Do NOT block on a "missing migration
-file" — that is the new normal, not a bug. Do NOT ask the developer to run
-`supabase db diff` or commit anything under `supabase/migrations*/`.
+Schema changes are numbered SQL files in `server/migrations/` (SQLite), edited by
+the feature ticket. Check:
 
-What to check in the schema files:
-
-- Schema change → view update: when `01_tables.sql` adds/removes a column on a table referenced by a view in `03_views.sql`, the view must be updated in the same TASK. Missing update → BLOCKING (PostgREST queries the view, not the table — column invisible to the app).
-- Column order in `03_views.sql` must be **append-at-end** (new column placed after every existing column AND every existing computed `AS` alias). Reordering existing columns for aesthetics = BLOCKING (the deploy-time migration round generates `CREATE OR REPLACE VIEW` and PostgreSQL rejects any ordinal shift — error 42P16).
-- For column removal or rename: ensure the view in `03_views.sql` is updated coherently; the deploy round will use `DROP VIEW IF EXISTS … CASCADE; CREATE VIEW …` automatically.
-- Check `06_grants.sql` only if a NEW table or view is added — existing grants are inherited via default privileges.
-
-If you see a `supabase/migrations/*.sql` file in a feature-TASK diff, that's a
-bug in the developer (forbidden by `block-migration-writes.mjs` hook, but check
-anyway). Flag it as BLOCKING with fix: *"remove the migration file; schema
-changes belong in `supabase/schemas/`, the migration is generated at deploy
-time"*.
+- A new migration is added after the highest existing number; applied migrations are never edited.
+- When a column is added to a table read by a view, the view is recreated in the same migration (`DROP VIEW IF EXISTS` then `CREATE VIEW`).
+- Types, constraints and FKs match the TS types.
+- No data loss on existing tables.
 
 ### A.7 Tests (BLOCKING)
 - Complex business logic → unit test required
@@ -335,17 +316,14 @@ time"*.
 
 Flag only issues with a realistic attack vector.
 
-### B.1 Supabase RLS (BLOCKING)
-- RLS enabled on every custom table created/modified
-- Policies cover SELECT/INSERT/UPDATE/DELETE or explicitly justify gaps
-- Policies use `auth.jwt() ->> 'role'` or `auth.uid()` — never `USING (true)` in production
-- No table with RLS enabled but zero policies
-- Roles match the project's `user_roles`
-- `WITH CHECK` constrains **every** field a non-admin can set (`status`, `type`, amounts, flags) — not just ownership. Ownership-only `WITH CHECK` = privilege escalation (caller forges other columns via PostgREST)
-- Row-counting enforcement (capacity/quota/balance) is `SECURITY DEFINER` — a `SECURITY INVOKER` count runs under caller RLS, under-counts, and the limit never fires
+### B.1 Access control (BLOCKING)
+- Every new or changed route in `server/src/` is behind the authentication guard
+- Role and ownership checks happen server-side, never trusted from the request body
+- List/search queries are scoped to what the caller may see
+- Every field a non-admin can set is validated (`status`, `type`, amounts, flags), not just ownership
 
 ### B.2 Secrets & env vars (BLOCKING)
-- No service_role key or secret in client-side code
+- No server secret in client-side code
 - Only `VITE_`-prefixed vars used client-side
 - No third-party API key hardcoded
 - Any token/secret/password in the diff = CRITICAL
@@ -363,10 +341,9 @@ Flag only issues with a realistic attack vector.
 | Missing auth check on protected route | CRITICAL |
 | Balance check without lock | CRITICAL |
 
-Supabase-specific:
-- All queries through the JS client (bound parameters)
-- No string interpolation in SQL — use `supabase.rpc('fn', { param })`, never `` `select * where id = ${id}` ``
-- User IDs from JWT, not from request body
+Backend-specific:
+- All SQL uses bound parameters (`?` placeholders); never interpolate user input into a query string
+- User identity comes from the session, not from the request body
 
 ### B.4 Authn / authz (BLOCKING)
 - Protected routes use `Authenticated` or equivalent guard
@@ -376,7 +353,7 @@ Supabase-specific:
 
 ### B.5 Sensitive data exposure (WARNING)
 - No `console.log` of tokens, emails, full IDs
-- Supabase errors caught — generic message client-side, detailed log server-side
+- Backend errors caught — generic message client-side, detailed log server-side
 - No PII in client-facing error responses
 
 ### B.6 CORS & headers (WARNING)
@@ -389,11 +366,11 @@ Supabase-specific:
 - Then: `npm audit --audit-level=high` returns no HIGH/CRITICAL
 
 ### B.8 Crypto, file paths & untrusted parsing (WARNING; HIGH when user-facing)
-Closes the gap vs a generic `/security-review` pass: B.1-B.7 are Supabase-tuned, these are the
+Closes the gap vs a generic `/security-review` pass: B.1-B.7 are tuned to this backend, these are the
 category-level checks a generic pass adds. Same bar as B (realistic attack vector only).
 - **Crypto/randomness**: no weak hash for secrets (MD5/SHA1); no `Math.random()` for tokens, IDs,
   or keys (use `crypto`); hardcoded IV/salt/key = CRITICAL (see B.2).
-- **Path traversal**: a Supabase Storage key or filesystem path is derived server-side from a
+- **Path traversal**: an attachment storage key or filesystem path is derived server-side from a
   trusted id, never from a raw client filename that can carry `../` or an absolute path (attachments).
 - **Untrusted parsing** (CSV import, inbound-email webhook, uploads): size/shape validated before
   processing; a malformed row fails that row, not the batch; CSV *export* neutralizes formula
@@ -404,19 +381,18 @@ category-level checks a generic pass adds. Same bar as B (realistic attack vecto
 ## Part C — QA / runtime validation
 
 Verify the implementation works to the extent the local environment allows.
-Authoritative validation runs in CI on the PR (`make start-supabase-e2e`); this
+Authoritative validation runs in CI on the PR (CircleCI); this
 is the local pre-filter. Behavior-verifiable acceptance criteria, integration
 wiring, and e2e presence are yours to check here.
 
 ### Sandbox awareness
 
-Typically unavailable in the dev sandbox: a running Supabase stack on 54341; a
-display for headed browsers; auth against a real backend (sign-in/sign-up taps
-the Supabase Auth API). For runtime checks, prefer **demo mode** (C.3) — it runs
-on FakeRest entirely in the browser, needs no Supabase and no auth, so most
+Typically unavailable in the dev sandbox: a running `server/` backend; a
+display for headed browsers; real OIDC login. For runtime checks, prefer **demo mode** (C.3) — it runs
+on FakeRest entirely in the browser, needs no backend and no auth, so most
 behavior-verifiable criteria become reachable. The Playwright MCP runs headless
 (configured in `.mcp.json`), so no display is needed. If you still hit a hard
-limitation (a flow that genuinely requires the real Auth API, or the browser
+limitation (a flow that genuinely requires the real backend or login, or the browser
 binary is missing — do NOT run `npx playwright install`), **don't retry** —
 note the limitation and let CI cover it. A sandbox limitation alone is never a
 REJECTED.
@@ -448,7 +424,7 @@ deploy time from the session-branch diff, not in a feature TASK.)
 ### C.3 Runtime verification — demo mode + Playwright MCP
 
 **Skip entirely** if no acceptance criterion is behavior-verifiable, or the flow
-genuinely requires the real Supabase Auth API (demo mode can't reach it) — note
+genuinely requires the real backend or login (demo mode can't reach it) — note
 that CI will cover it. Do NOT run `npx playwright install`.
 
 **Run when** at least one behavior-verifiable criterion exists. Drive the app
@@ -464,7 +440,7 @@ interactively via the Playwright MCP against a demo-mode server you start inside
    cd <WORKTREE_PATH> && npm run dev:demo -- --port <PORT> --strictPort
    ```
    Run it with `run_in_background: true`. Demo mode uses FakeRest and is
-   auto-authenticated — no Supabase, no login.
+   auto-authenticated — no backend, no login.
 2. **Wait until ready**, then drive it. The app uses hash routing, so navigate to
    `http://localhost:<PORT>/#/<route>`:
    - `browser_navigate` → `browser_snapshot` (accessibility tree — token-cheap,

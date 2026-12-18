@@ -3,7 +3,7 @@
 # Run silently, show output on failure
 run-silent = $1 >/tmp/atomic-crm-$2.log 2>&1 || (cat /tmp/atomic-crm-$2.log && false)
 
-# Same but captures TTY output (for docker/supabase)
+# Same but captures TTY output (for docker)
 ifeq ($(shell uname),Darwin)
 run-silent-tty = script -q /tmp/atomic-crm-$2.log $1 >/dev/null 2>&1 || (cat /tmp/atomic-crm-$2.log && false)
 else
