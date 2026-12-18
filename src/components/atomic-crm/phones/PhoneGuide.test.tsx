@@ -135,11 +135,17 @@ describe("phone guide", () => {
         .element(screen.getByText("Copied", { exact: true }))
         .toBeVisible();
 
-      const toasts = document.querySelectorAll("[data-sonner-toast]");
-      const copied = [...toasts].filter(
-        (toast) => toast.textContent?.trim() === "Copied",
-      );
-      expect(copied).toHaveLength(1);
+      // The toast list settles asynchronously (the first toast is replaced, not
+      // stacked): wait for it to converge to exactly one "Copied" toast.
+      await expect
+        .poll(
+          () =>
+            [...document.querySelectorAll("[data-sonner-toast]")].filter(
+              (toast) => toast.textContent?.trim() === "Copied",
+            ),
+          { message: "exactly one Copied toast" },
+        )
+        .toHaveLength(1);
     } finally {
       clipboard.restore();
     }
