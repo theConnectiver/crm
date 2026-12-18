@@ -8,6 +8,7 @@ import type { ComponentProps } from "react";
 import { StoryWrapper } from "@/test/StoryWrapper";
 import { i18nProvider } from "../providers/commons/i18nProvider";
 import { MailModule } from "./MailModule";
+import { writeMailDrag } from "./dragPayload";
 import { createHttpClient } from "../providers/http/httpClient";
 import {
   createMailApi,
@@ -441,6 +442,162 @@ describe("Mail module", () => {
     await expect
       .element(screen.getByRole("button", { name: /Archive.*1 unread of 1/ }))
       .toBeVisible();
+  });
+
+  describe("mail drops on folders", () => {
+    const fire = (el: Element, type: string, transfer: DataTransfer) =>
+      el.dispatchEvent(
+        new DragEvent(type, {
+          bubbles: true,
+          cancelable: true,
+          dataTransfer: transfer,
+        }),
+      );
+    const dragRow = (subject: string) => {
+      const transfer = new DataTransfer();
+      fire(
+        page.getByRole("listitem").filter({ hasText: subject }).element(),
+        "dragstart",
+        transfer,
+      );
+      return transfer;
+    };
+    const dropOn = (name: RegExp, transfer: DataTransfer) =>
+      fire(
+        page.getByRole("button", { name }).first().element(),
+        "drop",
+        transfer,
+      );
+
+    it("moves a dragged message to the folder it is dropped on", async () => {
+      // Arrange
+      const api = fakeApi([message("m1", "Quote", "inbox")]);
+      const act = vi.spyOn(api, "act");
+      const screen = await render(<Module api={api} />);
+      await expect.element(screen.getByText("Preview of Quote")).toBeVisible();
+      // Act
+      dropOn(/^Clients/, dragRow("Quote"));
+      // Assert
+      await expect
+        .element(screen.getByText("This folder is empty."))
+        .toBeVisible();
+      expect(act).toHaveBeenCalledWith(
+        "acc",
+        expect.objectContaining({
+          ids: ["m1"],
+          action: "move",
+          mailboxId: "clients",
+        }),
+      );
+      await expect
+        .element(screen.getByRole("button", { name: /Clients.*1 unread of 1/ }))
+        .toBeVisible();
+    });
+
+    it("does nothing when a message is dropped on the folder it is already in", async () => {
+      const api = fakeApi([message("m1", "Quote", "inbox")]);
+      const act = vi.spyOn(api, "act");
+      const screen = await render(<Module api={api} />);
+      await expect.element(screen.getByText("Preview of Quote")).toBeVisible();
+
+      dropOn(/^Inbox/, dragRow("Quote"));
+
+      await expect.element(screen.getByText("Preview of Quote")).toBeVisible();
+      expect(act).not.toHaveBeenCalled();
+      expect(document.body.textContent).not.toMatch(/archived|Undo/);
+    });
+
+    it("carries the whole selection when a selected row is dragged, and moves all of it", async () => {
+      const api = fakeApi([
+        message("m1", "Quote", "inbox"),
+        message("m2", "Invoice", "inbox"),
+        message("m3", "Newsletter", "inbox"),
+      ]);
+      const act = vi.spyOn(api, "act");
+      const screen = await render(<Module api={api} />);
+      await expect.element(screen.getByText("Preview of Quote")).toBeVisible();
+      await page
+        .getByRole("checkbox", { name: "Select message Quote" })
+        .click();
+      await page
+        .getByRole("checkbox", { name: "Select message Invoice" })
+        .click();
+
+      dropOn(/^Clients/, dragRow("Quote"));
+
+      await expect
+        .element(screen.getByRole("button", { name: /Clients.*2 unread of 2/ }))
+        .toBeVisible();
+      expect(act).toHaveBeenCalledWith(
+        "acc",
+        expect.objectContaining({
+          ids: expect.arrayContaining(["m1", "m2"]),
+          action: "move",
+        }),
+      );
+      await expect
+        .element(screen.getByText("Preview of Newsletter"))
+        .toBeVisible();
+    });
+
+    it("drags only the row itself when it is not part of the selection", async () => {
+      const api = fakeApi([
+        message("m1", "Quote", "inbox"),
+        message("m2", "Invoice", "inbox"),
+      ]);
+      const act = vi.spyOn(api, "act");
+      const screen = await render(<Module api={api} />);
+      await expect.element(screen.getByText("Preview of Quote")).toBeVisible();
+      await page
+        .getByRole("checkbox", { name: "Select message Quote" })
+        .click();
+
+      dropOn(/^Clients/, dragRow("Invoice"));
+
+      await expect
+        .element(screen.getByRole("button", { name: /Clients.*1 unread of 1/ }))
+        .toBeVisible();
+      expect(act).toHaveBeenCalledWith(
+        "acc",
+        expect.objectContaining({ ids: ["m2"] }),
+      );
+    });
+
+    it("refuses a drop from another account with an error and sends nothing", async () => {
+      const api = fakeApi([message("m1", "Quote", "inbox")]);
+      const act = vi.spyOn(api, "act");
+      const screen = await render(<Module api={api} />);
+      await expect.element(screen.getByText("Preview of Quote")).toBeVisible();
+      const foreign = new DataTransfer();
+      writeMailDrag(foreign, {
+        v: 1,
+        accountId: "other-account",
+        messages: [{ id: "m1", threadId: null, subject: "Quote" }],
+      });
+
+      dropOn(/^Clients/, foreign);
+
+      await expect
+        .element(screen.getByText("Cannot move the message to another mailbox"))
+        .toBeVisible();
+      expect(act).not.toHaveBeenCalled();
+    });
+
+    it("shows an error toast when the drop cannot be saved", async () => {
+      const api = fakeApi([message("m1", "Quote", "inbox")]);
+      api.act = vi.fn(async () => {
+        throw new HttpError("Server down", 500);
+      });
+      const screen = await render(<Module api={api} />);
+      await expect.element(screen.getByText("Preview of Quote")).toBeVisible();
+
+      dropOn(/^Clients/, dragRow("Quote"));
+
+      await expect
+        .element(screen.getByText("Could not move the messages"))
+        .toBeVisible();
+      await expect.element(screen.getByText("Preview of Quote")).toBeVisible();
+    });
   });
 
   it("sends a message to the Trash, then deletes it for good from the Trash once the toast expires", async () => {
