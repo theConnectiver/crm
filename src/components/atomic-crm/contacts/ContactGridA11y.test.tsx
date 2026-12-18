@@ -191,10 +191,13 @@ describe("contact grid states", () => {
   });
 
   it("shows the error state when the query fails and loads the list on retry", async () => {
-    let calls = 0;
-    const getList = async (_resource: string, _params: GetListParams) => {
-      calls += 1;
-      if (calls <= 1) throw new Error("boom");
+    // The screen also reads other resources (tags) through the same provider:
+    // only the contacts query fails on its first call, the others are empty.
+    let contactCalls = 0;
+    const getList = async (resource: string, _params: GetListParams) => {
+      if (resource !== "contacts") return { data: [], total: 0 };
+      contactCalls += 1;
+      if (contactCalls <= 1) throw new Error("boom");
       return { data: contacts, total: contacts.length };
     };
     const screen = await render(<Grid dataProvider={{ getList }} />);

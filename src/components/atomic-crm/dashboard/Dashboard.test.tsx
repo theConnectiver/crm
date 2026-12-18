@@ -5,7 +5,7 @@ import {
 } from "ra-core";
 import fakeDataProvider from "ra-data-fakerest";
 import { MemoryRouter } from "react-router";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
 
@@ -21,7 +21,10 @@ import { DashboardView } from "./Dashboard";
 import type { HomeMailApi } from "./useHomeCounts";
 
 const DAY = 86_400_000;
-const dueSoon = new Date(Date.now() + 3600_000).toISOString();
+// Fixed local noon: "one hour from now" stays today whatever the real time of
+// the run (now + 1 h lands on tomorrow after 23:00 local time).
+const NOW = new Date(2026, 5, 15, 12, 0, 0);
+const dueSoon = new Date(NOW.getTime() + 3600_000).toISOString();
 
 const account = { accountId: "acc-1", email: "me@example.test" };
 
@@ -113,7 +116,14 @@ const renderHome = ({
   );
 };
 
+beforeEach(() => {
+  // Only the clock is faked: timers and promises keep running for the screen.
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(NOW);
+});
+
 afterEach(async () => {
+  vi.useRealTimers();
   await page.viewport(1280, 800);
 });
 
