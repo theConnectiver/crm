@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { account, actors, freshAddress } from "./support.ts";
-import { mainNav, signInThroughPage } from "./ui.ts";
+import { mainNav, openSettingsGroup, signInThroughPage } from "./ui.ts";
 
 // Teams and roles (CRM-7): the super-admin sets what a member may do; the
 // server enforces it on every route, for the session and for tokens alike.
@@ -11,6 +11,9 @@ test("a member's role limits what they read, and a plain user cannot administer 
   const members = (await people.root.get("/api/admin/members")).json<
     { id: number; email: string }[]
   >();
+  const standard = (await people.root.get("/api/admin/roles"))
+    .json<{ id: number; name: string }[]>()
+    .find((r) => r.name === "Standard")!;
   const memberA = members.find((m) => m.email === account("a").email)!;
   const created = await people.root.post("/api/admin/roles", {
     name: `Sans tâches ${Date.now()}`,
@@ -35,7 +38,7 @@ test("a member's role limits what they read, and a plain user cannot administer 
   } finally {
     await people.root.call("PUT", `/api/admin/members/${memberA.id}`, {
       json: {
-        role_id: null,
+        role_id: standard.id,
         team_id: null,
       },
     });
@@ -52,11 +55,7 @@ test("the super-admin opens the Rôles tab of Administration", async ({
   await signInThroughPage(page, account("root"));
   // Sign-in ends on the start page: open Administration through the menu so
   // the post-login redirect cannot overwrite the address.
-  // The settings group of the menu is collapsed unless its screen is open
-  // (f287528): open it first.
-  await mainNav(page)
-    .getByRole("button", { name: "Réglages", exact: true })
-    .click();
+  await openSettingsGroup(page);
   await mainNav(page)
     .getByRole("link", { name: "Domaines et comptes", exact: true })
     .click();

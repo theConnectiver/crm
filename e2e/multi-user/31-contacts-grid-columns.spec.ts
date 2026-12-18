@@ -164,12 +164,13 @@ test("a header dragged with the mouse moves its column, kept after a reload", as
   await page.mouse.up();
 
   await expect
-    .poll(async () => (await labels(page)).slice(0, 4))
-    .toEqual(["Nom", "Organisation", "Responsable", "Fonction"]);
+    .poll(async () => (await labels(page)).slice(0, 5))
+    .toEqual(["Nom", "Entreprise", "Organisation", "Responsable", "Fonction"]);
   await page.reload();
   await expect(table(page)).toBeVisible();
-  expect((await labels(page)).slice(0, 4)).toEqual([
+  expect((await labels(page)).slice(0, 5)).toEqual([
     "Nom",
+    "Entreprise",
     "Organisation",
     "Responsable",
     "Fonction",
@@ -190,8 +191,8 @@ test("a header dragged with a finger moves its column", async ({ browser }) => {
   );
 
   await expect
-    .poll(async () => (await labels(page)).slice(0, 4))
-    .toEqual(["Nom", "Organisation", "Responsable", "Fonction"]);
+    .poll(async () => (await labels(page)).slice(0, 5))
+    .toEqual(["Nom", "Entreprise", "Organisation", "Responsable", "Fonction"]);
   await context.close();
 });
 
@@ -287,8 +288,8 @@ for (const [width, height] of [
       { x: owner.x + owner.width / 2, y: organization.y + 4 },
       page.locator('[data-rfd-draggable-id="choose-owner"]'),
     );
-    await expect(items().nth(2)).toHaveText("Responsable");
-    await expect(items().nth(3)).toHaveText("Organisation");
+    await expect(items().nth(3)).toHaveText("Responsable");
+    await expect(items().nth(4)).toHaveText("Organisation");
 
     await page.getByRole("button", { name: "Fermer" }).click();
     await page.reload();
@@ -296,7 +297,7 @@ for (const [width, height] of [
       page.getByRole("heading", { name: "Contacts", level: 1 }),
     ).toBeVisible();
     await page.getByRole("button", { name: "Champs" }).click();
-    await expect(items().nth(2)).toHaveText("Responsable");
+    await expect(items().nth(3)).toHaveText("Responsable");
     await noSideScroll();
     expect(failures).toEqual([]);
     await context.close();
@@ -341,11 +342,11 @@ test("the chooser popover moves a column by a mouse drag, the lifted row staying
   }
   await page.mouse.up();
 
-  await expect(items().nth(2)).toHaveText("Responsable");
-  await expect(items().nth(3)).toHaveText("Organisation");
+  await expect(items().nth(3)).toHaveText("Responsable");
+  await expect(items().nth(4)).toHaveText("Organisation");
   await page.reload();
   await expect(table(page)).toBeVisible();
   await page.getByRole("button", { name: "Colonnes" }).click();
-  await expect(items().nth(2)).toHaveText("Responsable");
+  await expect(items().nth(3)).toHaveText("Responsable");
   await context.close();
 });

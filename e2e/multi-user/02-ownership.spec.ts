@@ -10,7 +10,7 @@ type User = { id: number; email: string; role: string };
 const people = actors();
 
 async function userIds() {
-  const list = (await people.a.get("/api/users")).json<User[]>();
+  const list = (await people.root.get("/api/users")).json<User[]>();
   const id = (key: "root" | "a" | "b") =>
     list.find((u) => u.email === account(key).email)!.id;
   return { root: id("root"), a: id("a"), b: id("b") };

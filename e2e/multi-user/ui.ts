@@ -49,3 +49,18 @@ export async function signedInContext(
   ]);
   return context;
 }
+
+/**
+ * The "Réglages" footer of the sidebar (devices, Domaines et comptes, ...) is
+ * collapsed until the open screen belongs to it (f287528): open it once.
+ */
+export async function openSettingsGroup(page: Page): Promise<void> {
+  const toggle = mainNav(page).getByRole("button", {
+    name: "Réglages",
+    exact: true,
+  });
+  await toggle.waitFor();
+  if ((await toggle.getAttribute("aria-expanded")) === "false") {
+    await toggle.click();
+  }
+}

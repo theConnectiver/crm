@@ -59,9 +59,10 @@ const toRole = (row: RoleRow) => ({
 function requireOwnedScopes(permissions: Permissions): void {
   for (const [entity, rights] of Object.entries(permissions)) {
     if (entity === "*") continue;
-    const columns = (ENTITIES as Record<string, { columns: object }>)[entity]
-      ?.columns;
-    if (columns && "owner_id" in columns) continue;
+    const found = (
+      ENTITIES as Record<string, { columns: object; ownerColumn?: string }>
+    )[entity];
+    if (found && (found.ownerColumn ?? "owner_id") in found.columns) continue;
     for (const [op, scope] of Object.entries(rights ?? {})) {
       if (scope !== "all") {
         throw new HttpError(
