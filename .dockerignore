@@ -8,7 +8,6 @@ dist
 build
 coverage
 **/.env*
-!.env.demo
 data
 *.db
 *.db-*

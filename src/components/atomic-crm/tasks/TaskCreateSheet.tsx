@@ -1,11 +1,9 @@
 import {
   type Identifier,
-  useDataProvider,
   useGetOne,
   useGetRecordRepresentation,
   useRedirect,
   useTranslate,
-  useUpdate,
 } from "ra-core";
 import { CreateSheet } from "../misc/CreateSheet";
 import { foreignKeyMapping } from "../notes/foreignKeyMapping";
@@ -33,8 +31,6 @@ export const TaskCreateSheet = ({
     { id: contact_id! },
     { enabled: !selectContact },
   );
-  const [update] = useUpdate();
-  const dataProvider = useDataProvider();
   const queryClient = useQueryClient();
   const redirect = useRedirect();
   // Set once per opening: a new due_date on each render would make ra-core
@@ -49,15 +45,6 @@ export const TaskCreateSheet = ({
   const handleSuccess = async (data: any) => {
     const referenceRecordId = data[foreignKeyMapping["contacts"]];
     if (!referenceRecordId) return;
-    const { data: contact } = await dataProvider.getOne("contacts", {
-      id: referenceRecordId,
-    });
-    if (!contact) return;
-    await update("contacts", {
-      id: referenceRecordId as unknown as Identifier,
-      data: { last_seen: new Date().toISOString() },
-      previousData: contact,
-    });
     queryClient.invalidateQueries({
       queryKey: ["contacts", "getOne"],
     });

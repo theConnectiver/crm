@@ -21,7 +21,6 @@ export const cleanupContactForCreate = (data: Contact) => {
   return cleanContactArrayFields({
     ...data,
     first_seen: new Date().toISOString(),
-    last_seen: new Date().toISOString(),
     tags: [],
   });
 };

@@ -207,4 +207,103 @@ describe("fakerest dataProvider", () => {
       "Design review",
     ]);
   });
+
+  describe("contact last_seen emulation", () => {
+    const build = () =>
+      createDataProvider({
+        db: {
+          companies: [],
+          contacts: [],
+          deals: [],
+          tasks: [],
+          contact_notes: [],
+          deal_notes: [],
+          tags: [],
+        } as unknown as Db,
+        latency: 0,
+        silent: true,
+      });
+
+    it("creates a contact with no last activity", async () => {
+      const dataProvider = build();
+
+      const { data } = await dataProvider.create("contacts", {
+        data: { first_name: "Ann", last_seen: "2030-01-01T00:00:00.000Z" },
+      });
+
+      expect(data.last_seen ?? null).toBeNull();
+    });
+
+    it("sets last_seen to the latest note date and ignores undone tasks", async () => {
+      const dataProvider = build();
+      const { data: contact } = await dataProvider.create("contacts", {
+        data: { first_name: "Ann" },
+      });
+      await dataProvider.create("contact_notes", {
+        data: {
+          contact_id: contact.id,
+          text: "a",
+          date: "2024-01-01T00:00:00.000Z",
+        },
+      });
+      await dataProvider.create("contact_notes", {
+        data: {
+          contact_id: contact.id,
+          text: "b",
+          date: "2024-03-01T00:00:00.000Z",
+        },
+      });
+      await dataProvider.create("tasks", {
+        data: { contact_id: contact.id, text: "t", done_date: null },
+      });
+
+      const { data } = await dataProvider.getOne("contacts", {
+        id: contact.id,
+      });
+
+      expect(data.last_seen).toBe("2024-03-01T00:00:00.000Z");
+    });
+
+    it("updates last_seen when a task is marked done", async () => {
+      const dataProvider = build();
+      const { data: contact } = await dataProvider.create("contacts", {
+        data: { first_name: "Ann" },
+      });
+      const { data: task } = await dataProvider.create("tasks", {
+        data: { contact_id: contact.id, text: "t", done_date: null },
+      });
+
+      await dataProvider.update("tasks", {
+        id: task.id,
+        data: { done_date: "2025-02-02T00:00:00.000Z" },
+        previousData: task,
+      });
+      const { data } = await dataProvider.getOne("contacts", {
+        id: contact.id,
+      });
+
+      expect(data.last_seen).toBe("2025-02-02T00:00:00.000Z");
+    });
+
+    it("falls back to null when the only note is deleted", async () => {
+      const dataProvider = build();
+      const { data: contact } = await dataProvider.create("contacts", {
+        data: { first_name: "Ann" },
+      });
+      const { data: note } = await dataProvider.create("contact_notes", {
+        data: {
+          contact_id: contact.id,
+          text: "a",
+          date: "2024-01-01T00:00:00.000Z",
+        },
+      });
+
+      await dataProvider.delete("contact_notes", { id: note.id });
+      const { data } = await dataProvider.getOne("contacts", {
+        id: contact.id,
+      });
+
+      expect(data.last_seen).toBeNull();
+    });
+  });
 });

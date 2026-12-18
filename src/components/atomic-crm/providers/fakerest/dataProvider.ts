@@ -347,6 +347,41 @@ export const createDataProvider = ({
     },
   };
 
+  // Emulates contacts_summary.last_seen of the server view: the latest contact
+  // note date or done task date, null when the contact has none.
+  const refreshLastSeen = async (contactId: Identifier | null | undefined) => {
+    if (contactId == null) return;
+    const [{ data: notes }, { data: tasks }] = await Promise.all([
+      baseDataProvider.getList<ContactNote>("contact_notes", {
+        filter: { contact_id: contactId },
+        pagination: { page: 1, perPage: 100000 },
+        sort: { field: "id", order: "ASC" },
+      }),
+      baseDataProvider.getList<Task>("tasks", {
+        filter: { contact_id: contactId },
+        pagination: { page: 1, perPage: 100000 },
+        sort: { field: "id", order: "ASC" },
+      }),
+    ]);
+    const dates = [
+      ...notes.map((note) => note.date),
+      ...tasks.map((task) => task.done_date),
+    ].filter((date): date is string => !!date);
+    const lastSeen = dates.reduce<string | null>(
+      (max, date) => (max == null || date > max ? date : max),
+      null,
+    );
+    const { data: contact } = await baseDataProvider.getOne<Contact>(
+      "contacts",
+      { id: contactId },
+    );
+    await baseDataProvider.update("contacts", {
+      id: contactId,
+      data: { last_seen: lastSeen },
+      previousData: contact,
+    });
+  };
+
   const dataProvider = withLifecycleCallbacks(
     withSupabaseFilterAdapter(dataProviderWithCustomMethod),
     [
@@ -463,8 +498,7 @@ export const createDataProvider = ({
               ...createParams.data,
               first_seen:
                 createParams.data.first_seen ?? new Date().toISOString(),
-              last_seen:
-                createParams.data.last_seen ?? new Date().toISOString(),
+              last_seen: null,
             },
           };
           return fetchAndUpdateCompanyData(params, dataProvider);
@@ -537,6 +571,7 @@ export const createDataProvider = ({
             },
             previousData: contact,
           });
+          await refreshLastSeen(contact_id);
           return result;
         },
         beforeUpdate: async (params) => {
@@ -568,11 +603,13 @@ export const createDataProvider = ({
               previousData: contact,
             });
           }
+          await refreshLastSeen(contact_id);
           return result;
         },
         afterDelete: async (result, dataProvider) => {
           // update the task count in the related contact
           const { contact_id } = result.data;
+          await refreshLastSeen(contact_id);
           if (result.data.done_date) {
             // if the task is done, we don't need to update the contact's nb of active tasks
             return result;
@@ -691,6 +728,18 @@ export const createDataProvider = ({
       {
         resource: "contact_notes",
         beforeSave: async (params) => preserveAttachmentMimeType(params),
+        afterCreate: async (result) => {
+          await refreshLastSeen(result.data.contact_id);
+          return result;
+        },
+        afterUpdate: async (result) => {
+          await refreshLastSeen(result.data.contact_id);
+          return result;
+        },
+        afterDelete: async (result) => {
+          await refreshLastSeen(result.data.contact_id);
+          return result;
+        },
       } satisfies ResourceCallbacks<ContactNote>,
       {
         resource: "deal_notes",

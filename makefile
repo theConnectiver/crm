@@ -55,9 +55,6 @@ start-app-e2e-ci: config-e2e ## serve the built app (dist/, from `make build` or
 
 start: start-supabase start-app ## start the stack locally
 
-start-demo: ## start the app locally in demo mode
-	npm run dev:demo
-
 stop-supabase: ## stop local supabase
 	npx supabase stop
 
@@ -99,9 +96,6 @@ build-e2e: build config-e2e ## build the app and point it to the e2e supabase in
 
 config-e2e: local-secrets ## point the built app (dist/config.js) to the e2e supabase instance
 	node --env-file=.env.e2e scripts/renderRuntimeConfig.ts dist/config.js
-
-build-demo: ## build the app in demo mode
-	npm run build:demo
 
 prod-start: build supabase-deploy
 	open http://127.0.0.1:3000 && npx serve -l tcp://127.0.0.1:3000 dist

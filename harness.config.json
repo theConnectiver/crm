@@ -63,7 +63,7 @@
     "provision": "npm-link"
   },
   "app": {
-    "smokeCommand": "npm run dev:demo",
+    "smokeCommand": "npm run dev",
     "portBase": 5300,
     "portArg": "--port",
     "strictPortArg": "--strictPort",
