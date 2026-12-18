@@ -7,9 +7,7 @@ function removeSummarySuffix(resource: string) {
     : resource;
 }
 
-export function withSupabaseFilterAdapter<T extends DataProvider>(
-  dataProvider: T,
-): T {
+export function withFilterAdapter<T extends DataProvider>(dataProvider: T): T {
   return {
     ...dataProvider,
     getOne(resource, params) {

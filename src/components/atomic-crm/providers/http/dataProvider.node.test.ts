@@ -291,7 +291,7 @@ describe("HTTP data provider against the records API", () => {
     await expect(
       anonymous.getOne("companies", { id: 1 }),
     ).rejects.toMatchObject({ status: 401 });
-    // Ported from the Supabase provider test: an expired session rejects with
+    // Ported from the former provider test: an expired session rejects with
     // the HTTP status so the auth provider can log the user out.
     await expect(
       anonymous.globalSearch("acme", ["companies"], 10),

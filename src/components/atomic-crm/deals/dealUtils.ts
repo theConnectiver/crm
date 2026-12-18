@@ -65,7 +65,7 @@ export const toISODateOnly = (value: unknown): string | null => {
   return isoDateTimeRegex.exec(value)?.[1] ?? null;
 };
 
-// Keep in sync with the deals_expected_closing_date_range check in supabase/schemas/01_tables.sql
+// Keep in sync with the deals_expected_closing_date_range check in the deals table schema
 const MIN_CLOSING_DATE = "1900-01-01";
 const MAX_CLOSING_DATE = "2900-12-31";
 

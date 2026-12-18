@@ -423,8 +423,12 @@ export const createHttpDataProvider = ({
     canManageUsers: false,
     updateConfiguration: notAvailable("saving the configuration (S2/U4)"),
     signUp: notAvailable("sign-up (the owner logs in through Stalwart)"),
-    salesCreate: notAvailable("user management (removed with Supabase, U2)"),
-    salesUpdate: notAvailable("user management (removed with Supabase, U2)"),
+    salesCreate: notAvailable(
+      "user management (not supported by the HTTP backend)",
+    ),
+    salesUpdate: notAvailable(
+      "user management (not supported by the HTTP backend)",
+    ),
     updatePassword: notAvailable("passwords (Stalwart owns the login)"),
     isInitialized: notAvailable("the initialization state"),
     deleteContactIfUnused: async (id: Identifier) => {
