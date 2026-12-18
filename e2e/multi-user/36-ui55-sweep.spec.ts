@@ -149,6 +149,9 @@ async function checkScreen(
     problems.push(`console: ${m.text()}`);
   });
 
+  // The request budget is per address: one address per screen keeps a long
+  // sweep under the rate limit (429).
+  await page.setExtraHTTPHeaders({ "x-forwarded-for": freshAddress() });
   await page.goto(path);
   await expect(page.locator("main, form").first(), `${label}: main visible`)
     .toBeVisible()

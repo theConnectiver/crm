@@ -333,6 +333,8 @@ const alignedWithName = () =>
 
 for (const width of [390, 360]) {
   test(`the main path works at ${width} px: board, move, create, edit`, async () => {
+    // The file shares one address: take a fresh request budget for this path.
+    await context.setExtraHTTPHeaders({ "x-forwarded-for": freshAddress() });
     await page.setViewportSize({ width, height: 780 });
     const name = unique("Mobile");
     const deal = await makeDeal(name, "opportunity");
