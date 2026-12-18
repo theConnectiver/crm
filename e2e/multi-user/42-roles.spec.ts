@@ -11,6 +11,9 @@ test("a member's role limits what they read, and a plain user cannot administer 
   const members = (await people.root.get("/api/admin/members")).json<
     { id: number; email: string }[]
   >();
+  const standard = (await people.root.get("/api/admin/roles"))
+    .json<{ id: number; name: string }[]>()
+    .find((r) => r.name === "Standard")!;
   const memberA = members.find((m) => m.email === account("a").email)!;
   const created = await people.root.post("/api/admin/roles", {
     name: `Sans tâches ${Date.now()}`,
@@ -35,7 +38,7 @@ test("a member's role limits what they read, and a plain user cannot administer 
   } finally {
     await people.root.call("PUT", `/api/admin/members/${memberA.id}`, {
       json: {
-        role_id: null,
+        role_id: standard.id,
         team_id: null,
       },
     });
