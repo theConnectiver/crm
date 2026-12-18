@@ -159,6 +159,9 @@ export async function timelineRoutes(
           kinds: kinds && kinds.length > 0 ? kinds : (KINDS as readonly Kind[]),
           cursor: cursor ?? null,
           limit: limit ?? DEFAULT_LIMIT,
+          emailOwners: request.access
+            ? (request.access.grant("users", "read")?.ownerIds ?? [])
+            : null,
         }) as z.infer<typeof pageSchema>;
       } catch (e) {
         if (e instanceof RangeError)

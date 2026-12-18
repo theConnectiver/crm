@@ -77,6 +77,21 @@ describe("the author of a note", () => {
       .toBeVisible();
   });
 
+  it("names the author neutrally when the server hides the e-mail and only returns the caller's own user", async () => {
+    await page.viewport(1440, 900);
+    const screen = await renderDesktop(
+      buildNote({ owner_id: 2, owner_email: null }),
+      { users: [{ id: 1, email: "me@example.test" }] },
+    );
+
+    await expect
+      .element(screen.getByText("A team member added a note"))
+      .toBeVisible();
+    await expect
+      .element(screen.getByText("me@example.test"))
+      .not.toBeInTheDocument();
+  });
+
   it("shows the author e-mail, or 'Me', on the phone note", async () => {
     await page.viewport(390, 844);
     const render1 = (note: ContactNote) =>

@@ -119,6 +119,7 @@ describe("login with a fixture Stalwart", () => {
         "deals",
         "deal_notes",
         "tasks",
+        "users",
         "contact_notes_summary",
         "deal_notes_summary",
         "companies_summary",

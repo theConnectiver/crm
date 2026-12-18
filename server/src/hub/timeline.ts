@@ -69,7 +69,7 @@ function notes(db: Db, contactId: number, bound: Bound | null, limit: number) {
   const b = boundClause(bound, ts, "cast(n.id as text)");
   return db
     .prepare(
-      `select n.id, ${ts} as ts, n.text, n.status, u.email as owner_email
+      `select n.id, ${ts} as ts, n.text, n.status, u.email as owner_email, n.owner_id
          from contact_notes n left join users u on u.id = n.owner_id
         where n.contact_id = ? and ${b.sql}
         order by ts desc, cast(n.id as text) desc limit ?`,
@@ -83,7 +83,7 @@ function tasks(db: Db, contactId: number, bound: Bound | null, limit: number) {
   return db
     .prepare(
       `select t.id, ${ts} as ts, t.text, t.type, t.due_date, t.done_date,
-              u.email as owner_email
+              u.email as owner_email, t.owner_id
          from tasks t left join users u on u.id = t.owner_id
         where t.contact_id = ? and ${b.sql}
         order by ts desc, cast(t.id as text) desc limit ?`,
@@ -120,7 +120,13 @@ export function contactTimeline(
   keys: TimelineKeys,
   userId: number,
   contactId: number,
-  opts: { kinds: readonly Kind[]; cursor: string | null; limit: number },
+  opts: {
+    kinds: readonly Kind[];
+    cursor: string | null;
+    limit: number;
+    /** Owners whose e-mail the caller may read (users read scope); null: all. */
+    emailOwners?: readonly number[] | null;
+  },
 ): { items: TimelineItem[]; nextCursor: string | null } {
   const cursor = opts.cursor === null ? null : decodeCursor(keys, opts.cursor);
   if (opts.cursor !== null && cursor === null) throw new RangeError("cursor");
@@ -135,6 +141,13 @@ export function contactTimeline(
       .all(contactId) as { address_norm: string }[]
   ).map((r) => r.address_norm);
 
+  const emailOwners = opts.emailOwners ?? null;
+  const emailOf = (row: Row): unknown =>
+    emailOwners === null ||
+    (typeof row["owner_id"] === "number" &&
+      emailOwners.includes(row["owner_id"]))
+      ? row["owner_email"]
+      : null;
   const items: TimelineItem[] = [];
   if (wanted.has("mail")) {
     for (const m of mailScope(db).timelineByAddresses(
@@ -219,7 +232,7 @@ export function contactTimeline(
         ts: n["ts"] as number,
         text: n["text"],
         status: n["status"],
-        ownerEmail: n["owner_email"],
+        ownerEmail: emailOf(n),
       });
     }
   }
@@ -233,7 +246,7 @@ export function contactTimeline(
         type: t["type"],
         dueDate: t["due_date"],
         doneDate: t["done_date"],
-        ownerEmail: t["owner_email"],
+        ownerEmail: emailOf(t),
       });
     }
   }

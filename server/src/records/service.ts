@@ -152,6 +152,8 @@ export function listRecords(
   query: Readonly<Record<string, string>>,
   /** Role scope (CRM-7): only rows owned by these users. Null or omitted: every row. */
   ownerIds: readonly number[] | null = null,
+  /** Owners whose e-mail the caller may read (users read scope). Null or omitted: all. */
+  emailOwners: readonly number[] | null = null,
 ): { rows: RecordData[]; total: number; offset: number } {
   const entity = entityOf(entityName);
   const q = buildListQuery(entity, query);
@@ -171,7 +173,7 @@ export function listRecords(
     .prepare(`select count(*) as total from ${table} ${q.where}`)
     .get(...q.params) as { total: number };
   return {
-    rows: rows.map((row) => decode(entity, row)),
+    rows: rows.map((row) => hideOwnerEmail(decode(entity, row), emailOwners)),
     total,
     offset: q.offset,
   };
@@ -186,13 +188,26 @@ export function getRecord(
   entityName: string,
   id: number,
   ownerIds: readonly number[] | null = null,
+  emailOwners: readonly number[] | null = null,
 ): RecordData {
   const entity = entityOf(entityName);
   const record = fetchRow(db, entity, id);
   if (!record || !ownerInScope(record, ownerIds, entity.ownerColumn)) {
     throw new HttpError(404, "Record not found");
   }
-  return record;
+  return hideOwnerEmail(record, emailOwners);
+}
+
+/** `owner_email` is a users read: null unless the caller's users scope covers that owner. */
+export function hideOwnerEmail(
+  record: RecordData,
+  emailOwners: readonly number[] | null,
+): RecordData {
+  if (emailOwners === null || !("owner_email" in record)) return record;
+  const owner = record["owner_id"];
+  return typeof owner === "number" && emailOwners.includes(owner)
+    ? record
+    : { ...record, owner_email: null };
 }
 
 /** Whether a record's owner is inside the role scope (always, when no scope applies). */

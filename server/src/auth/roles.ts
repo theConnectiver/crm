@@ -90,7 +90,11 @@ export function accessOf(db: Db, email: string): Access | undefined {
       const name = BASE_ENTITY[entity] ?? entity;
       const scope = (permissions[name as keyof Permissions] ??
         permissions["*"])?.[op];
-      if (scope === undefined) return undefined;
+      // Everyone reads their own users row, whatever the role grants.
+      if (scope === undefined)
+        return name === "users" && op === "read"
+          ? { ownerIds: [user.id] }
+          : undefined;
       if (scope === "all") return { ownerIds: null };
       return { ownerIds: scope === "own" ? [user.id] : team() };
     },

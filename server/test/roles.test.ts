@@ -156,8 +156,11 @@ describe("role enforcement on every route", () => {
     expect((await send("GET", `/api/tasks/${newId}`)).statusCode).toBe(200);
     expect((await send("GET", `/api/tasks/${newId}`, b)).statusCode).toBe(404);
     // (1) administration is refused
-    for (const url of ["/api/users", "/api/organizations", "/api/admin/roles"])
+    for (const url of ["/api/organizations", "/api/admin/roles"])
       expect((await send("GET", url)).statusCode).toBe(403);
+    // ... but the user's own users row stays readable, and only that one
+    const users = await send("GET", "/api/users");
+    expect((users.json() as { id: number }[]).map((r) => r.id)).toEqual([a.id]);
     // an existing admin is unchanged
     expect((await send("GET", "/api/admin/roles", root)).statusCode).toBe(200);
     expect((await send("GET", `/api/tasks/${theirs}`, root)).statusCode).toBe(
