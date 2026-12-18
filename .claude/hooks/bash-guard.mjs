@@ -29,7 +29,7 @@ const opensHeadedPlaywright = (c) =>
   (/(--headed|--ui\b|--debug\b)/.test(c) ||
     /playwright\s+(open|codegen)\b/.test(c));
 const opensViteBrowser = (c) =>
-  /(vite|npm run (dev|start|start-demo))/.test(c) && c.includes("--open");
+  /(vite|npm run (dev|start))/.test(c) && c.includes("--open");
 
 const BROWSER_RULES = [
   [
