@@ -18,7 +18,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 
-import { getTagTextColor } from "../tags/colors";
+import { getTagBackgroundColor, getTagTextColor } from "../tags/colors";
 import { TagForm } from "../tags/TagForm";
 import { useCreateTag } from "../tags/useCreateTag";
 import { useTags } from "../tags/useTags";
@@ -168,7 +168,7 @@ export function BulkTagButton() {
                         variant="secondary"
                         className="font-normal cursor-pointer hover:opacity-80 transition-opacity"
                         style={{
-                          backgroundColor: tag.color,
+                          backgroundColor: getTagBackgroundColor(tag.color),
                           color: getTagTextColor(tag.color),
                         }}
                       >

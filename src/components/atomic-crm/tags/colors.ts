@@ -101,3 +101,7 @@ export const getTagTextColor = (background?: string | null): string => {
     ? BLACK
     : WHITE;
 };
+
+/** The background of a tag chip: its colour, or the default when it has none. */
+export const getTagBackgroundColor = (color?: string | null): string =>
+  color?.trim() || DEFAULT_TAG_COLOR;
