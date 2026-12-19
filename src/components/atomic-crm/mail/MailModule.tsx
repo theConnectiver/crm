@@ -621,14 +621,17 @@ export const MailModule = ({
 
   return (
     <CSPProvider nonce={cspNonce()}>
-      <div ref={setContainer} className="@container px-2 pb-2 @[52.5rem]:p-4">
+      <div
+        ref={setContainer}
+        className="@container px-2 pb-2 @[52.5rem]:px-4 @[52.5rem]:pb-4"
+      >
         <div
           ref={root}
-          className={`flex min-h-96 max-md:min-h-[calc(100dvh-var(--top-bar-height)-var(--tab-bar-height)-1.5rem)] ${inline ? "flex-row" : "flex-col"} overflow-clip rounded-2xl border border-border/60 bg-card shadow-xs @[52.5rem]:h-[calc(100dvh-4rem-2rem)]`}
+          className={`flex min-h-96 max-md:min-h-[calc(100dvh-var(--top-bar-height)-var(--tab-bar-height)-1.5rem)] ${inline ? "flex-row" : "flex-col"} overflow-clip rounded-2xl border border-border/60 bg-card shadow-xs @[52.5rem]:h-[calc(100dvh-var(--desktop-top-bar-height)-2rem)]`}
         >
           <h1 className="sr-only">{translate("crm.mail.page_title")}</h1>
           {inline && !foldersFolded ? (
-            <div className="w-56 shrink-0 overflow-y-auto border-r bg-sidebar/60">
+            <div className="w-72 shrink-0 overflow-y-auto border-r bg-sidebar/60">
               {folderPane}
             </div>
           ) : null}

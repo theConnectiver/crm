@@ -1822,7 +1822,7 @@ describe("Mail module compose button and pane widths", () => {
     await expect.element(folder).toBeVisible();
   });
 
-  it("keeps the folders at 224 px, the list at 340 px or more and the reading pane at 440 px or more at 1100 px", async () => {
+  it("keeps the folders at 288 px, the list at 340 px or more and the reading pane at 440 px or more at 1100 px", async () => {
     await page.viewport(1100, 800);
     const screen = await render(<Module api={oneMessage()} />);
     await expect.element(screen.getByText("Preview of Quote")).toBeVisible();
@@ -1837,7 +1837,7 @@ describe("Mail module compose button and pane widths", () => {
       .getByRole("region", { name: "Messages" })
       .element();
 
-    expect(width(folders.parentElement!)).toBe(224);
+    expect(width(folders.parentElement!)).toBe(288);
     expect(width(list)).toBeGreaterThanOrEqual(340);
     expect(width(await detail.element())).toBeGreaterThanOrEqual(440);
   });

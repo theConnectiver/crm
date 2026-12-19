@@ -44,7 +44,7 @@ export const Layout = ({ children }: { children: ReactNode }) => {
       >
         {translate("crm.shell.skip_to_content")}
       </a>
-      <div className="min-h-dvh md:flex [--top-bar-height:0px] max-md:[--top-bar-height:calc(52px+env(safe-area-inset-top))] max-md:[--tab-bar-height:calc(3.5rem+env(safe-area-inset-bottom))]">
+      <div className="min-h-dvh md:flex [--top-bar-height:0px] md:[--desktop-top-bar-height:3.25rem] max-md:[--top-bar-height:calc(52px+env(safe-area-inset-top))] max-md:[--tab-bar-height:calc(3.5rem+env(safe-area-inset-bottom))]">
         {isMobile ? null : <Sidebar />}
         <div className="flex min-w-0 flex-1 flex-col max-md:pr-[env(safe-area-inset-right)] max-md:pl-[env(safe-area-inset-left)]">
           <TopBar />
