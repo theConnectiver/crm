@@ -11,7 +11,7 @@ import { baseUrl, freshAddress, sessionCookies } from "./support.ts";
 // the header is one line, the first message starts 200 px or less from the
 // top, the mailbox and the folders open from a drawer icon, the compose button
 // is single and floats above the tab bar, and nothing scrolls sideways. At
-// 1440 px the folders are 224 px wide and fold away with the same icon, the
+// 1440 px the folders are 288 px wide and fold away with the same icon, the
 // list is 340 px or more, the reading pane 440 px or more, and compose is
 // still single.
 
@@ -132,7 +132,7 @@ for (const viewport of phones) {
   });
 }
 
-test("the mail panes keep 224, 340 and 440 px, the folders fold with one icon and compose is single at 1440 px", async ({
+test("the mail panes keep 288, 340 and 440 px, the folders fold with one icon and compose is single at 1440 px", async ({
   browser,
 }) => {
   const ctx = await sessionContext(browser, { width: 1440, height: 900 });
@@ -153,13 +153,13 @@ test("the mail panes keep 224, 340 and 440 px, the folders fold with one icon an
     0,
   );
 
-  // Folders 224 px, list 340 px or more, reading pane 440 px or more.
+  // Folders 288 px (widened from 224 so mailbox names are not truncated), list 340 px or more, reading pane 440 px or more.
   await expect(foldersPane(page)).toBeVisible();
   expect(
     await foldersPane(page).evaluate(
       (el) => el.parentElement!.getBoundingClientRect().width,
     ),
-  ).toBe(224);
+  ).toBe(288);
   const list = page.getByRole("region", { name: "Messages" });
   await page.getByRole("button", { name: "Private to root" }).click();
   const reader = page.getByRole("region", { name: "Détail du message" });
