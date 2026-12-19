@@ -9,6 +9,7 @@ import {
   useMailAccounts,
 } from "../../mail/mailbox-switch/useMailAccounts";
 import { FRAME_SANDBOX } from "../../mail/reader/MessageReader";
+import { useIframeAutoHeight } from "../../mail/reader/useIframeAutoHeight";
 import { blobPath, type ReaderApi } from "../../mail/reader/readerApi";
 import { ActionGlyph, IconAction } from "../../misc/IconAction";
 import type { CardProps, MailItem } from "./timelineApi";
@@ -64,6 +65,11 @@ const MailBubbleView = ({
   const { ref, seen } = useSeen();
   const [quotedOpen, setQuotedOpen] = useState(false);
   const [originalOpen, setOriginalOpen] = useState(false);
+  const {
+    frameRef,
+    height: frameHeight,
+    onLoad: onFrameLoad,
+  } = useIframeAutoHeight();
   const received = item.direction === "in";
 
   // Same key as the mail reader: the message is fetched once for both.
@@ -168,10 +174,13 @@ const MailBubbleView = ({
       {originalOpen && accountId ? (
         <iframe
           title={translate("crm.mail_reader.frame_title")}
+          ref={frameRef}
+          onLoad={onFrameLoad}
+          style={{ height: frameHeight }}
           sandbox={FRAME_SANDBOX}
           referrerPolicy="no-referrer"
           src={`/api/mail/accounts/${encodeURIComponent(accountId)}/messages/${encodeURIComponent(item.id)}/render?images=false`}
-          className="h-[60vh] w-full rounded-md border-0 bg-white"
+          className="w-full rounded-md border-0 bg-white"
         />
       ) : null}
     </article>

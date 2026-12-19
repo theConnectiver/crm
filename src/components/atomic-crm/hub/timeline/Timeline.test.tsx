@@ -217,7 +217,7 @@ describe("the hub timeline", () => {
     await screen.getByRole("button", { name: "View original" }).click();
     const frame = screen.container.querySelector("iframe") as HTMLIFrameElement;
     expect(frame.getAttribute("sandbox")).toBe(
-      "allow-popups allow-popups-to-escape-sandbox",
+      "allow-same-origin allow-popups allow-popups-to-escape-sandbox",
     );
     expect(frame.getAttribute("src")).toBe(
       "/api/mail/accounts/acc1/messages/m1/render?images=false",

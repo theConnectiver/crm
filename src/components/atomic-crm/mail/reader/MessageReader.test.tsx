@@ -82,7 +82,7 @@ const wrap = (ui: React.ReactNode) => (
 );
 
 describe("message reader", () => {
-  it("shows the message in a frame that cannot run script or reach the page", async () => {
+  it("shows the message in a frame that cannot run script", async () => {
     const { api } = fakeApi();
     const screen = await render(
       wrap(<MessageReader accountId="acc-a" messageId="m1" api={api} />),
@@ -93,7 +93,8 @@ describe("message reader", () => {
     const el = (await frame.element()) as HTMLIFrameElement;
     const tokens = el.sandbox.value.split(" ");
     expect(tokens).not.toContain("allow-scripts");
-    expect(tokens).not.toContain("allow-same-origin");
+    // Same-origin is needed to read the height and is safe only without script.
+    expect(tokens).toContain("allow-same-origin");
   });
 
   it("loads the body from the render route of this message, with its own CSP, not from srcdoc", async () => {
@@ -108,6 +109,19 @@ describe("message reader", () => {
       "/api/mail/accounts/acc%2Fa/messages/m1/render?images=false",
     );
     expect(el.hasAttribute("srcdoc")).toBe(false);
+  });
+
+  it("sizes the message frame to its content instead of capping it at 60vh", async () => {
+    const { api } = fakeApi();
+    const screen = await render(
+      wrap(<MessageReader accountId="acc-a" messageId="m1" api={api} />),
+    );
+    const frame = screen.getByTitle("Message content");
+    await expect.element(frame).toBeVisible();
+    const el = (await frame.element()) as HTMLIFrameElement;
+    expect(el.getAttribute("sandbox")).not.toContain("allow-scripts");
+    expect(el.className).not.toContain("60vh");
+    expect(el.style.height).toMatch(/^\d+px$/);
   });
 
   it("runs no script of a hostile document placed in a frame with the reader's sandbox", async () => {
