@@ -265,7 +265,11 @@ export const CompanyTable = ({ isHidden, onDelete }: CompanyTableProps) => {
                       {company.name}
                     </span>
                     <span className="block break-words text-xs text-muted-foreground @2xl:hidden">
-                      {[sectorLabel(company.sector), ownerLabel(company)]
+                      {[
+                        sectorLabel(company.sector),
+                        ownerLabel(company) &&
+                          `${head("owner")} : ${ownerLabel(company)}`,
+                      ]
                         .filter(Boolean)
                         .join(" · ")}
                     </span>

@@ -54,8 +54,8 @@ export const TopBar = () => {
     <header
       className={
         isMobile
-          ? "sticky top-0 z-30 flex h-[calc(52px+env(safe-area-inset-top))] items-center gap-1 border-b bg-background pt-[env(safe-area-inset-top)] pr-2 pl-4"
-          : "flex items-center gap-3 px-6 pt-5 pb-1"
+          ? "sticky top-0 z-30 flex h-[var(--top-bar-height)] items-center gap-1 border-b bg-background pt-[env(safe-area-inset-top)] pr-2 pl-4"
+          : "flex h-[var(--desktop-top-bar-height)] items-center gap-3 px-6 pt-5 pb-1"
       }
     >
       {isMobile ? (

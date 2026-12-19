@@ -53,12 +53,16 @@ const UNIFIED_MAX_POSITION = 1000;
 const cspNonce = () =>
   document.querySelector<HTMLStyleElement>("style[nonce]")?.nonce || undefined;
 
+const FOLDERS_PANE_WIDTH = 288;
+const LIST_PANE_MIN_WIDTH = 340;
+const READING_PANE_MIN_WIDTH = 440;
 /**
- * Width of the screen from which three panes sit side by side: folders 224 px,
- * list 340 px at least, reading pane 440 px at least. Narrower, the folders
- * open from a drawer.
+ * Width of the container from which three panes sit side by side: folders
+ * 288 px, list 340 px at least, reading pane 440 px at least (1068 px).
+ * Narrower, the folders open from a drawer.
  */
-const THREE_PANES_MIN_WIDTH = 1004;
+const THREE_PANES_MIN_WIDTH =
+  FOLDERS_PANE_WIDTH + LIST_PANE_MIN_WIDTH + READING_PANE_MIN_WIDTH;
 
 const SORTS: Record<SortKey, Pick<MessageQuery, "sort" | "order">> = {
   newest: { sort: "receivedAt", order: "desc" },
@@ -600,7 +604,7 @@ export const MailModule = ({
     />
   );
   // The screen follows the width of its own container (the shell's sidebar
-  // takes 232 px of the window): folders inline from 1004 px (224 + 340 + 440),
+  // takes 232 px of the window): folders inline from 1068 px (288 + 340 + 440),
   // list and reading pane side by side from 840 px (340 + 440), one pane at a
   // time below.
   // Base UI's scroll lock injects a <style>; the page CSP refuses it unless it
@@ -621,14 +625,17 @@ export const MailModule = ({
 
   return (
     <CSPProvider nonce={cspNonce()}>
-      <div ref={setContainer} className="@container px-2 pb-2 @[52.5rem]:p-4">
+      <div
+        ref={setContainer}
+        className="@container px-2 pb-2 @[52.5rem]:px-4 @[52.5rem]:pb-4"
+      >
         <div
           ref={root}
-          className={`flex min-h-96 ${inline ? "flex-row" : "flex-col"} overflow-clip rounded-2xl border border-border/60 bg-card shadow-xs @[52.5rem]:h-[calc(100dvh-4.0625rem-2rem)]`}
+          className={`flex min-h-96 max-md:min-h-[calc(100dvh-var(--top-bar-height)-var(--tab-bar-height)-1.5rem)] ${inline ? "flex-row" : "flex-col"} overflow-clip rounded-2xl border border-border/60 bg-card shadow-xs @[52.5rem]:h-[calc(100dvh-var(--desktop-top-bar-height)-2rem)]`}
         >
           <h1 className="sr-only">{translate("crm.mail.page_title")}</h1>
           {inline && !foldersFolded ? (
-            <div className="w-56 shrink-0 overflow-y-auto border-r bg-sidebar/60">
+            <div className="w-72 shrink-0 overflow-y-auto border-r bg-sidebar/60">
               {folderPane}
             </div>
           ) : null}
