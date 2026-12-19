@@ -129,18 +129,23 @@ export function createApprovalStore(
     ttlMs: APPROVAL_TTL_MS,
     maxPending: APPROVAL_MAX_PENDING,
   },
+  /** Called with the owner of every row whose status changed (null: no user). */
+  onChange: (userId: number | null) => void = () => {},
 ) {
   const get = (id: number): Row | undefined =>
     db.prepare("select * from pending_actions where id = ?").get(id) as
       Row | undefined;
 
   /** Pending rows past their deadline become `expired`. */
-  const expireDue = () =>
-    db
+  const expireDue = () => {
+    const rows = db
       .prepare(
-        "update pending_actions set status = 'expired', replay_json = null where status = 'pending' and expires_at <= ?",
+        "update pending_actions set status = 'expired', replay_json = null where status = 'pending' and expires_at <= ? returning user_id",
       )
-      .run(now());
+      .all(now()) as { user_id: number | null }[];
+    for (const owner of new Set(rows.map((r) => r.user_id))) onChange(owner);
+    return rows.length;
+  };
 
   return {
     create(action: NewAction): PendingAction {
@@ -166,8 +171,12 @@ export function createApprovalStore(
           now() + limits.ttlMs,
           action.risk,
         ) as Row;
+      onChange(action.userId);
       return toAction(row);
     },
+
+    /** Expires due rows now (the server calls it on a timer). */
+    expireDue,
 
     /** True when this requester already holds the maximum of pending actions. */
     atCap(requester: string): boolean {
@@ -227,13 +236,14 @@ export function createApprovalStore(
     /** pending -> approved or rejected, once; false when it was not pending. */
     decide(id: number, to: "approved" | "rejected", by: string): boolean {
       expireDue();
-      return (
-        db
-          .prepare(
-            "update pending_actions set status = ?, decided_by = ?, decided_at = ?, replay_json = case when ? = 'rejected' then null else replay_json end where id = ? and status = 'pending' and expires_at > ?",
-          )
-          .run(to, by, now(), to, id, now()).changes === 1
-      );
+      const row = db
+        .prepare(
+          "update pending_actions set status = ?, decided_by = ?, decided_at = ?, replay_json = case when ? = 'rejected' then null else replay_json end where id = ? and status = 'pending' and expires_at > ? returning user_id",
+        )
+        .get(to, by, now(), to, id, now()) as
+        { user_id: number | null } | undefined;
+      if (row) onChange(row.user_id);
+      return row !== undefined;
     },
 
     /** The real request body, kept only while the action can still run. */
@@ -245,9 +255,13 @@ export function createApprovalStore(
     finish(id: number, status: number, body: string): ApprovalStatus {
       const outcome: ApprovalStatus =
         status >= 200 && status < 300 ? "executed" : "failed";
-      db.prepare(
-        "update pending_actions set status = ?, result_status = ?, result_body = ?, replay_json = null where id = ?",
-      ).run(outcome, status, redactText(body).text, id);
+      const row = db
+        .prepare(
+          "update pending_actions set status = ?, result_status = ?, result_body = ?, replay_json = null where id = ? returning user_id",
+        )
+        .get(outcome, status, redactText(body).text, id) as
+        { user_id: number | null } | undefined;
+      if (row) onChange(row.user_id);
       return outcome;
     },
   };

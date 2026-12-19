@@ -7,6 +7,7 @@ import { Toaster } from "@/components/ui/sonner";
 
 import { i18nProvider } from "../providers/commons/i18nProvider";
 import { ApprovalsPage } from "./ApprovalsPage";
+import { usePendingCount } from "./usePendingCount";
 import type { ApprovalsApi, PendingAction } from "./approvalsApi";
 
 const action = (over: Partial<PendingAction>): PendingAction => ({
@@ -40,7 +41,8 @@ const memoryApi = (seed: PendingAction[]) => {
     return items.find((a) => a.id === id)!;
   };
   const api: ApprovalsApi = {
-    list: async () => items,
+    list: async (status) =>
+      status ? items.filter((a) => a.status === status) : items,
     approve: async (id) => (
       calls.push(`approve ${id}`),
       decide(id, "executed")
@@ -50,9 +52,14 @@ const memoryApi = (seed: PendingAction[]) => {
   return { api, calls };
 };
 
+const Badge = ({ api }: { api: ApprovalsApi }) => (
+  <span data-testid="badge">{usePendingCount(true, api)}</span>
+);
+
 const renderPage = (api: ApprovalsApi) =>
   render(
     <CoreAdminContext i18nProvider={i18nProvider}>
+      <Badge api={api} />
       <ApprovalsPage api={api} />
       <Toaster />
     </CoreAdminContext>,
@@ -97,6 +104,22 @@ describe("À valider screen", () => {
     expect(calls).toEqual(["approve 1"]);
 
     await page.getByRole("radio", { name: "Validées" }).click();
+    await expect
+      .element(screen.getByText("Supprimer le contact Camille Martin"))
+      .toBeVisible();
+  });
+
+  it("shows as many pending rows as the badge counts, even behind 200 newer decided rows", async () => {
+    const decided = Array.from({ length: 200 }, (_, i) =>
+      action({ id: 100 + i, status: "executed", summary: `Done ${i}` }),
+    );
+    const api = memoryApi([...decided, action({ id: 1 })]).api;
+    // The server caps a list at 200 rows, newest first.
+    const list = api.list;
+    api.list = async (status) => (await list(status)).slice(0, 200);
+    const screen = await renderPage(api);
+
+    await expect.element(screen.getByTestId("badge")).toHaveTextContent("1");
     await expect
       .element(screen.getByText("Supprimer le contact Camille Martin"))
       .toBeVisible();

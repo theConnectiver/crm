@@ -45,8 +45,16 @@ const parseContactIds = (raw: unknown): number[] | null => {
 /** Query key of the notification center (CAL-5), refreshed by `notification.new`. */
 export const NOTIFICATIONS_KEY = ["notifications"] as const;
 
+/** Prefix of every approval query (the "À valider" list and the sidebar badge). */
+export const APPROVALS_KEY = ["approvals"] as const;
+
+/** Prefix of every mail-module query (message lists, folder counters). */
+const MAIL_KEY = ["mail"] as const;
+
 const refreshAll = (queryClient: QueryClient): void => {
   void queryClient.invalidateQueries({ queryKey: NOTIFICATIONS_KEY });
+  void queryClient.invalidateQueries({ queryKey: APPROVALS_KEY });
+  void queryClient.invalidateQueries({ queryKey: MAIL_KEY });
   void queryClient.invalidateQueries({ queryKey: HUB_TIMELINE_ROOT });
   void queryClient.invalidateQueries({ queryKey: HUB_CONVERSATIONS_KEY });
 };
@@ -60,6 +68,7 @@ const onMailChanged = (queryClient: QueryClient, raw: unknown): void => {
     void queryClient.invalidateQueries({ queryKey: hubTimelineKey(id) });
   }
   void queryClient.invalidateQueries({ queryKey: HUB_CONVERSATIONS_KEY });
+  void queryClient.invalidateQueries({ queryKey: MAIL_KEY });
 };
 
 /**
@@ -113,6 +122,10 @@ export const openHubEvents = (queryClient: QueryClient): (() => void) => {
     next.addEventListener("notification.new", () => {
       if (source !== next) return;
       void queryClient.invalidateQueries({ queryKey: NOTIFICATIONS_KEY });
+    });
+    next.addEventListener("approval.changed", () => {
+      if (source !== next) return;
+      void queryClient.invalidateQueries({ queryKey: APPROVALS_KEY });
     });
     next.onerror = () => {
       if (source !== next) return;

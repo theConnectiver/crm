@@ -250,6 +250,11 @@ export async function buildApp({
     db,
     now,
     limits: config.approvals,
+    onChange: (userId) => {
+      if (userId !== null) {
+        eventBus.publish(userId, "event: approval.changed\ndata: {}\n\n");
+      }
+    },
     notify: (userId, summary, id, internal) =>
       void pushSender
         .sendToUser(userId, {
@@ -343,6 +348,10 @@ export async function buildApp({
   });
   await app.register(contactMergeRoutes, { db, actorOf, initBook });
   await app.register(approvalRoutes, { db, gate: approvals });
+  // Expiry is otherwise lazy (on the next read): sweep so open pages hear it.
+  const expirySweep = setInterval(() => approvals.store.expireDue(), 30_000);
+  expirySweep.unref();
+  app.addHook("onClose", async () => clearInterval(expirySweep));
   await app.register(auditFeedRoutes, { db });
   await app.register(viewsRoutes, { db });
   await app.register(reportsRoutes, { db });

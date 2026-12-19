@@ -10,6 +10,7 @@ import { hubTimelineKey } from "../hubKeys";
 import {
   BACKOFF_START_MS,
   HUB_CONVERSATIONS_KEY,
+  APPROVALS_KEY,
   HUB_EVENTS_URL,
   POLL_MS,
   STABLE_OPEN_MS,
@@ -60,6 +61,31 @@ const watch = (client: QueryClient, queryKey: readonly unknown[]) => {
 
 const settle = () => vi.advanceTimersByTimeAsync(0);
 const latest = () => FakeEventSource.instances.at(-1)!;
+
+describe("approval.changed", () => {
+  it("refetches the approval queries, the badge and the page alike", async () => {
+    vi.useFakeTimers();
+    FakeEventSource.instances = [];
+    vi.stubGlobal("EventSource", FakeEventSource);
+    const client = new QueryClient();
+    const badge = watch(client, [...APPROVALS_KEY, "list", "pending"]);
+    const page = watch(client, [...APPROVALS_KEY, "list", "all"]);
+    const other = watch(client, ["tasks", "getList"]);
+    await settle();
+    const stop = openHubEvents(client);
+    latest().onopen?.();
+
+    latest().emit("approval.changed", "{}");
+    await settle();
+
+    expect(badge).toHaveBeenCalledTimes(2);
+    expect(page).toHaveBeenCalledTimes(2);
+    expect(other).toHaveBeenCalledTimes(1);
+    stop();
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+});
 
 describe("openHubEvents", () => {
   let client: QueryClient;
