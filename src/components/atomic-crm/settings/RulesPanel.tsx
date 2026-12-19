@@ -1,3 +1,4 @@
+import { ConfirmDeleteAction } from "../misc/ConfirmDeleteAction";
 import { useCallback, useEffect, useState } from "react";
 
 import { Badge } from "@/components/ui/badge";
@@ -217,13 +218,11 @@ export const RulesPanel = ({ api, accounts, accountId, onAccount }: Props) => {
                     </Badge>
                   )}
                 </button>
-                <IconAction
-                  action="trash"
+                <ConfirmDeleteAction
                   variant="outline"
                   tone="danger"
                   label={t("rules.delete_named", { name: filter.name })}
-                  type="button"
-                  onClick={() => void remove(filter)}
+                  onConfirm={() => void remove(filter)}
                 />
               </li>
             ))}
