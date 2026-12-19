@@ -1,4 +1,5 @@
 import { Inbox } from "lucide-react";
+import { ResizableTable, ResizableTableHead } from "../misc/ResizableTable";
 import { EmptyState } from "../misc/EmptyState";
 import { useTranslate } from "ra-core";
 import { useState } from "react";
@@ -6,10 +7,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { Badge } from "@/components/ui/badge";
 import {
-  Table,
   TableBody,
   TableCell,
-  TableHead,
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
@@ -185,19 +184,32 @@ export const QueueTab = () => {
       {items?.length === 0 ? (
         <EmptyState icon={Inbox} title={translate("crm.server.queue.empty")} />
       ) : (
-        <Table className={STACKED_TABLE}>
+        <ResizableTable
+          storeKey="crm.table.QueueTab.1.widths"
+          className={STACKED_TABLE}
+        >
           <TableHeader>
             <TableRow>
-              <TableHead>{translate("crm.server.queue.id")}</TableHead>
-              <TableHead>{translate("crm.server.queue.from")}</TableHead>
-              <TableHead>{translate("crm.server.queue.to")}</TableHead>
-              <TableHead>{translate("crm.server.queue.state")}</TableHead>
-              <TableHead>{translate("crm.server.queue.tries")}</TableHead>
-              <TableHead>
+              <ResizableTableHead>
+                {translate("crm.server.queue.id")}
+              </ResizableTableHead>
+              <ResizableTableHead>
+                {translate("crm.server.queue.from")}
+              </ResizableTableHead>
+              <ResizableTableHead>
+                {translate("crm.server.queue.to")}
+              </ResizableTableHead>
+              <ResizableTableHead>
+                {translate("crm.server.queue.state")}
+              </ResizableTableHead>
+              <ResizableTableHead>
+                {translate("crm.server.queue.tries")}
+              </ResizableTableHead>
+              <ResizableTableHead>
                 <span className="sr-only">
                   {translate("crm.server.queue.actions")}
                 </span>
-              </TableHead>
+              </ResizableTableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -209,7 +221,7 @@ export const QueueTab = () => {
               />
             ))}
           </TableBody>
-        </Table>
+        </ResizableTable>
       )}
     </div>
   );

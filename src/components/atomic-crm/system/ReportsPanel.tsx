@@ -1,12 +1,11 @@
 import { useCallback, useState } from "react";
 
+import { ResizableTable, ResizableTableHead } from "../misc/ResizableTable";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "../misc/EmptyState";
 import {
-  Table,
   TableBody,
   TableCell,
-  TableHead,
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
@@ -54,14 +53,23 @@ const Detail = ({ report }: { report: ReportDetail }) => {
         {report.domain ? ` · ${report.domain}` : ""}
       </h3>
       {report.family === "dmarc" ? (
-        <Table className={STACKED_TABLE}>
+        <ResizableTable
+          storeKey="crm.table.ReportsPanel.1.widths"
+          className={STACKED_TABLE}
+        >
           <TableHeader>
             <TableRow>
-              <TableHead>{t("reports.source", "Source address")}</TableHead>
-              <TableHead>{t("reports.messages", "Messages")}</TableHead>
-              <TableHead>SPF</TableHead>
-              <TableHead>DKIM</TableHead>
-              <TableHead>{t("reports.decision", "Decision")}</TableHead>
+              <ResizableTableHead>
+                {t("reports.source", "Source address")}
+              </ResizableTableHead>
+              <ResizableTableHead>
+                {t("reports.messages", "Messages")}
+              </ResizableTableHead>
+              <ResizableTableHead>SPF</ResizableTableHead>
+              <ResizableTableHead>DKIM</ResizableTableHead>
+              <ResizableTableHead>
+                {t("reports.decision", "Decision")}
+              </ResizableTableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -88,17 +96,26 @@ const Detail = ({ report }: { report: ReportDetail }) => {
               </TableRow>
             ))}
           </TableBody>
-        </Table>
+        </ResizableTable>
       ) : (
-        <Table className={STACKED_TABLE}>
+        <ResizableTable
+          storeKey="crm.table.ReportsPanel.2.widths"
+          className={STACKED_TABLE}
+        >
           <TableHeader>
             <TableRow>
-              <TableHead>{t("reports.policy", "Policy")}</TableHead>
-              <TableHead>{t("reports.mx", "Servers")}</TableHead>
-              <TableHead>
+              <ResizableTableHead>
+                {t("reports.policy", "Policy")}
+              </ResizableTableHead>
+              <ResizableTableHead>
+                {t("reports.mx", "Servers")}
+              </ResizableTableHead>
+              <ResizableTableHead>
                 {t("reports.successful", "Successful sessions")}
-              </TableHead>
-              <TableHead>{t("reports.failed", "Failed sessions")}</TableHead>
+              </ResizableTableHead>
+              <ResizableTableHead>
+                {t("reports.failed", "Failed sessions")}
+              </ResizableTableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -124,7 +141,7 @@ const Detail = ({ report }: { report: ReportDetail }) => {
               </TableRow>
             ))}
           </TableBody>
-        </Table>
+        </ResizableTable>
       )}
       <p className="text-xs text-muted-foreground">
         {t("reports.period", "Period: %{period}.", { period: period(report) })}
