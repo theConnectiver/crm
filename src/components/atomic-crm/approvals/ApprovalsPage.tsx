@@ -1,6 +1,7 @@
 import { ClipboardCheck } from "lucide-react";
 import { useLocale, useTranslate } from "ra-core";
-import { useCallback, useEffect, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
 import { toast } from "sonner";
 
 import { Badge } from "@/components/ui/badge";
@@ -17,6 +18,7 @@ import {
   type ApprovalsApi,
   type PendingAction,
 } from "./approvalsApi";
+import { useAllActions, usePendingList } from "./usePendingCount";
 
 const defaultApi = createApprovalsApi();
 
@@ -144,22 +146,16 @@ export const ApprovalsPage = ({ api = defaultApi }: { api?: ApprovalsApi }) => {
   const translate = useTranslate();
   const t = (key: string, args: object = {}) =>
     translate(`crm.approvals.${key}`, args);
-  const [items, setItems] = useState<PendingAction[]>();
   const [filter, setFilter] = useState<Filter>("pending");
-  const [failure, setFailure] = useState<{ error: unknown }>();
   const [busy, setBusy] = useState(false);
+  const queryClient = useQueryClient();
 
-  const load = useCallback(
-    () =>
-      api
-        .list()
-        .then((list) => (setItems(list), setFailure(undefined)))
-        .catch((error) => setFailure({ error })),
-    [api],
-  );
-  useEffect(() => {
-    void load();
-  }, [load]);
+  // Same query as the sidebar badge: the count and the rows cannot disagree.
+  const pending = usePendingList(api);
+  const history = useAllActions(api, filter !== "pending");
+  const active = filter === "pending" ? pending : history;
+  const failure = active.isError ? { error: active.error } : undefined;
+  const load = () => queryClient.invalidateQueries({ queryKey: ["approvals"] });
 
   const decide = async (action: PendingAction, to: "approve" | "reject") => {
     setBusy(true);
@@ -175,8 +171,10 @@ export const ApprovalsPage = ({ api = defaultApi }: { api?: ApprovalsApi }) => {
     await load();
   };
 
-  const rows = items?.filter((a) => FILTER_STATUSES[filter].includes(a.status));
-  const pendingCount = items?.filter((a) => a.status === "pending").length ?? 0;
+  const rows = active.data?.filter((a) =>
+    FILTER_STATUSES[filter].includes(a.status),
+  );
+  const pendingCount = pending.data?.length ?? 0;
 
   return (
     <PageShell className="flex flex-col gap-6 py-4 md:py-6">

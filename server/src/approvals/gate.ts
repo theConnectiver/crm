@@ -187,11 +187,13 @@ export function registerApprovalGate(
     db: Db;
     now: () => number;
     notify?: Notify;
+    /** An approval row of this user was created, decided or expired. */
+    onChange?: (userId: number | null) => void;
     limits?: { ttlMs: number; maxPending: number };
   },
 ): Gate {
   const { db, now } = deps;
-  const store = createApprovalStore(db, now, deps.limits);
+  const store = createApprovalStore(db, now, deps.limits, deps.onChange);
   const replays = new Map<string, StoredPrincipal>();
 
   // A replayed request authenticates with a one-shot credential that only this
