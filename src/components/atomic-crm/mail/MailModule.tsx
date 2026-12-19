@@ -644,7 +644,7 @@ export const MailModule = ({
             root.current = el;
             setRootEl(el);
           }}
-          className={`flex min-h-96 max-md:min-h-[calc(100dvh-var(--top-bar-height)-var(--tab-bar-height)-1.5rem)] ${inline ? "flex-row" : "flex-col"} overflow-clip rounded-2xl border border-border/60 bg-card shadow-xs @[52.5rem]:h-[calc(100dvh-var(--desktop-top-bar-height)-2rem)]`}
+          className={`flex min-h-96 ${detailOpen ? "max-md:min-h-[calc(100dvh-var(--top-bar-height)-var(--tab-bar-height))]" : "max-md:min-h-[calc(100dvh-var(--top-bar-height)-var(--tab-bar-height)-1.5rem)]"} ${inline ? "flex-row" : "flex-col"} overflow-clip rounded-2xl border border-border/60 bg-card shadow-xs @[52.5rem]:h-[calc(100dvh-var(--desktop-top-bar-height)-2rem)]`}
         >
           <h1 className="sr-only">{translate("crm.mail.page_title")}</h1>
           {inline && !foldersFolded ? (
@@ -809,7 +809,7 @@ export const MailModule = ({
                   onReply={openCompose}
                   onAct={actOnOpen}
                 />
-                <div className="max-w-3xl p-4 @3xl:p-8">
+                <div className="w-full max-w-3xl flex-1 p-4 @3xl:p-8">
                   <OpenMessage
                     accountId={accountId}
                     messageId={openId}
