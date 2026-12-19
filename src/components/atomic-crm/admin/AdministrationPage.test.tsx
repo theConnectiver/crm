@@ -192,6 +192,7 @@ describe("Administration module", () => {
       )
       .toBeVisible();
     await page.getByRole("button", { name: "Delete key crm1" }).click();
+    await page.getByRole("button", { name: "Confirm" }).click();
     await expect.element(screen.getByText("No DKIM keys.")).toBeVisible();
   });
 

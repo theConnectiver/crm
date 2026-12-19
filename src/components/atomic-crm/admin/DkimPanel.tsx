@@ -1,3 +1,4 @@
+import { ConfirmDeleteAction } from "../misc/ConfirmDeleteAction";
 import { useState } from "react";
 import { useTranslate } from "ra-core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -57,13 +58,11 @@ export const DkimPanel = ({ domain }: { domain: AdminDomain }) => {
                   {key.algorithm === "Dkim1Ed25519Sha256" ? "Ed25519" : "RSA"}
                 </span>
               </span>
-              <IconAction
-                action="trash"
+              <ConfirmDeleteAction
                 label={translate("crm.admin.dkim.delete_named", {
                   selector: key.selector,
                 })}
-                type="button"
-                onClick={() => remove.mutate(key.id)}
+                onConfirm={() => remove.mutate(key.id)}
               />
             </div>
             {key.dnsRecord ? (

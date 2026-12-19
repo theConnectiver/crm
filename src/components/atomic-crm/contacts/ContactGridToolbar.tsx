@@ -1,3 +1,4 @@
+import { ConfirmDeleteAction } from "../misc/ConfirmDeleteAction";
 import {
   Draggable,
   Droppable,
@@ -323,13 +324,12 @@ const SavedViews = () => {
                   >
                     {view.name}
                   </button>
-                  <IconAction
-                    action="trash"
+                  <ConfirmDeleteAction
                     tone="danger"
                     label={translate("crm.contact_grid.view_delete", {
                       name: view.name,
                     })}
-                    onClick={() => remove.mutate(view.id)}
+                    onConfirm={() => remove.mutate(view.id)}
                   />
                 </li>
               ))}

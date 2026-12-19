@@ -2,8 +2,10 @@ import { useState } from "react";
 import { useTranslate } from "ra-core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
+import { ConfirmDeleteAction } from "../misc/ConfirmDeleteAction";
 import { IconAction } from "../misc/IconAction";
-import { ChoiceSelect, TextField } from "./serverUi";
+import { ErrorState } from "../misc/ErrorState";
+import { ChoiceSelect, ErrorLine, TextField } from "./serverUi";
 import {
   ROLE_ENTITIES,
   ROLE_OPERATIONS,
@@ -120,11 +122,9 @@ const RoleCard = ({ role, onDone }: { role: Role; onDone: () => void }) => {
             onClick={() => save.mutate()}
           />
           {role.is_default ? null : (
-            <IconAction
-              action="trash"
+            <ConfirmDeleteAction
               label={translate("crm.roles.delete_named", { name: role.name })}
-              type="button"
-              onClick={() => remove.mutate()}
+              onConfirm={() => remove.mutate()}
             />
           )}
         </div>
@@ -195,8 +195,25 @@ export const RolesPanel = () => {
     ...(teams.data ?? []).map((t) => ({ value: String(t.id), label: t.name })),
   ];
 
+  const loadError = roles.error ?? teams.error ?? members.error;
+  if (loadError) {
+    return (
+      <ErrorState
+        error={loadError}
+        onRetry={() => {
+          void refresh();
+        }}
+      />
+    );
+  }
+
   return (
     <div className="flex flex-col gap-8">
+      <ErrorLine
+        error={
+          addTeam.error ?? addRole.error ?? removeTeam.error ?? assign.error
+        }
+      />
       <section aria-labelledby="roles-teams" className="flex flex-col gap-3">
         <h2 id="roles-teams" className="text-lg font-medium">
           {translate("crm.roles.teams")}
@@ -223,11 +240,9 @@ export const RolesPanel = () => {
               <span className="text-sm text-muted-foreground">
                 {translate("crm.roles.members", { smart_count: team.members })}
               </span>
-              <IconAction
-                action="trash"
+              <ConfirmDeleteAction
                 label={translate("crm.roles.delete_named", { name: team.name })}
-                type="button"
-                onClick={() => removeTeam.mutate(team.id)}
+                onConfirm={() => removeTeam.mutate(team.id)}
               />
             </li>
           ))}

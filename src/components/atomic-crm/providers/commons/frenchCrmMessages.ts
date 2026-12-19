@@ -650,6 +650,7 @@ export const frenchCrmMessages = {
       },
     },
     common: {
+      confirm_delete: "Cette action est irréversible.",
       breadcrumb: "Fil d'Ariane",
       account_manager: "Responsable",
       activity: "Activité",
