@@ -73,7 +73,7 @@ export const ColumnResizeHandle = ({
       onPointerCancel={() => {
         start.current = null;
       }}
-      className="absolute inset-y-0 right-0 z-10 w-2 cursor-col-resize touch-none after:absolute after:inset-y-2 after:right-0 after:w-px after:bg-border hover:after:bg-foreground/40 focus-visible:outline-2 focus-visible:outline-ring pointer-coarse:w-4"
+      className="absolute inset-y-0 right-0 z-10 w-2 cursor-col-resize touch-none after:absolute after:inset-y-2 after:right-0 after:w-px after:bg-border hover:after:bg-foreground/40 focus-visible:outline-2 focus-visible:outline-ring max-md:hidden pointer-coarse:min-h-11 pointer-coarse:w-11"
     />
   );
 };
