@@ -58,6 +58,22 @@ describe("company list column resize", () => {
     await expect.poll(() => widthOf(again)).toBe(before);
   });
 
+  it("starts from the rendered width: the first arrow key adds one step (within the minimum), no jump", async () => {
+    const screen = await render(<Page />);
+    const edge = screen
+      .getByRole("separator", { name: /Resize column/ })
+      .first();
+    await expect.element(edge).toBeInTheDocument();
+    const before = Math.round(widthOf(edge));
+
+    (edge.element() as HTMLElement).focus();
+    await userEvent.keyboard("{ArrowRight}");
+
+    await expect
+      .poll(() => Math.round(widthOf(edge)))
+      .toBe(Math.max(96, before + 16));
+  });
+
   it("never shrinks a column under the minimum width", async () => {
     const screen = await render(<Page />);
     const edge = screen

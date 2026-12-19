@@ -1,8 +1,6 @@
 import type { ReactNode } from "react";
 import { ColumnResizeHandle } from "@/components/atomic-crm/misc/ColumnResizeHandle";
 import { useColumnWidths } from "@/components/atomic-crm/misc/useColumnWidths";
-
-const DEFAULT_RESIZE_WIDTH = 160;
 import { Children, createElement, isValidElement, useCallback } from "react";
 import type {
   DataTableBaseProps,
@@ -470,7 +468,7 @@ function DataTableHeadCell<
       {source ? (
         <ColumnResizeHandle
           label={typeof fieldLabel === "string" ? fieldLabel : source}
-          width={resizedWidth ?? DEFAULT_RESIZE_WIDTH}
+          width={resizedWidth}
           onResize={(width) => setWidth(source, width)}
           onAuto={() => resetWidth(source)}
         />

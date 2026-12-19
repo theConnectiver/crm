@@ -1,5 +1,5 @@
 import { useTranslate } from "ra-core";
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { MAX_COLUMN_WIDTH, MIN_COLUMN_WIDTH } from "./columnWidth";
 
@@ -10,7 +10,9 @@ const RESIZE_KEY_STEP = 16;
  * The right edge of a header cell (which must be `relative`): a press and a
  * move (mouse or finger) resizes the column, the left and right arrow keys do
  * too once it has focus, and a double click restores the automatic width. The
- * pointer is captured, so the move keeps working outside the edge.
+ * pointer is captured, so the move keeps working outside the edge. Without a
+ * `width` (column still automatic) the rendered width of the header cell is
+ * measured, so the first resize starts from what is on screen.
  */
 export const ColumnResizeHandle = ({
   label,
@@ -19,18 +21,27 @@ export const ColumnResizeHandle = ({
   onAuto,
 }: {
   label: string;
-  width: number;
+  width?: number;
   onResize: (width: number) => void;
   onAuto?: () => void;
 }) => {
   const translate = useTranslate();
   const start = useRef<{ x: number; width: number } | null>(null);
+  const ref = useRef<HTMLDivElement>(null);
+  const [measured, setMeasured] = useState<number>();
+  const measure = () =>
+    Math.round(ref.current?.parentElement?.getBoundingClientRect().width ?? 0);
+  useEffect(() => {
+    if (width === undefined) setMeasured(measure());
+  }, [width]);
+  const current = () => width ?? measure();
   return (
     <div
+      ref={ref}
       role="separator"
       aria-orientation="vertical"
       aria-label={translate("crm.contact_grid.resize", { column: label })}
-      aria-valuenow={width}
+      aria-valuenow={width ?? measured}
       aria-valuemin={MIN_COLUMN_WIDTH}
       aria-valuemax={MAX_COLUMN_WIDTH}
       tabIndex={0}
@@ -43,13 +54,13 @@ export const ColumnResizeHandle = ({
               : 0;
         if (delta) {
           event.preventDefault();
-          onResize(width + delta);
+          onResize(current() + delta);
         }
       }}
       onDoubleClick={onAuto}
       onPointerDown={(event) => {
         event.currentTarget.setPointerCapture?.(event.pointerId);
-        start.current = { x: event.clientX, width };
+        start.current = { x: event.clientX, width: current() };
       }}
       onPointerMove={(event) => {
         if (start.current) {

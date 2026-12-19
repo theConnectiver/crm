@@ -21,7 +21,6 @@ import { ColumnResizeHandle } from "../misc/ColumnResizeHandle";
 import { useColumnWidths } from "../misc/useColumnWidths";
 
 const WIDTHS_STORE_KEY = "crm.companies.table.widths";
-const AUTO_WIDTH_GUESS = 160;
 
 type Resizer = ReturnType<typeof useColumnWidths>;
 
@@ -39,7 +38,7 @@ const Handle = ({
   return (
     <ColumnResizeHandle
       label={label}
-      width={widths[field] ?? AUTO_WIDTH_GUESS}
+      width={widths[field]}
       onResize={(width) => setWidth(field, width)}
       onAuto={() => resetWidth(field)}
     />
