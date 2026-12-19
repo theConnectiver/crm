@@ -119,6 +119,7 @@ describe("contact cards on a phone", () => {
       .element(screen.getByRole("button", { name: "Short", exact: true }))
       .toBeVisible();
     await screen.getByRole("button", { name: "Delete view Short" }).click();
+    await screen.getByRole("button", { name: "Confirm" }).click();
     await expect.element(screen.getByText("No saved view.")).toBeVisible();
   });
 

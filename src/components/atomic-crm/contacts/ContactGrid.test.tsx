@@ -269,6 +269,7 @@ describe("contact grid saved views", () => {
     const screen = await render(<Grid api={api} />);
     await screen.getByRole("button", { name: "Views" }).click();
     await screen.getByRole("button", { name: "Delete view Old" }).click();
+    await screen.getByRole("button", { name: "Confirm" }).click();
 
     await expect.element(screen.getByText("No saved view.")).toBeVisible();
   });
