@@ -17,11 +17,19 @@ const RESIZE_KEY_STEP = 16;
 export const ColumnResizeHandle = ({
   label,
   width,
+  messageKey = "crm.contact_grid.resize",
+  min = MIN_COLUMN_WIDTH,
+  max = MAX_COLUMN_WIDTH,
   onResize,
   onAuto,
 }: {
   label: string;
+  /** Translation key of the accessible name, given `column: label`. */
+  messageKey?: string;
   width?: number;
+  /** Bounds shown to assistive technology; the caller still clamps. */
+  min?: number;
+  max?: number;
   onResize: (width: number) => void;
   onAuto?: () => void;
 }) => {
@@ -40,10 +48,10 @@ export const ColumnResizeHandle = ({
       ref={ref}
       role="separator"
       aria-orientation="vertical"
-      aria-label={translate("crm.contact_grid.resize", { column: label })}
+      aria-label={translate(messageKey, { column: label })}
       aria-valuenow={width ?? measured}
-      aria-valuemin={MIN_COLUMN_WIDTH}
-      aria-valuemax={MAX_COLUMN_WIDTH}
+      aria-valuemin={min}
+      aria-valuemax={max}
       tabIndex={0}
       onKeyDown={(event) => {
         const delta =
