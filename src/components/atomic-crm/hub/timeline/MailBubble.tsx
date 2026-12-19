@@ -65,11 +65,7 @@ const MailBubbleView = ({
   const { ref, seen } = useSeen();
   const [quotedOpen, setQuotedOpen] = useState(false);
   const [originalOpen, setOriginalOpen] = useState(false);
-  const {
-    frameRef,
-    height: frameHeight,
-    onLoad: onFrameLoad,
-  } = useIframeAutoHeight();
+  const { frameRef, height: frameHeight } = useIframeAutoHeight();
   const received = item.direction === "in";
 
   // Same key as the mail reader: the message is fetched once for both.
@@ -175,7 +171,6 @@ const MailBubbleView = ({
         <iframe
           title={translate("crm.mail_reader.frame_title")}
           ref={frameRef}
-          onLoad={onFrameLoad}
           style={{ height: frameHeight }}
           sandbox={FRAME_SANDBOX}
           referrerPolicy="no-referrer"

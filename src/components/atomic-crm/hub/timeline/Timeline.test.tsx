@@ -208,7 +208,7 @@ describe("the hub timeline", () => {
     expect(screen.container.textContent).not.toContain("alert(1)");
   });
 
-  it("opens the original only on request, in a frame with no script and no same-origin right", async () => {
+  it("opens the original only on request, in an opaque-origin frame (no same-origin right)", async () => {
     const { api } = apiOf({ items: [mail("m1")], nextCursor: null });
     const screen = await renderTimeline(api, readerOf({ m1: "Hello" }));
 
@@ -217,7 +217,7 @@ describe("the hub timeline", () => {
     await screen.getByRole("button", { name: "View original" }).click();
     const frame = screen.container.querySelector("iframe") as HTMLIFrameElement;
     expect(frame.getAttribute("sandbox")).toBe(
-      "allow-same-origin allow-popups allow-popups-to-escape-sandbox",
+      "allow-scripts allow-popups allow-popups-to-escape-sandbox",
     );
     expect(frame.getAttribute("src")).toBe(
       "/api/mail/accounts/acc1/messages/m1/render?images=false",

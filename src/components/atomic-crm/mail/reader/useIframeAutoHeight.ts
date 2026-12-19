@@ -1,44 +1,36 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 const MIN_HEIGHT = 120;
+const MAX_HEIGHT = 20000;
+const MESSAGE_TYPE = "crm-mail-height";
 
 /**
- * Height that fits the document inside a sandboxed mail frame, so the page or
- * pane scrolls and the frame never does. Reading the document needs
- * `allow-same-origin`, which is safe here only because the frame never gets
- * `allow-scripts`. Follows late images and width changes.
+ * Height of a sandboxed mail frame, reported by the frame itself with
+ * postMessage (the frame is an opaque origin, its document is unreadable).
+ * Only messages from this frame's window with the expected type and a finite
+ * number are used; the value is clamped.
  */
 export const useIframeAutoHeight = () => {
   const frameRef = useRef<HTMLIFrameElement>(null);
   const [height, setHeight] = useState(MIN_HEIGHT);
-  const stop = useRef<() => void>(undefined);
 
-  const measure = useCallback(() => {
-    const doc = frameRef.current?.contentDocument;
-    if (!doc?.documentElement) return;
-    const next = Math.max(
-      MIN_HEIGHT,
-      Math.ceil(doc.documentElement.getBoundingClientRect().height),
-    );
-    setHeight((prev) => (prev === next ? prev : next));
+  useEffect(() => {
+    const onMessage = (event: MessageEvent) => {
+      const frame = frameRef.current;
+      if (!frame || event.source !== frame.contentWindow) return;
+      const data = event.data as { type?: unknown; height?: unknown } | null;
+      if (data?.type !== MESSAGE_TYPE) return;
+      if (typeof data.height !== "number" || !Number.isFinite(data.height))
+        return;
+      const next = Math.min(
+        MAX_HEIGHT,
+        Math.max(MIN_HEIGHT, Math.ceil(data.height)),
+      );
+      setHeight((prev) => (prev === next ? prev : next));
+    };
+    window.addEventListener("message", onMessage);
+    return () => window.removeEventListener("message", onMessage);
   }, []);
 
-  /** Wire to the frame's `onLoad`: measures, then keeps measuring. */
-  const onLoad = useCallback(() => {
-    stop.current?.();
-    const doc = frameRef.current?.contentDocument;
-    if (!doc?.body) return;
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(doc.documentElement);
-    observer.observe(doc.body);
-    doc.querySelectorAll("img").forEach((img) => {
-      img.addEventListener("load", measure);
-    });
-    stop.current = () => observer.disconnect();
-  }, [measure]);
-
-  useEffect(() => () => stop.current?.(), []);
-
-  return { frameRef, height, onLoad };
+  return { frameRef, height };
 };

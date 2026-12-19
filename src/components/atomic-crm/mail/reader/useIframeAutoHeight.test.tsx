@@ -1,3 +1,4 @@
+import { act } from "react";
 import { render } from "vitest-browser-react";
 import { page } from "vitest/browser";
 import { expect, it } from "vitest";
@@ -5,47 +6,58 @@ import { expect, it } from "vitest";
 import { FRAME_SANDBOX } from "./MessageReader";
 import { useIframeAutoHeight } from "./useIframeAutoHeight";
 
-const Frame = ({ doc }: { doc: string }) => {
-  const { frameRef, height, onLoad } = useIframeAutoHeight();
+const Frame = () => {
+  const { frameRef, height } = useIframeAutoHeight();
   return (
     <iframe
       title="mail"
       ref={frameRef}
-      onLoad={onLoad}
       style={{ height, width: 300 }}
       sandbox={FRAME_SANDBOX}
-      srcDoc={doc}
+      srcDoc="<!doctype html><body></body>"
     />
   );
 };
 
-const frameHeight = async () =>
-  (
-    (await page.getByTitle("mail").element()) as HTMLIFrameElement
-  ).getBoundingClientRect().height;
+const frame = async () =>
+  (await page.getByTitle("mail").element()) as HTMLIFrameElement;
+const frameHeight = async () => (await frame()).getBoundingClientRect().height;
 
-it("never grants script rights to the frame", () => {
-  expect(FRAME_SANDBOX).not.toContain("allow-scripts");
+const post = async (
+  data: unknown,
+  source: MessageEventSource | null = null,
+) => {
+  const target = source ?? (await frame()).contentWindow;
+  await act(async () => {
+    window.dispatchEvent(new MessageEvent("message", { data, source: target }));
+  });
+};
+
+it("gives the frame scripts for the height reporter but never the app's origin", () => {
+  expect(FRAME_SANDBOX).toContain("allow-scripts");
+  expect(FRAME_SANDBOX).not.toContain("allow-same-origin");
 });
 
-it("grows the frame to a long document so only the page scrolls", async () => {
-  await render(
-    <Frame doc='<!doctype html><body style="margin:0"><div style="height:1500px"></div></body>' />,
-  );
-  await expect.poll(frameHeight).toBeGreaterThanOrEqual(1500);
+it("resizes the frame on a valid height message from the frame", async () => {
+  await render(<Frame />);
+  await post({ type: "crm-mail-height", height: 1500 });
+  await expect.poll(frameHeight).toBe(1500);
 });
 
-it("keeps a minimum height for a tiny document", async () => {
-  await render(<Frame doc="<!doctype html><body><p>hi</p></body>" />);
-  await expect.poll(frameHeight).toBeGreaterThanOrEqual(120);
+it("clamps tiny and huge heights", async () => {
+  await render(<Frame />);
+  await post({ type: "crm-mail-height", height: 5 });
+  await expect.poll(frameHeight).toBe(120);
+  await post({ type: "crm-mail-height", height: 10_000_000 });
+  await expect.poll(frameHeight).toBe(20000);
 });
 
-it("follows the document when its content grows after load", async () => {
-  await render(
-    <Frame doc='<!doctype html><body style="margin:0"><div id="a" style="height:200px"></div></body>' />,
-  );
-  await expect.poll(frameHeight).toBeGreaterThanOrEqual(200);
-  const frame = (await page.getByTitle("mail").element()) as HTMLIFrameElement;
-  frame.contentDocument!.getElementById("a")!.style.height = "900px";
-  await expect.poll(frameHeight).toBeGreaterThanOrEqual(900);
+it("ignores foreign sources, other types and non-numeric values", async () => {
+  await render(<Frame />);
+  await post({ type: "crm-mail-height", height: 900 }, window);
+  await post({ type: "other", height: 900 });
+  await post({ type: "crm-mail-height", height: "900" });
+  await post({ type: "crm-mail-height", height: Number.NaN });
+  await post(null);
+  expect(await frameHeight()).toBe(120);
 });
