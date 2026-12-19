@@ -17,6 +17,33 @@ import { getTranslatedCompanySizeLabel } from "./getTranslatedCompanySizeLabel";
 import { useSectorLabel } from "./useSectorLabel";
 import { sizes } from "./sizes";
 import { ActionGlyph, IconAction } from "../misc/IconAction";
+import { ColumnResizeHandle } from "../misc/ColumnResizeHandle";
+import { useColumnWidths } from "../misc/useColumnWidths";
+
+const WIDTHS_STORE_KEY = "crm.companies.table.widths";
+
+type Resizer = ReturnType<typeof useColumnWidths>;
+
+/** Resize handle of one header, `relative` parent required. */
+const Handle = ({
+  field,
+  label,
+  resizer,
+}: {
+  field: string;
+  label: string;
+  resizer: Resizer;
+}) => {
+  const [widths, setWidth, resetWidth] = resizer;
+  return (
+    <ColumnResizeHandle
+      label={label}
+      width={widths[field]}
+      onResize={(width) => setWidth(field, width)}
+      onAuto={() => resetWidth(field)}
+    />
+  );
+};
 
 // Columns appear by the width of the table itself (container queries), not of
 // the window: the filter column and the side navigation take a variable share
@@ -40,10 +67,12 @@ const SortHeader = ({
   field,
   label,
   className,
+  resizer,
 }: {
   field: string;
   label: string;
   className?: string;
+  resizer?: Resizer;
 }) => {
   const { sort, setSort } = useListContext();
   const translate = useTranslate();
@@ -55,8 +84,13 @@ const SortHeader = ({
       aria-sort={
         active ? (sort?.order === "ASC" ? "ascending" : "descending") : "none"
       }
+      style={
+        resizer?.[0][field]
+          ? { width: resizer[0][field], minWidth: resizer[0][field] }
+          : undefined
+      }
       className={cn(
-        "h-11 px-3 text-left text-xs font-medium md:h-10",
+        "relative h-11 px-3 text-left text-xs font-medium md:h-10",
         className,
       )}
     >
@@ -85,6 +119,9 @@ const SortHeader = ({
             />
           ))}
       </button>
+      {resizer ? (
+        <Handle field={field} label={label} resizer={resizer} />
+      ) : null}
     </th>
   );
 };
@@ -97,6 +134,7 @@ type CompanyTableProps = {
 
 export const CompanyTable = ({ isHidden, onDelete }: CompanyTableProps) => {
   const { data, error, isPending } = useListContext<Company & Ownership>();
+  const resizer = useColumnWidths(WIDTHS_STORE_KEY);
   const translate = useTranslate();
   const createPath = useCreatePath();
   const [locale = "fr"] = useLocaleState();
@@ -131,49 +169,75 @@ export const CompanyTable = ({ isHidden, onDelete }: CompanyTableProps) => {
             <SortHeader field="name" label={head("name")} />
             <th
               scope="col"
+              style={
+                resizer[0].sector
+                  ? { width: resizer[0].sector, minWidth: resizer[0].sector }
+                  : undefined
+              }
               className={cn(
                 col.sector,
-                "h-10 px-3 text-left text-xs font-medium text-muted-foreground",
+                "relative h-10 px-3 text-left text-xs font-medium text-muted-foreground",
               )}
             >
               {head("sector")}
+              <Handle field="sector" label={head("sector")} resizer={resizer} />
             </th>
             <th
               scope="col"
+              style={
+                resizer[0].size
+                  ? { width: resizer[0].size, minWidth: resizer[0].size }
+                  : undefined
+              }
               className={cn(
                 col.size,
-                "h-10 px-3 text-left text-xs font-medium text-muted-foreground",
+                "relative h-10 px-3 text-left text-xs font-medium text-muted-foreground",
               )}
             >
               {head("size")}
+              <Handle field="size" label={head("size")} resizer={resizer} />
             </th>
             <th
               scope="col"
+              style={
+                resizer[0].owner
+                  ? { width: resizer[0].owner, minWidth: resizer[0].owner }
+                  : undefined
+              }
               className={cn(
                 col.owner,
-                "h-10 px-3 text-left text-xs font-medium text-muted-foreground",
+                "relative h-10 px-3 text-left text-xs font-medium text-muted-foreground",
               )}
             >
               {head("owner")}
+              <Handle field="owner" label={head("owner")} resizer={resizer} />
             </th>
             <SortHeader
               field="nb_contacts"
               label={head("contacts")}
               className={cn(col.counts, "text-right")}
+              resizer={resizer}
             />
             <th
               scope="col"
+              style={
+                resizer[0].deals
+                  ? { width: resizer[0].deals, minWidth: resizer[0].deals }
+                  : undefined
+              }
               className={cn(
                 col.counts,
-                "h-10 px-3 text-right text-xs font-medium text-muted-foreground",
+                "relative h-10 px-3 text-right text-xs font-medium text-muted-foreground",
               )}
             >
               {head("deals")}
+              <Handle field="deals" label={head("deals")} resizer={resizer} />
             </th>
             <SortHeader
               field="created_at"
               label={head("created_at")}
               className={col.created}
+              resizer={resizer}
             />
             <th scope="col" className="w-11 p-0">
               <span className="sr-only">{head("actions")}</span>

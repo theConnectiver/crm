@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
+import { ColumnResizeHandle } from "@/components/atomic-crm/misc/ColumnResizeHandle";
+import { useColumnWidths } from "@/components/atomic-crm/misc/useColumnWidths";
 import { Children, createElement, isValidElement, useCallback } from "react";
 import type {
   DataTableBaseProps,
@@ -387,6 +389,8 @@ function DataTableHeadCell<
   const translateLabel = useTranslateLabel();
   const { storeKey, defaultHiddenColumns } = useDataTableStoreContext();
   const [hiddenColumns] = useStore<string[]>(storeKey, defaultHiddenColumns);
+  const [widths, setWidth, resetWidth] = useColumnWidths(`${storeKey}_widths`);
+  const resizedWidth = source ? widths[source] : undefined;
   const isColumnHidden = hiddenColumns.includes(source!);
   if (isColumnHidden) return null;
 
@@ -418,7 +422,12 @@ function DataTableHeadCell<
             : "descending"
           : undefined
       }
-      className={cn(className, headerClassName)}
+      style={
+        resizedWidth
+          ? { width: resizedWidth, minWidth: resizedWidth }
+          : undefined
+      }
+      className={cn("relative", className, headerClassName)}
     >
       {handleSort && sort && !disableSort && source ? (
         <TooltipProvider>
@@ -456,6 +465,14 @@ function DataTableHeadCell<
       ) : (
         <FieldTitle label={label} source={source} resource={resource} />
       )}
+      {source ? (
+        <ColumnResizeHandle
+          label={typeof fieldLabel === "string" ? fieldLabel : source}
+          width={resizedWidth}
+          onResize={(width) => setWidth(source, width)}
+          onAuto={() => resetWidth(source)}
+        />
+      ) : null}
     </TableHead>
   );
 }

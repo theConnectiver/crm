@@ -7,6 +7,11 @@ import {
 import type { DraggableProvidedDraggableProps } from "@hello-pangea/dnd";
 import type { CSSProperties } from "react";
 import type { Contact, Ownership } from "../types";
+import {
+  MAX_COLUMN_WIDTH,
+  MIN_COLUMN_WIDTH,
+  clampColumnWidth,
+} from "../misc/columnWidth";
 
 // Columns and saved views of the contact grid (UX-ContactsGrid). Pure helpers:
 // the column list, its sanitising, and the conversion between the list state
@@ -90,8 +95,6 @@ export const GRID_STORE_KEY = "crm.contacts.grid";
 
 /** Width in px of the selection column (a 44 px touch target). */
 export const SELECT_COLUMN_WIDTH = 44;
-export const MIN_COLUMN_WIDTH = 96;
-export const MAX_COLUMN_WIDTH = 640;
 
 export const DEFAULT_COLUMN_WIDTHS: Record<ContactGridColumnKey, number> = {
   name: 280,
@@ -116,8 +119,8 @@ export const GRID_SORT_FIELDS: Record<ContactGridColumnKey, string> = {
   last_seen: "last_seen",
 };
 
-export const clampWidth = (width: number): number =>
-  Math.min(MAX_COLUMN_WIDTH, Math.max(MIN_COLUMN_WIDTH, Math.round(width)));
+export { MIN_COLUMN_WIDTH, MAX_COLUMN_WIDTH };
+export const clampWidth = clampColumnWidth;
 
 /** One width per column: a stored number is kept within bounds, anything else falls back to the default. */
 export function sanitizeWidths(

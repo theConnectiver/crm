@@ -1,13 +1,12 @@
 import { useCallback } from "react";
+import { ResizableTable, ResizableTableHead } from "../misc/ResizableTable";
 import { CheckCheck, TriangleAlert } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/atomic-crm/misc/EmptyState";
 import {
-  Table,
   TableBody,
   TableCell,
-  TableHead,
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
@@ -85,15 +84,24 @@ export const VitalsPanel = () => {
           {t("vitals.budgets", "Budgets: INP 150 ms, LCP 2.5 s, CLS 0.05.")}
         </p>
       </div>
-      <Table className={STACKED_TABLE}>
+      <ResizableTable
+        storeKey="crm.table.VitalsPanel.1.widths"
+        className={STACKED_TABLE}
+      >
         <TableHeader>
           <TableRow>
-            <TableHead>{t("vitals.screen", "Screen")}</TableHead>
-            <TableHead>{t("vitals.samples", "Samples")}</TableHead>
-            <TableHead>INP</TableHead>
-            <TableHead>LCP</TableHead>
-            <TableHead>CLS</TableHead>
-            <TableHead>{t("vitals.state", "Budget")}</TableHead>
+            <ResizableTableHead>
+              {t("vitals.screen", "Screen")}
+            </ResizableTableHead>
+            <ResizableTableHead>
+              {t("vitals.samples", "Samples")}
+            </ResizableTableHead>
+            <ResizableTableHead>INP</ResizableTableHead>
+            <ResizableTableHead>LCP</ResizableTableHead>
+            <ResizableTableHead>CLS</ResizableTableHead>
+            <ResizableTableHead>
+              {t("vitals.state", "Budget")}
+            </ResizableTableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -126,7 +134,7 @@ export const VitalsPanel = () => {
             </TableRow>
           ))}
         </TableBody>
-      </Table>
+      </ResizableTable>
     </div>
   );
 };

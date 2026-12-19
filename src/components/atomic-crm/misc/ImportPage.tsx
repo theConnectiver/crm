@@ -1,15 +1,14 @@
 import { useEffect, useState } from "react";
+import { ResizableTable, ResizableTableHead } from "./ResizableTable";
 import { useSearchParams } from "react-router";
 import { AlertCircleIcon } from "lucide-react";
 import { Form, useNotify, useTranslate } from "ra-core";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { cn } from "@/lib/utils";
 import {
-  Table,
   TableBody,
   TableCaption,
   TableCell,
-  TableHead,
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
@@ -293,14 +292,14 @@ const ImportPreviewSection = ({
           })}{" "}
       {translate("crm.import.preview.shown", { shown: preview.rows.length })}
     </p>
-    <Table>
+    <ResizableTable storeKey="crm.table.ImportPage.1.widths">
       <TableCaption className="sr-only">
         {translate("crm.import.preview.title")}
       </TableCaption>
       <TableHeader>
         <TableRow>
           {preview.columns.map((column) => (
-            <TableHead key={column}>{column}</TableHead>
+            <ResizableTableHead key={column}>{column}</ResizableTableHead>
           ))}
         </TableRow>
       </TableHeader>
@@ -315,7 +314,7 @@ const ImportPreviewSection = ({
           </TableRow>
         ))}
       </TableBody>
-    </Table>
+    </ResizableTable>
   </section>
 );
 
@@ -444,19 +443,19 @@ const ImportStats = ({
     },
   ];
   return (
-    <Table>
+    <ResizableTable storeKey="crm.table.ImportPage.2.widths">
       <TableCaption className="sr-only">
         {translate("crm.import.status.table_caption")}
       </TableCaption>
       <TableHeader>
         <TableRow>
-          <TableHead className="w-25"></TableHead>
-          <TableHead className="text-right">
+          <ResizableTableHead className="w-25"></ResizableTableHead>
+          <ResizableTableHead className="text-right">
             {translate("crm.import.status.imported")}
-          </TableHead>
-          <TableHead className="text-right">
+          </ResizableTableHead>
+          <ResizableTableHead className="text-right">
             {translate("crm.import.status.failed")}
-          </TableHead>
+          </ResizableTableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -479,6 +478,6 @@ const ImportStats = ({
           </TableRow>
         ))}
       </TableBody>
-    </Table>
+    </ResizableTable>
   );
 };

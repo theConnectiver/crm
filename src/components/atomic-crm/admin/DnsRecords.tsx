@@ -1,11 +1,10 @@
 import { useTranslate } from "ra-core";
 
+import { ResizableTable, ResizableTableHead } from "../misc/ResizableTable";
 import { Badge } from "@/components/ui/badge";
 import {
-  Table,
   TableBody,
   TableCell,
-  TableHead,
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
@@ -66,12 +65,21 @@ export const DnsRecords = ({
     unknown: translate("crm.server.dns.status_unknown"),
   };
   return (
-    <Table className={STACKED_TABLE}>
+    <ResizableTable
+      storeKey="crm.table.DnsRecords.1.widths"
+      className={STACKED_TABLE}
+    >
       <TableHeader>
         <TableRow>
-          <TableHead>{translate("crm.server.dns.kind")}</TableHead>
-          <TableHead>{translate("crm.server.dns.name")}</TableHead>
-          <TableHead>{translate("crm.server.dns.value")}</TableHead>
+          <ResizableTableHead>
+            {translate("crm.server.dns.kind")}
+          </ResizableTableHead>
+          <ResizableTableHead>
+            {translate("crm.server.dns.name")}
+          </ResizableTableHead>
+          <ResizableTableHead>
+            {translate("crm.server.dns.value")}
+          </ResizableTableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -124,6 +132,6 @@ export const DnsRecords = ({
           );
         })}
       </TableBody>
-    </Table>
+    </ResizableTable>
   );
 };

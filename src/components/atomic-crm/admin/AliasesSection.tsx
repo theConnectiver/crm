@@ -1,4 +1,5 @@
 import { AtSign } from "lucide-react";
+import { ResizableTable, ResizableTableHead } from "../misc/ResizableTable";
 import { EmptyState } from "../misc/EmptyState";
 import { useTranslate } from "ra-core";
 import { useState } from "react";
@@ -6,10 +7,8 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { Badge } from "@/components/ui/badge";
 import {
-  Table,
   TableBody,
   TableCell,
-  TableHead,
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
@@ -254,16 +253,23 @@ export const AliasesSection = () => {
           title={translate("crm.server.aliases.empty")}
         />
       ) : (
-        <Table className={STACKED_TABLE}>
+        <ResizableTable
+          storeKey="crm.table.AliasesSection.1.widths"
+          className={STACKED_TABLE}
+        >
           <TableHeader>
             <TableRow>
-              <TableHead>{translate("crm.server.aliases.alias")}</TableHead>
-              <TableHead>{translate("crm.server.aliases.owner")}</TableHead>
-              <TableHead>
+              <ResizableTableHead>
+                {translate("crm.server.aliases.alias")}
+              </ResizableTableHead>
+              <ResizableTableHead>
+                {translate("crm.server.aliases.owner")}
+              </ResizableTableHead>
+              <ResizableTableHead>
                 <span className="sr-only">
                   {translate("crm.server.dns.actions")}
                 </span>
-              </TableHead>
+              </ResizableTableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -275,7 +281,7 @@ export const AliasesSection = () => {
               />
             ))}
           </TableBody>
-        </Table>
+        </ResizableTable>
       )}
       <AliasCreateSheet
         open={creating}

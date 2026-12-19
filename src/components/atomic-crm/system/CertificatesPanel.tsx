@@ -1,12 +1,11 @@
 import { useCallback } from "react";
 
+import { ResizableTable, ResizableTableHead } from "../misc/ResizableTable";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "../misc/EmptyState";
 import {
-  Table,
   TableBody,
   TableCell,
-  TableHead,
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
@@ -45,13 +44,24 @@ export const CertificatesPanel = () => {
       {data.certificates.length === 0 ? (
         <EmptyState title={t("certs.empty", "No certificate.")} />
       ) : (
-        <Table className={STACKED_TABLE}>
+        <ResizableTable
+          storeKey="crm.table.CertificatesPanel.1.widths"
+          className={STACKED_TABLE}
+        >
           <TableHeader>
             <TableRow>
-              <TableHead>{t("certs.names", "Host names")}</TableHead>
-              <TableHead>{t("certs.issuer", "Issuer")}</TableHead>
-              <TableHead>{t("certs.expiry", "Expires")}</TableHead>
-              <TableHead>{t("certs.state", "State")}</TableHead>
+              <ResizableTableHead>
+                {t("certs.names", "Host names")}
+              </ResizableTableHead>
+              <ResizableTableHead>
+                {t("certs.issuer", "Issuer")}
+              </ResizableTableHead>
+              <ResizableTableHead>
+                {t("certs.expiry", "Expires")}
+              </ResizableTableHead>
+              <ResizableTableHead>
+                {t("certs.state", "State")}
+              </ResizableTableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -88,7 +98,7 @@ export const CertificatesPanel = () => {
               </TableRow>
             ))}
           </TableBody>
-        </Table>
+        </ResizableTable>
       )}
       {data.acmeProviders.length > 0 && (
         <Section title={t("certs.acme", "Automatic renewal (ACME)")}>
