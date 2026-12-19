@@ -24,7 +24,11 @@ vi.mock("./rolesApi", async (original) => ({
 
 const renderPanel = () =>
   render(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider
+      client={
+        new QueryClient({ defaultOptions: { queries: { retry: false } } })
+      }
+    >
       <I18nContextProvider value={testI18nProvider}>
         <RolesPanel />
       </I18nContextProvider>
@@ -72,5 +76,18 @@ describe("RolesPanel", () => {
     await vi.waitFor(() =>
       expect(rolesApi.createTeam).toHaveBeenCalledWith({ name: "Ventes" }),
     );
+  });
+});
+
+describe("RolesPanel failures", () => {
+  it("shows an error with a retry instead of an empty page when loading fails", async () => {
+    vi.mocked(rolesApi.roles).mockRejectedValue(new Error("boom"));
+    vi.mocked(rolesApi.teams).mockResolvedValue([]);
+    vi.mocked(rolesApi.members).mockResolvedValue([]);
+    await renderPanel();
+    await expect.element(page.getByRole("alert")).toBeVisible();
+    await expect
+      .element(page.getByRole("button", { name: "Try again" }))
+      .toBeVisible();
   });
 });
