@@ -628,7 +628,7 @@ export const MailModule = ({
         >
           <h1 className="sr-only">{translate("crm.mail.page_title")}</h1>
           {inline && !foldersFolded ? (
-            <div className="w-56 shrink-0 overflow-y-auto border-r bg-sidebar/60">
+            <div className="w-64 shrink-0 overflow-y-auto border-r bg-sidebar/60">
               {folderPane}
             </div>
           ) : null}

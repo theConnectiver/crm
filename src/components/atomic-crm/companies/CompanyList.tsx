@@ -109,8 +109,11 @@ const CompanyListLayout = () => {
         </div>
       </div>
       <div className="flex flex-col gap-4 md:flex-row md:items-start">
-        <CompanyListFilter />
-        <div className="min-w-0 flex-1 overflow-hidden rounded-2xl border border-border/60 bg-card shadow-xs">
+        <div className="md:sticky md:top-[calc(var(--top-bar-height,0px)+1rem)] md:max-h-[calc(100dvh-2rem)] md:self-start md:overflow-y-auto">
+          <CompanyListFilter />
+        </div>
+        {/* overflow-clip keeps the rounded corners without making a scroll container, so the header can stick to the page scroll. */}
+        <div className="min-w-0 flex-1 overflow-clip rounded-2xl border border-border/60 bg-card shadow-xs [&_thead]:sticky [&_thead]:top-[var(--top-bar-height,0px)] [&_thead]:z-10 [&_thead]:bg-muted">
           {!data?.length ? (
             <EmptyState
               icon={SearchX}

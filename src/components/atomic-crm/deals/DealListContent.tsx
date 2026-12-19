@@ -271,8 +271,8 @@ export const DealListContent = () => {
           value={activeStageDef.value}
           onValueChange={(value) => setActiveStage(String(value))}
         >
-          {/* Sticks under the 52 px top bar (plus the notch) while the page scrolls. */}
-          <div className="sticky top-[calc(52px+env(safe-area-inset-top))] z-20 bg-background">
+          {/* Sticks under the top bar (--top-bar-height) while the page scrolls. */}
+          <div className="sticky top-[var(--top-bar-height,0px)] z-20 bg-background">
             <TabsList
               className="w-full"
               aria-label={translate("crm.deals.stage_tabs")}
