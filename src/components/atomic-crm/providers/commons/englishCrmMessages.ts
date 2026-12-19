@@ -641,6 +641,7 @@ export const englishCrmMessages = {
       },
     },
     common: {
+      confirm_delete: "This cannot be undone.",
       breadcrumb: "Breadcrumb",
       account_manager: "Account manager",
       activity: "Activity",
