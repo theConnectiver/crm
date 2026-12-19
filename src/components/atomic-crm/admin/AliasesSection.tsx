@@ -1,4 +1,3 @@
-import { ConfirmDeleteAction } from "../misc/ConfirmDeleteAction";
 import { AtSign } from "lucide-react";
 import { ResizableTable, ResizableTableHead } from "../misc/ResizableTable";
 import { EmptyState } from "../misc/EmptyState";
@@ -90,13 +89,15 @@ const AliasRow = ({
             type="button"
             onClick={() => toggle.mutate()}
           />
-          <ConfirmDeleteAction
+          <IconAction
+            action="trash"
             variant="outline"
             tone="danger"
             label={translate("crm.server.aliases.delete_named", {
               address,
             })}
-            onConfirm={onDelete}
+            type="button"
+            onClick={onDelete}
           />
         </div>
       </TableCell>
