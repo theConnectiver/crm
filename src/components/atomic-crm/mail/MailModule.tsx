@@ -53,12 +53,16 @@ const UNIFIED_MAX_POSITION = 1000;
 const cspNonce = () =>
   document.querySelector<HTMLStyleElement>("style[nonce]")?.nonce || undefined;
 
+const FOLDERS_PANE_WIDTH = 288;
+const LIST_PANE_MIN_WIDTH = 340;
+const READING_PANE_MIN_WIDTH = 440;
 /**
- * Width of the screen from which three panes sit side by side: folders 224 px,
- * list 340 px at least, reading pane 440 px at least. Narrower, the folders
- * open from a drawer.
+ * Width of the container from which three panes sit side by side: folders
+ * 288 px, list 340 px at least, reading pane 440 px at least (1068 px).
+ * Narrower, the folders open from a drawer.
  */
-const THREE_PANES_MIN_WIDTH = 1004;
+const THREE_PANES_MIN_WIDTH =
+  FOLDERS_PANE_WIDTH + LIST_PANE_MIN_WIDTH + READING_PANE_MIN_WIDTH;
 
 const SORTS: Record<SortKey, Pick<MessageQuery, "sort" | "order">> = {
   newest: { sort: "receivedAt", order: "desc" },
@@ -600,7 +604,7 @@ export const MailModule = ({
     />
   );
   // The screen follows the width of its own container (the shell's sidebar
-  // takes 232 px of the window): folders inline from 1004 px (224 + 340 + 440),
+  // takes 232 px of the window): folders inline from 1068 px (288 + 340 + 440),
   // list and reading pane side by side from 840 px (340 + 440), one pane at a
   // time below.
   // Base UI's scroll lock injects a <style>; the page CSP refuses it unless it

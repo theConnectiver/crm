@@ -1842,6 +1842,24 @@ describe("Mail module compose button and pane widths", () => {
     expect(width(await detail.element())).toBeGreaterThanOrEqual(440);
   });
 
+  it.each([
+    [1056, false],
+    [1068, true],
+  ])("shows the folders pane inline at %i px: %s", async (viewport, inline) => {
+    await page.viewport(viewport, 800);
+    const screen = await render(<Module api={oneMessage()} />);
+    await expect.element(screen.getByText("Preview of Quote")).toBeVisible();
+    await page.getByRole("button", { name: "Quote", exact: true }).click();
+    const detail = screen.getByRole("region", { name: "Message detail" });
+    await expect.element(detail).toBeVisible();
+    const folders = screen.getByRole("navigation", {
+      name: "Mailboxes and folders",
+    });
+    if (inline) await expect.element(folders).toBeVisible();
+    else await expect.element(folders).not.toBeInTheDocument();
+    expect(width(await detail.element())).toBeGreaterThanOrEqual(440);
+  });
+
   it("puts the folders in a drawer and keeps list and reading pane side by side at 900 px", async () => {
     await page.viewport(900, 800);
     const screen = await render(<Module api={oneMessage()} />);
