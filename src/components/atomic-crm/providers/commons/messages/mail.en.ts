@@ -21,6 +21,7 @@ export default {
         folders: "Folders",
         reading: "Reading",
         reading_empty: "Pick a conversation to read it.",
+        resize: "Resize the %{column} pane",
         toggle: "Mailboxes and folders: %{name}",
       },
       roles: {

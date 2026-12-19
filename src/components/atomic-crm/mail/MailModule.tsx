@@ -9,13 +9,23 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { useGetIdentity, useTranslate } from "ra-core";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+} from "react";
 import { useSearchParams } from "react-router";
 import { ActionGlyph } from "../misc/IconAction";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { CSPProvider } from "@base-ui/react/csp-provider";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import { ColumnResizeHandle } from "../misc/ColumnResizeHandle";
 import { useNarrowContainer } from "../contacts/useNarrowContainer";
+import { useElementWidth } from "./useElementWidth";
+import { READING_PANE_MIN_WIDTH, usePaneWidths } from "./usePaneWidths";
 import { FolderMenu, NewFolderButton } from "./folder-admin/FolderAdmin";
 import { useFolderJob } from "./folder-admin/useFolderJob";
 import { AccountsNav } from "./folders/AccountsNav";
@@ -52,17 +62,6 @@ const UNIFIED_MAX_POSITION = 1000;
 // The page CSP lets a <style> run only with the nonce of the response.
 const cspNonce = () =>
   document.querySelector<HTMLStyleElement>("style[nonce]")?.nonce || undefined;
-
-const FOLDERS_PANE_WIDTH = 288;
-const LIST_PANE_MIN_WIDTH = 340;
-const READING_PANE_MIN_WIDTH = 440;
-/**
- * Width of the container from which three panes sit side by side: folders
- * 288 px, list 340 px at least, reading pane 440 px at least (1068 px).
- * Narrower, the folders open from a drawer.
- */
-const THREE_PANES_MIN_WIDTH =
-  FOLDERS_PANE_WIDTH + LIST_PANE_MIN_WIDTH + READING_PANE_MIN_WIDTH;
 
 const SORTS: Record<SortKey, Pick<MessageQuery, "sort" | "order">> = {
   newest: { sort: "receivedAt", order: "desc" },
@@ -217,10 +216,21 @@ export const MailModule = ({
   // From three panes up the folders sit left of the list and one icon folds
   // them away; below that they open from a drawer, so the list comes first.
   const [container, setContainer] = useState<HTMLDivElement | null>(null);
-  const narrow = useNarrowContainer(container, THREE_PANES_MIN_WIDTH);
-  const inline = container !== null && !narrow;
+  const [rootEl, setRootEl] = useState<HTMLDivElement | null>(null);
+  const [listEl, setListEl] = useState<HTMLElement | null>(null);
+  const rootWidth = useElementWidth(rootEl);
+  const listWidth = useElementWidth(listEl);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [foldersFolded, setFoldersFolded] = useState(false);
+  // The folders and list widths are the user's: the three panes sit side by
+  // side from the width they need, so resizing never squeezes the reading pane.
+  const wanted = usePaneWidths(rootWidth, true);
+  const narrow = useNarrowContainer(
+    container,
+    wanted.foldersWanted + wanted.listWanted + READING_PANE_MIN_WIDTH,
+  );
+  const inline = container !== null && !narrow;
+  const panes = usePaneWidths(rootWidth, inline && !foldersFolded);
 
   // One folder list per account, fetched once and cached: the sidebar shows them all.
   const allFolders = useQueries({
@@ -630,13 +640,32 @@ export const MailModule = ({
         className="@container px-2 pb-2 @[52.5rem]:px-4 @[52.5rem]:pb-4"
       >
         <div
-          ref={root}
+          ref={(el) => {
+            root.current = el;
+            setRootEl(el);
+          }}
           className={`flex min-h-96 max-md:min-h-[calc(100dvh-var(--top-bar-height)-var(--tab-bar-height)-1.5rem)] ${inline ? "flex-row" : "flex-col"} overflow-clip rounded-2xl border border-border/60 bg-card shadow-xs @[52.5rem]:h-[calc(100dvh-var(--desktop-top-bar-height)-2rem)]`}
         >
           <h1 className="sr-only">{translate("crm.mail.page_title")}</h1>
           {inline && !foldersFolded ? (
-            <div className="w-72 shrink-0 overflow-y-auto border-r bg-sidebar/60">
+            <div
+              style={{ width: panes.folders }}
+              className="shrink-0 overflow-y-auto border-r bg-sidebar/60"
+            >
               {folderPane}
+            </div>
+          ) : null}
+          {inline && !foldersFolded ? (
+            <div className="relative w-0 shrink-0">
+              <ColumnResizeHandle
+                messageKey="crm.mail.panes.resize"
+                label={translate("crm.mail.panes.folders")}
+                width={panes.folders}
+                min={panes.foldersMin}
+                max={panes.foldersMax}
+                onResize={panes.setFolders}
+                onAuto={panes.resetFolders}
+              />
             </div>
           ) : null}
           <Sheet open={!inline && drawerOpen} onOpenChange={setDrawerOpen}>
@@ -653,8 +682,14 @@ export const MailModule = ({
           </Sheet>
           <div className="flex min-w-0 flex-1 flex-col @[52.5rem]:min-h-0 @[52.5rem]:flex-row">
             <section
+              ref={setListEl}
               aria-label={translate("crm.mail.list.label")}
-              className={`${detailOpen ? "hidden @[52.5rem]:flex" : "flex"} min-w-0 flex-col @[52.5rem]:min-w-[21.25rem] @[52.5rem]:flex-[1_1_21.25rem] @[52.5rem]:overflow-y-auto @[52.5rem]:border-r`}
+              style={
+                panes.list === undefined
+                  ? undefined
+                  : ({ "--list-width": `${panes.list}px` } as CSSProperties)
+              }
+              className={`${detailOpen ? "hidden @[52.5rem]:flex" : "flex"} min-w-0 flex-col @[52.5rem]:min-w-[21.25rem] ${panes.list === undefined ? "@[52.5rem]:flex-[1_1_21.25rem]" : "@[52.5rem]:flex-[0_0_var(--list-width)]"} @[52.5rem]:overflow-y-auto @[52.5rem]:border-r`}
             >
               <ListPane
                 title={title}
@@ -740,6 +775,17 @@ export const MailModule = ({
                 onCompose={() => openCompose(composeParam.new, "compose:new")}
               />
             </section>
+            <div className="relative hidden w-0 shrink-0 @[52.5rem]:block">
+              <ColumnResizeHandle
+                messageKey="crm.mail.panes.resize"
+                label={translate("crm.mail.list.label")}
+                width={panes.list ?? listWidth}
+                min={panes.listMin}
+                max={panes.listMax}
+                onResize={panes.setList}
+                onAuto={panes.resetList}
+              />
+            </div>
             {detailOpen && accountId ? (
               <div
                 ref={detail}

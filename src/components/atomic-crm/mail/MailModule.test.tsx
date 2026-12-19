@@ -3,7 +3,7 @@ import { page, userEvent } from "vitest/browser";
 import { HttpError } from "ra-core";
 import { useLocation } from "react-router";
 import { afterEach, vi } from "vitest";
-import type { ComponentProps } from "react";
+import { useState, type ComponentProps } from "react";
 
 import { StoryWrapper } from "@/test/StoryWrapper";
 import { i18nProvider } from "../providers/commons/i18nProvider";
@@ -2097,5 +2097,140 @@ describe.each([360, 390, 430])("Mail undo at %i px, in French", (width) => {
     await expect.element(page.getByText("Quote").first()).toBeVisible();
     await page.getByRole("button", { name: "Refresh the mailbox" }).click();
     await expect.element(page.getByText("Fresh news").first()).toBeVisible();
+  });
+});
+
+describe("Mail module pane resizing", () => {
+  const width = (element: Element) => element.getBoundingClientRect().width;
+  const Harness = ({ api }: { api: MailApi }) => {
+    const [mount, setMount] = useState(0);
+    return (
+      <StoryWrapper data={{}}>
+        <button onClick={() => setMount(mount + 1)}>remount mail</button>
+        <MailModule key={mount} api={api} readerApi={fakeReader()} />
+      </StoryWrapper>
+    );
+  };
+  const open = async (viewportWidth = 1600) => {
+    await page.viewport(viewportWidth, 900);
+    const screen = await render(
+      <Harness api={fakeApi([message("m1", "Quote", "inbox")])} />,
+    );
+    await page.getByRole("button", { name: "Quote", exact: true }).click();
+    const detail = screen.getByRole("region", { name: "Message detail" });
+    await expect.element(detail).toBeVisible();
+    const foldersEdge = screen.getByRole("separator", {
+      name: "Resize the Folders pane",
+    });
+    const listEdge = screen.getByRole("separator", {
+      name: "Resize the Messages pane",
+    });
+    const foldersBox = async () =>
+      (
+        await screen
+          .getByRole("navigation", { name: "Mailboxes and folders" })
+          .element()
+      ).parentElement!;
+    const list = async () =>
+      screen.getByRole("region", { name: "Messages" }).element();
+    return { screen, detail, foldersEdge, listEdge, foldersBox, list };
+  };
+  const focusAndPress = async (
+    edge: { element: () => Element },
+    keys: string,
+  ) => {
+    (edge.element() as HTMLElement).focus();
+    await userEvent.keyboard(keys);
+  };
+  afterEach(async () => {
+    await page.viewport(1280, 800);
+  });
+
+  it("widens and narrows the folders pane with the arrow keys, from its real width", async () => {
+    const { foldersEdge, foldersBox } = await open();
+    await expect.element(foldersEdge).toBeInTheDocument();
+    expect(width(await foldersBox())).toBe(288);
+    expect(foldersEdge.element().getAttribute("aria-valuenow")).toBe("288");
+
+    await focusAndPress(foldersEdge, "{ArrowRight}{ArrowRight}");
+    await expect.poll(async () => width(await foldersBox())).toBe(320);
+    expect(foldersEdge.element().getAttribute("aria-valuenow")).toBe("320");
+
+    await focusAndPress(foldersEdge, "{ArrowLeft}");
+    await expect.poll(async () => width(await foldersBox())).toBe(304);
+  });
+
+  it("stops the folders pane at 200 px", async () => {
+    const { foldersEdge, foldersBox } = await open();
+    await focusAndPress(foldersEdge, "{ArrowLeft}".repeat(10));
+    await expect.poll(async () => width(await foldersBox())).toBe(200);
+  });
+
+  it("resizes the list pane by drag without jumping and keeps it at 340 px or more", async () => {
+    const { listEdge, list, detail } = await open();
+    await expect.element(listEdge).toBeInTheDocument();
+    const before = width(await list());
+    expect(Number(listEdge.element().getAttribute("aria-valuenow"))).toBe(
+      Math.round(before),
+    );
+
+    await focusAndPress(listEdge, "{ArrowRight}{ArrowRight}");
+    await expect
+      .poll(async () => width(await list()))
+      .toBe(Math.round(before) + 32);
+    expect(width(await detail.element())).toBeGreaterThanOrEqual(440);
+
+    await focusAndPress(listEdge, "{ArrowLeft}".repeat(100));
+    await expect.poll(async () => width(await list())).toBe(340);
+  });
+
+  it("widens the folders pane when its edge is dragged to the right", async () => {
+    const { screen, foldersEdge, foldersBox } = await open();
+    await expect.element(foldersEdge).toBeInTheDocument();
+
+    await userEvent.dragAndDrop(
+      foldersEdge,
+      screen.getByRole("region", { name: "Message detail" }),
+    );
+
+    await expect
+      .poll(async () => width(await foldersBox()))
+      .toBeGreaterThan(288);
+  });
+
+  it("never lets the list pane squeeze the reading pane under 440 px", async () => {
+    const { listEdge, detail } = await open(1300);
+    await focusAndPress(listEdge, "{ArrowRight}".repeat(100));
+    await expect
+      .poll(async () => width(await detail.element()))
+      .toBeGreaterThanOrEqual(440);
+  });
+
+  it("never lets the folders pane squeeze the list under 340 px or the reading pane under 440 px", async () => {
+    const { foldersEdge, list, detail } = await open(1200);
+    await focusAndPress(foldersEdge, "{ArrowRight}".repeat(40));
+    await expect
+      .poll(async () => width(await detail.element()))
+      .toBeGreaterThanOrEqual(440);
+    expect(width(await list())).toBeGreaterThanOrEqual(340);
+  });
+
+  it("keeps the widths after a remount and restores the defaults on double click", async () => {
+    const { screen, foldersEdge, foldersBox, listEdge, list } = await open();
+    const listBefore = Math.round(width(await list()));
+    await focusAndPress(foldersEdge, "{ArrowRight}{ArrowRight}");
+    await focusAndPress(listEdge, "{ArrowRight}");
+    await expect.poll(async () => width(await foldersBox())).toBe(320);
+
+    await userEvent.click(screen.getByRole("button", { name: "remount mail" }));
+    await page.getByRole("button", { name: "Quote", exact: true }).click();
+    await expect.poll(async () => width(await foldersBox())).toBe(320);
+
+    await userEvent.dblClick(foldersEdge);
+    await expect.poll(async () => width(await foldersBox())).toBe(288);
+    await userEvent.dblClick(listEdge);
+    await expect
+      .poll(async () => Math.abs(width(await list()) - listBefore))
+      .toBeLessThan(40);
   });
 });

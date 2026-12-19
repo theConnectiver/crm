@@ -22,6 +22,7 @@ export default {
         folders: "Dossiers",
         reading: "Lecture",
         reading_empty: "Choisissez une conversation pour la lire.",
+        resize: "Redimensionner le panneau %{column}",
         toggle: "Boîtes et dossiers : %{name}",
       },
       roles: {
