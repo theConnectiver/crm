@@ -15,14 +15,18 @@ import {
   type ReaderApi,
 } from "./readerApi";
 
+import { useIframeAutoHeight } from "./useIframeAutoHeight";
+
 const defaultApi = createReaderApi();
 
 /**
- * Frame rights: no script, no same-origin access. Links open in a new tab
- * (`allow-popups`) that is not sandboxed itself. The document inside carries its
- * own CSP, so even a frame without these limits could not fetch or run anything.
+ * Frame rights: the frame stays an opaque origin (never `allow-same-origin`).
+ * `allow-scripts` only runs the server's nonce-bound height reporter (the CSP
+ * allows no other script); it reports its height by postMessage. Links open in
+ * a new tab (`allow-popups`) that is not sandboxed itself.
  */
-export const FRAME_SANDBOX = "allow-popups allow-popups-to-escape-sandbox";
+export const FRAME_SANDBOX =
+  "allow-scripts allow-popups allow-popups-to-escape-sandbox";
 
 const person = ({ name, email }: ReaderAddress) =>
   name ? `${name} <${email}>` : email;
@@ -66,6 +70,7 @@ export const MessageReader = ({
   const translate = useTranslate();
   const [locale] = useLocaleState();
   const [showImages, setShowImages] = useState(false);
+  const { frameRef, height } = useIframeAutoHeight();
 
   const content = useQuery({
     queryKey: ["mail", accountId, "content", messageId, showImages],
@@ -204,10 +209,12 @@ export const MessageReader = ({
 
       <iframe
         title={translate("crm.mail_reader.frame_title")}
+        ref={frameRef}
+        style={{ height }}
         sandbox={FRAME_SANDBOX}
         referrerPolicy="no-referrer"
         src={`/api/mail/accounts/${encodeURIComponent(accountId)}/messages/${encodeURIComponent(messageId)}/render?images=${showImages}`}
-        className="h-[60vh] w-full rounded-xl border-0"
+        className="w-full rounded-xl border-0"
       />
     </article>
   );

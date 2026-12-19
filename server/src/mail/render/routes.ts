@@ -12,7 +12,8 @@ import {
   errors,
   viaStalwart,
 } from "../routes/mailboxes.ts";
-import { responseContentSecurityPolicy } from "./document.ts";
+import { randomBytes } from "node:crypto";
+import { frameDocument, responseContentSecurityPolicy } from "./document.ts";
 import { dropIndexedMessage } from "../feed/validateOnOpen.ts";
 import { getMessageContent, getThreadEmailIds } from "./content.ts";
 
@@ -35,7 +36,7 @@ const contentSchema = z.object({
   document: z
     .string()
     .describe(
-      "Sanitized HTML document with its own CSP (same bytes as the `render` route); the reader frames the `render` route with `sandbox` and no `allow-scripts`, no `allow-same-origin`",
+      "Sanitized HTML document with its own CSP (same bytes as the `render` route); the reader frames the `render` route with `sandbox` (`allow-scripts` for the height reporter only, never `allow-same-origin`)",
     ),
   text: z.string().describe("Plain-text body"),
   remoteImages: z.number().describe("Remote images found in the body"),
@@ -100,7 +101,7 @@ export async function readerRoutes(
       schema: {
         tags,
         summary:
-          "The sanitized body of one message as an HTML document with its own strict CSP, to frame in a sandboxed iframe (`src`). No script; remote images only with `images=true`",
+          "The sanitized body of one message as an HTML document with its own strict CSP, to frame in a sandboxed iframe (`src`). No mail script (one nonce-bound height reporter); remote images only with `images=true`",
         params: z.object({ accountId: accountIdSchema, messageId: idSchema }),
         querystring: z.object({
           images: z
@@ -123,19 +124,25 @@ export async function readerRoutes(
         dropIndexedMessage(db, accountId, messageId);
         throw new HttpError(404, "Not found.");
       }
+      // Per-response nonce: the only script allowed is the server's height
+      // reporter; the frame stays an opaque origin (no allow-same-origin).
+      const nonce = randomBytes(16).toString("base64url");
       return (
         reply
           .header("content-type", "text/html; charset=utf-8")
           .header(
             "content-security-policy",
-            responseContentSecurityPolicy(showImages && content.imagesShown),
+            responseContentSecurityPolicy(
+              showImages && content.imagesShown,
+              nonce,
+            ),
           )
           .header("x-content-type-options", "nosniff")
           // The only route the app frames: the app's own pages may, nobody else.
           .header("x-frame-options", "SAMEORIGIN")
           .header("referrer-policy", "no-referrer")
           .header("cache-control", "private, no-store")
-          .send(content.document as never)
+          .send(frameDocument(content.document, nonce) as never)
       );
     },
   );

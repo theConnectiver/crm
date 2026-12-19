@@ -226,10 +226,19 @@ test("the new part shows, the history hides behind an icon, the original opens s
   await expect(bubble.locator("iframe")).toHaveCount(0);
   await bubble.getByRole("button", { name: "Voir l'original" }).click();
   const frame = bubble.locator("iframe");
-  await expect(frame).toHaveAttribute(
-    "sandbox",
-    "allow-popups allow-popups-to-escape-sandbox",
-  );
+  const tokens = ((await frame.getAttribute("sandbox")) ?? "").split(/\s+/);
+  for (const token of [
+    "allow-scripts",
+    "allow-popups",
+    "allow-popups-to-escape-sandbox",
+  ])
+    expect(tokens).toContain(token);
+  for (const token of [
+    "allow-same-origin",
+    "allow-forms",
+    "allow-top-navigation",
+  ])
+    expect(tokens).not.toContain(token);
   await expect(frame).toHaveAttribute(
     "src",
     /\/messages\/m3\/render\?images=false$/,

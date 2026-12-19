@@ -26,12 +26,13 @@ export function contentSecurityPolicy(allowRemoteImages: boolean): string {
  */
 export function responseContentSecurityPolicy(
   allowRemoteImages: boolean,
+  nonce: string,
 ): string {
   return [
     "default-src 'none'",
     "style-src 'unsafe-inline'",
     `img-src data:${allowRemoteImages ? " https:" : ""}`,
-    "script-src 'none'",
+    `script-src 'nonce-${nonce}'`,
     "base-uri 'none'",
     "form-action 'none'",
     "frame-src 'none'",
@@ -55,4 +56,27 @@ export function buildDocument(
   options: { allowRemoteImages: boolean },
 ): string {
   return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${contentSecurityPolicy(options.allowRemoteImages)}"><meta name="referrer" content="no-referrer"><style>${BASE_CSS}</style></head><body>${bodyHtml}</body></html>`;
+}
+
+/** Message type the framed page posts to its parent with its content height. */
+export const HEIGHT_MESSAGE_TYPE = "crm-mail-height";
+
+const heightScript = (nonce: string): string =>
+  `<script nonce="${nonce}">(function(){var d=document,l=0;function p(){var h=Math.ceil(d.documentElement.getBoundingClientRect().height);if(h===l)return;l=h;parent.postMessage({type:"${HEIGHT_MESSAGE_TYPE}",height:h},"*")}if(window.ResizeObserver){var o=new ResizeObserver(p);o.observe(d.documentElement);o.observe(d.body)}addEventListener("load",p);d.addEventListener("load",p,true);p()})()</script>`;
+
+/**
+ * The document as served by the `render` route: its meta CSP lets exactly one
+ * script run, the server-authored height reporter carrying this response's
+ * nonce. The mail body is sanitized (no script) and cannot know the nonce, so
+ * nothing from the message can run.
+ */
+export function frameDocument(document: string, nonce: string): string {
+  const meta = document.replace(
+    "script-src 'none'",
+    `script-src 'nonce-${nonce}'`,
+  );
+  const end = meta.lastIndexOf("</body>");
+  return end < 0
+    ? meta
+    : meta.slice(0, end) + heightScript(nonce) + meta.slice(end);
 }

@@ -452,8 +452,12 @@ describe("message render route (SUIVI-4)", () => {
     const res = await render(app, a, "a-att");
     expect(res.statusCode).toBe(200);
     expect(res.headers["content-type"]).toBe("text/html; charset=utf-8");
+    const nonce = /script-src 'nonce-([A-Za-z0-9_-]{16,})'/.exec(
+      String(res.headers["content-security-policy"]),
+    )?.[1];
+    expect(nonce).toBeTruthy();
     expect(res.headers["content-security-policy"]).toBe(
-      "default-src 'none'; style-src 'unsafe-inline'; img-src data:; script-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; object-src 'none'; frame-ancestors 'self'",
+      `default-src 'none'; style-src 'unsafe-inline'; img-src data:; script-src 'nonce-${nonce}'; base-uri 'none'; form-action 'none'; frame-src 'none'; object-src 'none'; frame-ancestors 'self'`,
     );
     expect(res.headers["x-content-type-options"]).toBe("nosniff");
     expect(res.headers["x-frame-options"]).toBe("SAMEORIGIN");
@@ -464,10 +468,29 @@ describe("message render route (SUIVI-4)", () => {
     expect(res.body).not.toContain("tracker.invalid");
   });
 
-  it("serves the same bytes as the content route and allows https images only when shown", async () => {
+  it("serves the content document plus one nonce-bound height script, with a fresh nonce per response", async () => {
     const { app, a, content } = await setup();
     const off = await render(app, a, "a-px2");
-    expect(off.body).toBe((await content(a, "a-px2")).json().document);
+    const nonce = /'nonce-([^']+)'/.exec(
+      String(off.headers["content-security-policy"]),
+    )![1];
+    const scripts = off.body.match(/<script\b[^>]*>/g) ?? [];
+    expect(scripts).toEqual([`<script nonce="${nonce}">`]);
+    expect(off.body).toContain("crm-mail-height");
+    expect(off.body).toContain(`script-src 'nonce-${nonce}'`);
+    const base = (await content(a, "a-px2")).json().document as string;
+    expect(off.body.replace(/<script nonce=.*<\/script>/s, "")).toBe(
+      base.replace("script-src 'none'", `script-src 'nonce-${nonce}'`),
+    );
+    const again = await render(app, a, "a-px2");
+    expect(again.headers["content-security-policy"]).not.toBe(
+      off.headers["content-security-policy"],
+    );
+  });
+
+  it("allows https images only when shown", async () => {
+    const { app, a } = await setup();
+    const off = await render(app, a, "a-px2");
     expect(off.headers["content-security-policy"]).toContain("img-src data:;");
     const on = await render(app, a, "a-px2", "?images=true");
     expect(on.body).toContain('src="https://tracker.invalid/pixel2.gif"');
@@ -482,10 +505,16 @@ describe("message render route (SUIVI-4)", () => {
       for (const query of ["", "?images=true"]) {
         const res = await render(app, a, `a-h${i}`, query);
         expect(res.statusCode, m.name).toBe(200);
-        expect(res.headers["content-security-policy"], m.name).toContain(
-          "script-src 'none'",
+        const nonce = /'nonce-([^']+)'/.exec(
+          String(res.headers["content-security-policy"]),
+        )![1];
+        // The only script is the server's own; none of the mail's survives.
+        expect(res.body.match(/<script\b/gi) ?? [], m.name).toHaveLength(1);
+        expect(res.body.split(nonce as string), m.name).toHaveLength(3);
+        const mail = bodyOf(
+          res.body.replace(/<script nonce=.*<\/script>/s, ""),
         );
-        expectInert(bodyOf(res.body), m.name, query !== "");
+        expectInert(mail, m.name, query !== "");
       }
     }
     expect(

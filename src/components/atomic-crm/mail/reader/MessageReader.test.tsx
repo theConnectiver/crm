@@ -82,7 +82,7 @@ const wrap = (ui: React.ReactNode) => (
 );
 
 describe("message reader", () => {
-  it("shows the message in a frame that cannot run script or reach the page", async () => {
+  it("shows the message in an opaque-origin frame", async () => {
     const { api } = fakeApi();
     const screen = await render(
       wrap(<MessageReader accountId="acc-a" messageId="m1" api={api} />),
@@ -92,7 +92,9 @@ describe("message reader", () => {
 
     const el = (await frame.element()) as HTMLIFrameElement;
     const tokens = el.sandbox.value.split(" ");
-    expect(tokens).not.toContain("allow-scripts");
+    // Script only runs the server's nonce-bound height reporter; the frame
+    // must stay an opaque origin, never same-origin with the app.
+    expect(tokens).toContain("allow-scripts");
     expect(tokens).not.toContain("allow-same-origin");
   });
 
@@ -110,12 +112,26 @@ describe("message reader", () => {
     expect(el.hasAttribute("srcdoc")).toBe(false);
   });
 
-  it("runs no script of a hostile document placed in a frame with the reader's sandbox", async () => {
+  it("sizes the message frame to its content instead of capping it at 60vh", async () => {
+    const { api } = fakeApi();
+    const screen = await render(
+      wrap(<MessageReader accountId="acc-a" messageId="m1" api={api} />),
+    );
+    const frame = screen.getByTitle("Message content");
+    await expect.element(frame).toBeVisible();
+    const el = (await frame.element()) as HTMLIFrameElement;
+    expect(el.getAttribute("sandbox")).toContain("allow-scripts");
+    expect(el.getAttribute("sandbox")).not.toContain("allow-same-origin");
+    expect(el.className).not.toContain("60vh");
+    expect(el.style.height).toMatch(/^\d+px$/);
+  });
+
+  it("runs no script of a hostile document under the render CSP in a frame with the reader's sandbox", async () => {
     const received: unknown[] = [];
     const listen = (e: MessageEvent) => received.push(e.data);
     window.addEventListener("message", listen);
     const hostile =
-      "<!doctype html><body><script>parent.postMessage('executed','*')</script><img src=x onerror=\"parent.postMessage('onerror','*')\"><svg onload=\"parent.postMessage('svg','*')\"></svg></body>";
+      "<!doctype html><head><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'nonce-abc123'\"></head><body><script>parent.postMessage('executed','*')</script><img src=x onerror=\"parent.postMessage('onerror','*')\"><svg onload=\"parent.postMessage('svg','*')\"></svg></body>";
     await render(
       <iframe title="hostile" sandbox={FRAME_SANDBOX} srcDoc={hostile} />,
     );
