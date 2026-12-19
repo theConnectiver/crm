@@ -83,7 +83,11 @@ const ContactListLayoutDesktop = () => {
 
   return (
     <div ref={setRow} className="flex flex-row gap-8 border-t pt-5">
-      {narrow ? null : <ContactListFilter />}
+      {narrow ? null : (
+        <div className="sticky top-4 max-h-[calc(100dvh-2rem)] self-start overflow-y-auto">
+          <ContactListFilter />
+        </div>
+      )}
       <div className="min-w-0 flex-1 flex flex-col gap-4">
         {narrow ? (
           <div className="flex items-end gap-2">
