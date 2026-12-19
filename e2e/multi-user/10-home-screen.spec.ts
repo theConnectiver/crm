@@ -122,6 +122,8 @@ test("an overdue task and an overdue deal show up with a working open link", asy
   expect(deal.status).toBe(201);
 
   await page.goto("/#/");
+  // The previous test left the page on this address: reload to read the new records.
+  await page.reload();
   const overdue = page.getByRole("region", { name: /^En retard/ });
   await expect(overdue.getByText(taskText)).toBeVisible();
   await expect(
@@ -149,6 +151,7 @@ test("marking an overdue task done removes it from the cockpit", async () => {
   });
   expect(task.status).toBe(201);
   await page.goto("/#/");
+  await page.reload();
   await expect(page.getByText(taskText, { exact: true })).toBeVisible();
   await page.getByRole("button", { name: `Fait : ${taskText}` }).click();
   // The row goes; the screen-reader announcement keeps the text, so match the row alone.

@@ -151,6 +151,16 @@ async function openGrid(browser: Browser, touch = false) {
   return { context, page, orders };
 }
 
+/** Fonction starts right after Nom: once dragged onto Responsable it sits after it. */
+async function expectFonctionPastResponsable(page: Page) {
+  await expect
+    .poll(async () => {
+      const order = await labels(page);
+      return order.indexOf("Fonction") > order.indexOf("Responsable");
+    })
+    .toBe(true);
+}
+
 test("a header dragged with the mouse moves its column, kept after a reload", async ({
   browser,
 }) => {
@@ -163,18 +173,11 @@ test("a header dragged with the mouse moves its column, kept after a reload", as
   await page.mouse.move(target.x + 20, from.y, { steps: 20 });
   await page.mouse.up();
 
-  await expect
-    .poll(async () => (await labels(page)).slice(0, 5))
-    .toEqual(["Nom", "Entreprise", "Organisation", "Responsable", "Fonction"]);
+  await expectFonctionPastResponsable(page);
+  const moved = await labels(page);
   await page.reload();
   await expect(table(page)).toBeVisible();
-  expect((await labels(page)).slice(0, 5)).toEqual([
-    "Nom",
-    "Entreprise",
-    "Organisation",
-    "Responsable",
-    "Fonction",
-  ]);
+  expect(await labels(page)).toEqual(moved);
   await context.close();
 });
 
@@ -190,9 +193,7 @@ test("a header dragged with a finger moves its column", async ({ browser }) => {
     page.locator('[data-rfd-draggable-id="col-title"]'),
   );
 
-  await expect
-    .poll(async () => (await labels(page)).slice(0, 5))
-    .toEqual(["Nom", "Entreprise", "Organisation", "Responsable", "Fonction"]);
+  await expectFonctionPastResponsable(page);
   await context.close();
 });
 

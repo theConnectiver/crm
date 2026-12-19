@@ -91,6 +91,11 @@ test("a non-admin user gets no account manager list", async ({ browser }) => {
   });
   expect(created.status).toBe(201);
   const role = created.json<{ id: number }>();
+  // Back to the role the global setup gave the account: a null role would be the
+  // least-privilege default Member (0060), which every later spec would inherit.
+  const standard = (await people.root.get("/api/admin/roles"))
+    .json<{ id: number; name: string }[]>()
+    .find((r) => r.name === "Standard")!;
   const assign = (roleId: number | null) =>
     people.root.call("PUT", `/api/admin/members/${memberA.id}`, {
       json: { role_id: roleId, team_id: null },
@@ -113,7 +118,7 @@ test("a non-admin user gets no account manager list", async ({ browser }) => {
     ).toBeHidden();
     await context.close();
   } finally {
-    await assign(null);
+    await assign(standard.id);
     await people.root.delete(`/api/admin/roles/${role.id}`);
   }
 });

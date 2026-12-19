@@ -97,6 +97,7 @@ test("a company is created, then edited, from the screens", async () => {
   await page.getByRole("button", { name: "Créer une entreprise" }).click();
 
   await expect(page.getByRole("heading", { name, level: 1 })).toBeVisible();
+  await expect(page).toHaveURL(/companies\/\d+\/show/);
   const id = idInUrl(page);
   const created = (
     await people.root.get(`/api/companies/${id}`)
