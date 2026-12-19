@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useTranslate } from "ra-core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
+import { ConfirmDeleteAction } from "../misc/ConfirmDeleteAction";
 import { IconAction } from "../misc/IconAction";
 import { ChoiceSelect, TextField } from "./serverUi";
 import {
@@ -120,11 +121,9 @@ const RoleCard = ({ role, onDone }: { role: Role; onDone: () => void }) => {
             onClick={() => save.mutate()}
           />
           {role.is_default ? null : (
-            <IconAction
-              action="trash"
+            <ConfirmDeleteAction
               label={translate("crm.roles.delete_named", { name: role.name })}
-              type="button"
-              onClick={() => remove.mutate()}
+              onConfirm={() => remove.mutate()}
             />
           )}
         </div>
@@ -223,11 +222,9 @@ export const RolesPanel = () => {
               <span className="text-sm text-muted-foreground">
                 {translate("crm.roles.members", { smart_count: team.members })}
               </span>
-              <IconAction
-                action="trash"
+              <ConfirmDeleteAction
                 label={translate("crm.roles.delete_named", { name: team.name })}
-                type="button"
-                onClick={() => removeTeam.mutate(team.id)}
+                onConfirm={() => removeTeam.mutate(team.id)}
               />
             </li>
           ))}
