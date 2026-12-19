@@ -72,7 +72,12 @@ export const createHttpAuthProvider = ({
       return { readable: data.readable };
     },
     canAccess: async (params) => {
-      if (params.action === "list" || params.action === "show") {
+      // The activity feed is not a server entity: /api/activity applies the
+      // per-entity grants itself, so it has no entry in `readable`.
+      if (
+        (params.action === "list" || params.action === "show") &&
+        params.resource !== "activity_log"
+      ) {
         const { data } = await getSession();
         if (data.readable && !data.readable.includes(params.resource)) {
           return false;

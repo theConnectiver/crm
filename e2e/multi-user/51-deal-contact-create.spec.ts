@@ -52,7 +52,9 @@ test("creates the missing contact without leaving the deal form", async ({
   // the creation form opens, prefilled from what was typed and from the deal
   const contactSheet = page.getByRole("dialog", { name: "Nouveau contact" });
   await expect(contactSheet.getByLabel("Prénom")).toHaveValue("Grace");
-  await expect(contactSheet.getByLabel("Nom de famille")).toHaveValue(newLast);
+  await expect(
+    contactSheet.getByRole("textbox", { name: "Nom", exact: true }),
+  ).toHaveValue(newLast);
   await expect(
     contactSheet.getByRole("combobox", { name: "Entreprise" }),
   ).toContainText(companyName);
@@ -63,7 +65,9 @@ test("creates the missing contact without leaving the deal form", async ({
 
   // the deal form is still there, with the new contact selected
   await expect(contactSheet).toBeHidden();
-  await expect(dealForm.getByText(`Grace ${newLast}`)).toBeVisible();
+  await expect(
+    dealForm.getByText(`Grace ${newLast}`, { exact: true }),
+  ).toBeVisible();
 
   const saved = page.waitForResponse(
     (r) => r.url().endsWith("/api/deals") && r.request().method() === "POST",
@@ -75,6 +79,8 @@ test("creates the missing contact without leaving the deal form", async ({
 
   // the link survives the deal being saved
   await page.getByText(dealName).click();
-  await expect(page.getByText(`Grace ${newLast}`)).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: `Grace ${newLast}` }),
+  ).toBeVisible();
   await context.close();
 });

@@ -75,4 +75,11 @@ describe("HTTP auth provider canAccess", () => {
       auth.canAccess!({ resource: "contacts", action: "list" }),
     ).resolves.toBe(true);
   });
+
+  it("allows the activity feed, which is not a server entity", async () => {
+    const auth = providerFor(["contacts"]);
+    await expect(
+      auth.canAccess!({ resource: "activity_log", action: "list" }),
+    ).resolves.toBe(true);
+  });
 });
