@@ -1,7 +1,7 @@
 name: heavy
 
 # Heavy lane, on demand only: no push, no pull request, no schedule.
-# CircleCI carries lint, typecheck, unit tests and build (.circleci/config.yml).
+# CircleCI was removed on 2026-12-19: no automatic light lane any more.
 # Run it by hand: Actions tab, "heavy", choose a zone.
 on:
   workflow_dispatch:
