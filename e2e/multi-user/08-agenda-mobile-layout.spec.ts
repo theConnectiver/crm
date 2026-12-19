@@ -125,11 +125,12 @@ for (const [width, height] of [
     await shot("agenda-mois");
 
     await page.getByRole("combobox", { name: "Fuseau horaire" }).tap();
+    // allTextContents does not wait: let the list render before reading it.
+    await expect(
+      page.getByRole("option", { name: /^Paris \(UTC\+[12]\)$/ }),
+    ).toBeVisible();
     const options = await page.getByRole("option").allTextContents();
     expect(options.every((label) => label.length <= 32)).toBe(true);
-    expect(options).toContain(
-      options.find((label) => /^Paris \(UTC\+[12]\)$/.test(label)),
-    );
     await page.keyboard.press("Escape");
 
     const pill = (await page
