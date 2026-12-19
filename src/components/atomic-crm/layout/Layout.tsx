@@ -4,6 +4,7 @@ import { Notification } from "@/components/admin/notification";
 import { useIsMobile } from "@/hooks/use-mobile";
 
 import { DataImportProvider } from "../dataImport/DataImportProvider";
+import { useHubEvents } from "../hub/events/useHubEvents";
 import { useConfigurationLoader } from "../root/useConfigurationLoader";
 import { PageSkeleton } from "../misc/PageSkeleton";
 import { InstallBanner } from "../pwa/InstallApp";
@@ -25,6 +26,8 @@ const CallResultHost = lazy(() => import("../calls/CallResultCard"));
  */
 export const Layout = ({ children }: { children: ReactNode }) => {
   useConfigurationLoader();
+  // The one event stream of the app: every live count and list reads from it.
+  useHubEvents();
   useDocumentTitle();
   useNavigationShortcuts();
   const translate = useTranslate();
