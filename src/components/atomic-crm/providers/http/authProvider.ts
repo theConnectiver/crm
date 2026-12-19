@@ -11,6 +11,15 @@ export const LOGIN_PATH = "/api/auth/login";
  * in localStorage or sessionStorage. A refusal rejects with the HTTP error
  * (`status`, `body.code`) for the login page to explain.
  */
+// Entities the server requires a role to read before it serves /api/activity.
+const ACTIVITY_ENTITIES = [
+  "contacts",
+  "companies",
+  "deals",
+  "contact_notes",
+  "deal_notes",
+];
+
 export const createHttpAuthProvider = ({
   baseUrl = "",
   fetchImpl,
@@ -72,14 +81,15 @@ export const createHttpAuthProvider = ({
       return { readable: data.readable };
     },
     canAccess: async (params) => {
-      // The activity feed is not a server entity: /api/activity applies the
-      // per-entity grants itself, so it has no entry in `readable`.
-      if (
-        (params.action === "list" || params.action === "show") &&
-        params.resource !== "activity_log"
-      ) {
+      if (params.action === "list" || params.action === "show") {
         const { data } = await getSession();
-        if (data.readable && !data.readable.includes(params.resource)) {
+        // The activity feed is not a server entity: /api/activity answers 403
+        // unless the role reads every entity it mixes, so require the same.
+        const needed =
+          params.resource === "activity_log"
+            ? ACTIVITY_ENTITIES
+            : [params.resource];
+        if (data.readable && !needed.every((e) => data.readable!.includes(e))) {
           return false;
         }
       }

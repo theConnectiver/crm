@@ -128,7 +128,14 @@ const everything = (op: Operation): Requirement[] => [
  * user-facing policy is listed in UNCHECKED_POLICIES with its reason.
  */
 export const ROUTE_REQUIREMENTS: Record<string, Requirement[]> = {
-  "GET /api/activity": read("contacts", "companies", "deals"),
+  // The log mixes every entity and carries no owner column: the role must read all of them, over all rows.
+  "GET /api/activity": read(
+    "contacts",
+    "companies",
+    "deals",
+    "contact_notes",
+    "deal_notes",
+  ),
   "GET /api/mail/accounts": [],
   "GET /api/mail/inboxes/messages": [],
   "GET /api/calendar/accounts": [],

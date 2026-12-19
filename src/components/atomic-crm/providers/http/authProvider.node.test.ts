@@ -76,10 +76,30 @@ describe("HTTP auth provider canAccess", () => {
     ).resolves.toBe(true);
   });
 
-  it("allows the activity feed, which is not a server entity", async () => {
-    const auth = providerFor(["contacts"]);
+  it("allows the activity feed when every entity it mixes is readable", async () => {
+    const auth = providerFor([
+      "contacts",
+      "companies",
+      "deals",
+      "contact_notes",
+      "deal_notes",
+    ]);
     await expect(
       auth.canAccess!({ resource: "activity_log", action: "list" }),
     ).resolves.toBe(true);
+  });
+
+  it("refuses the activity feed to a role missing one of its entities", async () => {
+    const auth = providerFor(["contacts", "companies", "deals"]);
+    await expect(
+      auth.canAccess!({ resource: "activity_log", action: "list" }),
+    ).resolves.toBe(false);
+  });
+
+  it("refuses the activity feed to a role with no read grant", async () => {
+    const auth = providerFor([]);
+    await expect(
+      auth.canAccess!({ resource: "activity_log", action: "list" }),
+    ).resolves.toBe(false);
   });
 });
