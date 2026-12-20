@@ -20,6 +20,10 @@ import {
 
 /** The bounded wait of one long-poll call, in seconds. */
 export const MAX_WAIT_SECONDS = 60;
+/** At most this many long-poll calls wait at once on the whole server. */
+export const MAX_GLOBAL_WAITERS = 50;
+/** At most this many long-poll calls of one user wait at once. */
+export const MAX_WAITERS_PER_USER = 3;
 /** Between two scans while waiting: short enough to feel instant, long enough to be cheap. */
 const SCAN_INTERVAL_MS = 200;
 
@@ -68,6 +72,24 @@ export async function agentEventRoutes(
 ): Promise<void> {
   applyPolicy(app, "session-or-oauth");
   const r = app.withTypeProvider<ZodTypeProvider>();
+
+  // Concurrent waiters, capped so a fleet of agents cannot pin the server in
+  // scan loops. The slot is held only while the call actually waits.
+  let globalWaiters = 0;
+  const waitersByUser = new Map<number, number>();
+  const tryAcquireWaiter = (userId: number): boolean => {
+    if (globalWaiters >= MAX_GLOBAL_WAITERS) return false;
+    if ((waitersByUser.get(userId) ?? 0) >= MAX_WAITERS_PER_USER) return false;
+    globalWaiters += 1;
+    waitersByUser.set(userId, (waitersByUser.get(userId) ?? 0) + 1);
+    return true;
+  };
+  const releaseWaiter = (userId: number): void => {
+    globalWaiters -= 1;
+    const left = (waitersByUser.get(userId) ?? 1) - 1;
+    if (left <= 0) waitersByUser.delete(userId);
+    else waitersByUser.set(userId, left);
+  };
 
   r.get(
     "/api/agent-events",
@@ -138,22 +160,55 @@ export async function agentEventRoutes(
             "cursor must be the nextCursor of a previous call.",
           );
         }
-        after = Number(cursor);
+        const parsed = Number(cursor);
+        if (!Number.isSafeInteger(parsed)) {
+          throw new HttpError(400, "cursor is out of range.");
+        }
+        // A cursor past the newest event would skip every event until it:
+        // clamp it, so the next call still sees what arrives next and
+        // nextCursor stays a plain integer string.
+        after = Math.min(parsed, currentCursor(db));
       }
       // Real time, not the app clock: a wait must end even when a test freezes time.
       const deadline = Date.now() + wait_seconds * 1000;
-      for (;;) {
-        const page: { events: FeedEvent[]; lastId: number } = scanEvents(
-          db,
-          reader,
-          after,
-          limit,
-        );
-        after = page.lastId;
-        if (page.events.length > 0 || Date.now() >= deadline) {
-          return { events: page.events, nextCursor: String(after) };
+      // First scan: answer at once when events are pending.
+      let page: { events: FeedEvent[]; lastId: number } = scanEvents(
+        db,
+        reader,
+        after,
+        limit,
+      );
+      after = page.lastId;
+      if (page.events.length > 0 || Date.now() >= deadline) {
+        return { events: page.events, nextCursor: String(after) };
+      }
+      // Nothing pending: this call becomes a waiter, within the caps. Over
+      // the cap it answers at once with the current events instead of waiting.
+      if (!tryAcquireWaiter(access.userId)) {
+        return { events: page.events, nextCursor: String(after) };
+      }
+      // The socket closing means the client is gone: stop waiting, and no
+      // scan runs after that.
+      let disconnected = false;
+      const onClose = (): void => {
+        disconnected = true;
+      };
+      request.raw.once("close", onClose);
+      try {
+        for (;;) {
+          await sleep(Math.min(SCAN_INTERVAL_MS, deadline - Date.now()));
+          if (disconnected) {
+            return { events: [], nextCursor: String(after) };
+          }
+          page = scanEvents(db, reader, after, limit);
+          after = page.lastId;
+          if (page.events.length > 0 || Date.now() >= deadline) {
+            return { events: page.events, nextCursor: String(after) };
+          }
         }
-        await sleep(Math.min(SCAN_INTERVAL_MS, deadline - Date.now()));
+      } finally {
+        request.raw.off("close", onClose);
+        releaseWaiter(access.userId);
       }
     },
   );
