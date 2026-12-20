@@ -94,6 +94,76 @@ describe("FTS5 global search", () => {
     expect(hits).toEqual(["Société 9999 Générale"]);
     expect(elapsed).toBeLessThan(SEARCH_BUDGET_MS);
   });
+
+  it("indexes quotes, sequences and tags, keeps them in sync and survives a rebuild", () => {
+    db.prepare(
+      "insert into users (stalwart_account_id, email, role, created_at) values ('s1', 'a@x.test', 'user', 0)",
+    ).run();
+    const deal = Number(
+      db
+        .prepare("insert into deals (name, stage) values ('Acme', 'lead')")
+        .run().lastInsertRowid,
+    );
+    const quote = Number(
+      db
+        .prepare(
+          "insert into quotes (deal_id, number, status, issued_on, notes, created_at) values (?, 'DEV-2026-0042', 'sent', '2026-12-01', 'Acompte due', 1767225600000)",
+        )
+        .run(deal).lastInsertRowid,
+    );
+    const sequence = Number(
+      db
+        .prepare(
+          "insert into sequences (owner_id, name, created_at) values (1, 'Relance Acme', 1767225600000)",
+        )
+        .run().lastInsertRowid,
+    );
+    const tag = Number(
+      db
+        .prepare("insert into tags (name, color) values ('VIP', '#ff0000')")
+        .run().lastInsertRowid,
+    );
+
+    expect(titles("acompte")).toEqual(["DEV-2026-0042"]);
+    expect(titles("dev 2026 0042")).toEqual(["DEV-2026-0042"]);
+    expect(titles("vip")).toEqual(["VIP"]);
+    // Sequences are own data: no viewer matches nothing, a non-admin viewer
+    // matches only their own rows, the super-admin matches all.
+    expect(globalSearch(db, "relance")).toEqual([]);
+    const asOwner = { userId: 1, superAdmin: false };
+    expect(
+      globalSearch(db, "relance", undefined, undefined, asOwner).map(
+        (r) => r.title,
+      ),
+    ).toEqual(["Relance Acme"]);
+    expect(
+      globalSearch(db, "relance", undefined, undefined, {
+        userId: 2,
+        superAdmin: false,
+      }),
+    ).toEqual([]);
+    expect(
+      globalSearch(db, "relance", undefined, undefined, {
+        userId: 2,
+        superAdmin: true,
+      }).map((r) => r.title),
+    ).toEqual(["Relance Acme"]);
+
+    db.prepare("update tags set name = 'Gold' where id = ?").run(tag);
+    expect(titles("vip")).toEqual([]);
+    expect(titles("gold")).toEqual(["Gold"]);
+    db.prepare("delete from quotes where id = ?").run(quote);
+    expect(titles("acompte")).toEqual([]);
+    db.prepare("delete from sequences where id = ?").run(sequence);
+    expect(globalSearch(db, "relance", undefined, undefined, asOwner)).toEqual(
+      [],
+    );
+
+    const built = indexDump();
+    db.exec("delete from search_fts");
+    rebuildSearchIndex(db);
+    expect(indexDump()).toEqual(built);
+  });
 });
 
 describe("migration 0041 on an existing database", () => {

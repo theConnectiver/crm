@@ -15,7 +15,8 @@ import {
 } from "./search.ts";
 
 // The route needs only contacts:read, but it returns every kind of record: an
-// OAuth token sees the kinds its read scopes cover (a session sees all).
+// OAuth token sees the kinds its read scopes cover, and every caller keeps
+// each resource's own access rule (see the handler below).
 const SEARCH_SCOPE: Record<SearchResource, OAuthScope> = {
   companies: "companies:read",
   contacts: "contacts:read",
@@ -24,6 +25,9 @@ const SEARCH_SCOPE: Record<SearchResource, OAuthScope> = {
   contact_notes: "notes:read",
   deal_notes: "deals:read",
   custom_records: "contacts:read",
+  quotes: "deals:read",
+  sequences: "tasks:read",
+  tags: "tags:read",
 };
 const ACTIVITY_SCOPE: Record<string, OAuthScope> = {
   "company.created": "companies:read",
@@ -149,13 +153,28 @@ export async function viewsRoutes(
     async (request) => {
       const { q, resources, max_results } = request.query;
       const scopes = oauthScopes(request);
-      const allowed = scopes
-        ? SEARCH_RESOURCES.filter((r) => satisfies(scopes, SEARCH_SCOPE[r]))
-        : SEARCH_RESOURCES;
+      const access = request.access;
+      const session = request.principal?.kind === "session";
+      // Each resource keeps the access rule of its own routes, on top of the
+      // route requirement and the OAuth scopes: quotes and sequences refuse
+      // API tokens (policy session-or-oauth), tags need the tags read grant,
+      // and a sequence is the owner's own data (the super-admin sees all).
+      const allowed = SEARCH_RESOURCES.filter((r) => {
+        if (scopes && !satisfies(scopes, SEARCH_SCOPE[r])) return false;
+        if ((r === "quotes" || r === "sequences") && !session) return false;
+        if (r === "sequences" && !access) return false;
+        if (r === "tags" && access && !access.grant("tags", "read"))
+          return false;
+        return true;
+      });
       const wanted = (resources ?? SEARCH_RESOURCES).filter((r) =>
         allowed.includes(r),
       );
-      return globalSearch(db, q, wanted, max_results);
+      const viewer =
+        session && access
+          ? { userId: access.userId, superAdmin: access.superAdmin }
+          : undefined;
+      return globalSearch(db, q, wanted, max_results, viewer);
     },
   );
 }

@@ -4,11 +4,13 @@ import type { SqlValue } from "./query.ts";
 
 /**
  * Global search across the record tables.
- * Backed by the SQLite FTS5 table `search_fts` (migration 0041): accents are
- * folded and each word matches as a prefix of a token, not anywhere in it.
- * Kept from upstream: every word must match, each resource returns at most
- * `maxResults` rows (cap 200, per resource and not overall), companies,
- * contacts and deals rank a name match first, ties and the rest go newest first.
+ * Backed by the SQLite FTS5 table `search_fts` (migrations 0041 and 0062):
+ * accents are folded and each word matches as a prefix of a token, not
+ * anywhere in it. Kept from upstream: every word must match, each resource
+ * returns at most `maxResults` rows (cap 200, per resource and not overall),
+ * companies, contacts, deals and quotes rank a name match first, ties and the
+ * rest go newest first. Sequences are own data: without a viewer they match
+ * nothing, and a non-admin viewer only matches their own rows.
  */
 export const SEARCH_RESOURCES = [
   "companies",
@@ -18,6 +20,9 @@ export const SEARCH_RESOURCES = [
   "contact_notes",
   "deal_notes",
   "custom_records",
+  "quotes",
+  "sequences",
+  "tags",
 ] as const;
 export type SearchResource = (typeof SEARCH_RESOURCES)[number];
 
@@ -51,6 +56,11 @@ type Spec = {
   dealId: string;
   date: string;
   objectKey?: string;
+  /**
+   * Owner column of an own-data resource (sequences): rows are limited to the
+   * viewer's own, the super-admin sees all, and no viewer matches nothing.
+   */
+  owner?: string;
 };
 
 const NULL = "null";
@@ -137,6 +147,37 @@ const SPECS: Record<SearchResource, Spec> = {
     date: "cr.created_at",
     objectKey: "co2.key",
   },
+  quotes: {
+    from: "quotes q join deals qd on qd.id = q.deal_id",
+    name: "q.number",
+    content: "concat_ws(' · ', q.status, q.notes)",
+    title: "q.number",
+    subtitle: "qd.name",
+    contactId: NULL,
+    dealId: "q.deal_id",
+    date: "strftime('%Y-%m-%dT%H:%M:%fZ', q.created_at / 1000, 'unixepoch')",
+  },
+  sequences: {
+    from: "sequences s",
+    name: "s.name",
+    content: "''",
+    title: "s.name",
+    subtitle: "null",
+    contactId: NULL,
+    dealId: NULL,
+    date: "strftime('%Y-%m-%dT%H:%M:%fZ', s.created_at / 1000, 'unixepoch')",
+    owner: "s.owner_id",
+  },
+  tags: {
+    from: "tags tg",
+    name: "tg.name",
+    content: "tg.color",
+    title: "tg.name",
+    subtitle: "tg.color",
+    contactId: NULL,
+    dealId: NULL,
+    date: "null",
+  },
 };
 
 const RECORD_ID: Record<SearchResource, string> = {
@@ -147,6 +188,9 @@ const RECORD_ID: Record<SearchResource, string> = {
   contact_notes: "cn.id",
   deal_notes: "dn.id",
   custom_records: "cr.id",
+  quotes: "q.id",
+  sequences: "s.id",
+  tags: "tg.id",
 };
 
 /** Lowercased words of the query. Letters and digits only, so no LIKE wildcard can get through. At most MAX_WORDS. */
@@ -165,7 +209,13 @@ const SLOT: Record<SearchResource, number> = {
   contact_notes: 4,
   deal_notes: 5,
   custom_records: 6,
+  quotes: 7,
+  sequences: 8,
+  tags: 9,
 };
+
+/** Who searches: owner-scoped resources (sequences) are limited to their rows. */
+export type SearchViewer = { userId: number; superAdmin: boolean };
 
 /** FTS5 query: every word is a prefix term, implicitly ANDed. Words hold letters and digits only, so quoting is enough. */
 const ftsTerms = (words: string[]): string =>
@@ -175,22 +225,37 @@ function branch(
   resource: SearchResource,
   words: string[],
   limit: number,
+  viewer?: SearchViewer,
 ): { sql: string; params: SqlValue[] } {
   const spec = SPECS[resource];
   const docId = `${RECORD_ID[resource]} * ${ROWID_STRIDE} + ${SLOT[resource]}`;
   const hit = `${docId} in (select rowid from search_fts where search_fts match ?)`;
   const rank = spec.name ? `case when ${hit} then 1 else 0 end` : "0";
-  const where = [spec.where, hit].filter(Boolean).join(" and ");
+  const terms = ftsTerms(words);
+  const conditions: string[] = [];
+  if (spec.where) conditions.push(spec.where);
+  conditions.push(hit);
+  // Placeholder order in the SQL text: the rank match, the where match, the
+  // owner, then the limit.
+  const params: SqlValue[] = [
+    ...(spec.name ? [`name : (${terms})`] : []),
+    terms,
+  ];
+  if (spec.owner) {
+    if (!viewer) conditions.push("0");
+    else if (!viewer.superAdmin) {
+      conditions.push(`${spec.owner} = ?`);
+      params.push(viewer.userId);
+    }
+  }
+  const where = conditions.join(" and ");
   const sql = `select * from (select '${resource}' as resource, ${RECORD_ID[resource]} as record_id,
       ${spec.title} as title, ${spec.subtitle} as subtitle, ${spec.contactId} as contact_id,
       ${spec.dealId} as deal_id, ${spec.date} as date, ${spec.content} as content, ${spec.objectKey ?? NULL} as object_key, ${rank} as rank
     from ${spec.from} where ${where}
     order by rank desc, date desc, record_id desc limit ?)`;
-  const terms = ftsTerms(words);
-  return {
-    sql,
-    params: [...(spec.name ? [`name : (${terms})`] : []), terms, limit],
-  };
+  params.push(limit);
+  return { sql, params };
 }
 
 export function globalSearch(
@@ -198,13 +263,14 @@ export function globalSearch(
   query: string,
   resources: readonly SearchResource[] = SEARCH_RESOURCES,
   maxResults: number = DEFAULT_MAX_RESULTS,
+  viewer?: SearchViewer,
 ): SearchResult[] {
   const words = searchWords(query);
   const limit = Math.min(maxResults, MAX_RESULTS_CAP);
   if (words.length === 0 || limit < 1) return [];
   const wanted = SEARCH_RESOURCES.filter((r) => resources.includes(r));
   if (wanted.length === 0) return [];
-  const parts = wanted.map((r) => branch(r, words, limit));
+  const parts = wanted.map((r) => branch(r, words, limit, viewer));
   const sql = `select resource, record_id, title, subtitle, contact_id, deal_id, date, content, object_key
     from (${parts.map((p) => p.sql).join(" union all ")})
     order by rank desc, date desc`;
