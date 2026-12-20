@@ -232,12 +232,15 @@ const ROUTES: readonly { method: string; pattern: RegExp; need: Need }[] = [
     pattern: /^\/api\/approvals(\/:id)?$/,
     need: { area: "contacts", any: true },
   },
-  // Agent events feed (AI-1): like the approval queue, the route itself needs
-  // no particular scope; each event is filtered by the caller's scopes inside.
+  // Agent events feed (AI-1): the route names a real scope so a token whose
+  // scopes cover nothing is refused (403 insufficient_scope) in the guard,
+  // before any long-poll wait — the authorization matrix pins that refusal on
+  // every session-or-oauth route. Each event is then filtered by the caller's
+  // own scopes inside (feed.ts), so the route scope only gates the wait.
   {
     method: "GET",
     pattern: /^\/api\/agent-events$/,
-    need: { area: "contacts", any: true },
+    need: { area: "tasks" },
   },
   // Undo: the write scope of the entity the audit entry concerns (see scopeFor).
   {

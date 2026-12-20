@@ -153,7 +153,8 @@ describe("agent events: approvals", () => {
     ).json() as { id: number };
     const before = await feed(ctx.app, ctx.a.headers);
     // User A asks for a sensitive delete through an OAuth grant: the held
-    // action belongs to A, whoever approves it.
+    // action belongs to A, and only A's own session may decide it (another
+    // user's session reads as not found, approvals.test.ts).
     const token = mintOAuthHeaders(ctx.app, ctx.db, ctx.a.email, [
       "companies:write",
       "delete",
@@ -169,7 +170,7 @@ describe("agent events: approvals", () => {
     const approved = await ctx.app.inject({
       method: "POST",
       url: `/api/approvals/${pendingActionId}/approve`,
-      headers: ctx.root.headers,
+      headers: ctx.a.headers,
     });
     expect(approved.statusCode).toBe(200);
 
