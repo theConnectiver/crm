@@ -7,6 +7,7 @@ import type {
 import type { StalwartAdminClient } from "../stalwart/admin/index.ts";
 import { HttpError } from "../errors.ts";
 import type { Db } from "../db/open.ts";
+import { DRY_RUN_HEADER, DRY_RUN_ROUTES } from "../records/dryRun.ts";
 import { getRecord } from "../records/service.ts";
 import type { OAuthScope } from "../oauth/scopes.ts";
 import { REDACTED, redactText } from "./redact.ts";
@@ -286,6 +287,14 @@ export function registerApprovalGate(
 
   app.addHook("preHandler", async (request, reply) => {
     if (!isBearerRequest(request) || !MUTATING.has(request.method)) return;
+    // A dry run on a route that honors it (the generic records writes)
+    // commits nothing: never hold it for approval, never store it.
+    if (
+      request.headers[DRY_RUN_HEADER] === "1" &&
+      DRY_RUN_ROUTES.test(request.routeOptions.url ?? "")
+    ) {
+      return;
+    }
     const secret = /^Bearer (\S+)$/i.exec(
       request.headers.authorization ?? "",
     )?.[1];

@@ -1,6 +1,7 @@
 import { writeAudit } from "../audit.ts";
 import type { Db } from "../db/open.ts";
 import { HttpError } from "../errors.ts";
+import { dryRun } from "../records/dryRun.ts";
 import { entityOf, type Entity } from "../records/entities.ts";
 import {
   encode,
@@ -419,4 +420,109 @@ export async function deleteContact(
   }
   db.prepare("delete from contact_refs where id = ?").run(id);
   return before;
+}
+
+// Dry-run previews (the dryRun argument of the MCP write tools, see
+// records/dryRun.ts). Every validation and permission check of the real write
+// runs, but nothing is committed and Stalwart is never contacted: no card is
+// created, patched or destroyed, no book is prepared, no audit entry is
+// written. The preview of a Stalwart-bound change is the validated request,
+// not the card read back.
+
+export type ContactPreview = {
+  before: RecordData | null;
+  after: RecordData | null;
+  note?: string;
+};
+
+export async function previewCreateContact(
+  deps: WriteDeps,
+  body: unknown,
+  currentUserId: number | null,
+): Promise<ContactPreview> {
+  const { db } = deps;
+  needAdmin(deps); // the same permission check as the real write
+  const { stalwart, local: rawLocal } = splitBody(body);
+  const input = parseStalwartFields(stalwart);
+  if (!hasContent(input)) {
+    throw new HttpError(400, "A contact needs a name or an e-mail address");
+  }
+  const entity = localEntity();
+  const local = validateLocal(db, entity, true, rawLocal);
+  if (local["owner_id"] === undefined && currentUserId !== null) {
+    local["owner_id"] = currentUserId;
+  }
+  // A new contact is seen now unless the caller says otherwise.
+  local["first_seen"] ??= (deps.now?.() ?? new Date()).toISOString();
+  const org = companyName(db, local);
+  if (org !== undefined) input.companyName = org;
+  return {
+    before: null,
+    after: { ...input, ...local },
+    note: "Dry run: Stalwart was not contacted; no card and no mirror row were created.",
+  };
+}
+
+export async function previewUpdateContact(
+  deps: WriteDeps,
+  id: number,
+  body: unknown,
+): Promise<ContactPreview> {
+  const { db, actor } = deps;
+  const { stalwart, local: rawLocal } = splitBody(body);
+  const entity = localEntity();
+  const viaStalwart = hasStalwartFields(stalwart) || "company_id" in rawLocal;
+  if (!viaStalwart) {
+    // CRM-only fields: the real write is the local update, previewed exactly.
+    const before = fetchRow(db, entityOf("contacts"), id);
+    if (!before) throw new HttpError(404, "Record not found");
+    const after = dryRun(db, () =>
+      updateRecord(db, "contacts", id, rawLocal, actor),
+    );
+    return { before, after };
+  }
+  if (!fetchRow(db, entityOf("contacts"), id)) {
+    throw new HttpError(404, "Record not found");
+  }
+  needAdmin(deps); // the same permission check as the real write
+  const input = parseStalwartFields(stalwart);
+  const local = validateLocal(db, entity, true, rawLocal);
+  const org = companyName(db, local);
+  if (org !== undefined) input.companyName = org;
+  if (Object.keys(input).length === 0 && Object.keys(local).length === 0) {
+    throw new HttpError(400, "No field to update");
+  }
+  const before = fetchRow(db, entityOf("contacts"), id) as RecordData;
+  return {
+    before,
+    after: { ...before, ...local, ...input },
+    note: "Dry run: Stalwart was not contacted; the card change is the validated request, not the card read back.",
+  };
+}
+
+export async function previewDeleteContact(
+  deps: WriteDeps,
+  id: number,
+  { ifUnused = false }: { ifUnused?: boolean } = {},
+): Promise<ContactPreview> {
+  const { db } = deps;
+  const entity = entityOf("contacts");
+  if (!fetchRow(db, entity, id)) throw new HttpError(404, "Record not found");
+  needAdmin(deps); // the same permission check as the real write
+  const before = fetchRow(db, entity, id) as RecordData;
+  // Checked unscoped, like the real delete: another user's reference counts.
+  if (ifUnused && isContactReferenced(db, id)) {
+    throw new HttpError(409, "Contact is still in use");
+  }
+  const notes = db
+    .prepare("select * from contact_notes where contact_id = ?")
+    .all(id) as { id: number }[];
+  const tasks = db
+    .prepare("select * from tasks where contact_id = ?")
+    .all(id) as { id: number }[];
+  return {
+    before: { ...before, notes, tasks },
+    after: null,
+    note: "Dry run: Stalwart was not contacted; no card, mirror row, note or task was deleted and no audit entry was written.",
+  };
 }
