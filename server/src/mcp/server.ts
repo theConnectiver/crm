@@ -28,6 +28,7 @@ export const MCP_INSTRUCTIONS = [
   "Find records first (search_everything, or <entity>_list with filters), then read (<entity>_get, contact_overview), then write.",
   "Ids are integers; never invent one. Dates are ISO 8601 in UTC.",
   "Tools marked destructive (delete, merge, send mail, answer an invitation, admin writes) act for real: confirm with the user before calling them unless they asked for exactly that.",
+  "The record write tools (create, update, delete) accept dryRun: true: the same validation and permission checks run and the preview (before/after) is returned, but nothing is committed — no write, no audit entry, no approval request, no mail.",
   "A tool error carries the HTTP status and message: 400/422 mean fix the arguments, 401 means the credential is missing or expired, 403 means the credential lacks the right (do not retry), 404 means the id does not exist.",
   "Composite tools (log_call, move_deal_stage, log_note, quote_draft) do a whole business action in one call. Pass idempotency_key on a write to make a retry safe: the same key with the same arguments changes nothing.",
 ].join(" ");

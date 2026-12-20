@@ -23,3 +23,13 @@ One standalone FTS5 table `search_fts(name, content)` (tokenizer `unicode61 remo
 
 - External-content FTS tables per source: five-plus tables, still need triggers, joins to merge resources.
 - Keep LIKE: no accent folding, linear scans.
+
+## Amendment (AI-4, migration 0062)
+
+Quotes, sequences and tags joined the index (slots 7, 8, 9). Slots 0-6 of the
+stride-8 rowid space were taken, so the stride grew to 16: migration 0062 drops
+every earlier trigger, recreates all of them at the new stride and rebuilds
+`search_fts`. Sequences are own data, like their own routes: search matches only
+the caller's rows (the super-admin sees all), and quotes, sequences and tags
+keep the access rule of their own routes (OAuth scope, role grant, no API
+tokens for quotes and sequences).

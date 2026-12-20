@@ -6,6 +6,9 @@ import { auditMark, releaseAfter } from "../attachments/service.ts";
 import {
   createContact,
   deleteContact,
+  previewCreateContact,
+  previewDeleteContact,
+  previewUpdateContact,
   updateContact,
   type WriteDeps,
 } from "../contacts/writeThrough.ts";
@@ -13,6 +16,7 @@ import type { BookInit } from "../contacts/ensureBook.ts";
 import { stalwartAs } from "../stalwart/admin/index.ts";
 import type { Db } from "../db/open.ts";
 import { HttpError, errorBodySchema } from "../errors.ts";
+import { dryRun, wantsDryRun } from "./dryRun.ts";
 import { ENTITY_NAMES, entityOf } from "./entities.ts";
 import { requireParentsInScope } from "./fkScope.ts";
 import {
@@ -244,6 +248,30 @@ export async function recordsRoutes(
         null,
         request.body,
       );
+      if (wantsDryRun(request)) {
+        // Same checks as a real create, then the write inside a transaction
+        // that rolls back: the preview is answered, nothing is committed.
+        const preview =
+          request.params.entity === "contacts"
+            ? await previewCreateContact(
+                contactDeps(db, request, actorOf(request), initBook),
+                request.body,
+                currentUserId(db, request),
+              )
+            : {
+                before: null,
+                after: dryRun(db, () =>
+                  createRecord(
+                    db,
+                    request.params.entity,
+                    request.body,
+                    actorOf(request),
+                    currentUserId(db, request),
+                  ),
+                ),
+              };
+        return reply.status(200).send({ dryRun: true, ...preview });
+      }
       const created =
         request.params.entity === "contacts"
           ? await createContact(
@@ -305,6 +333,34 @@ export async function recordsRoutes(
         request.params.id,
         request.body,
       );
+      if (wantsDryRun(request)) {
+        // Preview only: no audit mark, no release of attachment files.
+        const preview =
+          request.params.entity === "contacts"
+            ? await previewUpdateContact(
+                contactDeps(db, request, actorOf(request), initBook),
+                request.params.id,
+                request.body,
+              )
+            : {
+                before:
+                  fetchRow(
+                    db,
+                    entityOf(request.params.entity),
+                    request.params.id,
+                  ) ?? null,
+                after: dryRun(db, () =>
+                  updateRecord(
+                    db,
+                    request.params.entity,
+                    request.params.id,
+                    request.body,
+                    actorOf(request),
+                  ),
+                ),
+              };
+        return { dryRun: true, ...preview };
+      }
       const mark = auditMark(db);
       const updated =
         request.params.entity === "contacts"
@@ -360,6 +416,28 @@ export async function recordsRoutes(
         request.params.id,
         scopeOf(request, request.params.entity, "delete"),
       );
+      if (wantsDryRun(request)) {
+        // Preview only: no audit mark, no release of attachment files.
+        const preview =
+          request.params.entity === "contacts"
+            ? await previewDeleteContact(
+                contactDeps(db, request, actorOf(request), initBook),
+                request.params.id,
+                { ifUnused: request.query.ifUnused === "1" },
+              )
+            : {
+                before: dryRun(db, () =>
+                  deleteRecord(
+                    db,
+                    request.params.entity,
+                    request.params.id,
+                    actorOf(request),
+                  ),
+                ),
+                after: null,
+              };
+        return { dryRun: true, ...preview };
+      }
       const mark = auditMark(db);
       const deleted =
         request.params.entity === "contacts"
