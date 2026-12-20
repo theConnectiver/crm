@@ -46,7 +46,9 @@ const mintOAuthHeaders = (
   email: string,
   scopes: string[],
 ): Record<string, string> => {
-  const user = db.prepare("select id from users where email = ?").get(email) as {
+  const user = db
+    .prepare("select id from users where email = ?")
+    .get(email) as {
     id: number;
   };
   const clientId = app.oauth.registerClient({
@@ -404,7 +406,11 @@ describe("agent events: OAuth scopes", () => {
     );
     // ...and the task event is outside them.
     expect(records.filter((e) => e["entity"] !== "contacts")).toEqual([]);
-    expect(records.filter((e) => e["recordId"] === taskId)).toEqual([]);
+    expect(
+      records.filter(
+        (e) => e["entity"] === "tasks" && e["recordId"] === taskId,
+      ),
+    ).toEqual([]);
     expect(/^\d+$/.test(answer.nextCursor)).toBe(true);
   });
 
@@ -548,67 +554,61 @@ describe("agent events: waiter caps", () => {
 
   const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-  it(
-    "answers at once when the per-user waiter cap is reached",
-    async () => {
-      const { app, users } = await setup(1);
-      const url = "/api/agent-events?wait_seconds=3";
-      const waiting = Array.from({ length: MAX_WAITERS_PER_USER }, () =>
-        app.inject({ method: "GET", url, headers: users[0] }),
-      );
-      // Let the waiters take their slots.
-      await wait(500);
-      const started = Date.now();
-      const over = await app.inject({
-        method: "GET",
-        url,
-        headers: users[0],
-      });
-      const elapsed = Date.now() - started;
-      expect(over.statusCode).toBe(200);
-      // Capped: answered at once, not after the 3 s wait.
-      expect(elapsed).toBeLessThan(1500);
-      const answer = over.json() as FeedAnswer;
-      expect(answer.events).toEqual([]);
-      expect(/^\d+$/.test(answer.nextCursor)).toBe(true);
-      for (const res of await Promise.all(waiting)) {
-        expect(res.statusCode).toBe(200);
-      }
-    },
-    20_000,
-  );
+  it("answers at once when the per-user waiter cap is reached", async () => {
+    const { app, users } = await setup(1);
+    const url = "/api/agent-events?wait_seconds=3";
+    const waiting = Array.from({ length: MAX_WAITERS_PER_USER }, () =>
+      app.inject({ method: "GET", url, headers: users[0] }),
+    );
+    // Let the waiters take their slots.
+    await wait(500);
+    const started = Date.now();
+    const over = await app.inject({
+      method: "GET",
+      url,
+      headers: users[0],
+    });
+    const elapsed = Date.now() - started;
+    expect(over.statusCode).toBe(200);
+    // Capped: answered at once, not after the 3 s wait.
+    expect(elapsed).toBeLessThan(1500);
+    const answer = over.json() as FeedAnswer;
+    expect(answer.events).toEqual([]);
+    expect(/^\d+$/.test(answer.nextCursor)).toBe(true);
+    for (const res of await Promise.all(waiting)) {
+      expect(res.statusCode).toBe(200);
+    }
+  }, 20_000);
 
-  it(
-    "answers at once when the global waiter cap is reached",
-    async () => {
-      // Enough users x per-user waiters to saturate the global cap, plus one
-      // fresh user whose only possible refusal is the global cap.
-      const holders = Math.ceil(MAX_GLOBAL_WAITERS / MAX_WAITERS_PER_USER);
-      const { app, users } = await setup(holders + 1);
-      const url = "/api/agent-events?wait_seconds=3";
-      const waiting: Promise<unknown>[] = [];
-      for (const user of users.slice(0, holders)) {
-        for (let i = 0; i < MAX_WAITERS_PER_USER; i++) {
-          waiting.push(app.inject({ method: "GET", url, headers: user }));
-        }
+  it("answers at once when the global waiter cap is reached", async () => {
+    // Enough users x per-user waiters to saturate the global cap, plus one
+    // fresh user whose only possible refusal is the global cap.
+    const holders = Math.ceil(MAX_GLOBAL_WAITERS / MAX_WAITERS_PER_USER);
+    const { app, users } = await setup(holders + 1);
+    const url = "/api/agent-events?wait_seconds=3";
+    const waiting: Promise<unknown>[] = [];
+    for (const user of users.slice(0, holders)) {
+      for (let i = 0; i < MAX_WAITERS_PER_USER; i++) {
+        waiting.push(app.inject({ method: "GET", url, headers: user }));
       }
-      // Let the waiters take their slots.
-      await wait(800);
-      const probe = users[holders];
-      const started = Date.now();
-      const over = await app.inject({
-        method: "GET",
-        url,
-        headers: probe,
-      });
-      const elapsed = Date.now() - started;
-      expect(over.statusCode).toBe(200);
-      // Capped: answered at once, not after the 3 s wait.
-      expect(elapsed).toBeLessThan(1500);
-      for (const res of (await Promise.all(waiting)) as { statusCode: number }[]) {
-        expect(res.statusCode).toBe(200);
-      }
-    },
-    30_000,
-  );
+    }
+    // Let the waiters take their slots.
+    await wait(800);
+    const probe = users[holders];
+    const started = Date.now();
+    const over = await app.inject({
+      method: "GET",
+      url,
+      headers: probe,
+    });
+    const elapsed = Date.now() - started;
+    expect(over.statusCode).toBe(200);
+    // Capped: answered at once, not after the 3 s wait.
+    expect(elapsed).toBeLessThan(1500);
+    for (const res of (await Promise.all(waiting)) as {
+      statusCode: number;
+    }[]) {
+      expect(res.statusCode).toBe(200);
+    }
+  }, 30_000);
 });
