@@ -1380,7 +1380,10 @@ describe("authorization matrix: session-or-oauth and OAuth tokens", () => {
   it("refuses an API key on a session-or-oauth route and a scope-less OAuth token everywhere", async () => {
     const { app } = await setup();
     const key = app.tokens.create("k", "write").token;
-    const noScope = mint(app, "a@example.test", ["tags:read"]);
+    // Truly scope-less: /api/agent-events names no particular scope, so any
+    // granted scope would let the token long-poll there (200); only an empty
+    // scope set is refused (403) on every session-or-oauth route.
+    const noScope = mint(app, "a@example.test", []);
     const routes = app.routeTable.filter(
       ({ method, config }) =>
         method !== "HEAD" && config?.policy === "session-or-oauth",

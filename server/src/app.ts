@@ -101,6 +101,8 @@ import { mcpRoutes } from "./mcp/routes.ts";
 import { registerApprovalGate } from "./approvals/gate.ts";
 import { auditFeedRoutes } from "./approvals/auditFeed.ts";
 import { approvalRoutes } from "./approvals/routes.ts";
+import { agentEventRoutes } from "./agentEvents/routes.ts";
+import { subscribeAgentMailEvents } from "./agentEvents/mailEvents.ts";
 
 /** Largest accepted request body; bigger ones get 413. */
 export const BODY_LIMIT_BYTES = 1024 * 1024;
@@ -353,6 +355,8 @@ export async function buildApp({
   expirySweep.unref();
   app.addHook("onClose", async () => clearInterval(expirySweep));
   await app.register(auditFeedRoutes, { db });
+  // AI-1: the agent events feed behind the MCP tool wait_for_events.
+  await app.register(agentEventRoutes, { db });
   await app.register(viewsRoutes, { db });
   await app.register(reportsRoutes, { db });
   await app.register(quoteRoutes, { db, actorOf, now });
@@ -443,6 +447,8 @@ export async function buildApp({
     sender: pushSender,
     subscribers: mailFeed.subscribers,
   });
+  // AI-1: new mail also feeds the agent events (wait_for_events).
+  subscribeAgentMailEvents({ db, subscribers: mailFeed.subscribers });
   app.addHook("onClose", async () => mailFeed.scheduler.stop());
   // HUB-11: invitation intake is a consumer of the shared mail feed (INT-3):
   // no cursor and no JMAP query of its own.

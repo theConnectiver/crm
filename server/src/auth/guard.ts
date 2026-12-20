@@ -27,7 +27,12 @@ import {
 import type { FeedTokenStore } from "./feed-tokens.ts";
 import type { BookingTokenStore } from "./booking-tokens.ts";
 import { ACCESS_PREFIX } from "../oauth/store.ts";
-import { satisfies, scopeFor, type OAuthScope } from "../oauth/scopes.ts";
+import {
+  isOAuthScope,
+  satisfies,
+  scopeFor,
+  type OAuthScope,
+} from "../oauth/scopes.ts";
 import {
   MCP_BRIDGE_HEADER,
   MCP_BRIDGE_SECRET,
@@ -350,7 +355,13 @@ export function registerGuard(
           ? undefined
           : scopeFor(request.method, url, scopeEntity, undoAction);
         const missing = needs?.all.filter((n) => !satisfies(access.scopes, n));
-        if (!needs || missing!.length > 0) {
+        // A route that names no particular scope (`any`) still refuses a token
+        // that holds no granted scope at all: 403 here, in the guard, before
+        // any long-poll wait (the agent events feed).
+        const scopeLess =
+          needs?.any === true &&
+          !access.scopes.some((s) => isOAuthScope(s));
+        if (!needs || missing!.length > 0 || scopeLess) {
           const wanted = (needs ? missing! : []).join(" ");
           void reply.header(
             "www-authenticate",
@@ -358,9 +369,11 @@ export function registerGuard(
           );
           throw new HttpError(
             403,
-            needs
-              ? `insufficient_scope: this token lacks ${wanted}.`
-              : "insufficient_scope: no scope covers this route.",
+            !needs
+              ? "insufficient_scope: no scope covers this route."
+              : scopeLess
+                ? "insufficient_scope: this token holds no granted scope."
+                : `insufficient_scope: this token lacks ${wanted}.`,
           );
         }
         // An OAuth token acts as ITS user. It is the super-admin only when the

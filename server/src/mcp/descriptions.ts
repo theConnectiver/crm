@@ -159,6 +159,7 @@ export const NAME_OVERRIDES: ReadonlyMap<string, string> = new Map([
     "mail_messages_read",
   ],
   ["GET /api/search", "search_records"],
+  ["GET /api/agent-events", "wait_for_events"],
   ["GET /api/reports/forecast", "reports_forecast_get"],
   ["GET /api/search/messaging", "search_messaging"],
   ["GET /api/people", "people_resolve"],
@@ -256,6 +257,8 @@ export const DESCRIPTIONS: Readonly<Record<string, string>> = {
     "What the composer fills to reply, reply to all or forward a message: recipients, subject, quoted text. Read-only; send with mail_send.",
   search_records:
     "Global search across companies, contacts, deals, tasks and notes: every word of q must appear. Start here when the user names a person, company or deal without an id. Optional resources (comma list) and max_results narrow it.",
+  wait_for_events:
+    "Long-poll for what happened in the CRM since a cursor: new mail received, records created or updated, and held approvals resolved (approved or rejected, with the outcome and its result). Answers at once when events are pending, otherwise waits up to wait_seconds (max 60) and answers empty. Pass the previous answer's nextCursor as cursor to get only what is new; without a cursor, only events from now on are returned. Each event carries ids and headers only: refetch the record or the message with the normal tools. The OAuth token needs at least one granted scope: a token with an empty scope set is refused (403) before any wait. Each event is then filtered by the caller's role and token scopes, so an agent only ever sees what its user may read. Read-only.",
   reports_forecast_get:
     "Sales forecast: open deals weighted by stage probability, grouped by stage and by month or quarter of the expected closing date. Read-only; use group=quarter for a coarser view.",
   search_messaging:
