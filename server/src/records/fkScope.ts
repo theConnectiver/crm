@@ -16,6 +16,9 @@ const PARENTS: Record<string, readonly Parent[]> = {
   contact_notes: [
     { column: "contact_id", table: "contact_refs", entity: "contacts" },
   ],
+  company_notes: [
+    { column: "company_id", table: "companies", entity: "companies" },
+  ],
   tasks: [{ column: "contact_id", table: "contact_refs", entity: "contacts" }],
   deals: [
     { column: "company_id", table: "companies", entity: "companies" },

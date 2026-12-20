@@ -761,6 +761,7 @@ describe("administration: accounts", () => {
       "assistant_tasks",
       "automations",
       "companies",
+      "company_notes",
       "contact_notes",
       "contact_refs",
       "conversation_prefs",
@@ -820,6 +821,9 @@ describe("administration: accounts", () => {
     );
     db.prepare(
       "insert into contact_notes (contact_id, owner_id) values (1, ?)",
+    ).run(ev.id);
+    db.prepare(
+      "insert into company_notes (company_id, owner_id) values (1, ?)",
     ).run(ev.id);
     db.prepare("insert into deal_notes (deal_id, owner_id) values (1, ?)").run(
       ev.id,

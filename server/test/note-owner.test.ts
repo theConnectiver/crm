@@ -37,10 +37,12 @@ function legacyDb() {
   migrate(db, migrations);
   current = { db };
   const apply = () => {
-    copyFileSync(
-      join(defaultMigrationsDir, MIGRATION),
-      join(migrations, MIGRATION),
-    );
+    // 0022 and every later migration: ensureSuperAdmin also backfills columns
+    // added after 0022 (company note owners, 0062).
+    for (const name of readdirSync(defaultMigrationsDir)) {
+      if (name >= MIGRATION)
+        copyFileSync(join(defaultMigrationsDir, name), join(migrations, name));
+    }
     migrate(db, migrations);
   };
   return { db, apply };
