@@ -361,26 +361,30 @@ describe("agent events: OAuth scopes", () => {
   it("a scope-limited reader gets no event outside its scopes", async () => {
     const ctx = await makeContactsApp();
     open.push(ctx);
-    const contact = ctx.seedContact("Ada", "Lovelace", "ada@example.test");
     const before = await feed(ctx.app, ctx.a.headers);
-    const company = await ctx.app.inject({
+    // A contact event inside the grant's scopes, a task event outside them.
+    const contact = await ctx.app.inject({
       method: "POST",
-      url: "/api/companies",
-      headers: ctx.root.headers,
-      payload: { name: "Acme" },
+      url: "/api/contacts",
+      headers: ctx.a.headers,
+      payload: { first_name: "Ada", last_name: "Lovelace" },
     });
-    expect(company.statusCode).toBe(201);
+    expect(contact.statusCode).toBe(201);
+    const contactId = (contact.json() as { id: number }).id;
     const task = await ctx.app.inject({
       method: "POST",
       url: "/api/tasks",
       headers: ctx.a.headers,
-      payload: { text: "new", contact_id: contact.id },
+      payload: { text: "new", contact_id: contactId },
     });
     expect(task.statusCode).toBe(201);
     const taskId = (task.json() as { id: number }).id;
 
-    // An OAuth grant of user A limited to tasks:read.
-    const token = mintOAuthHeaders(ctx.app, ctx.db, ctx.a.email, ["tasks:read"]);
+    // An OAuth grant of user A limited to contacts:read: the route names no
+    // particular scope, so this token may long-poll...
+    const token = mintOAuthHeaders(ctx.app, ctx.db, ctx.a.email, [
+      "contacts:read",
+    ]);
     const res = await ctx.app.inject({
       method: "GET",
       url: `/api/agent-events?wait_seconds=0&cursor=${encodeURIComponent(before.nextCursor)}`,
@@ -389,17 +393,34 @@ describe("agent events: OAuth scopes", () => {
     expect(res.statusCode).toBe(200);
     const answer = res.json() as FeedAnswer;
     const records = answer.events.filter((e) => e["kind"] === "record");
-    // The task event is inside the grant's scopes...
+    // ...and each event is still filtered by the grant's scopes: the contact
+    // event is inside them...
     expect(records).toContainEqual(
       expect.objectContaining({
         kind: "record",
-        entity: "tasks",
-        recordId: taskId,
+        entity: "contacts",
+        recordId: contactId,
       }),
     );
-    // ...and the company event is outside them.
-    expect(records.filter((e) => e["entity"] !== "tasks")).toEqual([]);
+    // ...and the task event is outside them.
+    expect(records.filter((e) => e["entity"] !== "contacts")).toEqual([]);
+    expect(records.filter((e) => e["recordId"] === taskId)).toEqual([]);
     expect(/^\d+$/.test(answer.nextCursor)).toBe(true);
+  });
+
+  it("refuses a scope-less OAuth token before any long-poll wait", async () => {
+    const ctx = await makeContactsApp();
+    open.push(ctx);
+    const token = mintOAuthHeaders(ctx.app, ctx.db, ctx.a.email, []);
+    const started = Date.now();
+    const res = await ctx.app.inject({
+      method: "GET",
+      url: "/api/agent-events?wait_seconds=30",
+      headers: token,
+    });
+    expect(res.statusCode).toBe(403);
+    // Refused in the guard: the 30 s long-poll wait never happens.
+    expect(Date.now() - started).toBeLessThan(10_000);
   });
 });
 

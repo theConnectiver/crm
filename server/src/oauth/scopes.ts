@@ -116,7 +116,11 @@ const ENTITY_AREA: Record<string, Area> = {
 type Need = {
   area: Area;
   /** Needs a write scope whatever the method. */ write?: boolean;
-  /** Needs no scope beyond being authenticated. */
+  /**
+   * Needs no particular scope, but at least one granted scope: the guard
+   * refuses a token holding none (403 insufficient_scope), before the route
+   * runs — so a long-poll route never waits on a scope-less token.
+   */
   any?: boolean;
 };
 
@@ -232,15 +236,15 @@ const ROUTES: readonly { method: string; pattern: RegExp; need: Need }[] = [
     pattern: /^\/api\/approvals(\/:id)?$/,
     need: { area: "contacts", any: true },
   },
-  // Agent events feed (AI-1): the route names a real scope so a token whose
-  // scopes cover nothing is refused (403 insufficient_scope) in the guard,
-  // before any long-poll wait — the authorization matrix pins that refusal on
-  // every session-or-oauth route. Each event is then filtered by the caller's
-  // own scopes inside (feed.ts), so the route scope only gates the wait.
+  // Agent events feed (AI-1): like the approval queue, the route names no
+  // particular scope — an agent holding any granted scope may long-poll, and
+  // the guard refuses only a token with an empty scope set (403
+  // insufficient_scope), before any wait. Each event is then filtered by the
+  // caller's own role and scopes inside (feed.ts).
   {
     method: "GET",
     pattern: /^\/api\/agent-events$/,
-    need: { area: "tasks" },
+    need: { area: "contacts", any: true },
   },
   // Undo: the write scope of the entity the audit entry concerns (see scopeFor).
   {
@@ -262,7 +266,9 @@ const READ_METHODS = new Set(["GET", "HEAD"]);
 
 /**
  * Scopes a request needs: the area scope, plus `delete` for any DELETE and for
- * the contact merge. `undefined` means no row maps the route: refuse.
+ * the contact merge. `undefined` means no row maps the route: refuse. A row
+ * with `any` returns `{ all: [], any: true }`: no particular scope, but the
+ * guard still refuses a token that holds no granted scope at all.
  */
 export function scopeFor(
   method: string,
@@ -270,12 +276,12 @@ export function scopeFor(
   entity: string | undefined,
   /** Action of the audit entry an undo reverses (an undone create is a delete). */
   undoAction?: string,
-): { all: OAuthScope[] } | undefined {
+): { all: OAuthScope[]; any?: boolean } | undefined {
   const row = ROUTES.find(
     (r) => (r.method === "*" || r.method === method) && r.pattern.test(url),
   );
   if (!row) return undefined;
-  if (row.need.any) return { all: [] };
+  if (row.need.any) return { all: [], any: true };
   let { area } = row.need;
   if (/^\/api\/(:entity|undo\/)/.test(url)) {
     const mapped = entity === undefined ? undefined : ENTITY_AREA[entity];
