@@ -2,6 +2,7 @@
 import type { FastifyInstance } from "fastify";
 import type { ApiTool } from "./tools.ts";
 import { MCP_BRIDGE_HEADER, MCP_BRIDGE_SECRET } from "../oauth/resource.ts";
+import { DRY_RUN_HEADER } from "../records/dryRun.ts";
 
 /** Who is calling: the Bearer header is forwarded verbatim, the route decides access. */
 export type Caller = { authorization: string; ip: string };
@@ -19,6 +20,8 @@ export type RouteCall = {
   url: string;
   query?: Record<string, string>;
   body?: unknown;
+  /** Dry run: the route previews the write and commits nothing (records routes only). */
+  dryRun?: boolean;
 };
 
 /**
@@ -39,6 +42,7 @@ export async function callRoute(
       authorization: caller.authorization,
       accept: "application/json",
       [MCP_BRIDGE_HEADER]: MCP_BRIDGE_SECRET,
+      ...(call.dryRun ? { [DRY_RUN_HEADER]: "1" } : {}),
       ...(hasBody ? { "content-type": "application/json" } : {}),
     },
     ...(hasBody ? { payload: JSON.stringify(call.body) } : {}),
@@ -96,6 +100,12 @@ export function requestFor(
       `Missing required argument(s): ${missing.join(", ")}.`,
     );
   }
+  const dryRun = args["dryRun"];
+  if (dryRun !== undefined && typeof dryRun !== "boolean") {
+    throw new ToolInputError(
+      "dryRun must be a boolean: true previews the write without committing it.",
+    );
+  }
   let url = tool.path;
   for (const [name, value] of Object.entries(tool.fixed)) {
     url = url.replace(`{${name}}`, encodeURIComponent(value));
@@ -128,6 +138,7 @@ export function requestFor(
     ...(tool.hasBody && args["body"] !== undefined
       ? { body: args["body"] }
       : {}),
+    ...(dryRun === true ? { dryRun: true } : {}),
   };
 }
 
@@ -179,9 +190,16 @@ export function toToolResult(result: RouteResult): ToolResult {
   }
   const structuredContent: Record<string, unknown> = { status, data };
   if (contentRange) structuredContent["contentRange"] = contentRange;
-  const head = Array.isArray(data)
-    ? `HTTP ${status}: ${data.length} item(s)${contentRange ? `, range ${contentRange}` : ""}.`
-    : `HTTP ${status}.`;
+  const isDryRun =
+    data !== null &&
+    typeof data === "object" &&
+    !Array.isArray(data) &&
+    (data as Record<string, unknown>)["dryRun"] === true;
+  const head = isDryRun
+    ? `DRY RUN (HTTP ${status}): preview only, nothing was committed.`
+    : Array.isArray(data)
+      ? `HTTP ${status}: ${data.length} item(s)${contentRange ? `, range ${contentRange}` : ""}.`
+      : `HTTP ${status}.`;
   const json =
     data === null ? "" : typeof data === "string" ? data : JSON.stringify(data);
   const body =

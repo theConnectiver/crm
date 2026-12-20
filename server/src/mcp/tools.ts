@@ -255,6 +255,16 @@ function build(
 const isWritable = (e: Entity) =>
   !e.readOnly || e.writableColumns !== undefined;
 
+/** The optional dry-run argument of the record write tools (see records/dryRun.ts). */
+const DRY_RUN_ARG = {
+  type: "boolean",
+  description:
+    "Dry run: run the same validation and permission checks and return the preview of the change (before/after) without committing anything: no write, no audit entry, no approval request, no mail. Default false.",
+};
+
+const DRY_RUN_TEXT =
+  "Accepts dryRun: true to preview the change (before/after) without committing it.";
+
 /** Record tools of one entity: list, get and (when writable) create, update, delete. */
 function entityTools(doc: Doc, entityName: string): ApiTool[] {
   const entity = (ENTITIES as Record<string, Entity>)[entityName];
@@ -293,13 +303,13 @@ function entityTools(doc: Doc, entityName: string): ApiTool[] {
     `Read one ${entityName} record by id. Read-only.`,
   );
   if (isWritable(entity)) {
-    make(
+    const create = make(
       "POST",
       "/api/{entity}",
       "create",
       `Create a ${entityName} record. body holds the writable columns: ${cols}. Custom fields go in custom_data (see meta_schema_get). Writes data.`,
     );
-    make(
+    const update = make(
       "PATCH",
       "/api/{entity}/{id}",
       "update",
@@ -312,6 +322,11 @@ function entityTools(doc: Doc, entityName: string): ApiTool[] {
       `DELETE a ${entityName} record by id and return its last state. DESTRUCTIVE: children may be removed with it; confirm with the user first.`,
     );
     if (del) del.annotations.destructiveHint = true;
+    for (const tool of [create, update, del]) {
+      if (!tool) continue;
+      (tool.inputSchema["properties"] as Json)["dryRun"] = DRY_RUN_ARG;
+      tool.description = `${tool.description} ${DRY_RUN_TEXT}`;
+    }
   }
   return out;
 }
