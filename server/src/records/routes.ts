@@ -54,7 +54,12 @@ function currentUserId(db: Db, request: FastifyRequest): number | null {
   return (row as { id: number } | undefined)?.id ?? null;
 }
 
-const OWNER_CHOICE_ENTITIES = new Set(["tasks", "contact_notes", "deal_notes"]);
+const OWNER_CHOICE_ENTITIES = new Set([
+  "tasks",
+  "contact_notes",
+  "company_notes",
+  "deal_notes",
+]);
 
 /**
  * Task and note owners (PRD E15): a session user who is not the super-admin

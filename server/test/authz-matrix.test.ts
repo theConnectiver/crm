@@ -131,6 +131,7 @@ describe("authorization matrix", () => {
       "companies",
       "contacts",
       "contact_notes",
+      "company_notes",
       "deals",
       "deal_notes",
       "tags",

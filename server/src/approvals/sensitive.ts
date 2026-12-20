@@ -63,6 +63,7 @@ const ENTITY_LABELS: Record<string, string> = {
   deals: "l'affaire",
   tasks: "la tâche",
   contact_notes: "la note de contact",
+  company_notes: "la note d'entreprise",
   deal_notes: "la note d'affaire",
   tags: "l'étiquette",
   organizations: "l'organisation",

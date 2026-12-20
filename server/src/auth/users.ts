@@ -84,6 +84,7 @@ export function ensureSuperAdmin(
       "deals",
       "tasks",
       "contact_notes",
+      "company_notes",
       "deal_notes",
     ]) {
       db.prepare(`update ${table} set owner_id = ? where owner_id is null`).run(

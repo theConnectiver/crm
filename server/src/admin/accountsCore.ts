@@ -141,6 +141,7 @@ export function removeUserRow(db: Db, accountId: string): void {
       "deals",
       "tasks",
       "contact_notes",
+      "company_notes",
       "deal_notes",
       "custom_records",
     ]) {
