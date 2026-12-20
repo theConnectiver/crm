@@ -134,11 +134,43 @@ describe("restore drill", () => {
     expect(drillTempDirs()).toEqual([]);
   });
 
-  it("fails when a main table row count drifted from the live database", async () => {
+  it("passes when the live database drifted since the backup, reporting the differences", async () => {
+    const { db: live, dir } = freshDb();
+    live
+      .prepare("insert into tags (name, color) values (?, ?)")
+      .run("vip", "#fff");
+    live
+      .prepare("insert into tags (name, color) values (?, ?)")
+      .run("old", "#000");
+    live.prepare("insert into companies (name) values (?)").run("Acme");
+    live.prepare("insert into companies (name) values (?)").run("Globex");
+    const backups = join(dir, "backups");
+    await createBackup(live, backups);
+    // Writes after the backup: a new row and one deleted row. A backup up to
+    // 24h old drifts from the live database on an active CRM; that drift is
+    // information, not a failure.
+    live
+      .prepare("insert into tags (name, color) values (?, ?)")
+      .run("late", "#123");
+    live.prepare("delete from companies where name = ?").run("Globex");
+    const sink = drillLog();
+
+    const result = runRestoreDrill(live, backups, sink.log);
+
+    expect(result.passed).toBe(true);
+    expect(result.detail).toMatch(/tags: backup 2 != live 3/);
+    expect(result.detail).toMatch(/companies: backup 2 != live 1/);
+    expect(sink.errors).toEqual([]);
+    expect(drillRows(live)[0]?.passed).toBe(1);
+    expect(drillTempDirs()).toEqual([]);
+  });
+
+  it("fails when a table non-empty in live is empty in the backup", async () => {
     const { db: live, dir } = freshDb();
     const backups = join(dir, "backups");
     await createBackup(live, backups);
-    // A write after the backup: the restored copy no longer matches.
+    // A write after the backup: the restored copy has an empty table where
+    // the live database holds data.
     live
       .prepare("insert into tags (name, color) values (?, ?)")
       .run("late", "#000");
@@ -147,7 +179,7 @@ describe("restore drill", () => {
     const result = runRestoreDrill(live, backups, sink.log);
 
     expect(result.passed).toBe(false);
-    expect(result.detail).toMatch(/tags: backup \d+ != live \d+/);
+    expect(result.detail).toMatch(/tags: empty in the backup/);
     expect(sink.errors).toHaveLength(1);
     expect(drillRows(live)[0]?.passed).toBe(0);
     expect(drillTempDirs()).toEqual([]);

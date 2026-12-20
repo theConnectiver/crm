@@ -73,8 +73,12 @@ function record(db: Db, result: RestoreDrillResult): RestoreDrillResult {
 }
 
 /**
- * Compare the main table row counts of the restored copy at `temp` with the
- * live database. Throws when the copy cannot be read.
+ * Compare the restored copy at `temp` with the live database. The backup can
+ * be up to 24h old, so on an active CRM the row counts legitimately drift:
+ * differences are reported as information, never as a failure. The drill
+ * fails only when the copy lost data: a main table missing from the restored
+ * copy, or a table non-empty in live but empty in the backup. Throws when
+ * the copy cannot be read.
  */
 function compareWithLive(
   db: Db,
@@ -82,27 +86,45 @@ function compareWithLive(
 ): { passed: boolean; detail: string } {
   const restored = new Database(temp, { readonly: true, fileMustExist: true });
   try {
-    const mismatches: string[] = [];
+    const failures: string[] = [];
+    const differences: string[] = [];
     for (const table of MAIN_TABLES) {
-      if (!tableExists(restored, table) || !tableExists(db, table)) {
-        mismatches.push(`${table}: missing`);
+      if (!tableExists(restored, table)) {
+        failures.push(`${table}: missing in the restored copy`);
+        continue;
+      }
+      if (!tableExists(db, table)) {
+        // A migrated live database always has the main tables; a live-side
+        // anomaly is reported, not blamed on the backup.
+        differences.push(`${table}: missing in the live database`);
         continue;
       }
       const inBackup = countRows(restored, table);
       const inLive = countRows(db, table);
-      if (inBackup !== inLive) {
-        mismatches.push(`${table}: backup ${inBackup} != live ${inLive}`);
+      if (inLive > 0 && inBackup === 0) {
+        failures.push(
+          `${table}: empty in the backup but ${inLive} row(s) in live`,
+        );
+      } else if (inBackup !== inLive) {
+        differences.push(`${table}: backup ${inBackup} != live ${inLive}`);
       }
     }
-    return mismatches.length === 0
+    const parts: string[] = [];
+    if (failures.length > 0) {
+      parts.push(`data loss vs live: ${failures.join("; ")}`);
+    }
+    if (differences.length > 0) {
+      parts.push(`row count differences vs live: ${differences.join("; ")}`);
+    }
+    if (failures.length > 0) {
+      return { passed: false, detail: parts.join("; ") };
+    }
+    return parts.length === 0
       ? {
           passed: true,
           detail: "integrity ok, main table row counts match the live database",
         }
-      : {
-          passed: false,
-          detail: `row count mismatch: ${mismatches.join("; ")}`,
-        };
+      : { passed: true, detail: `integrity ok, ${parts.join("; ")}` };
   } finally {
     restored.close();
   }
@@ -110,9 +132,11 @@ function compareWithLive(
 
 /**
  * Run one drill against the newest backup in `dir` and record the outcome.
- * A failure (no backup, corrupt file, count mismatch) is recorded, logged as
- * an error and returned as `passed: false`; it never throws for those cases.
- * The temporary copy is always deleted, whatever the outcome.
+ * A failure (no backup, corrupt file, data loss vs live) is recorded, logged
+ * as an error and returned as `passed: false`; it never throws for those
+ * cases. Row count drift against the live database is reported in the detail
+ * without failing the drill. The temporary copy is always deleted, whatever
+ * the outcome.
  */
 export function runRestoreDrill(
   db: Db,
