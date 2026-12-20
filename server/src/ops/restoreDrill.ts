@@ -13,8 +13,11 @@ import {
 /**
  * Nightly restore drill (AI-5): restores the latest backup into a temporary
  * file, checks it and compares its main table row counts with the live
- * database. The live database file is never opened for write and never
- * replaced; the only write is the outcome row appended to `restore_drills`.
+ * database. Count differences are reported as information; the drill fails
+ * only on a corrupt backup, a main table missing from the restored copy, or
+ * a table non-empty in live but empty in the backup. The live database file
+ * is never opened for write and never replaced; the only write is the outcome
+ * row appended to `restore_drills`.
  */
 
 /**
@@ -73,8 +76,12 @@ function record(db: Db, result: RestoreDrillResult): RestoreDrillResult {
 }
 
 /**
- * Compare the main table row counts of the restored copy at `temp` with the
- * live database. Throws when the copy cannot be read.
+ * Compare the restored copy at `temp` with the live database. The backup can
+ * be up to 24 h old, so on an active CRM row counts legitimately differ:
+ * differences are reported as information, never as a failure. The drill
+ * fails only when a main table is missing from the restored copy or when a
+ * table non-empty in the live database is empty in the backup (lost rows).
+ * Throws when the copy cannot be read.
  */
 function compareWithLive(
   db: Db,
@@ -82,27 +89,45 @@ function compareWithLive(
 ): { passed: boolean; detail: string } {
   const restored = new Database(temp, { readonly: true, fileMustExist: true });
   try {
-    const mismatches: string[] = [];
+    const failures: string[] = [];
+    const differences: string[] = [];
     for (const table of MAIN_TABLES) {
-      if (!tableExists(restored, table) || !tableExists(db, table)) {
-        mismatches.push(`${table}: missing`);
+      if (!tableExists(restored, table)) {
+        failures.push(`${table}: missing from the backup`);
+        continue;
+      }
+      if (!tableExists(db, table)) {
+        differences.push(`${table}: missing from the live database`);
         continue;
       }
       const inBackup = countRows(restored, table);
       const inLive = countRows(db, table);
-      if (inBackup !== inLive) {
-        mismatches.push(`${table}: backup ${inBackup} != live ${inLive}`);
+      if (inBackup === inLive) continue;
+      if (inLive > 0 && inBackup === 0) {
+        failures.push(
+          `${table}: backup ${inBackup} != live ${inLive} (backup empty)`,
+        );
+      } else {
+        differences.push(`${table}: backup ${inBackup} != live ${inLive}`);
       }
     }
-    return mismatches.length === 0
-      ? {
-          passed: true,
-          detail: "integrity ok, main table row counts match the live database",
-        }
-      : {
-          passed: false,
-          detail: `row count mismatch: ${mismatches.join("; ")}`,
-        };
+    if (failures.length === 0) {
+      return {
+        passed: true,
+        detail:
+          differences.length === 0
+            ? "integrity ok, main table row counts match the live database"
+            : `integrity ok, row count differences vs live: ${differences.join("; ")}`,
+      };
+    }
+    return {
+      passed: false,
+      detail: `restore check failed: ${failures.join("; ")}${
+        differences.length > 0
+          ? `; other differences: ${differences.join("; ")}`
+          : ""
+      }`,
+    };
   } finally {
     restored.close();
   }
@@ -110,9 +135,10 @@ function compareWithLive(
 
 /**
  * Run one drill against the newest backup in `dir` and record the outcome.
- * A failure (no backup, corrupt file, count mismatch) is recorded, logged as
- * an error and returned as `passed: false`; it never throws for those cases.
- * The temporary copy is always deleted, whatever the outcome.
+ * A failure (no backup, corrupt file, main table missing from the copy or
+ * emptied) is recorded, logged as an error and returned as `passed: false`;
+ * it never throws for those cases. The temporary copy is always deleted,
+ * whatever the outcome.
  */
 export function runRestoreDrill(
   db: Db,

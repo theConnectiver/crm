@@ -134,11 +134,11 @@ describe("restore drill", () => {
     expect(drillTempDirs()).toEqual([]);
   });
 
-  it("fails when a main table row count drifted from the live database", async () => {
+  it("fails when a table non-empty in live is empty in the backup", async () => {
     const { db: live, dir } = freshDb();
     const backups = join(dir, "backups");
     await createBackup(live, backups);
-    // A write after the backup: the restored copy no longer matches.
+    // A write after the backup: the restored copy lost the row.
     live
       .prepare("insert into tags (name, color) values (?, ?)")
       .run("late", "#000");
@@ -147,9 +147,38 @@ describe("restore drill", () => {
     const result = runRestoreDrill(live, backups, sink.log);
 
     expect(result.passed).toBe(false);
-    expect(result.detail).toMatch(/tags: backup \d+ != live \d+/);
+    expect(result.detail).toMatch(/tags: backup 0 != live 1 \(backup empty\)/);
     expect(sink.errors).toHaveLength(1);
     expect(drillRows(live)[0]?.passed).toBe(0);
+    expect(drillTempDirs()).toEqual([]);
+  });
+
+  it("passes when live gains and loses rows after the backup, reporting the differences", async () => {
+    const { db: live, dir } = freshDb();
+    live
+      .prepare("insert into tags (name, color) values (?, ?)")
+      .run("a", "#fff");
+    live
+      .prepare("insert into tags (name, color) values (?, ?)")
+      .run("b", "#fff");
+    live.prepare("insert into companies (name) values (?)").run("Acme");
+    const backups = join(dir, "backups");
+    await createBackup(live, backups);
+    // After the backup: live gains a tag and loses the company. Ordinary
+    // drift on an active CRM, not a restore failure.
+    live
+      .prepare("insert into tags (name, color) values (?, ?)")
+      .run("c", "#000");
+    live.prepare("delete from companies where name = ?").run("Acme");
+    const sink = drillLog();
+
+    const result = runRestoreDrill(live, backups, sink.log);
+
+    expect(result.passed).toBe(true);
+    expect(result.detail).toMatch(/tags: backup 2 != live 3/);
+    expect(result.detail).toMatch(/companies: backup 1 != live 0/);
+    expect(sink.errors).toEqual([]);
+    expect(drillRows(live)[0]?.passed).toBe(1);
     expect(drillTempDirs()).toEqual([]);
   });
 
