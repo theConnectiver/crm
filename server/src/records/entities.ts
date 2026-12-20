@@ -58,6 +58,7 @@ export const ENTITIES = {
     children: [
       { entity: "contacts", column: "company_id", onDelete: "detach" },
       { entity: "deals", column: "company_id" },
+      { entity: "company_notes", column: "company_id" },
     ],
     columns: {
       id,
@@ -142,6 +143,18 @@ export const ENTITIES = {
       sales_id: int,
       status: text,
       attachments: json,
+      owner_id: int,
+      custom_data: json,
+    },
+  },
+  company_notes: {
+    table: "company_notes",
+    columns: {
+      id,
+      company_id: req(int),
+      text,
+      date: text,
+      sales_id: int,
       owner_id: int,
       custom_data: json,
     },

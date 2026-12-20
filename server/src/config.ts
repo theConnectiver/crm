@@ -13,7 +13,9 @@ import {
 import {
   backupEnvShape,
   toBackupSettings,
+  toRestoreDrillSettings,
   type BackupSettings,
+  type RestoreDrillSettings,
 } from "./ops/settings.ts";
 import { AdminKey, redactAdminKey } from "./stalwart/admin/key.ts";
 import { internalUrlProblem } from "./stalwart/admin/internal-host.ts";
@@ -245,6 +247,7 @@ export type Config = {
   sessionIdleMs: number;
   sessionMaxMs: number;
   backup: BackupSettings;
+  restoreDrill: RestoreDrillSettings;
   attachments: { dir: string; maxBytes: number };
   mail: { attachmentMaxBytes: number; maxRecipients: number };
   /** Web Push: keys from the environment or the generated key file. */
@@ -330,6 +333,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     automationWebhookHosts: e.AUTOMATION_WEBHOOK_HOSTS,
     apiPublicUrl: e.API_PUBLIC_URL?.replace(/\/+$/, ""),
     backup: toBackupSettings(e, e.DATABASE_PATH),
+    restoreDrill: toRestoreDrillSettings(e),
     attachments: { dir: e.ATTACHMENTS_DIR, maxBytes: e.ATTACHMENTS_MAX_BYTES },
     mail: {
       attachmentMaxBytes: e.MAIL_ATTACHMENT_MAX_BYTES,

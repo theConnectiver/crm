@@ -31,6 +31,7 @@ export const MCP_INSTRUCTIONS = [
   "The record write tools (create, update, delete) accept dryRun: true: the same validation and permission checks run and the preview (before/after) is returned, but nothing is committed — no write, no audit entry, no approval request, no mail.",
   "A tool error carries the HTTP status and message: 400/422 mean fix the arguments, 401 means the credential is missing or expired, 403 means the credential lacks the right (do not retry), 404 means the id does not exist.",
   "wait_for_events long-polls for new events (mail received, records created or updated, approvals resolved): call it with the previous nextCursor as cursor and call it again when it answers.",
+  "Composite tools (log_call, move_deal_stage, log_note, quote_draft) do a whole business action in one call. Pass idempotency_key on a write to make a retry safe: the same key with the same arguments changes nothing.",
 ].join(" ");
 
 const tools = new WeakMap<FastifyInstance, ApiTool[]>();

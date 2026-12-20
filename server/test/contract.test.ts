@@ -79,6 +79,7 @@ describe("OpenAPI document", () => {
       "/api/admin/queue/{id}/retry",
       "/api/admin/reports/{family}/{direction}",
       "/api/admin/reports/{family}/{direction}/{id}",
+      "/api/admin/restore-drills",
       "/api/admin/roles",
       "/api/admin/roles/{id}",
       "/api/admin/spam/accounts/{accountId}/senders/{list}",

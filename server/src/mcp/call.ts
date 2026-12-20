@@ -20,6 +20,11 @@ export type RouteCall = {
   url: string;
   query?: Record<string, string>;
   body?: unknown;
+  /**
+   * Forwarded as the Idempotency-Key header: the approval gate replays a
+   * retried Bearer write from storage instead of running it twice.
+   */
+  idempotencyKey?: string;
   /** Dry run: the route previews the write and commits nothing (records routes only). */
   dryRun?: boolean;
 };
@@ -42,6 +47,9 @@ export async function callRoute(
       authorization: caller.authorization,
       accept: "application/json",
       [MCP_BRIDGE_HEADER]: MCP_BRIDGE_SECRET,
+      ...(call.idempotencyKey !== undefined
+        ? { "idempotency-key": call.idempotencyKey }
+        : {}),
       ...(call.dryRun ? { [DRY_RUN_HEADER]: "1" } : {}),
       ...(hasBody ? { "content-type": "application/json" } : {}),
     },

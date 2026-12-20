@@ -3,6 +3,7 @@ import { ConfigError, loadConfig } from "./config.ts";
 import { migrate } from "./db/migrate.ts";
 import { openDatabase } from "./db/open.ts";
 import { startBackupScheduler } from "./ops/backup.ts";
+import { startRestoreDrillScheduler } from "./ops/restoreDrill.ts";
 
 async function main(): Promise<void> {
   const config = loadConfig();
@@ -34,9 +35,18 @@ async function main(): Promise<void> {
     info: (msg) => app.log.info(msg),
     error: (err, msg) => app.log.error({ err }, msg),
   });
+  const drills = startRestoreDrillScheduler(
+    db,
+    { dir: config.backup.dir, intervalMs: config.restoreDrill.intervalMs },
+    {
+      info: (msg) => app.log.info(msg),
+      error: (err, msg) => app.log.error({ err }, msg),
+    },
+  );
 
   const stop = async () => {
     await backups.stop();
+    await drills.stop();
     await app.pushScheduler.stop();
     await app.intakeScheduler.stop();
     await app.automationScheduler.stop();

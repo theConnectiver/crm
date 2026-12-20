@@ -108,6 +108,7 @@ const ENTITY_AREA: Record<string, Area> = {
   tasks: "tasks",
   contact_notes: "notes",
   contact_notes_summary: "notes",
+  company_notes: "notes",
   tags: "tags",
   users: "settings",
 };
