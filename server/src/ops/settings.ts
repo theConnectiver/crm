@@ -8,6 +8,8 @@ export const backupEnvShape = {
   // Default: a `backups` folder next to the database file.
   BACKUP_DIR: z.string().min(1).optional(),
   BACKUP_KEEP: z.coerce.number().int().min(1).default(7),
+  // Nightly restore drill: 0 disables it. Fractions are allowed.
+  RESTORE_DRILL_INTERVAL_HOURS: z.coerce.number().min(0).max(8760).default(24),
 };
 
 export type BackupSettings = {
@@ -40,4 +42,17 @@ export function loadBackupSettings(
   databasePath: string,
 ): BackupSettings {
   return toBackupSettings(z.object(backupEnvShape).parse(env), databasePath);
+}
+
+export type RestoreDrillSettings = {
+  /** 0 means no scheduled restore drill. */
+  intervalMs: number;
+};
+
+export function toRestoreDrillSettings(env: {
+  RESTORE_DRILL_INTERVAL_HOURS: number;
+}): RestoreDrillSettings {
+  return {
+    intervalMs: Math.round(env.RESTORE_DRILL_INTERVAL_HOURS * 3_600_000),
+  };
 }

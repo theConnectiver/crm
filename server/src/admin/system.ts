@@ -3,6 +3,7 @@ import type { Db } from "../db/open.ts";
 import { certificateRoutes } from "./certificates.ts";
 import { logRoutes } from "./logs.ts";
 import { reportRoutes } from "./reports.ts";
+import { restoreDrillRoutes } from "./restoreDrills.ts";
 import { spamRoutes } from "./spam.ts";
 import { spamListRoutes } from "./spamLists.ts";
 
@@ -26,4 +27,5 @@ export async function systemAdminRoutes(
   await app.register(reportRoutes);
   await app.register(logRoutes);
   await app.register(certificateRoutes);
+  await app.register(restoreDrillRoutes, deps);
 }

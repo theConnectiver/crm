@@ -131,7 +131,7 @@ export async function backupAndPrune(
   return { file, pruned: pruneBackups(settings.dir, settings.keep) };
 }
 
-type SchedulerLog = {
+export type SchedulerLog = {
   info: (msg: string) => void;
   error: (obj: unknown, msg: string) => void;
 };
