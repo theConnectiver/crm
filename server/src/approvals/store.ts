@@ -252,8 +252,8 @@ export function createApprovalStore(
       return row?.status === "approved" ? row.replay_json : null;
     },
 
-    finish(id: number, status: number, body: string): ApprovalStatus {
-      const outcome: ApprovalStatus =
+    finish(id: number, status: number, body: string): "executed" | "failed" {
+      const outcome: "executed" | "failed" =
         status >= 200 && status < 300 ? "executed" : "failed";
       const row = db
         .prepare(

@@ -147,6 +147,9 @@ export const ROUTE_REQUIREMENTS: Record<string, Requirement[]> = {
   "DELETE /api/mail/conversations/:key/pin": [],
   "GET /api/approvals": [],
   "GET /api/approvals/:id": [],
+  // The agent events feed (AI-1): the caller's own mail and approvals plus the
+  // record events their rights allow; each event is filtered inside the route.
+  "GET /api/agent-events": [],
   "GET /api/attachments/:id": read("contact_notes"),
   "POST /api/attachments": write("contact_notes"),
   "DELETE /api/attachments/:id": write("contact_notes"),

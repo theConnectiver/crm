@@ -231,6 +231,13 @@ const ROUTES: readonly { method: string; pattern: RegExp; need: Need }[] = [
     pattern: /^\/api\/approvals(\/:id)?$/,
     need: { area: "contacts", any: true },
   },
+  // Agent events feed (AI-1): like the approval queue, the route itself needs
+  // no particular scope; each event is filtered by the caller's scopes inside.
+  {
+    method: "GET",
+    pattern: /^\/api\/agent-events$/,
+    need: { area: "contacts", any: true },
+  },
   // Undo: the write scope of the entity the audit entry concerns (see scopeFor).
   {
     method: "POST",
@@ -297,6 +304,16 @@ export function satisfies(
     );
   }
   return false;
+}
+
+/**
+ * The read scope that covers an entity's records, or undefined when no scope
+ * maps the entity (the caller must be refused: fail closed). Used by the agent
+ * events feed to filter each record event by the caller's scopes (AI-1).
+ */
+export function readScopeForEntity(entity: string): OAuthScope | undefined {
+  const area = ENTITY_AREA[entity];
+  return area === undefined ? undefined : (`${area}:read` as OAuthScope);
 }
 
 /**

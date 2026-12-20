@@ -1,4 +1,5 @@
 import type { Db } from "./db/open.ts";
+import { recordEvent } from "./agentEvents/events.ts";
 
 export type AuditEntry = {
   actor: string | null;
@@ -28,4 +29,6 @@ export function writeAudit(db: Db, entry: AuditEntry): void {
     entry.before === undefined ? null : JSON.stringify(entry.before),
     entry.after === undefined ? null : JSON.stringify(entry.after),
   );
+  // AI-1: the same transaction feeds the agent events (record created/updated).
+  recordEvent(db, entry);
 }

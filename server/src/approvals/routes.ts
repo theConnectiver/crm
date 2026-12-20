@@ -2,11 +2,13 @@ import type { FastifyInstance, FastifyRequest } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { writeAudit } from "../audit.ts";
+import { approvalEvent } from "../agentEvents/events.ts";
 import { actorOf } from "../auth/guard.ts";
 import type { Db } from "../db/open.ts";
 import { HttpError, errorBodySchema } from "../errors.ts";
 import { stalwartAs } from "../stalwart/admin/index.ts";
 import { requesterOf, type Gate } from "./gate.ts";
+import { redactText } from "./redact.ts";
 import { STATUSES, type PendingAction } from "./store.ts";
 import { undoAudit } from "./undo.ts";
 
@@ -186,6 +188,14 @@ export async function approvalRoutes(
         before: { status: "pending" },
         after: { status: to, decidedBy: by },
       });
+      if (to === "rejected") {
+        // AI-1: the resolution event, with no result to carry.
+        approvalEvent(db, {
+          userId: action.userId,
+          approvalId: action.id,
+          decision: "rejected",
+        });
+      }
       if (to === "approved") {
         const principal = store.principalOf(action.id)!;
         const replayBody = store.replayBodyOf(action.id);
@@ -198,6 +208,15 @@ export async function approvalRoutes(
                 body: replayBody,
               });
         const outcome = store.finish(action.id, res.status, res.body);
+        // AI-1: the resolution event carries the outcome and its result.
+        approvalEvent(db, {
+          userId: action.userId,
+          approvalId: action.id,
+          decision: "approved",
+          outcome,
+          resultStatus: res.status,
+          resultBody: redactText(res.body).text,
+        });
         writeAudit(db, {
           actor: by,
           action: "update",
