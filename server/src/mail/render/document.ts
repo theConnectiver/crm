@@ -43,6 +43,8 @@ export function responseContentSecurityPolicy(
 
 const BASE_CSS = `
 html{color-scheme:light dark}
+*{scrollbar-width:none}
+*::-webkit-scrollbar{display:none}
 body{margin:0;padding:12px;font:14px/1.5 system-ui,sans-serif;color:#1c1c1c;background:#fff;overflow-wrap:break-word}
 a{color:#0b5cad}
 img{max-width:100%;height:auto}
