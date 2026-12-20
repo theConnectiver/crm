@@ -3,17 +3,23 @@ import type { Db } from "../db/open.ts";
 /**
  * What each searchable table contributes to the `search_fts` index: one row per
  * source row, rowid = id * ROWID_STRIDE + slot, a `name` column (ranked first)
- * and a `content` column. Migration 0041 holds the same expressions as triggers
- * and as the initial backfill; a test compares both so they cannot drift.
- * See adr/ADR-l61fnd1-FND-1-fts5-search-index.md
+ * and a `content` column. Migration 0062 holds the same expressions as triggers
+ * and as the backfill (0041 introduced the index at stride 8); a test compares
+ * both so they cannot drift. See adr/ADR-l61fnd1-FND-1-fts5-search-index.md
  */
-export const ROWID_STRIDE = 8;
+export const ROWID_STRIDE = 16;
 
 export type FtsDoc = {
   table: string;
   slot: number;
   name: (r: string) => string;
   content: (r: string) => string;
+  /**
+   * Child table whose rows feed `content` through a subquery (quote lines,
+   * sequence steps). The parent row is written before its children exist, so
+   * triggers on the child refresh the parent's index row on every child write.
+   */
+  child?: { table: string; fk: string };
 };
 
 /** json_each over a column, tolerating malformed JSON (a rebuild or backfill must never abort). */
@@ -74,6 +80,28 @@ export const FTS_DOCS: readonly FtsDoc[] = [
     content: (r) =>
       `(select group_concat(v.value, ' ') from ${each(`${r}.data`).replace("'[]'", "'{}'")} v where v.type in ('text', 'integer', 'real'))`,
   },
+  {
+    table: "quotes",
+    slot: 7,
+    name: (r) => `coalesce(${r}.number, '')`,
+    content: (r) =>
+      `concat_ws(' ', ${r}.status, ${r}.notes, (select group_concat(l.label, ' ') from quote_lines l where l.quote_id = ${r}.id))`,
+    child: { table: "quote_lines", fk: "quote_id" },
+  },
+  {
+    table: "sequences",
+    slot: 8,
+    name: (r) => `${r}.name`,
+    content: (r) =>
+      `coalesce((select group_concat(st.text, ' ') from sequence_steps st where st.sequence_id = ${r}.id), '')`,
+    child: { table: "sequence_steps", fk: "sequence_id" },
+  },
+  {
+    table: "tags",
+    slot: 9,
+    name: (r) => `${r}.name`,
+    content: (r) => `${r}.color`,
+  },
 ];
 
 const insertSelect = (d: FtsDoc): string =>
@@ -88,7 +116,16 @@ export function rebuildSearchIndex(db: Db): void {
   })();
 }
 
-/** SQL of migration 0041 (trigger + backfill part), generated from FTS_DOCS. */
+/** Names of the three sync triggers of a table (a parent or a child). */
+const triggerNames = (table: string): string[] =>
+  ["ai", "au", "ad"].map((kind) => `${table}_fts_${kind}`);
+
+/**
+ * SQL that (re)installs the search_fts triggers and refills the index from
+ * FTS_DOCS: drop every old trigger, empty the index, recreate the triggers and
+ * backfill. Migration 0062 holds exactly this SQL below its header comment (a
+ * test compares both, so the file and FTS_DOCS cannot drift).
+ */
 export function ftsMigrationSql(): string {
   const parts: string[] = [];
   for (const d of FTS_DOCS) {
@@ -109,8 +146,39 @@ create trigger ${d.table}_fts_ad after delete on ${d.table} begin
     ${del("old")}
 end;`,
     );
+    if (d.child) {
+      const { table, fk } = d.child;
+      const childRowid = (o: string) =>
+        `${o}.${fk} * ${ROWID_STRIDE} + ${d.slot}`;
+      // Delete then re-insert, guarded by the parent still existing: on a
+      // cascading parent delete the re-insert finds no parent and adds nothing.
+      const refresh = (o: string) => `delete from search_fts where rowid = ${childRowid(o)};
+    insert into search_fts (rowid, name, content)
+    select ${childRowid(o)}, ${d.name("par")}, ${d.content("par")} from ${d.table} par where par.id = ${o}.${fk};`;
+      parts.push(
+        `create trigger ${table}_fts_ai after insert on ${table} begin
+    ${refresh("new")}
+end;
+create trigger ${table}_fts_au after update on ${table} begin
+    ${refresh("old")}
+    ${refresh("new")}
+end;
+create trigger ${table}_fts_ad after delete on ${table} begin
+    ${refresh("old")}
+end;`,
+      );
+    }
   }
-  return [...parts, ...FTS_DOCS.map(insertSelect).map((s) => s + ";")].join(
-    "\n\n",
-  );
+  const drops = FTS_DOCS.flatMap((d) => [
+    ...triggerNames(d.table),
+    ...(d.child ? triggerNames(d.child.table) : []),
+  ])
+    .map((name) => `drop trigger if exists ${name};`)
+    .join("\n");
+  return [
+    drops,
+    "delete from search_fts;",
+    ...parts,
+    ...FTS_DOCS.map(insertSelect).map((s) => s + ";"),
+  ].join("\n\n");
 }

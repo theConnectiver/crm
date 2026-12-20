@@ -255,7 +255,7 @@ export const DESCRIPTIONS: Readonly<Record<string, string>> = {
   mail_messages_reply_context:
     "What the composer fills to reply, reply to all or forward a message: recipients, subject, quoted text. Read-only; send with mail_send.",
   search_records:
-    "Global search across companies, contacts, deals, tasks and notes: every word of q must appear. Start here when the user names a person, company or deal without an id. Optional resources (comma list) and max_results narrow it.",
+    "Global search across companies, contacts, deals, tasks, notes, quotes, sequences and tags: every word of q must appear. Start here when the user names a person, company, deal, quote, sequence or tag without an id. Optional resources (comma list) and max_results narrow it. Sequences are the caller's own rows; an API key gets no quote or sequence, like the routes that refuse it.",
   reports_forecast_get:
     "Sales forecast: open deals weighted by stage probability, grouped by stage and by month or quarter of the expected closing date. Read-only; use group=quarter for a coarser view.",
   search_messaging:

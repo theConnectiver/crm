@@ -15,7 +15,9 @@ import {
 } from "./search.ts";
 
 // The route needs only contacts:read, but it returns every kind of record: an
-// OAuth token sees the kinds its read scopes cover (a session sees all).
+// OAuth token sees the kinds its read scopes cover (a session sees all). The
+// scope of each new resource is the area its own routes live in (quotes read
+// like deals, sequences like tasks, tags like tags).
 const SEARCH_SCOPE: Record<SearchResource, OAuthScope> = {
   companies: "companies:read",
   contacts: "contacts:read",
@@ -24,6 +26,9 @@ const SEARCH_SCOPE: Record<SearchResource, OAuthScope> = {
   contact_notes: "notes:read",
   deal_notes: "deals:read",
   custom_records: "contacts:read",
+  quotes: "deals:read",
+  sequences: "tasks:read",
+  tags: "tags:read",
 };
 const ACTIVITY_SCOPE: Record<string, OAuthScope> = {
   "company.created": "companies:read",
@@ -126,7 +131,7 @@ export async function viewsRoutes(
       schema: {
         tags: ["views"],
         summary: "Global search across resources",
-        description: `Every word of q must appear in a record, in any order. Each resource returns at most max_results rows (default ${DEFAULT_MAX_RESULTS}, cap ${MAX_RESULTS_CAP}). Companies, contacts and deals rank a name match first; ties and the other resources go newest first. A blank q returns an empty list.`,
+        description: `Every word of q must appear in a record, in any order. Each resource returns at most max_results rows (default ${DEFAULT_MAX_RESULTS}, cap ${MAX_RESULTS_CAP}). Companies, contacts, deals, quotes, sequences and tags rank a name match first; ties and the other resources go newest first. Quotes match their line labels, sequences their step texts. Sequences are the caller's own rows (all for the super-admin); an API token gets no quote or sequence. A blank q returns an empty list.`,
         querystring: z.object({
           q: z.string().max(200),
           resources: z
@@ -152,10 +157,38 @@ export async function viewsRoutes(
       const allowed = scopes
         ? SEARCH_RESOURCES.filter((r) => satisfies(scopes, SEARCH_SCOPE[r]))
         : SEARCH_RESOURCES;
-      const wanted = (resources ?? SEARCH_RESOURCES).filter((r) =>
+      let wanted = (resources ?? SEARCH_RESOURCES).filter((r) =>
         allowed.includes(r),
       );
-      return globalSearch(db, q, wanted, max_results);
+      // The guard's role gate covers contacts, companies and deals (quotes read
+      // like deals, so the gate covers them too). Beyond it: tags need the
+      // role's read on the tags entity, like GET /api/tags. An API token is not
+      // role-checked and reads them like that route does.
+      const access = request.access;
+      if (
+        access &&
+        !access.superAdmin &&
+        access.grant("tags", "read") === undefined
+      ) {
+        wanted = wanted.filter((r) => r !== "tags");
+      }
+      // Quotes and sequences sit behind "session-or-oauth" routes, which refuse
+      // an API token: it has no user. Sequences are the caller's own rows (all
+      // for the super-admin), exactly like GET /api/sequences.
+      const session =
+        request.principal?.kind === "session" ? request.principal : undefined;
+      if (!session) {
+        wanted = wanted.filter((r) => r !== "quotes" && r !== "sequences");
+      }
+      let sequenceOwners: number[] | null | undefined;
+      if (session && wanted.includes("sequences")) {
+        const me = db
+          .prepare("select id, role from users where email = ?")
+          .get(session.email) as { id: number; role: string } | undefined;
+        if (me) sequenceOwners = me.role === "super-admin" ? null : [me.id];
+        else wanted = wanted.filter((r) => r !== "sequences");
+      }
+      return globalSearch(db, q, wanted, max_results, { sequenceOwners });
     },
   );
 }

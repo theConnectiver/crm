@@ -43,7 +43,7 @@ const summarize = (r: RouteResult) =>
 const searchEverything: BusinessTool = {
   name: "search_everything",
   description:
-    "Global search: one call over CRM records (companies, contacts, deals, tasks, notes) and the caller's own mails and calendar events. Start here when the user names a person, company, deal or topic without an id. Every word of the query must match. Returns {records, messaging}; a part that failed (for example mail with an API key that has no mailbox) is replaced by an error object. Read-only. Composes search_records and search_messaging.",
+    "Global search: one call over CRM records (companies, contacts, deals, tasks, notes, quotes, sequences, tags) and the caller's own mails and calendar events. Start here when the user names a person, company, deal, quote, sequence, tag or topic without an id. Every word of the query must match. Returns {records, messaging}; a part that failed (for example mail with an API key that has no mailbox) is replaced by an error object. Read-only. Composes search_records and search_messaging. Sequences are the caller's own; an API key sees no quote or sequence, like the routes that refuse it.",
   inputSchema: {
     type: "object",
     properties: {

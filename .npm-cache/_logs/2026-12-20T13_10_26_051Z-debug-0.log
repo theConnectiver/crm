@@ -1,0 +1,19 @@
+0 verbose cli /usr/local/bin/node /usr/local/bin/npm
+1 info using npm@10.9.9
+2 info using node@v22.23.5
+3 silly config load:file:/usr/local/lib/node_modules/npm/npmrc
+4 silly config load:file:/work/ses-d53c79bb-362/.npmrc
+5 silly config load:file:/home/cli/.npmrc
+6 silly config load:file:/usr/local/etc/npmrc
+7 verbose title npm view better-sqlite3@13.1.1 scripts dependencies
+8 verbose argv "view" "better-sqlite3@13.1.1" "scripts" "dependencies" "--cache" "/work/ses-d53c79bb-362/.npm-cache"
+9 verbose logfile logs-max:10 dir:/work/ses-d53c79bb-362/.npm-cache/_logs/2026-12-20T13_10_26_051Z-
+10 verbose logfile /work/ses-d53c79bb-362/.npm-cache/_logs/2026-12-20T13_10_26_051Z-debug-0.log
+11 silly logfile done cleaning log files
+12 http fetch GET 200 https://registry.npmjs.org/better-sqlite3 214ms (cache miss)
+13 verbose cwd /work/ses-d53c79bb-362/.npm-cache
+14 verbose os Linux 6.8.0-149-generic
+15 verbose node v22.23.5
+16 verbose npm  v10.9.9
+17 verbose exit 0
+18 info ok

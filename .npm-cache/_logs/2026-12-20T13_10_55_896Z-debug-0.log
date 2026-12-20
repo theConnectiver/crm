@@ -1,0 +1,910 @@
+0 verbose cli /usr/local/bin/node /usr/local/bin/npm
+1 info using npm@10.9.9
+2 info using node@v22.23.5
+3 silly config load:file:/usr/local/lib/node_modules/npm/npmrc
+4 silly config load:file:/work/ses-d53c79bb-362/server/.npmrc
+5 silly config load:file:/home/cli/.npmrc
+6 silly config load:file:/usr/local/etc/npmrc
+7 verbose title npm ci
+8 verbose argv "ci" "--ignore-scripts" "--cache" "/work/ses-d53c79bb-362/.npm-cache"
+9 verbose logfile logs-max:10 dir:/work/ses-d53c79bb-362/.npm-cache/_logs/2026-12-20T13_10_55_896Z-
+10 verbose logfile /work/ses-d53c79bb-362/.npm-cache/_logs/2026-12-20T13_10_55_896Z-debug-0.log
+11 silly logfile done cleaning log files
+12 silly packumentCache heap:4345298944 maxSize:1086324736 maxEntrySize:543162368
+13 silly idealTree buildDeps
+14 silly reify moves {}
+15 silly audit bulk request {
+15 silly audit   '@emnapi/core': [ '2.0.0-beta.2' ],
+15 silly audit   '@emnapi/runtime': [ '2.0.0-beta.2' ],
+15 silly audit   '@emnapi/wasi-threads': [ '2.2.0' ],
+15 silly audit   '@fastify/accept-negotiator': [ '2.1.2' ],
+15 silly audit   '@fastify/ajv-compiler': [ '4.0.8' ],
+15 silly audit   '@fastify/deepmerge': [ '3.2.4' ],
+15 silly audit   '@fastify/error': [ '4.3.0' ],
+15 silly audit   '@fastify/fast-json-stringify-compiler': [ '5.2.0' ],
+15 silly audit   '@fastify/forwarded': [ '3.1.2' ],
+15 silly audit   '@fastify/merge-json-schemas': [ '0.2.2' ],
+15 silly audit   '@fastify/proxy-addr': [ '5.1.3' ],
+15 silly audit   '@fastify/send': [ '4.2.1' ],
+15 silly audit   '@fastify/static': [ '10.1.11' ],
+15 silly audit   '@fastify/swagger': [ '9.9.4' ],
+15 silly audit   '@hono/node-server': [ '2.1.11' ],
+15 silly audit   '@isaacs/nonrecursive-glob-match': [ '1.1.0' ],
+15 silly audit   '@jridgewell/resolve-uri': [ '3.1.3' ],
+15 silly audit   '@jridgewell/sourcemap-codec': [ '1.6.0' ],
+15 silly audit   '@jridgewell/trace-mapping': [ '0.3.31' ],
+15 silly audit   '@lukeed/ms': [ '2.0.2' ],
+15 silly audit   '@modelcontextprotocol/sdk': [ '1.32.2' ],
+15 silly audit   '@napi-rs/wasm-runtime': [ '1.2.6' ],
+15 silly audit   '@oxc-project/types': [ '0.156.0' ],
+15 silly audit   '@pinojs/redact': [ '0.4.0' ],
+15 silly audit   '@rolldown/binding-android-arm-eabi': [ '1.2.19' ],
+15 silly audit   '@rolldown/binding-android-arm64': [ '1.2.19' ],
+15 silly audit   '@rolldown/binding-darwin-arm64': [ '1.2.19' ],
+15 silly audit   '@rolldown/binding-darwin-x64': [ '1.2.19' ],
+15 silly audit   '@rolldown/binding-freebsd-x64': [ '1.2.19' ],
+15 silly audit   '@rolldown/binding-linux-arm-gnueabihf': [ '1.2.19' ],
+15 silly audit   '@rolldown/binding-linux-arm64-gnu': [ '1.2.19' ],
+15 silly audit   '@rolldown/binding-linux-arm64-musl': [ '1.2.19' ],
+15 silly audit   '@rolldown/binding-linux-ppc64-gnu': [ '1.2.19' ],
+15 silly audit   '@rolldown/binding-linux-s390x-gnu': [ '1.2.19' ],
+15 silly audit   '@rolldown/binding-linux-x64-gnu': [ '1.2.19' ],
+15 silly audit   '@rolldown/binding-linux-x64-musl': [ '1.2.19' ],
+15 silly audit   '@rolldown/binding-openharmony-arm64': [ '1.2.19' ],
+15 silly audit   '@rolldown/binding-wasm32-wasi': [ '1.2.19' ],
+15 silly audit   '@rolldown/binding-win32-arm64-msvc': [ '1.2.19' ],
+15 silly audit   '@rolldown/binding-win32-x64-msvc': [ '1.2.19' ],
+15 silly audit   '@rolldown/pluginutils': [ '1.1.1' ],
+15 silly audit   '@seriousme/openapi-schema-validator': [ '2.9.1' ],
+15 silly audit   '@tybys/wasm-util': [ '0.10.5' ],
+15 silly audit   '@types/better-sqlite3': [ '9.6.0' ],
+15 silly audit   '@types/chai': [ '5.2.3' ],
+15 silly audit   '@types/deep-eql': [ '4.0.2' ],
+15 silly audit   '@types/estree': [ '1.0.11' ],
+15 silly audit   '@types/node': [ '26.6.6' ],
+15 silly audit   '@types/sanitize-html': [ '2.16.2' ],
+15 silly audit   '@vitest/mocker': [ '5.0.5' ],
+15 silly audit   '@vitest/spy': [ '5.0.5' ],
+15 silly audit   'abstract-logging': [ '2.0.1' ],
+15 silly audit   accepts: [ '2.0.0' ],
+15 silly audit   'agent-base': [ '9.0.0' ],
+15 silly audit   ajv: [ '8.20.0' ],
+15 silly audit   'ajv-draft-04': [ '1.0.0' ],
+15 silly audit   'ajv-formats': [ '3.0.1' ],
+15 silly audit   'fast-uri': [ '3.1.9', '4.2.4' ],
+15 silly audit   'asn1.js': [ '5.4.1' ],
+15 silly audit   'assertion-error': [ '2.0.1' ],
+15 silly audit   'atomic-sleep': [ '1.0.0' ],
+15 silly audit   avvio: [ '9.3.1' ],
+15 silly audit   'balanced-match': [ '4.0.4' ],
+15 silly audit   'better-sqlite3': [ '13.1.1' ],
+15 silly audit   'bn.js': [ '4.12.5' ],
+15 silly audit   'body-parser': [ '2.4.0' ],
+15 silly audit   'content-type': [ '2.1.0', '1.0.5' ],
+15 silly audit   'brace-expansion': [ '5.1.0' ],
+15 silly audit   'buffer-equal-constant-time': [ '1.0.1' ],
+15 silly audit   bytes: [ '3.1.2' ],
+15 silly audit   'call-bind-apply-helpers': [ '1.0.2' ],
+15 silly audit   'call-bound': [ '1.0.4' ],
+15 silly audit   chai: [ '6.3.0' ],
+15 silly audit   'chrono-node': [ '2.10.3' ],
+15 silly audit   'content-disposition': [ '3.1.0', '2.0.1' ],
+15 silly audit   cookie: [ '2.0.2', '0.7.2' ],
+15 silly audit   'cookie-signature': [ '1.2.2' ],
+15 silly audit   cors: [ '2.8.6' ],
+15 silly audit   'cross-spawn': [ '7.1.2' ],
+15 silly audit   dayjs: [ '1.11.23' ],
+15 silly audit   debug: [ '4.4.3' ],
+15 silly audit   depd: [ '2.0.0' ],
+15 silly audit   dequal: [ '2.0.3' ],
+15 silly audit   'detect-libc': [ '2.1.2' ],
+15 silly audit   'dom-serializer': [ '3.1.1' ],
+15 silly audit   domelementtype: [ '3.0.0' ],
+15 silly audit   domhandler: [ '6.0.1' ],
+15 silly audit   domutils: [ '4.0.2' ],
+15 silly audit   'dunder-proto': [ '1.0.1' ],
+15 silly audit   'ecdsa-sig-formatter': [ '1.0.11' ],
+15 silly audit   'ee-first': [ '1.1.1' ],
+15 silly audit   encodeurl: [ '2.0.3' ],
+15 silly audit   entities: [ '8.1.0' ],
+15 silly audit   'es-define-property': [ '1.0.1' ],
+15 silly audit   'es-errors': [ '1.3.0' ],
+15 silly audit   'es-module-lexer': [ '2.3.2' ],
+15 silly audit   'es-object-atoms': [ '1.1.2' ],
+15 silly audit   'escape-html': [ '1.0.3' ],
+15 silly audit   'escape-string-regexp': [ '4.0.0' ],
+15 silly audit   'estree-walker': [ '3.0.3' ],
+15 silly audit   etag: [ '1.8.1' ],
+15 silly audit   eventsource: [ '3.0.7' ],
+15 silly audit   'eventsource-parser': [ '3.1.1' ],
+15 silly audit   'expect-type': [ '1.4.0' ],
+15 silly audit   express: [ '5.3.0' ],
+15 silly audit   'express-rate-limit': [ '8.7.5' ],
+15 silly audit   'fast-decode-uri-component': [ '1.0.1' ],
+15 silly audit   'fast-deep-equal': [ '3.1.3' ],
+15 silly audit   'fast-json-stringify': [ '7.3.11' ],
+15 silly audit   'fast-querystring': [ '1.1.2' ],
+15 silly audit   fastify: [ '5.12.8' ],
+15 silly audit   'fastify-plugin': [ '6.0.1' ],
+15 silly audit   'fastify-type-provider-zod': [ '7.0.0' ],
+15 silly audit   fastq: [ '1.20.3' ],
+15 silly audit   fdir: [ '6.5.0' ],
+15 silly audit   finalhandler: [ '2.1.1' ],
+15 silly audit   'find-my-way': [ '9.10.2' ],
+15 silly audit   forwarded: [ '0.2.0' ],
+15 silly audit   fresh: [ '2.0.0' ],
+15 silly audit   fsevents: [ '2.3.3' ],
+15 silly audit   'function-bind': [ '1.1.2' ],
+15 silly audit   'get-intrinsic': [ '1.3.0' ],
+15 silly audit   'get-proto': [ '1.0.1' ],
+15 silly audit   glob: [ '14.0.6' ],
+15 silly audit   gopd: [ '1.2.0' ],
+15 silly audit   'has-symbols': [ '1.1.0' ],
+15 silly audit   hasown: [ '2.0.4' ],
+15 silly audit   hono: [ '4.13.23' ],
+15 silly audit   htmlparser2: [ '12.0.0' ],
+15 silly audit   http_ece: [ '1.2.1' ],
+15 silly audit   'http-errors': [ '2.0.1' ],
+15 silly audit   'https-proxy-agent': [ '9.1.0' ],
+15 silly audit   'iconv-lite': [ '0.7.3' ],
+15 silly audit   inherits: [ '2.0.4' ],
+15 silly audit   'ip-address': [ '10.7.7' ],
+15 silly audit   'ipaddr.js': [ '2.5.0', '1.9.1' ],
+15 silly audit   'is-plain-object': [ '5.1.0' ],
+15 silly audit   'is-promise': [ '4.0.0' ],
+15 silly audit   isexe: [ '2.0.0' ],
+15 silly audit   jose: [ '6.2.17' ],
+15 silly audit   'json-schema-ref-resolver': [ '3.0.1' ],
+15 silly audit   'json-schema-resolver': [ '3.0.0' ],
+15 silly audit   'json-schema-traverse': [ '1.0.0' ],
+15 silly audit   'json-schema-typed': [ '8.0.2' ],
+15 silly audit   jwa: [ '2.0.1' ],
+15 silly audit   jws: [ '4.0.1' ],
+15 silly audit   launder: [ '1.7.2' ],
+15 silly audit   'light-my-request': [ '6.8.1' ],
+15 silly audit   lightningcss: [ '1.33.0' ],
+15 silly audit   'lightningcss-android-arm64': [ '1.33.0' ],
+15 silly audit   'lightningcss-darwin-arm64': [ '1.33.0' ],
+15 silly audit   'lightningcss-darwin-x64': [ '1.33.0' ],
+15 silly audit   'lightningcss-freebsd-x64': [ '1.33.0' ],
+15 silly audit   'lightningcss-linux-arm-gnueabihf': [ '1.33.0' ],
+15 silly audit   'lightningcss-linux-arm64-gnu': [ '1.33.0' ],
+15 silly audit   'lightningcss-linux-arm64-musl': [ '1.33.0' ],
+15 silly audit   'lightningcss-linux-x64-gnu': [ '1.33.0' ],
+15 silly audit   'lightningcss-linux-x64-musl': [ '1.33.0' ],
+15 silly audit   'lightningcss-win32-arm64-msvc': [ '1.33.0' ],
+15 silly audit   'lightningcss-win32-x64-msvc': [ '1.33.0' ],
+15 silly audit   'lru-cache': [ '11.5.4' ],
+15 silly audit   'magic-string': [ '1.4.5' ],
+15 silly audit   'math-intrinsics': [ '1.1.0' ],
+15 silly audit   'media-typer': [ '1.1.1' ],
+15 silly audit   'merge-descriptors': [ '2.0.0' ],
+15 silly audit   mime: [ '3.0.0' ],
+15 silly audit   'mime-db': [ '1.54.0' ],
+15 silly audit   'mime-types': [ '3.0.2' ],
+15 silly audit   'minimalistic-assert': [ '1.0.1' ],
+15 silly audit   minimatch: [ '11.0.9' ],
+15 silly audit   minipass: [ '7.1.3' ],
+15 silly audit   ms: [ '2.1.3' ],
+15 silly audit   nanoid: [ '3.3.20' ],
+15 silly audit   negotiator: [ '1.1.0' ],
+15 silly audit   'node-addon-api': [ '8.9.2' ],
+15 silly audit   'object-assign': [ '4.1.1' ],
+15 silly audit   'object-inspect': [ '1.14.0' ],
+15 silly audit   obug: [ '3.0.0' ],
+15 silly audit   'on-exit-leak-free': [ '2.1.2' ],
+15 silly audit   'on-finished': [ '2.4.2' ],
+15 silly audit   once: [ '1.4.0' ],
+15 silly audit   'openapi-types': [ '12.1.3' ],
+15 silly audit   'parse-srcset': [ '1.0.2' ],
+15 silly audit   parseurl: [ '1.3.3' ],
+15 silly audit   'path-key': [ '3.1.1' ],
+15 silly audit   'path-scurry': [ '3.0.3' ],
+15 silly audit   'path-to-regexp': [ '8.4.2' ],
+15 silly audit   picocolors: [ '1.1.1' ],
+15 silly audit   picomatch: [ '4.0.7' ],
+15 silly audit   pino: [ '10.4.0' ],
+15 silly audit   'pino-abstract-transport': [ '3.0.0' ],
+15 silly audit   'pino-std-serializers': [ '7.1.0' ],
+15 silly audit   'pkce-challenge': [ '5.0.2' ],
+15 silly audit   postcss: [ '8.5.34' ],
+15 silly audit   'process-warning': [ '5.1.1' ],
+15 silly audit   'proxy-addr': [ '2.0.8' ],
+15 silly audit   'proxy-agent-negotiate': [ '1.1.0' ],
+15 silly audit   qs: [ '6.17.1' ],
+15 silly audit   'quick-format-unescaped': [ '4.0.4' ],
+15 silly audit   'range-parser': [ '1.3.0' ],
+15 silly audit   'raw-body': [ '3.0.2' ],
+15 silly audit   'real-require': [ '1.0.0' ],
+15 silly audit   'require-from-string': [ '2.0.2' ],
+15 silly audit   ret: [ '0.5.1' ],
+15 silly audit   reusify: [ '1.1.0' ],
+15 silly audit   rfdc: [ '1.4.1' ],
+15 silly audit   rolldown: [ '1.2.19' ],
+15 silly audit   router: [ '2.3.0' ],
+15 silly audit   'safe-buffer': [ '5.2.1' ],
+15 silly audit   'safe-regex2': [ '5.1.2' ],
+15 silly audit   'safe-stable-stringify': [ '2.5.0' ],
+15 silly audit   'safer-buffer': [ '2.1.2' ],
+15 silly audit   'sanitize-html': [ '2.18.2' ],
+15 silly audit   'secure-json-parse': [ '4.1.1' ],
+15 silly audit   semver: [ '7.8.6' ],
+15 silly audit   send: [ '1.2.1' ],
+15 silly audit   'serve-static': [ '2.2.1' ],
+15 silly audit   'set-cookie-parser': [ '3.2.3' ],
+15 silly audit   setprototypeof: [ '1.2.0' ],
+15 silly audit   'shebang-command': [ '2.0.0' ],
+15 silly audit   'shebang-regex': [ '3.0.0' ],
+15 silly audit   'side-channel': [ '1.1.1' ],
+15 silly audit   'side-channel-list': [ '1.0.1' ],
+15 silly audit   'side-channel-map': [ '1.0.1' ],
+15 silly audit   'side-channel-weakmap': [ '1.0.2' ],
+15 silly audit   'sonic-boom': [ '4.2.1' ],
+15 silly audit   'source-map-js': [ '1.2.4' ],
+15 silly audit   split2: [ '4.2.0' ],
+15 silly audit   statuses: [ '2.0.2' ],
+15 silly audit   'std-env': [ '4.3.0' ],
+15 silly audit   'thread-stream': [ '4.2.1' ],
+15 silly audit   tinybench: [ '6.2.5' ],
+15 silly audit   tinyexec: [ '1.4.0' ],
+15 silly audit   tinyglobby: [ '0.2.17' ],
+15 silly audit   'toad-cache': [ '3.7.4' ],
+15 silly audit   toidentifier: [ '1.0.1' ],
+15 silly audit   tslib: [ '2.9.1' ],
+15 silly audit   'type-is': [ '2.1.0' ],
+15 silly audit   typescript: [ '6.0.3' ],
+15 silly audit   'undici-types': [ '8.9.0' ],
+15 silly audit   unpipe: [ '1.0.0' ],
+15 silly audit   vary: [ '1.1.2' ],
+15 silly audit   vite: [ '8.3.5' ],
+15 silly audit   vitest: [ '5.0.5' ],
+15 silly audit   'web-push': [ '4.0.0' ],
+15 silly audit   which: [ '2.0.2' ],
+15 silly audit   'why-is-node-running': [ '3.2.1' ],
+15 silly audit   wrappy: [ '1.0.2' ],
+15 silly audit   yaml: [ '2.9.1' ],
+15 silly audit   zod: [ '4.6.7' ],
+15 silly audit   'zod-to-json-schema': [ '3.25.2' ]
+15 silly audit }
+16 verbose reify failed optional dependency /work/ses-d53c79bb-362/server/node_modules/lightningcss-win32-x64-msvc
+17 silly reify mark deleted [
+17 silly reify   '/work/ses-d53c79bb-362/server/node_modules/lightningcss-win32-x64-msvc'
+17 silly reify ]
+18 verbose reify failed optional dependency /work/ses-d53c79bb-362/server/node_modules/lightningcss-win32-arm64-msvc
+19 silly reify mark deleted [
+19 silly reify   '/work/ses-d53c79bb-362/server/node_modules/lightningcss-win32-arm64-msvc'
+19 silly reify ]
+20 verbose reify failed optional dependency /work/ses-d53c79bb-362/server/node_modules/lightningcss-linux-arm64-musl
+21 silly reify mark deleted [
+21 silly reify   '/work/ses-d53c79bb-362/server/node_modules/lightningcss-linux-arm64-musl'
+21 silly reify ]
+22 verbose reify failed optional dependency /work/ses-d53c79bb-362/server/node_modules/lightningcss-linux-arm64-gnu
+23 silly reify mark deleted [
+23 silly reify   '/work/ses-d53c79bb-362/server/node_modules/lightningcss-linux-arm64-gnu'
+23 silly reify ]
+24 verbose reify failed optional dependency /work/ses-d53c79bb-362/server/node_modules/lightningcss-linux-arm-gnueabihf
+25 silly reify mark deleted [
+25 silly reify   '/work/ses-d53c79bb-362/server/node_modules/lightningcss-linux-arm-gnueabihf'
+25 silly reify ]
+26 verbose reify failed optional dependency /work/ses-d53c79bb-362/server/node_modules/lightningcss-freebsd-x64
+27 silly reify mark deleted [
+27 silly reify   '/work/ses-d53c79bb-362/server/node_modules/lightningcss-freebsd-x64'
+27 silly reify ]
+28 verbose reify failed optional dependency /work/ses-d53c79bb-362/server/node_modules/lightningcss-darwin-x64
+29 silly reify mark deleted [
+29 silly reify   '/work/ses-d53c79bb-362/server/node_modules/lightningcss-darwin-x64'
+29 silly reify ]
+30 verbose reify failed optional dependency /work/ses-d53c79bb-362/server/node_modules/lightningcss-darwin-arm64
+31 silly reify mark deleted [
+31 silly reify   '/work/ses-d53c79bb-362/server/node_modules/lightningcss-darwin-arm64'
+31 silly reify ]
+32 verbose reify failed optional dependency /work/ses-d53c79bb-362/server/node_modules/lightningcss-android-arm64
+33 silly reify mark deleted [
+33 silly reify   '/work/ses-d53c79bb-362/server/node_modules/lightningcss-android-arm64'
+33 silly reify ]
+34 verbose reify failed optional dependency /work/ses-d53c79bb-362/server/node_modules/fsevents
+35 silly reify mark deleted [ '/work/ses-d53c79bb-362/server/node_modules/fsevents' ]
+36 verbose reify failed optional dependency /work/ses-d53c79bb-362/server/node_modules/@rolldown/binding-win32-x64-msvc
+37 silly reify mark deleted [
+37 silly reify   '/work/ses-d53c79bb-362/server/node_modules/@rolldown/binding-win32-x64-msvc'
+37 silly reify ]
+38 verbose reify failed optional dependency /work/ses-d53c79bb-362/server/node_modules/@rolldown/binding-win32-arm64-msvc
+39 silly reify mark deleted [
+39 silly reify   '/work/ses-d53c79bb-362/server/node_modules/@rolldown/binding-win32-arm64-msvc'
+39 silly reify ]
+40 verbose reify failed optional dependency /work/ses-d53c79bb-362/server/node_modules/@rolldown/binding-wasm32-wasi
+41 silly reify mark deleted [
+41 silly reify   '/work/ses-d53c79bb-362/server/node_modules/@rolldown/binding-wasm32-wasi'
+41 silly reify ]
+42 verbose reify failed optional dependency /work/ses-d53c79bb-362/server/node_modules/@emnapi/core
+43 silly reify mark deleted [ '/work/ses-d53c79bb-362/server/node_modules/@emnapi/core' ]
+44 verbose reify failed optional dependency /work/ses-d53c79bb-362/server/node_modules/@emnapi/runtime
+45 silly reify mark deleted [ '/work/ses-d53c79bb-362/server/node_modules/@emnapi/runtime' ]
+46 verbose reify failed optional dependency /work/ses-d53c79bb-362/server/node_modules/@napi-rs/wasm-runtime
+47 silly reify mark deleted [ '/work/ses-d53c79bb-362/server/node_modules/@napi-rs/wasm-runtime' ]
+48 verbose reify failed optional dependency /work/ses-d53c79bb-362/server/node_modules/@emnapi/wasi-threads
+49 silly reify mark deleted [ '/work/ses-d53c79bb-362/server/node_modules/@emnapi/wasi-threads' ]
+50 verbose reify failed optional dependency /work/ses-d53c79bb-362/server/node_modules/tslib
+51 silly reify mark deleted [ '/work/ses-d53c79bb-362/server/node_modules/tslib' ]
+52 verbose reify failed optional dependency /work/ses-d53c79bb-362/server/node_modules/@tybys/wasm-util
+53 silly reify mark deleted [ '/work/ses-d53c79bb-362/server/node_modules/@tybys/wasm-util' ]
+54 verbose reify failed optional dependency /work/ses-d53c79bb-362/server/node_modules/@rolldown/binding-openharmony-arm64
+55 silly reify mark deleted [
+55 silly reify   '/work/ses-d53c79bb-362/server/node_modules/@rolldown/binding-openharmony-arm64'
+55 silly reify ]
+56 verbose reify failed optional dependency /work/ses-d53c79bb-362/server/node_modules/@rolldown/binding-linux-s390x-gnu
+57 silly reify mark deleted [
+57 silly reify   '/work/ses-d53c79bb-362/server/node_modules/@rolldown/binding-linux-s390x-gnu'
+57 silly reify ]
+58 verbose reify failed optional dependency /work/ses-d53c79bb-362/server/node_modules/@rolldown/binding-linux-ppc64-gnu
+59 silly reify mark deleted [
+59 silly reify   '/work/ses-d53c79bb-362/server/node_modules/@rolldown/binding-linux-ppc64-gnu'
+59 silly reify ]
+60 verbose reify failed optional dependency /work/ses-d53c79bb-362/server/node_modules/@rolldown/binding-linux-arm64-musl
+61 silly reify mark deleted [
+61 silly reify   '/work/ses-d53c79bb-362/server/node_modules/@rolldown/binding-linux-arm64-musl'
+61 silly reify ]
+62 verbose reify failed optional dependency /work/ses-d53c79bb-362/server/node_modules/@rolldown/binding-linux-arm64-gnu
+63 silly reify mark deleted [
+63 silly reify   '/work/ses-d53c79bb-362/server/node_modules/@rolldown/binding-linux-arm64-gnu'
+63 silly reify ]
+64 verbose reify failed optional dependency /work/ses-d53c79bb-362/server/node_modules/@rolldown/binding-linux-arm-gnueabihf
+65 silly reify mark deleted [
+65 silly reify   '/work/ses-d53c79bb-362/server/node_modules/@rolldown/binding-linux-arm-gnueabihf'
+65 silly reify ]
+66 verbose reify failed optional dependency /work/ses-d53c79bb-362/server/node_modules/@rolldown/binding-freebsd-x64
+67 silly reify mark deleted [
+67 silly reify   '/work/ses-d53c79bb-362/server/node_modules/@rolldown/binding-freebsd-x64'
+67 silly reify ]
+68 verbose reify failed optional dependency /work/ses-d53c79bb-362/server/node_modules/@rolldown/binding-darwin-x64
+69 silly reify mark deleted [
+69 silly reify   '/work/ses-d53c79bb-362/server/node_modules/@rolldown/binding-darwin-x64'
+69 silly reify ]
+70 verbose reify failed optional dependency /work/ses-d53c79bb-362/server/node_modules/@rolldown/binding-darwin-arm64
+71 silly reify mark deleted [
+71 silly reify   '/work/ses-d53c79bb-362/server/node_modules/@rolldown/binding-darwin-arm64'
+71 silly reify ]
+72 verbose reify failed optional dependency /work/ses-d53c79bb-362/server/node_modules/@rolldown/binding-android-arm64
+73 silly reify mark deleted [
+73 silly reify   '/work/ses-d53c79bb-362/server/node_modules/@rolldown/binding-android-arm64'
+73 silly reify ]
+74 verbose reify failed optional dependency /work/ses-d53c79bb-362/server/node_modules/@rolldown/binding-android-arm-eabi
+75 silly reify mark deleted [
+75 silly reify   '/work/ses-d53c79bb-362/server/node_modules/@rolldown/binding-android-arm-eabi'
+75 silly reify ]
+76 http cache zod-to-json-schema@https://registry.npmjs.org/zod-to-json-schema/-/zod-to-json-schema-3.25.2.tgz 0ms (cache hit)
+77 http cache wrappy@https://registry.npmjs.org/wrappy/-/wrappy-1.0.2.tgz 0ms (cache hit)
+78 http cache yaml@https://registry.npmjs.org/yaml/-/yaml-2.9.1.tgz 1ms (cache hit)
+79 http cache zod@https://registry.npmjs.org/zod/-/zod-4.6.7.tgz 0ms (cache hit)
+80 http cache why-is-node-running@https://registry.npmjs.org/why-is-node-running/-/why-is-node-running-3.2.1.tgz 0ms (cache hit)
+81 http cache which@https://registry.npmjs.org/which/-/which-2.0.2.tgz 0ms (cache hit)
+82 http cache vitest@https://registry.npmjs.org/vitest/-/vitest-5.0.5.tgz 0ms (cache hit)
+83 http cache web-push@https://registry.npmjs.org/web-push/-/web-push-4.0.0.tgz 0ms (cache hit)
+84 http cache vary@https://registry.npmjs.org/vary/-/vary-1.1.2.tgz 0ms (cache hit)
+85 http cache unpipe@https://registry.npmjs.org/unpipe/-/unpipe-1.0.0.tgz 0ms (cache hit)
+86 http cache undici-types@https://registry.npmjs.org/undici-types/-/undici-types-8.9.0.tgz 0ms (cache hit)
+87 http cache typescript@https://registry.npmjs.org/typescript/-/typescript-6.0.3.tgz 0ms (cache hit)
+88 http cache type-is@https://registry.npmjs.org/type-is/-/type-is-2.1.0.tgz 0ms (cache hit)
+89 http cache tslib@https://registry.npmjs.org/tslib/-/tslib-2.9.1.tgz 0ms (cache hit)
+90 http cache vite@https://registry.npmjs.org/vite/-/vite-8.3.5.tgz 0ms (cache hit)
+91 http cache toidentifier@https://registry.npmjs.org/toidentifier/-/toidentifier-1.0.1.tgz 0ms (cache hit)
+92 http cache toad-cache@https://registry.npmjs.org/toad-cache/-/toad-cache-3.7.4.tgz 0ms (cache hit)
+93 http cache tinyglobby@https://registry.npmjs.org/tinyglobby/-/tinyglobby-0.2.17.tgz 0ms (cache hit)
+94 http cache tinyexec@https://registry.npmjs.org/tinyexec/-/tinyexec-1.4.0.tgz 0ms (cache hit)
+95 http cache tinybench@https://registry.npmjs.org/tinybench/-/tinybench-6.2.5.tgz 0ms (cache hit)
+96 http cache std-env@https://registry.npmjs.org/std-env/-/std-env-4.3.0.tgz 0ms (cache hit)
+97 http cache thread-stream@https://registry.npmjs.org/thread-stream/-/thread-stream-4.2.1.tgz 0ms (cache hit)
+98 http cache statuses@https://registry.npmjs.org/statuses/-/statuses-2.0.2.tgz 0ms (cache hit)
+99 http cache split2@https://registry.npmjs.org/split2/-/split2-4.2.0.tgz 0ms (cache hit)
+100 http cache source-map-js@https://registry.npmjs.org/source-map-js/-/source-map-js-1.2.4.tgz 0ms (cache hit)
+101 http cache sonic-boom@https://registry.npmjs.org/sonic-boom/-/sonic-boom-4.2.1.tgz 0ms (cache hit)
+102 http cache side-channel-map@https://registry.npmjs.org/side-channel-map/-/side-channel-map-1.0.1.tgz 0ms (cache hit)
+103 http cache side-channel-list@https://registry.npmjs.org/side-channel-list/-/side-channel-list-1.0.1.tgz 0ms (cache hit)
+104 http cache side-channel-weakmap@https://registry.npmjs.org/side-channel-weakmap/-/side-channel-weakmap-1.0.2.tgz 0ms (cache hit)
+105 http cache side-channel@https://registry.npmjs.org/side-channel/-/side-channel-1.1.1.tgz 0ms (cache hit)
+106 http cache shebang-regex@https://registry.npmjs.org/shebang-regex/-/shebang-regex-3.0.0.tgz 0ms (cache hit)
+107 http cache shebang-command@https://registry.npmjs.org/shebang-command/-/shebang-command-2.0.0.tgz 0ms (cache hit)
+108 http cache setprototypeof@https://registry.npmjs.org/setprototypeof/-/setprototypeof-1.2.0.tgz 0ms (cache hit)
+109 http cache set-cookie-parser@https://registry.npmjs.org/set-cookie-parser/-/set-cookie-parser-3.2.3.tgz 0ms (cache hit)
+110 http cache serve-static@https://registry.npmjs.org/serve-static/-/serve-static-2.2.1.tgz 0ms (cache hit)
+111 http cache send@https://registry.npmjs.org/send/-/send-1.2.1.tgz 0ms (cache hit)
+112 http cache semver@https://registry.npmjs.org/semver/-/semver-7.8.6.tgz 0ms (cache hit)
+113 http cache sanitize-html@https://registry.npmjs.org/sanitize-html/-/sanitize-html-2.18.2.tgz 0ms (cache hit)
+114 http cache safer-buffer@https://registry.npmjs.org/safer-buffer/-/safer-buffer-2.1.2.tgz 0ms (cache hit)
+115 http cache secure-json-parse@https://registry.npmjs.org/secure-json-parse/-/secure-json-parse-4.1.1.tgz 0ms (cache hit)
+116 http cache safe-stable-stringify@https://registry.npmjs.org/safe-stable-stringify/-/safe-stable-stringify-2.5.0.tgz 0ms (cache hit)
+117 http cache safe-regex2@https://registry.npmjs.org/safe-regex2/-/safe-regex2-5.1.2.tgz 0ms (cache hit)
+118 http cache safe-buffer@https://registry.npmjs.org/safe-buffer/-/safe-buffer-5.2.1.tgz 0ms (cache hit)
+119 http cache rolldown@https://registry.npmjs.org/rolldown/-/rolldown-1.2.19.tgz 0ms (cache hit)
+120 http cache rfdc@https://registry.npmjs.org/rfdc/-/rfdc-1.4.1.tgz 0ms (cache hit)
+121 http cache router@https://registry.npmjs.org/router/-/router-2.3.0.tgz 0ms (cache hit)
+122 http cache reusify@https://registry.npmjs.org/reusify/-/reusify-1.1.0.tgz 0ms (cache hit)
+123 http cache ret@https://registry.npmjs.org/ret/-/ret-0.5.1.tgz 0ms (cache hit)
+124 http cache require-from-string@https://registry.npmjs.org/require-from-string/-/require-from-string-2.0.2.tgz 0ms (cache hit)
+125 http cache real-require@https://registry.npmjs.org/real-require/-/real-require-1.0.0.tgz 0ms (cache hit)
+126 http cache raw-body@https://registry.npmjs.org/raw-body/-/raw-body-3.0.2.tgz 0ms (cache hit)
+127 http cache quick-format-unescaped@https://registry.npmjs.org/quick-format-unescaped/-/quick-format-unescaped-4.0.4.tgz 0ms (cache hit)
+128 http cache range-parser@https://registry.npmjs.org/range-parser/-/range-parser-1.3.0.tgz 0ms (cache hit)
+129 http cache qs@https://registry.npmjs.org/qs/-/qs-6.17.1.tgz 0ms (cache hit)
+130 http cache proxy-agent-negotiate@https://registry.npmjs.org/proxy-agent-negotiate/-/proxy-agent-negotiate-1.1.0.tgz 0ms (cache hit)
+131 http cache proxy-addr@https://registry.npmjs.org/proxy-addr/-/proxy-addr-2.0.8.tgz 0ms (cache hit)
+132 http cache process-warning@https://registry.npmjs.org/process-warning/-/process-warning-5.1.1.tgz 0ms (cache hit)
+133 http cache postcss@https://registry.npmjs.org/postcss/-/postcss-8.5.34.tgz 0ms (cache hit)
+134 http cache pino-std-serializers@https://registry.npmjs.org/pino-std-serializers/-/pino-std-serializers-7.1.0.tgz 1ms (cache hit)
+135 http cache pkce-challenge@https://registry.npmjs.org/pkce-challenge/-/pkce-challenge-5.0.2.tgz 0ms (cache hit)
+136 http cache pino-abstract-transport@https://registry.npmjs.org/pino-abstract-transport/-/pino-abstract-transport-3.0.0.tgz 0ms (cache hit)
+137 http cache pino@https://registry.npmjs.org/pino/-/pino-10.4.0.tgz 1ms (cache hit)
+138 http cache picomatch@https://registry.npmjs.org/picomatch/-/picomatch-4.0.7.tgz 0ms (cache hit)
+139 http cache picocolors@https://registry.npmjs.org/picocolors/-/picocolors-1.1.1.tgz 0ms (cache hit)
+140 http cache path-to-regexp@https://registry.npmjs.org/path-to-regexp/-/path-to-regexp-8.4.2.tgz 0ms (cache hit)
+141 http cache path-scurry@https://registry.npmjs.org/path-scurry/-/path-scurry-3.0.3.tgz 0ms (cache hit)
+142 http cache path-key@https://registry.npmjs.org/path-key/-/path-key-3.1.1.tgz 0ms (cache hit)
+143 http cache parse-srcset@https://registry.npmjs.org/parse-srcset/-/parse-srcset-1.0.2.tgz 0ms (cache hit)
+144 http cache openapi-types@https://registry.npmjs.org/openapi-types/-/openapi-types-12.1.3.tgz 0ms (cache hit)
+145 http cache once@https://registry.npmjs.org/once/-/once-1.4.0.tgz 0ms (cache hit)
+146 http cache on-exit-leak-free@https://registry.npmjs.org/on-exit-leak-free/-/on-exit-leak-free-2.1.2.tgz 0ms (cache hit)
+147 http cache obug@https://registry.npmjs.org/obug/-/obug-3.0.0.tgz 0ms (cache hit)
+148 http cache on-finished@https://registry.npmjs.org/on-finished/-/on-finished-2.4.2.tgz 0ms (cache hit)
+149 http cache object-inspect@https://registry.npmjs.org/object-inspect/-/object-inspect-1.14.0.tgz 0ms (cache hit)
+150 http cache parseurl@https://registry.npmjs.org/parseurl/-/parseurl-1.3.3.tgz 0ms (cache hit)
+151 http cache node-addon-api@https://registry.npmjs.org/node-addon-api/-/node-addon-api-8.9.2.tgz 0ms (cache hit)
+152 http cache object-assign@https://registry.npmjs.org/object-assign/-/object-assign-4.1.1.tgz 0ms (cache hit)
+153 http cache negotiator@https://registry.npmjs.org/negotiator/-/negotiator-1.1.0.tgz 0ms (cache hit)
+154 http cache nanoid@https://registry.npmjs.org/nanoid/-/nanoid-3.3.20.tgz 0ms (cache hit)
+155 http cache ms@https://registry.npmjs.org/ms/-/ms-2.1.3.tgz 0ms (cache hit)
+156 http cache minimatch@https://registry.npmjs.org/minimatch/-/minimatch-11.0.9.tgz 0ms (cache hit)
+157 http cache minimalistic-assert@https://registry.npmjs.org/minimalistic-assert/-/minimalistic-assert-1.0.1.tgz 0ms (cache hit)
+158 http cache minipass@https://registry.npmjs.org/minipass/-/minipass-7.1.3.tgz 0ms (cache hit)
+159 http cache mime-types@https://registry.npmjs.org/mime-types/-/mime-types-3.0.2.tgz 0ms (cache hit)
+160 http cache mime-db@https://registry.npmjs.org/mime-db/-/mime-db-1.54.0.tgz 0ms (cache hit)
+161 http cache mime@https://registry.npmjs.org/mime/-/mime-3.0.0.tgz 0ms (cache hit)
+162 http cache media-typer@https://registry.npmjs.org/media-typer/-/media-typer-1.1.1.tgz 0ms (cache hit)
+163 http cache math-intrinsics@https://registry.npmjs.org/math-intrinsics/-/math-intrinsics-1.1.0.tgz 0ms (cache hit)
+164 http cache magic-string@https://registry.npmjs.org/magic-string/-/magic-string-1.4.5.tgz 0ms (cache hit)
+165 http cache lru-cache@https://registry.npmjs.org/lru-cache/-/lru-cache-11.5.4.tgz 0ms (cache hit)
+166 http cache lightningcss-linux-x64-musl@https://registry.npmjs.org/lightningcss-linux-x64-musl/-/lightningcss-linux-x64-musl-1.33.0.tgz 0ms (cache hit)
+167 http cache lightningcss-linux-x64-gnu@https://registry.npmjs.org/lightningcss-linux-x64-gnu/-/lightningcss-linux-x64-gnu-1.33.0.tgz 0ms (cache hit)
+168 http cache lightningcss@https://registry.npmjs.org/lightningcss/-/lightningcss-1.33.0.tgz 0ms (cache hit)
+169 http cache light-my-request@https://registry.npmjs.org/light-my-request/-/light-my-request-6.8.1.tgz 0ms (cache hit)
+170 http cache launder@https://registry.npmjs.org/launder/-/launder-1.7.2.tgz 0ms (cache hit)
+171 http cache jws@https://registry.npmjs.org/jws/-/jws-4.0.1.tgz 0ms (cache hit)
+172 http cache json-schema-typed@https://registry.npmjs.org/json-schema-typed/-/json-schema-typed-8.0.2.tgz 0ms (cache hit)
+173 http cache json-schema-traverse@https://registry.npmjs.org/json-schema-traverse/-/json-schema-traverse-1.0.0.tgz 0ms (cache hit)
+174 http cache jwa@https://registry.npmjs.org/jwa/-/jwa-2.0.1.tgz 1ms (cache hit)
+175 http cache json-schema-resolver@https://registry.npmjs.org/json-schema-resolver/-/json-schema-resolver-3.0.0.tgz 0ms (cache hit)
+176 http cache json-schema-ref-resolver@https://registry.npmjs.org/json-schema-ref-resolver/-/json-schema-ref-resolver-3.0.1.tgz 0ms (cache hit)
+177 http cache jose@https://registry.npmjs.org/jose/-/jose-6.2.17.tgz 0ms (cache hit)
+178 http cache isexe@https://registry.npmjs.org/isexe/-/isexe-2.0.0.tgz 0ms (cache hit)
+179 http cache is-promise@https://registry.npmjs.org/is-promise/-/is-promise-4.0.0.tgz 0ms (cache hit)
+180 http cache ipaddr.js@https://registry.npmjs.org/ipaddr.js/-/ipaddr.js-2.5.0.tgz 0ms (cache hit)
+181 http cache is-plain-object@https://registry.npmjs.org/is-plain-object/-/is-plain-object-5.1.0.tgz 0ms (cache hit)
+182 http cache ip-address@https://registry.npmjs.org/ip-address/-/ip-address-10.7.7.tgz 0ms (cache hit)
+183 http cache inherits@https://registry.npmjs.org/inherits/-/inherits-2.0.4.tgz 0ms (cache hit)
+184 http cache iconv-lite@https://registry.npmjs.org/iconv-lite/-/iconv-lite-0.7.3.tgz 0ms (cache hit)
+185 http cache https-proxy-agent@https://registry.npmjs.org/https-proxy-agent/-/https-proxy-agent-9.1.0.tgz 0ms (cache hit)
+186 http cache http_ece@https://registry.npmjs.org/http_ece/-/http_ece-1.2.1.tgz 0ms (cache hit)
+187 http cache http-errors@https://registry.npmjs.org/http-errors/-/http-errors-2.0.1.tgz 0ms (cache hit)
+188 http cache htmlparser2@https://registry.npmjs.org/htmlparser2/-/htmlparser2-12.0.0.tgz 0ms (cache hit)
+189 http cache hono@https://registry.npmjs.org/hono/-/hono-4.13.23.tgz 0ms (cache hit)
+190 http cache has-symbols@https://registry.npmjs.org/has-symbols/-/has-symbols-1.1.0.tgz 0ms (cache hit)
+191 http cache hasown@https://registry.npmjs.org/hasown/-/hasown-2.0.4.tgz 0ms (cache hit)
+192 http cache gopd@https://registry.npmjs.org/gopd/-/gopd-1.2.0.tgz 0ms (cache hit)
+193 http cache get-proto@https://registry.npmjs.org/get-proto/-/get-proto-1.0.1.tgz 0ms (cache hit)
+194 http cache glob@https://registry.npmjs.org/glob/-/glob-14.0.6.tgz 0ms (cache hit)
+195 http cache get-intrinsic@https://registry.npmjs.org/get-intrinsic/-/get-intrinsic-1.3.0.tgz 0ms (cache hit)
+196 http cache function-bind@https://registry.npmjs.org/function-bind/-/function-bind-1.1.2.tgz 0ms (cache hit)
+197 http cache find-my-way@https://registry.npmjs.org/find-my-way/-/find-my-way-9.10.2.tgz 0ms (cache hit)
+198 http cache finalhandler@https://registry.npmjs.org/finalhandler/-/finalhandler-2.1.1.tgz 0ms (cache hit)
+199 http cache fresh@https://registry.npmjs.org/fresh/-/fresh-2.0.0.tgz 0ms (cache hit)
+200 http cache forwarded@https://registry.npmjs.org/forwarded/-/forwarded-0.2.0.tgz 0ms (cache hit)
+201 http cache fastify-type-provider-zod@https://registry.npmjs.org/fastify-type-provider-zod/-/fastify-type-provider-zod-7.0.0.tgz 0ms (cache hit)
+202 http cache fastify@https://registry.npmjs.org/fastify/-/fastify-5.12.8.tgz 0ms (cache hit)
+203 http cache fastify-plugin@https://registry.npmjs.org/fastify-plugin/-/fastify-plugin-6.0.1.tgz 0ms (cache hit)
+204 http cache fdir@https://registry.npmjs.org/fdir/-/fdir-6.5.0.tgz 0ms (cache hit)
+205 http cache fastq@https://registry.npmjs.org/fastq/-/fastq-1.20.3.tgz 0ms (cache hit)
+206 http cache fast-querystring@https://registry.npmjs.org/fast-querystring/-/fast-querystring-1.1.2.tgz 0ms (cache hit)
+207 http cache fast-uri@https://registry.npmjs.org/fast-uri/-/fast-uri-4.2.4.tgz 0ms (cache hit)
+208 http cache fast-json-stringify@https://registry.npmjs.org/fast-json-stringify/-/fast-json-stringify-7.3.11.tgz 0ms (cache hit)
+209 http cache fast-deep-equal@https://registry.npmjs.org/fast-deep-equal/-/fast-deep-equal-3.1.3.tgz 0ms (cache hit)
+210 http cache merge-descriptors@https://registry.npmjs.org/merge-descriptors/-/merge-descriptors-2.0.0.tgz 0ms (cache hit)
+211 http cache fast-decode-uri-component@https://registry.npmjs.org/fast-decode-uri-component/-/fast-decode-uri-component-1.0.1.tgz 0ms (cache hit)
+212 http cache express-rate-limit@https://registry.npmjs.org/express-rate-limit/-/express-rate-limit-8.7.5.tgz 0ms (cache hit)
+213 http cache express@https://registry.npmjs.org/express/-/express-5.3.0.tgz 0ms (cache hit)
+214 http cache eventsource-parser@https://registry.npmjs.org/eventsource-parser/-/eventsource-parser-3.1.1.tgz 0ms (cache hit)
+215 http cache eventsource@https://registry.npmjs.org/eventsource/-/eventsource-3.0.7.tgz 0ms (cache hit)
+216 http cache etag@https://registry.npmjs.org/etag/-/etag-1.8.1.tgz 1ms (cache hit)
+217 http cache expect-type@https://registry.npmjs.org/expect-type/-/expect-type-1.4.0.tgz 0ms (cache hit)
+218 http cache escape-string-regexp@https://registry.npmjs.org/escape-string-regexp/-/escape-string-regexp-4.0.0.tgz 0ms (cache hit)
+219 http cache estree-walker@https://registry.npmjs.org/estree-walker/-/estree-walker-3.0.3.tgz 0ms (cache hit)
+220 http cache escape-html@https://registry.npmjs.org/escape-html/-/escape-html-1.0.3.tgz 0ms (cache hit)
+221 http cache es-object-atoms@https://registry.npmjs.org/es-object-atoms/-/es-object-atoms-1.1.2.tgz 0ms (cache hit)
+222 http cache es-module-lexer@https://registry.npmjs.org/es-module-lexer/-/es-module-lexer-2.3.2.tgz 0ms (cache hit)
+223 http cache es-errors@https://registry.npmjs.org/es-errors/-/es-errors-1.3.0.tgz 0ms (cache hit)
+224 http cache es-define-property@https://registry.npmjs.org/es-define-property/-/es-define-property-1.0.1.tgz 0ms (cache hit)
+225 http cache entities@https://registry.npmjs.org/entities/-/entities-8.1.0.tgz 0ms (cache hit)
+226 http cache encodeurl@https://registry.npmjs.org/encodeurl/-/encodeurl-2.0.3.tgz 0ms (cache hit)
+227 http cache ecdsa-sig-formatter@https://registry.npmjs.org/ecdsa-sig-formatter/-/ecdsa-sig-formatter-1.0.11.tgz 0ms (cache hit)
+228 http cache ee-first@https://registry.npmjs.org/ee-first/-/ee-first-1.1.1.tgz 0ms (cache hit)
+229 http cache domutils@https://registry.npmjs.org/domutils/-/domutils-4.0.2.tgz 0ms (cache hit)
+230 http cache dunder-proto@https://registry.npmjs.org/dunder-proto/-/dunder-proto-1.0.1.tgz 0ms (cache hit)
+231 http cache domelementtype@https://registry.npmjs.org/domelementtype/-/domelementtype-3.0.0.tgz 0ms (cache hit)
+232 http cache domhandler@https://registry.npmjs.org/domhandler/-/domhandler-6.0.1.tgz 0ms (cache hit)
+233 http cache detect-libc@https://registry.npmjs.org/detect-libc/-/detect-libc-2.1.2.tgz 0ms (cache hit)
+234 http cache dom-serializer@https://registry.npmjs.org/dom-serializer/-/dom-serializer-3.1.1.tgz 0ms (cache hit)
+235 http cache dequal@https://registry.npmjs.org/dequal/-/dequal-2.0.3.tgz 0ms (cache hit)
+236 http cache depd@https://registry.npmjs.org/depd/-/depd-2.0.0.tgz 0ms (cache hit)
+237 http cache debug@https://registry.npmjs.org/debug/-/debug-4.4.3.tgz 0ms (cache hit)
+238 http cache dayjs@https://registry.npmjs.org/dayjs/-/dayjs-1.11.23.tgz 0ms (cache hit)
+239 http cache cors@https://registry.npmjs.org/cors/-/cors-2.8.6.tgz 0ms (cache hit)
+240 http cache cookie-signature@https://registry.npmjs.org/cookie-signature/-/cookie-signature-1.2.2.tgz 0ms (cache hit)
+241 http cache cookie@https://registry.npmjs.org/cookie/-/cookie-2.0.2.tgz 0ms (cache hit)
+242 http cache cross-spawn@https://registry.npmjs.org/cross-spawn/-/cross-spawn-7.1.2.tgz 0ms (cache hit)
+243 http cache content-type@https://registry.npmjs.org/content-type/-/content-type-1.0.5.tgz 0ms (cache hit)
+244 http cache chrono-node@https://registry.npmjs.org/chrono-node/-/chrono-node-2.10.3.tgz 0ms (cache hit)
+245 http cache content-disposition@https://registry.npmjs.org/content-disposition/-/content-disposition-3.1.0.tgz 0ms (cache hit)
+246 http cache chai@https://registry.npmjs.org/chai/-/chai-6.3.0.tgz 0ms (cache hit)
+247 http cache call-bound@https://registry.npmjs.org/call-bound/-/call-bound-1.0.4.tgz 0ms (cache hit)
+248 http cache call-bind-apply-helpers@https://registry.npmjs.org/call-bind-apply-helpers/-/call-bind-apply-helpers-1.0.2.tgz 0ms (cache hit)
+249 http cache bytes@https://registry.npmjs.org/bytes/-/bytes-3.1.2.tgz 0ms (cache hit)
+250 http cache brace-expansion@https://registry.npmjs.org/brace-expansion/-/brace-expansion-5.1.0.tgz 0ms (cache hit)
+251 http cache buffer-equal-constant-time@https://registry.npmjs.org/buffer-equal-constant-time/-/buffer-equal-constant-time-1.0.1.tgz 0ms (cache hit)
+252 http cache body-parser@https://registry.npmjs.org/body-parser/-/body-parser-2.4.0.tgz 0ms (cache hit)
+253 http cache bn.js@https://registry.npmjs.org/bn.js/-/bn.js-4.12.5.tgz 0ms (cache hit)
+254 http cache better-sqlite3@https://registry.npmjs.org/better-sqlite3/-/better-sqlite3-13.1.1.tgz 0ms (cache hit)
+255 http cache balanced-match@https://registry.npmjs.org/balanced-match/-/balanced-match-4.0.4.tgz 0ms (cache hit)
+256 http cache avvio@https://registry.npmjs.org/avvio/-/avvio-9.3.1.tgz 0ms (cache hit)
+257 http cache atomic-sleep@https://registry.npmjs.org/atomic-sleep/-/atomic-sleep-1.0.0.tgz 0ms (cache hit)
+258 http cache assertion-error@https://registry.npmjs.org/assertion-error/-/assertion-error-2.0.1.tgz 0ms (cache hit)
+259 http cache asn1.js@https://registry.npmjs.org/asn1.js/-/asn1.js-5.4.1.tgz 0ms (cache hit)
+260 http cache ajv-formats@https://registry.npmjs.org/ajv-formats/-/ajv-formats-3.0.1.tgz 0ms (cache hit)
+261 http cache ajv-draft-04@https://registry.npmjs.org/ajv-draft-04/-/ajv-draft-04-1.0.0.tgz 0ms (cache hit)
+262 http cache ajv@https://registry.npmjs.org/ajv/-/ajv-8.20.0.tgz 0ms (cache hit)
+263 http cache accepts@https://registry.npmjs.org/accepts/-/accepts-2.0.0.tgz 0ms (cache hit)
+264 http cache agent-base@https://registry.npmjs.org/agent-base/-/agent-base-9.0.0.tgz 0ms (cache hit)
+265 http cache abstract-logging@https://registry.npmjs.org/abstract-logging/-/abstract-logging-2.0.1.tgz 0ms (cache hit)
+266 http cache @vitest/spy@https://registry.npmjs.org/@vitest/spy/-/spy-5.0.5.tgz 0ms (cache hit)
+267 http cache @vitest/mocker@https://registry.npmjs.org/@vitest/mocker/-/mocker-5.0.5.tgz 0ms (cache hit)
+268 http cache @types/estree@https://registry.npmjs.org/@types/estree/-/estree-1.0.11.tgz 0ms (cache hit)
+269 http cache @types/sanitize-html@https://registry.npmjs.org/@types/sanitize-html/-/sanitize-html-2.16.2.tgz 0ms (cache hit)
+270 http cache @types/node@https://registry.npmjs.org/@types/node/-/node-26.6.6.tgz 0ms (cache hit)
+271 http cache @types/chai@https://registry.npmjs.org/@types/chai/-/chai-5.2.3.tgz 0ms (cache hit)
+272 http cache @types/deep-eql@https://registry.npmjs.org/@types/deep-eql/-/deep-eql-4.0.2.tgz 0ms (cache hit)
+273 http cache @types/better-sqlite3@https://registry.npmjs.org/@types/better-sqlite3/-/better-sqlite3-9.6.0.tgz 0ms (cache hit)
+274 http cache @tybys/wasm-util@https://registry.npmjs.org/@tybys/wasm-util/-/wasm-util-0.10.5.tgz 0ms (cache hit)
+275 http cache @seriousme/openapi-schema-validator@https://registry.npmjs.org/@seriousme/openapi-schema-validator/-/openapi-schema-validator-2.9.1.tgz 0ms (cache hit)
+276 http cache @rolldown/pluginutils@https://registry.npmjs.org/@rolldown/pluginutils/-/pluginutils-1.1.1.tgz 0ms (cache hit)
+277 http cache @rolldown/binding-linux-x64-gnu@https://registry.npmjs.org/@rolldown/binding-linux-x64-gnu/-/binding-linux-x64-gnu-1.2.19.tgz 0ms (cache hit)
+278 http cache @napi-rs/wasm-runtime@https://registry.npmjs.org/@napi-rs/wasm-runtime/-/wasm-runtime-1.2.6.tgz 0ms (cache hit)
+279 http cache @rolldown/binding-linux-x64-musl@https://registry.npmjs.org/@rolldown/binding-linux-x64-musl/-/binding-linux-x64-musl-1.2.19.tgz 0ms (cache hit)
+280 http cache @modelcontextprotocol/sdk@https://registry.npmjs.org/@modelcontextprotocol/sdk/-/sdk-1.32.2.tgz 0ms (cache hit)
+281 http cache @lukeed/ms@https://registry.npmjs.org/@lukeed/ms/-/ms-2.0.2.tgz 0ms (cache hit)
+282 http cache @pinojs/redact@https://registry.npmjs.org/@pinojs/redact/-/redact-0.4.0.tgz 0ms (cache hit)
+283 http cache @jridgewell/trace-mapping@https://registry.npmjs.org/@jridgewell/trace-mapping/-/trace-mapping-0.3.31.tgz 0ms (cache hit)
+284 http cache @jridgewell/sourcemap-codec@https://registry.npmjs.org/@jridgewell/sourcemap-codec/-/sourcemap-codec-1.6.0.tgz 0ms (cache hit)
+285 http cache @oxc-project/types@https://registry.npmjs.org/@oxc-project/types/-/types-0.156.0.tgz 0ms (cache hit)
+286 http cache @jridgewell/resolve-uri@https://registry.npmjs.org/@jridgewell/resolve-uri/-/resolve-uri-3.1.3.tgz 0ms (cache hit)
+287 http cache @isaacs/nonrecursive-glob-match@https://registry.npmjs.org/@isaacs/nonrecursive-glob-match/-/nonrecursive-glob-match-1.1.0.tgz 0ms (cache hit)
+288 http cache @hono/node-server@https://registry.npmjs.org/@hono/node-server/-/node-server-2.1.11.tgz 0ms (cache hit)
+289 http cache @fastify/static@https://registry.npmjs.org/@fastify/static/-/static-10.1.11.tgz 0ms (cache hit)
+290 http cache @fastify/swagger@https://registry.npmjs.org/@fastify/swagger/-/swagger-9.9.4.tgz 0ms (cache hit)
+291 http cache @fastify/merge-json-schemas@https://registry.npmjs.org/@fastify/merge-json-schemas/-/merge-json-schemas-0.2.2.tgz 0ms (cache hit)
+292 http cache @fastify/send@https://registry.npmjs.org/@fastify/send/-/send-4.2.1.tgz 0ms (cache hit)
+293 http cache @fastify/forwarded@https://registry.npmjs.org/@fastify/forwarded/-/forwarded-3.1.2.tgz 0ms (cache hit)
+294 http cache @fastify/proxy-addr@https://registry.npmjs.org/@fastify/proxy-addr/-/proxy-addr-5.1.3.tgz 0ms (cache hit)
+295 http cache @fastify/error@https://registry.npmjs.org/@fastify/error/-/error-4.3.0.tgz 0ms (cache hit)
+296 http cache @fastify/fast-json-stringify-compiler@https://registry.npmjs.org/@fastify/fast-json-stringify-compiler/-/fast-json-stringify-compiler-5.2.0.tgz 0ms (cache hit)
+297 http cache @fastify/ajv-compiler@https://registry.npmjs.org/@fastify/ajv-compiler/-/ajv-compiler-4.0.8.tgz 0ms (cache hit)
+298 http cache @emnapi/wasi-threads@https://registry.npmjs.org/@emnapi/wasi-threads/-/wasi-threads-2.2.0.tgz 0ms (cache hit)
+299 http cache @emnapi/runtime@https://registry.npmjs.org/@emnapi/runtime/-/runtime-2.0.0-beta.2.tgz 0ms (cache hit)
+300 http cache @emnapi/core@https://registry.npmjs.org/@emnapi/core/-/core-2.0.0-beta.2.tgz 0ms (cache hit)
+301 http cache content-type@https://registry.npmjs.org/content-type/-/content-type-2.1.0.tgz 0ms (cache hit)
+302 http cache @fastify/deepmerge@https://registry.npmjs.org/@fastify/deepmerge/-/deepmerge-3.2.4.tgz 0ms (cache hit)
+303 http cache ipaddr.js@https://registry.npmjs.org/ipaddr.js/-/ipaddr.js-1.9.1.tgz 0ms (cache hit)
+304 http cache @fastify/accept-negotiator@https://registry.npmjs.org/@fastify/accept-negotiator/-/accept-negotiator-2.1.2.tgz 0ms (cache hit)
+305 http cache fast-uri@https://registry.npmjs.org/fast-uri/-/fast-uri-3.1.9.tgz 0ms (cache hit)
+306 http cache content-type@https://registry.npmjs.org/content-type/-/content-type-2.1.0.tgz 0ms (cache hit)
+307 http cache content-type@https://registry.npmjs.org/content-type/-/content-type-2.1.0.tgz 0ms (cache hit)
+308 http cache content-disposition@https://registry.npmjs.org/content-disposition/-/content-disposition-2.0.1.tgz 0ms (cache hit)
+309 http cache cookie@https://registry.npmjs.org/cookie/-/cookie-0.7.2.tgz 0ms (cache hit)
+310 http cache content-type@https://registry.npmjs.org/content-type/-/content-type-2.1.0.tgz 0ms (cache hit)
+311 http cache fast-uri@https://registry.npmjs.org/fast-uri/-/fast-uri-3.1.9.tgz 0ms (cache hit)
+312 http fetch POST 200 https://registry.npmjs.org/-/npm/v1/security/advisories/bulk 1734ms
+313 silly audit report {
+313 silly audit report   minimatch: [
+313 silly audit report     {
+313 silly audit report       id: 1251593,
+313 silly audit report       url: 'https://github.com/advisories/GHSA-3924-r96c-gp9w',
+313 silly audit report       title: "minimatch: Proto Key Bypasses Cache-Key Weighting in minimatch's Shared Matcher Cache",
+313 silly audit report       severity: 'low',
+313 silly audit report       vulnerable_versions: '>=11.0.6 <=11.0.9',
+313 silly audit report       cwe: [Array],
+313 silly audit report       cvss: [Object]
+313 silly audit report     }
+313 silly audit report   ],
+313 silly audit report   vite: [
+313 silly audit report     {
+313 silly audit report       id: 1253290,
+313 silly audit report       url: 'https://github.com/advisories/GHSA-p4f5-76q4-ffq7',
+313 silly audit report       title: 'Vite: Network-exposed development server permits remote code execution',
+313 silly audit report       severity: 'critical',
+313 silly audit report       vulnerable_versions: '>=8.3.0 <8.3.7',
+313 silly audit report       cwe: [Array],
+313 silly audit report       cvss: [Object]
+313 silly audit report     }
+313 silly audit report   ]
+313 silly audit report }
+314 silly packumentCache corgi:https://registry.npmjs.org/minimatch cache-miss
+315 silly packumentCache corgi:https://registry.npmjs.org/vite cache-miss
+316 http cache https://registry.npmjs.org/minimatch 716ms (cache hit)
+317 silly packumentCache corgi:https://registry.npmjs.org/minimatch set size:190217 disposed:false
+318 http cache https://registry.npmjs.org/vite 738ms (cache hit)
+319 silly packumentCache corgi:https://registry.npmjs.org/vite set size:2384704 disposed:false
+320 silly packumentCache corgi:https://registry.npmjs.org/glob cache-miss
+321 http cache https://registry.npmjs.org/glob 439ms (cache hit)
+322 silly packumentCache corgi:https://registry.npmjs.org/glob set size:222653 disposed:false
+323 silly ADD node_modules/zod-to-json-schema
+324 silly ADD node_modules/zod
+325 silly ADD node_modules/yaml
+326 silly ADD node_modules/wrappy
+327 silly ADD node_modules/why-is-node-running
+328 silly ADD node_modules/which
+329 silly ADD node_modules/web-push
+330 silly ADD node_modules/vitest
+331 silly ADD node_modules/vite
+332 silly ADD node_modules/vary
+333 silly ADD node_modules/unpipe
+334 silly ADD node_modules/undici-types
+335 silly ADD node_modules/typescript
+336 silly ADD node_modules/type-is
+337 silly ADD node_modules/type-is/node_modules/content-type
+338 silly ADD
+339 silly ADD node_modules/toidentifier
+340 silly ADD node_modules/toad-cache
+341 silly ADD node_modules/tinyglobby
+342 silly ADD node_modules/tinyexec
+343 silly ADD node_modules/tinybench
+344 silly ADD node_modules/thread-stream
+345 silly ADD node_modules/std-env
+346 silly ADD node_modules/statuses
+347 silly ADD node_modules/split2
+348 silly ADD node_modules/source-map-js
+349 silly ADD node_modules/sonic-boom
+350 silly ADD node_modules/side-channel-weakmap
+351 silly ADD node_modules/side-channel-map
+352 silly ADD node_modules/side-channel-list
+353 silly ADD node_modules/side-channel
+354 silly ADD node_modules/shebang-regex
+355 silly ADD node_modules/shebang-command
+356 silly ADD node_modules/setprototypeof
+357 silly ADD node_modules/set-cookie-parser
+358 silly ADD node_modules/serve-static
+359 silly ADD node_modules/send
+360 silly ADD node_modules/semver
+361 silly ADD node_modules/secure-json-parse
+362 silly ADD node_modules/sanitize-html
+363 silly ADD node_modules/safer-buffer
+364 silly ADD node_modules/safe-stable-stringify
+365 silly ADD node_modules/safe-regex2
+366 silly ADD node_modules/safe-buffer
+367 silly ADD node_modules/router
+368 silly ADD node_modules/rolldown
+369 silly ADD node_modules/rfdc
+370 silly ADD node_modules/reusify
+371 silly ADD node_modules/ret
+372 silly ADD node_modules/require-from-string
+373 silly ADD node_modules/real-require
+374 silly ADD node_modules/raw-body
+375 silly ADD node_modules/range-parser
+376 silly ADD node_modules/quick-format-unescaped
+377 silly ADD node_modules/qs
+378 silly ADD node_modules/proxy-agent-negotiate
+379 silly ADD node_modules/proxy-addr
+380 silly ADD node_modules/proxy-addr/node_modules/ipaddr.js
+381 silly ADD node_modules/process-warning
+382 silly ADD node_modules/postcss
+383 silly ADD node_modules/pkce-challenge
+384 silly ADD node_modules/pino-std-serializers
+385 silly ADD node_modules/pino-abstract-transport
+386 silly ADD node_modules/pino
+387 silly ADD node_modules/picomatch
+388 silly ADD node_modules/picocolors
+389 silly ADD node_modules/path-to-regexp
+390 silly ADD node_modules/path-scurry
+391 silly ADD node_modules/path-key
+392 silly ADD node_modules/parseurl
+393 silly ADD node_modules/parse-srcset
+394 silly ADD node_modules/openapi-types
+395 silly ADD node_modules/once
+396 silly ADD node_modules/on-finished
+397 silly ADD node_modules/on-exit-leak-free
+398 silly ADD node_modules/obug
+399 silly ADD node_modules/object-inspect
+400 silly ADD node_modules/object-assign
+401 silly ADD node_modules/node-addon-api
+402 silly ADD node_modules/negotiator
+403 silly ADD node_modules/negotiator/node_modules/content-type
+404 silly ADD node_modules/nanoid
+405 silly ADD node_modules/ms
+406 silly ADD node_modules/minipass
+407 silly ADD node_modules/minimatch
+408 silly ADD node_modules/minimalistic-assert
+409 silly ADD node_modules/mime-types
+410 silly ADD node_modules/mime-db
+411 silly ADD node_modules/mime
+412 silly ADD node_modules/merge-descriptors
+413 silly ADD node_modules/media-typer
+414 silly ADD node_modules/math-intrinsics
+415 silly ADD node_modules/magic-string
+416 silly ADD node_modules/lru-cache
+417 silly ADD
+418 silly ADD
+419 silly ADD node_modules/lightningcss-linux-x64-musl
+420 silly ADD node_modules/lightningcss-linux-x64-gnu
+421 silly ADD
+422 silly ADD
+423 silly ADD
+424 silly ADD
+425 silly ADD
+426 silly ADD
+427 silly ADD
+428 silly ADD node_modules/lightningcss
+429 silly ADD node_modules/light-my-request
+430 silly ADD node_modules/launder
+431 silly ADD node_modules/jws
+432 silly ADD node_modules/jwa
+433 silly ADD node_modules/json-schema-typed
+434 silly ADD node_modules/json-schema-traverse
+435 silly ADD node_modules/json-schema-resolver
+436 silly ADD node_modules/json-schema-resolver/node_modules/fast-uri
+437 silly ADD node_modules/json-schema-ref-resolver
+438 silly ADD node_modules/jose
+439 silly ADD node_modules/isexe
+440 silly ADD node_modules/is-promise
+441 silly ADD node_modules/is-plain-object
+442 silly ADD node_modules/ipaddr.js
+443 silly ADD node_modules/ip-address
+444 silly ADD node_modules/inherits
+445 silly ADD node_modules/iconv-lite
+446 silly ADD node_modules/https-proxy-agent
+447 silly ADD node_modules/http-errors
+448 silly ADD node_modules/http_ece
+449 silly ADD node_modules/htmlparser2
+450 silly ADD node_modules/hono
+451 silly ADD node_modules/hasown
+452 silly ADD node_modules/has-symbols
+453 silly ADD node_modules/gopd
+454 silly ADD node_modules/glob
+455 silly ADD node_modules/get-proto
+456 silly ADD node_modules/get-intrinsic
+457 silly ADD node_modules/function-bind
+458 silly ADD
+459 silly ADD node_modules/fresh
+460 silly ADD node_modules/forwarded
+461 silly ADD node_modules/find-my-way
+462 silly ADD node_modules/finalhandler
+463 silly ADD node_modules/fdir
+464 silly ADD node_modules/fastq
+465 silly ADD node_modules/fastify-type-provider-zod
+466 silly ADD node_modules/fastify-plugin
+467 silly ADD node_modules/fastify
+468 silly ADD node_modules/fast-uri
+469 silly ADD node_modules/fast-querystring
+470 silly ADD node_modules/fast-json-stringify
+471 silly ADD node_modules/fast-deep-equal
+472 silly ADD node_modules/fast-decode-uri-component
+473 silly ADD node_modules/express-rate-limit
+474 silly ADD node_modules/express
+475 silly ADD node_modules/express/node_modules/cookie
+476 silly ADD node_modules/express/node_modules/content-type
+477 silly ADD node_modules/express/node_modules/content-disposition
+478 silly ADD node_modules/expect-type
+479 silly ADD node_modules/eventsource-parser
+480 silly ADD node_modules/eventsource
+481 silly ADD node_modules/etag
+482 silly ADD node_modules/estree-walker
+483 silly ADD node_modules/escape-string-regexp
+484 silly ADD node_modules/escape-html
+485 silly ADD node_modules/es-object-atoms
+486 silly ADD node_modules/es-module-lexer
+487 silly ADD node_modules/es-errors
+488 silly ADD node_modules/es-define-property
+489 silly ADD node_modules/entities
+490 silly ADD node_modules/encodeurl
+491 silly ADD node_modules/ee-first
+492 silly ADD node_modules/ecdsa-sig-formatter
+493 silly ADD node_modules/dunder-proto
+494 silly ADD node_modules/domutils
+495 silly ADD node_modules/domhandler
+496 silly ADD node_modules/domelementtype
+497 silly ADD node_modules/dom-serializer
+498 silly ADD node_modules/detect-libc
+499 silly ADD node_modules/dequal
+500 silly ADD node_modules/depd
+501 silly ADD node_modules/debug
+502 silly ADD node_modules/dayjs
+503 silly ADD node_modules/cross-spawn
+504 silly ADD node_modules/cors
+505 silly ADD node_modules/cookie-signature
+506 silly ADD node_modules/cookie
+507 silly ADD node_modules/content-type
+508 silly ADD node_modules/content-disposition
+509 silly ADD node_modules/chrono-node
+510 silly ADD node_modules/chai
+511 silly ADD node_modules/call-bound
+512 silly ADD node_modules/call-bind-apply-helpers
+513 silly ADD node_modules/bytes
+514 silly ADD node_modules/buffer-equal-constant-time
+515 silly ADD node_modules/brace-expansion
+516 silly ADD node_modules/body-parser
+517 silly ADD node_modules/body-parser/node_modules/content-type
+518 silly ADD node_modules/bn.js
+519 silly ADD node_modules/better-sqlite3
+520 silly ADD node_modules/balanced-match
+521 silly ADD node_modules/avvio
+522 silly ADD node_modules/atomic-sleep
+523 silly ADD node_modules/assertion-error
+524 silly ADD node_modules/asn1.js
+525 silly ADD node_modules/ajv-formats
+526 silly ADD node_modules/ajv-draft-04
+527 silly ADD node_modules/ajv
+528 silly ADD node_modules/ajv/node_modules/fast-uri
+529 silly ADD node_modules/agent-base
+530 silly ADD node_modules/accepts
+531 silly ADD node_modules/abstract-logging
+532 silly ADD node_modules/@vitest/spy
+533 silly ADD node_modules/@vitest/mocker
+534 silly ADD node_modules/@types/sanitize-html
+535 silly ADD node_modules/@types/node
+536 silly ADD node_modules/@types/estree
+537 silly ADD node_modules/@types/deep-eql
+538 silly ADD node_modules/@types/chai
+539 silly ADD node_modules/@types/better-sqlite3
+540 silly ADD
+541 silly ADD node_modules/@seriousme/openapi-schema-validator
+542 silly ADD node_modules/@rolldown/pluginutils
+543 silly ADD
+544 silly ADD
+545 silly ADD
+546 silly ADD
+547 silly ADD node_modules/@rolldown/binding-linux-x64-musl
+548 silly ADD node_modules/@rolldown/binding-linux-x64-gnu
+549 silly ADD
+550 silly ADD
+551 silly ADD
+552 silly ADD
+553 silly ADD
+554 silly ADD
+555 silly ADD
+556 silly ADD
+557 silly ADD
+558 silly ADD
+559 silly ADD node_modules/@pinojs/redact
+560 silly ADD node_modules/@oxc-project/types
+561 silly ADD
+562 silly ADD node_modules/@modelcontextprotocol/sdk
+563 silly ADD node_modules/@lukeed/ms
+564 silly ADD node_modules/@jridgewell/trace-mapping
+565 silly ADD node_modules/@jridgewell/sourcemap-codec
+566 silly ADD node_modules/@jridgewell/resolve-uri
+567 silly ADD node_modules/@isaacs/nonrecursive-glob-match
+568 silly ADD node_modules/@hono/node-server
+569 silly ADD node_modules/@fastify/swagger
+570 silly ADD node_modules/@fastify/static
+571 silly ADD node_modules/@fastify/send
+572 silly ADD node_modules/@fastify/proxy-addr
+573 silly ADD node_modules/@fastify/merge-json-schemas
+574 silly ADD node_modules/@fastify/forwarded
+575 silly ADD node_modules/@fastify/fast-json-stringify-compiler
+576 silly ADD node_modules/@fastify/error
+577 silly ADD node_modules/@fastify/deepmerge
+578 silly ADD node_modules/@fastify/ajv-compiler
+579 silly ADD node_modules/@fastify/accept-negotiator
+580 silly ADD
+581 silly ADD
+582 silly ADD
+583 verbose cwd /work/ses-d53c79bb-362/server
+584 verbose os Linux 6.8.0-149-generic
+585 verbose node v22.23.5
+586 verbose npm  v10.9.9
+587 verbose exit 0
+588 info ok
