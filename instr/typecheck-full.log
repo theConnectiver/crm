@@ -1,7 +1,0 @@
-
-> crm-server@0.1.0 typecheck
-> tsc --noEmit
-
-test/stalwart-admin-key.test.ts(4,24): error TS2307: Cannot find module 'eslint' or its corresponding type declarations.
-test/stalwart-admin-key.test.ts(78,18): error TS7006: Parameter 'm' implicitly has an 'any' type.
-test/stalwart-admin-key.test.ts(79,15): error TS7006: Parameter 'm' implicitly has an 'any' type.
