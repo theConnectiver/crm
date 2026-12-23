@@ -20,12 +20,12 @@ import {
 import { HOSTILE_MESSAGES } from "./fixtures/hostile-messages.ts";
 
 const ALLOWED_TAGS = new Set(
-  "a abbr b blockquote br caption center cite code col colgroup dd del div dl dt em h1 h2 h3 h4 h5 h6 hr i img ins li mark ol p pre q s small span strong sub sup table tbody td tfoot th thead tr u ul".split(
+  "a abbr b blockquote br caption center cite code col colgroup dd del div dl dt em font h1 h2 h3 h4 h5 h6 hr i img ins li mark ol p pre q s small span strong sub sup table tbody td tfoot th thead tr u ul".split(
     " ",
   ),
 );
 const ALLOWED_ATTRIBUTES = new Set(
-  "href title rel target src alt width height class colspan rowspan align valign border cellpadding cellspacing span style dir".split(
+  "href title rel target src alt width height class colspan rowspan align valign border cellpadding cellspacing span style dir bgcolor color face size".split(
     " ",
   ),
 );
@@ -84,6 +84,7 @@ describe("sanitizer: hostile messages", () => {
     it(`renders "${message.name}" without script, handler or remote request`, () => {
       const blocked = sanitizeMessageHtml(message.html);
       expectInert(blocked.html, message.name, false);
+      expect(blocked.css).not.toMatch(/url|@import|tracker|</i);
       expect(blocked.html).not.toContain("tracker.invalid/pixel");
       expect(blocked.shownImages).toBe(0);
     });
@@ -93,6 +94,7 @@ describe("sanitizer: hostile messages", () => {
         allowRemoteImages: true,
       });
       expectInert(shown.html, message.name, true);
+      expect(shown.css).not.toMatch(/url|@import|tracker|</i);
     });
   }
 

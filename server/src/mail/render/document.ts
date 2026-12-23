@@ -51,13 +51,21 @@ img{max-width:100%;height:auto}
 table{max-width:100%}
 blockquote{margin:0 0 0 8px;padding-left:8px;border-left:2px solid #c8c8c8}
 .${BLOCKED_IMAGE_CLASS}{display:inline-block;padding:0 4px;color:#555;background:#eee}
+.${BLOCKED_IMAGE_CLASS}:empty{display:none}
 `;
+
+/** Last word over a message's sheet: the frame is sized from the page height. */
+const PAGE_SIZE_CSS =
+  "html:root,html>body{height:auto!important;min-height:0!important;max-height:none!important}";
 
 export function buildDocument(
   bodyHtml: string,
-  options: { allowRemoteImages: boolean },
+  options: { allowRemoteImages: boolean; css?: string },
 ): string {
-  return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${contentSecurityPolicy(options.allowRemoteImages)}"><meta name="referrer" content="no-referrer"><style>${BASE_CSS}</style></head><body>${bodyHtml}</body></html>`;
+  const messageCss = options.css
+    ? `<style>${options.css}\n${PAGE_SIZE_CSS}</style>`
+    : "";
+  return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${contentSecurityPolicy(options.allowRemoteImages)}"><meta name="referrer" content="no-referrer"><style>${BASE_CSS}</style>${messageCss}</head><body>${bodyHtml}</body></html>`;
 }
 
 /** Message type the framed page posts to its parent with its content height. */

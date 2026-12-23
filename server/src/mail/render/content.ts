@@ -115,6 +115,7 @@ export async function getMessageContent(
     .join("\n");
 
   let bodyHtml: string;
+  let css = "";
   let remoteImages = 0;
   let shownImages = 0;
   if (rawHtml !== "") {
@@ -129,6 +130,7 @@ export async function getMessageContent(
       inlineImages,
     });
     bodyHtml = clean.html;
+    css = clean.css;
     remoteImages = clean.remoteImages + clean.shownImages;
     shownImages = clean.shownImages;
   } else {
@@ -146,6 +148,7 @@ export async function getMessageContent(
     receivedAt: typeof email.receivedAt === "string" ? email.receivedAt : null,
     document: buildDocument(bodyHtml, {
       allowRemoteImages: options.showImages && shownImages > 0,
+      css,
     }),
     text,
     remoteImages,

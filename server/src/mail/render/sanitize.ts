@@ -1,12 +1,16 @@
 // Server-side sanitizing of a received HTML body. The page that shows it never
 // receives anything this module did not rebuild: a closed list of tags and
-// attributes, no script of any kind, no style sheet, no remote request unless
-// the reader asked for the images of this one message.
+// attributes, a style sheet rewritten rule by rule (styleSheet.ts), no script of
+// any kind, no remote request unless the reader asked for the images of this one
+// message (and never from CSS).
 //
 // Library: sanitize-html (MIT), pinned in server/package.json. The allowlist
 // below is ours; the library only parses and re-serializes.
 
 import sanitizeHtml from "sanitize-html";
+import { bodyAsDiv, checkedAttributes } from "./attributes.ts";
+import { ALLOWED_STYLES } from "./styleRules.ts";
+import { sanitizeStyleSheets } from "./styleSheet.ts";
 
 const ALLOWED_TAGS = [
   "a",
@@ -26,6 +30,7 @@ const ALLOWED_TAGS = [
   "dl",
   "dt",
   "em",
+  "font",
   "h1",
   "h2",
   "h3",
@@ -94,37 +99,17 @@ const INLINE_IMAGE =
 /** Inline (data:) images above this size are not kept. */
 const MAX_INLINE_IMAGE_CHARS = 1_400_000;
 
-const COLOR = /^(?:#[0-9a-f]{3,8}|[a-z]{3,20}|rgba?\([\d\s,.%/]+\))$/i;
-const LENGTH = /^(?:auto|0|-?\d{1,4}(?:\.\d{1,3})?(?:px|em|rem|%|pt)?)$/i;
-const LENGTHS = /^(?:-?\d{1,4}(?:\.\d{1,3})?(?:px|em|rem|%|pt)?\s*){1,4}$/i;
-const KEYWORD = (...words: string[]) =>
-  new RegExp(`^(?:${words.join("|")})$`, "i");
-const FONT_FAMILY = /^[\w\s,'"-]{1,120}$/;
-
-// Each property has its own closed value pattern: no `url(`, no `expression`,
-// no escape, no comment can match any of them.
-const ALLOWED_STYLES = {
-  "*": {
-    color: [COLOR],
-    "background-color": [COLOR],
-    "font-size": [LENGTH],
-    "font-weight": [KEYWORD("normal", "bold", "bolder", "lighter", "[1-9]00")],
-    "font-style": [KEYWORD("normal", "italic", "oblique")],
-    "font-family": [FONT_FAMILY],
-    "text-align": [KEYWORD("left", "right", "center", "justify")],
-    "text-decoration": [KEYWORD("none", "underline", "line-through")],
-    "line-height": [LENGTH],
-    width: [LENGTH],
-    height: [LENGTH],
-    "max-width": [LENGTH],
-    margin: [LENGTHS],
-    padding: [LENGTHS],
-    "border-collapse": [KEYWORD("collapse", "separate")],
-    "vertical-align": [KEYWORD("top", "middle", "bottom", "baseline")],
-  },
-};
-
-const DIMENSION = /^\d{1,4}%?$/;
+const SAFE_CLASS = /^[A-Za-z0-9_-]{1,64}$/;
+const CELL_ATTRIBUTES = [
+  "colspan",
+  "rowspan",
+  "align",
+  "valign",
+  "width",
+  "height",
+  "bgcolor",
+];
+const ALIGNED_TAGS = ["div", "p", "h1", "h2", "h3", "h4", "h5", "h6"];
 
 export type SanitizeOptions = {
   /** Keep `https:` images (this message only). Default: replace them by a marker. */
@@ -135,6 +120,8 @@ export type SanitizeOptions = {
 
 export type SanitizeResult = {
   html: string;
+  /** The message's own style sheets, filtered; never contains `<`. */
+  css: string;
   /** Images replaced by a marker (or that would be, when shown). */
   remoteImages: number;
   /** Images that stayed remote and will load. */
@@ -167,12 +154,13 @@ export function sanitizeMessageHtml(
   let remoteImages = 0;
   let shownImages = 0;
 
-  const blocked = (alt: string) => {
+  // A tracking pixel is counted but left without text, so the page hides it.
+  const blocked = (alt: string, isPixel: boolean) => {
     remoteImages += 1;
     return {
       tagName: "span",
       attribs: { class: BLOCKED_IMAGE_CLASS },
-      text: alt === "" ? "Image" : alt.slice(0, 120),
+      text: isPixel ? "" : alt === "" ? "Image" : alt.slice(0, 120),
     };
   };
 
@@ -181,23 +169,45 @@ export function sanitizeMessageHtml(
     nonTextTags: DROP_WITH_CONTENT,
     allowedAttributes: {
       a: ["href", "title", "rel", "target"],
-      img: ["src", "alt", "title", "width", "height"],
-      span: ["class"],
-      table: ["width", "border", "cellpadding", "cellspacing", "align"],
-      td: ["colspan", "rowspan", "align", "valign", "width", "height"],
-      th: ["colspan", "rowspan", "align", "valign", "width", "height"],
+      img: ["src", "alt", "title", "width", "height", "align", "border"],
+      table: [
+        "width",
+        "height",
+        "border",
+        "cellpadding",
+        "cellspacing",
+        "align",
+        "bgcolor",
+      ],
+      tr: ["align", "valign", "bgcolor"],
+      td: CELL_ATTRIBUTES,
+      th: CELL_ATTRIBUTES,
       col: ["span", "width"],
-      "*": ["style", "dir"],
+      font: ["color", "face", "size"],
+      ...Object.fromEntries(ALIGNED_TAGS.map((tag) => [tag, ["align"]])),
+      "*": ["style", "dir", "class"],
     },
-    allowedClasses: { span: [BLOCKED_IMAGE_CLASS] },
+    allowedClasses: { "*": [SAFE_CLASS] },
     allowedStyles: ALLOWED_STYLES,
     allowedSchemes: ["http", "https", "mailto", "tel"],
     allowedSchemesByTag: { img: ["data", "https"] },
     allowProtocolRelative: false,
     disallowedTagsMode: "discard",
     transformTags: {
+      "*": (tagName, attribs) => ({
+        tagName,
+        attribs: checkedAttributes(attribs),
+      }),
+      body: (_tag, attribs) => ({
+        tagName: "div",
+        attribs: bodyAsDiv(attribs),
+      }),
       a: (_tag, attribs) => {
         const out: Record<string, string> = {};
+        for (const key of ["style", "class", "dir"] as const) {
+          const v = attribs[key];
+          if (v !== undefined) out[key] = v;
+        }
         const href = parseLink(attribs.href);
         if (href !== undefined) {
           out.href = href;
@@ -212,15 +222,26 @@ export function sanitizeMessageHtml(
         const alt = typeof attribs.alt === "string" ? attribs.alt : "";
         const src = (attribs.src ?? "").trim();
         const out: Record<string, string> = { alt };
-        for (const key of ["width", "height"] as const) {
+        for (const key of [
+          "width",
+          "height",
+          "align",
+          "border",
+          "style",
+          "class",
+          "dir",
+        ] as const) {
           const v = attribs[key];
-          if (v !== undefined && DIMENSION.test(v)) out[key] = v;
+          if (v !== undefined) out[key] = v;
         }
+        const isPixel = [attribs.width, attribs.height].some((v) =>
+          /^\s*[01](?:px)?\s*$/.test(v ?? ""),
+        );
         if (/^cid:/i.test(src)) {
           const inline = options.inlineImages?.get(cidOf(src));
           if (inline !== undefined)
             return { tagName: "img", attribs: { ...out, src: inline } };
-          return blocked(alt);
+          return blocked(alt, isPixel);
         }
         if (INLINE_IMAGE.test(src) && src.length <= MAX_INLINE_IMAGE_CHARS) {
           return { tagName: "img", attribs: { ...out, src } };
@@ -231,7 +252,7 @@ export function sanitizeMessageHtml(
             shownImages += 1;
             return { tagName: "img", attribs: { ...out, src: url } };
           }
-          return blocked(alt);
+          return blocked(alt, isPixel);
         }
         // Anything else (javascript:, file:, relative, empty): not an image we load.
         return {
@@ -242,7 +263,12 @@ export function sanitizeMessageHtml(
       },
     },
   });
-  return { html, remoteImages, shownImages };
+  return {
+    html,
+    css: sanitizeStyleSheets(dirty),
+    remoteImages,
+    shownImages,
+  };
 }
 
 function parseLink(raw: string | undefined): string | undefined {
