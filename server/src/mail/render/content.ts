@@ -31,6 +31,8 @@ const MAX_BODY_BYTES = 2_000_000;
 const MAX_INLINE_IMAGE_BYTES = 1_000_000;
 const MAX_INLINE_TOTAL_BYTES = 4_000_000;
 const INLINE_TYPES = /^image\/(png|jpeg|gif|webp)$/i;
+/** Shown to the reader instead of a blank page. */
+const NO_TEXT_NOTICE = "Ce message ne contient aucun texte affichable.";
 
 type Part = {
   partId?: unknown;
@@ -136,7 +138,7 @@ export async function getMessageContent(
       allowRemoteImages: options.showImages,
       inlineImages,
     });
-    bodyHtml = clean.html;
+    bodyHtml = clean.html || textToHtml(NO_TEXT_NOTICE);
     css = clean.css;
     remoteImages = clean.remoteImages + clean.shownImages;
     shownImages = clean.shownImages;

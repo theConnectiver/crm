@@ -9,6 +9,7 @@
 
 import sanitizeHtml from "sanitize-html";
 import { bodyAsDiv, checkedAttributes } from "./attributes.ts";
+import { createDepthGuard } from "./depthGuard.ts";
 import { ALLOWED_STYLES } from "./styleRules.ts";
 import { sanitizeStyleSheets } from "./styleSheet.ts";
 
@@ -151,10 +152,10 @@ export function sanitizeMessageHtml(
   dirty: string,
   options: SanitizeOptions = {},
 ): SanitizeResult {
-  // First: it rejects hostile nesting before the sanitizer has to parse it.
   const css = sanitizeStyleSheets(dirty);
   let remoteImages = 0;
   let shownImages = 0;
+  const depth = createDepthGuard();
 
   // A tracking pixel is counted but left without text, so the page hides it.
   const blocked = (alt: string, isPixel: boolean) => {
@@ -167,6 +168,9 @@ export function sanitizeMessageHtml(
   };
 
   const html = sanitizeHtml(dirty, {
+    // Called first for every tag, allowed or not: throws past the nesting limit.
+    onOpenTag: () => depth.open(),
+    onCloseTag: () => depth.close(),
     allowedTags: ALLOWED_TAGS,
     nonTextTags: DROP_WITH_CONTENT,
     allowedAttributes: {

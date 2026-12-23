@@ -1,13 +1,13 @@
 // What a message looks like when its HTML is too hostile to sanitize: plain,
 // readable text. Everything here runs in linear time.
 
+import { HtmlTooDeepError } from "./depthGuard.ts";
 import {
   sanitizeMessageHtml,
   textToHtml,
   type SanitizeOptions,
   type SanitizeResult,
 } from "./sanitize.ts";
-import { HtmlTooDeepError } from "./styleSheet.ts";
 
 /** Elements whose content is not text to read. */
 const HIDDEN = /^(?:script|style|title|template)$/;
@@ -66,10 +66,15 @@ function stripTags(html: string): string {
     .replace(/[ \t\r\f]+/g, " ")
     .replace(/ ?\n[ \n]*/g, "\n")
     .trim();
-  return `<div style="white-space: pre-wrap">${readable}</div>`;
+  return readable === ""
+    ? ""
+    : `<div style="white-space: pre-wrap">${readable}</div>`;
 }
 
-/** The sanitized HTML body, or its text when the HTML is nested too deep. */
+/**
+ * The sanitized HTML body, or its text when the HTML is nested too deep (empty
+ * when there is none).
+ */
 export function sanitizeOrPlain(
   html: string,
   plain: string,

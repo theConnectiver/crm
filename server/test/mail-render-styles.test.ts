@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { getMessageContent } from "../src/mail/render/content.ts";
 import { buildDocument } from "../src/mail/render/document.ts";
 import { sanitizeOrPlain } from "../src/mail/render/plainFallback.ts";
 import { sanitizeMessageHtml } from "../src/mail/render/sanitize.ts";
@@ -146,6 +147,11 @@ describe("mail reader: hostile nesting", () => {
     ],
     ["unclosed b", fill("<b>", TWO_MB)],
     ["2 MB of siblings", fill("<p>x</p>", TWO_MB)],
+    ["2 MB of div behind a CDATA", `<![CDATA[>${fill("<div>", TWO_MB)}]]>`],
+    [
+      "orphan closing tags behind a CDATA",
+      `<![CDATA[>${"<div>".repeat(499)}${fill("</x>", 500_000)}]]>`,
+    ],
   ])("stays fast on %s", (_name, html) => {
     const start = performance.now();
 
@@ -170,6 +176,30 @@ describe("mail reader: hostile nesting", () => {
 
     expect(out.html).toBe(
       '<div style="white-space: pre-wrap">Hello &lt;there&gt;</div>',
+    );
+  });
+
+  it("says so when a message nested too deep has no text at all", async () => {
+    const value = `${"<div>".repeat(600)}<img src="https://t.invalid/p.png">`;
+    const admin = {
+      mail: async () => ({
+        list: [
+          {
+            id: "m1",
+            htmlBody: [{ partId: "1", type: "text/html" }],
+            textBody: [{ partId: "1", type: "text/html" }],
+            bodyValues: { "1": { value } },
+          },
+        ],
+      }),
+    } as unknown as Parameters<typeof getMessageContent>[0];
+
+    const out = await getMessageContent(admin, "a", "m1", {
+      showImages: false,
+    });
+
+    expect(out?.document).toContain(
+      "Ce message ne contient aucun texte affichable.",
     );
   });
 
