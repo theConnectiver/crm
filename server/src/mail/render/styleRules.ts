@@ -88,7 +88,7 @@ const border = tokens(1, 3, either(borderWidth, borderStyle, isColor));
 
 export function isFontFamily(value: string): boolean {
   return split(value, "comma").every((name) =>
-    /^(?:[\w-]+(?:\s+[\w-]+)*|"[\w\s-]*"|'[\w\s-]*')$/.test(name),
+    /^(?:[\w-]+(?:\s+[\w-]+)*|"[\w -]*"|'[\w -]*')$/.test(name),
   );
 }
 

@@ -7,7 +7,8 @@ import type { JsonObject } from "../../stalwart/client.ts";
 import { JmapHttpError, JmapProtocolError } from "../../stalwart/errors.ts";
 import { downloadBlob } from "../jmap/email.ts";
 import { buildDocument } from "./document.ts";
-import { referencedCids, sanitizeMessageHtml, textToHtml } from "./sanitize.ts";
+import { sanitizeOrPlain } from "./plainFallback.ts";
+import { referencedCids, textToHtml } from "./sanitize.ts";
 
 const CONTENT_PROPERTIES = [
   "id",
@@ -125,7 +126,13 @@ export async function getMessageContent(
       attachments,
       rawHtml,
     );
-    const clean = sanitizeMessageHtml(rawHtml, {
+    // Without a text/plain part, `textBody` lists the HTML one (RFC 8621).
+    const plain = textParts
+      .filter((p) => !/^text\/html$/i.test(str(p.type)))
+      .map(valueOf)
+      .join("\n")
+      .trim();
+    const clean = sanitizeOrPlain(rawHtml, plain, {
       allowRemoteImages: options.showImages,
       inlineImages,
     });

@@ -151,6 +151,8 @@ export function sanitizeMessageHtml(
   dirty: string,
   options: SanitizeOptions = {},
 ): SanitizeResult {
+  // First: it rejects hostile nesting before the sanitizer has to parse it.
+  const css = sanitizeStyleSheets(dirty);
   let remoteImages = 0;
   let shownImages = 0;
 
@@ -265,7 +267,7 @@ export function sanitizeMessageHtml(
   });
   return {
     html,
-    css: sanitizeStyleSheets(dirty),
+    css,
     remoteImages,
     shownImages,
   };

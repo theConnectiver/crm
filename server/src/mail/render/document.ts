@@ -54,16 +54,20 @@ blockquote{margin:0 0 0 8px;padding-left:8px;border-left:2px solid #c8c8c8}
 .${BLOCKED_IMAGE_CLASS}:empty{display:none}
 `;
 
-/** Last word over a message's sheet: the frame is sized from the page height. */
+/**
+ * Last word over a message's sheet: the frame is sized from the page height.
+ * A layered `!important` beats any unlayered one, however specific, and the
+ * sanitizer never lets a message write a layer.
+ */
 const PAGE_SIZE_CSS =
-  "html:root,html>body{height:auto!important;min-height:0!important;max-height:none!important}";
+  "@layer page-size{html,body{height:auto!important;min-height:0!important;max-height:none!important}}";
 
 export function buildDocument(
   bodyHtml: string,
   options: { allowRemoteImages: boolean; css?: string },
 ): string {
   const messageCss = options.css
-    ? `<style>${options.css}\n${PAGE_SIZE_CSS}</style>`
+    ? `<style>${options.css}</style><style>${PAGE_SIZE_CSS}</style>`
     : "";
   return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${contentSecurityPolicy(options.allowRemoteImages)}"><meta name="referrer" content="no-referrer"><style>${BASE_CSS}</style>${messageCss}</head><body>${bodyHtml}</body></html>`;
 }

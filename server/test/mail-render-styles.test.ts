@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildDocument } from "../src/mail/render/document.ts";
+import { sanitizeOrPlain } from "../src/mail/render/plainFallback.ts";
 import { sanitizeMessageHtml } from "../src/mail/render/sanitize.ts";
 
 const TRANSACTIONAL = `<!doctype html><html><head><style type="text/css">
@@ -128,5 +129,70 @@ describe("mail reader style sheets: hostile input", () => {
     sanitizeMessageHtml(html);
 
     expect(performance.now() - start).toBeLessThan(3_000);
+  });
+});
+
+describe("mail reader: hostile nesting", () => {
+  const TWO_MB = 2_000_000;
+  const fill = (unit: string, size: number) =>
+    unit.repeat(Math.ceil(size / unit.length));
+
+  it.each([
+    ["2 MB of unclosed div", fill("<div>", TWO_MB)],
+    ["orphan closing tags", fill("</x></div></p>", 500_000)],
+    [
+      "orphan closing tags under a deep stack",
+      "<div>".repeat(499) + fill("</x>", 500_000),
+    ],
+    ["unclosed b", fill("<b>", TWO_MB)],
+    ["2 MB of siblings", fill("<p>x</p>", TWO_MB)],
+  ])("stays fast on %s", (_name, html) => {
+    const start = performance.now();
+
+    sanitizeOrPlain(html, "");
+
+    expect(performance.now() - start).toBeLessThan(2_000);
+  });
+
+  it("shows the readable text of a message nested too deep", () => {
+    const html = `<style>p{color:red}</style>${"<div>".repeat(600)}<!-- note --><p>Caf&eacute; &lt;b&gt; 1 < 2</p><script>alert(1)</script><a href="javascript:x()">link</a>`;
+
+    const out = sanitizeOrPlain(html, "");
+
+    expect(out.html).toBe(
+      '<div style="white-space: pre-wrap">Caf&eacute; &lt;b&gt; 1 &lt; 2\nlink</div>',
+    );
+    expect(out.css).toBe("");
+  });
+
+  it("prefers the text part of a message nested too deep", () => {
+    const out = sanitizeOrPlain("<div>".repeat(600), "Hello <there>");
+
+    expect(out.html).toBe(
+      '<div style="white-space: pre-wrap">Hello &lt;there&gt;</div>',
+    );
+  });
+
+  it("keeps the layout of a newsletter with 100 nested tables", () => {
+    const html = `${'<table width="600"><tbody><tr><td>'.repeat(100)}<p>News<br></br>today${"</td></tr></tbody></table>".repeat(100)}`;
+
+    const out = sanitizeOrPlain(html, "");
+
+    expect(out.html.match(/<table width="600">/g)).toHaveLength(100);
+    expect(out.html).toContain("News");
+  });
+
+  it("does not count implied or void closes as nesting", () => {
+    const html = "<ul>" + "<li>a<p>b<br></br></p></p><img>".repeat(1_000);
+
+    expect(sanitizeOrPlain(html, "").html).toContain("<li>");
+  });
+
+  it("refuses a line break inside a quoted font name", () => {
+    const out = sanitizeMessageHtml(
+      `<style>p{font-family:"a\nb"}i{font-family:"a b"}</style>`,
+    );
+
+    expect(out.css).toBe('i{font-family:"a b"}');
   });
 });

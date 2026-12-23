@@ -11,6 +11,19 @@ import { isSafeDeclaration } from "./styleRules.ts";
 const MAX_SHEET_CHARS = 200_000;
 const MAX_SELECTOR_CHARS = 1_000;
 const MAX_MEDIA_DEPTH = 2;
+/**
+ * Open elements allowed at once. The parser, here and in the sanitizer, costs
+ * time proportional to this depth per tag, so an unbounded one is quadratic.
+ * Real newsletters stay well under 200.
+ */
+export const MAX_HTML_DEPTH = 500;
+
+export class HtmlTooDeepError extends Error {
+  constructor() {
+    super(`HTML nested deeper than ${MAX_HTML_DEPTH} elements`);
+    this.name = "HtmlTooDeepError";
+  }
+}
 /** No `<`, backslash, quote or slash. */
 const SELECTOR = /^[\w\s.#,:>+~*()[\]=^$|-]+$/;
 const MEDIA_QUERY = /^[a-z0-9\s():,.-]+$/i;
@@ -25,14 +38,18 @@ const isSafeMedia = (query: string): boolean =>
 
 /**
  * The sheets of a body. A real (linear) HTML parser, not a regex: it skips
- * comments, conditional ones included, and stays fast on hostile input.
+ * comments, conditional ones included. It runs before the sanitizer and is its
+ * guard: it throws `HtmlTooDeepError` as soon as the nesting gets too deep.
  */
 function collectSheets(html: string): Sheet[] {
   const sheets: Sheet[] = [];
   let open: { chunks: string[]; media: string } | undefined;
   let total = 0;
+  let depth = 0;
   const parser = new Parser({
     onopentag(name, attribs) {
+      depth += 1;
+      if (depth > MAX_HTML_DEPTH) throw new HtmlTooDeepError();
       if (name === "style") {
         open = { chunks: [], media: (attribs.media ?? "").trim() };
       }
@@ -41,6 +58,7 @@ function collectSheets(html: string): Sheet[] {
       open?.chunks.push(text);
     },
     onclosetag(name) {
+      depth -= 1;
       if (name !== "style" || !open) return;
       const text = open.chunks.join("");
       // A sheet over the budget is left out whole: half a sheet is not a sheet.
