@@ -71,6 +71,23 @@ const accountPath = (accountId: string) =>
 export const blobPath = (accountId: string, blobId: string, name: string) =>
   `${accountPath(accountId)}/blobs/${encodeURIComponent(blobId)}?name=${encodeURIComponent(name)}`;
 
+/**
+ * Frame rights: the frame stays an opaque origin (never `allow-same-origin`).
+ * `allow-scripts` only runs the server's nonce-bound script (the CSP allows no
+ * other one); it reports its height by postMessage. Links open in a new tab
+ * (`allow-popups`) that is not sandboxed itself.
+ */
+export const FRAME_SANDBOX =
+  "allow-scripts allow-popups allow-popups-to-escape-sandbox";
+
+/** Page of one message, with its own CSP, to use as the `src` of a frame. */
+export const renderPath = (
+  accountId: string,
+  messageId: string,
+  { showImages, quote }: { showImages: boolean; quote?: "show" | "hide" },
+) =>
+  `${accountPath(accountId)}/messages/${encodeURIComponent(messageId)}/render?images=${showImages}${quote ? `&quote=${quote}` : ""}`;
+
 /** Client of the safe-reading routes. The server sanitizes; this code never touches message HTML. */
 export const createReaderApi = (client: HttpClient = createHttpClient()) => ({
   /** One message. Remote images stay blocked unless `showImages` is true (this call only). */

@@ -1,60 +1,56 @@
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { useTranslate } from "ra-core";
 import { IconAction } from "../../misc/IconAction";
 import { splitHtmlQuote } from "./quoteSplit";
+import { FRAME_SANDBOX, renderPath } from "./readerApi";
+import { useIframeAutoHeight } from "./useIframeAutoHeight";
+
+const BUBBLE_MIN_HEIGHT = 24;
 
 /**
- * Like the reader frame: no script. `allow-same-origin` is added only so the
- * bubble can read the height of its own document (no script can run to abuse it).
+ * The body of one bubble, framed from the `render` route so the mail keeps its
+ * own styles (a `srcDoc` frame would inherit the app's CSP). The quoted history
+ * is folded by the server behind a button.
  */
-export const BUBBLE_SANDBOX =
-  "allow-same-origin allow-popups allow-popups-to-escape-sandbox";
-
-/** The body of one bubble: the new text, the quoted history folded behind a button. */
 export const BubbleBody = ({
+  accountId,
+  messageId,
+  showImages,
   document: html,
   own = false,
 }: {
+  accountId: string;
+  messageId: string;
+  showImages: boolean;
+  /** Only read to know whether the message quotes something. */
   document: string;
   own?: boolean;
 }) => {
   const translate = useTranslate();
   const [showQuote, setShowQuote] = useState(false);
-  const [size, setSize] = useState({ height: 120, width: 0 });
-  const frame = useRef<HTMLIFrameElement>(null);
-  const split = useMemo(
-    () => (html ? splitHtmlQuote(html) : { body: html, quoted: "" }),
+  const { frameRef, height } = useIframeAutoHeight(BUBBLE_MIN_HEIGHT);
+  const hasQuote = useMemo(
+    () => html !== "" && splitHtmlQuote(html).quoted !== "",
     [html],
   );
-  const hasQuote = split.quoted !== "";
-  const srcDoc = hasQuote && !showQuote ? `<!doctype html>${split.body}` : html;
-
-  const measure = () => {
-    const root = frame.current?.contentDocument?.documentElement;
-    if (root)
-      setSize({
-        height: Math.max(root.scrollHeight, 24),
-        width: root.scrollWidth,
-      });
-  };
+  const src = renderPath(accountId, messageId, {
+    showImages,
+    quote: hasQuote && !showQuote ? "hide" : "show",
+  });
 
   return (
     <div className="flex flex-col gap-1">
-      <div className="max-w-full overflow-x-auto">
-        <iframe
-          ref={frame}
-          title={translate("crm.mail_reader.frame_title")}
-          sandbox={BUBBLE_SANDBOX}
-          referrerPolicy="no-referrer"
-          srcDoc={srcDoc}
-          onLoad={measure}
-          style={{
-            height: size.height,
-            minWidth: size.width > 0 ? size.width : undefined,
-          }}
-          className="block w-full rounded-lg border-0 bg-white"
-        />
-      </div>
+      {/* Remounted on a new address: changing `src` in place adds a history entry. */}
+      <iframe
+        key={src}
+        ref={frameRef}
+        title={translate("crm.mail_reader.frame_title")}
+        sandbox={FRAME_SANDBOX}
+        referrerPolicy="no-referrer"
+        src={src}
+        style={{ height }}
+        className="block w-full rounded-lg border-0 bg-white"
+      />
       {hasQuote ? (
         <IconAction
           action="showQuoted"

@@ -62,7 +62,8 @@ export const MessageBubble = ({
       {item.own ? null : <InitialsAvatar name={name} />}
       <article
         aria-label={name}
-        className={`flex min-w-0 max-w-[min(44rem,88%)] flex-col gap-2 rounded-2xl px-3 py-2 text-sm max-md:max-w-[92%] ${
+        // An iframe has no width of its own: an open mail takes all it may.
+        className={`flex ${open ? "w-full " : ""}min-w-0 max-w-[min(44rem,88%)] flex-col gap-2 rounded-2xl px-3 py-2 text-sm max-md:max-w-[92%] ${
           item.own
             ? "rounded-br-sm bg-brand text-brand-foreground"
             : "rounded-bl-sm bg-sub"
@@ -128,7 +129,13 @@ export const MessageBubble = ({
             ) : null}
             <ReaderCards accountId={accountId} messageId={item.id} api={api} />
             {message ? (
-              <BubbleBody document={message.document} own={item.own} />
+              <BubbleBody
+                accountId={accountId}
+                messageId={item.id}
+                showImages={showImages}
+                document={message.document}
+                own={item.own}
+              />
             ) : null}
             <div
               role="toolbar"

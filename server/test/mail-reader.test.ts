@@ -490,6 +490,32 @@ describe("message render route (SUIVI-4)", () => {
     );
   });
 
+  it("folds the quote with `quote=hide` inside the same single script, same CSP", async () => {
+    const { app, a } = await setup();
+    const show = await render(app, a, "a-att");
+    const explicit = await render(app, a, "a-att", "?quote=show");
+    const hide = await render(app, a, "a-att", "?quote=hide");
+    const nonceOf = (res: typeof show) =>
+      /'nonce-([^']+)'/.exec(
+        String(res.headers["content-security-policy"]),
+      )![1] as string;
+    const same = (res: typeof show, text: string) =>
+      text.replaceAll(nonceOf(res), "N");
+    expect(same(explicit, explicit.body)).toBe(same(show, show.body));
+    expect(show.body).not.toContain("querySelector");
+    expect(same(hide, String(hide.headers["content-security-policy"]))).toBe(
+      same(show, String(show.headers["content-security-policy"])),
+    );
+    expect(hide.body.match(/<script\b[^>]*>/g)).toEqual([
+      `<script nonce="${nonceOf(hide)}">`,
+    ]);
+    expect(hide.body.indexOf("querySelector")).toBeGreaterThan(0);
+    expect(hide.body.indexOf("querySelector")).toBeLessThan(
+      hide.body.indexOf("postMessage"),
+    );
+    expect((await render(app, a, "a-att", "?quote=no")).statusCode).toBe(400);
+  });
+
   it("allows https images only when shown", async () => {
     const { app, a } = await setup();
     const off = await render(app, a, "a-px2");

@@ -9,8 +9,10 @@ import { PersonLink } from "../../misc/PersonLink";
 import { SenderActions } from "./SenderActions";
 import { ReaderCards } from "./cards/ReaderCards";
 import {
+  FRAME_SANDBOX,
   blobPath,
   createReaderApi,
+  renderPath,
   type ReaderAddress,
   type ReaderApi,
 } from "./readerApi";
@@ -19,14 +21,7 @@ import { useIframeAutoHeight } from "./useIframeAutoHeight";
 
 const defaultApi = createReaderApi();
 
-/**
- * Frame rights: the frame stays an opaque origin (never `allow-same-origin`).
- * `allow-scripts` only runs the server's nonce-bound height reporter (the CSP
- * allows no other script); it reports its height by postMessage. Links open in
- * a new tab (`allow-popups`) that is not sandboxed itself.
- */
-export const FRAME_SANDBOX =
-  "allow-scripts allow-popups allow-popups-to-escape-sandbox";
+export { FRAME_SANDBOX };
 
 const person = ({ name, email }: ReaderAddress) =>
   name ? `${name} <${email}>` : email;
@@ -213,7 +208,7 @@ export const MessageReader = ({
         style={{ height }}
         sandbox={FRAME_SANDBOX}
         referrerPolicy="no-referrer"
-        src={`/api/mail/accounts/${encodeURIComponent(accountId)}/messages/${encodeURIComponent(messageId)}/render?images=${showImages}`}
+        src={renderPath(accountId, messageId, { showImages })}
         className="w-full rounded-xl border-0"
       />
     </article>

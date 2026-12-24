@@ -10,9 +10,9 @@ const MESSAGE_TYPE = "crm-mail-height";
  * Only messages from this frame's window with the expected type and a finite
  * number are used; the value is clamped.
  */
-export const useIframeAutoHeight = () => {
+export const useIframeAutoHeight = (minHeight = MIN_HEIGHT) => {
   const frameRef = useRef<HTMLIFrameElement>(null);
-  const [height, setHeight] = useState(MIN_HEIGHT);
+  const [height, setHeight] = useState(minHeight);
 
   useEffect(() => {
     const onMessage = (event: MessageEvent) => {
@@ -24,13 +24,13 @@ export const useIframeAutoHeight = () => {
         return;
       const next = Math.min(
         MAX_HEIGHT,
-        Math.max(MIN_HEIGHT, Math.ceil(data.height)),
+        Math.max(minHeight, Math.ceil(data.height)),
       );
       setHeight((prev) => (prev === next ? prev : next));
     };
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
-  }, []);
+  }, [minHeight]);
 
   return { frameRef, height };
 };

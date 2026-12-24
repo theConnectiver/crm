@@ -32,7 +32,8 @@ export function splitTextQuote(text: string): SplitBody {
   return start < end ? cut(lines, start) : { body: text, quoted: "" };
 }
 
-const QUOTE_SELECTOR =
+/** Keep equal to `QUOTE_SELECTOR` in `server/src/mail/render/frameScript.ts`. */
+export const QUOTE_SELECTOR =
   ".gmail_quote, blockquote[type=cite], .yahoo_quoted, #divRplyFwdMsg, blockquote";
 
 /** Splits a sanitized HTML document at its first quote container (gmail_quote, blockquote). */

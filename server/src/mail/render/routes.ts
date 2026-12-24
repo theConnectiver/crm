@@ -108,6 +108,10 @@ export async function readerRoutes(
             .enum(["true", "false"])
             .default("false")
             .describe("Load the remote images of this message only"),
+          quote: z
+            .enum(["show", "hide"])
+            .default("show")
+            .describe("`hide` folds the quoted history out of the page"),
         }),
         response: { ...errors },
       },
@@ -142,7 +146,11 @@ export async function readerRoutes(
           .header("x-frame-options", "SAMEORIGIN")
           .header("referrer-policy", "no-referrer")
           .header("cache-control", "private, no-store")
-          .send(frameDocument(content.document, nonce) as never)
+          .send(
+            frameDocument(content.document, nonce, {
+              hideQuote: request.query.quote === "hide",
+            }) as never,
+          )
       );
     },
   );

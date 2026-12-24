@@ -8,9 +8,13 @@ import {
   ownAccountId,
   useMailAccounts,
 } from "../../mail/mailbox-switch/useMailAccounts";
-import { FRAME_SANDBOX } from "../../mail/reader/MessageReader";
 import { useIframeAutoHeight } from "../../mail/reader/useIframeAutoHeight";
-import { blobPath, type ReaderApi } from "../../mail/reader/readerApi";
+import {
+  FRAME_SANDBOX,
+  blobPath,
+  renderPath,
+  type ReaderApi,
+} from "../../mail/reader/readerApi";
 import { ActionGlyph, IconAction } from "../../misc/IconAction";
 import type { CardProps, MailItem } from "./timelineApi";
 import { splitQuoted } from "./splitQuoted";
@@ -174,7 +178,7 @@ const MailBubbleView = ({
           style={{ height: frameHeight }}
           sandbox={FRAME_SANDBOX}
           referrerPolicy="no-referrer"
-          src={`/api/mail/accounts/${encodeURIComponent(accountId)}/messages/${encodeURIComponent(item.id)}/render?images=false`}
+          src={renderPath(accountId, item.id, { showImages: false })}
           className="w-full rounded-md border-0 bg-white"
         />
       ) : null}
